@@ -1,40 +1,46 @@
 # Императорский Мессенджер (RIM)
 
-> **Текущая локальная версия: 4.1.8-iteration.174.** На базе Iteration 172 сохранены секретные direct-чаты, Signal send/receive, scope-specific peer verification и fail-closed защита. Iteration 174 исправляет повторное использование SDK timestamp в групповой рассылке, добавляет трёхсторонние Signal SDK round-trip тесты для приватных групп и закрытых каналов и расширяет E2E Live Lab на все три типа защищённых областей. Production-обмен двумя реальными аккаунтами всё ещё требует отдельного испытания.
+> **Инженерная версия: `4.1.8-iteration.186`.** Текущая работа опубликована в отдельной ветке и pull request #21; она не попадает в `main`, пока не пройдёт проверку и ручную приёмку.
 
-RIM — продолжающийся проект мессенджера на существующем интерфейсе, Supabase и модульной архитектуре. Это не новый проект и не откат к Iteration 144. Текущий пакет основан на восстановленном архиве Iteration 169 и сохраняет ручной GitHub upload workflow.
+RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## E2E сейчас
+## Что входит в текущую итерацию
 
-- Secret direct chats: Signal Protocol encrypted text send/receive and device-local timeline.
-- Private groups: per-member Signal fan-out, local history and fail-closed plaintext guards.
-- Private channels: protected text publication, local E2E history and decrypted-message feed updates.
-- Scope readiness requires encrypted challenge/ACK from every participant. A Relay connection alone is not sufficient.
-- Ordinary chats remain on the existing plaintext path. Public channels and public groups are not E2E scopes.
-- Automatic privacy-preserving telemetry is written to `rim_e2e_diagnostics` and displayed in the superadmin panel.
-- QR pairing UI, encrypted state transfer, multi-device history sync and per-device ACK recovery are not complete. The code is not declared production-proven until a live Supabase two-account/two-device test passes.
+- Изоляция текста поля ввода между разными переписками.
+- Делегированная обработка меню создания групп/каналов и действий ленты, чтобы обработчики не терялись при пересоздании DOM.
+- Корректное отслеживание Android `visualViewport` при открытии клавиатуры и очистка обработчиков при завершении контроллера.
+- Сохранение выбранных аудиофайлов в IndexedDB до облачной синхронизации, запрос постоянного хранилища браузера и видимый статус операций.
+- Регрессионные тесты для перечисленных изменений.
 
-## Злыдя сейчас
+## E2E
 
-The existing Zladen implementation includes group permissions/moderation, profiles, ranks, reports, reputation/awards, notes/bookmarks, polls, non-cash economy, shop/inventory/market, games, triggers, clan and reminder SQL. The production Edge Function is already deployed. See [`docs/ZLADEN_FEATURE_MATRIX.md`](docs/ZLADEN_FEATURE_MATRIX.md) for the distinction between source-ready and production-applied features, plus the remaining Iris parity gaps.
+- SDK `@open-e2ee/signal-protocol-sdk@14.7.0` остаётся закреплённой зависимостью.
+- В этой итерации не менялись Signal Protocol, ключи, relay, E2E SQL или политика защищённых областей.
+- E2E остаётся fail-closed: защищённая область не должна незаметно переходить на открытый текст.
+- Успешные in-memory relay tests не являются доказательством реальной доставки между двумя производственными аккаунтами и устройствами.
 
-## Verification
+## Проверки Iteration 186
 
 - `npm run check`
 - `npm run check:syntax`
-- `npm test`
-- `npm run test:e2e:relay`
+- `npm run audit:html`
+- `npm test` — 777/777
+- `npm run test:e2e:relay` — 2/2
 - `npm run build:cloudflare`
+- Проверка SDK entrypoint и browser stores
+- Проверка отсутствия приватного серверного кода в публичной сборке
 
-Latest results are recorded in [`RELEASE_NOTES_2026-11-22_ITERATION_172.md`](RELEASE_NOTES_2026-11-22_ITERATION_172.md). The relay two-account suite uses an in-memory relay and is not a live Supabase production test.
+Полные результаты и ограничения: [RELEASE_NOTES_2026-11-29_ITERATION_186.md](RELEASE_NOTES_2026-11-29_ITERATION_186.md).
 
-## Deployment and continuation
+## Архитектура и продолжение
 
-- Android/Acode workflow: [`docs/ANDROID_GITHUB_UPLOAD.md`](docs/ANDROID_GITHUB_UPLOAD.md).
-- Current technical status: [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md).
-- Handoff for the next engineering session: [`NEXT_CHAT_HANDOFF.md`](NEXT_CHAT_HANDOFF.md).
-- Manual GitHub upload remains the deployment path. No automated ZIP deployment workflow is included.
+- Карта модулей: [RIM_MODULE_MAP.json](RIM_MODULE_MAP.json).
+- Текущий статус: [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md).
+- Передача следующей инженерной сессии: [NEXT_CHAT_HANDOFF.md](NEXT_CHAT_HANDOFF.md).
+- Android/GitHub workflow: [docs/ANDROID_GITHUB_UPLOAD.md](docs/ANDROID_GITHUB_UPLOAD.md).
 
-## Offline Signal SDK
+GitHub Actions собирает полный ZIP исходного проекта и SHA-256 checksum. Развёртывание в Cloudflare остаётся отдельным шагом; успешная сборка не равна проверке интерфейса на реальном Android-устройстве.
 
-The project vendors `vendor/open-e2ee-signal-protocol-sdk-14.7.0.tgz`. The package is restored offline and its SHA-512 is recorded in the Iteration 173 release notes. Do not commit `node_modules`; install from the lockfile or the vendored tarball as appropriate for the build environment.
+## Offline SDK
+
+В репозитории сохраняется исходный tarball `vendor/open-e2ee-signal-protocol-sdk-14.7.0.tgz` с проверенной контрольной суммой. Не заменяй корневой `package-lock.json` bootstrap-lock-файлом и не добавляй `node_modules` в ZIP проекта. При сетевой ошибке локальной среды используй существующий GitHub Actions workflow `RIM E2E SDK network bootstrap`, а не бесконечные повторы npm-загрузки.
