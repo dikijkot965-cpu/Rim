@@ -1,7 +1,7 @@
-name: RIM Iteration 184 build and verification
+name: RIM build and verification
 
 concurrency:
-  group: rim-iteration-184-${{ github.ref }}
+  group: rim-build-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -18,7 +18,10 @@ on:
       - 'package-lock.json'
       - 'RIM_MODULE_MAP.json'
       - 'BUILD_INFO.txt'
-      - 'RELEASE_NOTES_2026-11-28_ITERATION_184.md'
+      - 'RELEASE_NOTES_2026-11-29_ITERATION_186.md'
+      - 'README.md'
+      - 'NEXT_CHAT_HANDOFF.md'
+      - 'docs/**'
       - 'scripts/**'
       - 'supabase/**'
       - 'tests/**'
@@ -79,36 +82,43 @@ jobs:
           fi
       - name: Package complete source project
         run: |
-          ARCHIVE="$RUNNER_TEMP/RIM_4.1.8_ITERATION_184.zip"
-          CHECKSUM="$RUNNER_TEMP/RIM_4.1.8_ITERATION_184.zip.sha256"
+          VERSION="$(node -p "require('./package.json').version")"
+          BASE_VERSION="${VERSION%%-iteration.*}"
+          ITERATION="${VERSION##*-iteration.}"
+          ARCHIVE_STEM="RIM_${BASE_VERSION}_ITERATION_${ITERATION}"
+          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
+          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
           rm -f "$ARCHIVE" "$CHECKSUM"
           zip -qr "$ARCHIVE" . -x './.git/*' './**/.git/*' './node_modules/*' './**/node_modules/*' './*.zip' './*.zip.sha256' './**/*.zip' './**/*.zip.sha256' './.env' './.env.*' './**/.env' './**/.env.*'
           sha256sum "$ARCHIVE" | awk -v name="$(basename "$ARCHIVE")" '{print $1 "  " name}' > "$CHECKSUM"
           unzip -t "$ARCHIVE" | tail -n 2
+          echo "ARCHIVE_STEM=$ARCHIVE_STEM" >> "$GITHUB_ENV"
       - name: Publish downloadable GitHub release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v4.1.8-iteration.184"
-          ARCHIVE="$RUNNER_TEMP/RIM_4.1.8_ITERATION_184.zip"
-          CHECKSUM="$RUNNER_TEMP/RIM_4.1.8_ITERATION_184.zip.sha256"
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
+          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
+          NOTES="RELEASE_NOTES_2026-11-29_ITERATION_186.md"
           test -s "$ARCHIVE"
           test -s "$CHECKSUM"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ARCHIVE" "$CHECKSUM" --clobber
           else
             gh release create "$TAG" "$ARCHIVE" "$CHECKSUM" \
-              --title "RIM 4.1.8 — Iteration 184" \
-              --notes-file RELEASE_NOTES_2026-11-28_ITERATION_184.md \
+              --title "RIM ${VERSION}" \
+              --notes-file "$NOTES" \
               --target "$(git rev-parse HEAD)"
           fi
-          gh release edit "$TAG" --notes-file RELEASE_NOTES_2026-11-28_ITERATION_184.md
+          gh release edit "$TAG" --notes-file "$NOTES"
       - uses: actions/upload-artifact@v4
         with:
-          name: RIM_4.1.8_ITERATION_184
+          name: ${{ env.ARCHIVE_STEM }}
           path: |
-            ${{ runner.temp }}/RIM_4.1.8_ITERATION_184.zip
-            ${{ runner.temp }}/RIM_4.1.8_ITERATION_184.zip.sha256
+            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip
+            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip.sha256
           if-no-files-found: error
           retention-days: 14
