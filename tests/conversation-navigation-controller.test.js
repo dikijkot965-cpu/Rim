@@ -54,3 +54,17 @@ test('invalidate and dispose prevent pending navigation commits', () => {
   assert.equal(active, null);
   assert.equal(controller.begin('c3'), null);
 });
+
+
+test('passes the previous conversation to commit hooks before replacing active state', () => {
+  let active = { id: 'c1', type: 'direct' };
+  let observed = null;
+  const controller = new ConversationNavigationController({
+    getActiveConversation: () => active,
+    setActiveConversation: value => { active = value; },
+    onCommit: (next, previous) => { observed = { next: next.id, previous: previous?.id || null }; }
+  });
+  const token = controller.begin('c2');
+  assert.equal(controller.commit(token, { id: 'c2', type: 'group' }), true);
+  assert.deepEqual(observed, { next: 'c2', previous: 'c1' });
+});
