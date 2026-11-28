@@ -3327,3 +3327,18 @@ body[data-theme="light"] .composer.grok-style .send-btn {
   text-align: center;
   opacity: .78;
 }
+
+.rim-music-upload-status {
+  margin: 8px 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--panel2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rim-music-upload-status[aria-busy="true"] {
+  border-style: dashed;
+}
