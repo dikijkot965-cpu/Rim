@@ -1,6 +1,6 @@
 # RIM current status — Iteration 186
 
-Date: 2026-11-29. The current codebase retains the modular architecture introduced from iteration.97 onward. Package version on the candidate branch: `4.1.8-iteration.186`. Pull request: #21. Base branch: `main` at `99ec7e66590835419fbe082d6273ac2f796f7cf8`. The pull request is intentionally separate from production `main`.
+Date: 2026-11-29. The current codebase retains the modular architecture introduced from iteration.97 onward; archived legacy scripts are not loaded as standalone script tags. Package version on the candidate branch: `4.1.8-iteration.186`. Pull request: #21. Base branch: `main` at `99ec7e66590835419fbe082d6273ac2f796f7cf8`. The pull request is intentionally separate from production `main`.
 
 ## Iteration 186 — completed in source
 
