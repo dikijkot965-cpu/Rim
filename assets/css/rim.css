@@ -3316,3 +3316,14 @@ body[data-theme="light"] .composer.grok-style .send-btn {
 .rim-tg-profile-name { font-size:17px!important; font-weight:750!important; }
 .rim-tg-profile-sub { font-size:13px!important; }
 .rim-tg-profile-hint { display:block; margin-top:5px; color:var(--gold2); font-size:12px; }
+
+/* Visible build marker on the authentication screen. */
+.rim-build-version {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .04em;
+  text-align: center;
+  opacity: .78;
+}
