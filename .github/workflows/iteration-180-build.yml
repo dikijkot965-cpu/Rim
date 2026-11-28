@@ -77,7 +77,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "Generated browser assets are already current."
           else
-            git commit -m "Build RIM Iteration 184 browser assets"
+            VERSION="$(node -p "require('./package.json').version")"
+            git commit -m "Build RIM ${VERSION} browser assets"
             git push origin HEAD:main
           fi
       - name: Package complete source project
