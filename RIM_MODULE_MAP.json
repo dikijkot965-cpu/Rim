@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.184",
+  "version": "4.1.8-iteration.186",
   "layers": {
     "core": [
       "src/core/config.js",
@@ -267,7 +267,7 @@
     "sdk": "Restored exact SDK 14.7.0 from verified offline bootstrap artifact; npm dependencies restored; root lockfile unchanged.",
     "e2e": "Signal Protocol and E2E SQL unchanged; relay integration tests pass."
   },
-  "node_tests": 735,
+  "node_tests": 777,
   "iteration_178": {
     "zladen": "Configurable link and administrator-defined word/phrase filters with server-side pre-insert enforcement, metadata-only audit and E2E scope exclusion.",
     "feed": "Public channel posts can be cross-posted into the home feed manually or during publish; source IDs are unique and server-validated. Home feed text/topics autosave per account.",
@@ -291,5 +291,12 @@
     "client_cache": "Bump browser module query strings to 4.1.8.183-release.",
     "header": "Remove decorative main-app wordmark; retain auth branding.",
     "zladen_help": "Preserve the main-branch command-specific /help <command> SQL trigger and console preset descriptions; requires migration 20261128053459_rim_iteration_183_zladen_help_details.sql."
+  },
+  "iteration_186": {
+    "chat_composer": "Clear the composer only after a different conversation commits; navigation hooks receive both the next and previous conversation.",
+    "ui_actions": "Delegate create-menu and feed compose/publish clicks at document capture phase so recreated DOM nodes retain working actions; report a missing feed composer instead of silently returning.",
+    "mobile": "Track Android visualViewport height and offsetTop; remove viewport listeners and temporary CSS properties on disposal.",
+    "music": "Save selected audio files to IndexedDB before cloud synchronization, request persistent browser storage when available, and show a live local-save/cloud-upload result.",
+    "validation": "GitHub Actions: architecture and syntax checks, 777 unit/regression tests, 2 relay-adapter integration tests, Cloudflare build, SDK 14.7.0 entrypoint/browser-store checks, and public-output boundary checks. Real Android UI acceptance remains required."
   }
 }
