@@ -12,6 +12,25 @@ function chunks(values, size) {
   return result;
 }
 
+async function selectAllPages(buildQuery, pageSize) {
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const query = buildQuery();
+    const response = typeof query.range === 'function'
+      ? await query.range(offset, offset + pageSize - 1)
+      : await query;
+
+    if (response.error) return Err(response.error);
+    const page = Array.isArray(response.data) ? response.data : [];
+    rows.push(...page);
+
+    // Query doubles without range support remain usable in unit tests and
+    // adapters, while the real Supabase builder always takes the paged path.
+    if (typeof query.range !== 'function' || page.length < pageSize) break;
+  }
+  return Ok(rows);
+}
+
 export class ConversationRepository {
   constructor(client, { batchSize = DEFAULT_BATCH_SIZE } = {}) {
     this.client = client;
@@ -53,19 +72,31 @@ export class ConversationRepository {
   async listForUser(userId) {
     if (!userId) return Err(new Error('Conversation list requires an authenticated user.'));
 
+    // Membership lists can exceed PostgREST's default row cap. Read them
+    // in bounded pages so users with large chat histories do not silently
+    // lose older memberships from the sidebar.
     const [members, channelMemberships, ownedChannels] = await Promise.all([
-      this.client.from('conversation_members').select('conversation_id').eq('user_id', userId),
-      this.client.from('channel_members').select('channel_id').eq('user_id', userId),
-      this.client.from('channels').select('id').eq('owner_id', userId)
+      selectAllPages(
+        () => this.client.from('conversation_members').select('conversation_id').eq('user_id', userId),
+        this.batchSize
+      ),
+      selectAllPages(
+        () => this.client.from('channel_members').select('channel_id').eq('user_id', userId),
+        this.batchSize
+      ),
+      selectAllPages(
+        () => this.client.from('channels').select('id').eq('owner_id', userId),
+        this.batchSize
+      )
     ]);
-    if (members.error) return Err(members.error);
-    if (channelMemberships.error) return Err(channelMemberships.error);
-    if (ownedChannels.error) return Err(ownedChannels.error);
+    if (!members.ok) return members;
+    if (!channelMemberships.ok) return channelMemberships;
+    if (!ownedChannels.ok) return ownedChannels;
 
-    const ids = uniqueIds((members.data || []).map(row => row.conversation_id));
+    const ids = uniqueIds(members.value.map(row => row.conversation_id));
     const channelIds = uniqueIds([
-      ...(channelMemberships.data || []).map(row => row.channel_id),
-      ...(ownedChannels.data || []).map(row => row.id)
+      ...channelMemberships.value.map(row => row.channel_id),
+      ...ownedChannels.value.map(row => row.id)
     ]);
     const conversations = [];
 
