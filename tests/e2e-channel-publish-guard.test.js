@@ -112,3 +112,50 @@ test('E2E-required private channel sends encrypted fan-out and never writes chan
   assert.equal(state.inserts.length, 0);
   assert.equal(state.uploads.length, 0);
 });
+
+test('secret channel queues an E2E prekey publication for offline registered subscribers', async () => {
+  const state = { sends: [], inserts: [], starts: 0, lookups: 0, notices: [] };
+  const input = { value: 'Закрытая публикация для чтения позже' };
+  const media = { files: [], value: '' };
+  const channel = { id: 'channel-offline', is_public: false, e2e_mode: 'required' };
+  const client = {
+    from(table) {
+      if (table === 'channel_posts') return { insert(row) { state.inserts.push(row); return { select() { return { single: async () => ({ data: { id: 'plain' }, error: null }) }; } }; } };
+      throw new Error('Unexpected plaintext query: ' + table);
+    },
+    storage: { from() { throw new Error('No media upload allowed for E2E'); } }
+  };
+  const controller = new ChannelFeedController({
+    repository: { client },
+    getUser: () => ({ id: 'user-a' }),
+    e2eScopeRepository: {
+      getScope: async () => {
+        state.lookups += 1;
+        return { ok: true, value: {
+          enabled: true, memberUserIds: ['user-a', 'user-b'],
+          readiness: { ready: false, transportReady: state.starts > 0, missingUserIds: [], reason: 'peer identity pending' }
+        } };
+      }
+    },
+    e2eRuntime: {
+      startIncoming: async () => { state.starts += 1; },
+      isTransportReady: () => state.starts > 0,
+      verifyScopeExchange: async () => { throw new Error('live subscriber ACK is not required for prekey delivery'); },
+      sendGroup: async (members, body, options) => {
+        state.sends.push({ members, body, options });
+        return { acceptedRecipientCount: 1, failedRecipientCount: 0 };
+      }
+    },
+    documentRef: { getElementById(id) { return id === 'rimChannelPostBody' ? input : id === 'rimChannelPostMedia' ? media : null; } },
+    windowRef: { currentChannel: channel, location: { origin: 'https://rim.invalid' } },
+    notify: message => state.notices.push(message)
+  });
+  controller.channel = channel;
+  await controller.publishFromComposer();
+  assert.equal(state.starts, 1);
+  assert.equal(state.lookups, 2);
+  assert.equal(state.sends.length, 1);
+  assert.deepEqual(state.sends[0].members, ['user-a', 'user-b']);
+  assert.equal(state.sends[0].options.scopeType, 'private_channel');
+  assert.equal(state.inserts.length, 0);
+});
