@@ -196,3 +196,86 @@ test('voice send removes uploaded blob and skips message insert if account chang
   assert.equal(controller.sending, false);
   controller.dispose();
 });
+
+test('stopping a voice recording opens a preview and never sends until explicit confirmation', async () => {
+  let recorder;
+  const stream = { getTracks: () => [{ stop() {} }] };
+  const composer = { inserted: null, insertAdjacentElement(position, node) { this.inserted = node; } };
+  const input = { closest: () => composer };
+  const doc = {
+    getElementById(id) { return id === 'messageInput' ? input : null; },
+    createElement(tag) {
+      return {
+        tagName: tag, children: [], dataset: {}, isConnected: true,
+        setAttribute() {}, append(...nodes) { this.children.push(...nodes); },
+        addEventListener(type, fn) { this['on' + type] = fn; },
+        remove() { this.isConnected = false; }
+      };
+    }
+  };
+  const controller = new VoiceMessageController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    mediaDevices: { getUserMedia: async () => stream },
+    MediaRecorderImpl: class {
+      constructor(_stream, options) { this.mimeType = options?.mimeType || 'audio/webm'; this.state = 'inactive'; recorder = this; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['voice'], { type: this.mimeType }) });
+        this.onstop?.();
+      }
+    },
+    documentRef: doc,
+    notify: () => {}
+  });
+  let sends = 0;
+  controller.send = async () => { sends += 1; return { ok: true, value: { id: 'm1' } }; };
+  await controller.toggleRecording();
+  assert.equal(recorder.state, 'recording');
+  await controller.toggleRecording();
+  assert.equal(controller.preview.blob.size > 0, true);
+  assert.equal(sends, 0, 'stop must not automatically send');
+  assert.ok(composer.inserted, 'preview panel is inserted beside composer');
+  const result = await controller.sendPreview();
+  assert.equal(result.ok, true);
+  assert.equal(sends, 1, 'explicit confirmation sends exactly once');
+  assert.equal(controller.preview, null);
+  controller.dispose();
+});
+
+test('voice preview cannot be sent to a different conversation after navigation', async () => {
+  let activeConversation = 'c1';
+  let recorder;
+  const composer = { insertAdjacentElement() {} };
+  const doc = {
+    getElementById(id) { return id === 'messageInput' ? { closest: () => composer } : null; },
+    createElement() { return { setAttribute() {}, append() {}, addEventListener() {}, remove() {} }; }
+  };
+  const controller = new VoiceMessageController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: activeConversation, type: 'direct' }),
+    mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    MediaRecorderImpl: class {
+      constructor() { recorder = this; this.mimeType = 'audio/webm'; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['voice']) }); this.onstop?.(); }
+    },
+    documentRef: doc,
+    notify: () => {}
+  });
+  let sends = 0;
+  controller.send = async () => { sends += 1; return { ok: true }; };
+  await controller.toggleRecording();
+  recorder.stop();
+  activeConversation = 'c2';
+  const result = await controller.sendPreview();
+  assert.equal(result.ok, false);
+  assert.equal(sends, 0);
+  assert.ok(controller.preview, 'recording remains available to cancel, not misroute');
+  controller.dispose();
+});
