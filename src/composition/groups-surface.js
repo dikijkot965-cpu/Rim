@@ -103,6 +103,11 @@ export function bindGroupsSurface({
     if (!publicToggle) return;
     publicToggle.disabled = event.target.checked === true;
     if (event.target.checked) publicToggle.checked = false;
+    const botToggle = doc.getElementById('rimGroupAddZladen');
+    if (botToggle) {
+      botToggle.disabled = event.target.checked === true;
+      if (event.target.checked) botToggle.checked = false;
+    }
   };
   modalRoot?.addEventListener?.('change', onGroupCreateModeChange);
   lifecycle?.add?.(() => modalRoot?.removeEventListener?.('change', onGroupCreateModeChange));
