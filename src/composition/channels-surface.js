@@ -156,16 +156,17 @@ export function bindChannelsSurface({
 
 
   win.rimCreateChannel = async () => {
+    const isSecret = doc.getElementById('rimChannelSecret')?.checked === true;
     const result = report(await channelCommands.create({
       title: doc.getElementById('rimChannelTitle')?.value,
       description: doc.getElementById('rimChannelDesc')?.value,
       username: doc.getElementById('rimChannelUsername')?.value,
       isPublic: !!doc.getElementById('rimChannelPublic')?.checked,
-      isSecret: !!doc.getElementById('rimChannelSecret')?.checked,
+      isSecret,
       avatarFile: doc.getElementById('rimChannelAvatar')?.files?.[0] || null
     }));
     if (result?.ok) {
-      if (doc.getElementById('rimChannelSecret')?.checked) {
+      if (isSecret) {
         notify?.('Секретный канал создан. Проверяем E2E-обмен…');
         const verification = await win.rimEnableE2EScope?.('private_channel', result.value.id);
         if (!verification) notify?.('Канал остаётся закрытым и требует E2E. Завершите проверку после подключения участников.');
