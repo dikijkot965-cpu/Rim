@@ -1,5 +1,24 @@
-RIM 4.1.8 — Iteration 187
+RIM 4.1.8 — Iteration 189
 Focus: core event lifecycle correctness, fail-closed production builds, explicit browser-E2E skip semantics, and continued architecture hardening.
+
+Iteration 189 changes:
+- Voice recording now separates stop, preview, send and cancel; sends are pinned to the original account and conversation.
+- Group and channel create buttons use stable modal-root delegation. Secret group/channel RPCs create private E2E-required scopes atomically.
+- Previous group/channel RPC argument lists remain supported through authenticated compatibility wrappers.
+- Feed publishing persistence now lives in FeedPostCommandService; the existing composer routes into the modular service.
+- Direct-chat avatars open the peer profile; the profile includes the separate secret-chat action.
+- Signal transport readiness is separated from optional peer identity verification; active registered devices can receive prekey-encrypted messages through durable relay mailbox recovery.
+- App first paint waits for profile/conversation hydration; duplicate delayed UI binding and periodic channel-chip polling were removed.
+- Supabase migrations 20261129180000 and 20261129183000 were applied and transactionally smoke-tested.
+- Verification: 825/825 unit/regression tests and 2/2 Signal relay integration tests passed.
+
+Known limits:
+- Voice audio is not yet Signal-encrypted and is blocked in E2E-required chats.
+- E2E channel attachments are not yet implemented; text fan-out is encrypted.
+- Participants need a registered Signal device; no plaintext fallback is allowed.
+- Peer identity verification remains a separate optional action.
+- Signal local-store encryption at rest remains incomplete.
+- QAuth and R2 are not part of this iteration.
 
 Iteration 187 changes:
 - EventBus continues to dispatch synchronously, but now observes returned promises and reports asynchronous subscriber rejections through the configured error reporter. Publishers remain non-blocking.
