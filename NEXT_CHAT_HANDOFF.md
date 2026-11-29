@@ -1,68 +1,70 @@
-# RIM Iteration 186 — engineering handoff
+# RIM Iteration 187 — engineering handoff
 
 Date: 2026-11-29  
-Package: `4.1.8-iteration.186`  
-Branch: `fix/iteration-186-chat-input-viewport-music`  
-Pull request: https://github.com/dikijkot965-cpu/Rim/pull/21  
-Base: `main` / `99ec7e66590835419fbe082d6273ac2f796f7cf8`
+Package: `4.1.8-iteration.187`  
+Branch: `main`  
+Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
-## What changed
+## What changed in Iteration 187
 
-1. ConversationNavigationController captures the previous active conversation and passes it to `onCommit(next, previous)`. The composition surface clears `#messageInput` only when the committed conversation ID actually changes.
-2. Create menu actions are delegated from document capture phase. Feed compose-open, compose-close and publish actions are also delegated. The publish function is resolved at click time, preserving its later asynchronous wrapper.
-3. Missing feed composer markup now produces a console diagnostic and user-visible toast instead of a silent no-op.
-4. ViewportController now tracks visual viewport height and top offset, retains stable event callback references, and removes all registered listeners and temporary CSS variables on dispose.
-5. LocalMusicLibrary writes file Blobs to IndexedDB before attempting cloud synchronization. It requests persistent browser storage when supported and shows live save/sync status. Cloud upload returns uploaded/failed/skipped counts.
-6. Login screen has a visible build marker; app branding now says “Императорский Мессенджер”. Browser cache keys and package/runtime/module-map versions are aligned to 186.
+1. `src/core/event-bus.js`
+   - Maintains synchronous dispatch and never awaits subscribers.
+   - Observes Promise/thenable rejections and routes them to the configured error reporter.
+   - Removes once-listeners before invocation to protect against re-entrant emit.
+   - Makes unsubscribe idempotent and prevents an old unsubscribe closure from deleting a newly created listener bucket.
+   - `clear(type)` and `dispose()` detach AbortSignal listeners.
 
-## Verification
+2. `tests/core-hardening.test.js`
+   - Adds coverage for asynchronous subscriber rejection.
+   - Adds re-entrant once-listener coverage.
+   - Adds stale unsubscribe / bucket recreation coverage.
 
-GitHub Actions on PR #21:
-- architecture check: PASS;
-- syntax check: PASS;
-- HTML audit: PASS;
-- unit/regression suite: 777/777 PASS;
-- Signal relay adapter suite: 2/2 PASS (in-memory adapter, not production relay proof);
-- Cloudflare build: PASS;
-- Signal SDK 14.7.0 import and browser store checks: PASS;
-- public bundle privacy boundary check: PASS.
+3. `scripts/build-cloudflare.mjs`
+   - A missing locked esbuild dependency is now a hard error.
+   - The build no longer silently succeeds with a source-only fallback or old generated browser bundle.
 
-A complete source ZIP was produced by the GitHub Actions packaging workflow and passed `unzip -t`. The workflow artifact excludes `node_modules` and environment files, retains the project vendor SDK tarball, and includes generated browser/Cloudflare assets.
+4. `scripts/run-e2e.mjs` and `package.json`
+   - Optional local invocation reports an explicit SKIP if Playwright is absent.
+   - `npm run test:e2e:required` / `--required` turns missing Playwright into a hard failure.
+   - Do not describe a SKIP as a successful browser test.
 
-## What was deliberately not changed
+5. `tests/cloudflare-build.test.js`
+   - Adds a static regression test for fail-closed bundling.
 
-- No Supabase migration or Edge Function was added.
-- No Signal SDK version, key, relay, E2E protocol, protected-scope policy or ciphertext path was changed.
-- No LiteWriter editor redesign.
-- No promise of audio playback after force-closing the browser.
-- No direct push to `main`; the changes remain in PR #21 pending review and device acceptance.
+## Iteration 186 already in main
 
-## Critical next task: prove create flows on a real browser
+- Composer draft isolation on conversation switch.
+- Delegated create-menu and feed compose/publish event handling.
+- Android visualViewport height/offset tracking and cleanup.
+- IndexedDB-first local music import, persistent-storage request and status feedback.
+- GitHub Actions build and GitHub Pages deployment completed successfully for merge commit `510a55a290106e53cd8c3ed47b8ba10316d7441c`.
 
-The user reports that feed post, group and channel buttons do nothing. The code now delegates click actions so handlers survive replaced DOM nodes, but this must be validated on the actual Android/browser session.
+## Verification rules
 
-Trace each operation from:
-`click → delegated handler → open form → submit handler → command service → Supabase RPC → returned ID → list refresh/open`.
+- Check the latest Actions run for the final commit, not an earlier commit from the same iteration.
+- Unit tests and build checks are distinct from Android device acceptance.
+- In-memory relay tests do not prove production Supabase delivery between two real accounts.
+- Playwright SKIP means no browser E2E ran.
+- Cloudflare build must produce a fresh bundle; missing esbuild must not be bypassed.
 
-Do not modify SQL until the trace identifies a backend contract or RLS failure. If the click never reaches the handler, inspect runtime errors, overlays, pointer-events, script execution and whether the deployed HTML/bundle version marker is 186. If the handler runs but route is missing, inspect module readiness and global entrypoint ownership. If the RPC runs, preserve its exact code/message/details/hint.
+## Remaining high-priority work
 
-## Remaining user requirements (priority order)
+1. Trace the create-post/group/channel action path on Android from click through Supabase RPC and UI refresh. User's central complaint is a button that does not react; do not make unrelated visual tweaks until the event path is proven.
+2. Confirm composer isolation and keyboard behavior on Android.
+3. Inspect date-of-birth read visibility and RLS.
+4. Add public-group discovery, avatars, search history and navigation to user/channel/group.
+5. Add LiteWriter chapter/section navigation while preserving the existing editor.
+6. Add cached offline chat read-only support; preserve E2E security boundaries.
+7. Add music playlists, repeat/next queue and then background playback.
+8. Finish voice-message upload/delivery, playback speed and transcription.
+9. Design QAuth as RIM OAuth 2.1/OIDC with PKCE, scopes, rotating refresh tokens, revocation and audit. Cloudflare R2 is a separate storage adapter; credentials stay in Worker secrets.
+10. Continue architecture work: paginated repository reads, feed-controller decomposition, explicit typed RPC contracts, reduced global coupling.
 
-1. Complete feed/group/channel creation flow and on-device acceptance.
-2. Isolate composer drafts and confirm keyboard behavior on Android.
-3. Profile birth date visibility: determine intended audience and check RLS/read projections.
-4. Search public groups; add avatar rendering, query history and navigable user/channel/group results.
-5. LiteWriter chapter/section navigation while preserving the current editor design.
-6. Local offline read access to cached chats; never downgrade E2E to plaintext.
-7. Music playlists, repeat/next queue, and then background playback.
-8. Voice messages: recording, reliable upload/delivery, playback speed, transcription.
-9. QAuth: RIM-owned OAuth 2.1/OIDC authorization server, PKCE, scoped access, rotating refresh tokens, revocation and audit. Cloudflare R2 is an independent storage adapter; credentials belong in Worker secrets, not frontend code or chat.
-10. Continue architecture decomposition and remove global compatibility paths only after usage analysis and regression coverage.
+## Important implementation constraints
 
-## Important implementation notes
-
-- Browser persistent storage is best-effort; it does not survive clearing site data or changing origin.
-- Local IndexedDB files are not automatically copied to cloud unless a user is signed in and upload succeeds.
-- A PWA may keep audio alive while backgrounded on supported Android/browser combinations, but service workers cannot guarantee playback after the browser process is terminated. Reliable closed-app playback may require a native foreground service.
-- Offline history can be read if previously cached. Offline sending must be queued only when the policy permits it; E2E-required conversations need a separate encrypted outbox.
-- The existing offline SDK bootstrap workflow is the fallback for local environments with EAI_AGAIN. Do not replace root `package-lock.json` with the bootstrap lockfile or retry npm downloads indefinitely.
+- No changes to Signal SDK 14.7.0, key material, relay protocol or E2E scope policy in Iteration 187.
+- No SQL migrations or Edge Function changes in Iteration 187.
+- Do not replace root `package-lock.json` with the temporary bootstrap lockfile.
+- If local npm access fails with EAI_AGAIN, use the existing GitHub Actions SDK bootstrap artifact; do not retry registry downloads indefinitely.
+- Do not claim local IndexedDB survives deliberate browser data deletion or app removal.
+- A service worker cannot guarantee continuous audio after the browser process is terminated.
