@@ -36,7 +36,7 @@ test('create resolves members and atomically persists creator, visibility and av
   assert.equal(result.ok, true);
   assert.deepEqual(calls[0], {
     name: 'rim_create_group_chat',
-    args: { p_title: 'Штаб', p_invited_users: ['u2'], p_is_private: false, p_avatar_path: null }
+    args: { p_title: 'Штаб', p_invited_users: ['u2'], p_is_private: false, p_avatar_path: null, p_e2e_enabled: false }
   });
   assert.equal(calls.some(call => call?.name === 'rim_group_update_settings'), false);
   assert.ok(calls.includes('close'));
@@ -54,7 +54,7 @@ test('create allows a group with no invited members', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(payload, {
     name: 'rim_create_group_chat',
-    args: { p_title: 'Моя группа', p_invited_users: [], p_is_private: true, p_avatar_path: null }
+    args: { p_title: 'Моя группа', p_invited_users: [], p_is_private: true, p_avatar_path: null, p_e2e_enabled: false }
   });
 });
 
@@ -95,4 +95,19 @@ test('create removes an uploaded avatar when the atomic RPC rejects the group', 
   assert.equal(calls[0][0], 'upload');
   assert.equal(calls[1][0], 'remove');
   assert.equal(calls[1][1][0], calls[0][1]);
+});
+
+test('secret group creation is private and requests E2E in the atomic RPC', async () => {
+  let payload;
+  const service = new GroupCommandService({
+    client: { rpc: async (name, args) => { payload = { name, args }; return { data: 'g-secret', error: null }; } },
+    getUser: () => ({ id: 'u1' })
+  });
+  const result = await service.create({ title: 'Закрытый штаб', isPublic: false, isSecret: true });
+  assert.equal(result.ok, true);
+  assert.equal(payload.name, 'rim_create_group_chat');
+  assert.equal(payload.args.p_is_private, true);
+  assert.equal(payload.args.p_e2e_enabled, true);
+  assert.equal(result.value.e2e_mode, 'required');
+  assert.equal((await service.create({ title: 'Нельзя публичную E2E', isPublic: true, isSecret: true })).ok, false);
 });
