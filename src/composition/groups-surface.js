@@ -140,7 +140,17 @@ export function bindGroupsSurface({
       <div class="rim-settings-line"><div><b>Публичная группа</b><small>Её можно будет найти в каталоге.</small></div>
       <input class="rim-switch" id="rimGroupPublic" type="checkbox"></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
-      <button class="primary-btn" type="button" onclick="rimCreateGroup()">Создать группу</button></div>`);
+      <button class="primary-btn" type="button" data-rim-group-create-submit>Создать группу</button></div>`);
+    const submit = doc.querySelector?.('[data-rim-group-create-submit]');
+    submit?.addEventListener?.('click', event => {
+      event.preventDefault();
+      if (submit.dataset.rimSubmitting === '1') return;
+      submit.dataset.rimSubmitting = '1'; submit.disabled = true;
+      Promise.resolve(win.rimCreateGroup?.()).catch(error => {
+        logger?.error?.('group.create.ui.failed', { message: error?.message || String(error) });
+        notify?.('Не удалось создать группу: ' + (error?.message || String(error)));
+      }).finally(() => { if (submit.isConnected) { submit.disabled = false; delete submit.dataset.rimSubmitting; } });
+    });
     return true;
   };
   win.rimOpenGroupCreate = openGroupCreate;
