@@ -17,7 +17,8 @@
     "preview:cloudflare": "npm run build:cloudflare && npx --yes wrangler@4.165.0 dev",
     "build:pages": "npm run build:cloudflare",
     "deploy:worker": "npm run build:cloudflare && npm run deploy:wrangler",
-    "deploy:wrangler": "npx --yes wrangler@4.165.0 deploy"
+    "deploy:wrangler": "npx --yes wrangler@4.165.0 deploy",
+    "test:e2e:required": "node scripts/run-e2e.mjs --required"
   },
   "engines": {
     "node": ">=22.12.0"
