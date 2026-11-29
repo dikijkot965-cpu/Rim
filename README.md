@@ -22,6 +22,14 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 Полные заметки выпуска: [RELEASE_NOTES_2026-11-29_ITERATION_187.md](RELEASE_NOTES_2026-11-29_ITERATION_187.md).
 
+## Iteration 187 verification
+
+- Unit/regression suite: 783/783.
+- Signal relay adapter tests: 2/2 (in-memory adapter, not production two-account proof).
+- SDK import/browser stores, architecture/syntax checks, Cloudflare build and ZIP integrity: PASS.
+- GitHub Pages deployment: PASS.
+- Playwright browser E2E: not executed; a SKIP is not a pass.
+
 ## E2E
 
 - SDK `@open-e2ee/signal-protocol-sdk@14.7.0` остаётся закреплённой зависимостью.
