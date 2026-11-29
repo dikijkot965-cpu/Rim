@@ -38,3 +38,13 @@ test('peer avatar opens the profile and profile exposes a dedicated secret-chat 
   assert.match(header, /avatarNode\.onclick = openProfile/);
   assert.match(social, /startSecretChatWith\('\$\{esc\(profile\?\.id\)\}'\)/);
 });
+
+test('secret group and channel creation retain the selected mode after the modal closes', () => {
+  const groups = read('src/composition/groups-surface.js');
+  const channels = read('src/composition/channels-surface.js');
+  assert.match(groups, /const isSecret = doc\.getElementById\('rimGroupSecret'\)\?\.checked === true/);
+  assert.match(groups, /if \(isSecret\) \{/);
+  assert.match(groups, /botToggle\.disabled = event\.target\.checked === true/);
+  assert.match(channels, /const isSecret = doc\.getElementById\('rimChannelSecret'\)\?\.checked === true/);
+  assert.match(channels, /if \(isSecret\) \{/);
+});
