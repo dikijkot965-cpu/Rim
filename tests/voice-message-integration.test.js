@@ -12,3 +12,11 @@ test('app owns voice recording when modular runtime is active', () => {
   assert.match(runtime(), /VoiceMessageController/);
   assert.match(runtime(), /__RIM_VOICE_OWNED/);
 });
+
+
+test('composer mic action is connected to the voice recording controller', () => {
+  const source = runtime();
+  assert.match(source, /win\.rimStartVoiceMessage\s*=\s*startVoiceMessage/);
+  assert.match(source, /voiceMessages\.toggleRecording\(\)/);
+  assert.match(source, /delete win\.rimStartVoiceMessage/);
+});
