@@ -48,6 +48,13 @@ test('Cloudflare build emits only public RIM client assets', () => {
   assert.equal(pagesFiles.some(file => /\.(?:ts|tsx|jsonc?)$/i.test(file) && !file.endsWith('manifest.json')), false, 'Pages upload root must contain no TypeScript or Wrangler config');
 });
 
+test('production build refuses to fall back to stale browser bundles', () => {
+  const buildScript = fs.readFileSync(path.join(root, 'scripts/build-cloudflare.mjs'), 'utf8');
+  assert.match(buildScript, /production build requires the locked esbuild dependency/i);
+  assert.match(buildScript, /refusing to publish an unbundled or stale browser app/i);
+  assert.match(buildScript, /throw new Error\([\s\S]*?\{ cause: error \}/);
+});
+
 test('Wrangler config points at the generated static asset directory', () => {
   const config = fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8');
   assert.match(config, /"name"\s*:\s*"rim-messenger"/);
