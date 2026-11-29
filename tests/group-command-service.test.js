@@ -41,7 +41,7 @@ test('create resolves members and atomically persists creator, visibility and av
   assert.equal(calls.some(call => call?.name === 'rim_group_update_settings'), false);
   assert.ok(calls.includes('close'));
   assert.ok(calls.includes('after'));
-  assert.deepEqual(result.value, { id: 'g1', is_private: false, avatar_path: null });
+  assert.deepEqual(result.value, { id: 'g1', is_private: false, is_secret: false, e2e_mode: 'off', avatar_path: null });
 });
 
 test('create allows a group with no invited members', async () => {
