@@ -31,7 +31,7 @@ for (const target of [output, pagesOutput]) {
 // dynamic imports in separate same-origin chunks. Without splitting, esbuild
 // folds the on-demand Signal SDK imports into the initial app bundle, forcing
 // every phone to parse several megabytes before the module-ready barrier clears.
-// The static fallback keeps the legacy build usable when dev dependencies are absent.
+// A production build must never silently fall back to source-only or stale browser assets.
 let bundledApp = false;
 try {
   const require = createRequire(import.meta.url);
@@ -136,7 +136,13 @@ try {
   }
   bundledApp = true;
 } catch (error) {
-  if (error?.code !== 'MODULE_NOT_FOUND') throw error;
+  if (error?.code === 'MODULE_NOT_FOUND') {
+    throw new Error(
+      'The Cloudflare production build requires the locked esbuild dependency. Restore node_modules from the verified SDK bootstrap artifact or run npm ci; refusing to publish an unbundled or stale browser app.',
+      { cause: error }
+    );
+  }
+  throw error;
 }
 
 // Cloudflare Pages deployment root: deliberately contains static assets only.
