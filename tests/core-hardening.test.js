@@ -50,3 +50,43 @@ test('health checks time out and registry supports unregister', async () => {
   assert.equal(result.status, 'degraded');
   assert.match(result.checks[0].message, /timed out/);
 });
+
+test('event bus observes async subscriber rejection without blocking synchronous dispatch', async () => {
+  const errors = [];
+  const bus = new EventBus({ onError: (error, type) => errors.push([error.message, type]) });
+  let nextSubscriberCalled = false;
+
+  bus.on('async-event', async () => {
+    await Promise.resolve();
+    throw new Error('async subscriber failed');
+  });
+  bus.on('async-event', () => { nextSubscriberCalled = true; });
+
+  assert.equal(bus.emit('async-event'), 2);
+  assert.equal(nextSubscriberCalled, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(errors, [['async subscriber failed', 'async-event']]);
+});
+
+test('once listener is removed before invocation and cannot re-enter itself', () => {
+  const bus = new EventBus();
+  let calls = 0;
+  bus.once('reentrant', () => {
+    calls += 1;
+    bus.emit('reentrant');
+  });
+  bus.emit('reentrant');
+  assert.equal(calls, 1);
+  assert.equal(bus.listenerCount('reentrant'), 0);
+});
+
+test('stale unsubscribe cannot remove a newer listener bucket after clear', () => {
+  const bus = new EventBus();
+  const oldOff = bus.on('reused', () => {});
+  bus.clear('reused');
+  let calls = 0;
+  bus.on('reused', () => { calls += 1; });
+  oldOff();
+  assert.equal(bus.emit('reused'), 1);
+  assert.equal(calls, 1);
+});
