@@ -154,3 +154,29 @@ test('E2E scope activation accepts only the exact scope verified by Signal excha
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, 'rim_e2e_request_scope_enable');
 });
+
+test('active participant devices plus connected Signal mailbox permit transport before identity verification', async () => {
+  const client = {
+    rpc: async () => ({ data: [
+      { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+      { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' }
+    ], error: null }),
+    from(table) {
+      const response = table === 'conversations'
+        ? { data: { id: 'direct-transport', type: 'direct', e2e_mode: 'required', e2e_epoch: 1 }, error: null }
+        : { data: [{ user_id: 'user-a' }, { user_id: 'user-b' }], error: null };
+      const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response, then(resolve, reject) { return Promise.resolve(response).then(resolve, reject); } };
+      return query;
+    }
+  };
+  const repository = new E2EScopeRepository(client, {
+    isScopeVerified: () => false,
+    isTransportReady: () => true
+  });
+  const result = await repository.getScope({ type: 'direct', id: 'direct-transport' }, 'user-a');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.readiness.ready, false);
+  assert.equal(result.value.readiness.transportReady, true);
+  assert.equal(result.value.readiness.identityVerified, false);
+  assert.deepEqual(result.value.readiness.missingUserIds, []);
+});
