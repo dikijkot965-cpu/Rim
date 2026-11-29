@@ -151,7 +151,17 @@ export function bindChannelsSurface({
       <div class="rim-settings-line"><div><b>Публичный канал</b><small>Его можно будет найти в поиске.</small></div>
       <input class="rim-switch" id="rimChannelPublic" type="checkbox" checked></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
-      <button class="primary-btn" type="button" onclick="rimCreateChannel()">Создать</button></div>`);
+      <button class="primary-btn" type="button" data-rim-channel-create-submit>Создать</button></div>`);
+      const submit = doc.querySelector?.('[data-rim-channel-create-submit]');
+      submit?.addEventListener?.('click', event => {
+        event.preventDefault();
+        if (submit.dataset.rimSubmitting === '1') return;
+        submit.dataset.rimSubmitting = '1'; submit.disabled = true;
+        Promise.resolve(win.rimCreateChannel?.()).catch(error => {
+          logger?.error?.('channel.create.ui.failed', { message: error?.message || String(error) });
+          notify?.('Не удалось создать канал: ' + (error?.message || String(error)));
+        }).finally(() => { if (submit.isConnected) { submit.disabled = false; delete submit.dataset.rimSubmitting; } });
+      });
     } else {
       notify?.('Не удалось открыть создание канала: модуль окон не загружен. Обновите страницу и повторите.');
       logger?.error?.('channel.create.modal_unavailable', {});
