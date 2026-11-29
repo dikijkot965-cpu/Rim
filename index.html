@@ -2767,6 +2767,12 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     const publishButton = document.getElementById('rimFeedPublishBtn');
     if (publishButton) { publishButton.disabled = true; publishButton.setAttribute('aria-busy', 'true'); }
     try {
+    // The application module owns persistence; this inline handler remains only
+    // as a compatibility entry point for the existing feed compose button.
+    const modularPublisher = window.__RIM_FEED_PUBLISHER;
+    if (modularPublisher && typeof modularPublisher.publishFromComposer === 'function') {
+      return await modularPublisher.publishFromComposer();
+    }
     const ta = document.getElementById('rimFeedComposeText');
     const modal = document.getElementById('rimFeedComposeModal');
     const text = (ta?.value || '').trim();
