@@ -1,6 +1,6 @@
 # RIM current status — Iteration 187
 
-Date: 2026-11-29. The codebase retains the modular architecture introduced from iteration.97 onward. Main branch contains Iteration 186 and Iteration 187. Iteration 186 was merged as `510a55a290106e53cd8c3ed47b8ba10316d7441c`; its GitHub Actions verification, source packaging, and GitHub Pages deployment completed successfully. Iteration 187 core/build changes are committed directly to `main`; see the latest GitHub Actions run before treating its checks as complete.
+Date: 2026-11-29. The codebase retains the modular architecture introduced from iteration.97 onward; archived legacy scripts are not loaded as standalone script tags. Main branch contains Iteration 186 and Iteration 187. Iteration 186 was merged as `510a55a290106e53cd8c3ed47b8ba10316d7441c`; its GitHub Actions verification, source packaging, and GitHub Pages deployment completed successfully. Iteration 187 core/build changes are committed directly to `main`; see the latest GitHub Actions run before treating its checks as complete.
 
 ## Iteration 187 — core and build reliability
 
