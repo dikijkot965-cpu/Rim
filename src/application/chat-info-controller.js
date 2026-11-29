@@ -107,12 +107,15 @@ export class ChatInfoController {
     const currentUserId = String(this.getUser?.()?.id || '');
     const peerUserId = (members || []).map(member => String(member.user_id || '')).find(id => id && id !== currentUserId) || '';
     const e2eAction = conversation.type === 'group' && conversation.is_private === true
-      ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimEnableE2EScope('group','${escapeHtml(conversation.id)}')">${conversation.e2e_mode === 'required' ? '🔒 Проверить E2E' : conversation.e2e_mode === 'pending' ? '🔒 Завершить настройку E2E' : '🔒 Включить E2E'}</button>`
+      ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimEnableE2EScope('group','${escapeHtml(conversation.id)}')">${conversation.e2e_mode === 'required' ? '🔒 Проверить личности участников' : conversation.e2e_mode === 'pending' ? '🔒 Завершить настройку E2E' : '🔒 Включить E2E'}</button>`
       : conversation.type === 'direct' && (conversation.is_secret === true || ['pending','required'].includes(conversation.e2e_mode))
-        ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimVerifyE2E()">🔒 Проверить зашифрованный обмен</button>`
+        ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimVerifyE2E()">🔒 Проверить личность собеседника</button>`
         : conversation.type === 'direct' && peerUserId
           ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();startSecretChatWith('${escapeHtml(peerUserId)}')">🔒 Создать отдельный секретный чат E2E</button>`
           : '';
+    const e2eInfo = conversation.e2e_mode === 'required'
+      ? `<div class="rim-info-e2e-note"><b>🔒 E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Получатель сможет прочитать их позже, если его защищённое устройство уже зарегистрировано. Проверка личности ключей — отдельная дополнительная процедура.</div>`
+      : '';
 
 
     this.showModal(`
@@ -122,6 +125,7 @@ export class ChatInfoController {
       <h2 class="rim-info-title">${title}</h2>
       <div class="rim-info-sub">${kind} · ${(members || []).length} уч.</div>
     </div>
+    ${e2eInfo}
     <div class="rim-info-section-label">Участники</div>
     <div class="rim-info-members">${rows}</div>
     <div class="rim-info-actions">
