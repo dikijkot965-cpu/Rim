@@ -91,3 +91,16 @@ test('public search renders stored group and channel avatars', async () => {
   assert.match(source, /const avatar = await this\.#avatarUrl\(group\.avatar_path\)/);
   assert.match(source, /const avatar = await this\.#avatarUrl\(channel\.avatar_path\)/);
 });
+
+test('birth-date visibility is opt-in and enforced by a scoped server RPC', async () => {
+  const migration = await read('supabase/migrations/20261129090000_rim_iteration_188_birthdate_visibility.sql');
+  const profile = await read('src/application/profile-controller.js');
+  const social = await read('src/composition/social-surface.js');
+  assert.match(migration, /birth_date_visibility in \('private', 'contacts', 'public'\)/);
+  assert.match(migration, /security definer/);
+  assert.match(migration, /conversation\.type = 'direct'/);
+  assert.match(migration, /revoke all on function public\.rim_get_profile_birthday/);
+  assert.match(profile, /Кому показывать дату рождения/);
+  assert.match(profile, /birth_date_visibility: birthDateVisibility/);
+  assert.match(social, /rim_get_profile_birthday/);
+});
