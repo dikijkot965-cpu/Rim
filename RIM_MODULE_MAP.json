@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.188",
+  "version": "4.1.8-iteration.189",
   "layers": {
     "core": [
       "src/core/config.js",
