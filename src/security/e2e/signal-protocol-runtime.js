@@ -347,6 +347,19 @@ export class RimSignalProtocolRuntime {
     return true;
   }
 
+  isTransportReady() {
+    const activeUserId = String(this.getUser?.()?.id || '');
+    return Boolean(
+      activeUserId
+      && this.userId === activeUserId
+      && this.client
+      && this.incomingClient === this.client
+      && this.relay?.isProductionRelay === true
+      && typeof this.client.send === 'function'
+      && (this.state === 'relay-connected-unverified' || this.state === 'relay-verified')
+    );
+  }
+
   async verifyPeerExchange(peerUserId, conversationId, { timeoutMs = 10000, scopeType = 'direct', deferScopeMark = false } = {}) {
     const client = await this.initialize();
     const userId = String(this.getUser?.()?.id || '');
