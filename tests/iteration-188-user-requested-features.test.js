@@ -111,7 +111,7 @@ test('offline plain-chat cache is encrypted per account and excludes E2E convers
   const surface = await read('src/composition/message-timeline-surface.js');
   assert.match(cache, /AES-GCM/);
   assert.match(cache, /extractable/);
-  assert.match(cache, /e2e_mode !== 'required'/);
+  assert.match(cache, /e2e_mode === 'off'/);
   assert.match(cache, /conversation\.is_secret !== true/);
   assert.match(timeline, /offlineCache\?\.read/);
   assert.match(timeline, /persistOfflineRows/);
