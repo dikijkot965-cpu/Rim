@@ -1,9 +1,37 @@
-# RIM Iteration 187 — engineering handoff
+# RIM Iteration 189 — engineering handoff
 
 Date: 2026-11-29  
-Package: `4.1.8-iteration.187`  
+Package: `4.1.8-iteration.189`  
 Branch: `main`  
 Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
+
+## What changed in Iteration 189
+
+1. Voice message flow: stop, preview, send and cancel are separate. A recording is pinned to the account/chat active at start.
+2. Group/channel creation: stable modal-root submit delegation; secret modes create private scopes with `e2e_mode=required` in one RPC transaction.
+3. Iteration 190 migration preserves the previous group/channel RPC signatures for cached clients.
+4. Feed publication moved to `src/application/feed-post-command-service.js` and `src/composition/feed-surface.js`; the existing composer button delegates to the new service.
+5. Direct-chat peer avatar/title opens profile. Profile retains separate secret-chat action.
+6. Signal transport readiness is separate from identity verification; active registered devices can use prekey-encrypted relay mailbox delivery while recipients are offline.
+7. App shell waits for profile/conversation hydration; old compatibility shell no longer flashes before the modular read models. Removed delayed duplicate binding and 1.5s channel-chip polling.
+8. Supabase migrations `20261129180000` and `20261129183000` are applied to project `xxvcsaomkyknudoaixbs`.
+
+## Verification status
+
+- 825 unit/regression tests passed; 0 failed.
+- 2 Signal relay integration tests passed; 0 failed.
+- Build, syntax, architecture and Pages deployment passed.
+- Current release version in package files: `4.1.8-iteration.189`.
+
+## Remaining work / important limits
+
+- Voice audio still is not Signal-encrypted; the current code blocks voice sends in E2E-required chats rather than downgrading to plaintext.
+- Secret-channel media is not yet supported by the E2E fan-out path.
+- Every participant must register a compatible Signal device before encrypted delivery; missing devices fail closed.
+- Peer identity verification is separate from transport encryption.
+- Local Signal message-store encryption at rest remains incomplete.
+- QAuth and Cloudflare R2 are not implemented yet.
+- Do not claim that all E2E requirements are complete until the local-store at-rest protection and audio/media paths are addressed.
 
 ## What changed in Iteration 187
 
