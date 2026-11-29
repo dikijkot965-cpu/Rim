@@ -1,77 +1,26 @@
-RIM 4.1.8 — Iteration 186
-Focus: repair event wiring for feed/create actions, isolate chat composer state, correct Android visual viewport sizing, improve music durability/feedback, and strengthen regression coverage.
+RIM 4.1.8 — Iteration 187
+Focus: core event lifecycle correctness, fail-closed production builds, explicit browser-E2E skip semantics, and continued architecture hardening.
 
-Iteration 186 changes:
-- Chat composer content is cleared only after a different conversation successfully commits. Navigation hooks receive both the previous and next conversation.
-- Create-menu and feed compose/publish controls use document-level capture-phase event delegation, so recreated DOM nodes do not lose their handlers. Missing feed composer markup now produces a visible diagnostic.
-- Android visualViewport height and offset are tracked. Viewport event listeners and temporary CSS properties are removed during disposal.
-- Music files are written to IndexedDB before cloud synchronization. The app requests persistent browser storage where supported and shows live local-save/cloud-upload status.
-- Added regression coverage for chat navigation context, viewport resize/cleanup, music storage feedback and delegated create/feed actions.
-- No Supabase migration, Edge Function, Signal key, E2E policy or SDK version change in this iteration.
+Iteration 187 changes:
+- EventBus continues to dispatch synchronously, but now observes returned promises and reports asynchronous subscriber rejections through the configured error reporter. Publishers remain non-blocking.
+- One-shot listeners are removed before callback invocation, preventing re-entrant emit from invoking them twice.
+- Listener cleanup is idempotent and safe when a stale unsubscribe callback runs after the event bucket has been cleared and recreated.
+- clear(type) and dispose() now remove AbortSignal listeners as well as event entries, preventing detached subscriptions from being retained.
+- Cloudflare build no longer silently accepts missing esbuild. A production build now fails with a clear error instead of allowing an old browser bundle or source-only fallback to be published.
+- Playwright runner reports an explicit SKIP when the optional dependency is absent; a new --required mode and npm script turn absence into a hard failure for future browser-test gates.
+- Added regression tests for asynchronous EventBus rejection, re-entrant once listeners, stale unsubscribe, and fail-closed build behavior.
+- Version and browser cache marker advanced to 4.1.8-iteration.187.
 
-Validation from GitHub Actions on the Iteration 186 pull request:
-- Architecture and syntax checks: PASS.
-- HTML audit: PASS.
-- Unit/regression suite: 777/777 PASS.
-- Signal relay adapter tests: 2/2 PASS (in-memory adapter backend; not live production two-account proof).
-- Cloudflare build: PASS.
-- SDK 14.7.0 entrypoint and browser-store checks: PASS.
-- Public output boundary checks: PASS.
-- Real Android browser acceptance remains required.
+Verification:
+- GitHub Actions is running against main after the final Iteration 187 commit. Final test counts and deployment state will be recorded after completion.
+- The previous Iteration 186 main deployment completed successfully before Iteration 187 changes.
+- Signal SDK version, key material, relay protocol and Supabase schema are unchanged in Iteration 187.
+- No SQL migrations or Edge Function changes are included.
 
-The Iteration 184 production migrations and checks listed below are historical context only; Iteration 186 adds no SQL migrations.
+Important distinction:
+- A Playwright SKIP is not a browser E2E pass. Use npm run test:e2e:required when Playwright is installed and the browser suite is expected to execute.
+- A successful Cloudflare build validates generated assets, not all real-device UI behavior.
 
-RIM 4.1.8 — Iteration 184
-Focus: repair create flows, feed diagnostics, correct header/search behavior, non-blocking music, direct-chat E2E entrypoint and production RLS.
-
-Production Supabase migrations:
-- 20261128063856_rim_iteration_184_atomic_group_creation
-- 20261128121000_rim_iteration_184_channel_moderation_read_policy
-- 20261128122000_rim_iteration_184_atomic_channel_creation
-- 20261128124000_rim_iteration_184_invoker_create_rpc_rls
-- 20261128124500_rim_iteration_184_creator_scoped_member_insert
-- 20261128125000_rim_iteration_184_creator_member_insert_guard
-- 20261128130000_rim_iteration_184_zladen_social_game_commands
-
-Confirmed production database checks (all inside transactions and rolled back):
-- Authenticated feed_posts INSERT succeeded.
-- Authenticated private channels INSERT succeeded.
-- Authenticated rim_create_group_chat returned a group with created_by=auth.uid(), is_private=false and creator role owner.
-- Authenticated rim_create_channel returned a public channel with catalog_visible=true and creator role admin.
-- Authenticated channel_members admin INSERT succeeded for the channel owner.
-- channel_member_moderation SELECT: authenticated=true, anon=false.
-- Zladen help trigger remains after message security/moderation guards.
-
-Code changes:
-- One authoritative group creation route; removed competing prompt-based global override.
-- Atomic group creation RPC with invite validation, owner role and privacy in one transaction.
-- New-group dialog offers Zladen as a default participant; username is verified against profiles before adding.
-- Zladen games/RP expanded: /dice alias, /golden_dice, /pair_all, /ping, /hug, /pat and /tea; command-specific /help descriptions added for game and RP commands.
-- Atomic channel creation RPC creates channel and owner membership together; public channels become catalog-visible, private channels do not.
-- Both new creation RPCs run as SECURITY INVOKER. Narrow RLS policies authorize group creation/initial membership; group invites require the creator to still hold owner membership. The obsolete SECURITY DEFINER create_group_chat RPC is no longer callable by authenticated clients.
-- Plus menu reports missing handlers instead of silently no-op.
-- Feed submit guard, disabled submit button during in-flight requests and precise Supabase/media errors.
-- Restored Римъ brand; search stays right; header hides only in search mode.
-- Search public-group click closes search before navigation.
-- Local music library renders before remote cloud hydration.
-- Direct chats expose a separate secret-chat E2E action; ordinary history is not retroactively encrypted.
-- Chat info resolves active conversation from the canonical context.
-- Channel moderation metadata has manager-scoped SELECT RLS.
-
-Iris parity:
-- Not complete. Existing Zladen modules include moderation, triggers, economy, games, polls, reminders, clans, aliases, custom commands, reputation, notes and bookmarks.
-- Cross-chat networks, community catalog/geography, full social graph/relationships, VIP/Business parity and full clone-bot compatibility remain open work.
-
-SDK baseline unchanged:
-- @open-e2ee/signal-protocol-sdk 14.7.0
-- idb 8.0.3
-- esbuild 0.27.0
-
-Device acceptance still required:
-- Android create group/channel via plus
-- text and media feed post
-- search to profile/channel/group
-- music playback
-- chat info button
-- direct secret chat and private-group E2E on two accounts
-- Telegram OAuth
+Prior release:
+- Iteration 186: chat composer isolation, delegated create/feed actions, Android visual viewport tracking, IndexedDB-first music import and upload status.
+- Iteration 186 was merged to main as commit 510a55a290106e53cd8c3ed47b8ba10316d7441c; GitHub Actions verification and Pages deployment succeeded.
