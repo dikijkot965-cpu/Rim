@@ -82,6 +82,23 @@ export function bindGroupsSurface({
   win.__RIM_GROUP_COMMANDS_OWNED = true;
 
   const report = result => reportGroupCommand(result, { notify, logger });
+  const modalRoot = doc.getElementById?.('modalRoot');
+  const onGroupCreateSubmit = event => {
+    const submit = event.target?.closest?.('[data-rim-group-create-submit]');
+    if (!submit || !modalRoot?.contains?.(submit) || submit.dataset.rimSubmitting === '1') return;
+    event.preventDefault();
+    event.stopPropagation?.();
+    submit.dataset.rimSubmitting = '1'; submit.disabled = true; submit.textContent = 'Создаём группу…';
+    Promise.resolve().then(() => win.rimCreateGroup?.()).catch(error => {
+      logger?.error?.('group.create.ui.failed', { message: error?.message || String(error) });
+      notify?.('Не удалось создать группу: ' + (error?.message || String(error)));
+    }).finally(() => {
+      if (submit.isConnected) { submit.disabled = false; submit.textContent = 'Создать группу'; delete submit.dataset.rimSubmitting; }
+    });
+  };
+  modalRoot?.addEventListener?.('click', onGroupCreateSubmit);
+  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('click', onGroupCreateSubmit));
+
 
   win.rimCreateGroup = async () => {
     const names = (doc.getElementById('rimGroupMembers')?.value || '')
@@ -141,16 +158,6 @@ export function bindGroupsSurface({
       <input class="rim-switch" id="rimGroupPublic" type="checkbox"></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
       <button class="primary-btn" type="button" data-rim-group-create-submit>Создать группу</button></div>`);
-    const submit = doc.querySelector?.('[data-rim-group-create-submit]');
-    submit?.addEventListener?.('click', event => {
-      event.preventDefault();
-      if (submit.dataset.rimSubmitting === '1') return;
-      submit.dataset.rimSubmitting = '1'; submit.disabled = true;
-      Promise.resolve(win.rimCreateGroup?.()).catch(error => {
-        logger?.error?.('group.create.ui.failed', { message: error?.message || String(error) });
-        notify?.('Не удалось создать группу: ' + (error?.message || String(error)));
-      }).finally(() => { if (submit.isConnected) { submit.disabled = false; delete submit.dataset.rimSubmitting; } });
-    });
     return true;
   };
   win.rimOpenGroupCreate = openGroupCreate;
