@@ -73,3 +73,19 @@ test('Android keyboard focus and blur trigger delayed viewport remeasurement', a
   assert.match(viewport, /visualViewport\.addEventListener\('resize'/);
   assert.match(html, /interactive-widget=resizes-content/);
 });
+
+test('music exposes upload progress and operating-system media session actions', async () => {
+  const source = await read('src/features/local-music.js');
+  assert.match(source, /data-status-progress/);
+  assert.match(source, /Облачная копия: файл/);
+  assert.match(source, /bindMediaSession\(track, audio\)/);
+  assert.match(source, /setActionHandler\('nexttrack'/);
+  assert.match(source, /setActionHandler\('previoustrack'/);
+});
+
+test('public search renders stored group and channel avatars', async () => {
+  const source = await read('src/application/search-controller.js');
+  assert.match(source, /async #avatarUrl\(path\)/);
+  assert.match(source, /const avatar = await this\.#avatarUrl\(group\.avatar_path\)/);
+  assert.match(source, /const avatar = await this\.#avatarUrl\(channel\.avatar_path\)/);
+});
