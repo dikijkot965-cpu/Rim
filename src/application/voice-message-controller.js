@@ -39,6 +39,7 @@ export class VoiceMessageController {
     this.previewUrl = null;
     this.recordContext = null;
     this.sending = false;
+    this.starting = false;
     this.disposed = false;
   }
 
@@ -76,7 +77,7 @@ export class VoiceMessageController {
   }
 
   async toggleRecording() {
-    if (this.disposed || this.sending) return;
+    if (this.disposed || this.sending || this.starting) return;
     if (this.recorder && this.recorder.state === 'recording') {
       this.recorder.stop();
       return;
@@ -90,10 +91,12 @@ export class VoiceMessageController {
       return;
     }
 
+    this.starting = true;
     try {
       const contextUser = this.getUser?.();
       const contextConversation = this.getActiveConversation?.();
       if (!contextUser?.id || !contextConversation?.id) {
+        this.starting = false;
         this.notify('Сначала открой переписку.');
         return;
       }
@@ -105,6 +108,7 @@ export class VoiceMessageController {
       if (this.disposed) {
         this.recordStream?.getTracks?.().forEach(track => track.stop());
         this.recordStream = null;
+        this.starting = false;
         return;
       }
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
@@ -144,6 +148,7 @@ export class VoiceMessageController {
         this.notify('Запись остановлена. Прослушайте её и нажмите «Отправить» или «Отменить».');
       };
       recorder.start(250);
+      this.starting = false;
       this.recordBtn?.classList?.add?.('recording');
       if (this.recordBtn) {
         this.recordBtn.textContent = '■';
@@ -152,6 +157,7 @@ export class VoiceMessageController {
       }
       this.notify('Идёт запись. Нажмите ■ для остановки, затем отдельно подтвердите отправку.');
     } catch (error) {
+      this.starting = false;
       this.recordStream?.getTracks?.().forEach(track => track.stop());
       this.recordStream = null;
       this.recorder = null;
