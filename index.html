@@ -801,7 +801,10 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
   });
 
 
+  let designBindingsInstalled = false;
   function bind() {
+    if (designBindingsInstalled) return;
+    designBindingsInstalled = true;
     const plus = qs('#rimAttachBtn');
     if (plus && !plus.dataset.rimDesignBound) {
       plus.dataset.rimDesignBound = '1';
@@ -1369,8 +1372,9 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     saveFeedPosts(posts);if(typeof toast==='function')toast('Сообщение добавлено в общую Ленту');window.renderFeedList?.();return remote;
   };
 
-  setInterval(updateChannelFeedChipVisibility, 1500);
-  setTimeout(updateChannelFeedChipVisibility, 1000);
+  // Update this compatibility chip only when the modular conversation changes.
+  window.rimUpdateChannelFeedChipVisibility = updateChannelFeedChipVisibility;
+  updateChannelFeedChipVisibility();
 
 
   // Resolve message text by id and publish to feed
@@ -2914,9 +2918,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     return _renderImpModeration();
   };
 
-  // Also try after modular boot
-  setTimeout(bind, 800);
-  setTimeout(bind, 2500);
+  // DOMContentLoaded runs after deferred module scripts; bind once, not on delayed retries.
 })();
 </script>
 
