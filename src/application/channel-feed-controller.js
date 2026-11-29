@@ -103,9 +103,19 @@ export class ChannelFeedController {
       case 'create-poll':
         this.window?.rimCreateChannelPoll?.();
         break;
-      case 'publish':
-        this.window?.rimPublishPost?.();
+      case 'publish': {
+        const publish = this.window?.rimPublishPost;
+        if (typeof publish !== 'function') { this.#say('Публикация недоступна: обработчик не подключён. Обновите страницу.'); break; }
+        if (actionEl.dataset.rimPublishing === '1') break;
+        actionEl.dataset.rimPublishing = '1'; actionEl.disabled = true;
+        Promise.resolve().then(() => publish()).catch(error => {
+          this.logger?.error?.('channel.publish.ui.failed', { channelId, message: error?.message || String(error) });
+          this.#say('Не удалось опубликовать запись: ' + (error?.message || String(error)));
+        }).finally(() => {
+          if (actionEl.isConnected) { actionEl.disabled = false; delete actionEl.dataset.rimPublishing; }
+        });
         break;
+      }
       case 'react':
         this.window?.rimReactChannelPost?.(postId, emoji);
         break;
