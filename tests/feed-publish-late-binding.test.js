@@ -17,3 +17,13 @@ test('feed publishing prevents duplicate concurrent submissions and surfaces the
   assert.match(html, /Публикация не создана:/);
   assert.match(html, /finally\s*\{[\s\S]{0,180}publishButton\.disabled = false/);
 });
+
+test('legacy feed compose button delegates persistence to the modular application service', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const composition = readFileSync(new URL('../src/composition/feed-surface.js', import.meta.url), 'utf8');
+  const service = readFileSync(new URL('../src/application/feed-post-command-service.js', import.meta.url), 'utf8');
+  assert.match(html, /window\.__RIM_FEED_PUBLISHER/);
+  assert.match(app, /bindFeedSurface/);
+  assert.match(composition, /new FeedPostCommandService/);
+  assert.match(service, /from\('feed_posts'\)\.insert/);
+});
