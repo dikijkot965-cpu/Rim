@@ -97,6 +97,15 @@ export function bindGroupsSurface({
     });
   };
   modalRoot?.addEventListener?.('click', onGroupCreateSubmit);
+  const onGroupCreateModeChange = event => {
+    if (event.target?.id !== 'rimGroupSecret') return;
+    const publicToggle = doc.getElementById('rimGroupPublic');
+    if (!publicToggle) return;
+    publicToggle.disabled = event.target.checked === true;
+    if (event.target.checked) publicToggle.checked = false;
+  };
+  modalRoot?.addEventListener?.('change', onGroupCreateModeChange);
+  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('change', onGroupCreateModeChange));
   lifecycle?.add?.(() => modalRoot?.removeEventListener?.('click', onGroupCreateSubmit));
 
 
@@ -131,10 +140,17 @@ export function bindGroupsSurface({
       title: doc.getElementById('rimGroupTitle')?.value,
       memberUsernames: names,
       isPublic: !!doc.getElementById('rimGroupPublic')?.checked,
+      isSecret: !!doc.getElementById('rimGroupSecret')?.checked,
       avatarFile: doc.getElementById('rimGroupAvatar')?.files?.[0] || null
     }));
     if (result?.ok) {
-      notify?.(zladenAddedToInviteList ? 'Группа создана, Злыдя добавлен.' : 'Группа создана.');
+      if (doc.getElementById('rimGroupSecret')?.checked) {
+        notify?.('Секретная группа создана. Проверяем E2E-обмен с участниками…');
+        const verification = await win.rimEnableE2EScope?.('group', result.value.id);
+        if (!verification) notify?.('Группа остаётся закрытой и требует E2E. Завершите проверку после подключения участников.');
+      } else {
+        notify?.(zladenAddedToInviteList ? 'Группа создана, Злыдя добавлен.' : 'Группа создана.');
+      }
       if (doc.getElementById('rimGroupAddZladen')?.checked && !zladenAddedToInviteList) {
         notify?.('Не удалось автоматически добавить Злыдю. Его можно добавить через информацию о группе.');
       }
@@ -156,6 +172,8 @@ export function bindGroupsSurface({
       <input class="rim-switch" id="rimGroupAddZladen" type="checkbox" checked></div>
       <div class="rim-settings-line"><div><b>Публичная группа</b><small>Её можно будет найти в каталоге.</small></div>
       <input class="rim-switch" id="rimGroupPublic" type="checkbox"></div>
+      <div class="rim-settings-line"><div><b>Секретная группа · E2E</b><small>Только приглашённые участники. Сообщения будут отправляться в зашифрованном виде.</small></div>
+      <input class="rim-switch" id="rimGroupSecret" type="checkbox"></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
       <button class="primary-btn" type="button" data-rim-group-create-submit>Создать группу</button></div>`);
     return true;
