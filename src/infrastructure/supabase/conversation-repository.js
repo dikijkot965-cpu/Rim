@@ -77,15 +77,18 @@ export class ConversationRepository {
     // lose older memberships from the sidebar.
     const [members, channelMemberships, ownedChannels] = await Promise.all([
       selectAllPages(
-        () => this.client.from('conversation_members').select('conversation_id').eq('user_id', userId),
+        () => this.client.from('conversation_members').select('conversation_id').eq('user_id', userId)
+          .order('conversation_id', { ascending: true }),
         this.batchSize
       ),
       selectAllPages(
-        () => this.client.from('channel_members').select('channel_id').eq('user_id', userId),
+        () => this.client.from('channel_members').select('channel_id').eq('user_id', userId)
+          .order('channel_id', { ascending: true }),
         this.batchSize
       ),
       selectAllPages(
-        () => this.client.from('channels').select('id').eq('owner_id', userId),
+        () => this.client.from('channels').select('id').eq('owner_id', userId)
+          .order('id', { ascending: true }),
         this.batchSize
       )
     ]);
