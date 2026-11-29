@@ -289,3 +289,91 @@ test('listForUser projects channel membership and latest posts into chat-list en
   assert.match(code, /from\('channel_posts'\)/);
   assert.match(code, /_rimEntityKind: 'channel'/);
 });
+
+test('conversation list paginates membership tables beyond a single PostgREST page', async () => {
+  const members = Array.from({ length: 5 }, (_, index) => ({
+    conversation_id: `conversation-${index}`,
+    user_id: 'me'
+  }));
+  const conversationRows = members.map((row, index) => ({
+    id: row.conversation_id,
+    type: 'direct',
+    created_at: `2026-11-2${index}T10:00:00.000Z`
+  }));
+  const calls = [];
+  const tables = {
+    conversation_members: members,
+    channel_members: [],
+    channels: [],
+    conversations: conversationRows,
+    channel_posts: []
+  };
+
+  const client = {
+    from(table) {
+      const state = { table, filters: [], from: 0, to: Number.POSITIVE_INFINITY };
+      const query = {
+        select(columns) { state.columns = columns; return query; },
+        eq(column, value) { state.filters.push(['eq', column, value]); return query; },
+        in(column, values) { state.filters.push(['in', column, [...values]]); return query; },
+        order(column, options) { state.order = [column, options]; return query; },
+        range(from, to) { state.from = from; state.to = to; calls.push({ table, from, to }); return query; },
+        limit(value) { state.limit = value; return query; },
+        then(resolve, reject) {
+          let rows = [...(tables[table] || [])];
+          for (const [kind, column, value] of state.filters) {
+            if (kind === 'eq') rows = rows.filter(row => String(row[column]) === String(value));
+            if (kind === 'in') rows = rows.filter(row => value.includes(String(row[column])));
+          }
+          if (state.order) {
+            const [column, options] = state.order;
+            rows.sort((a, b) => String(a[column]).localeCompare(String(b[column])) * (options?.ascending ? 1 : -1));
+          }
+          rows = rows.slice(state.from, state.to + 1);
+          if (Number.isFinite(state.limit)) rows = rows.slice(0, state.limit);
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+
+  const result = await new ConversationRepository(client, { batchSize: 2 }).listForUser('me');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.length, 5);
+  assert.deepEqual(new Set(result.value.map(row => row.id)), new Set(members.map(row => row.conversation_id)));
+  assert.deepEqual(
+    calls.filter(call => call.table === 'conversation_members').map(call => [call.from, call.to]),
+    [[0, 1], [2, 3], [4, 5]]
+  );
+  assert.deepEqual(
+    calls.filter(call => call.table === 'channel_members').map(call => [call.from, call.to]),
+    [[0, 1]]
+  );
+  assert.deepEqual(
+    calls.filter(call => call.table === 'channels').map(call => [call.from, call.to]),
+    [[0, 1]]
+  );
+});
+
+test('conversation list stops paging when a membership query fails', async () => {
+  const client = {
+    from(table) {
+      const query = {
+        select() { return query; },
+        eq() { return query; },
+        range() { return query; },
+        then(resolve) {
+          return Promise.resolve({
+            data: null,
+            error: table === 'conversation_members' ? new Error('membership unavailable') : null
+          }).then(resolve);
+        }
+      };
+      return query;
+    }
+  };
+  const result = await new ConversationRepository(client, { batchSize: 2 }).listForUser('me');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /membership unavailable/);
+});
