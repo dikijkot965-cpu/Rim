@@ -244,6 +244,8 @@ test('Signal prekey delivery queues ciphertext while the recipient is offline an
   // Register Bob's identity and publish one-time prekeys without starting his mailbox.
   await bob.runtime.initialize();
   assert.equal(bob.runtime.incomingClient, null);
+  // Explicitly suspend the recipient mailbox to model an offline browser tab.
+  relay.subscribers.delete('rim-offline-bob:1');
 
   const sent = await alice.runtime.sendDirect('rim-offline-bob', 'Сообщение для чтения после подключения', {
     conversationId: 'secret-direct-offline', clientMessageId: 'offline-prekey-1'
