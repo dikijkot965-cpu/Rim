@@ -3363,3 +3363,12 @@ body[data-theme="light"] .composer.grok-style .send-btn {
 .rim-voice-preview-actions{display:flex;justify-content:flex-end;gap:8px}
 .rim-voice-preview-actions button{min-height:38px}
 .rim-voice-preview .primary-btn:disabled{opacity:.65;cursor:wait}
+
+/* Prevent the static legacy shell from flashing before the modular app is hydrated. */
+body:not(.rim-app-ready) #app{display:none!important}
+.rim-app-loading{position:fixed;inset:0;z-index:49;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);color:var(--text);text-align:center}
+.rim-app-loading.hidden{display:none!important}
+.rim-app-loading b{font-size:15px}
+.rim-app-loading small{font-size:11px;color:var(--muted)}
+.rim-app-loading-spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:rim-app-spin .8s linear infinite}
+@keyframes rim-app-spin{to{transform:rotate(360deg)}}
