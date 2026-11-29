@@ -9,6 +9,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - **Subscription cleanup:** unsubscribe is idempotent; stale unsubscribe callbacks cannot delete a newer bucket for the same event; `clear(type)` and `dispose()` remove AbortSignal listeners.
 - **Fail-closed production build:** missing esbuild is a hard build error. The build no longer silently treats a source-only fallback or stale generated bundle as an acceptable production artifact.
 - **Explicit browser-test semantics:** Playwright absence is logged as SKIP by the optional runner; `npm run test:e2e:required` fails if Playwright is missing.
+- **Repository pagination:** conversation, channel membership and owned-channel lists are loaded in bounded pages with deterministic ordering instead of a single capped response.
 
 ## Iteration 186 — UI reliability
 
@@ -21,7 +22,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 ## Verification boundaries
 
 - Iteration 186: GitHub Actions verification passed; unit/regression suite 777/777; relay adapter tests 2/2; Cloudflare build and Pages deployment passed.
-- Iteration 187: new tests cover async EventBus errors, once-listener re-entrancy, stale unsubscribe and fail-closed build behavior. The final Actions run must be checked for the exact resulting count and build result.
+- Iteration 187: GitHub Actions passed; unit/regression suite 783/783; relay adapter tests 2/2; Signal SDK/browser-store checks, architecture/syntax checks, Cloudflare build and ZIP integrity passed. GitHub Pages deployment completed successfully.
 - In-memory relay tests do **not** prove live Supabase two-account delivery.
 - A Playwright SKIP is not a browser E2E pass.
 - A successful Pages deployment does not prove all real-device UI interactions.
@@ -57,6 +58,6 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 1. Finish automated and real-device acceptance for Iteration 186 create/menu, composer and viewport paths.
 2. Run full Iteration 187 Actions and package the exact main commit.
 3. Audit EventBus call sites for async subscriber assumptions.
-4. Introduce paginated repository reads for membership lists before the app exceeds PostgREST response caps.
+4. Extend bounded, deterministic pagination to message history and channel-feed reads; current iteration covers conversation and channel membership lists.
 5. Split the feed controller into query/publish/interactions without changing its external contract.
 6. Improve typed contracts and tests around Supabase repositories and RPC boundaries.
