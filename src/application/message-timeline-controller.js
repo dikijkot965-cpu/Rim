@@ -2,7 +2,7 @@ import { messageCursor, mergeMessageEvent } from '../infrastructure/supabase/mes
 import { mergeRimE2ETimelineMessages } from '../security/e2e/e2e-timeline-adapter.js';
 
 export class MessageTimelineController {
-  constructor({ repository, getConversation, getMessages, setMessages, render, logger, pageSize = 50, documentRef = globalThis.document, loadLocalMessages = null, getUser = null }) {
+  constructor({ repository, getConversation, getMessages, setMessages, render, logger, pageSize = 50, documentRef = globalThis.document, loadLocalMessages = null, getUser = null, offlineCache = null }) {
     this.repository = repository;
     this.getConversation = getConversation;
     this.getMessages = getMessages;
@@ -13,6 +13,8 @@ export class MessageTimelineController {
     this.documentRef = documentRef;
     this.loadLocalMessages = loadLocalMessages;
     this.getUser = getUser;
+    this.offlineCache = offlineCache;
+    this.offlineFallback = false;
     this.channel = null;
     this.channelId = null;
     this.subscribeRequestSequence = 0;
@@ -29,6 +31,13 @@ export class MessageTimelineController {
     return activeId != null && this.loadingOlderConversationIds.has(String(activeId));
   }
 
+  async persistOfflineRows(rows, conversation = this.getConversation()) {
+    if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode === 'required') return false;
+    const userId = this.getUser?.()?.id;
+    if (!userId) return false;
+    return this.offlineCache.write(userId, conversation, rows || []);
+  }
+
   async loadLatest() {
     const conversation = this.getConversation();
     if (!conversation?.id) return;
@@ -38,12 +47,23 @@ export class MessageTimelineController {
     this.hasOlder = false;
     const sequenceAtStart = this.realtimeSequence;
     const result = await this.repository.getLatest(conversation.id, { limit: this.pageSize });
-    if (!result.ok) throw result.error;
+    if (!result.ok) {
+      const cached = await this.offlineCache?.read?.(this.getUser?.()?.id, conversation);
+      if (!cached?.length) throw result.error;
+      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+      this.setMessages(cached);
+      this.hasOlder = false;
+      this.offlineFallback = true;
+      await this.render();
+      return cached;
+    }
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    this.offlineFallback = false;
     const rows = await this.mergeLocalRows(this.applyJournal(result.value, sequenceAtStart), conversation);
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
     this.setMessages(rows);
     this.hasOlder = result.value.length === this.pageSize;
+    await this.persistOfflineRows(rows, conversation);
     await this.render();
     return rows;
   }
@@ -60,6 +80,7 @@ export class MessageTimelineController {
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
     this.setMessages(rows);
     this.hasOlder = result.value.hasOlder === true;
+    await this.persistOfflineRows(rows, conversation);
     await this.render();
     return rows;
   }
@@ -89,6 +110,7 @@ export class MessageTimelineController {
       const merged = await this.mergeLocalRows([...older, ...currentRows], conversation);
       this.setMessages(merged);
       this.hasOlder = result.value.length === this.pageSize;
+      await this.persistOfflineRows(merged, conversation);
       await this.render();
       if (box && String(this.getConversation()?.id) === conversationId) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
       return older;
