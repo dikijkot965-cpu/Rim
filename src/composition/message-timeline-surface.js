@@ -152,6 +152,15 @@ export function bindMessageTimelineSurface({
     return rows;
   };
 
+  const onNetworkOnline = () => {
+    if (!timeline.offlineFallback) return;
+    void loadAndMarkActiveTimeline().catch(error =>
+      logger?.warn?.('offline.messages.reconnect.refresh.failed', { message: error?.message || String(error) })
+    );
+  };
+  win.addEventListener?.('online', onNetworkOnline);
+  lifecycle?.add?.(() => win.removeEventListener?.('online', onNetworkOnline));
+
   win.__RIM_MESSAGE_TIMELINE_OWNED = true;
   win.rimLoadMessagesStable = loadAndMarkActiveTimeline;
   win.loadMessages = loadAndMarkActiveTimeline;
