@@ -576,3 +576,19 @@ test('E2E verification is isolated to one exact conversation scope', () => {
   assert.equal(runtime.isScopeVerified({ type: 'direct', id: 'chat-b' }), false);
   assert.equal(runtime.isScopeVerified({ type: 'group', id: 'chat-a' }), false);
 });
+
+test('Signal transport readiness requires the current account, a production relay and an active mailbox', () => {
+  const runtime = new RimSignalProtocolRuntime({ getUser: () => ({ id: 'user-a' }), environment: browserEnv() });
+  const client = { send() {} };
+  runtime.client = client;
+  runtime.userId = 'user-a';
+  runtime.incomingClient = client;
+  runtime.relay = { isProductionRelay: true };
+  runtime.state = 'relay-connected-unverified';
+  assert.equal(runtime.isTransportReady(), true);
+  runtime.state = 'relay-reconnecting';
+  assert.equal(runtime.isTransportReady(), false);
+  runtime.state = 'relay-connected-unverified';
+  runtime.relay = { isProductionRelay: false };
+  assert.equal(runtime.isTransportReady(), false);
+});
