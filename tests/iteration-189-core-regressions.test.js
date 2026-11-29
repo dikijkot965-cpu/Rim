@@ -59,3 +59,11 @@ test('group and channel RPC changes preserve the previous app version contract',
   assert.match(migration, /grant execute on function public\.rim_create_group_chat\(text, uuid\[\], boolean, text\) to authenticated/);
   assert.match(migration, /grant execute on function public\.rim_create_channel\(text, text, text, boolean, text\) to authenticated/);
 });
+
+test('chat information distinguishes encrypted delivery from optional identity verification', () => {
+  const info = read('src/application/chat-info-controller.js');
+  assert.match(info, /E2E-шифрование обязательно/);
+  assert.match(info, /Проверка личности ключей — отдельная дополнительная процедура/);
+  assert.match(info, /Проверить личность собеседника/);
+  assert.match(info, /Проверить личности участников/);
+});
