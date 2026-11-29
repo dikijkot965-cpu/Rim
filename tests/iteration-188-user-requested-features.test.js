@@ -20,7 +20,9 @@ test('local music advances after a track ends and supports off, all and single-t
   assert.match(source, /this\.repeatMode === 'all'/);
   assert.match(source, /toggleRepeat\(\)/);
   assert.match(source, /data-next/);
+  assert.match(source, /data-previous/);
   assert.match(source, /data-repeat/);
+  assert.match(source, /data-create-playlist/);
 });
 
 test('search history is local and scoped to the signed-in account', async () => {
