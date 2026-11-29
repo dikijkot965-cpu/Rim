@@ -16,6 +16,7 @@ import { PeerAvatarService } from './application/peer-avatar-service.js';
 import { bindChatAudience } from './composition/chat-audience.js';
 import { bindSettingsSurface } from './composition/settings-surface.js';
 import { bindChannelsSurface } from './composition/channels-surface.js';
+import { bindFeedSurface } from './composition/feed-surface.js';
 import { BotPlatformController } from './application/bot-platform-controller.js';
 import { ZladenBotService } from './application/zladen-bot-service.js';
 import { ZladenSettingsController } from './application/zladen-settings-controller.js';
@@ -463,6 +464,16 @@ const channelDirectory = channelsSurface.channelDirectory;
 const channelFeed = channelsSurface.channelFeed;
 const channelSettings = channelsSurface.channelSettings;
 const channelCommands = channelsSurface.channelCommands;
+const feedSurface = bindFeedSurface({
+  client: legacy.db,
+  getUser: legacy.getUser,
+  notify: message => legacy.notify(message),
+  logger,
+  container,
+  lifecycle,
+  documentRef: document,
+  windowRef: window
+});
 // Public channel deep links: /?channel=<uuid>&post=<uuid>.
 const rimDeepLink = new URLSearchParams(window.location.search || '');
 const rimDeepChannel = rimDeepLink.get('channel');
