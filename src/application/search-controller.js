@@ -23,6 +23,7 @@ export class SearchController {
     this.disposed = false;
     this.boundResultsRoot = null;
     this.resultsClickHandler = event => this.#onResultsClick(event);
+    this.historyClickHandler = event => this.#onHistoryClick(event);
   }
 
   open() {
@@ -38,15 +39,41 @@ export class SearchController {
          <button type="button" class="action-btn" data-rim-search-kind="channels">Каналы</button>
          <button type="button" class="action-btn" data-rim-search-kind="groups">Группы</button>
        </div>
+       <div id="rimSearchHistory" class="rim-search-history" aria-label="История поиска"></div>
        <div id="rimSearchResults"><div class="empty-state">Начните вводить запрос.</div></div>`
     );
     if (page?.dataset) page.dataset.rimPageKind = 'search';
     this.document.getElementById('app')?.classList.add('rim-search-open');
     const input = this.document.getElementById('rimSearchInput');
     input?.addEventListener('input', () => this.schedule());
+    input?.addEventListener('keydown', event => { if (event.key === 'Enter') this.saveHistory(input.value); });
+    this.document.getElementById('rimSearchHistory')?.addEventListener?.('click', this.historyClickHandler);
+    this.renderHistory();
     this.document.querySelectorAll?.('[data-rim-search-kind]')?.forEach?.(button => {
       button.addEventListener('click', () => this.setKind(button.dataset.rimSearchKind, button));
     });
+  }
+
+  historyKey() { return `rim.search.history.v1:${this.getUser?.()?.id || 'local'}`; }
+  readHistory() {
+    try { const rows = JSON.parse(this.window?.localStorage?.getItem(this.historyKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => typeof x === 'string').slice(0, 12) : []; }
+    catch { return []; }
+  }
+  saveHistory(value) {
+    const query = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 64); if (query.length < 2) return;
+    const rows = this.readHistory().filter(x => x.toLocaleLowerCase('ru') !== query.toLocaleLowerCase('ru')); rows.unshift(query);
+    try { this.window?.localStorage?.setItem(this.historyKey(), JSON.stringify(rows.slice(0, 12))); this.renderHistory(); }
+    catch (error) { this.logger?.warn?.('search.history.persist.failed', { message: error?.message || String(error) }); }
+  }
+  renderHistory() {
+    const root = this.document?.getElementById?.('rimSearchHistory'); if (!root) return;
+    const rows = this.readHistory();
+    root.innerHTML = rows.length ? `<div class="feature-small">Недавние запросы</div><div class="rim-search-history-items">${rows.map(query => `<button type="button" class="action-btn" data-rim-search-history-query="${escapeHtml(query)}">${escapeHtml(query)}</button>`).join('')}</div>` : '';
+  }
+  #onHistoryClick(event) {
+    const button = event.target?.closest?.('[data-rim-search-history-query]'); if (!button) return;
+    const query = button.getAttribute('data-rim-search-history-query') || ''; const input = this.document?.getElementById?.('rimSearchInput');
+    if (input) input.value = query; this.saveHistory(query); void this.run();
   }
 
   setKind(kind, button = null) {
@@ -210,6 +237,7 @@ export class SearchController {
     const item = user || channel || conversation || group;
     if (!item || !this.boundResultsRoot?.contains?.(item)) return;
     event.preventDefault?.();
+    this.saveHistory(this.document?.getElementById?.('rimSearchInput')?.value || '');
     if (user) {
       const username = user.getAttribute('data-rim-search-user');
       if (!username) return;
@@ -238,6 +266,7 @@ export class SearchController {
     if (this.timer) clearTimeout(this.timer);
     this.boundResultsRoot?.removeEventListener?.('click', this.resultsClickHandler);
     this.boundResultsRoot = null;
+    this.document?.getElementById?.('rimSearchHistory')?.removeEventListener?.('click', this.historyClickHandler);
     this.sequence += 1;
   }
 }
