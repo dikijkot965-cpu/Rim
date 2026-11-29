@@ -140,6 +140,12 @@ export class SearchController {
     }
   }
 
+  async #avatarUrl(path) {
+    if (!path) return '';
+    try { const { data, error } = await this.client.storage.from('avatars').createSignedUrl(path, 3600); return error ? '' : (data?.signedUrl || ''); }
+    catch { return ''; }
+  }
+
   async #searchUsers(q) {
     const { data, error } = await this.client
       .from('profiles')
@@ -190,13 +196,15 @@ export class SearchController {
       .or(`title.ilike.%${q}%,username.ilike.%${q}%`)
       .limit(15);
     if (error) throw error;
-    return (data || []).map(channel => {
+    const rows = await Promise.all((data || []).map(async channel => {
       const id = escapeHtml(channel.id);
+      const avatar = await this.#avatarUrl(channel.avatar_path);
       return `<div class="rim-search-result" data-rim-search-channel="${id}">
-        ${avatarMarkup('', channel.title)}
+        ${avatarMarkup(avatar, channel.title)}
         <div><b>${escapeHtml(channel.title)}</b>
         <div class="feature-small">${channel.username ? '@' + escapeHtml(channel.username) : 'Канал'} · ${escapeHtml(channel.description || '')}</div></div></div>`;
-    }).join('');
+    }));
+    return rows.join('');
   }
 
 
@@ -209,15 +217,16 @@ export class SearchController {
       .ilike('title', '%' + q + '%')
       .limit(15);
     if (error) throw error;
-    return (groups || []).map(group => {
+    const rows = await Promise.all((groups || []).map(async group => {
       const id = escapeHtml(group.id);
-      const letter = escapeHtml(String(group.title || 'Г').slice(0, 1));
+      const avatar = await this.#avatarUrl(group.avatar_path);
       return `<div class="rim-search-result" data-rim-join-group="${id}" role="button" tabindex="0">
-        <div class="avatar">${letter}</div>
+        ${avatarMarkup(avatar, group.title || 'Группа')}
         <div class="grow"><b>${escapeHtml(group.title || 'Группа')}</b>
         <div class="feature-small">Открытая группа · нажмите, чтобы вступить и открыть</div></div>
         <span class="action-btn" aria-hidden="true">Открыть</span></div>`;
-    }).join('');
+    }));
+    return rows.join('');
   }
 
 
