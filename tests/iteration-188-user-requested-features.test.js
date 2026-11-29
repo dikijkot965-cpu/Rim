@@ -104,3 +104,16 @@ test('birth-date visibility is opt-in and enforced by a scoped server RPC', asyn
   assert.match(profile, /birth_date_visibility: birthDateVisibility/);
   assert.match(social, /rim_get_profile_birthday/);
 });
+
+test('offline plain-chat cache is encrypted per account and excludes E2E conversations', async () => {
+  const cache = await read('src/application/offline-message-cache.js');
+  const timeline = await read('src/application/message-timeline-controller.js');
+  const surface = await read('src/composition/message-timeline-surface.js');
+  assert.match(cache, /AES-GCM/);
+  assert.match(cache, /extractable/);
+  assert.match(cache, /e2e_mode !== 'required'/);
+  assert.match(cache, /conversation\.is_secret !== true/);
+  assert.match(timeline, /offlineCache\?\.read/);
+  assert.match(timeline, /persistOfflineRows/);
+  assert.match(surface, /new OfflineMessageCache/);
+});
