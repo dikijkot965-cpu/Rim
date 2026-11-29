@@ -42,7 +42,7 @@ const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
 const container = new Container();
-const logger = new Logger({ version: '4.1.8-iteration.186' });
+const logger = new Logger({ version: '4.1.8-iteration.187' });
 const events = new EventBus();
 const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
