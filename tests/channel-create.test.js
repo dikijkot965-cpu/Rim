@@ -19,7 +19,7 @@ test('channel creation validates input and uses the atomic RPC', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(calls[0], {
     name: 'rim_create_channel',
-    args: { p_title: 'Вести', p_description: 'd', p_username: null, p_is_public: false, p_avatar_path: null }
+    args: { p_title: 'Вести', p_description: 'd', p_username: null, p_is_public: false, p_avatar_path: null, p_e2e_enabled: false }
   });
   assert.equal(result.value.id, 'ch1');
   assert.ok(calls.includes('close'));
