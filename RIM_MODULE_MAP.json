@@ -66,6 +66,7 @@
       "src/application/message-decorations-controller.js",
       "src/application/message-list-renderer.js",
       "src/application/message-outbox-service.js",
+      "src/application/offline-message-cache.js",
       "src/application/message-search-controller.js",
       "src/application/message-timeline-controller.js",
       "src/application/navigation-pages-controller.js",
