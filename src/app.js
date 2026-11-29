@@ -37,12 +37,12 @@ import { ChannelSettingsRepository } from './infrastructure/supabase/channel-set
 import { createLegacyBridge } from './compatibility/legacy-bridge.js';
 import { ChatInfoController } from './application/chat-info-controller.js';
 
-// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; package release is 4.1.8-iteration.186.
+// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; package release is 4.1.8-iteration.188.
 const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
 const container = new Container();
-const logger = new Logger({ version: '4.1.8-iteration.187' });
+const logger = new Logger({ version: '4.1.8-iteration.188' });
 const events = new EventBus();
 const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
