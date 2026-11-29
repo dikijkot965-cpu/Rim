@@ -37,9 +37,10 @@ export class ConversationNavigationController {
     }
 
     try {
+      const previousConversation = this.getActiveConversation?.() || null;
       this.setActiveConversation(conversation);
       this.setReplyTarget(null);
-      this.onCommit(conversation);
+      this.onCommit(conversation, previousConversation);
       return true;
     } catch (error) {
       this.logger?.error?.('chat.navigation.commit.failed', error, { conversationId: conversation.id });

@@ -22,3 +22,21 @@ test('cloud music failures do not replace the already rendered local library', a
   assert.match(render, /void this\.remoteTracks\(\)\.then/);
   assert.match(render, /music\.cloud\.refresh\.failed/);
 });
+
+
+test('local music requests persistent browser storage and exposes upload status', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /async requestPersistentStorage\(\)/);
+  assert.match(source, /navigator\?\.storage/);
+  assert.match(source, /storage\.persist\(\)/);
+  assert.match(source, /data-music-status/);
+  assert.match(source, /aria-live="polite"/);
+  assert.ok(source.indexOf("store.put(record)") < source.indexOf("this.uploadToCloud(records)"));
+});
+
+test('cloud music upload reports uploaded and failed item counts', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /return \{ uploaded, failed, skipped: 0 \}/);
+  assert.match(source, /cloud\.uploaded/);
+  assert.match(source, /cloud\.failed/);
+});

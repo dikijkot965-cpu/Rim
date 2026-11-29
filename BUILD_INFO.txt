@@ -1,3 +1,26 @@
+RIM 4.1.8 — Iteration 186
+Focus: repair event wiring for feed/create actions, isolate chat composer state, correct Android visual viewport sizing, improve music durability/feedback, and strengthen regression coverage.
+
+Iteration 186 changes:
+- Chat composer content is cleared only after a different conversation successfully commits. Navigation hooks receive both the previous and next conversation.
+- Create-menu and feed compose/publish controls use document-level capture-phase event delegation, so recreated DOM nodes do not lose their handlers. Missing feed composer markup now produces a visible diagnostic.
+- Android visualViewport height and offset are tracked. Viewport event listeners and temporary CSS properties are removed during disposal.
+- Music files are written to IndexedDB before cloud synchronization. The app requests persistent browser storage where supported and shows live local-save/cloud-upload status.
+- Added regression coverage for chat navigation context, viewport resize/cleanup, music storage feedback and delegated create/feed actions.
+- No Supabase migration, Edge Function, Signal key, E2E policy or SDK version change in this iteration.
+
+Validation from GitHub Actions on the Iteration 186 pull request:
+- Architecture and syntax checks: PASS.
+- HTML audit: PASS.
+- Unit/regression suite: 777/777 PASS.
+- Signal relay adapter tests: 2/2 PASS (in-memory adapter backend; not live production two-account proof).
+- Cloudflare build: PASS.
+- SDK 14.7.0 entrypoint and browser-store checks: PASS.
+- Public output boundary checks: PASS.
+- Real Android browser acceptance remains required.
+
+The Iteration 184 production migrations and checks listed below are historical context only; Iteration 186 adds no SQL migrations.
+
 RIM 4.1.8 — Iteration 184
 Focus: repair create flows, feed diagnostics, correct header/search behavior, non-blocking music, direct-chat E2E entrypoint and production RLS.
 

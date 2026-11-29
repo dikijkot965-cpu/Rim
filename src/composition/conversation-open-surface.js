@@ -42,7 +42,15 @@ export function bindConversationOpenSurface({
     getActiveConversation,
     setActiveConversation,
     setReplyTarget,
-    onCommit: () => win.cancelReply?.(),
+    onCommit: (conversation, previousConversation) => {
+      win.cancelReply?.();
+      if (String(previousConversation?.id || '') === String(conversation?.id || '')) return;
+      const composer = documentRef?.getElementById?.('messageInput');
+      if (!composer) return;
+      composer.value = '';
+      composer.style.height = '42px';
+      win.resizeComposer?.(composer);
+    },
     logger
   });
   container?.value?.('conversationNavigation', conversationNavigation);
