@@ -24,7 +24,7 @@ export class LocalMusicLibrary {
     const playlist = { id: crypto.randomUUID(), name, trackIds, createdAt: new Date().toISOString() };
     this.playlists.unshift(playlist); if (!this.savePlaylists()) { this.playlists.shift(); throw new Error('Не удалось сохранить плейлист.'); }
     const select = this.root?.querySelector?.('[data-playlist-select]');
-    const option = this.document?.createElement?.('option');
+    const option = globalThis.document?.createElement?.('option');
     if (select && option) { option.value = playlist.id; option.textContent = playlist.name; select.prepend(option); select.value = playlist.id; }
     return playlist;
   }
