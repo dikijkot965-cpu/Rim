@@ -49,15 +49,30 @@ export function bindSocialSurface({
   });
   container?.value?.('directChat', directChat);
   win.__RIM_DIRECT_CHAT_OWNED = true;
-  win.showUserProfile = profile => {
+  win.showUserProfile = async profile => {
     const name = profile?.display_name || profile?.username || 'Пользователь';
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch]);
+    let birthdayMarkup = '';
+    if (profile?.id && client?.rpc) {
+      try {
+        const { data, error } = await client.rpc('rim_get_profile_birthday', { p_user_id: profile.id });
+        if (!error && typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data)) {
+          const birthday = new Date(data + 'T00:00:00');
+          if (!Number.isNaN(birthday.getTime())) {
+            birthdayMarkup = '<p class="feature-small">Дата рождения: ' + esc(birthday.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })) + '</p>';
+          }
+        }
+      } catch (error) {
+        logger?.warn?.('profile.birthday.visibility_lookup_failed', { message: error?.message || String(error) });
+      }
+    }
     win.showModal?.(`<h2 class="modal-title">Профиль пользователя</h2>
       <div class="profile-block"><div class="avatar profile-avatar">${profile?.avatar_url ? `<img src="${esc(profile.avatar_url)}">` : esc(String(name).slice(0, 1))}</div>
       <div><strong>${esc(name)}</strong><div class="muted">@${esc(profile?.username || '')}</div></div></div>
       <p>${esc(profile?.bio || 'Пользователь пока не добавил описание.')}</p>
+      ${birthdayMarkup}
       <div class="modal-actions"><button class="action-btn" onclick="closeModal()">Закрыть</button>
       <button class="primary-btn" onclick="closeModal();startChatWith('${esc(profile?.id)}')">Написать</button>
       <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile?.id)}')">🔒 Секретный чат E2E</button><button class="action-btn" onclick="closeModal();rimOpenAddUserToGroup('${esc(profile?.id)}','${esc(profile?.username || '')}')">Добавить в группу</button></div>`);
