@@ -19,7 +19,7 @@ function between(source, start, end) {
 }
 
 test('Iteration 184 retains the Iteration 175 auth/feed integration baseline', () => {
-  assert.match(packageJson.version, /^4\\.1\\.8-iteration\\.\\d+$/);
+  assert.match(packageJson.version, /^4\.1\.8-iteration\.\d+$/);
 });
 
 test('Telegram login has a callable OIDC PKCE handler and validates callback state', () => {
