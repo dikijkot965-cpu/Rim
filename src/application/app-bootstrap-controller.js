@@ -31,19 +31,57 @@ export class AppBootstrapController {
   async initialize() {
     const user = this.getUser?.() || this.window?.currentUser;
     if (!user || this.initializing) return;
+    const userId = String(user.id || user.user_id || '');
     this.initializing = true;
+    const app = this.document?.getElementById?.('app');
+    const authScreen = this.document?.getElementById?.('authScreen');
+    const loading = this.document?.getElementById?.('rimAppLoading');
     try {
-      this.document?.getElementById?.('authScreen')?.classList.add('hidden');
-      this.document?.getElementById?.('app')?.classList.remove('hidden');
-      const results = await Promise.allSettled([
+      // Keep the static compatibility shell hidden until the modular profile
+      // and conversation read models have hydrated. This prevents the old UI
+      // from flashing and then being replaced by the current implementation.
+      this.document?.body?.classList?.remove?.('rim-app-ready');
+      app?.classList?.add?.('hidden');
+      loading?.classList?.remove?.('hidden');
+      loading?.setAttribute?.('aria-busy', 'true');
+      authScreen?.classList?.add?.('hidden');
+
+      const critical = await Promise.allSettled([
         this.loadProfile(),
+        this.loadConversations()
+      ]);
+      critical.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          this.logger?.warn?.('app.bootstrap.critical_section.failed', {
+            index,
+            message: result.reason?.message || String(result.reason)
+          });
+        }
+      });
+
+      // If the account changed during hydration, do not reveal data belonging
+      // to the previous account.
+      const activeUser = this.getUser?.() || this.window?.currentUser;
+      const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
+      if (userId && activeUserId && activeUserId !== userId) return;
+
+      app?.classList?.remove?.('hidden');
+      this.document?.body?.classList?.add?.('rim-app-ready');
+      loading?.classList?.add?.('hidden');
+      loading?.removeAttribute?.('aria-busy');
+
+      // Settings and channel directory are secondary for first paint. They
+      // hydrate after the chat shell is ready instead of blocking it.
+      const background = await Promise.allSettled([
         this.loadSettings(),
-        this.loadConversations(),
         this.loadChannels()
       ]);
-      results.forEach((r, i) => {
-        if (r.status === 'rejected') {
-          this.logger?.warn?.('app.bootstrap.section.failed', { index: i, message: r.reason?.message || String(r.reason) });
+      background.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          this.logger?.warn?.('app.bootstrap.background_section.failed', {
+            index,
+            message: result.reason?.message || String(result.reason)
+          });
         }
       });
       const status = this.document?.getElementById?.('chatHeadStatus');
@@ -51,6 +89,14 @@ export class AppBootstrapController {
     } catch (error) {
       this.logger?.error?.('app.bootstrap.failed', error);
       this.notify?.(`Ошибка запуска приложения: ${error?.message || error}`);
+      const activeUser = this.getUser?.() || this.window?.currentUser;
+      const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
+      if (!userId || !activeUserId || activeUserId === userId) {
+        app?.classList?.remove?.('hidden');
+        this.document?.body?.classList?.add?.('rim-app-ready');
+        loading?.classList?.add?.('hidden');
+        loading?.removeAttribute?.('aria-busy');
+      }
     } finally {
       this.initializing = false;
       try { this.mirrorState?.(); } catch { /* ignore */ }
