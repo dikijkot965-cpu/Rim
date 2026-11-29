@@ -31,6 +31,11 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 5. `tests/cloudflare-build.test.js`
    - Adds a static regression test for fail-closed bundling.
 
+6. `src/infrastructure/supabase/conversation-repository.js`
+   - `listForUser` paginates conversation memberships, channel memberships and owned channels in bounded pages.
+   - Each paged query uses a stable order key to reduce duplicates/skips when membership rows change during loading.
+   - Added tests for multi-page membership lists and query failure handling.
+
 ## Iteration 186 already in main
 
 - Composer draft isolation on conversation switch.
@@ -41,6 +46,8 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 ## Verification rules
 
+- Iteration 187 GitHub Actions: 783/783 unit/regression tests passed; relay adapter tests 2/2; architecture/syntax checks, SDK import/browser-store checks, Cloudflare build and ZIP integrity passed.
+- GitHub Pages deployment completed successfully for the generated-bundle commit.
 - Check the latest Actions run for the final commit, not an earlier commit from the same iteration.
 - Unit tests and build checks are distinct from Android device acceptance.
 - In-memory relay tests do not prove production Supabase delivery between two real accounts.
@@ -53,6 +60,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 2. Confirm composer isolation and keyboard behavior on Android.
 3. Inspect date-of-birth read visibility and RLS.
 4. Add public-group discovery, avatars, search history and navigation to user/channel/group.
+5. Extend bounded deterministic pagination to message history and channel-feed reads; conversation and channel membership lists are already paginated.
 5. Add LiteWriter chapter/section navigation while preserving the existing editor.
 6. Add cached offline chat read-only support; preserve E2E security boundaries.
 7. Add music playlists, repeat/next queue and then background playback.
