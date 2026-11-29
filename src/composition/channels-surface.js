@@ -143,6 +143,15 @@ export function bindChannelsSurface({
     });
   };
   modalRoot?.addEventListener?.('click', onChannelCreateSubmit);
+  const onChannelCreateModeChange = event => {
+    if (event.target?.id !== 'rimChannelSecret') return;
+    const publicToggle = doc.getElementById('rimChannelPublic');
+    if (!publicToggle) return;
+    publicToggle.disabled = event.target.checked === true;
+    if (event.target.checked) publicToggle.checked = false;
+  };
+  modalRoot?.addEventListener?.('change', onChannelCreateModeChange);
+  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('change', onChannelCreateModeChange));
   lifecycle?.add?.(() => modalRoot?.removeEventListener?.('click', onChannelCreateSubmit));
 
 
@@ -152,9 +161,16 @@ export function bindChannelsSurface({
       description: doc.getElementById('rimChannelDesc')?.value,
       username: doc.getElementById('rimChannelUsername')?.value,
       isPublic: !!doc.getElementById('rimChannelPublic')?.checked,
+      isSecret: !!doc.getElementById('rimChannelSecret')?.checked,
       avatarFile: doc.getElementById('rimChannelAvatar')?.files?.[0] || null
     }));
-    if (result?.ok) notify?.('Канал создан.');
+    if (result?.ok) {
+      if (doc.getElementById('rimChannelSecret')?.checked) {
+        notify?.('Секретный канал создан. Проверяем E2E-обмен…');
+        const verification = await win.rimEnableE2EScope?.('private_channel', result.value.id);
+        if (!verification) notify?.('Канал остаётся закрытым и требует E2E. Завершите проверку после подключения участников.');
+      } else notify?.('Канал создан.');
+    }
     return result;
   };
 
@@ -167,6 +183,8 @@ export function bindChannelsSurface({
       <label class="field-label">Аватар канала</label><input class="field" id="rimChannelAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
       <div class="rim-settings-line"><div><b>Публичный канал</b><small>Его можно будет найти в поиске.</small></div>
       <input class="rim-switch" id="rimChannelPublic" type="checkbox" checked></div>
+      <div class="rim-settings-line"><div><b>Секретный канал · E2E</b><small>Закрытый канал. Публикации будут зашифрованы для участников.</small></div>
+      <input class="rim-switch" id="rimChannelSecret" type="checkbox"></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
       <button class="primary-btn" type="button" data-rim-channel-create-submit>Создать</button></div>`);
 
