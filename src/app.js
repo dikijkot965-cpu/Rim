@@ -70,14 +70,14 @@ lifecycle.add(() => {
 });
 container.factory('conversationRepository', c => new ConversationRepository(c.get('db')));
 container.factory('messageRepository', c => new MessageRepository(c.get('db'), { pageSize: 50 }));
-// Protocol readiness is scope-specific; only a completed protected exchange for this exact scope can pass.
-// Legacy global protocolReady: false remains the default in E2EScopeRepository unless a verified scope callback is supplied.
-container.factory('e2eScopeRepository', c => new E2EScopeRepository(c.get('db'), { protocolReady: false, isScopeVerified: scope => e2eSignalRuntime.isScopeVerified(scope) }));
+// Peer identity verification is scope-specific. Signal transport readiness is separate:
+// a connected production mailbox plus active participant devices permits encrypted prekey delivery.
+container.factory('e2eScopeRepository', c => new E2EScopeRepository(c.get('db'), { protocolReady: false, isScopeVerified: scope => e2eSignalRuntime.isScopeVerified(scope), isTransportReady: () => e2eSignalRuntime.isTransportReady() }));
 // Resolve the registered repository once and share the same instance across all composed surfaces.
 const e2eScopeRepository = container.get('e2eScopeRepository');
 // Signal Protocol SDK and the RIM-owned Supabase relay are loaded on demand.
-// Scopes remain protected-only until every participant passes an encrypted
-// challenge/ack exchange and the active-device readiness RPC succeeds.
+// Scopes remain encrypted-only. Active device readiness plus the production Signal mailbox
+// enables offline prekey delivery; challenge/ACK verifies peer identity separately.
 const e2eMessageStore = new RimE2ELocalMessageStore({ getUser: legacy.getUser });
 const e2eDiagnostics = new E2EDiagnosticsReporter({ client: legacy.db, getUser: legacy.getUser, logger });
 container.value('e2eDiagnostics', e2eDiagnostics);
