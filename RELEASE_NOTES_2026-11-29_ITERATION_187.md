@@ -41,9 +41,15 @@ Status: published directly to the default branch; final GitHub Actions run is au
 - No Signal SDK version, key material, relay protocol, protected-scope policy or ciphertext path changes.
 - No changes to the LiteWriter editor or E2E cryptographic behavior.
 
-## Verification notes
-- Iteration 186's merge to main was followed by successful RIM verification, source packaging, Cloudflare build and GitHub Pages deployment.
-- Iteration 187's final test count and deployment result must be read from the latest GitHub Actions run for the final main commit.
-- A Playwright `SKIP` is not a browser E2E pass.
+## Verification
+- RIM verification workflow: PASS.
+- Unit/regression suite: 783/783 PASS.
+- Signal relay adapter tests: 2/2 PASS (in-memory adapter backend; not live production two-account proof).
+- Signal SDK 14.7.0 import and browser-store checks: PASS.
+- Architecture and syntax checks: PASS.
+- Cloudflare build: PASS; 183 Worker assets and 184 Pages-only files generated.
+- Source ZIP integrity: PASS.
+- GitHub Pages deployment for the generated-bundle commit: PASS.
+- Playwright browser E2E was not executed in this CI workflow; an optional runner SKIP is not a browser E2E pass. Use `npm run test:e2e:required` in an environment with Playwright installed.
 - In-memory relay tests do not prove production two-account Supabase delivery.
 - Successful static build does not replace Android real-device acceptance.
