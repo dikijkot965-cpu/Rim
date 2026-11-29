@@ -47,7 +47,27 @@ export function bindConversationOpenSurface({
       if (String(previousConversation?.id || '') === String(conversation?.id || '')) return;
       const composer = documentRef?.getElementById?.('messageInput');
       if (!composer) return;
-      composer.value = '';
+      const ownerId = String(getUser?.()?.id || '');
+      const storage = win.localStorage || globalThis.localStorage;
+      const keyFor = conversationId => ownerId && conversationId
+        ? 'rim.chat.draft.v1:' + encodeURIComponent(ownerId) + ':' + encodeURIComponent(String(conversationId))
+        : null;
+      const previousKey = keyFor(previousConversation?.id);
+      if (previousKey) {
+        try {
+          const previousDraft = String(composer.value || '');
+          if (previousDraft.trim()) storage?.setItem(previousKey, previousDraft);
+          else storage?.removeItem(previousKey);
+        } catch (error) {
+          logger?.warn?.('chat.draft.persist.failed', { conversationId: previousConversation.id, message: error?.message || String(error) });
+        }
+      }
+      const nextKey = keyFor(conversation?.id);
+      try { composer.value = nextKey ? String(storage?.getItem(nextKey) || '') : ''; }
+      catch (error) {
+        composer.value = '';
+        logger?.warn?.('chat.draft.restore.failed', { conversationId: conversation?.id, message: error?.message || String(error) });
+      }
       composer.style.height = '42px';
       win.resizeComposer?.(composer);
     },
