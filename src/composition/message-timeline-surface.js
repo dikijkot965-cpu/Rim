@@ -5,6 +5,7 @@ import { escapeHtml } from '../core/html.js';
 import { MessageTimelineController } from '../application/message-timeline-controller.js';
 import { ReplyTargetController } from '../application/reply-target-controller.js';
 import { MessageSearchController } from '../application/message-search-controller.js';
+import { OfflineMessageCache } from '../application/offline-message-cache.js';
 
 /**
  * @param {object} deps
@@ -46,6 +47,9 @@ export function bindMessageTimelineSurface({
       : 'Загрузить более ранние сообщения';
   };
 
+  const offlineCache = new OfflineMessageCache({ logger });
+  container?.value?.('offlineMessageCache', offlineCache);
+
   const timeline = new MessageTimelineController({
     repository: messageRepository,
     getConversation: getActiveConversation,
@@ -58,7 +62,8 @@ export function bindMessageTimelineSurface({
     logger,
     pageSize,
     loadLocalMessages,
-    getUser
+    getUser,
+    offlineCache
   });
   container?.value?.('timeline', timeline);
 
