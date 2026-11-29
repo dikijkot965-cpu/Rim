@@ -85,3 +85,10 @@ test('group invite inserts require the creator to still hold owner membership', 
   assert.match(sql, /user_id <> auth\.uid\(\)[\s\S]{0,80}role = 'member'/i);
   assert.match(sql, /owner_member\.role = 'owner'/i);
 });
+
+test('group creation submit is delegated from the persistent modal root', async () => {
+  const groups = await read('src/composition/groups-surface.js');
+  assert.match(groups, /modalRoot\?\.addEventListener\?\.\('click', onGroupCreateSubmit\)/);
+  assert.match(groups, /data-rim-group-create-submit/);
+  assert.doesNotMatch(groups, /doc\.querySelector\?\.\('\[data-rim-group-create-submit\]'\)/);
+});
