@@ -79,8 +79,8 @@ test('music exposes upload progress and operating-system media session actions',
   assert.match(source, /data-status-progress/);
   assert.match(source, /Облачная копия: файл/);
   assert.match(source, /bindMediaSession\(track, audio\)/);
-  assert.match(source, /setActionHandler\('nexttrack'/);
-  assert.match(source, /setActionHandler\('previoustrack'/);
+  assert.match(source, /nexttrack: \(\) => this\.nextTrack/);
+  assert.match(source, /previoustrack: \(\) => this\.previousTrack/);
 });
 
 test('public search renders stored group and channel avatars', async () => {
