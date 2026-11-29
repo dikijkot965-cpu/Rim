@@ -8,6 +8,7 @@ Iteration 187 changes:
 - clear(type) and dispose() now remove AbortSignal listeners as well as event entries, preventing detached subscriptions from being retained.
 - Cloudflare build no longer silently accepts missing esbuild. A production build now fails with a clear error instead of allowing an old browser bundle or source-only fallback to be published.
 - Playwright runner reports an explicit SKIP when the optional dependency is absent; a new --required mode and npm script turn absence into a hard failure for future browser-test gates.
+- ConversationRepository.listForUser now reads conversation_members, channel_members and owned channels in bounded pages with stable ordering, avoiding silent truncation at the default PostgREST row cap.
 - Added regression tests for asynchronous EventBus rejection, re-entrant once listeners, stale unsubscribe, and fail-closed build behavior.
 - Version and browser cache marker advanced to 4.1.8-iteration.187.
 
