@@ -110,12 +110,14 @@ export function bindGroupsSurface({
 
 
   win.rimCreateGroup = async () => {
+    const isSecret = doc.getElementById('rimGroupSecret')?.checked === true;
+    const addZladenRequested = doc.getElementById('rimGroupAddZladen')?.checked === true;
     const names = (doc.getElementById('rimGroupMembers')?.value || '')
       .split(',')
       .map(part => part.trim())
       .filter(Boolean);
     let zladenAddedToInviteList = false;
-    if (doc.getElementById('rimGroupAddZladen')?.checked) {
+    if (addZladenRequested) {
       try {
         const profile = await container.get('zladenBot')?.getPublicProfile?.();
         if (profile?.ok && profile.value?.username) {
@@ -140,18 +142,18 @@ export function bindGroupsSurface({
       title: doc.getElementById('rimGroupTitle')?.value,
       memberUsernames: names,
       isPublic: !!doc.getElementById('rimGroupPublic')?.checked,
-      isSecret: !!doc.getElementById('rimGroupSecret')?.checked,
+      isSecret,
       avatarFile: doc.getElementById('rimGroupAvatar')?.files?.[0] || null
     }));
     if (result?.ok) {
-      if (doc.getElementById('rimGroupSecret')?.checked) {
+      if (isSecret) {
         notify?.('Секретная группа создана. Проверяем E2E-обмен с участниками…');
         const verification = await win.rimEnableE2EScope?.('group', result.value.id);
         if (!verification) notify?.('Группа остаётся закрытой и требует E2E. Завершите проверку после подключения участников.');
       } else {
         notify?.(zladenAddedToInviteList ? 'Группа создана, Злыдя добавлен.' : 'Группа создана.');
       }
-      if (doc.getElementById('rimGroupAddZladen')?.checked && !zladenAddedToInviteList) {
+      if (addZladenRequested && !zladenAddedToInviteList) {
         notify?.('Не удалось автоматически добавить Злыдю. Его можно добавить через информацию о группе.');
       }
     }
