@@ -16,3 +16,10 @@ test('app routes channel creation through ChannelCommandService', () => {
   assert.match(c, /createChannel/);
   assert.match(a, /4\.1\.8-iteration\.163/);
 });
+
+test('channel creation submit is delegated from the persistent modal root', () => {
+  const source = channels();
+  assert.match(source, /modalRoot\?\.addEventListener\?\.\('click', onChannelCreateSubmit\)/);
+  assert.match(source, /data-rim-channel-create-submit/);
+  assert.doesNotMatch(source, /doc\.querySelector\?\.\('\[data-rim-channel-create-submit\]'\)/);
+});
