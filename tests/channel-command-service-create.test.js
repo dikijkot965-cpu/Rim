@@ -27,7 +27,8 @@ test('create calls the atomic channel RPC with selected privacy and catalog meta
       p_description: 'Канал проекта',
       p_username: 'rim_news',
       p_is_public: true,
-      p_avatar_path: null
+      p_avatar_path: null,
+      p_e2e_enabled: false
     }
   });
   assert.equal(result.value.id, 'channel-1');
@@ -68,4 +69,19 @@ test('create cleans up an uploaded avatar when the atomic RPC fails', async () =
   assert.equal(calls[0][0], 'upload');
   assert.equal(calls[1][0], 'remove');
   assert.equal(calls[1][1][0], calls[0][1]);
+});
+
+test('secret channel creation is private and requests E2E in the atomic RPC', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: { rpc: async (name, args) => { calls.push({ name, args }); return { data: 'channel-secret', error: null }; } },
+    getUser: () => ({ id: 'u1' })
+  });
+  const result = await service.create({ title: 'Закрытые известия', isPublic: false, isSecret: true });
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].name, 'rim_create_channel');
+  assert.equal(calls[0].args.p_is_public, false);
+  assert.equal(calls[0].args.p_e2e_enabled, true);
+  assert.equal(result.value.e2e_mode, 'required');
+  assert.equal((await service.create({ title: 'Публичный секрет', isPublic: true, isSecret: true })).ok, false);
 });
