@@ -565,3 +565,14 @@ test('Signal Protocol runtime detaches a subscription that finishes attaching af
   assert.equal(runtime.client, null);
   assert.equal(runtime.protocolReady, false);
 });
+
+test('E2E verification is isolated to one exact conversation scope', () => {
+  const runtime = new RimSignalProtocolRuntime({
+    getUser: () => ({ id: 'user-a' }),
+    environment: browserEnv()
+  });
+  runtime.verifiedScopes.add('direct:chat-a');
+  assert.equal(runtime.isScopeVerified({ type: 'direct', id: 'chat-a' }), true);
+  assert.equal(runtime.isScopeVerified({ type: 'direct', id: 'chat-b' }), false);
+  assert.equal(runtime.isScopeVerified({ type: 'group', id: 'chat-a' }), false);
+});
