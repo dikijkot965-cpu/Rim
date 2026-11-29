@@ -215,7 +215,7 @@ export class VoiceMessageController {
     }
     const button = this.document?.getElementById?.('rimVoiceSendPreview');
     if (button) { button.disabled = true; button.textContent = 'Отправка…'; }
-    const result = await this.send(this.preview.blob, this.preview.durationSeconds);
+    const result = await this.send(this.preview.blob, this.preview.durationSeconds, this.recordContext);
     if (result.ok) {
       this.discardPreview();
       this.notify('Голосовое сообщение отправлено.');
@@ -236,7 +236,7 @@ export class VoiceMessageController {
     this.recordContext = null;
   }
 
-  async send(blob, durationSeconds) {
+  async send(blob, durationSeconds, expectedContext = null) {
     if (this.disposed || this.sending) return Err(new Error('Отправка уже выполняется.'));
     const user = this.getUser?.();
     const conversation = this.getActiveConversation?.();
@@ -247,6 +247,9 @@ export class VoiceMessageController {
 
     const userId = String(user.id);
     const conversationId = String(conversation.id);
+    if (expectedContext && (String(expectedContext.userId) !== userId || String(expectedContext.conversationId) !== conversationId)) {
+      return Err(new Error('Запись принадлежит другой переписке. Она не будет отправлена в текущий чат.'));
+    }
     const contextIsCurrent = () => String(this.getUser?.()?.id || '') === userId
       && String(this.getActiveConversation?.()?.id || '') === conversationId;
     const abortForContextChange = () => new Error('Аккаунт или открытая переписка изменились во время отправки голосового сообщения. Отправка остановлена.');
