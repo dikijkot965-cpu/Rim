@@ -92,3 +92,28 @@ test('group creation submit is delegated from the persistent modal root', async 
   assert.match(groups, /data-rim-group-create-submit/);
   assert.doesNotMatch(groups, /doc\.querySelector\?\.\('\[data-rim-group-create-submit\]'\)/);
 });
+
+test('secret group creation starts in required E2E mode atomically', async () => {
+  const sql = await read('supabase/migrations/20261129180000_rim_iteration_189_secret_scope_creation.sql');
+  const service = await read('src/application/group-command-service.js');
+  const surface = await read('src/composition/groups-surface.js');
+  assert.match(sql, /p_e2e_enabled boolean default false/i);
+  assert.match(sql, /v_e2e_mode text := case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
+  assert.match(sql, /security invoker/i);
+  assert.match(sql, /p_e2e_enabled, false\) and not v_is_private/i);
+  assert.match(service, /p_e2e_enabled: isSecret === true/);
+  assert.match(surface, /id="rimGroupSecret"/);
+  assert.match(surface, /rimEnableE2EScope\?\.\('group'/);
+});
+
+test('secret channel creation starts in required E2E mode atomically', async () => {
+  const sql = await read('supabase/migrations/20261129180000_rim_iteration_189_secret_scope_creation.sql');
+  const service = await read('src/application/channel-command-service.js');
+  const surface = await read('src/composition/channels-surface.js');
+  assert.match(sql, /p_e2e_enabled boolean default false/i);
+  assert.match(sql, /case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
+  assert.match(sql, /p_e2e_enabled, false\) and v_is_public/i);
+  assert.match(service, /p_e2e_enabled: isSecret === true/);
+  assert.match(surface, /id="rimChannelSecret"/);
+  assert.match(surface, /rimEnableE2EScope\?\.\('private_channel'/);
+});
