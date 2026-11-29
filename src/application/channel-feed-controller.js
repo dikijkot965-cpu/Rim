@@ -800,16 +800,27 @@ export class ChannelFeedController {
       if (scopeResult.value?.enabled) {
         if (mediaFile) { this.notify?.('Для E2E-канала пока поддерживается только текстовая публикация. Медиа не загружено.'); return; }
         let protectedScope = scopeResult.value;
-        if (!protectedScope.readiness?.ready && Array.isArray(protectedScope.readiness?.missingUserIds) && protectedScope.readiness.missingUserIds.length === 0 && this.e2eRuntime?.verifyScopeExchange && Array.isArray(protectedScope.memberUserIds)) {
+        if (!protectedScope.readiness?.transportReady && Array.isArray(protectedScope.readiness?.missingUserIds)
+          && protectedScope.readiness.missingUserIds.length === 0 && typeof this.e2eRuntime?.startIncoming === 'function') {
           try {
+            // Signal prekey encryption lets an already-registered channel member
+            // receive the publication when they reconnect. Do not wait for a
+            // live challenge/ACK from every subscriber before sending.
             await this.e2eRuntime.startIncoming();
-            await this.e2eRuntime.verifyScopeExchange({ type: 'private_channel', id: channel.id }, protectedScope.memberUserIds);
+            if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
+              throw new Error('Производственный Signal Relay пока не подключён.');
+            }
             const refreshed = await this.e2eScopeRepository.getScope({ type: 'private_channel', id: channel.id, is_public: false }, user.id);
             if (!refreshed.ok) throw refreshed.error;
             protectedScope = refreshed.value;
-          } catch (error) { this.notify?.(`E2E-проверка не завершена: ${error?.message || error}. Открытый текст не отправлен.`); return; }
+          } catch (error) { this.notify?.(`Не удалось подготовить защищённую доставку Signal: ${error?.message || error}. Открытый текст не отправлен.`); return; }
         }
-        if (!protectedScope.readiness?.ready || !Array.isArray(protectedScope.memberUserIds) || !this.e2eRuntime?.sendGroup) { this.notify?.(protectedScope.readiness?.reason || 'Защищённый маршрут доставки не готов. Открытый текст не отправлен.'); return; }
+        if ((!protectedScope.readiness?.ready && !protectedScope.readiness?.transportReady)
+          || !Array.isArray(protectedScope.memberUserIds) || !this.e2eRuntime?.sendGroup
+          || (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady())) {
+          this.notify?.(protectedScope.readiness?.reason || 'Нет активных устройств участников или подключения Signal Relay. Открытый текст не отправлен.');
+          return;
+        }
         const memberIds = protectedScope.memberUserIds;
         if (!memberIds.includes(String(user.id)) || memberIds.length < 2) { this.notify?.('Не удалось подтвердить состав участников канала.'); return; }
         if (!isCurrentContext()) { this.notify?.('Публикация отменена: аккаунт или канал изменился.'); return; }
