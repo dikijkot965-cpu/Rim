@@ -47,3 +47,29 @@ test('channel publish click reports an unbound action and catches async failures
   assert.match(source, /channel\.publish\.ui\.failed/);
   assert.match(source, /actionEl\.disabled = true/);
 });
+
+test('chat drafts are saved and restored under an account-and-conversation-specific key', async () => {
+  const source = await read('src/composition/conversation-open-surface.js');
+  assert.match(source, /rim\.chat\.draft\.v1:/);
+  assert.match(source, /keyFor\(previousConversation\?\.id\)/);
+  assert.match(source, /storage\?\.setItem\(previousKey, previousDraft\)/);
+  assert.match(source, /storage\?\.getItem\(nextKey\)/);
+  assert.match(source, /encodeURIComponent\(ownerId\)/);
+});
+
+test('Lite Writer groups chapters by section and persists the selected section', async () => {
+  const source = await read('src/features/lite-writer.js');
+  assert.match(source, /data-new-section/);
+  assert.match(source, /rim-writer-section-title/);
+  assert.match(source, /doc\.folder/);
+  assert.match(source, /id="rimWriterFolder"/);
+  assert.match(source, /folder: String\(doc\.folder \|\| 'Основное'\)/);
+});
+
+test('Android keyboard focus and blur trigger delayed viewport remeasurement', async () => {
+  const viewport = await read('src/application/viewport-controller.js');
+  const html = await read('index.html');
+  assert.match(viewport, /\[80, 180, 320, 460\]/);
+  assert.match(viewport, /visualViewport\.addEventListener\('resize'/);
+  assert.match(html, /interactive-widget=resizes-content/);
+});
