@@ -90,9 +90,16 @@ export function bindChatRuntimeSurface({
   });
   container?.value?.('voiceMessages', voiceMessages);
   win.__RIM_VOICE_OWNED = true;
+  // ComposerChromeController owns the visible mic button's click listener.
+  // Expose the action through the exact global entrypoint it invokes.
+  const startVoiceMessage = () => voiceMessages.toggleRecording();
+  win.rimStartVoiceMessage = startVoiceMessage;
   voiceMessages.ensureButton();
   lifecycle?.add?.(() => {
     win.__RIM_VOICE_OWNED = false;
+    if (win.rimStartVoiceMessage === startVoiceMessage) {
+      delete win.rimStartVoiceMessage;
+    }
     voiceMessages.dispose();
   });
   client?.auth?.onAuthStateChange?.(event => {
