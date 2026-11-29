@@ -12,8 +12,10 @@ export class ViewportController {
     this.logger = logger;
     this._onUpdate = () => this.update();
     this._onOrientationChange = () => this.window.setTimeout?.(this._onUpdate, 180);
-    this._onInputFocus = () => this.window.setTimeout?.(this._onUpdate, 80);
-    this._onInputBlur = () => this.window.setTimeout?.(this._onUpdate, 80);
+    // Android's keyboard animation can outlast the first focus event. Re-measure
+    // at several points while visualViewport emits its own resize/scroll events.
+    this._onInputFocus = () => { [80, 180, 320, 460].forEach(delay => this.window.setTimeout?.(this._onUpdate, delay)); };
+    this._onInputBlur = () => { [80, 220].forEach(delay => this.window.setTimeout?.(this._onUpdate, delay)); };
     this._input = null;
     this._installed = false;
   }
