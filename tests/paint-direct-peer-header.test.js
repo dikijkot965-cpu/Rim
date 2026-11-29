@@ -11,10 +11,11 @@ test('paintDirectPeerHeader skips non-direct conversations', async () => {
 });
 
 test('paintDirectPeerHeader paints title and online status', async () => {
+  const openedProfiles = [];
   const nodes = {
-    chatHeadName: { textContent: '' },
+    chatHeadName: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} },
     chatHeadStatus: { textContent: '' },
-    chatHeadAvatar: { textContent: '' }
+    chatHeadAvatar: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} }
   };
   const peer = {
     id: 'p1',
@@ -28,10 +29,14 @@ test('paintDirectPeerHeader paints title and online status', async () => {
     repository: {},
     resolveChatHeader: async () => ({ title: 'Адмирал', peer }),
     applyPeerAvatar: async () => null,
+    windowRef: { showUserProfile: profile => openedProfiles.push(profile) },
     documentRef: { getElementById: id => nodes[id] || null },
     isCurrent: () => true
   });
   assert.equal(result.title, 'Адмирал');
   assert.equal(nodes.chatHeadName.textContent, 'Адмирал');
   assert.equal(nodes.chatHeadStatus.textContent, 'В сети');
+  assert.equal(typeof nodes.chatHeadAvatar.onclick, 'function');
+  nodes.chatHeadAvatar.onclick();
+  assert.equal(openedProfiles[0].id, 'p1');
 });
