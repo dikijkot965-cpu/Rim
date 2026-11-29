@@ -98,6 +98,12 @@ class InMemorySignalRelay {
   }
   subscribe(userId, deviceId, callback) {
     const key = this.#key(userId, deviceId); const set = this.subscribers.get(key) || new Set(); set.add(callback); this.subscribers.set(key, set); this.#setState('connected');
+    // Durable mailbox replay: deliver ciphertext queued while this device was offline.
+    for (const envelope of [...this.envelopes.values()]) {
+      if (String(envelope.targetUserId) === String(userId) && Number(envelope.targetDeviceId) === Number(deviceId)) {
+        void Promise.resolve(callback(envelope)).catch(() => {});
+      }
+    }
     return () => { set.delete(callback); if (!set.size) this.subscribers.delete(key); this.#setState('stopped'); };
   }
   async markDelivered(envelopeId) { this.envelopes.delete(envelopeId); }
@@ -226,4 +232,31 @@ test('RIM runtime delivers encrypted fan-out to every private-channel participan
   assert.ok(delivered.every(envelope => envelope.ciphertext));
   assert.ok(delivered.every(envelope => !Object.hasOwn(envelope, 'body')));
   assert.equal(new Set(delivered.map(envelope => envelope.timestamp)).size, 2, 'each pairwise SDK send needs a unique device timestamp');
+});
+
+test('Signal prekey delivery queues ciphertext while the recipient is offline and decrypts on reconnect', async t => {
+  const relay = new InMemorySignalRelay();
+  const alice = await createRuntimeAccount('rim-offline-alice', relay);
+  const bob = await createRuntimeAccount('rim-offline-bob', relay);
+  t.after(async () => { await alice.runtime.dispose(); await bob.runtime.dispose(); });
+
+  await alice.runtime.startIncoming();
+  // Register Bob's identity and publish one-time prekeys without starting his mailbox.
+  await bob.runtime.initialize();
+  assert.equal(bob.runtime.incomingClient, null);
+
+  const sent = await alice.runtime.sendDirect('rim-offline-bob', 'Сообщение для чтения после подключения', {
+    conversationId: 'secret-direct-offline', clientMessageId: 'offline-prekey-1'
+  });
+  assert.ok(sent.messageId);
+  assert.equal(relay.sentEnvelopes.length, 1);
+  assert.ok(relay.sentEnvelopes[0].ciphertext);
+  assert.equal(Object.hasOwn(relay.sentEnvelopes[0], 'body'), false);
+  assert.equal(relay.subscribers.has('rim-offline-bob:1'), false);
+
+  await bob.runtime.startIncoming();
+  const rows = await waitForStored(bob.store, 'secret-direct-offline');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].body, 'Сообщение для чтения после подключения');
+  assert.equal(rows[0].senderId, 'rim-offline-alice');
 });
