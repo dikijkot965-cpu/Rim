@@ -3,10 +3,11 @@ import { normalizeE2EScope, evaluateE2EReadiness } from '../../security/e2e/scop
 
 /** Supabase adapter for E2E eligibility and readiness. It never stores private keys. */
 export class E2EScopeRepository {
-  constructor(client, { protocolReady = false, isScopeVerified = null } = {}) {
+  constructor(client, { protocolReady = false, isScopeVerified = null, isTransportReady = null } = {}) {
     this.client = client;
     this.protocolReady = protocolReady;
     this.isScopeVerified = isScopeVerified;
+    this.isTransportReady = isTransportReady;
   }
 
   async getScope(scopeInput, userId) {
@@ -65,6 +66,16 @@ export class E2EScopeRepository {
         ? this.protocolReady(readinessScope) === true
         : this.protocolReady === true;
     const readiness = evaluateE2EReadiness({ scope: readinessScope, members: members.data || [], devices: devices.data || [], protocolReady });
+    // Transport readiness is intentionally distinct from peer identity verification.
+    // If every member has an active compatible device and the production Signal
+    // mailbox is connected, prekey-encrypted messages can be queued for offline
+    // recipients. The separate challenge/ACK remains available for identity checks.
+    const transportReady = Array.isArray(readiness.missingUserIds)
+      && readiness.missingUserIds.length === 0
+      && typeof this.isTransportReady === 'function'
+      && this.isTransportReady(readinessScope) === true;
+    readiness.transportReady = transportReady;
+    readiness.identityVerified = protocolReady;
     const peerUserId = scope.type === 'direct' ? (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId)) || null : null;
     return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
   }
