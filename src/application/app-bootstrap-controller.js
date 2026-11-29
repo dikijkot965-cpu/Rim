@@ -63,7 +63,7 @@ export class AppBootstrapController {
       // to the previous account.
       const activeUser = this.getUser?.() || this.window?.currentUser;
       const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
-      if (userId && activeUserId && activeUserId !== userId) return;
+      if (userId && activeUserId !== userId) return;
 
       app?.classList?.remove?.('hidden');
       this.document?.body?.classList?.add?.('rim-app-ready');
@@ -91,7 +91,7 @@ export class AppBootstrapController {
       this.notify?.(`Ошибка запуска приложения: ${error?.message || error}`);
       const activeUser = this.getUser?.() || this.window?.currentUser;
       const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
-      if (!userId || !activeUserId || activeUserId === userId) {
+      if (!userId || activeUserId === userId) {
         app?.classList?.remove?.('hidden');
         this.document?.body?.classList?.add?.('rim-app-ready');
         loading?.classList?.add?.('hidden');
