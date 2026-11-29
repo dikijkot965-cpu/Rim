@@ -191,23 +191,32 @@ export class MessageCommandService {
         if (scopeResult.value?.enabled) {
           let protectedScope = scopeResult.value;
           let readiness = protectedScope.readiness;
-          // If every participant already has an active compatible device,
-          // establish a real encrypted challenge/ACK exchange automatically
-          // before allowing the first protected message. No plaintext fallback.
-          if (!readiness?.ready && Array.isArray(readiness?.missingUserIds) && readiness.missingUserIds.length === 0
-            && Array.isArray(protectedScope.memberUserIds) && this.e2eRuntime?.verifyScopeExchange) {
+          // A registered compatible device can receive a Signal prekey message
+          // while offline. Do not require a live challenge/ACK before delivery:
+          // that would make the first message impossible unless both people are
+          // online simultaneously. Identity verification remains a separate,
+          // explicit action in chat information.
+          if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds)
+            && readiness.missingUserIds.length === 0 && typeof this.e2eRuntime?.startIncoming === 'function') {
             try {
               await this.e2eRuntime.startIncoming();
-              await this.e2eRuntime.verifyScopeExchange({ type: currentConversation.type === 'direct' ? 'direct' : 'group', id: conversationId }, protectedScope.memberUserIds);
+              if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
+                throw new Error('Производственный Signal Relay пока не подключён.');
+              }
               const refreshed = await this.inspectE2EScope(currentConversation, user);
               if (!refreshed.ok) return Err(refreshed.error);
               protectedScope = refreshed.value;
               readiness = protectedScope.readiness;
             } catch (error) {
-              return Err(new Error(`Автоматическая проверка E2E не завершилась: ${error?.message || error}. Открытый текст не отправлен.`));
+              return Err(new Error(`Не удалось подготовить защищённую доставку Signal: ${error?.message || error}. Открытый текст не отправлен.`));
             }
           }
-          if (!readiness?.ready) return Err(new Error(readiness?.reason || 'Эта переписка требует E2E, но защищённый протокол ещё не готов. Открытый текст не отправлен.'));
+          if (!readiness?.ready && !readiness?.transportReady) {
+            return Err(new Error(readiness?.reason || 'Эта переписка требует E2E, но нет активных устройств участников или подключения Signal Relay. Открытый текст не отправлен.'));
+          }
+          if (typeof this.e2eRuntime?.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
+            return Err(new Error('Signal Relay отключён. Зашифрованное сообщение не отправлено, открытый текст не использовался.'));
+          }
           const isDirect = currentConversation.type === 'direct';
           if (isDirect && (!protectedScope.peerUserId || !this.e2eRuntime?.sendDirect)) {
             return Err(new Error('Для этой E2E-переписки не готов защищённый маршрут доставки. Открытый текст не отправлен.'));
