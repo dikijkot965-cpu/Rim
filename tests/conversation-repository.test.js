@@ -198,6 +198,7 @@ test('listForUser returns empty list without conversation query when user has no
       return {
         select() { return this; },
         eq() { return this; },
+        order() { return this; },
         then(resolve, reject) {
           calls.push(table);
           return Promise.resolve({ data: [], error: null }).then(resolve, reject);
@@ -362,6 +363,7 @@ test('conversation list stops paging when a membership query fails', async () =>
       const query = {
         select() { return query; },
         eq() { return query; },
+        order() { return query; },
         range() { return query; },
         then(resolve) {
           return Promise.resolve({
