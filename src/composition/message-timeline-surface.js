@@ -57,6 +57,18 @@ export function bindMessageTimelineSurface({
     setMessages,
     render: async () => {
       await win.renderMessages?.();
+      const existingBanner = doc.getElementById?.('rimOfflineChatBanner');
+      if (timeline.offlineFallback) {
+        const banner = existingBanner || doc.createElement?.('div');
+        if (banner) {
+          banner.id = 'rimOfflineChatBanner';
+          banner.className = 'rim-offline-chat-banner';
+          banner.textContent = 'Офлайн-копия переписки. Новые сообщения появятся после восстановления соединения.';
+          messagesNode?.prepend?.(banner);
+        }
+      } else {
+        existingBanner?.remove?.();
+      }
       updateHistoryButton();
     },
     logger,
