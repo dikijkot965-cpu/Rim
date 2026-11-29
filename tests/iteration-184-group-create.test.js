@@ -103,7 +103,8 @@ test('secret group creation starts in required E2E mode atomically', async () =>
   assert.match(sql, /p_e2e_enabled, false\) and not v_is_private/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
   assert.match(surface, /id="rimGroupSecret"/);
-  assert.match(surface, /rimEnableE2EScope\?\.\('group'/);
+  assert.match(surface, /Секретная группа создана/);
+  assert.doesNotMatch(surface, /rimEnableE2EScope/);
 });
 
 test('secret channel creation starts in required E2E mode atomically', async () => {
@@ -115,5 +116,6 @@ test('secret channel creation starts in required E2E mode atomically', async () 
   assert.match(sql, /p_e2e_enabled, false\) and v_is_public/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
   assert.match(surface, /id="rimChannelSecret"/);
-  assert.match(surface, /rimEnableE2EScope\?\.\('private_channel'/);
+  assert.match(surface, /Секретный канал создан/);
+  assert.doesNotMatch(surface, /rimEnableE2EScope/);
 });
