@@ -41,18 +41,38 @@ export async function paintDirectPeerHeader({
   if (titleNode) {
     titleNode.textContent = resolved.title;
     const username = resolved.peer?.username;
-    titleNode.onclick = username ? () => windowRef?.findUserByName?.(username) : null;
-    if (titleNode.style) titleNode.style.cursor = username ? 'pointer' : '';
-    titleNode.setAttribute?.('role', username ? 'button' : 'heading');
-    titleNode.setAttribute?.('tabindex', username ? '0' : '-1');
-    titleNode.setAttribute?.('aria-label', username ? 'Открыть профиль @' + username : resolved.title);
-    if (username && !titleNode.dataset.rimProfileKeydown) {
+    const openProfile = () => {
+      if (resolved.peer?.id && typeof windowRef?.showUserProfile === 'function') return windowRef.showUserProfile(resolved.peer);
+      if (username) return windowRef?.findUserByName?.(username);
+      return null;
+    };
+    titleNode.onclick = resolved.peer?.id || username ? openProfile : null;
+    if (titleNode.style) titleNode.style.cursor = titleNode.onclick ? 'pointer' : '';
+    titleNode.setAttribute?.('role', titleNode.onclick ? 'button' : 'heading');
+    titleNode.setAttribute?.('tabindex', titleNode.onclick ? '0' : '-1');
+    titleNode.setAttribute?.('aria-label', titleNode.onclick ? 'Открыть профиль ' + (username ? '@' + username : resolved.title) : resolved.title);
+    if (titleNode.onclick && titleNode.dataset && !titleNode.dataset.rimProfileKeydown) {
       titleNode.dataset.rimProfileKeydown = '1';
-      titleNode.addEventListener('keydown', event => {
+      titleNode.addEventListener?.('keydown', event => {
         if ((event.key === 'Enter' || event.key === ' ') && typeof titleNode.onclick === 'function') {
           event.preventDefault(); titleNode.onclick();
         }
       });
+    }
+    if (avatarNode) {
+      avatarNode.onclick = openProfile;
+      avatarNode.style && (avatarNode.style.cursor = titleNode.onclick ? 'pointer' : '');
+      avatarNode.setAttribute?.('role', titleNode.onclick ? 'button' : 'img');
+      avatarNode.setAttribute?.('tabindex', titleNode.onclick ? '0' : '-1');
+      avatarNode.setAttribute?.('aria-label', titleNode.onclick ? 'Открыть профиль ' + (username ? '@' + username : resolved.title) : resolved.title);
+      if (titleNode.onclick && avatarNode.dataset && !avatarNode.dataset.rimProfileKeydown) {
+        avatarNode.dataset.rimProfileKeydown = '1';
+        avatarNode.addEventListener?.('keydown', event => {
+          if ((event.key === 'Enter' || event.key === ' ') && typeof avatarNode.onclick === 'function') {
+            event.preventDefault(); avatarNode.onclick();
+          }
+        });
+      }
     }
   }
 
