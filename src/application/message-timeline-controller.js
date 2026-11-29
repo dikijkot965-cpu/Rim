@@ -32,7 +32,7 @@ export class MessageTimelineController {
   }
 
   async persistOfflineRows(rows, conversation = this.getConversation()) {
-    if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode === 'required') return false;
+    if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
     const userId = this.getUser?.()?.id;
     if (!userId) return false;
     return this.offlineCache.write(userId, conversation, rows || []);
