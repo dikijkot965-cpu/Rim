@@ -42,13 +42,13 @@ export class VoiceMessageController {
   ensureButton() {
     // Prefer the single composer mic control to avoid duplicate gray buttons.
     const existing = this.document?.getElementById?.('rimVoiceBtn');
-    if (existing && !existing.dataset.rimVoiceBound) {
-      existing.dataset.rimVoiceBound = '1';
-      existing.addEventListener('click', () => this.toggle());
-      this.button = existing;
+    if (existing) {
+      // The shared composer controller owns the existing mic button's click
+      // listener and routes it through window.rimStartVoiceMessage. Keep this
+      // controller responsible only for its recording state and presentation.
+      this.recordBtn = existing;
       return existing;
     }
-    if (existing) { this.button = existing; return existing; }
 
     if (this.disposed) return null;
     const input = this.document?.getElementById?.('messageInput');
