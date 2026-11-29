@@ -97,7 +97,8 @@ test('birth-date visibility is opt-in and enforced by a scoped server RPC', asyn
   const profile = await read('src/application/profile-controller.js');
   const social = await read('src/composition/social-surface.js');
   assert.match(migration, /birth_date_visibility in \('private', 'contacts', 'public'\)/);
-  assert.match(migration, /security definer/);
+  assert.match(migration, /security invoker/);
+  assert.match(migration, /create policy "Users read visible birth dates"/);
   assert.match(migration, /conversation\.type = 'direct'/);
   assert.match(migration, /revoke all on function public\.rim_get_profile_birthday/);
   assert.match(profile, /Кому показывать дату рождения/);
