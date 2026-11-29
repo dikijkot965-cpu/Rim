@@ -35,6 +35,9 @@ export class VoiceMessageController {
     this.recordChunks = [];
     this.recordStart = 0;
     this.recordBtn = null;
+    this.preview = null;
+    this.previewUrl = null;
+    this.recordContext = null;
     this.sending = false;
     this.disposed = false;
   }
@@ -73,9 +76,13 @@ export class VoiceMessageController {
   }
 
   async toggleRecording() {
-    if (this.disposed) return;
+    if (this.disposed || this.sending) return;
     if (this.recorder && this.recorder.state === 'recording') {
       this.recorder.stop();
+      return;
+    }
+    if (this.preview) {
+      this.notify('Сначала отправьте записанное голосовое или отмените его.');
       return;
     }
     if (!this.mediaDevices?.getUserMedia || !this.MediaRecorderImpl) {
@@ -84,34 +91,149 @@ export class VoiceMessageController {
     }
 
     try {
-      this.recordStream = await this.mediaDevices.getUserMedia({ audio: true });
-      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
-        .find(type => this.MediaRecorderImpl.isTypeSupported?.(type)) || '';
-      this.recorder = new this.MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
-      this.recordChunks = [];
-      this.recordStart = Date.now();
-      this.recorder.ondataavailable = event => {
-        if (event.data?.size) this.recordChunks.push(event.data);
+      const contextUser = this.getUser?.();
+      const contextConversation = this.getActiveConversation?.();
+      if (!contextUser?.id || !contextConversation?.id) {
+        this.notify('Сначала открой переписку.');
+        return;
+      }
+      this.recordContext = {
+        userId: String(contextUser.id),
+        conversationId: String(contextConversation.id)
       };
-      this.recorder.onstop = async () => {
+      this.recordStream = await this.mediaDevices.getUserMedia({ audio: true });
+      if (this.disposed) {
         this.recordStream?.getTracks?.().forEach(track => track.stop());
         this.recordStream = null;
-        this.recordBtn?.classList?.remove?.('recording');
-        if (this.recordBtn) this.recordBtn.textContent = '🎙';
-        const blob = new Blob(this.recordChunks, { type: this.recorder?.mimeType || 'audio/webm' });
-        const duration = Math.max(1, Math.round((Date.now() - this.recordStart) / 1000));
-        this.recorder = null;
-        if (blob.size) await this.send(blob, duration);
+        return;
+      }
+      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+        .find(type => this.MediaRecorderImpl.isTypeSupported?.(type)) || '';
+      const recorder = new this.MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
+      this.recorder = recorder;
+      this.recordChunks = [];
+      this.recordStart = Date.now();
+      recorder.ondataavailable = event => {
+        if (event.data?.size) this.recordChunks.push(event.data);
       };
-      this.recorder.start(250);
+      recorder.onerror = event => {
+        this.logger?.warn?.('voice.recording.failed', { message: event?.error?.message || 'MediaRecorder error' });
+        this.notify('Ошибка записи голосового сообщения.');
+      };
+      recorder.onstop = () => {
+        const duration = Math.max(1, Math.round((Date.now() - this.recordStart) / 1000));
+        const blob = new Blob(this.recordChunks, { type: recorder.mimeType || mime || 'audio/webm' });
+        this.recordStream?.getTracks?.().forEach(track => track.stop());
+        this.recordStream = null;
+        this.recorder = null;
+        this.recordChunks = [];
+        this.recordBtn?.classList?.remove?.('recording');
+        if (this.recordBtn) {
+          this.recordBtn.textContent = '🎙';
+          this.recordBtn.title = 'Записать голосовое сообщение';
+          this.recordBtn.setAttribute?.('aria-label', 'Записать голосовое сообщение');
+        }
+        if (this.disposed) return;
+        if (!blob.size) {
+          this.recordContext = null;
+          this.notify('Запись пуста. Попробуйте ещё раз.');
+          return;
+        }
+        this.preview = { blob, durationSeconds: duration };
+        this.renderPreview();
+        this.notify('Запись остановлена. Прослушайте её и нажмите «Отправить» или «Отменить».');
+      };
+      recorder.start(250);
       this.recordBtn?.classList?.add?.('recording');
-      if (this.recordBtn) this.recordBtn.textContent = '■';
-      this.notify('Запись началась. Нажми ■, чтобы отправить.');
+      if (this.recordBtn) {
+        this.recordBtn.textContent = '■';
+        this.recordBtn.title = 'Остановить запись';
+        this.recordBtn.setAttribute?.('aria-label', 'Остановить запись голосового сообщения');
+      }
+      this.notify('Идёт запись. Нажмите ■ для остановки, затем отдельно подтвердите отправку.');
     } catch (error) {
       this.recordStream?.getTracks?.().forEach(track => track.stop());
       this.recordStream = null;
+      this.recorder = null;
+      this.recordContext = null;
       this.notify('Не удалось начать запись: ' + (error?.message || error));
     }
+  }
+
+  renderPreview() {
+    const doc = this.document;
+    if (!doc || !this.preview) return null;
+    doc.getElementById?.('rimVoicePreview')?.remove?.();
+    const input = doc.getElementById?.('messageInput');
+    const composer = input?.closest?.('.composer') || input?.parentElement || doc.querySelector?.('.composer');
+    if (!composer) {
+      this.notify('Запись готова, но область предпрослушивания не найдена. Запись сохранена до смены переписки.');
+      return null;
+    }
+    const panel = doc.createElement('section');
+    panel.id = 'rimVoicePreview';
+    panel.className = 'rim-voice-preview';
+    panel.setAttribute?.('aria-label', 'Предпрослушивание голосового сообщения');
+    const title = doc.createElement('div');
+    title.className = 'rim-voice-preview-title';
+    title.textContent = 'Голосовое сообщение · ' + this.preview.durationSeconds + ' сек.';
+    const audio = doc.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'metadata';
+    try {
+      this.previewUrl = globalThis.URL?.createObjectURL?.(this.preview.blob) || null;
+      if (this.previewUrl) audio.src = this.previewUrl;
+    } catch { this.previewUrl = null; }
+    const actions = doc.createElement('div');
+    actions.className = 'rim-voice-preview-actions';
+    const cancel = doc.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'action-btn';
+    cancel.textContent = 'Отменить';
+    cancel.addEventListener('click', () => this.discardPreview());
+    const send = doc.createElement('button');
+    send.type = 'button';
+    send.className = 'primary-btn';
+    send.id = 'rimVoiceSendPreview';
+    send.textContent = 'Отправить';
+    send.addEventListener('click', () => { void this.sendPreview(); });
+    actions.append(cancel, send);
+    panel.append(title, audio, actions);
+    if (typeof composer.insertAdjacentElement === 'function') composer.insertAdjacentElement('afterend', panel);
+    else composer.appendChild?.(panel);
+    return panel;
+  }
+
+  async sendPreview() {
+    if (!this.preview || this.sending || this.disposed) return Err(new Error('Нет готовой записи для отправки.'));
+    const userId = String(this.getUser?.()?.id || '');
+    const conversationId = String(this.getActiveConversation?.()?.id || '');
+    if (!this.recordContext || userId !== this.recordContext.userId || conversationId !== this.recordContext.conversationId) {
+      const error = new Error('Вы переключили аккаунт или переписку. Эта запись не отправлена в другой чат.');
+      this.notify(error.message);
+      return Err(error);
+    }
+    const button = this.document?.getElementById?.('rimVoiceSendPreview');
+    if (button) { button.disabled = true; button.textContent = 'Отправка…'; }
+    const result = await this.send(this.preview.blob, this.preview.durationSeconds);
+    if (result.ok) {
+      this.discardPreview();
+      this.notify('Голосовое сообщение отправлено.');
+    } else {
+      if (button?.isConnected) { button.disabled = false; button.textContent = 'Повторить отправку'; }
+      this.notify(result.error?.message || 'Не удалось отправить голосовое сообщение. Запись сохранена для повтора.');
+    }
+    return result;
+  }
+
+  discardPreview() {
+    this.document?.getElementById?.('rimVoicePreview')?.remove?.();
+    if (this.previewUrl) {
+      try { globalThis.URL?.revokeObjectURL?.(this.previewUrl); } catch { /* ignore */ }
+    }
+    this.previewUrl = null;
+    this.preview = null;
+    this.recordContext = null;
   }
 
   async send(blob, durationSeconds) {
@@ -236,5 +358,6 @@ export class VoiceMessageController {
     this.recordStream?.getTracks?.().forEach(track => track.stop());
     this.recordStream = null;
     this.recorder = null;
+    this.discardPreview();
   }
 }
