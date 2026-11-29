@@ -35,7 +35,17 @@ export class MessageTimelineController {
     if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
     const userId = this.getUser?.()?.id;
     if (!userId) return false;
-    return this.offlineCache.write(userId, conversation, rows || []);
+    const existing = await this.offlineCache.read(userId, conversation);
+    const byId = new Map();
+    for (const row of [...(existing || []), ...(rows || [])]) {
+      if (row?.id != null) byId.set(String(row.id), row);
+    }
+    const merged = [...byId.values()].sort((left, right) => {
+      const a = Date.parse(left?.created_at || '') || 0;
+      const b = Date.parse(right?.created_at || '') || 0;
+      return a - b;
+    });
+    return this.offlineCache.write(userId, conversation, merged);
   }
 
   async loadLatest() {
