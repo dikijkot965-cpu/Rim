@@ -79,7 +79,7 @@ export class ProfileController {
       .eq('id', user.id)
       .maybeSingle();
     if (error) return Err(error);
-    const privateResult = await this.client.from('profile_private_details').select('birth_date').eq('user_id', user.id).maybeSingle();
+    const privateResult = await this.client.from('profile_private_details').select('birth_date,birth_date_visibility').eq('user_id', user.id).maybeSingle();
     if (privateResult.error) { this.logger?.warn?.('profile.private_details.load_failed', { message: privateResult.error.message }); this.privateDetails = null; }
     else this.privateDetails = privateResult.data || null;
     if (!data) return Ok(null);
@@ -128,8 +128,15 @@ export class ProfileController {
       <input class="field" id="editUsername" value="${escapeHtml(p.username || '')}">
       <label class="field-label">О себе</label>
       <textarea class="field" id="editBio" rows="3">${escapeHtml(p.bio || '')}</textarea>
-      <label class="field-label">Дата рождения <span class="feature-small">(видна только вам)</span></label>
+      <label class="field-label">Дата рождения</label>
       <input class="field" id="editBirthDate" type="date" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${escapeHtml(this.privateDetails?.birth_date || '')}">
+      <label class="field-label" for="editBirthDateVisibility">Кому показывать дату рождения</label>
+      <select class="field" id="editBirthDateVisibility">
+        <option value="private" ${this.privateDetails?.birth_date_visibility === 'private' || !this.privateDetails?.birth_date_visibility ? 'selected' : ''}>Только мне</option>
+        <option value="contacts" ${this.privateDetails?.birth_date_visibility === 'contacts' ? 'selected' : ''}>Моим собеседникам</option>
+        <option value="public" ${this.privateDetails?.birth_date_visibility === 'public' ? 'selected' : ''}>Всем пользователям РИМа</option>
+      </select>
+      <div class="feature-small">Дата хранится отдельно от публичного профиля. По умолчанию она скрыта.</div>
       <label class="field-label">Цвет имени</label>
       <input class="field" id="editNameColor" type="color" value="${escapeHtml(p.name_color || '#c9a45d')}">
       <label class="field-label">Аватар</label>
@@ -173,6 +180,8 @@ export class ProfileController {
     const username = String(this.document.getElementById('editUsername')?.value || '').trim().toLowerCase();
     const bio = String(this.document.getElementById('editBio')?.value || '').trim();
     const birthDate = String(this.document.getElementById('editBirthDate')?.value || '').trim();
+    const birthDateVisibility = String(this.document.getElementById('editBirthDateVisibility')?.value || 'private');
+    if (!['private', 'contacts', 'public'].includes(birthDateVisibility)) return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
     const nameColor = this.document.getElementById('editNameColor')?.value || null;
     const file = this.document.getElementById('avatarFile')?.files?.[0] || null;
 
@@ -214,9 +223,9 @@ export class ProfileController {
         .single();
       if (error) return Err(error);
 
-      const { error: privateError } = await this.client.from('profile_private_details').upsert({ user_id: user.id, birth_date: birthDate || null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      const { error: privateError } = await this.client.from('profile_private_details').upsert({ user_id: user.id, birth_date: birthDate || null, birth_date_visibility: birthDateVisibility, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
       if (privateError) { this.logger?.warn?.('profile.private_details.save_failed', { message: privateError.message }); return Err(new Error('Основные данные сохранены, но дата рождения не сохранена: ' + privateError.message)); }
-      this.privateDetails = { birth_date: birthDate || null };
+      this.privateDetails = { birth_date: birthDate || null, birth_date_visibility: birthDateVisibility };
 
       const next = { ...(this.getProfile?.() || {}), ...data };
       if (next.avatar_path) {
