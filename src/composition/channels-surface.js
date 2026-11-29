@@ -167,9 +167,7 @@ export function bindChannelsSurface({
     }));
     if (result?.ok) {
       if (isSecret) {
-        notify?.('Секретный канал создан. Проверяем E2E-обмен…');
-        const verification = await win.rimEnableE2EScope?.('private_channel', result.value.id);
-        if (!verification) notify?.('Канал остаётся закрытым и требует E2E. Завершите проверку после подключения участников.');
+        notify?.('Секретный канал создан. Публикации будут E2E-зашифрованы. Добавьте участников; каждому нужно хотя бы один раз открыть РИМ для регистрации защищённого устройства.');
       } else notify?.('Канал создан.');
     }
     return result;
