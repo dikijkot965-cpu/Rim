@@ -104,7 +104,8 @@ export class LiteWriterWorkspace {
         <button class="icon-btn" type="button" data-back title="Назад">‹</button>
         <div class="grow"><h2>Lite Writer</h2></div>
         <button class="action-btn rim-writer-mobile-docs" type="button" data-docs>Документы</button>
-        <button class="action-btn" type="button" data-new>＋ Новый</button>
+        <button class="action-btn" type="button" data-new-section>＋ Раздел</button>
+        <button class="action-btn" type="button" data-new>＋ Глава</button>
         <button class="primary-btn" type="button" data-save>Сохранить</button>
         <button class="icon-btn" type="button" data-tools title="Ещё">⋯</button>
       </header>
@@ -112,7 +113,8 @@ export class LiteWriterWorkspace {
         <aside class="rim-writer-docs" id="rimWriterDocs" aria-label="Документы"></aside>
         <main class="rim-writer-main">
           <div class="rim-writer-titlebar">
-            <input id="rimWriterTitle" maxlength="160" placeholder="Название документа" aria-label="Название документа">
+            <input id="rimWriterTitle" maxlength="160" placeholder="Название главы" aria-label="Название главы">
+            <input id="rimWriterFolder" maxlength="60" placeholder="Раздел" aria-label="Раздел" value="Основное">
             <span class="rim-writer-state" id="rimWriterStatus">Открываем…</span>
           </div>
           <div class="rim-writer-toolbar" id="rimWriterToolbar" role="toolbar" aria-label="Форматирование">
@@ -167,6 +169,14 @@ export class LiteWriterWorkspace {
     const root = this.root;
     root.querySelector('[data-back]').addEventListener('click', () => this.back());
     root.querySelector('[data-new]').addEventListener('click', () => this.newDocument());
+    root.querySelector('[data-new-section]').addEventListener('click', () => {
+      const name = prompt('Название нового раздела:');
+      if (name == null) return;
+      const section = String(name).trim().slice(0, 60);
+      if (!section) return this.setStatus('Название раздела не может быть пустым');
+      this.root.querySelector('#rimWriterFolder').value = section;
+      void this.newDocument();
+    });
     root.querySelector('[data-save]').addEventListener('click', () => this.save());
     root.querySelector('[data-docs]').addEventListener('click', () => document.getElementById('rimWriterShell')?.classList.toggle('docs-open'));
     root.querySelector('[data-tools]').addEventListener('click', () => document.getElementById('rimWriterShell')?.classList.toggle('tools-open'));
@@ -196,7 +206,16 @@ export class LiteWriterWorkspace {
   renderDocs() {
     const out = this.root?.querySelector('#rimWriterDocs');
     if (!out) return;
-    out.innerHTML = this.docs.map(doc => `<button type="button" class="rim-writer-doc ${doc.id === this.activeId ? 'active' : ''}" data-id="${escapeHtml(doc.id)}"><b>${escapeHtml(doc.title || 'Без названия')}</b><small>${doc.updated_at ? new Date(doc.updated_at).toLocaleDateString('ru-RU') : ''}</small></button>`).join('') || '<div class="rim-update-muted" style="padding:10px">Документов пока нет. Создайте первый документ.</div>';
+    const groups = new Map();
+    for (const doc of this.docs) {
+      const section = String(doc.folder || 'Основное').trim() || 'Основное';
+      if (!groups.has(section)) groups.set(section, []);
+      groups.get(section).push(doc);
+    }
+    out.innerHTML = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ru')).map(([section, chapters]) =>
+      `<section class="rim-writer-section"><h3 class="rim-writer-section-title">${escapeHtml(section)}</h3>${chapters.map(doc =>
+        `<button type="button" class="rim-writer-doc ${String(doc.id) === String(this.activeId) ? 'active' : ''}" data-id="${escapeHtml(doc.id)}"><b>${escapeHtml(doc.title || 'Без названия')}</b><small>${doc.updated_at ? new Date(doc.updated_at).toLocaleDateString('ru-RU') : ''}</small></button>`
+      ).join('')}</section>`).join('') || '<div class="rim-update-muted" style="padding:10px">Разделов пока нет. Создайте первый раздел и главу.</div>';
     out.querySelectorAll('[data-id]').forEach(button => button.addEventListener('click', () => this.select(button.dataset.id)));
   }
 
@@ -205,6 +224,8 @@ export class LiteWriterWorkspace {
     const title = this.root?.querySelector('#rimWriterTitle');
     const editor = this.root?.querySelector('#rimWriterEditor');
     if (title) title.value = doc?.title || '';
+    const folder = this.root?.querySelector('#rimWriterFolder');
+    if (folder) folder.value = doc?.folder || 'Основное';
     if (editor) editor.innerHTML = sanitizeHtml(doc?.content || '');
     this.updateCount();
   }
@@ -245,7 +266,7 @@ export class LiteWriterWorkspace {
 
   async persist(doc, user) {
     if (this.mode === 'cloud') {
-      const payload = { user_id: user.id, title: doc.title, content: doc.content, folder: 'Основное', updated_at: new Date().toISOString() };
+      const payload = { user_id: user.id, title: doc.title, content: doc.content, folder: String(doc.folder || 'Основное').trim().slice(0, 60) || 'Основное', updated_at: new Date().toISOString() };
       const query = doc.id
         ? this.db.from('rim_writer_documents').update(payload).eq('id', doc.id).eq('user_id', user.id).select('id,title,content,folder,updated_at,created_at').single()
         : this.db.from('rim_writer_documents').insert(payload).select('id,title,content,folder,updated_at,created_at').single();
@@ -264,7 +285,8 @@ export class LiteWriterWorkspace {
     if (!user || !editor) return;
     const title = (this.root.querySelector('#rimWriterTitle')?.value || 'Без названия').trim().slice(0,160) || 'Без названия';
     const current = this.docs.find(item => String(item.id) === String(this.activeId));
-    const draft = { ...(current || {}), id: this.activeId, title, content: sanitizeHtml(editor.innerHTML), user_id: user.id, updated_at: new Date().toISOString() };
+    const folder = String(this.root.querySelector('#rimWriterFolder')?.value || 'Основное').trim().slice(0, 60) || 'Основное';
+    const draft = { ...(current || {}), id: this.activeId, title, folder, content: sanitizeHtml(editor.innerHTML), user_id: user.id, updated_at: new Date().toISOString() };
     this.setStatus('Сохраняем…');
     this.saveChain = this.saveChain.catch(() => {}).then(async () => {
       try {
@@ -307,6 +329,7 @@ export class LiteWriterWorkspace {
     await this.save();
     this.activeId = null;
     this.root.querySelector('#rimWriterTitle').value = '';
+    this.root.querySelector('#rimWriterFolder').value = this.root.querySelector('#rimWriterFolder').value || 'Основное';
     this.root.querySelector('#rimWriterEditor').innerHTML = '';
     this.updateCount();
     this.renderDocs();
