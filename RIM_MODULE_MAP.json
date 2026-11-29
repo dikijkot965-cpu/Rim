@@ -38,6 +38,8 @@
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
       "src/application/channel-command-service.js",
+      "src/application/feed-post-command-service.js",
+      "src/composition/feed-surface.js",
       "src/application/channel-directory-controller.js",
       "src/application/channel-feed-controller.js",
       "src/application/channel-plaintext-policy.js",
