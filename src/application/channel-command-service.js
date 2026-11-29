@@ -40,6 +40,7 @@ export class ChannelCommandService {
     description = '',
     username = null,
     isPublic = true,
+    isSecret = false,
     avatarFile = null
   } = {}) {
     const current = this.getUser?.();
@@ -48,6 +49,7 @@ export class ChannelCommandService {
     const titleResult = normalizeChannelTitle(title);
     if (!titleResult.ok) return Err(new Error(titleResult.error));
     const channelTitle = titleResult.value;
+    if (isSecret && isPublic) return Err(new Error('Секретный канал должен быть закрытым.'));
 
     let channelUsername = null;
     if (username != null && String(username).trim() !== '') {
@@ -100,7 +102,8 @@ export class ChannelCommandService {
           p_description: channelDescription,
           p_username: channelUsername,
           p_is_public: !!isPublic,
-          p_avatar_path: avatarPath
+          p_avatar_path: avatarPath,
+          p_e2e_enabled: isSecret === true
         });
       } catch (error) {
         await cleanupAvatar();
@@ -131,6 +134,7 @@ export class ChannelCommandService {
         title: channelTitle,
         username: channelUsername,
         is_public: !!isPublic,
+        e2e_mode: isSecret ? 'required' : 'off',
         avatar_path: avatarPath
       });
     });
