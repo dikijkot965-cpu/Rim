@@ -260,3 +260,30 @@ test('Signal prekey delivery queues ciphertext while the recipient is offline an
   assert.equal(rows[0].body, 'Сообщение для чтения после подключения');
   assert.equal(rows[0].senderId, 'rim-offline-alice');
 });
+
+test('Signal prekey delivery queues ciphertext while the recipient is offline and decrypts on reconnect', async t => {
+  const relay = new InMemorySignalRelay();
+  const alice = await createRuntimeAccount('rim-offline-alice', relay);
+  const bob = await createRuntimeAccount('rim-offline-bob', relay);
+  t.after(async () => { await alice.runtime.dispose(); await bob.runtime.dispose(); });
+
+  await alice.runtime.startIncoming();
+  // Register Bob's identity and publish one-time prekeys without starting his mailbox.
+  await bob.runtime.initialize();
+  assert.equal(bob.runtime.incomingClient, null);
+
+  const sent = await alice.runtime.sendDirect('rim-offline-bob', 'Сообщение для чтения после подключения', {
+    conversationId: 'secret-direct-offline', clientMessageId: 'offline-prekey-1'
+  });
+  assert.ok(sent.messageId);
+  assert.equal(relay.sentEnvelopes.length, 1);
+  assert.ok(relay.sentEnvelopes[0].ciphertext);
+  assert.equal(Object.hasOwn(relay.sentEnvelopes[0], 'body'), false);
+  assert.equal(relay.subscribers.has('rim-offline-bob:1'), false);
+
+  await bob.runtime.startIncoming();
+  const rows = await waitForStored(bob.store, 'secret-direct-offline');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].body, 'Сообщение для чтения после подключения');
+  assert.equal(rows[0].senderId, 'rim-offline-alice');
+});
