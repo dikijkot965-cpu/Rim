@@ -37,7 +37,7 @@ function isPlainConversation(conversation) {
   return !!conversation?.id
     && ['direct', 'group'].includes(conversation.type)
     && conversation.is_secret !== true
-    && conversation.e2e_mode !== 'required';
+    && conversation.e2e_mode === 'off';
 }
 
 /**
