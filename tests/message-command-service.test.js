@@ -355,3 +355,64 @@ test('required private group sends encrypted fan-out and never inserts plaintext
   assert.equal(state.sent[0].options.conversationId, 'group-e2e');
   assert.equal(state.inserted.length, 0);
 });
+
+test('E2E-required direct chat uses Signal prekey transport when peer device is registered but peer is offline', async () => {
+  const state = { inserted: [], starts: 0, sends: 0, lookups: 0, applied: [] };
+  const service = new MessageCommandService({
+    repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plaintext' }); } },
+    getUser: () => ({ id: 'user-a' }),
+    getConversation: () => ({ id: 'direct-offline', type: 'direct', is_secret: true }),
+    getReplyTarget: () => null,
+    getMessages: () => [],
+    e2eScopeRepository: {
+      getScope: async () => {
+        state.lookups += 1;
+        return Ok({
+          enabled: true, peerUserId: 'user-b', memberUserIds: ['user-a', 'user-b'],
+          readiness: { ready: false, transportReady: state.starts > 0, identityVerified: false, missingUserIds: [], reason: 'peer identity not yet verified' }
+        });
+      }
+    },
+    e2eRuntime: {
+      startIncoming: async () => { state.starts += 1; },
+      isTransportReady: () => state.starts > 0,
+      verifyScopeExchange: async () => { throw new Error('live peer ACK must not be required'); },
+      sendDirect: async (peer, body, options) => {
+        state.sends += 1;
+        assert.equal(peer, 'user-b');
+        assert.equal(body, 'offline secret');
+        assert.equal(options.conversationId, 'direct-offline');
+        return { messageId: 'signal-prekey-1', localMessage: { messageId: 'signal-prekey-1', body, timestamp: Date.now() }, localPersisted: true };
+      },
+      getLocalConversation: async () => [{ messageId: 'signal-prekey-1', body: 'offline secret', timestamp: Date.now() }]
+    },
+    applyLocal: async message => state.applied.push(message),
+    notify: () => {}
+  });
+  const result = await service.sendText('offline secret');
+  assert.equal(result.ok, true);
+  assert.equal(result.value._rimE2E, true);
+  assert.equal(state.starts, 1);
+  assert.equal(state.lookups, 2);
+  assert.equal(state.sends, 1);
+  assert.equal(state.inserted.length, 0);
+  assert.equal(state.applied.length, 1);
+});
+
+test('E2E-required direct chat refuses prekey send until every participant has an active device', async () => {
+  const state = { starts: 0, sends: 0, inserted: [] };
+  const service = new MessageCommandService({
+    repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plaintext' }); } },
+    getUser: () => ({ id: 'user-a' }),
+    getConversation: () => ({ id: 'direct-offline', type: 'direct', is_secret: true }),
+    getReplyTarget: () => null, getMessages: () => [],
+    e2eScopeRepository: { getScope: async () => Ok({ enabled: true, readiness: { ready: false, transportReady: false, missingUserIds: ['user-b'], reason: 'device missing' } }) },
+    e2eRuntime: { startIncoming: async () => { state.starts += 1; }, isTransportReady: () => true, sendDirect: async () => { state.sends += 1; } }
+  });
+  const result = await service.sendText('must remain encrypted');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /device missing/);
+  assert.equal(state.starts, 0);
+  assert.equal(state.sends, 0);
+  assert.equal(state.inserted.length, 0);
+});
