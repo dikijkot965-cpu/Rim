@@ -279,3 +279,19 @@ test('voice preview cannot be sent to a different conversation after navigation'
   assert.ok(controller.preview, 'recording remains available to cancel, not misroute');
   controller.dispose();
 });
+
+test('voice upload validates the captured conversation again at the send boundary', async () => {
+  const controller = new VoiceMessageController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c2', type: 'direct' }),
+    notify: () => {}
+  });
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 1, {
+    userId: 'u1', conversationId: 'c1'
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /другой переписке/);
+  assert.equal(controller.sending, false);
+  controller.dispose();
+});
