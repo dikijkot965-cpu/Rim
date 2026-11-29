@@ -52,12 +52,14 @@ export class GroupCommandService {
     title,
     memberUsernames = [],
     isPublic = false,
+    isSecret = false,
     avatarFile = null
   } = {}) {
     const user = this.#requireUser();
     if (!user.ok) return user;
 
     const groupTitle = String(title ?? '').trim();
+    if (isSecret && isPublic) return Err(new Error('Секретная группа должна быть приватной.'));
     if (!groupTitle || groupTitle.length > 60) {
       return Err(new Error('Название группы должно содержать от 1 до 60 символов.'));
     }
@@ -118,7 +120,8 @@ export class GroupCommandService {
           p_title: groupTitle,
           p_invited_users: ids,
           p_is_private: !isPublic,
-          p_avatar_path: avatarPath
+          p_avatar_path: avatarPath,
+          p_e2e_enabled: isSecret === true
         });
       } catch (error) {
         await cleanupAvatar();
@@ -145,7 +148,7 @@ export class GroupCommandService {
         this.logger?.warn?.('group.create.refresh.failed', { conversationId, message: error?.message });
       }
 
-      return Ok({ id: conversationId, is_private: !isPublic, avatar_path: avatarPath });
+      return Ok({ id: conversationId, is_private: !isPublic, is_secret: isSecret === true, e2e_mode: isSecret ? 'required' : 'off', avatar_path: avatarPath });
     });
   }
 
