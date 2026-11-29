@@ -20,6 +20,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Отслеживание Android `visualViewport` при открытии клавиатуры.
 - Запись локальной музыки в IndexedDB до облачной синхронизации, запрос постоянного хранилища и видимый статус операций.
 
+Полные заметки выпуска: [RELEASE_NOTES_2026-11-29_ITERATION_187.md](RELEASE_NOTES_2026-11-29_ITERATION_187.md).
+
 ## E2E
 
 - SDK `@open-e2ee/signal-protocol-sdk@14.7.0` остаётся закреплённой зависимостью.
