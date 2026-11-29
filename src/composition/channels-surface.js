@@ -128,6 +128,23 @@ export function bindChannelsSurface({
   win.__RIM_CHANNEL_COMMANDS_OWNED = true;
 
   const report = result => reportChannelCommand(result, { notify, logger });
+  const modalRoot = doc.getElementById?.('modalRoot');
+  const onChannelCreateSubmit = event => {
+    const submit = event.target?.closest?.('[data-rim-channel-create-submit]');
+    if (!submit || !modalRoot?.contains?.(submit) || submit.dataset.rimSubmitting === '1') return;
+    event.preventDefault();
+    event.stopPropagation?.();
+    submit.dataset.rimSubmitting = '1'; submit.disabled = true; submit.textContent = 'Создаём канал…';
+    Promise.resolve().then(() => win.rimCreateChannel?.()).catch(error => {
+      logger?.error?.('channel.create.ui.failed', { message: error?.message || String(error) });
+      notify?.('Не удалось создать канал: ' + (error?.message || String(error)));
+    }).finally(() => {
+      if (submit.isConnected) { submit.disabled = false; submit.textContent = 'Создать'; delete submit.dataset.rimSubmitting; }
+    });
+  };
+  modalRoot?.addEventListener?.('click', onChannelCreateSubmit);
+  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('click', onChannelCreateSubmit));
+
 
   win.rimCreateChannel = async () => {
     const result = report(await channelCommands.create({
@@ -152,16 +169,7 @@ export function bindChannelsSurface({
       <input class="rim-switch" id="rimChannelPublic" type="checkbox" checked></div>
       <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
       <button class="primary-btn" type="button" data-rim-channel-create-submit>Создать</button></div>`);
-      const submit = doc.querySelector?.('[data-rim-channel-create-submit]');
-      submit?.addEventListener?.('click', event => {
-        event.preventDefault();
-        if (submit.dataset.rimSubmitting === '1') return;
-        submit.dataset.rimSubmitting = '1'; submit.disabled = true;
-        Promise.resolve(win.rimCreateChannel?.()).catch(error => {
-          logger?.error?.('channel.create.ui.failed', { message: error?.message || String(error) });
-          notify?.('Не удалось создать канал: ' + (error?.message || String(error)));
-        }).finally(() => { if (submit.isConnected) { submit.disabled = false; delete submit.dataset.rimSubmitting; } });
-      });
+
     } else {
       notify?.('Не удалось открыть создание канала: модуль окон не загружен. Обновите страницу и повторите.');
       logger?.error?.('channel.create.modal_unavailable', {});
