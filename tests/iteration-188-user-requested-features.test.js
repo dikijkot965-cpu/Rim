@@ -116,4 +116,6 @@ test('offline plain-chat cache is encrypted per account and excludes E2E convers
   assert.match(timeline, /offlineCache\?\.read/);
   assert.match(timeline, /persistOfflineRows/);
   assert.match(surface, /new OfflineMessageCache/);
+  assert.match(surface, /rimOfflineChatBanner/);
+  assert.match(surface, /Офлайн-копия переписки/);
 });
