@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sql = fs.readFileSync(new URL('../supabase/migrations/20261121130000_rim_iteration_137_zladen_group_moderation.sql', import.meta.url), 'utf8');
+const sql = fs.readFileSync(new URL('../supabase/migrations/20261122120750_rim_iteration_137_zladen_group_moderation.sql', import.meta.url), 'utf8');
 
 test('Zladen group moderation migration creates isolated settings and audit storage', () => {
   for (const table of [
