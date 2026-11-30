@@ -1,0 +1,17 @@
+-- Recovered 2026-11-30 from Supabase migration history.
+-- The production migration is already applied. Executable statements were retained
+-- in supabase_migrations.schema_migrations.statements; original comments/formatting
+-- were not stored by Supabase and cannot be reconstructed byte-for-byte.
+-- Do not manually reapply this file to production.
+
+create extension if not exists pgcrypto;
+create table if not exists public.rim_bot_projects(id uuid primary key default gen_random_uuid(),bot_id uuid not null unique references public.rim_bots(id) on delete cascade,owner_id uuid not null references auth.users(id) on delete cascade,name text not null default 'Основной проект',entry_file text not null default 'index.js',runtime_state text not null default 'draft' check(runtime_state in ('draft','queued','starting','running','stopped','error','suspended')),runtime_version bigint not null default 0,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
+create table if not exists public.rim_bot_project_files(id uuid primary key default gen_random_uuid(),project_id uuid not null references public.rim_bot_projects(id) on delete cascade,owner_id uuid not null references auth.users(id) on delete cascade,path text not null,language text not null default 'javascript',content text not null default '',byte_length bigint generated always as (octet_length(content)) stored,updated_at timestamptz not null default now(),unique(project_id,path));
+create table if not exists public.rim_bot_project_versions(id uuid primary key default gen_random_uuid(),project_id uuid not null references public.rim_bot_projects(id) on delete cascade,owner_id uuid not null references auth.users(id) on delete cascade,version bigint not null,snapshot jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),unique(project_id,version));
+create table if not exists public.rim_bot_runtime_state(bot_id uuid primary key references public.rim_bots(id) on delete cascade,owner_id uuid not null references auth.users(id) on delete cascade,desired_state text not null default 'stopped' check(desired_state in ('running','stopped')),actual_state text not null default 'unavailable' check(actual_state in ('unavailable','queued','starting','running','stopped','error','suspended')),runtime_instance text,deployed_version bigint not null default 0,heartbeat_at timestamptz,last_error_code text,updated_at timestamptz not null default now());
+create table if not exists public.rim_bot_runtime_logs(id bigint generated always as identity primary key,bot_id uuid not null references public.rim_bots(id) on delete cascade,owner_id uuid not null references auth.users(id) on delete cascade,level text not null default 'info' check(level in ('debug','info','warn','error')),event text not null,message text not null default '',metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now());
+alter table public.rim_bots add column if not exists avatar_path text;
+alter table public.rim_bots add column if not exists short_description text not null default '';
+create index if not exists rim_bot_project_files_project_idx on public.rim_bot_project_files(project_id,path);
+create index if not exists rim_bot_project_versions_recent_idx on public.rim_bot_project_versions(project_id,version desc);
+create index if not exists rim_bot_runtime_logs_recent_idx on public.rim_bot_runtime_logs(bot_id,created_at desc);

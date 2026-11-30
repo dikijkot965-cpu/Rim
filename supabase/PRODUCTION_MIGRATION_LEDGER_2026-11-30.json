@@ -3,192 +3,192 @@
   "captured_at": "2026-11-30",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 127,
-  "repository_migration_file_count": 73,
-  "exact_version_matches": 73,
-  "applied_migrations_missing_local_source": 54,
+  "repository_migration_file_count": 127,
+  "exact_version_matches": 127,
+  "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "The production ledger contains applied historical migrations whose original SQL sources are absent from this repository. Do not run supabase db push or repair migration history until all missing SQL sources are recovered and schema equivalence is verified.",
+  "db_push_block_reason": "Historical SQL sources were recovered from Supabase migration history. Keep db push blocked until a full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are complete.",
   "migrations": [
     {
       "version": "20261031195853",
       "name": "rim_privacy_and_locales_v2",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261031195853_rim_privacy_and_locales_v2.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101061145",
       "name": "add_report_context_navigation",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101061145_add_report_context_navigation.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101124400",
       "name": "create_imperial_ad_campaign_system",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101124400_create_imperial_ad_campaign_system.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101124531",
       "name": "refine_imperial_ad_rls_policies",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101124531_refine_imperial_ad_rls_policies.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101192119",
       "name": "rim_modular_restoration_blocks_group_avatars_ad_targets",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101192119_rim_modular_restoration_blocks_group_avatars_ad_targets.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101192215",
       "name": "rim_advertising_storage_bucket_and_policies",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101192215_rim_advertising_storage_bucket_and_policies.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101192221",
       "name": "rim_enforce_user_blocks_for_direct_messages",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101192221_rim_enforce_user_blocks_for_direct_messages.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101200649",
       "name": "rim_ad_controls_attachments_forwarding_performance",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101200649_rim_ad_controls_attachments_forwarding_performance.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101200815",
       "name": "rim_chat_media_member_access",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101200815_rim_chat_media_member_access.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101200847",
       "name": "rim_update5_query_indexes",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101200847_rim_update5_query_indexes.sql",
+      "source_status": "present"
     },
     {
       "version": "20261101205211",
       "name": "rim_update6_unlimited_history_index",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261101205211_rim_update6_unlimited_history_index.sql",
+      "source_status": "present"
     },
     {
       "version": "20261102201832",
       "name": "rim_id_identity_and_integration_foundation",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261102201832_rim_id_identity_and_integration_foundation.sql",
+      "source_status": "present"
     },
     {
       "version": "20261102202117",
       "name": "rim_channel_reaction_toggle_policy",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261102202117_rim_channel_reaction_toggle_policy.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104162737",
       "name": "rim_release_stabilization_20261104",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104162737_rim_release_stabilization_20261104.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104170836",
       "name": "rim_channel_moderation_admin_fix_20261104",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104170836_rim_channel_moderation_admin_fix_20261104.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104170845",
       "name": "rim_channel_ban_insert_guard_20261104",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104170845_rim_channel_ban_insert_guard_20261104.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104171140",
       "name": "rim_channel_admin_discussion_permissions_20261104",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104171140_rim_channel_admin_discussion_permissions_20261104.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104203314",
       "name": "rim_update_channels_groups_admin_id_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104203314_rim_update_channels_groups_admin_id_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104203333",
       "name": "rim_music_track_analytics_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104203333_rim_music_track_analytics_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104203728",
       "name": "rim_update_rpc_privilege_hardening_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104203728_rim_update_rpc_privilege_hardening_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104203808",
       "name": "rim_group_invites_owner_transfer_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104203808_rim_group_invites_owner_transfer_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104203847",
       "name": "rim_admin_analytics_timeseries_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104203847_rim_admin_analytics_timeseries_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104204247",
       "name": "rim_channel_roles_invites_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104204247_rim_channel_roles_invites_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104204350",
       "name": "rim_id_oidc_refresh_and_signing_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104204350_rim_id_oidc_refresh_and_signing_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261104205015",
       "name": "rim_new_tables_anon_privilege_hardening_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261104205015_rim_new_tables_anon_privilege_hardening_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261105115934",
       "name": "rim_auth_signup_username_fallback_fix_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261105115934_rim_auth_signup_username_fallback_fix_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261105120100",
       "name": "rim_forward_hide_sender_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261105120100_rim_forward_hide_sender_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261105120718",
       "name": "rim_signup_trigger_rpc_lockdown_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261105120718_rim_signup_trigger_rpc_lockdown_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261105135107",
       "name": "rim_direct_chat_read_receipts_rls_20261105",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261105135107_rim_direct_chat_read_receipts_rls_20261105.sql",
+      "source_status": "present"
     },
     {
       "version": "20261106191703",
       "name": "rim_private_typing_broadcast_20261107",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261106191703_rim_private_typing_broadcast_20261107.sql",
+      "source_status": "present"
     },
     {
       "version": "20261119124951",
@@ -235,14 +235,14 @@
     {
       "version": "20261120143823",
       "name": "rim_iteration_129_vault_seed_only_auth",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261120143823_rim_iteration_129_vault_seed_only_auth.sql",
+      "source_status": "present"
     },
     {
       "version": "20261120143912",
       "name": "rim_seed_only_session_status_rpc",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261120143912_rim_seed_only_session_status_rpc.sql",
+      "source_status": "present"
     },
     {
       "version": "20261120144148",
@@ -313,8 +313,8 @@
     {
       "version": "20261120154235",
       "name": "rim_iteration_130_push_rate_limit",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261120154235_rim_iteration_130_push_rate_limit.sql",
+      "source_status": "present"
     },
     {
       "version": "20261120154614",
@@ -343,8 +343,8 @@
     {
       "version": "20261120184408",
       "name": "rim_iteration_133_channels_bots",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261120184408_rim_iteration_133_channels_bots.sql",
+      "source_status": "present"
     },
     {
       "version": "20261120184507",
@@ -367,62 +367,62 @@
     {
       "version": "20261121093206",
       "name": "rim_iteration_135_bot_project_tables",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093206_rim_iteration_135_bot_project_tables.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093211",
       "name": "rim_iteration_135_bot_project_rls",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093211_rim_iteration_135_bot_project_rls.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093221",
       "name": "rim_iteration_135_feed_content_schema",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093221_rim_iteration_135_feed_content_schema.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093235",
       "name": "rim_iteration_135_feed_personalization_rls",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093235_rim_iteration_135_feed_personalization_rls.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093307",
       "name": "rim_iteration_135_e2e_device_directory_and_bot_runtime_rpc",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093307_rim_iteration_135_e2e_device_directory_and_bot_runtime_rpc.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093336",
       "name": "rim_iteration_135_bot_project_version_write",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093336_rim_iteration_135_bot_project_version_write.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093350",
       "name": "rim_iteration_135_bot_runtime_request_rpc",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093350_rim_iteration_135_bot_runtime_request_rpc.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093618",
       "name": "rim_iteration_135_bot_project_owner_policy_fix",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093618_rim_iteration_135_bot_project_owner_policy_fix.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093626",
       "name": "rim_iteration_135_e2e_policy_least_privilege",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093626_rim_iteration_135_e2e_policy_least_privilege.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121093819",
       "name": "rim_iteration_135_private_bot_owner_rls_helper",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121093819_rim_iteration_135_private_bot_owner_rls_helper.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121094414",
@@ -433,14 +433,14 @@
     {
       "version": "20261121094426",
       "name": "rim_iteration_135_feed_poll_vote_guard",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121094426_rim_iteration_135_feed_poll_vote_guard.sql",
+      "source_status": "present"
     },
     {
       "version": "20261121094616",
       "name": "rim_iteration_135_poll_vote_author_visibility",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261121094616_rim_iteration_135_poll_vote_author_visibility.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122052958",
@@ -523,20 +523,20 @@
     {
       "version": "20261122121152",
       "name": "rim_iteration_164_secret_chats_e2e_diagnostics",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122121152_rim_iteration_164_secret_chats_e2e_diagnostics.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122122225",
       "name": "rim_iteration_165_e2e_private_group_channel_activation",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122122225_rim_iteration_165_e2e_private_group_channel_activation.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122122237",
       "name": "rim_iteration_165a_channel_e2e_activity_cursor",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122122237_rim_iteration_165a_channel_e2e_activity_cursor.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122122642",
@@ -559,14 +559,14 @@
     {
       "version": "20261122124324",
       "name": "rim_iteration_167_e2e_device_link_foundation",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122124324_rim_iteration_167_e2e_device_link_foundation.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122124707",
       "name": "rim_iteration_168_e2e_device_link_telemetry_events",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122124707_rim_iteration_168_e2e_device_link_telemetry_events.sql",
+      "source_status": "present"
     },
     {
       "version": "20261122133415",
@@ -577,8 +577,8 @@
     {
       "version": "20261122171945",
       "name": "rim_iteration_169_e2e_scope_guard_and_diagnostics_privacy",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261122171945_rim_iteration_169_e2e_scope_guard_and_diagnostics_privacy.sql",
+      "source_status": "present"
     },
     {
       "version": "20261123064111",
@@ -589,8 +589,8 @@
     {
       "version": "20261123064752",
       "name": "rim_iteration_175_auto_lab",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261123064752_rim_iteration_175_auto_lab.sql",
+      "source_status": "present"
     },
     {
       "version": "20261124085710",
@@ -721,8 +721,8 @@
     {
       "version": "20261128133411",
       "name": "rim_iteration_185_direct_e2e_invitation_and_peer_identity",
-      "source_path": null,
-      "source_status": "missing"
+      "source_path": "supabase/migrations/20261128133411_rim_iteration_185_direct_e2e_invitation_and_peer_identity.sql",
+      "source_status": "present"
     },
     {
       "version": "20261129171847",
@@ -781,5 +781,12 @@
     "supabase/archive/unmapped/20261121111000_rim_iteration_135_bot_runtime_rpcs.sql",
     "supabase/archive/unmapped/20261121112000_rim_iteration_135_e2e_device_registry.sql"
   ],
-  "archived_source_snapshot_count": 6
+  "archived_source_snapshot_count": 6,
+  "recovery_provenance": {
+    "recovered_at": "2026-11-30",
+    "source": "supabase_migrations.schema_migrations.statements",
+    "recovered_migration_count": 54,
+    "rollback_arrays_available": 0,
+    "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
+  }
 }
