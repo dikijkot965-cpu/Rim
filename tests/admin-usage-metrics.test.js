@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('admin dashboard usage RPC exposes database, storage and bucket measurements only to superadmin', () => {
-  const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261120210000_rim_iteration_130_admin_usage_metrics.sql'), 'utf8');
+  const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261120154029_rim_iteration_130_admin_usage_metrics.sql'), 'utf8');
   assert.match(sql, /auth\.uid\(\).*superadmin/s);
   assert.match(sql, /pg_database_size\(current_database\(\)\)/);
   assert.match(sql, /storage\.objects/);
