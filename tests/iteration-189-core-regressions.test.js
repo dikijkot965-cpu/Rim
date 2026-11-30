@@ -50,7 +50,7 @@ test('secret group and channel creation retain the selected mode after the modal
 });
 
 test('group and channel RPC changes preserve the previous app version contract', () => {
-  const migration = read('supabase/migrations/20261129183000_rim_iteration_190_create_rpc_compatibility.sql');
+  const migration = read('supabase/migrations/20261129183535_rim_iteration_190_create_rpc_compatibility.sql');
   assert.match(migration, /rim_create_group_chat_v2/);
   assert.match(migration, /rim_create_channel_v2/);
   assert.match(migration, /rim_create_group_chat\(\s*p_title text,\s*p_invited_users uuid\[\]/);
