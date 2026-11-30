@@ -56,7 +56,7 @@ test('E2E scope readiness reads the same device registry used by the Signal rela
 });
 
 test('E2E scope readiness RPC is membership-scoped and exposes only active registered device metadata', async () => {
-  const migration = await import('node:fs').then(fs => fs.readFileSync(new URL('../supabase/migrations/20261121200000_rim_iteration_145_e2e_scope_readiness_rpc.sql', import.meta.url), 'utf8'));
+  const migration = await import('node:fs').then(fs => fs.readFileSync(new URL('../supabase/migrations/20261122053218_rim_iteration_145_e2e_scope_readiness_rpc.sql', import.meta.url), 'utf8'));
   assert.match(migration, /security definer/i);
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /conversation_access_denied/);
