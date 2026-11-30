@@ -22,11 +22,11 @@ test('send path prefers local append over full reload', () => {
   assert.match(cmd, /applyLocal\(sentMessage/);
 });
 
-test('favorites row is not force-prepended', () => {
+test('Favorites is pinned and restored after every conversation-list repaint', () => {
   const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
-  assert.match(list, /favoritesActivityTime/);
-  assert.match(list, /insertBefore\(row/);
-  assert.doesNotMatch(list, /list\.prepend\(row\)/);
+  assert.match(list, /Favorites is a permanent first-party destination/);
+  assert.match(list, /list\.prepend\(row\)/);
+  assert.match(list, /this\.ensureFavoritesRow\(\)/);
 });
 
 test('channel settings resolves channel from full page dataset', () => {

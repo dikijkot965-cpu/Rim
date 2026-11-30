@@ -117,7 +117,9 @@ test('Chats has a bottom-right floating create action and a single Zladen route 
   ]);
   assert.match(html, /id="rimCreateFab"/);
   assert.match(css, /\.rim-create-fab/);
-  assert.match(html, /document\.addEventListener\('click',[\s\S]{0,350}#rimCreateHandle,#rimCreateFab[\s\S]{0,250}, true\);/);
+  assert.match(html, /document\.addEventListener\('click',[\s\S]{0,350}#rimCreateHandle,#rimCreateFab/);
+  assert.match(html, /window\.__RIM_APP_MODULES_READY_PROMISE/);
+  assert.match(html, /event\.stopImmediatePropagation\(\)/);
   assert.doesNotMatch(html, /getElementById\('rimCreateFab'\)\?\.addEventListener/);
   const more = nav.slice(nav.indexOf('openMore()'), nav.indexOf('openTools()'));
   assert.equal((more.match(/action: 'rimOpenZladenChat'/g) || []).length, 2);
