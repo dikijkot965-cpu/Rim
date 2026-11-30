@@ -44,3 +44,19 @@ test('email sign-in reports thrown network failures and releases the login butto
   assert.match(f.elements.authStatus.textContent, /network unavailable/);
   assert.equal(f.elements.loginBtn.disabled, false);
 });
+
+
+test('recovery-code sign-in mirrors the user into the legacy runtime before app initialization', async () => {
+  const user = { id: 'recovered-user', email: 'person@example.com' };
+  let initializedWith = null;
+  const f = fixture({ signInResult: { data: { user: null }, error: null }, onSignedIn: async value => { initializedWith = value; } });
+  f.elements.rimRecoveryCode = { value: 'ABCDE-FGHIJ' };
+  f.controller.recoveryCodes.redeem = async () => user;
+
+  const result = await f.controller.recoverWithCode();
+  assert.equal(result.ok, true);
+  assert.equal(f.win.currentUser, user);
+  assert.deepEqual(f.mirrored, [user]);
+  assert.equal(initializedWith, user);
+  assert.match(f.elements.authStatus.textContent, /Загружаем RIM/);
+});
