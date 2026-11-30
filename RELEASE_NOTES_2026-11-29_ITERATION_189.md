@@ -1,7 +1,14 @@
 # RIM 4.1.8 — Iteration 189
 
 Date: 2026-11-29  
-Status: published to `main`; production browser build and Pages deployment passed.
+Status: published to `main`; post-release hardening was applied on 2026-11-30; production browser build and Pages deployment passed.
+
+## Post-release hardening — 2026-11-30
+
+- Local E2E content-key creation now uses IndexedDB `add()` as an atomic unique-key insert. Concurrent tabs adopt the first committed key instead of replacing a key already used to encrypt history.
+- Added a two-tab regression test that writes from independent store instances and confirms both can decrypt the shared history.
+- Direct/group voice sends now require an available E2E scope repository and an explicit boolean `enabled` result. Missing or incomplete policy checks stop before Storage upload.
+- Added regression coverage for missing scope service and incomplete scope responses.
 
 ## Voice messages
 
@@ -51,7 +58,7 @@ Both were applied to the connected Supabase project. Live transactional smoke te
 
 ## Verification
 
-- Full unit and regression suite: **825 passed, 0 failed**.
+- Full unit and regression suite: **828 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Architecture checks, syntax checks, locked dependency install, Signal SDK checks and browser/Cloudflare build: passed.
 - GitHub Pages deployment: passed.

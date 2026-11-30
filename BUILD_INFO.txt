@@ -2,6 +2,7 @@ RIM 4.1.8 — Iteration 189
 Focus: core event lifecycle correctness, fail-closed production builds, explicit browser-E2E skip semantics, and continued architecture hardening.
 
 Iteration 189 changes:
+- Post-release hardening (2026-11-30): local E2E content-key creation uses IndexedDB add() for cross-tab first-writer-wins consistency; voice sends require an explicit E2E scope policy result and fail closed when it is missing or incomplete.
 - Voice recording now separates stop, preview, send and cancel; sends are pinned to the original account and conversation.
 - Group and channel create buttons use stable modal-root delegation. Secret group/channel RPCs create private E2E-required scopes atomically.
 - Previous group/channel RPC argument lists remain supported through authenticated compatibility wrappers.
@@ -10,7 +11,7 @@ Iteration 189 changes:
 - Signal transport readiness is separated from optional peer identity verification; active registered devices can receive prekey-encrypted messages through durable relay mailbox recovery.
 - App first paint waits for profile/conversation hydration; duplicate delayed UI binding and periodic channel-chip polling were removed.
 - Supabase migrations 20261129180000 and 20261129183000 were applied and transactionally smoke-tested.
-- Verification: 825/825 unit/regression tests and 2/2 Signal relay integration tests passed.
+- Verification after post-release hardening: 828/828 unit/regression tests and 2/2 Signal relay integration tests passed.
 
 Known limits:
 - Voice audio is not yet Signal-encrypted and is blocked in E2E-required chats.
