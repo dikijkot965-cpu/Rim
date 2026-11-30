@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration143 = fs.readFileSync(new URL('../supabase/migrations/20261121190000_rim_iteration_143_e2e_relay_hardening.sql', import.meta.url), 'utf8');
-const migration158 = fs.readFileSync(new URL('../supabase/migrations/20261122110000_rim_iteration_158_e2e_device_revocation_tombstones.sql', import.meta.url), 'utf8');
+const migration143 = fs.readFileSync(new URL('../supabase/migrations/20261122053146_rim_iteration_143_e2e_relay_hardening.sql', import.meta.url), 'utf8');
+const migration158 = fs.readFileSync(new URL('../supabase/migrations/20261122053223_rim_iteration_158_e2e_device_revocation_tombstones.sql', import.meta.url), 'utf8');
 
 test('Iteration 143 does not revoke the legacy overload after dropping it', () => {
   const drop = migration143.indexOf('drop function if exists public.rim_e2e_relay_fetch_prekey_bundle(uuid,uuid,smallint,text)');
