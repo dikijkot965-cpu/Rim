@@ -32,7 +32,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - Supabase Advisor multiple-permissive-policy findings decreased from 39 to 38.
 - Added a regression test that protects the migration from accidentally dropping the strict policy.
 - Latest CI: 835 unit/regression tests passed, 0 failed; 2 relay integration tests passed. Pages deployment and source package succeeded.
-- Current source archive SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`.
+
 
 ## Iteration 191 post-release hardening — 2026-11-30
 

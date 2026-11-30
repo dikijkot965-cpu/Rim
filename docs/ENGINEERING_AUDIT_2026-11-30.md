@@ -96,19 +96,19 @@ These are not blindly auto-fixed. Index removal requires workload and write-ampl
 ### Critical: production migration source drift
 
 The live Supabase migration ledger was queried read-only and compared with the tracked Git tree:
-- Production ledger: **123 applied migrations**.
-- Repository after filename reconciliation: **74 SQL migration files**.
-- **70** repository filenames now match a production version exactly.
-- **54** production migration versions still have no corresponding local SQL file.
-- Four local migration files still need one-to-one reconciliation: channel admin workflows, bot platform, bot runtime RPCs, and E2E device registry. Their corresponding tables/functions exist in production, but the original migration boundaries cannot be safely inferred from names alone.
-- Duplicate version prefixes have been eliminated.
-- Two non-canonical source snapshots that are not safe to treat as deployable migrations were moved to `supabase/archive/unapplied/`.
+- Production ledger: **127 applied migrations**.
+- Repository after reconciliation: **73 executable SQL migration files**.
+- **73/73** repository filenames match a production version exactly.
+- **54** applied production migration versions still have no corresponding local SQL source.
+- Four ambiguous source snapshots (channel admin workflows, bot platform, bot runtime RPCs, and E2E device registry) were moved to `supabase/archive/unmapped/`; two non-deployable snapshots remain in `supabase/archive/unapplied/`.
+- Duplicate and unregistered local migration versions: **0**.
+- `supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json` records all 127 production versions and their local-source status.
 
 The root cause is not just the former duplicate prefix: many local filenames had synthetic timestamps that did not match the live migration ledger. Forty-four filenames were corrected where the migration name matched exactly. Additional files were reconciled only where the production migration name and SQL purpose matched unambiguously.
 
 **Do not run `supabase db push` against production yet.** The 54 missing historical SQL sources must be recovered from earlier backups/artifacts or reconstructed from a verified schema baseline. Inventing replacement migration contents or marking versions repaired without proving equivalence could make fresh installations diverge from production. The four ambiguous files are archived outside the executable migration directory to prevent accidental replay.
 
-Production migrations `20261130050850` (RLS InitPlan), `20261130052235` (user-report self-target guard), `20261130053215` (presence privacy), and `20261130053545` (profile column privileges) were applied and verified. Their SQL sources are committed under the exact production versions.
+Production migrations `20261130050850` (RLS InitPlan), `20261130052235` (user-report self-target guard), `20261130053215` (presence privacy), `20261130053545` (profile column privileges), and `20261130053932` (profile data constraints) were applied and verified. Their SQL sources are committed under the exact production versions.
 
 ### High priority: production E2E proof remains incomplete
 
@@ -125,11 +125,11 @@ No Signal key format, cryptographic protocol, SDK version, relay contract, or pr
 
 ### Medium priority: feed pagination
 
-`ChannelFeedRepository.getShell()` currently returns a bounded first page of channel posts (default 30) and exposes `hasMorePosts`. The complete load-more path must be checked end-to-end, including deterministic cursor ordering, duplicate timestamps, deleted posts, Realtime inserts, and stale channel switches. Do not increase the initial query limit as a substitute for pagination.
+`ChannelFeedRepository.getShell()` returns a bounded first page (default 30). The load-more path now uses a server-backed cursor independent of merged local E2E history, signs media URLs for older pages, and rejects stale responses after channel switches. Unit/regression coverage passes; real browser/device acceptance remains open.
 
 ### Medium priority: documentation drift
 
-`RIM_MODULE_MAP.json` still contains historical verification notes that predate the current production E2E state; Iteration 191 handoff now records the live migration ledger and the outstanding source-recovery work.
+`RIM_MODULE_MAP.json`, `NEXT_CHAT_HANDOFF.md`, `docs/CURRENT_STATUS.md`, and the production migration ledger now record the Iteration 191–195 source and database state. Historical Iteration 187/189 notes remain as history.
 
 ### Medium priority: generated build trees
 
@@ -142,17 +142,17 @@ The current verification workflow does not run a real Android browser session. P
 ## Verification status
 
 Final GitHub Actions verification and packaging completed successfully:
-- RIM verification run **893**: success.
+- GitHub Actions verification: success; **840 unit/regression tests passed, 0 failed**; 2 relay integration tests passed.
 - Unit/regression suite: **840 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
-- GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
-- GitHub Pages deployment run **510**: success.
-- Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+- GitHub build/package workflow: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
+- GitHub Pages deployment: success.
+
 
 Published archive:
 - `RIM_4.1.8_ITERATION_189.zip`
-- 1,170 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iterations 191–194 migrations and regression tests included.
+- ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iterations 191–195 migrations and regression tests included.
 
 Playwright/browser E2E was **SKIPPED** because the runner does not have `@playwright/test`. Real Android UI acceptance and production two-account E2E remain open.
 

@@ -309,7 +309,7 @@
   "iteration_191": {
     "feed": "Older-page media URL signing, explicit database cursor independent from local E2E history, and stale request rejection across channel switches.",
     "database": "Production RLS InitPlan optimization applied as 20261130050850; three policies now use (select auth.uid()); Advisor auth_rls_initplan warnings reduced from 3 to 0.",
-    "migration_reconciliation": "124 production migrations; 70 executable local migration files; all 70 exact version matches; 54 applied versions without local source; zero unregistered local versions; four ambiguous snapshots archived under supabase/archive/unmapped; two unapplied snapshots archived under supabase/archive/unapplied. Do not run db push until source recovery.",
+    "migration_reconciliation": "127 production migrations; 73 executable local migration files; all 73 exact version matches; 54 applied versions without local source; zero unregistered local versions; four ambiguous snapshots archived under supabase/archive/unmapped; two unapplied snapshots archived under supabase/archive/unapplied. Do not run db push until source recovery.",
     "verification": "834 unit/regression tests and 2 Signal relay integration tests passed. Playwright/browser E2E skipped because @playwright/test is not installed. Android and production two-account acceptance remain open.",
     "archive_sha256": "b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61"
   },

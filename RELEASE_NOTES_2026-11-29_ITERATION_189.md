@@ -33,7 +33,7 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 - Added regression tests for signed media on older pages and stale pagination after channel switches.
 - Project checks now detect duplicate migration versions and missing SQL fixture references before unit tests.
 - Production RLS InitPlan optimization applied as migration `20261130050850`; Advisor warnings reduced from 3 to 0.
-- Migration reconciliation found 124 production versions vs 70 executable repository SQL files: all 70 local files match production versions; 54 applied historical SQL sources are missing locally. Four ambiguous snapshots were archived outside `supabase/migrations/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. No duplicate or unregistered local versions remain. Do not use `supabase db push` until the 54 historical sources are recovered and schema equivalence is verified.
+- Migration reconciliation found 127 production versions vs 73 executable repository SQL files: all 73 local files match production versions; 54 applied historical SQL sources are missing locally. Four ambiguous snapshots were archived outside `supabase/migrations/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. No duplicate or unregistered local versions remain. Do not use `supabase db push` until the 54 historical sources are recovered and schema equivalence is verified.
 - CI: 834 unit/regression tests and 2 relay integration tests passed. Playwright/browser E2E was skipped (dependency absent); real Android and production two-account acceptance remain open.
 - Full source archive published with SHA-256 `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 
