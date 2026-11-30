@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('new recovery credentials use Vault-backed HMAC while legacy derivation remains available', () => {
   const edge = read('supabase/functions/rim-account-security/index.ts');
-  const migration = read('supabase/migrations/20261120193000_rim_iteration_129_seed_vault_and_hook.sql');
+  const migration = read('supabase/archive/unapplied/20261120193000_rim_iteration_129_seed_vault_and_hook.sql');
   assert.match(edge, /rim_hash_recovery_credential/);
   assert.match(edge, /legacyHmacText/);
   assert.match(edge, /hash_version/);
@@ -19,7 +19,7 @@ test('new recovery credentials use Vault-backed HMAC while legacy derivation rem
 
 test('seed-only activation is two-phase and guarded by Auth Hook readiness', () => {
   const edge = read('supabase/functions/rim-account-security/index.ts');
-  const hook = read('supabase/migrations/20261120195000_rim_seed_only_two_phase_activation.sql');
+  const hook = read('supabase/migrations/20261120144412_rim_seed_only_two_phase_activation.sql');
   const grants = read('supabase/migrations/20261120196500_rim_seed_only_rpc_grants_fail_closed.sql');
   assert.match(edge, /rim_seed_only_readiness/);
   assert.match(edge, /rim_seed_only_begin/);
@@ -34,7 +34,7 @@ test('seed-only activation is two-phase and guarded by Auth Hook readiness', () 
 });
 
 test('seed-only session gate is restrictive and covers Storage', () => {
-  const migration = read('supabase/migrations/20261120193000_rim_iteration_129_seed_vault_and_hook.sql');
+  const migration = read('supabase/archive/unapplied/20261120193000_rim_iteration_129_seed_vault_and_hook.sql');
   assert.match(migration, /as restrictive for all to authenticated/i);
   assert.match(migration, /private\.rim_seed_session_authorized\(\)/);
   assert.match(migration, /storage\.objects/);
@@ -48,7 +48,7 @@ test('message mutations require sender ownership and active conversation members
 });
 
 test('channel pinning is server-authorized, not a client-side role check alone', () => {
-  const migration = read('supabase/migrations/20261120198000_rim_iteration_129_channel_pinned_posts.sql');
+  const migration = read('supabase/migrations/20261120145214_rim_iteration_129_channel_pinned_posts.sql');
   assert.match(migration, /rim_channel_pin_post/);
   assert.match(migration, /channel_members/);
   assert.match(migration, /channel_management_permission_required/);
