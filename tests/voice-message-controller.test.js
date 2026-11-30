@@ -140,6 +140,23 @@ test('voice send fails closed when direct-chat E2E policy cannot be checked', as
   controller.dispose();
 });
 
+test('voice send rejects an incomplete E2E scope response before upload', async () => {
+  let uploads = 0;
+  const controller = new VoiceMessageController({
+    client: { storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; } }) } },
+    e2eScopeRepository: { getScope: async () => ({ ok: true }) },
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'direct-incomplete', type: 'direct' }),
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 2);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /состояние E2E.*не подтверждено/i);
+  assert.equal(uploads, 0);
+  controller.dispose();
+});
+
 test('voice E2E preflight holds the send lock while scope verification is pending', async () => {
   let release;
   const controller = new VoiceMessageController({
