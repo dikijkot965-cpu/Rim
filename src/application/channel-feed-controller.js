@@ -380,6 +380,8 @@ export class ChannelFeedController {
 
     const epoch = ++this.requestEpoch;
     this.activeChannelId = channelId;
+    // A previous channel's pending pagination must not lock this channel.
+    this.loadingOlderPosts = false;
 
     try {
       const shellResult = await this.repository.getShell(channelId, user.id);
@@ -391,6 +393,8 @@ export class ChannelFeedController {
       if (!shellResult.ok) throw shellResult.error;
 
       let { channel, membership, posts, polls, pinnedPosts = [], avatarUrl, hasMorePosts = false, memberCount = 0, managerCount = 0 } = shellResult.value;
+      // Keep the database cursor separate from the merged local E2E history.
+      const paginationCursor = Array.isArray(posts) ? posts.at(-1) || null : null;
       if ((channel.e2e_mode === 'pending' || channel.e2e_mode === 'required') && this.e2eRuntime?.startIncoming) {
         try { await this.e2eRuntime.startIncoming(); } catch (error) { this.logger?.warn?.('channels.e2e.runtime_start.failed', { message: String(error?.message || error) }); }
       }
@@ -459,7 +463,7 @@ export class ChannelFeedController {
         this.feedState = {
           channel, posts: [...posts], polls, reactions, votes, profileById,
           userId: user.id, joined: flags.joined, manager: flags.manager,
-          canPost: flags.canPost, hasMorePosts, pinnedPosts: [...pinnedPosts], memberCount, managerCount,
+          canPost: flags.canPost, hasMorePosts, paginationCursor, pinnedPosts: [...pinnedPosts], memberCount, managerCount,
           avatarUrl, profileDetails, activeTab: 'posts', assets: { media: [], links: [] }, assetsLoaded: false, assetsLoading: false
         };
         const main = full.querySelector('.rim-cf-scroll');
@@ -545,16 +549,28 @@ export class ChannelFeedController {
   async loadOlderPosts(button) {
     const state = this.feedState;
     if (!state || this.loadingOlderPosts || !state.hasMorePosts) return;
-    const cursor = state.posts[state.posts.length - 1];
-    if (!cursor) return;
+    const cursor = state.paginationCursor || state.posts[state.posts.length - 1];
+    if (!cursor) {
+      state.hasMorePosts = false;
+      return;
+    }
+
+    const epoch = this.requestEpoch;
+    const channelId = state.channel?.id;
+    const isCurrent = () => epoch === this.requestEpoch
+      && this.activeChannelId === channelId
+      && this.feedState === state;
     this.loadingOlderPosts = true;
     if (button) { button.disabled = true; button.textContent = 'Загружаем…'; }
     const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
+    const root = this.boundRoot;
     const previousScrollTop = main?.scrollTop || 0;
+
     try {
-      const result = await this.repository.getOlderPosts(state.channel.id, cursor);
-      if (!result.ok) throw result.error;
-      const older = result.value || [];
+      const result = await this.repository.getOlderPosts(channelId, cursor);
+      if (!isCurrent()) return;
+      if (!result?.ok) throw result?.error || new Error('Older posts request failed.');
+      const older = Array.isArray(result.value) ? result.value : [];
       if (!older.length) {
         state.hasMorePosts = false;
       } else {
@@ -562,24 +578,32 @@ export class ChannelFeedController {
           postIds: older.map(post => post.id),
           authorIds: older.map(post => post.author_id)
         });
-        if (!enrichment.ok) throw enrichment.error;
+        if (!isCurrent()) return;
+        if (!enrichment?.ok) throw enrichment?.error || new Error('Post enrichment failed.');
+
         const ids = new Set(state.posts.map(post => String(post.id)));
-        state.posts.push(...older.filter(post => !ids.has(String(post.id))));
-        state.reactions.push(...enrichment.value.reactions);
-        state.votes.push(...enrichment.value.votes);
-        Object.assign(state.profileById, enrichment.value.profileById);
+        const additions = older.filter(post => !ids.has(String(post.id)));
+        state.posts.push(...additions);
+        state.reactions.push(...(enrichment.value.reactions || []));
+        state.votes.push(...(enrichment.value.votes || []));
+        Object.assign(state.profileById, enrichment.value.profileById || {});
+        // Advance using the server page even when Realtime already inserted its rows.
+        state.paginationCursor = older.at(-1);
         state.hasMorePosts = older.length >= (this.repository.postLimit || 30);
       }
-      if (main && this.boundRoot?.isConnected !== false) {
+
+      if (isCurrent() && root === this.boundRoot && root?.isConnected !== false && main) {
         main.innerHTML = this.#renderEnrichedFeed(state);
         main.scrollTop = previousScrollTop;
       }
     } catch (error) {
-      this.logger?.warn?.('channels.feed.pagination.failed', { message: error?.message || String(error) });
+      if (!isCurrent()) return;
+      this.logger?.warn?.('channels.feed.pagination.failed', { message: error?.message || String(error), channelId });
       if (button) { button.disabled = false; button.textContent = 'Повторить загрузку'; }
       this.#say('Не удалось загрузить более ранние публикации. Попробуйте ещё раз.');
     } finally {
-      this.loadingOlderPosts = false;
+      // An obsolete request must never clear a newer channel's loading lock.
+      if (epoch === this.requestEpoch && this.feedState === state) this.loadingOlderPosts = false;
     }
   }
 
