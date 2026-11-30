@@ -75,11 +75,40 @@ export class FeedPostCommandService {
       return Ok(mediaItems);
     } catch (error) {
       if (uploaded.length) {
-        try { await this.client.from('rim_feed_post_media').delete().eq('post_id', postId).eq('owner_id', userId); } catch (cleanupError) {
-          this.logger?.warn?.('feed.publish.media_metadata_cleanup.failed', { message: cleanupError?.message || String(cleanupError) });
+        // Compensate only for objects created by this upload attempt. A post may
+        // already contain media from earlier successful uploads; deleting every
+        // row for (post_id, owner_id) would orphan those existing attachments.
+        try {
+          const cleanup = await this.client.from('rim_feed_post_media')
+            .delete()
+            .eq('post_id', postId)
+            .eq('owner_id', userId)
+            .in('storage_path', uploaded);
+          if (cleanup?.error) {
+            this.logger?.warn?.('feed.publish.media_metadata_cleanup.failed', {
+              postId, mediaCount: uploaded.length,
+              message: cleanup.error.message || String(cleanup.error)
+            });
+          }
+        } catch (cleanupError) {
+          this.logger?.warn?.('feed.publish.media_metadata_cleanup.failed', {
+            postId, mediaCount: uploaded.length,
+            message: cleanupError?.message || String(cleanupError)
+          });
         }
-        try { await storage.remove(uploaded); } catch (cleanupError) {
-          this.logger?.warn?.('feed.publish.media_storage_cleanup.failed', { message: cleanupError?.message || String(cleanupError) });
+        try {
+          const cleanup = await storage.remove(uploaded);
+          if (cleanup?.error) {
+            this.logger?.warn?.('feed.publish.media_storage_cleanup.failed', {
+              postId, mediaCount: uploaded.length,
+              message: cleanup.error.message || String(cleanup.error)
+            });
+          }
+        } catch (cleanupError) {
+          this.logger?.warn?.('feed.publish.media_storage_cleanup.failed', {
+            postId, mediaCount: uploaded.length,
+            message: cleanupError?.message || String(cleanupError)
+          });
         }
       }
       return Err(error);
