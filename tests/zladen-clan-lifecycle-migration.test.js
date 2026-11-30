@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261122140000_rim_iteration_170_zladen_clan_lifecycle.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261123064111_rim_iteration_170_zladen_clan_lifecycle.sql', import.meta.url), 'utf8');
 
 test('Zladen clan lifecycle migration uses a server-owned trigger and closes direct table access', () => {
   assert.match(migration, /create table if not exists public\.rim_zladen_clan_invites/i);
