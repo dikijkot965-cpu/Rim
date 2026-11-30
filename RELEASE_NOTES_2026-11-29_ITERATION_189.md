@@ -66,7 +66,7 @@ Both were applied to the connected Supabase project. Live transactional smoke te
 
 ## Verification
 
-- Full unit and regression suite: **830 passed, 0 failed**.
+- Full unit and regression suite: **832 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Architecture checks, syntax checks, locked dependency install, Signal SDK checks and browser/Cloudflare build: passed.
 - GitHub Pages deployment: passed.
