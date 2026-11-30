@@ -8,7 +8,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 ## Iteration 189 — messaging, secret communities and startup
 
-Post-release hardening: concurrent tabs now converge on one local E2E content key; failed IndexedDB opens no longer poison future retries. Direct/group voice uploads fail closed if the E2E scope service is absent or returns an incomplete policy state.
+Post-release hardening: concurrent tabs now converge on one local E2E content key; failed IndexedDB opens no longer poison future retries, and late success after a blocked event is closed. Direct/group voice uploads fail closed if the E2E scope service is absent or returns an incomplete policy state.
 
 - Voice messages now have a separate stop → preview → send/cancel flow and cannot be redirected to another chat after recording.
 - Group/channel creation is delegated from the persistent modal root. Secret groups and channels are private and E2E-required from the first database insert.
@@ -18,7 +18,7 @@ Post-release hardening: concurrent tabs now converge on one local E2E content ke
 - Signal prekey transport and optional peer identity verification are represented as separate states. Active participant devices can receive encrypted messages from the relay mailbox after reconnecting.
 - The app shell is hidden until critical profile/chat hydration completes; duplicate delayed bindings and polling were removed.
 
-Verification after post-release hardening: 829 unit/regression tests passed; 2 Signal relay integration tests passed. The iteration 189 release notes list the remaining limitations, including E2E audio, E2E channel media, and local encryption at rest.
+Verification after post-release hardening: 830 unit/regression tests passed; 2 Signal relay integration tests passed. The iteration 189 release notes list the remaining limitations, including E2E audio, E2E channel media, and local encryption at rest.
 
 
 ### Iteration 187 — core/build hardening
