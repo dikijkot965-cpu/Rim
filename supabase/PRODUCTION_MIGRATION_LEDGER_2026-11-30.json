@@ -1,0 +1,767 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-11-30",
+  "project_ref": "xxvcsaomkyknudoaixbs",
+  "production_applied_migration_count": 124,
+  "repository_migration_file_count": 70,
+  "exact_version_matches": 70,
+  "applied_migrations_missing_local_source": 54,
+  "duplicate_local_versions": [],
+  "db_push_allowed": false,
+  "db_push_block_reason": "The production ledger contains applied historical migrations whose original SQL sources are absent from this repository. Do not run supabase db push or repair migration history until all missing SQL sources are recovered and schema equivalence is verified.",
+  "migrations": [
+    {
+      "version": "20261031195853",
+      "name": "rim_privacy_and_locales_v2",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101061145",
+      "name": "add_report_context_navigation",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101124400",
+      "name": "create_imperial_ad_campaign_system",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101124531",
+      "name": "refine_imperial_ad_rls_policies",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101192119",
+      "name": "rim_modular_restoration_blocks_group_avatars_ad_targets",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101192215",
+      "name": "rim_advertising_storage_bucket_and_policies",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101192221",
+      "name": "rim_enforce_user_blocks_for_direct_messages",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101200649",
+      "name": "rim_ad_controls_attachments_forwarding_performance",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101200815",
+      "name": "rim_chat_media_member_access",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101200847",
+      "name": "rim_update5_query_indexes",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261101205211",
+      "name": "rim_update6_unlimited_history_index",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261102201832",
+      "name": "rim_id_identity_and_integration_foundation",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261102202117",
+      "name": "rim_channel_reaction_toggle_policy",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104162737",
+      "name": "rim_release_stabilization_20261104",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104170836",
+      "name": "rim_channel_moderation_admin_fix_20261104",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104170845",
+      "name": "rim_channel_ban_insert_guard_20261104",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104171140",
+      "name": "rim_channel_admin_discussion_permissions_20261104",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104203314",
+      "name": "rim_update_channels_groups_admin_id_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104203333",
+      "name": "rim_music_track_analytics_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104203728",
+      "name": "rim_update_rpc_privilege_hardening_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104203808",
+      "name": "rim_group_invites_owner_transfer_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104203847",
+      "name": "rim_admin_analytics_timeseries_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104204247",
+      "name": "rim_channel_roles_invites_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104204350",
+      "name": "rim_id_oidc_refresh_and_signing_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261104205015",
+      "name": "rim_new_tables_anon_privilege_hardening_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261105115934",
+      "name": "rim_auth_signup_username_fallback_fix_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261105120100",
+      "name": "rim_forward_hide_sender_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261105120718",
+      "name": "rim_signup_trigger_rpc_lockdown_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261105135107",
+      "name": "rim_direct_chat_read_receipts_rls_20261105",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261106191703",
+      "name": "rim_private_typing_broadcast_20261107",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261119124951",
+      "name": "rim_telegram_identity_and_message_idempotency",
+      "source_path": "supabase/migrations/20261119124951_rim_telegram_identity_and_message_idempotency.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261119135738",
+      "name": "rim_recovery_codes",
+      "source_path": "supabase/migrations/20261119135738_rim_recovery_codes.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120132935",
+      "name": "rim_security_music_admin_hardening",
+      "source_path": "supabase/migrations/20261120132935_rim_security_music_admin_hardening.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120140043",
+      "name": "rim_iteration_128_privileged_rpc_grants",
+      "source_path": "supabase/migrations/20261120140043_rim_iteration_128_privileged_rpc_grants.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120140338",
+      "name": "rim_account_password_status_rpc",
+      "source_path": "supabase/migrations/20261120140338_rim_account_password_status_rpc.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120140407",
+      "name": "rim_iteration_128_rls_helper_grants",
+      "source_path": "supabase/migrations/20261120140407_rim_iteration_128_rls_helper_grants.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120143728",
+      "name": "rim_iteration_129_message_membership_mutation_rls",
+      "source_path": "supabase/migrations/20261120143728_rim_iteration_129_message_membership_mutation_rls.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120143823",
+      "name": "rim_iteration_129_vault_seed_only_auth",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261120143912",
+      "name": "rim_seed_only_session_status_rpc",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261120144148",
+      "name": "rim_seed_only_auth_hook_readiness",
+      "source_path": "supabase/migrations/20261120144148_rim_seed_only_auth_hook_readiness.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120144412",
+      "name": "rim_seed_only_two_phase_activation",
+      "source_path": "supabase/migrations/20261120144412_rim_seed_only_two_phase_activation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120144617",
+      "name": "rim_seed_hook_invoker_least_privilege",
+      "source_path": "supabase/migrations/20261120144617_rim_seed_hook_invoker_least_privilege.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145049",
+      "name": "rim_iteration_129_channel_cursor_index",
+      "source_path": "supabase/migrations/20261120145049_rim_iteration_129_channel_cursor_index.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145123",
+      "name": "rim_seed_only_rpc_grants_fail_closed",
+      "source_path": "supabase/migrations/20261120145123_rim_seed_only_rpc_grants_fail_closed.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145214",
+      "name": "rim_iteration_129_channel_pinned_posts",
+      "source_path": "supabase/migrations/20261120145214_rim_iteration_129_channel_pinned_posts.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145634",
+      "name": "rim_seed_only_realtime_session_gate",
+      "source_path": "supabase/migrations/20261120145634_rim_seed_only_realtime_session_gate.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145823",
+      "name": "rim_iteration_129_remove_duplicate_indexes",
+      "source_path": "supabase/migrations/20261120145823_rim_iteration_129_remove_duplicate_indexes.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145901",
+      "name": "rim_iteration_129_index_uncovered_foreign_keys",
+      "source_path": "supabase/migrations/20261120145901_rim_iteration_129_index_uncovered_foreign_keys.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120145945",
+      "name": "rim_iteration_129_rls_policy_dedup_and_initplan",
+      "source_path": "supabase/migrations/20261120145945_rim_iteration_129_rls_policy_dedup_and_initplan.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120154029",
+      "name": "rim_iteration_130_admin_usage_metrics",
+      "source_path": "supabase/migrations/20261120154029_rim_iteration_130_admin_usage_metrics.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120154235",
+      "name": "rim_iteration_130_push_rate_limit",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261120154614",
+      "name": "rim_iteration_130_admin_resource_detail",
+      "source_path": "supabase/migrations/20261120154614_rim_iteration_130_admin_resource_detail.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120160558",
+      "name": "rim_iteration_131_push_channel_rate_limit",
+      "source_path": "supabase/migrations/20261120160558_rim_iteration_131_push_channel_rate_limit.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120160603",
+      "name": "rim_iteration_131_notification_preview_preference",
+      "source_path": "supabase/migrations/20261120160603_rim_iteration_131_notification_preview_preference.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120161210",
+      "name": "rim_iteration_131_seed_only_hold_until_e2e",
+      "source_path": "supabase/migrations/20261120161210_rim_iteration_131_seed_only_hold_until_e2e.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120184408",
+      "name": "rim_iteration_133_channels_bots",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261120184507",
+      "name": "rim_iteration_133_bot_api_limits",
+      "source_path": "supabase/migrations/20261120184507_rim_iteration_133_bot_api_limits.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261120184810",
+      "name": "rim_iteration_133_prevent_bot_echo_updates",
+      "source_path": "supabase/migrations/20261120184810_rim_iteration_133_prevent_bot_echo_updates.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261121093047",
+      "name": "rim_iteration_135_bot_runtime_social_foundation",
+      "source_path": "supabase/migrations/20261121093047_rim_iteration_135_bot_runtime_social_foundation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261121093206",
+      "name": "rim_iteration_135_bot_project_tables",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093211",
+      "name": "rim_iteration_135_bot_project_rls",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093221",
+      "name": "rim_iteration_135_feed_content_schema",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093235",
+      "name": "rim_iteration_135_feed_personalization_rls",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093307",
+      "name": "rim_iteration_135_e2e_device_directory_and_bot_runtime_rpc",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093336",
+      "name": "rim_iteration_135_bot_project_version_write",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093350",
+      "name": "rim_iteration_135_bot_runtime_request_rpc",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093618",
+      "name": "rim_iteration_135_bot_project_owner_policy_fix",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093626",
+      "name": "rim_iteration_135_e2e_policy_least_privilege",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121093819",
+      "name": "rim_iteration_135_private_bot_owner_rls_helper",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121094414",
+      "name": "rim_iteration_135_feed_advanced_features",
+      "source_path": "supabase/migrations/20261121094414_rim_iteration_135_feed_advanced_features.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261121094426",
+      "name": "rim_iteration_135_feed_poll_vote_guard",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261121094616",
+      "name": "rim_iteration_135_poll_vote_author_visibility",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122052958",
+      "name": "rim_iteration_136_e2e_scope_foundation",
+      "source_path": "supabase/migrations/20261122052958_rim_iteration_136_e2e_scope_foundation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053045",
+      "name": "rim_iteration_142_e2e_relay",
+      "source_path": "supabase/migrations/20261122053045_rim_iteration_142_e2e_relay.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053146",
+      "name": "rim_iteration_143_e2e_relay_hardening",
+      "source_path": "supabase/migrations/20261122053146_rim_iteration_143_e2e_relay_hardening.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053218",
+      "name": "rim_iteration_145_e2e_scope_readiness_rpc",
+      "source_path": "supabase/migrations/20261122053218_rim_iteration_145_e2e_scope_readiness_rpc.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053220",
+      "name": "rim_iteration_149_e2e_relay_ack_device_guard",
+      "source_path": "supabase/migrations/20261122053220_rim_iteration_149_e2e_relay_ack_device_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053221",
+      "name": "rim_iteration_153_e2e_channel_schedule_guard",
+      "source_path": "supabase/migrations/20261122053221_rim_iteration_153_e2e_channel_schedule_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053222",
+      "name": "rim_iteration_154_e2e_channel_plaintext_guard",
+      "source_path": "supabase/migrations/20261122053222_rim_iteration_154_e2e_channel_plaintext_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122053223",
+      "name": "rim_iteration_158_e2e_device_revocation_tombstones",
+      "source_path": "supabase/migrations/20261122053223_rim_iteration_158_e2e_device_revocation_tombstones.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122061828",
+      "name": "rim_iteration_160_e2e_shared_scope_relay_guard",
+      "source_path": "supabase/migrations/20261122061828_rim_iteration_160_e2e_shared_scope_relay_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122062149",
+      "name": "rim_iteration_161_e2e_peer_metadata_scope_guard",
+      "source_path": "supabase/migrations/20261122062149_rim_iteration_161_e2e_peer_metadata_scope_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122062601",
+      "name": "rim_iteration_162_disable_legacy_prekey_claim",
+      "source_path": "supabase/migrations/20261122062601_rim_iteration_162_disable_legacy_prekey_claim.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122120630",
+      "name": "rim_iteration_136_zladen_system_bot",
+      "source_path": "supabase/migrations/20261122120630_rim_iteration_136_zladen_system_bot.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122120750",
+      "name": "rim_iteration_137_zladen_group_moderation",
+      "source_path": "supabase/migrations/20261122120750_rim_iteration_137_zladen_group_moderation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122121152",
+      "name": "rim_iteration_164_secret_chats_e2e_diagnostics",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122122225",
+      "name": "rim_iteration_165_e2e_private_group_channel_activation",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122122237",
+      "name": "rim_iteration_165a_channel_e2e_activity_cursor",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122122642",
+      "name": "rim_iteration_138_zladen_platform_schema",
+      "source_path": "supabase/migrations/20261122122642_rim_iteration_138_zladen_platform_schema.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122122818",
+      "name": "rim_iteration_141_zladen_games_economy_triggers",
+      "source_path": "supabase/migrations/20261122122818_rim_iteration_141_zladen_games_economy_triggers.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122123818",
+      "name": "rim_iteration_140_zladen_command_controls_antispam",
+      "source_path": "supabase/migrations/20261122123818_rim_iteration_140_zladen_command_controls_antispam.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122124324",
+      "name": "rim_iteration_167_e2e_device_link_foundation",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122124707",
+      "name": "rim_iteration_168_e2e_device_link_telemetry_events",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261122133415",
+      "name": "rim_iteration_139_zladen_group_arrival_reconcile",
+      "source_path": "supabase/migrations/20261122133415_rim_iteration_139_zladen_group_arrival_reconcile.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261122171945",
+      "name": "rim_iteration_169_e2e_scope_guard_and_diagnostics_privacy",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261123064111",
+      "name": "rim_iteration_170_zladen_clan_lifecycle",
+      "source_path": "supabase/migrations/20261123064111_rim_iteration_170_zladen_clan_lifecycle.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261123064752",
+      "name": "rim_iteration_175_auto_lab",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261124085710",
+      "name": "rim_iteration_176_enable_pg_cron_for_zladen",
+      "source_path": "supabase/migrations/20261124085710_rim_iteration_176_enable_pg_cron_for_zladen.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124085719",
+      "name": "rim_iteration_171_zladen_reminders_scheduler",
+      "source_path": "supabase/migrations/20261124085719_rim_iteration_171_zladen_reminders_scheduler.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124090205",
+      "name": "rim_iteration_176_feed_media_storage",
+      "source_path": "supabase/migrations/20261124090205_rim_iteration_176_feed_media_storage.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124094152",
+      "name": "rim_iteration_177_imperial_controls",
+      "source_path": "supabase/migrations/20261124094152_rim_iteration_177_imperial_controls.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124094718",
+      "name": "rim_iteration_177_zladen_social_games",
+      "source_path": "supabase/migrations/20261124094718_rim_iteration_177_zladen_social_games.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124102503",
+      "name": "rim_iteration_178_channel_feed_crossposts",
+      "source_path": "supabase/migrations/20261124102503_rim_iteration_178_channel_feed_crossposts.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124103001",
+      "name": "rim_iteration_178_zladen_content_filters",
+      "source_path": "supabase/migrations/20261124103001_rim_iteration_178_zladen_content_filters.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261124103102",
+      "name": "rim_iteration_178_zladen_filter_hardening",
+      "source_path": "supabase/migrations/20261124103102_rim_iteration_178_zladen_filter_hardening.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261125194806",
+      "name": "rim_iteration_179_zladen_display_name",
+      "source_path": "supabase/migrations/20261125194806_rim_iteration_179_zladen_display_name.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128053459",
+      "name": "rim_iteration_183_zladen_help_details",
+      "source_path": "supabase/migrations/20261128053459_rim_iteration_183_zladen_help_details.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128053725",
+      "name": "rim_iteration_183_public_group_discovery_join",
+      "source_path": "supabase/migrations/20261128053725_rim_iteration_183_public_group_discovery_join.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128053821",
+      "name": "rim_iteration_183_private_profile_details",
+      "source_path": "supabase/migrations/20261128053821_rim_iteration_183_private_profile_details.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128054228",
+      "name": "rim_iteration_183_zladen_help_secret_scope_guard",
+      "source_path": "supabase/migrations/20261128054228_rim_iteration_183_zladen_help_secret_scope_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128054727",
+      "name": "rim_iteration_183_zladen_help_after_message_guards",
+      "source_path": "supabase/migrations/20261128054727_rim_iteration_183_zladen_help_after_message_guards.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128063856",
+      "name": "rim_iteration_184_atomic_group_creation",
+      "source_path": "supabase/migrations/20261128063856_rim_iteration_184_atomic_group_creation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128064858",
+      "name": "rim_iteration_184_channel_moderation_read_policy",
+      "source_path": "supabase/migrations/20261128064858_rim_iteration_184_channel_moderation_read_policy.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128065326",
+      "name": "rim_iteration_184_atomic_channel_creation",
+      "source_path": "supabase/migrations/20261128065326_rim_iteration_184_atomic_channel_creation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128065739",
+      "name": "rim_iteration_184_invoker_create_rpc_rls",
+      "source_path": "supabase/migrations/20261128065739_rim_iteration_184_invoker_create_rpc_rls.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128065758",
+      "name": "rim_iteration_184_creator_scoped_member_insert",
+      "source_path": "supabase/migrations/20261128065758_rim_iteration_184_creator_scoped_member_insert.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128065944",
+      "name": "rim_iteration_184_creator_member_insert_guard",
+      "source_path": "supabase/migrations/20261128065944_rim_iteration_184_creator_member_insert_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128070312",
+      "name": "rim_iteration_184_zladen_social_game_commands",
+      "source_path": "supabase/migrations/20261128070312_rim_iteration_184_zladen_social_game_commands.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261128133411",
+      "name": "rim_iteration_185_direct_e2e_invitation_and_peer_identity",
+      "source_path": null,
+      "source_status": "missing"
+    },
+    {
+      "version": "20261129171847",
+      "name": "rim_iteration_188_birthdate_visibility",
+      "source_path": "supabase/migrations/20261129171847_rim_iteration_188_birthdate_visibility.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261129182110",
+      "name": "rim_iteration_189_secret_scope_creation",
+      "source_path": "supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261129183535",
+      "name": "rim_iteration_190_create_rpc_compatibility",
+      "source_path": "supabase/migrations/20261129183535_rim_iteration_190_create_rpc_compatibility.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261130050850",
+      "name": "rim_iteration_191_rls_initplan_optimization",
+      "source_path": "supabase/migrations/20261130050850_rim_iteration_191_rls_initplan_optimization.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261130052235",
+      "name": "rim_iteration_192_user_report_self_target_guard",
+      "source_path": "supabase/migrations/20261130052235_rim_iteration_192_user_report_self_target_guard.sql",
+      "source_status": "present"
+    }
+  ],
+  "archived_source_snapshots": [
+    "supabase/archive/unapplied/20261120193000_rim_iteration_129_seed_vault_and_hook.sql",
+    "supabase/archive/unapplied/20261122160000_rim_iteration_172_e2e_secret_scope_reconcile.sql",
+    "supabase/archive/unmapped/20261120220000_rim_iteration_133_channel_admin_workflows.sql",
+    "supabase/archive/unmapped/20261120221000_rim_iteration_133_bot_platform.sql",
+    "supabase/archive/unmapped/20261121111000_rim_iteration_135_bot_runtime_rpcs.sql",
+    "supabase/archive/unmapped/20261121112000_rim_iteration_135_e2e_device_registry.sql",
+    "supabase/archive/unmapped/README.md"
+  ]
+}
