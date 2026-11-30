@@ -63,7 +63,7 @@ test('RIM relay realtime subscription filters device envelopes and performs mail
 
 test('Iteration 142 wires the relay into the on-demand Signal runtime and keeps E2E fail-closed', () => {
   const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  const migration = fs.readFileSync(new URL('../supabase/migrations/20261121180000_rim_iteration_142_e2e_relay.sql', import.meta.url), 'utf8');
+  const migration = fs.readFileSync(new URL('../supabase/migrations/20261122053045_rim_iteration_142_e2e_relay.sql', import.meta.url), 'utf8');
   const edge = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
   const runtime = fs.readFileSync(new URL('../src/security/e2e/signal-protocol-runtime.js', import.meta.url), 'utf8');
   assert.match(app, /new SupabaseSignalProtocolRelay/);
@@ -169,7 +169,7 @@ test('RIM relay binds prekey fetches to the authenticated local device', async (
 });
 
 test('Iteration 143 hardens prekey consumption, account device registration and sender sync', () => {
-  const migration = fs.readFileSync(new URL('../supabase/migrations/20261121190000_rim_iteration_143_e2e_relay_hardening.sql', import.meta.url), 'utf8');
+  const migration = fs.readFileSync(new URL('../supabase/migrations/20261122053146_rim_iteration_143_e2e_relay_hardening.sql', import.meta.url), 'utf8');
   const edge = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
   const relay = fs.readFileSync(new URL('../src/security/e2e/supabase-signal-relay.js', import.meta.url), 'utf8');
   assert.match(migration, /secure_device_link_required/);
@@ -187,7 +187,7 @@ test('Iteration 143 hardens prekey consumption, account device registration and 
 
 
 test('Iteration 149 binds mailbox acknowledgements to the exact active registered device', () => {
-  const migration = fs.readFileSync(new URL('../supabase/migrations/20261121210000_rim_iteration_149_e2e_relay_ack_device_guard.sql', import.meta.url), 'utf8');
+  const migration = fs.readFileSync(new URL('../supabase/migrations/20261122053220_rim_iteration_149_e2e_relay_ack_device_guard.sql', import.meta.url), 'utf8');
   const edge = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
   assert.match(migration, /d\.status = 'active'/);
   assert.match(migration, /d\.registered = true/);
