@@ -24,7 +24,7 @@ Post-release hardening: concurrent tabs now converge on one local E2E content ke
 - Signal prekey transport and optional peer identity verification are represented as separate states. Active participant devices can receive encrypted messages from the relay mailbox after reconnecting.
 - The app shell is hidden until critical profile/chat hydration completes; duplicate delayed bindings and polling were removed.
 
-Verification after post-release hardening: 834 unit/regression tests passed; 2 Signal relay integration tests passed. The iteration 189 release notes list the remaining limitations, including E2E audio, E2E channel media, and local encryption at rest.
+Verification after post-release hardening: 835 unit/regression tests passed; 2 Signal relay integration tests passed. The iteration 189 release notes list the remaining limitations, including E2E audio, E2E channel media, and local encryption at rest.
 
 
 ### Iteration 187 — core/build hardening

@@ -158,9 +158,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 834,
+    "node_tests": 835,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
-    "production_supabase_migration": "Production ledger: 123 applied versions. Repository source currently has 73 migration files (69 exact version matches), 54 applied versions without local SQL source, and four local files needing one-to-one mapping. No duplicate local versions. Iteration 191 migration 20261130050850 is applied; do not run db push until historical sources are recovered.",
+    "production_supabase_migration": "Production ledger: 125 applied versions. Repository source currently has 74 migration files (70 exact version matches), 54 applied versions without local SQL source, and four local files needing one-to-one mapping. No duplicate local versions. Iteration 191 and 192 migrations 20261130050850 and 20261130052235 are applied; do not run db push until historical sources are recovered.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -308,5 +308,11 @@
     "migration_reconciliation": "123 production migrations; 73 local migration files; 69 exact version matches; 54 applied versions without local source; four local files need one-to-one mapping; no duplicate local versions. Do not run db push until source recovery and mapping are complete.",
     "verification": "834 unit/regression tests and 2 Signal relay integration tests passed. Playwright/browser E2E skipped because @playwright/test is not installed. Android and production two-account acceptance remain open.",
     "archive_sha256": "b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61"
+  },
+  "iteration_192": {
+    "security": "Removed legacy permissive INSERT policy reports_create_own on public.user_reports. It ORed with user_reports_insert_own and bypassed the self-target prohibition. Verified only the strict INSERT policy remains.",
+    "advisor": "Multiple permissive policy findings decreased from 39 to 38.",
+    "verification": "835 unit/regression tests and 2 Signal relay integration tests passed; Playwright/browser E2E skipped because @playwright/test is not installed.",
+    "archive_sha256": "55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b"
   }
 }

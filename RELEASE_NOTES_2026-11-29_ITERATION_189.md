@@ -4,6 +4,14 @@ Date: 2026-11-29
 Status: published to `main`; post-release hardening was applied on 2026-11-30; production browser build and Pages deployment passed.
 
 ## Post-release hardening — 2026-11-30
+## Iteration 192 security hardening — 2026-11-30
+
+- Found and fixed a production RLS bypass on `public.user_reports`: permissive policy `reports_create_own` ORed with `user_reports_insert_own`, nullifying the latter's self-target restriction.
+- Dropped the legacy permissive policy via migration `20261130052235_rim_iteration_192_user_report_self_target_guard`; verified the stricter remaining policy in `pg_policies`.
+- Multiple permissive policy Advisor findings decreased from 39 to 38.
+- Added a migration regression test. Latest verification: **835 passed, 0 failed**; Signal relay: **2 passed, 0 failed**.
+- Refreshed archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
+
 ## Iteration 191 follow-up — 2026-11-30
 
 - Older feed pages now receive signed media URLs; the controller uses an explicit database cursor that is independent of locally merged E2E history.
@@ -13,7 +21,7 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 - Production RLS InitPlan optimization applied as migration `20261130050850`; Advisor warnings reduced from 3 to 0.
 - Migration history reconciliation found 123 production versions vs 73 repository SQL files: 69 exact version matches, 54 historical sources missing locally, and 4 local files needing one-to-one mapping. Do not use `supabase db push` until reconciliation is complete.
 - CI: 834 unit/regression tests and 2 relay integration tests passed. Playwright/browser E2E was skipped (dependency absent); real Android and production two-account acceptance remain open.
-- Full source archive published with SHA-256 `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
+- Full source archive published with SHA-256 `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 
 
 - Feed attachment rollback now scopes metadata deletion to the exact storage paths uploaded by the current attempt, preserving previously successful attachments on the same post.
@@ -77,7 +85,7 @@ Both were applied to the connected Supabase project. Live transactional smoke te
 
 ## Verification
 
-- Full unit and regression suite: **834 passed, 0 failed**.
+- Full unit and regression suite: **835 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Architecture checks, syntax checks, locked dependency install, Signal SDK checks and browser/Cloudflare build: passed.
 - GitHub Pages deployment: passed.

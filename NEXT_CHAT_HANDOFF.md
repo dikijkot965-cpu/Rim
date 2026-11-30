@@ -5,6 +5,15 @@ Package: `4.1.8-iteration.189`
 Branch: `main`  
 Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
+## Iteration 192 security hardening — 2026-11-30
+
+- Live RLS review found a permissive-policy OR bypass on `public.user_reports`: legacy `reports_create_own` allowed self-target reports even though `user_reports_insert_own` explicitly forbade them.
+- Dropped only the weaker legacy policy with production migration `20261130052235_rim_iteration_192_user_report_self_target_guard`. Verified the effective INSERT policy now requires `reporter_id = auth.uid()` and `reported_user_id IS NULL OR reported_user_id <> auth.uid()`.
+- Supabase Advisor multiple-permissive-policy findings decreased from 39 to 38.
+- Added a regression test that protects the migration from accidentally dropping the strict policy.
+- Latest CI: 835 unit/regression tests passed, 0 failed; 2 relay integration tests passed. Pages deployment and source package succeeded.
+- Current source archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
+
 ## Iteration 191 post-release hardening — 2026-11-30
 
 - Feed pagination now signs media URLs for older pages, keeps the database cursor separate from merged local E2E history, and scopes pending loads to the exact channel/request epoch.
@@ -17,7 +26,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - Security/performance Advisor findings still requiring triage: 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), 53 RLS-enabled tables with no policies (internal/deny-by-default), leaked-password protection disabled, 97 unindexed foreign keys, 143 currently unused indexes, and 39 multiple-permissive-policy cases.
 - Final GitHub Actions verification: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed; SDK/browser-store checks, architecture, syntax, Cloudflare build, and public-output boundary checks passed. Playwright/browser E2E was skipped because the runner lacks `@playwright/test`; this is not a browser-test pass.
 - GitHub Pages deployment and full source packaging succeeded. Main after generated bundle publication: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
-- Updated archive SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
+- Updated archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 
 ## What changed in Iteration 189
 
@@ -35,7 +44,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 ## Verification status
 
-- 834 unit/regression tests passed; 0 failed.
+- 835 unit/regression tests passed; 0 failed.
 - 2 Signal relay integration tests passed; 0 failed.
 - Build, syntax, architecture and Pages deployment passed.
 - Current release version in package files: `4.1.8-iteration.189`.

@@ -9,13 +9,21 @@ Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff re
 - Added regression tests for signed media URLs on older pages and channel-switch pagination races.
 - Project checks now validate unique SQL migration versions and all SQL fixture paths referenced by tests.
 - Applied production migration `20261130050850_rim_iteration_191_rls_initplan_optimization`. Three policies now evaluate `(select auth.uid())`; the Supabase Advisor `auth_rls_initplan` warnings fell from 3 to 0.
-- Supabase production migration history: 123 applied versions. Repository has 73 migration files; 69 exact version matches, 54 production versions without local SQL source, and 4 local files whose original migration mapping remains unresolved. There are no duplicate local version prefixes. **Do not run `supabase db push` until historical source recovery and the four-file reconciliation are complete.**
+- Supabase production migration history: 123 applied versions. Repository has 74 migration files; 70 exact version matches, 54 production versions without local SQL source, and 4 local files whose original migration mapping remains unresolved. There are no duplicate local version prefixes. **Do not run `supabase db push` until historical source recovery and the four-file reconciliation are complete.**
 - Security Advisor: 53 RLS-enabled no-policy tables (checked as internal/deny-by-default), 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), and leaked-password protection disabled.
 - Performance Advisor: 97 unindexed foreign keys, 143 unused indexes, 39 multiple-permissive-policy findings. Only the three InitPlan findings were changed; other items require workload-aware review.
-- Final CI: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
+- Final CI: 835 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
 - Playwright/browser E2E was skipped because `@playwright/test` is absent from the runner. No real Android or production two-account E2E acceptance is claimed.
 - GitHub Pages deployment and source packaging succeeded. Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
-- Release ZIP SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
+- Release ZIP SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
+
+## Iteration 192 security fix
+
+- Production `public.user_reports` had two permissive INSERT policies. The legacy `reports_create_own` ORed with the stricter `user_reports_insert_own`, bypassing the self-report target restriction.
+- Dropped the legacy policy through migration `20261130052235_rim_iteration_192_user_report_self_target_guard`.
+- Verified the remaining INSERT policy requires the reporter to equal `auth.uid()` and forbids `reported_user_id = auth.uid()`.
+- Supabase Advisor multiple-permissive-policy findings decreased from 39 to 38.
+- Added `tests/user-reports-rls-migration.test.js`.
 
 ## Earlier post-release fixes
 

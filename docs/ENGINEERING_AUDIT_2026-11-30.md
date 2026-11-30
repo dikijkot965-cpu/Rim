@@ -71,10 +71,10 @@ The main build workflow already uses `npm ci` directly. The root `package-lock.j
 
 ### Performance advisor
 
-After Iteration 191, the `auth_rls_initplan` warning count fell from **3 to 0**. Remaining advisor findings:
+After Iteration 191, the `auth_rls_initplan` warning count fell from **3 to 0**. Iteration 192 removed the weaker `reports_create_own` INSERT policy, fixing a real OR-composition bypass of the self-target restriction in `user_reports_insert_own`; the multiple-permissive-policy count fell from **39 to 38**. Remaining advisor findings:
 - 97 foreign keys without covering indexes;
 - 143 indexes currently reported unused;
-- 39 cases of multiple permissive policies.
+- 38 cases of multiple permissive policies.
 
 These are not blindly auto-fixed. Index removal requires workload and write-amplification review; multiple permissive policies require predicate-equivalence analysis before consolidation.
 
@@ -84,8 +84,8 @@ These are not blindly auto-fixed. Index removal requires workload and write-ampl
 
 The live Supabase migration ledger was queried read-only and compared with the tracked Git tree:
 - Production ledger: **123 applied migrations**.
-- Repository after filename reconciliation: **73 SQL migration files**.
-- **69** repository filenames now match a production version exactly.
+- Repository after filename reconciliation: **74 SQL migration files**.
+- **70** repository filenames now match a production version exactly.
 - **54** production migration versions still have no corresponding local SQL file.
 - Four local migration files still need one-to-one reconciliation: channel admin workflows, bot platform, bot runtime RPCs, and E2E device registry. Their corresponding tables/functions exist in production, but the original migration boundaries cannot be safely inferred from names alone.
 - Duplicate version prefixes have been eliminated.
@@ -129,18 +129,18 @@ The current verification workflow does not run a real Android browser session. P
 ## Verification status
 
 Final GitHub Actions verification and packaging completed successfully:
-- RIM verification run **878**: success.
-- Unit/regression suite: **834 passed, 0 failed**.
+- RIM verification run **880**: success.
+- Unit/regression suite: **835 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
 - GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
-- GitHub Pages deployment run **495**: success.
+- GitHub Pages deployment run **497**: success.
 - Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
 
 Published archive:
 - `RIM_4.1.8_ITERATION_189.zip`
-- SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`
-- 1,163 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
+- SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`
+- 1,165 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
 
 Playwright/browser E2E was **SKIPPED** because the runner does not have `@playwright/test`. Real Android UI acceptance and production two-account E2E remain open.
 
