@@ -5,6 +5,13 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 
 ## Post-release hardening — 2026-11-30
 
+- Feed attachment rollback now scopes metadata deletion to the exact storage paths uploaded by the current attempt, preserving previously successful attachments on the same post.
+- Feed metadata, Storage, and post cleanup now inspect returned error objects as well as thrown exceptions, so failed compensation is observable.
+- Recovery-code login now calls the shared current-user bridge before application initialization, keeping classic and modular session state synchronized.
+- CI no longer regenerates the lockfile before `npm ci`; the committed lockfile is the dependency graph under test.
+- Added regression tests for attachment rollback isolation and recovery-code session synchronization.
+- Detailed findings and deferred risks: [ENGINEERING_AUDIT_2026-11-30.md](docs/ENGINEERING_AUDIT_2026-11-30.md).
+
 - Local E2E content-key creation now uses IndexedDB `add()` as an atomic unique-key insert. Concurrent tabs adopt the first committed key instead of replacing a key already used to encrypt history.
 - Added a two-tab regression test that writes from independent store instances and confirms both can decrypt the shared history.
 - Failed or blocked IndexedDB opens now clear their rejected in-flight state so a transient failure does not poison later retries. A late success after a blocked event is closed rather than leaked. A dedicated regression test confirms the connection closes and a later retry succeeds.
