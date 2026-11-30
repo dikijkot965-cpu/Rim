@@ -123,6 +123,23 @@ test('voice send checks E2E scope before upload and blocks plaintext attachment 
   controller.dispose();
 });
 
+test('voice send fails closed when direct-chat E2E policy cannot be checked', async () => {
+  let uploads = 0;
+  const controller = new VoiceMessageController({
+    client: { storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; } }) } },
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'direct-unknown', type: 'direct' }),
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 2);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /не удалось проверить E2E/i);
+  assert.equal(uploads, 0);
+  assert.equal(controller.sending, false);
+  controller.dispose();
+});
+
 test('voice E2E preflight holds the send lock while scope verification is pending', async () => {
   let release;
   const controller = new VoiceMessageController({
@@ -179,6 +196,7 @@ test('voice send removes uploaded blob and skips message insert if account chang
   };
   const controller = new VoiceMessageController({
     client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: activeUser }),
     getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
     notify: () => {},
