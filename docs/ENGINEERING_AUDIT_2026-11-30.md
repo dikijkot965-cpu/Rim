@@ -69,6 +69,12 @@ The main build workflow already uses `npm ci` directly. The root `package-lock.j
 - Security Advisor flags 67 `SECURITY DEFINER` functions callable by authenticated users. A preliminary static scan found an explicit `auth.uid()` or authorization-helper reference in all 67; sampled admin RPCs also check the superadmin role. The generic advisor warning remains and does not replace a function-by-function authorization review.
 - Leaked-password protection is disabled in Supabase Auth. This is a dashboard/project-auth configuration item, not a SQL migration; it remains a security hardening task.
 
+### Profile data constraints
+
+- The existing database contract limits `display_name` to 40 characters, while the UI allowed 48. Iteration 195 aligned the client limit to 40.
+- Added and validated database checks for `bio <= 500` and `name_color` matching a six-digit hexadecimal color. The controller rejects invalid values before issuing writes.
+- Both constraints were verified in production with `convalidated=true`.
+
 ### Additional profile and function hardening
 
 - `profiles.last_seen_at` was readable by authenticated peers while `show_online=false`; the client only hid the display. Iteration 193 added a SECURITY INVOKER trigger that forces `last_seen_at=NULL` whenever online visibility is disabled. A production transaction smoke test confirmed the trigger rewrites a heartbeat update to NULL; the transaction was rolled back.
@@ -136,12 +142,12 @@ The current verification workflow does not run a real Android browser session. P
 ## Verification status
 
 Final GitHub Actions verification and packaging completed successfully:
-- RIM verification run **887**: success.
-- Unit/regression suite: **837 passed, 0 failed**.
+- RIM verification run **893**: success.
+- Unit/regression suite: **840 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
 - GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
-- GitHub Pages deployment run **504**: success.
+- GitHub Pages deployment run **510**: success.
 - Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
 
 Published archive:

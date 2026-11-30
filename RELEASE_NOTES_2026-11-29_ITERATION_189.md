@@ -4,12 +4,19 @@ Date: 2026-11-29
 Status: published to `main`; post-release hardening was applied on 2026-11-30; production browser build and Pages deployment passed.
 
 ## Post-release hardening — 2026-11-30
+## Iteration 195 — profile data validation
+
+- Applied migration `20261130053932_rim_iteration_195_profile_data_constraints`: database-enforced `bio <= 500` and six-digit hex `name_color` constraints, both validated.
+- Aligned profile editor display-name validation with the database's 40-character limit (previous UI limit was 48).
+- Invalid name colors and overlong display names now fail before database writes.
+- Added three regression tests. Latest CI: **840 passed, 0 failed**; Signal relay **2 passed, 0 failed**.
+
 ## Iterations 193–194 — presence privacy and profile privilege hardening
 
 - Iteration 193: added a SECURITY INVOKER trigger that clears `profiles.last_seen_at` whenever the owner disables online visibility. A transactional smoke test confirmed heartbeat writes are nulled and rolled back.
 - Iteration 194: removed broad `anon`/`authenticated` grants on `profiles`; authenticated can read profiles, insert only its own identity/name fields, and update only editable profile/presence columns. System `id`, `member_number`, and `created_at` cannot be updated by authenticated users; explicit `member_number` insertion is denied.
 - Both production migrations are applied and committed: `20261130053215` and `20261130053545`.
-- Latest CI: **837 passed, 0 failed**; Signal relay **2 passed, 0 failed**. Browser E2E remains skipped because Playwright is not installed.
+- Latest CI: **840 passed, 0 failed**; Signal relay **2 passed, 0 failed**. Browser E2E remains skipped because Playwright is not installed.
 
 ## Iteration 192 security hardening — 2026-11-30
 

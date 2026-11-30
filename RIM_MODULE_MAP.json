@@ -158,9 +158,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 837,
+    "node_tests": 840,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
-    "production_supabase_migration": "Production ledger: 126 applied versions. Repository source has 72 executable migration files; all 72 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–194 migrations 20261130050850, 20261130052235, 20261130053215, and 20261130053545 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
+    "production_supabase_migration": "Production ledger: 127 applied versions. Repository source has 73 executable migration files; all 73 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–195 migrations 20261130050850, 20261130052235, 20261130053215, 20261130053545, and 20261130053932 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -325,5 +325,10 @@
   "iteration_194": {
     "profile_privileges": "Revoked broad anon/authenticated table grants on public.profiles. Authenticated retains SELECT; INSERT limited to id, username, display_name; UPDATE limited to editable profile and presence columns. Live privilege checks deny updates to id, member_number, created_at and explicit member_number inserts.",
     "migration": "20261130053545_rim_iteration_194_profile_column_privileges"
+  },
+  "iteration_195": {
+    "profile_data": "Database enforces bio <= 500 characters and six-digit hexadecimal name_color. ProfileController now aligns display_name validation with the existing database limit of 40 characters.",
+    "migration": "20261130053932_rim_iteration_195_profile_data_constraints",
+    "verification": "Both production constraints are validated; invalid color and overlong display name are rejected before writes."
   }
 }

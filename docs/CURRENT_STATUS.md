@@ -1,4 +1,4 @@
-# RIM current status — Iteration 194 post-release hardening (2026-11-30)
+# RIM current status — Iteration 195 post-release hardening (2026-11-30)
 
 Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff records post-release fixes committed to `main`.
 
@@ -9,12 +9,19 @@ Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff re
 - Added regression tests for signed media URLs on older pages and channel-switch pagination races.
 - Project checks now validate unique SQL migration versions and all SQL fixture paths referenced by tests.
 - Applied production migration `20261130050850_rim_iteration_191_rls_initplan_optimization`. Three policies now evaluate `(select auth.uid())`; the Supabase Advisor `auth_rls_initplan` warnings fell from 3 to 0.
-- Supabase production migration history: 126 applied versions. Repository has 72 executable migration files; all 72 match production versions exactly, with no duplicate or unregistered local versions. Fifty-four applied historical migrations still have no local SQL source. Four ambiguous snapshots were moved to `supabase/archive/unmapped/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
+- Supabase production migration history: 127 applied versions. Repository has 73 executable migration files; all 73 match production versions exactly, with no duplicate or unregistered local versions. Fifty-four applied historical migrations still have no local SQL source. Four ambiguous snapshots were moved to `supabase/archive/unmapped/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
 - Security Advisor: 53 RLS-enabled no-policy tables (checked as internal/deny-by-default), 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), and leaked-password protection disabled.
 - Performance Advisor: 97 unindexed foreign keys, 143 unused indexes, 39 multiple-permissive-policy findings. Only the three InitPlan findings were changed; other items require workload-aware review.
-- Final CI: 837 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
+- Final CI: 840 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
 - Playwright/browser E2E was skipped because `@playwright/test` is absent from the runner. No real Android or production two-account E2E acceptance is claimed.
 - GitHub Pages deployment and source packaging succeeded. Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+
+## Iteration 195 — profile data validation
+
+- Applied production migration `20261130053932_rim_iteration_195_profile_data_constraints`.
+- Database constraints now enforce `bio <= 500` characters and six-digit hex `name_color`; both constraints are validated.
+- Updated `ProfileController` to enforce the existing database `display_name <= 40` limit instead of allowing 48.
+- Invalid color and overlong display-name input are rejected before database writes.
 
 ## Iteration 193 — presence privacy
 
