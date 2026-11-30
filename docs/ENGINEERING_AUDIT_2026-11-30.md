@@ -93,7 +93,7 @@ The live Supabase migration ledger was queried read-only and compared with the t
 
 The root cause is not just the former duplicate prefix: many local filenames had synthetic timestamps that did not match the live migration ledger. Forty-four filenames were corrected where the migration name matched exactly. Additional files were reconciled only where the production migration name and SQL purpose matched unambiguously.
 
-**Do not run `supabase db push` against production yet.** The 54 missing historical SQL sources must be recovered from earlier backups/artifacts or reconstructed from a verified schema baseline, then the four split/combined files must be mapped. Inventing replacement migration contents or marking versions repaired without proving equivalence could make fresh installations diverge from production.
+**Do not run `supabase db push` against production yet.** The 54 missing historical SQL sources must be recovered from earlier backups/artifacts or reconstructed from a verified schema baseline. Inventing replacement migration contents or marking versions repaired without proving equivalence could make fresh installations diverge from production. The four ambiguous files are archived outside the executable migration directory to prevent accidental replay.
 
 A new production migration, `20261130050850_rim_iteration_191_rls_initplan_optimization`, was applied and verified. Its SQL source is committed under the same exact version.
 
@@ -129,18 +129,18 @@ The current verification workflow does not run a real Android browser session. P
 ## Verification status
 
 Final GitHub Actions verification and packaging completed successfully:
-- RIM verification run **880**: success.
+- RIM verification run **884**: success.
 - Unit/regression suite: **835 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
 - GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
-- GitHub Pages deployment run **497**: success.
+- GitHub Pages deployment run **501**: success.
 - Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
 
 Published archive:
 - `RIM_4.1.8_ITERATION_189.zip`
-- SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`
-- 1,165 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
+- SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`
+- 1,168 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
 
 Playwright/browser E2E was **SKIPPED** because the runner does not have `@playwright/test`. Real Android UI acceptance and production two-account E2E remain open.
 

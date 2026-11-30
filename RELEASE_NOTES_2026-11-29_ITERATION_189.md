@@ -10,7 +10,7 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 - Dropped the legacy permissive policy via migration `20261130052235_rim_iteration_192_user_report_self_target_guard`; verified the stricter remaining policy in `pg_policies`.
 - Multiple permissive policy Advisor findings decreased from 39 to 38.
 - Added a migration regression test. Latest verification: **835 passed, 0 failed**; Signal relay: **2 passed, 0 failed**.
-- Refreshed archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
+- Refreshed archive SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`.
 
 ## Iteration 191 follow-up — 2026-11-30
 
@@ -19,7 +19,7 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 - Added regression tests for signed media on older pages and stale pagination after channel switches.
 - Project checks now detect duplicate migration versions and missing SQL fixture references before unit tests.
 - Production RLS InitPlan optimization applied as migration `20261130050850`; Advisor warnings reduced from 3 to 0.
-- Migration history reconciliation found 123 production versions vs 73 repository SQL files: 69 exact version matches, 54 historical sources missing locally, and 4 local files needing one-to-one mapping. Do not use `supabase db push` until reconciliation is complete.
+- Migration reconciliation found 124 production versions vs 70 executable repository SQL files: all 70 local files match production versions; 54 applied historical SQL sources are missing locally. Four ambiguous snapshots were archived outside `supabase/migrations/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. No duplicate or unregistered local versions remain. Do not use `supabase db push` until the 54 historical sources are recovered and schema equivalence is verified.
 - CI: 834 unit/regression tests and 2 relay integration tests passed. Playwright/browser E2E was skipped (dependency absent); real Android and production two-account acceptance remain open.
 - Full source archive published with SHA-256 `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 

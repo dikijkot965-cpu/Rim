@@ -95,6 +95,14 @@ if (!fs.existsSync(migrationLedgerPath)) {
     if (missingCount > 0 && ledger.db_push_allowed !== false) {
       report('Production db push must remain blocked while historical migration sources are missing');
     }
+    for (const archivedPath of ledger.archived_source_snapshots || []) {
+      if (!archivedPath.startsWith('supabase/archive/') || !fs.existsSync(path.join(root, archivedPath))) {
+        report(`Missing or invalid archived SQL source snapshot: ${archivedPath}`);
+      }
+    }
+    if (ledger.archived_source_snapshot_count !== (ledger.archived_source_snapshots || []).length) {
+      report('Archived migration snapshot count is stale');
+    }
   } catch (error) {
     report(`Invalid production migration ledger: ${error.message}`);
   }

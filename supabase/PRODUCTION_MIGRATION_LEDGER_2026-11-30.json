@@ -761,7 +761,7 @@
     "supabase/archive/unmapped/20261120220000_rim_iteration_133_channel_admin_workflows.sql",
     "supabase/archive/unmapped/20261120221000_rim_iteration_133_bot_platform.sql",
     "supabase/archive/unmapped/20261121111000_rim_iteration_135_bot_runtime_rpcs.sql",
-    "supabase/archive/unmapped/20261121112000_rim_iteration_135_e2e_device_registry.sql",
-    "supabase/archive/unmapped/README.md"
-  ]
+    "supabase/archive/unmapped/20261121112000_rim_iteration_135_e2e_device_registry.sql"
+  ],
+  "archived_source_snapshot_count": 6
 }

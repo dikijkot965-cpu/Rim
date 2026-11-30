@@ -12,7 +12,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - Supabase Advisor multiple-permissive-policy findings decreased from 39 to 38.
 - Added a regression test that protects the migration from accidentally dropping the strict policy.
 - Latest CI: 835 unit/regression tests passed, 0 failed; 2 relay integration tests passed. Pages deployment and source package succeeded.
-- Current source archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
+- Current source archive SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`.
 
 ## Iteration 191 post-release hardening — 2026-11-30
 
@@ -22,10 +22,10 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - `check-project.mjs` now validates unique 14-digit migration versions and resolves every SQL fixture path referenced by tests before the test runner starts.
 - Production RLS policies on `profile_private_details` and two `conversations` policies now wrap `auth.uid()` in `(select auth.uid())`. Supabase Advisor InitPlan warnings decreased from 3 to 0.
 - Production migration `20261130050850_rim_iteration_191_rls_initplan_optimization` was applied and verified.
-- Compared production's 123-migration ledger with the repository: 73 local migration files, 69 exact version matches, 54 applied versions without local source, and 4 local files still awaiting one-to-one reconciliation. Duplicate local versions are now zero. **Do not run `supabase db push` until the missing historical SQL sources and four ambiguous files are reconciled.**
+- Compared production's 124-migration ledger with the repository: 70 local migration files, all 70 exact version matches, and 54 applied historical versions without local SQL source. Duplicate and unregistered local migration versions are both zero. Four ambiguous SQL snapshots were moved out of the executable migration directory into `supabase/archive/unmapped/`; two non-deployable snapshots remain in `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
 - Security/performance Advisor findings still requiring triage: 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), 53 RLS-enabled tables with no policies (internal/deny-by-default), leaked-password protection disabled, 97 unindexed foreign keys, 143 currently unused indexes, and 39 multiple-permissive-policy cases.
 - Final GitHub Actions verification: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed; SDK/browser-store checks, architecture, syntax, Cloudflare build, and public-output boundary checks passed. Playwright/browser E2E was skipped because the runner lacks `@playwright/test`; this is not a browser-test pass.
-- GitHub Pages deployment and full source packaging succeeded. Main after generated bundle publication: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+- GitHub Pages deployment and full source packaging succeeded. Main verified commit: `8b1b73813fd9d9cf81117fc71358990364a01ee5`.
 - Updated archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 
 ## What changed in Iteration 189
