@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261122110000_rim_iteration_158_e2e_device_revocation_tombstones.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261122053223_rim_iteration_158_e2e_device_revocation_tombstones.sql', import.meta.url), 'utf8');
 const relay = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
 
 function functionBody(source, signature) {
