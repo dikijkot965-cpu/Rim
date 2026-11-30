@@ -285,7 +285,7 @@ export class AuthFormController {
     this.#setStatus('Проверяем одноразовый код восстановления…');
     try {
       const user = await this.recoveryCodes.redeem(code);
-      this.window.currentUser = user;
+      this.#setCurrentUser(user);
       this.#setStatus('Доступ восстановлен. Загружаем RIM…');
       await this.onSignedIn(user);
       return Ok(user);
