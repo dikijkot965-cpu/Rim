@@ -55,7 +55,7 @@ test('public channels retain schedule and publish paths without private E2E look
 });
 
 test('SQL migration blocks plaintext scheduled posts and E2E activation with queued plaintext', () => {
-  const sql = readFileSync(join(root, 'supabase/migrations/20261122090000_rim_iteration_153_e2e_channel_schedule_guard.sql'), 'utf8');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261122053221_rim_iteration_153_e2e_channel_schedule_guard.sql'), 'utf8');
   assert.match(sql, /before insert or update of channel_id,body,media_paths on public\.channel_scheduled_posts/i);
   assert.match(sql, /e2e_required_plaintext_channel_schedule_rejected/);
   assert.match(sql, /before update of e2e_mode on public\.channels/i);
