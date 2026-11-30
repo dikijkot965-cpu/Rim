@@ -12,7 +12,11 @@ const migration = fs.readFileSync(
 
 test('profile database constraints enforce the UI bio and name-color contract', () => {
   assert.match(migration, /char_length\(bio\) <= 500/i);
-  assert.match(migration, /name_color\s*~\s*'\^#[0-9A-Fa-f]\{6\}\$'/i);
+  assert.ok(migration.includes("check (name_color ~ '^#[0-9A-Fa-f]{6}
+  assert.match(migration, /validate constraint profiles_bio_length/i);
+  assert.match(migration, /validate constraint profiles_name_color_format/i);
+});
+)"));
   assert.match(migration, /validate constraint profiles_bio_length/i);
   assert.match(migration, /validate constraint profiles_name_color_format/i);
 });
