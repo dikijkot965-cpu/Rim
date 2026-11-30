@@ -93,7 +93,7 @@ test('saveFromDom enforces the database display-name limit before writes', async
   });
   const result = await controller.saveFromDom();
   assert.equal(result.ok, false);
-  assert.match(result.error.message, /1–40/);
+  assert.match(result.error.message, /1 до 40/);
   assert.equal(writes, 0);
 });
 
