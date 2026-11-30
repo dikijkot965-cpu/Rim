@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261122120000_rim_iteration_160_e2e_shared_scope_relay_guard.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261122061828_rim_iteration_160_e2e_shared_scope_relay_guard.sql', import.meta.url), 'utf8');
 const lab = fs.readFileSync(new URL('../src/security/e2e/e2e-live-lab.js', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const edge = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
