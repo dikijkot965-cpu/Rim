@@ -53,6 +53,53 @@ for (const file of walk(path.join(root, 'tests'))) {
   }
 }
 
+const migrationLedgerPath = path.join(root, 'supabase', 'PRODUCTION_MIGRATION_LEDGER_2026-11-30.json');
+if (!fs.existsSync(migrationLedgerPath)) {
+  report('Missing production migration ledger snapshot');
+} else {
+  try {
+    const ledger = JSON.parse(fs.readFileSync(migrationLedgerPath, 'utf8'));
+    const entries = Array.isArray(ledger.migrations) ? ledger.migrations : [];
+    const byVersion = new Map();
+    for (const entry of entries) {
+      if (byVersion.has(entry.version)) report(`Duplicate production ledger version: ${entry.version}`);
+      byVersion.set(entry.version, entry);
+    }
+    for (const name of migrationNames) {
+      const version = name.slice(0, 14);
+      const entry = byVersion.get(version);
+      const expectedPath = `supabase/migrations/${name}`;
+      if (!entry || entry.source_status !== 'present' || entry.source_path !== expectedPath) {
+        report(`Migration is not reconciled with production ledger: ${name}`);
+      }
+    }
+    for (const entry of entries) {
+      if (entry.source_status === 'present' && (!entry.source_path || !fs.existsSync(path.join(root, entry.source_path)))) {
+        report(`Production ledger source file is missing: ${entry.version} ${entry.name}`);
+      }
+      if (entry.source_status === 'missing' && entry.source_path !== null) {
+        report(`Missing-source ledger entry must not claim a local path: ${entry.version}`);
+      }
+    }
+    const presentCount = entries.filter(entry => entry.source_status === 'present').length;
+    const missingCount = entries.filter(entry => entry.source_status === 'missing').length;
+    if (ledger.production_applied_migration_count !== entries.length) {
+      report('Production migration ledger count does not match its entries');
+    }
+    if (ledger.repository_migration_file_count !== migrationNames.length || ledger.exact_version_matches !== presentCount) {
+      report('Production migration ledger repository counts are stale');
+    }
+    if (ledger.applied_migrations_missing_local_source !== missingCount) {
+      report('Production migration ledger missing-source count is stale');
+    }
+    if (missingCount > 0 && ledger.db_push_allowed !== false) {
+      report('Production db push must remain blocked while historical migration sources are missing');
+    }
+  } catch (error) {
+    report(`Invalid production migration ledger: ${error.message}`);
+  }
+}
+
 for (const file of sourceFiles) {
   const source = fs.readFileSync(file, 'utf8');
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(source)) {
