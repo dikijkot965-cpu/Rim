@@ -1,4 +1,18 @@
-# RIM current status — Iteration 187
+# RIM current status — Iteration 189 (2026-11-30 update)
+
+Date: 2026-11-30. The Iteration 187 notes below are a historical engineering baseline, not the current release handoff. The current release and audit are documented in [NEXT_CHAT_HANDOFF.md](../NEXT_CHAT_HANDOFF.md), [RELEASE_NOTES_2026-11-29_ITERATION_189.md](../RELEASE_NOTES_2026-11-29_ITERATION_189.md), and [ENGINEERING_AUDIT_2026-11-30.md](ENGINEERING_AUDIT_2026-11-30.md).
+
+## 2026-11-30 post-release fixes
+
+- Feed attachment rollback now deletes only metadata rows whose storage paths were created by the current failed upload attempt; previous attachments are preserved.
+- Feed cleanup checks both thrown exceptions and Supabase/Storage returned error objects.
+- Recovery-code login now synchronizes both `window.currentUser` and the legacy lexical runtime through `__RIM_SET_CURRENT_USER`.
+- CI verification uses the committed lockfile directly and no longer refreshes it during the job.
+- Added regression tests for feed rollback scoping and recovery-code session synchronization.
+- A duplicate Supabase migration version prefix (`20261120193000`) has been identified. It is intentionally not renamed until the active project's migration history is reconciled.
+- The current GitHub Actions runs for the final commit remain authoritative for test/build status. Android device acceptance and live two-account production E2E remain separate requirements.
+
+## Historical Iteration 187 baseline
 
 Date: 2026-11-29. The codebase retains the modular architecture introduced from iteration.97 onward; archived legacy scripts are not loaded as standalone script tags. Main branch contains Iteration 186 and Iteration 187. Iteration 186 was merged as `510a55a290106e53cd8c3ed47b8ba10316d7441c`; its GitHub Actions verification, source packaging, and GitHub Pages deployment completed successfully. Iteration 187 core/build changes are committed directly to `main`; see the latest GitHub Actions run before treating its checks as complete.
 
