@@ -116,7 +116,7 @@ No Signal key format, cryptographic protocol, SDK version, relay contract, or pr
 
 ### Medium priority: documentation drift
 
-`docs/CURRENT_STATUS.md` still identifies Iteration 187 as current, while the package and release handoff identify Iteration 189. `RIM_MODULE_MAP.json` also contains a verification note describing E2E migrations only through Iteration 162. These records need a synchronized update after the actual deployed migration state is confirmed.
+`RIM_MODULE_MAP.json` still contains historical verification notes that predate the current production E2E state; Iteration 191 handoff now records the live migration ledger and the outstanding source-recovery work.
 
 ### Medium priority: generated build trees
 
@@ -124,10 +124,24 @@ The repository intentionally retains `assets/`, `dist/`, and `cloudflare-pages/`
 
 ### Medium priority: browser and Android acceptance
 
-The current verification workflow does not run a real Android browser session. Playwright being skipped or absent is not a passing browser test. Group/channel creation, voice preview/send/cancel, auth, mobile keyboard/viewport behavior, and feed attachment recovery still need a reproducible browser/device acceptance pass.
+The current verification workflow does not run a real Android browser session. Playwright was skipped because `@playwright/test` is absent; this is not a passing browser test. Group/channel creation, voice preview/send/cancel, auth, mobile keyboard/viewport behavior, and feed attachment recovery still need reproducible browser/device acceptance.
 
 ## Verification status
 
-Verification for the current Iteration 191 source is still running. The first run after migration filename reconciliation correctly caught stale test fixtures (ENOENT); those fixture paths have been updated, and a pre-test guard is being added to prevent this class of regression. Do not treat the older Iteration 189 release ZIP as containing the new feed and database changes. A refreshed ZIP must be produced from the final green main commit.
+Final GitHub Actions verification and packaging completed successfully:
+- RIM verification run **878**: success.
+- Unit/regression suite: **834 passed, 0 failed**.
+- Signal relay integration suite: **2 passed, 0 failed**.
+- Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
+- GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
+- GitHub Pages deployment run **495**: success.
+- Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+
+Published archive:
+- `RIM_4.1.8_ITERATION_189.zip`
+- SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`
+- 1,163 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
+
+Playwright/browser E2E was **SKIPPED** because the runner does not have `@playwright/test`. Real Android UI acceptance and production two-account E2E remain open.
 
 No local `npm install`, `npm ci`, or registry retry was performed in the isolated environment.

@@ -158,20 +158,20 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 830,
+    "node_tests": 834,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
-    "production_supabase_migration": "E2E migrations through Iteration 162 are already applied to the active project; Iteration 163 adds no SQL migration.",
+    "production_supabase_migration": "Production ledger: 123 applied versions. Repository source currently has 73 migration files (69 exact version matches), 54 applied versions without local SQL source, and four local files needing one-to-one mapping. No duplicate local versions. Iteration 191 migration 20261130050850 is applied; do not run db push until historical sources are recovered.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
     "realtime_races": "in-flight INSERT/UPDATE/DELETE events reconciled with latest/catch-up reads; subscription epoch separated from request generation",
     "conversation_list": "membership-scoped repository and modular list controller; legacy renderer retained",
-    "channel_feed": "staged initial render; bounded posts/polls; lazy comments; stale channel requests ignored",
+    "channel_feed": "Older pages receive signed media URLs; a server-backed pagination cursor is independent from merged local E2E history; channel/request-epoch guards reject stale pagination responses.",
     "conversation_projection": "modular sorting, unread counts, message preview projection, read cursor writes and Realtime ownership",
     "legacy_retirement": "24 ordered legacy scripts remain; retire only after feature parity and integration coverage",
     "conversation_open": "latest-request-only post-open effects; preflight cancellation; legacy opener remains the DOM/rendering compatibility entry point",
     "conversation_navigation": "active conversation and reply-target state committed through ConversationNavigationController with latest-request tokens and ID validation",
-    "history_pagination": "older-page in-flight locks are scoped per conversation; stale responses cannot update the newly active conversation",
+    "history_pagination": "Older-page cursor skips local E2E rows and uses the oldest server-backed message; pagination locks and results are scoped to channel identity and request epoch.",
     "realtime_subscription_races": "subscription request sequence prevents stale channel attachment after asynchronous channel removal",
     "typing_presence": "modular TypingPresenceController owns typing broadcast and peer presence status; rim-core skips when __RIM_TYPING_PRESENCE_OWNED",
     "own_presence": "OwnPresenceController owns last_seen heartbeat; rim-core startPresence skipped when owned",
@@ -301,5 +301,12 @@
     "mobile": "Track Android visualViewport height and offsetTop; remove viewport listeners and temporary CSS properties on disposal.",
     "music": "Save selected audio files to IndexedDB before cloud synchronization, request persistent browser storage when available, and show a live local-save/cloud-upload result.",
     "validation": "GitHub Actions: architecture and syntax checks, 777 unit/regression tests, 2 relay-adapter integration tests, Cloudflare build, SDK 14.7.0 entrypoint/browser-store checks, and public-output boundary checks. Real Android UI acceptance remains required."
+  },
+  "iteration_191": {
+    "feed": "Older-page media URL signing, explicit database cursor independent from local E2E history, and stale request rejection across channel switches.",
+    "database": "Production RLS InitPlan optimization applied as 20261130050850; three policies now use (select auth.uid()); Advisor auth_rls_initplan warnings reduced from 3 to 0.",
+    "migration_reconciliation": "123 production migrations; 73 local migration files; 69 exact version matches; 54 applied versions without local source; four local files need one-to-one mapping; no duplicate local versions. Do not run db push until source recovery and mapping are complete.",
+    "verification": "834 unit/regression tests and 2 Signal relay integration tests passed. Playwright/browser E2E skipped because @playwright/test is not installed. Android and production two-account acceptance remain open.",
+    "archive_sha256": "b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61"
   }
 }

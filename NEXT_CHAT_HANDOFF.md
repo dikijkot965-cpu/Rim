@@ -1,9 +1,23 @@
-# RIM Iteration 189 — engineering handoff
+# RIM Iteration 191 — post-release engineering handoff
 
 Date: 2026-11-29  
 Package: `4.1.8-iteration.189`  
 Branch: `main`  
 Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
+
+## Iteration 191 post-release hardening — 2026-11-30
+
+- Feed pagination now signs media URLs for older pages, keeps the database cursor separate from merged local E2E history, and scopes pending loads to the exact channel/request epoch.
+- Switching channels releases the old pagination lock immediately; a late response from the previous channel cannot append posts, reactions, votes, or profile data to the new feed.
+- Added regression coverage for older-page signed media and stale pagination during channel switches.
+- `check-project.mjs` now validates unique 14-digit migration versions and resolves every SQL fixture path referenced by tests before the test runner starts.
+- Production RLS policies on `profile_private_details` and two `conversations` policies now wrap `auth.uid()` in `(select auth.uid())`. Supabase Advisor InitPlan warnings decreased from 3 to 0.
+- Production migration `20261130050850_rim_iteration_191_rls_initplan_optimization` was applied and verified.
+- Compared production's 123-migration ledger with the repository: 73 local migration files, 69 exact version matches, 54 applied versions without local source, and 4 local files still awaiting one-to-one reconciliation. Duplicate local versions are now zero. **Do not run `supabase db push` until the missing historical SQL sources and four ambiguous files are reconciled.**
+- Security/performance Advisor findings still requiring triage: 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), 53 RLS-enabled tables with no policies (internal/deny-by-default), leaked-password protection disabled, 97 unindexed foreign keys, 143 currently unused indexes, and 39 multiple-permissive-policy cases.
+- Final GitHub Actions verification: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed; SDK/browser-store checks, architecture, syntax, Cloudflare build, and public-output boundary checks passed. Playwright/browser E2E was skipped because the runner lacks `@playwright/test`; this is not a browser-test pass.
+- GitHub Pages deployment and full source packaging succeeded. Main after generated bundle publication: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+- Updated archive SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
 
 ## What changed in Iteration 189
 
@@ -17,11 +31,11 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 5. Direct-chat peer avatar/title opens profile. Profile retains separate secret-chat action.
 6. Signal transport readiness is separate from identity verification; active registered devices can use prekey-encrypted relay mailbox delivery while recipients are offline.
 7. App shell waits for profile/conversation hydration; old compatibility shell no longer flashes before the modular read models. Removed delayed duplicate binding and 1.5s channel-chip polling.
-8. Supabase migrations `20261129180000` and `20261129183000` are applied to project `xxvcsaomkyknudoaixbs`.
+8. Supabase migrations `20261129182110`, `20261129183535`, and `20261130050850` are applied to project `xxvcsaomkyknudoaixbs`.
 
 ## Verification status
 
-- 832 unit/regression tests passed; 0 failed.
+- 834 unit/regression tests passed; 0 failed.
 - 2 Signal relay integration tests passed; 0 failed.
 - Build, syntax, architecture and Pages deployment passed.
 - Current release version in package files: `4.1.8-iteration.189`.

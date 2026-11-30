@@ -4,6 +4,17 @@ Date: 2026-11-29
 Status: published to `main`; post-release hardening was applied on 2026-11-30; production browser build and Pages deployment passed.
 
 ## Post-release hardening — 2026-11-30
+## Iteration 191 follow-up — 2026-11-30
+
+- Older feed pages now receive signed media URLs; the controller uses an explicit database cursor that is independent of locally merged E2E history.
+- Pagination requests are scoped to channel identity and request epoch. Switching channels resets the old lock and stale results cannot contaminate the next feed.
+- Added regression tests for signed media on older pages and stale pagination after channel switches.
+- Project checks now detect duplicate migration versions and missing SQL fixture references before unit tests.
+- Production RLS InitPlan optimization applied as migration `20261130050850`; Advisor warnings reduced from 3 to 0.
+- Migration history reconciliation found 123 production versions vs 73 repository SQL files: 69 exact version matches, 54 historical sources missing locally, and 4 local files needing one-to-one mapping. Do not use `supabase db push` until reconciliation is complete.
+- CI: 834 unit/regression tests and 2 relay integration tests passed. Playwright/browser E2E was skipped (dependency absent); real Android and production two-account acceptance remain open.
+- Full source archive published with SHA-256 `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
+
 
 - Feed attachment rollback now scopes metadata deletion to the exact storage paths uploaded by the current attempt, preserving previously successful attachments on the same post.
 - Feed metadata, Storage, and post cleanup now inspect returned error objects as well as thrown exceptions, so failed compensation is observable.
@@ -55,8 +66,8 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 
 ## Database changes applied
 
-- `20261129180000_rim_iteration_189_secret_scope_creation.sql`
-- `20261129183000_rim_iteration_190_create_rpc_compatibility.sql`
+- `20261129182110_rim_iteration_189_secret_scope_creation.sql`
+- `20261129183535_rim_iteration_190_create_rpc_compatibility.sql`
 
 Both were applied to the connected Supabase project. Live transactional smoke tests confirmed:
 - the current secret group/channel RPC signatures create private records with E2E required;
@@ -66,7 +77,7 @@ Both were applied to the connected Supabase project. Live transactional smoke te
 
 ## Verification
 
-- Full unit and regression suite: **832 passed, 0 failed**.
+- Full unit and regression suite: **834 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Architecture checks, syntax checks, locked dependency install, Signal SDK checks and browser/Cloudflare build: passed.
 - GitHub Pages deployment: passed.

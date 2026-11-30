@@ -1,16 +1,28 @@
-# RIM current status — Iteration 189 (2026-11-30 update)
+# RIM current status — Iteration 191 post-release hardening (2026-11-30)
 
-Date: 2026-11-30. The Iteration 187 notes below are a historical engineering baseline, not the current release handoff. The current release and audit are documented in [NEXT_CHAT_HANDOFF.md](../NEXT_CHAT_HANDOFF.md), [RELEASE_NOTES_2026-11-29_ITERATION_189.md](../RELEASE_NOTES_2026-11-29_ITERATION_189.md), and [ENGINEERING_AUDIT_2026-11-30.md](ENGINEERING_AUDIT_2026-11-30.md).
+Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff records post-release fixes committed to `main`.
 
-## 2026-11-30 post-release fixes
+## Iteration 191 changes
 
-- Feed attachment rollback now deletes only metadata rows whose storage paths were created by the current failed upload attempt; previous attachments are preserved.
-- Feed cleanup checks both thrown exceptions and Supabase/Storage returned error objects.
-- Recovery-code login now synchronizes both `window.currentUser` and the legacy lexical runtime through `__RIM_SET_CURRENT_USER`.
-- CI verification uses the committed lockfile directly and no longer refreshes it during the job.
-- Added regression tests for feed rollback scoping and recovery-code session synchronization.
-- A duplicate Supabase migration version prefix (`20261120193000`) has been identified. It is intentionally not renamed until the active project's migration history is reconciled.
-- The current GitHub Actions runs for the final commit remain authoritative for test/build status. Android device acceptance and live two-account production E2E remain separate requirements.
+- Feed older-page queries now sign media URLs consistently with the initial page.
+- Pagination has an explicit server-backed cursor separate from local E2E history; stale responses are rejected by channel ID, request epoch, and state identity.
+- Added regression tests for signed media URLs on older pages and channel-switch pagination races.
+- Project checks now validate unique SQL migration versions and all SQL fixture paths referenced by tests.
+- Applied production migration `20261130050850_rim_iteration_191_rls_initplan_optimization`. Three policies now evaluate `(select auth.uid())`; the Supabase Advisor `auth_rls_initplan` warnings fell from 3 to 0.
+- Supabase production migration history: 123 applied versions. Repository has 73 migration files; 69 exact version matches, 54 production versions without local SQL source, and 4 local files whose original migration mapping remains unresolved. There are no duplicate local version prefixes. **Do not run `supabase db push` until historical source recovery and the four-file reconciliation are complete.**
+- Security Advisor: 53 RLS-enabled no-policy tables (checked as internal/deny-by-default), 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), and leaked-password protection disabled.
+- Performance Advisor: 97 unindexed foreign keys, 143 unused indexes, 39 multiple-permissive-policy findings. Only the three InitPlan findings were changed; other items require workload-aware review.
+- Final CI: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
+- Playwright/browser E2E was skipped because `@playwright/test` is absent from the runner. No real Android or production two-account E2E acceptance is claimed.
+- GitHub Pages deployment and source packaging succeeded. Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
+- Release ZIP SHA-256: `b7ebb3b3e99d688fe853c23f758caf855b0673ed0dbdc4859d5e376eb03b2b61`.
+
+## Earlier post-release fixes
+
+- Feed attachment rollback deletes only metadata for storage paths created by the current failed upload; previous attachments are preserved.
+- Feed cleanup checks both thrown exceptions and returned Supabase/Storage errors.
+- Recovery-code login synchronizes `window.currentUser` and the legacy lexical runtime through `__RIM_SET_CURRENT_USER`.
+- CI consumes the committed lockfile without regenerating it.
 
 ## Historical Iteration 187 baseline
 
