@@ -126,10 +126,24 @@ export class RimE2ELocalMessageStore {
       if (existing?.key) return existing.key;
       const key = await this.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при создании ключа локальной E2E-истории.');
+      // Multiple tabs can initialize the same account at the same time.
+      // `put()` would let the last tab silently replace the key after
+      // another tab had already encrypted rows with its own key. Use the
+      // object store's unique primary key as an atomic first-writer-wins lock.
       const writeTx = db.transaction(KEY_STORE, 'readwrite');
-      writeTx.objectStore(KEY_STORE).put({ id: CONTENT_KEY_ID, key, createdAt: Date.now() });
-      await transactionDone(writeTx);
-      return key;
+      const writeRequest = writeTx.objectStore(KEY_STORE).add({ id: CONTENT_KEY_ID, key, createdAt: Date.now() });
+      try {
+        await Promise.all([requestResult(writeRequest), transactionDone(writeTx)]);
+        return key;
+      } catch (writeError) {
+        // A competing tab may have committed the key first. Re-read it and
+        // use that winner; never overwrite it or return the losing key.
+        const winnerTx = db.transaction(KEY_STORE, 'readonly');
+        const winner = await requestResult(winnerTx.objectStore(KEY_STORE).get(CONTENT_KEY_ID));
+        await transactionDone(winnerTx);
+        if (winner?.key) return winner.key;
+        throw writeError;
+      }
     })();
     this.keyPromise = pending;
     this.keyPromiseUserId = userId;
