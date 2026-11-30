@@ -158,9 +158,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 835,
+    "node_tests": 837,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
-    "production_supabase_migration": "Production ledger: 124 applied versions. Repository source has 70 executable migration files; all 70 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Four ambiguous snapshots are archived under supabase/archive/unmapped; two non-deployable snapshots remain under supabase/archive/unapplied. Iteration 191 and 192 migrations 20261130050850 and 20261130052235 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
+    "production_supabase_migration": "Production ledger: 126 applied versions. Repository source has 72 executable migration files; all 72 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–194 migrations 20261130050850, 20261130052235, 20261130053215, and 20261130053545 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -228,7 +228,11 @@
     "browser_bundle": "Root index.html loads assets/js/rim-app.bundle.js; pinned Signal SDK is bundled and SQLite worker/WASM are same-origin root assets.",
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
-    "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry."
+    "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
+    "security_definer_review": "Production: 166 SECURITY DEFINER functions, all 166 set explicit search_path, zero are executable by anon, 67 are executable by authenticated. Preliminary static scan found auth.uid() or authorization-helper references in all 67.",
+    "multiple_permissive_policies": 38,
+    "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
+    "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -312,7 +316,14 @@
   "iteration_192": {
     "security": "Removed legacy permissive INSERT policy reports_create_own on public.user_reports. It ORed with user_reports_insert_own and bypassed the self-target prohibition. Verified only the strict INSERT policy remains.",
     "advisor": "Multiple permissive policy findings decreased from 39 to 38.",
-    "verification": "835 unit/regression tests and 2 Signal relay integration tests passed; Playwright/browser E2E skipped because @playwright/test is not installed.",
-    "archive_sha256": "ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac"
+    "verification": "835 unit/regression tests and 2 Signal relay integration tests passed; Playwright/browser E2E skipped because @playwright/test is not installed."
+  },
+  "iteration_193": {
+    "presence_privacy": "SECURITY INVOKER trigger profiles_presence_privacy_guard forces profiles.last_seen_at to NULL whenever show_online=false. Production transaction smoke test confirmed heartbeat writes are nulled and rolled back.",
+    "migration": "20261130053215_rim_iteration_193_presence_privacy_enforcement"
+  },
+  "iteration_194": {
+    "profile_privileges": "Revoked broad anon/authenticated table grants on public.profiles. Authenticated retains SELECT; INSERT limited to id, username, display_name; UPDATE limited to editable profile and presence columns. Live privilege checks deny updates to id, member_number, created_at and explicit member_number inserts.",
+    "migration": "20261130053545_rim_iteration_194_profile_column_privileges"
   }
 }

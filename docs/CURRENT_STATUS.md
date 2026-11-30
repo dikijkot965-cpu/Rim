@@ -1,4 +1,4 @@
-# RIM current status — Iteration 191 post-release hardening (2026-11-30)
+# RIM current status — Iteration 194 post-release hardening (2026-11-30)
 
 Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff records post-release fixes committed to `main`.
 
@@ -9,13 +9,23 @@ Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff re
 - Added regression tests for signed media URLs on older pages and channel-switch pagination races.
 - Project checks now validate unique SQL migration versions and all SQL fixture paths referenced by tests.
 - Applied production migration `20261130050850_rim_iteration_191_rls_initplan_optimization`. Three policies now evaluate `(select auth.uid())`; the Supabase Advisor `auth_rls_initplan` warnings fell from 3 to 0.
-- Supabase production migration history: 124 applied versions. Repository has 70 executable migration files; all 70 match production versions exactly, with no duplicate or unregistered local versions. Fifty-four applied historical migrations still have no local SQL source. Four ambiguous snapshots were moved to `supabase/archive/unmapped/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
+- Supabase production migration history: 126 applied versions. Repository has 72 executable migration files; all 72 match production versions exactly, with no duplicate or unregistered local versions. Fifty-four applied historical migrations still have no local SQL source. Four ambiguous snapshots were moved to `supabase/archive/unmapped/`; two non-deployable snapshots remain under `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
 - Security Advisor: 53 RLS-enabled no-policy tables (checked as internal/deny-by-default), 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), and leaked-password protection disabled.
 - Performance Advisor: 97 unindexed foreign keys, 143 unused indexes, 39 multiple-permissive-policy findings. Only the three InitPlan findings were changed; other items require workload-aware review.
-- Final CI: 835 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
+- Final CI: 837 unit/regression tests passed, 0 failed; 2 relay integration tests passed. SDK 14.7.0, browser stores, architecture, syntax, Cloudflare build, and public-output boundary checks passed.
 - Playwright/browser E2E was skipped because `@playwright/test` is absent from the runner. No real Android or production two-account E2E acceptance is claimed.
 - GitHub Pages deployment and source packaging succeeded. Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
-- Release ZIP SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`.
+
+## Iteration 193 — presence privacy
+
+- Production migration `20261130053215_rim_iteration_193_presence_privacy_enforcement` installs a SECURITY INVOKER trigger that clears `profiles.last_seen_at` whenever `show_online=false`.
+- Transactional smoke test confirmed a forced heartbeat update is rewritten to NULL and rolled back. Current production aggregate: zero opted-out profiles with a non-null last-seen timestamp.
+
+## Iteration 194 — profile column privileges
+
+- Production migration `20261130053545_rim_iteration_194_profile_column_privileges` removes broad `anon`/`authenticated` table grants on `profiles`.
+- Authenticated retains SELECT, can INSERT only `id, username, display_name`, and can UPDATE only user-editable columns. A new own-row INSERT policy supports the existing profile bootstrap fallback.
+- Verified `authenticated` cannot update `id`, `member_number`, or `created_at`, and cannot explicitly insert `member_number`. `anon` SELECT is denied.
 
 ## Iteration 192 security fix
 

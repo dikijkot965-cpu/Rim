@@ -1,9 +1,22 @@
-# RIM Iteration 191 — post-release engineering handoff
+# RIM Iteration 194 — post-release engineering handoff
 
 Date: 2026-11-29  
 Package: `4.1.8-iteration.189`  
 Branch: `main`  
 Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
+
+## Iteration 193 — enforce online visibility in PostgreSQL
+
+- Found that `OwnPresenceController` continued updating `profiles.last_seen_at` even after `show_online=false`. The client UI hid the status, but the timestamp remained readable through the authenticated `profiles` SELECT policy.
+- Applied migration `20261130053215_rim_iteration_193_presence_privacy_enforcement`: a SECURITY INVOKER trigger clears `last_seen_at` whenever `show_online=false`, including subsequent heartbeat updates.
+- Verified with a transactional production smoke test: forcing `show_online=false` and setting `last_seen_at=now()` returned `last_seen_at=NULL`; the transaction was rolled back. Current aggregate check: zero opted-out profiles with a non-null timestamp.
+
+## Iteration 194 — restrict profile column privileges
+
+- Production `public.profiles` granted broad table privileges to `anon` and `authenticated`. RLS constrained rows, but authenticated users could still update protected columns in their own row, including `member_number` and `created_at`.
+- Applied migration `20261130053545_rim_iteration_194_profile_column_privileges`: revoked broad grants; retained authenticated SELECT; granted INSERT only on `id, username, display_name`; granted UPDATE only on user-editable profile/presence columns; added an own-row INSERT policy for the profile bootstrap fallback.
+- Verified live privileges: authenticated cannot update `id`, `member_number`, or `created_at`, nor insert an explicit `member_number`; it can update `username` and `show_online`. Anonymous SELECT is denied.
+- Auth signup's SECURITY DEFINER profile trigger remains unaffected.
 
 ## Iteration 192 security hardening — 2026-11-30
 
@@ -22,10 +35,10 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - `check-project.mjs` now validates unique 14-digit migration versions and resolves every SQL fixture path referenced by tests before the test runner starts.
 - Production RLS policies on `profile_private_details` and two `conversations` policies now wrap `auth.uid()` in `(select auth.uid())`. Supabase Advisor InitPlan warnings decreased from 3 to 0.
 - Production migration `20261130050850_rim_iteration_191_rls_initplan_optimization` was applied and verified.
-- Compared production's 124-migration ledger with the repository: 70 local migration files, all 70 exact version matches, and 54 applied historical versions without local SQL source. Duplicate and unregistered local migration versions are both zero. Four ambiguous SQL snapshots were moved out of the executable migration directory into `supabase/archive/unmapped/`; two non-deployable snapshots remain in `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
+- Compared production's 126-migration ledger with the repository: 72 local migration files, all 72 exact version matches, and 54 applied historical versions without local SQL source. Duplicate and unregistered local migration versions are both zero. Four ambiguous SQL snapshots were moved out of the executable migration directory into `supabase/archive/unmapped/`; two non-deployable snapshots remain in `supabase/archive/unapplied/`. **Do not run `supabase db push` until the 54 missing historical SQL sources are recovered and schema equivalence is verified.**
 - Security/performance Advisor findings still requiring triage: 67 authenticated-callable SECURITY DEFINER functions (preliminary actor-guard scan found no obvious omissions), 53 RLS-enabled tables with no policies (internal/deny-by-default), leaked-password protection disabled, 97 unindexed foreign keys, 143 currently unused indexes, and 39 multiple-permissive-policy cases.
 - Final GitHub Actions verification: 834 unit/regression tests passed, 0 failed; 2 relay integration tests passed; SDK/browser-store checks, architecture, syntax, Cloudflare build, and public-output boundary checks passed. Playwright/browser E2E was skipped because the runner lacks `@playwright/test`; this is not a browser-test pass.
-- GitHub Pages deployment and full source packaging succeeded. Main verified commit: `8b1b73813fd9d9cf81117fc71358990364a01ee5`.
+- GitHub Pages deployment and full source packaging succeeded. Main verified commit: `b217ffc9e1fa312c7e9378d9dfcbb8b400ff7bf6`.
 - Updated archive SHA-256: `55a3b78fc16de30e6f924d1d34be8b74f046dc6d50214f01ebd65f84f5caf41b`.
 
 ## What changed in Iteration 189
@@ -44,7 +57,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 ## Verification status
 
-- 835 unit/regression tests passed; 0 failed.
+- 837 unit/regression tests passed; 0 failed.
 - 2 Signal relay integration tests passed; 0 failed.
 - Build, syntax, architecture and Pages deployment passed.
 - Current release version in package files: `4.1.8-iteration.189`.

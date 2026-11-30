@@ -4,12 +4,19 @@ Date: 2026-11-29
 Status: published to `main`; post-release hardening was applied on 2026-11-30; production browser build and Pages deployment passed.
 
 ## Post-release hardening — 2026-11-30
+## Iterations 193–194 — presence privacy and profile privilege hardening
+
+- Iteration 193: added a SECURITY INVOKER trigger that clears `profiles.last_seen_at` whenever the owner disables online visibility. A transactional smoke test confirmed heartbeat writes are nulled and rolled back.
+- Iteration 194: removed broad `anon`/`authenticated` grants on `profiles`; authenticated can read profiles, insert only its own identity/name fields, and update only editable profile/presence columns. System `id`, `member_number`, and `created_at` cannot be updated by authenticated users; explicit `member_number` insertion is denied.
+- Both production migrations are applied and committed: `20261130053215` and `20261130053545`.
+- Latest CI: **837 passed, 0 failed**; Signal relay **2 passed, 0 failed**. Browser E2E remains skipped because Playwright is not installed.
+
 ## Iteration 192 security hardening — 2026-11-30
 
 - Found and fixed a production RLS bypass on `public.user_reports`: permissive policy `reports_create_own` ORed with `user_reports_insert_own`, nullifying the latter's self-target restriction.
 - Dropped the legacy permissive policy via migration `20261130052235_rim_iteration_192_user_report_self_target_guard`; verified the stricter remaining policy in `pg_policies`.
 - Multiple permissive policy Advisor findings decreased from 39 to 38.
-- Added a migration regression test. Latest verification: **835 passed, 0 failed**; Signal relay: **2 passed, 0 failed**.
+- Added a migration regression test. Latest verification: **837 passed, 0 failed**; Signal relay: **2 passed, 0 failed**.
 - Refreshed archive SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`.
 
 ## Iteration 191 follow-up — 2026-11-30

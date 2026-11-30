@@ -69,6 +69,13 @@ The main build workflow already uses `npm ci` directly. The root `package-lock.j
 - Security Advisor flags 67 `SECURITY DEFINER` functions callable by authenticated users. A preliminary static scan found an explicit `auth.uid()` or authorization-helper reference in all 67; sampled admin RPCs also check the superadmin role. The generic advisor warning remains and does not replace a function-by-function authorization review.
 - Leaked-password protection is disabled in Supabase Auth. This is a dashboard/project-auth configuration item, not a SQL migration; it remains a security hardening task.
 
+### Additional profile and function hardening
+
+- `profiles.last_seen_at` was readable by authenticated peers while `show_online=false`; the client only hid the display. Iteration 193 added a SECURITY INVOKER trigger that forces `last_seen_at=NULL` whenever online visibility is disabled. A production transaction smoke test confirmed the trigger rewrites a heartbeat update to NULL; the transaction was rolled back.
+- The `profiles` table granted broad table-level privileges to `anon` and `authenticated`. Iteration 194 revoked those grants, retained authenticated SELECT, limited INSERT to `id, username, display_name`, and limited UPDATE to user-editable fields. Live privilege checks confirm authenticated cannot update `id`, `member_number`, or `created_at`, and cannot insert an explicit `member_number`; anonymous SELECT is denied.
+- Production has **166 SECURITY DEFINER functions**; all 166 explicitly set `search_path`, **0** are executable by `anon`, and 67 are executable by `authenticated`. A preliminary static scan found an `auth.uid()` or authorization-helper reference in all 67 authenticated-callable functions. This does not replace manual review of each authorization path.
+- Leaked-password protection remains disabled in Supabase Auth and requires project-level configuration.
+
 ### Performance advisor
 
 After Iteration 191, the `auth_rls_initplan` warning count fell from **3 to 0**. Iteration 192 removed the weaker `reports_create_own` INSERT policy, fixing a real OR-composition bypass of the self-target restriction in `user_reports_insert_own`; the multiple-permissive-policy count fell from **39 to 38**. Remaining advisor findings:
@@ -95,7 +102,7 @@ The root cause is not just the former duplicate prefix: many local filenames had
 
 **Do not run `supabase db push` against production yet.** The 54 missing historical SQL sources must be recovered from earlier backups/artifacts or reconstructed from a verified schema baseline. Inventing replacement migration contents or marking versions repaired without proving equivalence could make fresh installations diverge from production. The four ambiguous files are archived outside the executable migration directory to prevent accidental replay.
 
-A new production migration, `20261130050850_rim_iteration_191_rls_initplan_optimization`, was applied and verified. Its SQL source is committed under the same exact version.
+Production migrations `20261130050850` (RLS InitPlan), `20261130052235` (user-report self-target guard), `20261130053215` (presence privacy), and `20261130053545` (profile column privileges) were applied and verified. Their SQL sources are committed under the exact production versions.
 
 ### High priority: production E2E proof remains incomplete
 
@@ -129,18 +136,17 @@ The current verification workflow does not run a real Android browser session. P
 ## Verification status
 
 Final GitHub Actions verification and packaging completed successfully:
-- RIM verification run **884**: success.
-- Unit/regression suite: **835 passed, 0 failed**.
+- RIM verification run **887**: success.
+- Unit/regression suite: **837 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Project/migration-fixture check, syntax check, SDK entrypoint/browser stores, Cloudflare build, architecture checks and public-output exclusion: passed.
 - GitHub build/package run **369**: success; generated browser bundle, complete source ZIP, SHA-256 and Actions artifact published.
-- GitHub Pages deployment run **501**: success.
+- GitHub Pages deployment run **504**: success.
 - Main generated-bundle commit: `250925c047b156a3f8362c9bde26c4ebf0f1cead`.
 
 Published archive:
 - `RIM_4.1.8_ITERATION_189.zip`
-- SHA-256: `ac1773f53ea830b01b32cc61cac362c9a58d9b3c35cb8812487eca352e359dac`
-- 1,168 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iteration 191 SQL migration and new feed tests included.
+- 1,170 entries; ZIP integrity verified; no `node_modules/` or environment files; original SDK tarball retained; Iterations 191–194 migrations and regression tests included.
 
 Playwright/browser E2E was **SKIPPED** because the runner does not have `@playwright/test`. Real Android UI acceptance and production two-account E2E remain open.
 
