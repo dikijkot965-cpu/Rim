@@ -301,3 +301,57 @@ test('private E2E channel subscribes to decrypted local messages and renders the
   controller.dispose();
   assert.equal(listeners.has('rim:e2e-message'), false);
 });
+
+
+test('ChannelFeedController ignores stale pagination after switching channels and releases the new channel lock', async () => {
+  const documentRef = createDocument();
+  let resolveFirstPage;
+  let olderCalls = 0;
+  const repository = {
+    postLimit: 30,
+    getShell: async channelId => Ok({
+      ...createShell({
+        channel: { id: channelId, title: channelId },
+        posts: [{ id: channelId + '-new', author_id: 'owner-1', body: 'New', created_at: '2026-01-02T00:00:00Z' }]
+      }),
+      hasMorePosts: true
+    }),
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }),
+    getOlderPosts: async channelId => {
+      olderCalls += 1;
+      if (olderCalls === 1) {
+        return new Promise(resolve => {
+          resolveFirstPage = () => resolve(Ok([
+            { id: 'stale-ch1-post', author_id: 'owner-1', body: 'Stale', created_at: '2026-01-01T00:00:00Z' }
+          ]));
+        });
+      }
+      return Ok([
+        { id: 'ch2-older-post', author_id: 'owner-1', body: 'Current', created_at: '2026-01-01T00:00:00Z' }
+      ]);
+    }
+  };
+  const controller = new ChannelFeedController({
+    repository,
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+
+  await controller.open('ch1');
+  const staleLoad = controller.loadOlderPosts(null);
+  assert.equal(controller.loadingOlderPosts, true);
+
+  await controller.open('ch2');
+  assert.equal(controller.loadingOlderPosts, false);
+  await controller.loadOlderPosts(null);
+  assert.deepEqual(controller.feedState.posts.map(post => post.id), ['ch2-new', 'ch2-older-post']);
+
+  resolveFirstPage();
+  await staleLoad;
+  assert.equal(controller.feedState.channel.id, 'ch2');
+  assert.deepEqual(controller.feedState.posts.map(post => post.id), ['ch2-new', 'ch2-older-post']);
+  assert.equal(controller.loadingOlderPosts, false);
+  controller.dispose();
+});
