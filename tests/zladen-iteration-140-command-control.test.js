@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sql = fs.readFileSync(new URL('../supabase/migrations/20261121160000_rim_iteration_140_zladen_command_control.sql', import.meta.url), 'utf8');
+const sql = fs.readFileSync(new URL('../supabase/migrations/20261122123818_rim_iteration_140_zladen_command_controls_antispam.sql', import.meta.url), 'utf8');
 
 test('Zladen aliases are local to a conversation and dispatch one canonical command', () => {
   assert.match(sql, /create or replace function private\.rim_zladen_resolve_command_alias/);
