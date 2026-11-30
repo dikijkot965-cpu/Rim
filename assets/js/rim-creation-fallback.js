@@ -84,7 +84,7 @@
   // entrypoint if the legacy delegation did not invoke it.
   document.addEventListener('click', function (event) {
     const publish = event.target?.closest?.('#rimFeedPublishBtn');
-    if (!publish) return;
+    if (!publish || event.__RIM_FEED_PUBLISH_HANDLED) return;
     const publisher = window.__RIM_FEED_PUBLISHER;
     if (!publisher || typeof publisher.publishFromComposer !== 'function') {
       toast('Сервис публикации не загрузился. Текст черновика сохранён; обновите страницу.');
