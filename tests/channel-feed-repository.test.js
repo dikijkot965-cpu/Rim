@@ -233,3 +233,25 @@ test('scheduled channel publication uses a single atomic server-side RPC', async
     args: { p_scheduled_id: 'scheduled-1' }
   }]);
 });
+
+
+test('older channel posts receive signed media URLs just like the initial page', async () => {
+  const client = createClient({
+    posts: [{
+      id: 'older-with-image',
+      channel_id: 'ch1',
+      author_id: 'o1',
+      body: 'Older media',
+      image_path: 'channels/ch1/older.jpg',
+      created_at: '2025-12-31T23:59:00Z'
+    }],
+    signedUrl: 'https://example.com/signed-older-image'
+  });
+  const result = await new ChannelFeedRepository(client).getOlderPosts('ch1', {
+    created_at: '2026-01-01T00:00:00Z',
+    id: '00000000-0000-4000-8000-000000000001'
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value[0].image_url, 'https://example.com/signed-older-image');
+});
