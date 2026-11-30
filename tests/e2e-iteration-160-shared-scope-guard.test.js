@@ -7,7 +7,7 @@ const lab = fs.readFileSync(new URL('../src/security/e2e/e2e-live-lab.js', impor
 const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const edge = fs.readFileSync(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
 const metadataMigration = fs.readFileSync(new URL('../supabase/migrations/20261122062149_rim_iteration_161_e2e_peer_metadata_scope_guard.sql', import.meta.url), 'utf8');
-const legacyMigration = fs.readFileSync(new URL('../supabase/migrations/20261122130000_rim_iteration_162_disable_legacy_prekey_claim.sql', import.meta.url), 'utf8');
+const legacyMigration = fs.readFileSync(new URL('../supabase/migrations/20261122062601_rim_iteration_162_disable_legacy_prekey_claim.sql', import.meta.url), 'utf8');
 
 test('Iteration 160 protects both prekey fetch and ciphertext mailbox inserts with shared-scope membership', () => {
   assert.match(migration, /security\s+definer[\s\S]*?set\s+search_path\s*=\s*pg_catalog,\s*public/i);
