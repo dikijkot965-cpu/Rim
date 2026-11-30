@@ -14,5 +14,6 @@ test('one shared community surface delegates to the existing group and channel c
   assert.match(community, /channelCommands/);
   assert.doesNotMatch(groups, /rimCreateGroup|data-rim-group-create-submit/);
   assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
-  assert.match(app, /4\\.1\\.8-iteration\\.196/);
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.version, '4.1.8-iteration.196');
 });

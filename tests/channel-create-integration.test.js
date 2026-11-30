@@ -10,7 +10,7 @@ test('group and channel creation use one shared surface and one delegated modal 
   const channels = readFileSync(join(root, 'src/composition/channels-surface.js'), 'utf8');
   assert.match(app, /bindCommunityCreationSurface/);
   assert.match(community, /channelCommands/);
-  assert.match(community, /modalRoot\\?\\.addEventListener\\?\\.\\('click', onClick\\)/);
+  assert.ok(community.includes("modalRoot?.addEventListener?.('click', onClick)"));
   assert.match(community, /data-rim-community-submit/);
   assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
 });

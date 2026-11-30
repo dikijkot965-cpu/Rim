@@ -17,8 +17,8 @@ test('Feed has one client-side feed_posts insert owner and no inline/local fallb
   assert.doesNotMatch(html, /async function sbCreateFeedPost|Пост опубликован в ленту|hasRemoteSession/);
   assert.match(html, /Модуль публикации Ленты не подключён/);
 });
-test('publisher remains responsible for media and rollback', () => {
+test('publisher remains responsible for media and cleanup of partial failures', () => {
   assert.match(service, /publishFromComposer/);
   assert.match(service, /rim_feed_post_media/);
-  assert.match(service, /rollback/i);
+  assert.match(service, /cleanupError/);
 });

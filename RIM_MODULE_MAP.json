@@ -160,7 +160,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 847,
+    "node_tests": 845,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
     "production_supabase_migration": "Production ledger: 127 applied versions. Repository source has 73 executable migration files; all 73 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–195 migrations 20261130050850, 20261130052235, 20261130053215, 20261130053545, and 20261130053932 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
