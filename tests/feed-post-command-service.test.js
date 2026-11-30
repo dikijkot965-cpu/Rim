@@ -90,3 +90,69 @@ test('feed publisher serializes concurrent submissions', async () => {
   release();
   assert.equal((await first).ok, true);
 });
+
+
+test('failed attachment upload rolls back only media created by this attempt', async () => {
+  const calls = [];
+  const text = { value: 'Публикация с вложением' };
+  const modal = { _pendingFiles: [{ name: 'new.png', type: 'image/png', size: 128 }], classList: { add() {} }, setAttribute() {} };
+  const button = { disabled: false, isConnected: true, setAttribute() {}, removeAttribute() {} };
+  const documentRef = {
+    getElementById(id) {
+      return ({ rimFeedComposeText: text, rimFeedComposeModal: modal, rimFeedPublishBtn: button })[id] || null;
+    },
+    querySelectorAll() { return []; }
+  };
+  const asResult = result => ({ then: (resolve, reject) => Promise.resolve(result).then(resolve, reject) });
+  const mediaDelete = {
+    eq(column, value) { calls.push(['media-delete-eq', column, value]); return this; },
+    in(column, values) { calls.push(['media-delete-in', column, [...values]]); return asResult({ error: null }); }
+  };
+  const client = {
+    from(table) {
+      if (table === 'feed_posts') {
+        return {
+          insert(payload) {
+            calls.push(['post-insert', payload]);
+            return { select: () => ({ maybeSingle: async () => ({ data: { id: 'post-new', created_at: '2026-11-30T00:00:00Z' }, error: null }) }) };
+          },
+          delete() {
+            const query = { eq(column, value) { calls.push(['post-delete-eq', column, value]); return this; }, then: resolve => Promise.resolve({ error: null }).then(resolve) };
+            return query;
+          }
+        };
+      }
+      if (table === 'rim_feed_post_media') {
+        return {
+          select: () => ({ eq: async () => ({ data: [{ id: 'existing-media-row' }], error: null }) }),
+          insert(payload) { calls.push(['media-insert', payload]); return asResult({ error: null }); },
+          delete() { calls.push(['media-delete']); return mediaDelete; }
+        };
+      }
+      throw new Error('Unexpected table: ' + table);
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'feed-media');
+        return {
+          upload: async path => { calls.push(['storage-upload', path]); return { error: null }; },
+          createSignedUrl: async () => ({ data: null, error: new Error('signed URL service unavailable') }),
+          remove: async paths => { calls.push(['storage-remove', [...paths]]); return { error: null }; }
+        };
+      }
+    }
+  };
+  const service = new FeedPostCommandService({
+    client, getUser: () => ({ id: 'u1' }), documentRef,
+    windowRef: {}, notify() {}, logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const result = await service.publishFromComposer();
+  assert.equal(result.ok, false);
+  assert.ok(calls.some(call => call[0] === 'media-delete-in' && call[1] === 'storage_path'));
+  const scopedDelete = calls.find(call => call[0] === 'media-delete-in');
+  assert.equal(scopedDelete[2].length, 1);
+  assert.ok(calls.some(call => call[0] === 'storage-remove' && call[1].length === 1));
+  assert.ok(calls.some(call => call[0] === 'post-delete-eq' && call[1] === 'id' && call[2] === 'post-new'));
+  assert.equal(service.inFlight, false);
+});
