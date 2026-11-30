@@ -11,7 +11,7 @@ Iteration 189 changes:
 - Signal transport readiness is separated from optional peer identity verification; active registered devices can receive prekey-encrypted messages through durable relay mailbox recovery.
 - App first paint waits for profile/conversation hydration; duplicate delayed UI binding and periodic channel-chip polling were removed.
 - Supabase migrations 20261129180000 and 20261129183000 were applied and transactionally smoke-tested.
-- Verification after post-release hardening: 828/828 unit/regression tests and 2/2 Signal relay integration tests passed.
+- Verification after post-release hardening: 829/829 unit/regression tests and 2/2 Signal relay integration tests passed.
 
 Known limits:
 - Voice audio is not yet Signal-encrypted and is blocked in E2E-required chats.

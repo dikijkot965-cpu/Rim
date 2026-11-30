@@ -9,6 +9,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 1. Voice message flow: stop, preview, send and cancel are separate. A recording is pinned to the account/chat active at start.
 9. Post-release hardening: local AES-GCM content-key creation uses IndexedDB add() so tabs cannot overwrite one another's key; voice uploads require an explicit E2E scope result and fail closed when policy cannot be checked.
+10. Local E2E database-open failures now clear the failed connection/key promises; a blocked request that later succeeds closes its late connection instead of leaking an untracked handle.
 2. Group/channel creation: stable modal-root submit delegation; secret modes create private scopes with `e2e_mode=required` in one RPC transaction.
 3. Iteration 190 migration preserves the previous group/channel RPC signatures for cached clients.
 4. Feed publication moved to `src/application/feed-post-command-service.js` and `src/composition/feed-surface.js`; the existing composer button delegates to the new service.
@@ -19,7 +20,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 ## Verification status
 
-- 828 unit/regression tests passed; 0 failed.
+- 829 unit/regression tests passed; 0 failed.
 - 2 Signal relay integration tests passed; 0 failed.
 - Build, syntax, architecture and Pages deployment passed.
 - Current release version in package files: `4.1.8-iteration.189`.

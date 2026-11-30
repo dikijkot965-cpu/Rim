@@ -7,6 +7,7 @@ Status: published to `main`; post-release hardening was applied on 2026-11-30; p
 
 - Local E2E content-key creation now uses IndexedDB `add()` as an atomic unique-key insert. Concurrent tabs adopt the first committed key instead of replacing a key already used to encrypt history.
 - Added a two-tab regression test that writes from independent store instances and confirms both can decrypt the shared history.
+- Failed or blocked IndexedDB opens now clear their rejected in-flight state so a transient failure does not poison later retries. A late success after a blocked event is closed rather than leaked.
 - Direct/group voice sends now require an available E2E scope repository and an explicit boolean `enabled` result. Missing or incomplete policy checks stop before Storage upload.
 - Added regression coverage for missing scope service and incomplete scope responses.
 
@@ -58,7 +59,7 @@ Both were applied to the connected Supabase project. Live transactional smoke te
 
 ## Verification
 
-- Full unit and regression suite: **828 passed, 0 failed**.
+- Full unit and regression suite: **829 passed, 0 failed**.
 - Signal relay integration suite: **2 passed, 0 failed**.
 - Architecture checks, syntax checks, locked dependency install, Signal SDK checks and browser/Cloudflare build: passed.
 - GitHub Pages deployment: passed.
