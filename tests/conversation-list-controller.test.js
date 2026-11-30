@@ -19,6 +19,7 @@ class FakeNode {
   replaceChildren(...children) { this.children = children; }
   append(child) { this.children.push(child); }
   remove() { this.removed = true; }
+  addEventListener() {}
 }
 
 test('conversation list resolves peers in one batch and updates visible identity', async () => {
@@ -112,4 +113,28 @@ test('conversation list renders unread badge using the existing feature-count cl
   const badge = name.children.find(child => child.className === 'feature-count');
   assert.ok(badge);
   assert.equal(badge.textContent, '99+');
+});
+
+test('Favorites is always pinned at the top of the chat list', () => {
+  const children = [];
+  const list = {
+    firstChild: null,
+    querySelectorAll: selector => selector.includes('rimFavoritesRow')
+      ? children.filter(node => node.id === 'rimFavoritesRow' || node.id === 'rimFavoritesRowStable')
+      : [],
+    prepend(node) { children.unshift(node); this.firstChild = children[0] || null; },
+    appendChild(node) { children.push(node); },
+    insertBefore(node) { children.unshift(node); this.firstChild = children[0] || null; }
+  };
+  const controller = new ConversationListController({
+    repository: {},
+    getConversations: () => [],
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: id => id === 'chatList' ? list : null, createElement: () => new FakeNode() }
+  });
+  controller.ensureFavoritesRow();
+  assert.equal(children[0].id, 'rimFavoritesRow');
+  assert.match(children[0].innerHTML, /Избранное/);
 });

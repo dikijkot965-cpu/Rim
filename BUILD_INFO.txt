@@ -1,3 +1,18 @@
+RIM 4.1.8 — Iteration 198
+Focus: first-paint reliability, visible Feed publishing, cancellable composer, unified community creation, pinned Favorites, and recovery of applied SQL sources.
+
+Iteration 198 changes:
+- Bounded authenticated first paint so slow Supabase profile/conversation reads do not hold the app shell hidden indefinitely.
+- Community creation binds before optional bot-platform UI; the primary action waits on the module-ready promise.
+- "Ещё" now contains the same styled community-creation tile; duplicate Tools creation entries are removed.
+- Feed publisher adds the successful post to the local read cache before remote refresh; fallback renderer only activates if the main renderer is unavailable.
+- Feed composer closes with Отмена, backdrop, or Escape and preserves text/topic draft state.
+- Favorites is pinned above chats and recreated after every list repaint.
+- Recovered 54 applied SQL migrations from the statement arrays retained in Supabase migration history; the production ledger now reconciles all 127 applied versions.
+- No production SQL was executed. db push remains blocked until schema equivalence is verified.
+- No rollback scripts were invented; the production migration history contained no rollback arrays.
+
+Verification: GitHub Actions build and regression suite are required. Authenticated browser acceptance and two-account E2E are not claimed. 
 RIM 4.1.8 — Iteration 196
 Focus: deterministic first-login startup, one shared group/channel creation surface, and one authoritative Feed post writer.
 

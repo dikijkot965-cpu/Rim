@@ -26,19 +26,25 @@ function setup(overrides = {}) {
     storage: { from: () => ({}) }
   };
   const notices = [];
+  const storage = new Map();
+  const localStorage = {
+    getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+    setItem(key, value) { storage.set(key, String(value)); },
+    removeItem(key) { storage.delete(key); }
+  };
   const service = new FeedPostCommandService({
     client: overrides.client || client,
     getUser: overrides.getUser || (() => ({ id: 'u1' })),
     documentRef,
-    windowRef: { renderFeedList: async () => calls.push(['refresh']) },
+    windowRef: { localStorage, currentProfile: { display_name: 'Тестовый автор' }, renderFeedList: async () => calls.push(['refresh']) },
     notify: message => notices.push(message),
     logger: { info() {}, warn() {}, error() {} }
   });
-  return { service, calls, notices, text, modal, button };
+  return { service, calls, notices, text, modal, button, storage };
 }
 
 test('feed publisher persists through feed_posts and refreshes the live feed', async () => {
-  const { service, calls, notices, text, modal } = setup();
+  const { service, calls, notices, text, modal, storage } = setup();
   const result = await service.publishFromComposer();
   assert.equal(result.ok, true);
   assert.deepEqual(calls[0], ['insert', 'feed_posts', {
@@ -48,6 +54,10 @@ test('feed publisher persists through feed_posts and refreshes the live feed', a
   assert.equal(modal._pendingFiles.length, 0);
   assert.equal(text.value, '');
   assert.ok(calls.some(call => call[0] === 'refresh'));
+  const cached = JSON.parse(storage.get('rim_feed_posts_v1') || '[]');
+  assert.equal(cached[0].id, 'post-1');
+  assert.equal(cached[0].authorId, 'u1');
+  assert.equal(cached[0].text, 'Новая запись');
   assert.match(notices.join(' '), /сохранена в Ленте/);
 });
 

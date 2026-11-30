@@ -209,6 +209,7 @@ export class ConversationListController {
     const rows = this.getConversations?.() || [];
     if (!rows.length) {
       list.innerHTML = '<div class="empty-state">Пока нет переписок.<br>Создай новый чат кнопкой ＋</div>';
+      this.ensureFavoritesRow();
       return;
     }
 
@@ -250,6 +251,7 @@ export class ConversationListController {
         else this.window?.openConversation?.(id);
       });
     }
+    this.ensureFavoritesRow();
   }
 
 
@@ -272,7 +274,7 @@ export class ConversationListController {
 
   ensureFavoritesRow() {
     const list = this.document?.getElementById?.('chatList');
-    if (!list) return;
+    if (!list || typeof this.document?.createElement !== 'function') return;
     const existing = list.querySelectorAll?.('#rimFavoritesRow, #rimFavoritesRowStable') || [];
     for (const node of existing) node.remove?.();
 
@@ -295,24 +297,17 @@ export class ConversationListController {
       if (typeof this.window?.openFavorites === 'function') this.window.openFavorites();
       else this.window?.RIM?.features?.favorites?.mount?.();
     });
+    row.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (typeof this.window?.openFavorites === 'function') this.window.openFavorites();
+      else this.window?.RIM?.features?.favorites?.mount?.();
+    });
 
-    // Not pinned: place among chats by last favorites activity (Telegram-like ordering).
-    const favTime = this.favoritesActivityTime();
-    const items = [...(list.querySelectorAll?.('.chat-item[data-conversation-id]') || [])];
-    let inserted = false;
-    for (const item of items) {
-      const chatId = item.getAttribute('data-conversation-id');
-      const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(chatId));
-      const chatTime = chat
-        ? new Date(chat._rimLastMessageAt || chat.last_message_at || chat.created_at || 0).getTime()
-        : 0;
-      if (favTime >= (Number.isFinite(chatTime) ? chatTime : 0)) {
-        list.insertBefore(row, item);
-        inserted = true;
-        break;
-      }
-    }
-    if (!inserted) list.appendChild(row);
+    // Favorites is a permanent first-party destination: keep it pinned above chats.
+    if (typeof list.prepend === 'function') list.prepend(row);
+    else if (typeof list.insertBefore === 'function') list.insertBefore(row, list.firstChild || null);
+    else list.appendChild?.(row);
   }
 
 }

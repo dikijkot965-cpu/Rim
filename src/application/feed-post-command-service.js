@@ -115,6 +115,45 @@ export class FeedPostCommandService {
     }
   }
 
+  #cachePublishedPost({ postId, userId, body, createdAt, topicIds, mediaItems = [] }) {
+    try {
+      const key = 'rim_feed_posts_v1';
+      const current = this.getUser?.() || {};
+      const profile = this.window?.currentProfile || {};
+      const stored = JSON.parse(this.window?.localStorage?.getItem?.(key) || '[]');
+      const posts = Array.isArray(stored) ? stored : [];
+      const created = new Date(createdAt || Date.now()).getTime();
+      const post = {
+        id: String(postId),
+        author: String(profile.display_name || current.display_name || current.user_metadata?.display_name || current.username || current.email || 'Вы'),
+        authorId: String(userId),
+        authorAvatarUrl: profile.avatar_url || current.avatar_url || null,
+        title: '',
+        text: String(body || ''),
+        createdAt: Number.isFinite(created) ? created : Date.now(),
+        views: 0,
+        likesCount: 0,
+        likedByMe: false,
+        commentsCount: 0,
+        savedByMe: false,
+        fromChannel: false,
+        visibility: 'public',
+        topicIds: Array.isArray(topicIds) ? topicIds.slice(0, 8) : [],
+        mediaItems: Array.isArray(mediaItems) ? mediaItems : [],
+        mediaUrl: mediaItems[0]?.url || null,
+        mediaType: mediaItems[0]?.mediaType || null,
+        mediaName: mediaItems[0]?.mediaName || null,
+        _remote: false
+      };
+      const next = [post, ...posts.filter(item => String(item?.id) !== String(postId))].slice(0, 100);
+      this.window?.localStorage?.setItem?.(key, JSON.stringify(next));
+    } catch (error) {
+      this.logger?.warn?.('feed.publish.optimistic_cache.failed', {
+        postId, message: error?.message || String(error)
+      });
+    }
+  }
+
   #closeComposer(userId) {
     const modal = this.document?.getElementById?.('rimFeedComposeModal');
     if (modal) {
@@ -183,6 +222,10 @@ export class FeedPostCommandService {
         mediaItems = uploaded.value;
       }
       if (!isCurrent()) throw new Error('Аккаунт изменился до завершения публикации.');
+      this.#cachePublishedPost({
+        postId, userId, body, createdAt: data.created_at,
+        topicIds, mediaItems
+      });
       this.#closeComposer(userId);
       this.notify('Публикация сохранена в Ленте.');
       try { await this.window?.renderFeedList?.(); }

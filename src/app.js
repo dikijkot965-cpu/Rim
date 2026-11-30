@@ -44,7 +44,7 @@ const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
 const container = new Container();
-const logger = new Logger({ version: '4.1.8-iteration.189' });
+const logger = new Logger({ version: '4.1.8-iteration.198' });
 const events = new EventBus();
 const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
@@ -493,11 +493,6 @@ const openRimDeepLink = async () => {
 };
 void openRimDeepLink();
 legacy.db.auth?.onAuthStateChange?.(event => { if (event === 'SIGNED_IN') void openRimDeepLink(); });
-const botPlatform = new BotPlatformController({ client: legacy.db, documentRef: document, notify: message => legacy.notify(message), logger });
-window.rimOpenBots = () => botPlatform.open();
-container.value('botPlatform', botPlatform);
-lifecycle.add(() => botPlatform.dispose());
-
 const groupsSurface = bindGroupsSurface({
   client: legacy.db,
   getUser: legacy.getUser,
@@ -522,6 +517,17 @@ bindCommunityCreationSurface({
   documentRef: document,
   windowRef: window
 });
+
+let botPlatform = null;
+try {
+  botPlatform = new BotPlatformController({ client: legacy.db, documentRef: document, notify: message => legacy.notify(message), logger });
+  window.rimOpenBots = () => botPlatform.open();
+  container.value('botPlatform', botPlatform);
+  lifecycle.add(() => botPlatform?.dispose?.());
+} catch (error) {
+  logger.warn('composition.botPlatform.optional_bind_failed', { message: error?.message || String(error) });
+  window.rimOpenBots = () => legacy.notify('Раздел ботов временно недоступен.');
+}
 
 
 

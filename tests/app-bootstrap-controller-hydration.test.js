@@ -101,3 +101,31 @@ test('concurrent first-login initialization callers share one hydration promise'
   assert.equal(b.ok, true);
   assert.equal(nodes.app.classList.contains('hidden'), false);
 });
+
+test('app shell becomes usable after the bounded first-paint wait when Supabase reads are slow', async () => {
+  const appClasses = classList(['hidden']);
+  const loadingClasses = classList();
+  const bodyClasses = classList();
+  const nodes = {
+    app: { classList: appClasses },
+    authScreen: { classList: classList() },
+    rimAppLoading: { classList: loadingClasses, setAttribute() {}, removeAttribute() {} },
+    chatHeadStatus: { textContent: '' }
+  };
+  const controller = new AppBootstrapController({
+    documentRef: { body: { classList: bodyClasses }, getElementById: id => nodes[id] || null },
+    windowRef: {},
+    getUser: () => ({ id: 'slow-user' }),
+    loadProfile: () => new Promise(() => {}),
+    loadConversations: () => new Promise(() => {}),
+    loadSettings: async () => {},
+    loadChannels: async () => {},
+    firstPaintTimeoutMs: 5
+  });
+  const result = await controller.initialize();
+  assert.equal(result.ok, true);
+  assert.equal(result.partial, true);
+  assert.equal(appClasses.contains('hidden'), false);
+  assert.equal(bodyClasses.contains('rim-app-ready'), true);
+  assert.equal(loadingClasses.contains('hidden'), true);
+});

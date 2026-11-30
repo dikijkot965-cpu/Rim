@@ -89,6 +89,7 @@ export class NavigationPagesController {
     if (!section) {
       // Fallback when DOM shell is not available (unit tests / early boot)
       const html = this.#gridHtml([
+        { action: 'rimOpenCommunityCreate', title: '＋ Создать группу или канал', sub: 'Публичный, частный или секретный E2E' },
         { action: 'rimOpenZladenChat', title: '✦ Злыдя', sub: 'Личный чат с @Zladen_bot' },
         { action: 'rimOpenZladenGroupPicker', title: '♧ Добавить Злыдю в группу', sub: 'Подключить помощника к групповой беседе' },
         { action: 'openProfile', title: '👤 Профиль', sub: 'Личные данные и аватар' },
@@ -103,6 +104,7 @@ export class NavigationPagesController {
     }
     const body = section.querySelector('.rim-section-body') || section;
     this.#paintGrid(body, [
+        { action: 'rimOpenCommunityCreate', title: '＋ Создать группу или канал', sub: 'Публичный, частный или секретный E2E' },
       { action: 'rimOpenZladenChat', title: '✦ Злыдя', sub: 'Личный чат с @Zladen_bot' },
       { action: 'rimOpenZladenGroupPicker', title: '♧ Добавить Злыдю в группу', sub: 'Подключить помощника к групповой беседе' },
       { action: 'openProfile', title: '👤 Профиль', sub: 'Личные данные и аватар' },
@@ -125,8 +127,6 @@ export class NavigationPagesController {
     this.#showOnly('toolsSection');
     const items = [
       { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
-      { action: 'newGroupChat', title: '👥 Группа или канал', sub: 'Публичный, частный или секретный доступ' },
-      { action: 'createChannel', title: '▤ Создать канал', sub: 'Публичный или закрытый канал' },
       { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
       { action: 'openPinnedMessages', title: '📌 Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
       { action: 'openNotificationSettings', title: '🔔 Уведомления', sub: 'Настройка оповещений' },

@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&amp;family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
-<script src="./assets/js/supabase-client.bundle.js?v=4.1.8.197-final1"></script>
+<script src="./assets/js/supabase-client.bundle.js?v=4.1.8.198-final1"></script>
 
 
-<link href="assets/css/rim.css?v=4.1.8.197-final1" rel="stylesheet"/><link href="assets/css/rim-architecture.css?v=4.1.8.197-final1" rel="stylesheet"/></head>
+<link href="assets/css/rim.css?v=4.1.8.198-final1" rel="stylesheet"/><link href="assets/css/rim-architecture.css?v=4.1.8.198-final1" rel="stylesheet"/></head>
 <body data-theme="imperial">
 <div id="authScreen">
 <div class="auth-card">
@@ -56,7 +56,7 @@
 <details class="rim-auth-options" style="margin-top:8px"><summary>Войти только по секретной фразе RIM</summary><label class="field-label" for="rimSeedLoginPhrase">24 слова в правильном порядке</label><textarea class="field" id="rimSeedLoginPhrase" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Введите секретную фразу"></textarea><button class="action-btn" id="rimSeedLoginSubmit" onclick="rimSignInWithSeedPhrase()" type="button" style="width:100%;margin-top:8px">Войти по фразе</button><div class="feature-small">Этот способ работает только если владелец аккаунта заранее включил строгий режим входа по seed-фразе.</div></details>
 <details class="rim-auth-options" style="margin-top:8px"><summary>Восстановить доступ по коду RIM</summary><label class="field-label" for="rimRecoveryCode">Одноразовый код восстановления</label><input class="field" id="rimRecoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"/><button class="action-btn" id="rimRecoverySubmit" onclick="rimRecoverWithCode()" type="button" style="width:100%;margin-top:8px">Восстановить доступ</button><div class="feature-small">Использованный код больше нельзя применить. После входа создайте новый набор.</div></details>
 <div aria-live="polite" class="status" id="authStatus"></div>
-<div class="rim-build-version" aria-label="Версия приложения">RIM · 4.1.8 · Iteration 197</div>
+<div class="rim-build-version" aria-label="Версия приложения">RIM · 4.1.8 · Iteration 198</div>
 </div>
 </div>
 <div id="rimAppLoading" class="rim-app-loading hidden" role="status" aria-live="polite"><span class="rim-app-loading-spinner" aria-hidden="true"></span><b>Подготавливаем РИМ…</b><small>Загружаем переписки и профиль</small></div>
@@ -528,7 +528,7 @@ try {
   }
 } catch (error) { console.warn('RIM Telegram callback capture failed:', error); }
 </script>
-<script src="assets/js/rim-runtime-bootstrap.js?v=4.1.8.197-final1"></script>
+<script src="assets/js/rim-runtime-bootstrap.js?v=4.1.8.198-final1"></script>
 <!-- Stage C: 03 feature layer — dual-bind + modular surfaces -->
 <!-- Stage C: 04 local productivity suite retired from boot -->
 <!-- Stage C: 05 nav/profile pages — modular shell/settings -->
@@ -586,9 +586,9 @@ window.__RIM_LEGACY_CONTEXT = Object.freeze({
 });
 try { window.__rimMirrorLegacyState?.(); } catch (_) {}
 </script>
-<script type="module" src="./assets/js/rim-auth-entrypoint.js?v=4.1.8.197-final1"></script>
-<script type="module" src="./assets/js/rim-app.bundle.js?v=4.1.8.197-final1"></script>
-<script type="module" src="./assets/js/rim-auth-zladen-bridge.js?v=4.1.8.197-final1"></script>
+<script type="module" src="./assets/js/rim-auth-entrypoint.js?v=4.1.8.198-final1"></script>
+<script type="module" src="./assets/js/rim-app.bundle.js?v=4.1.8.198-final1"></script>
+<script type="module" src="./assets/js/rim-auth-zladen-bridge.js?v=4.1.8.198-final1"></script>
 
 <script>
 /* RIM Design Refresh bootstrap — topbar + Grok composer behavior */
@@ -950,40 +950,43 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     event.preventDefault();
     event.stopImmediatePropagation();
     document.getElementById('rimCreateSheet')?.remove();
-    const open = () => {
-      if (typeof window.rimOpenCommunityCreate === 'function') {
-        try {
-          const result = window.rimOpenCommunityCreate();
-          if (result === false) throw new Error('Форма создания не открылась.');
-          return;
-        } catch (error) {
-          console.error('[RIM create] open failed', error);
-          if (typeof toast === 'function') toast(error?.message || 'Не удалось открыть форму создания.');
-          return;
+    const open = async () => {
+      const invoke = () => {
+        if (typeof window.rimOpenCommunityCreate !== 'function') {
+          throw new Error('Модуль создания сообществ не зарегистрировал форму.');
         }
-      }
-      if (typeof toast === 'function') toast('Подготавливаем форму создания сообщества…');
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        if (typeof window.rimOpenCommunityCreate !== 'function') return;
-        settled = true;
-        window.removeEventListener('rim:ready', finish);
-        window.removeEventListener('rim:community-create-ready', finish);
-        window.rimOpenCommunityCreate();
+        const result = window.rimOpenCommunityCreate();
+        if (result === false) throw new Error('Форма создания не открылась.');
+        return result;
       };
-      window.addEventListener('rim:ready', finish);
-      window.addEventListener('rim:community-create-ready', finish);
-      setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        window.removeEventListener('rim:ready', finish);
-        window.removeEventListener('rim:community-create-ready', finish);
-        if (typeof toast === 'function') toast('Модуль создания не загрузился. Перезагрузите страницу; подробность доступна в консоли браузера.');
-        console.error('[RIM create] community surface unavailable after waiting for app readiness');
-      }, 12000);
+      try {
+        if (typeof window.rimOpenCommunityCreate === 'function') return invoke();
+        if (typeof toast === 'function') toast('Подготавливаем форму создания сообщества…');
+        const ready = window.__RIM_APP_MODULES_READY_PROMISE;
+        if (ready && typeof ready.then === 'function') {
+          let timer = null;
+          try {
+            await Promise.race([
+              ready,
+              new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('Основные модули загружаются слишком долго.')), 12000);
+              })
+            ]);
+          } finally {
+            if (timer !== null) clearTimeout(timer);
+          }
+        }
+        if (window.__RIM_APP_MODULES_READY_STATE === 'failed') {
+          throw new Error(window.__RIM_APP_MODULES_READY_ERROR || 'Не удалось загрузить модули РИМ.');
+        }
+        return invoke();
+      } catch (error) {
+        console.error('[RIM create] open failed', error);
+        if (typeof toast === 'function') toast(error?.message || 'Не удалось открыть форму создания.');
+        return false;
+      }
     };
-    open();
+    void open();
   }, true);
   window.rimOpenCreateMenu = () => {
     const open = window.rimOpenCommunityCreate;
@@ -1206,8 +1209,10 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     if (!target) return;
     event.preventDefault();
     if (target.matches('#rimFeedComposeBtn')) {
+      event.__RIM_FEED_COMPOSE_HANDLED = true;
       openFeedCompose();
     } else if (target.matches('[data-close-feed-compose]')) {
+      event.__RIM_FEED_CLOSE_HANDLED = true;
       closeFeedCompose();
     } else if (target.matches('#rimFeedPublishBtn')) {
       event.__RIM_FEED_PUBLISH_HANDLED = true;
@@ -2628,6 +2633,6 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
 })();
 </script>
 
-<script src="./assets/js/rim-creation-fallback.js?v=4.1.8.197-final1"></script>
+<script src="./assets/js/rim-creation-fallback.js?v=4.1.8.198-final1"></script>
 </body>
 </html>

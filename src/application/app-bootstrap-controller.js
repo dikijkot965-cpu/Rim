@@ -13,7 +13,8 @@ export class AppBootstrapController {
     loadChannels = async () => {},
     notify = () => {},
     logger = null,
-    mirrorState = () => {}
+    mirrorState = () => {},
+    firstPaintTimeoutMs = 6000
   } = {}) {
     this.document = documentRef;
     this.window = windowRef;
@@ -25,6 +26,7 @@ export class AppBootstrapController {
     this.notify = notify;
     this.logger = logger;
     this.mirrorState = mirrorState;
+    this.firstPaintTimeoutMs = Math.max(0, Number(firstPaintTimeoutMs) || 6000);
     this.initializing = false;
     this.initializationPromise = null;
     this.initializationUserId = null;
@@ -65,18 +67,39 @@ export class AppBootstrapController {
       loading?.setAttribute?.('aria-busy', 'true');
       authScreen?.classList?.add?.('hidden');
 
-      const critical = await Promise.allSettled([
+      const criticalWork = Promise.allSettled([
         this.loadProfile(),
         this.loadConversations()
       ]);
-      critical.forEach((result, index) => {
-        if (result.status === 'rejected') {
-          this.logger?.warn?.('app.bootstrap.critical_section.failed', {
-            index,
-            message: result.reason?.message || String(result.reason)
-          });
-        }
-      });
+      const reportCriticalFailures = results => {
+        results.forEach((result, index) => {
+          if (result.status === 'rejected') {
+            this.logger?.warn?.('app.bootstrap.critical_section.failed', {
+              index,
+              message: result.reason?.message || String(result.reason)
+            });
+          }
+        });
+      };
+      let firstPaintTimer = null;
+      const firstPaint = await Promise.race([
+        criticalWork.then(results => ({ results })),
+        new Promise(resolve => {
+          firstPaintTimer = globalThis.setTimeout(
+            () => resolve({ timedOut: true }),
+            this.firstPaintTimeoutMs
+          );
+        })
+      ]);
+      if (firstPaintTimer !== null) globalThis.clearTimeout(firstPaintTimer);
+      if (firstPaint.timedOut) {
+        this.logger?.warn?.('app.bootstrap.first_paint_timeout', {
+          timeoutMs: this.firstPaintTimeoutMs
+        });
+        void criticalWork.then(reportCriticalFailures);
+      } else {
+        reportCriticalFailures(firstPaint.results);
+      }
 
       // If the account changed during hydration, do not reveal data belonging
       // to the previous account.
@@ -105,7 +128,7 @@ export class AppBootstrapController {
       });
       const status = this.document?.getElementById?.('chatHeadStatus');
       if (status) status.textContent = 'На связи';
-      return { ok: true, userId };
+      return { ok: true, userId, partial: firstPaint.timedOut === true };
     } catch (error) {
       this.logger?.error?.('app.bootstrap.failed', error);
       this.notify?.(`Ошибка запуска приложения: ${error?.message || error}`);
