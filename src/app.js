@@ -21,6 +21,7 @@ import { BotPlatformController } from './application/bot-platform-controller.js'
 import { ZladenBotService } from './application/zladen-bot-service.js';
 import { ZladenSettingsController } from './application/zladen-settings-controller.js';
 import { bindGroupsSurface } from './composition/groups-surface.js';
+import { bindCommunityCreationSurface } from './composition/community-creation-surface.js';
 import { bindSocialSurface } from './composition/social-surface.js';
 import { bindAdminSurface } from './composition/admin-surface.js';
 import { bindShellSurface } from './composition/shell-surface.js';
@@ -38,7 +39,7 @@ import { ChannelSettingsRepository } from './infrastructure/supabase/channel-set
 import { createLegacyBridge } from './compatibility/legacy-bridge.js';
 import { ChatInfoController } from './application/chat-info-controller.js';
 
-// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; package release is 4.1.8-iteration.189.
+// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; package release is 4.1.8-iteration.196.
 const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
@@ -510,6 +511,18 @@ const groupsSurface = bindGroupsSurface({
 });
 const groupSettings = groupsSurface.groupSettings;
 const groupCommands = groupsSurface.groupCommands;
+bindCommunityCreationSurface({
+  client: legacy.db,
+  groupCommands,
+  channelCommands,
+  notify: message => legacy.notify(message),
+  logger,
+  container,
+  lifecycle,
+  documentRef: document,
+  windowRef: window
+});
+
 
 
 legacy.db.auth?.onAuthStateChange?.(event => {

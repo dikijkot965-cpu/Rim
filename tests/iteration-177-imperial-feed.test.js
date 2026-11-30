@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const feedService = await readFile(new URL('../src/application/feed-post-command-service.js', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261124094152_rim_iteration_177_imperial_controls.sql', import.meta.url), 'utf8');
 const gamesMigration = await readFile(new URL('../supabase/migrations/20261124094718_rim_iteration_177_zladen_social_games.sql', import.meta.url), 'utf8');
 
@@ -11,7 +12,7 @@ test('feed composer supports inline placement and multiple attachments', () => {
   assert.match(html, /id="rimFeedFileInput"[^>]*multiple/);
   assert.match(html, /📎 Вложение \$\{index \+ 1\}/);
   assert.match(html, /renderFeedBodyWithMedia/);
-  assert.match(html, /mediaItems: signedMedia\.map/);
+  assert.match(feedService, /mediaItems/);
   assert.match(html, /data-feed-compose-topic/);
 });
 

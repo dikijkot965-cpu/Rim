@@ -34,7 +34,8 @@ test('legacy music navigation does not invoke its renderer when modular music ow
 
 test('feed has an obvious composer and renders channel-origin posts as community cards', async () => {
   const html = await read('../index.html');
-  assert.match(html, /id="rimFeedCreatePrompt"/);
+  assert.match(html, /id="rimFeedComposeBtn"/);
+  assert.doesNotMatch(html, /rimFeedCreatePrompt/);
   assert.match(html, /rim-feed-post-community/);
   assert.match(html, /rim-feed-post-title/);
   assert.match(html, /source_channel_id,source_channel_post_id/);

@@ -59,9 +59,6 @@ export function bindGroupsSurface({
   lifecycle?.add?.(() => {
     win.__RIM_GROUP_SETTINGS_OWNED = false;
     win.rimOpenZladenConsole = undefined;
-    win.newGroupChat = undefined;
-    win.rimOpenGroupCreate = undefined;
-    win.rimCreateGroup = undefined;
     groupSettings.dispose();
     zladenConsole.dispose();
   });
@@ -82,110 +79,6 @@ export function bindGroupsSurface({
   win.__RIM_GROUP_COMMANDS_OWNED = true;
 
   const report = result => reportGroupCommand(result, { notify, logger });
-  const modalRoot = doc.getElementById?.('modalRoot');
-  const onGroupCreateSubmit = event => {
-    const submit = event.target?.closest?.('[data-rim-group-create-submit]');
-    if (!submit || !modalRoot?.contains?.(submit) || submit.dataset.rimSubmitting === '1') return;
-    event.preventDefault();
-    event.stopPropagation?.();
-    submit.dataset.rimSubmitting = '1'; submit.disabled = true; submit.textContent = 'Создаём группу…';
-    Promise.resolve().then(() => win.rimCreateGroup?.()).catch(error => {
-      logger?.error?.('group.create.ui.failed', { message: error?.message || String(error) });
-      notify?.('Не удалось создать группу: ' + (error?.message || String(error)));
-    }).finally(() => {
-      if (submit.isConnected) { submit.disabled = false; submit.textContent = 'Создать группу'; delete submit.dataset.rimSubmitting; }
-    });
-  };
-  modalRoot?.addEventListener?.('click', onGroupCreateSubmit);
-  const onGroupCreateModeChange = event => {
-    if (event.target?.id !== 'rimGroupSecret') return;
-    const publicToggle = doc.getElementById('rimGroupPublic');
-    if (!publicToggle) return;
-    publicToggle.disabled = event.target.checked === true;
-    if (event.target.checked) publicToggle.checked = false;
-    const botToggle = doc.getElementById('rimGroupAddZladen');
-    if (botToggle) {
-      botToggle.disabled = event.target.checked === true;
-      if (event.target.checked) botToggle.checked = false;
-    }
-  };
-  modalRoot?.addEventListener?.('change', onGroupCreateModeChange);
-  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('change', onGroupCreateModeChange));
-  lifecycle?.add?.(() => modalRoot?.removeEventListener?.('click', onGroupCreateSubmit));
-
-
-  win.rimCreateGroup = async () => {
-    const isSecret = doc.getElementById('rimGroupSecret')?.checked === true;
-    const addZladenRequested = doc.getElementById('rimGroupAddZladen')?.checked === true;
-    const names = (doc.getElementById('rimGroupMembers')?.value || '')
-      .split(',')
-      .map(part => part.trim())
-      .filter(Boolean);
-    let zladenAddedToInviteList = false;
-    if (addZladenRequested) {
-      try {
-        const profile = await container.get('zladenBot')?.getPublicProfile?.();
-        if (profile?.ok && profile.value?.username) {
-          const botProfile = await client.from('profiles')
-            .select('id')
-            .eq('username', profile.value.username)
-            .maybeSingle();
-          if (!botProfile.error && botProfile.data?.id) {
-            names.push(profile.value.username);
-            zladenAddedToInviteList = true;
-          } else {
-            logger?.warn?.('group.create.zladen_profile_not_in_profiles', {
-              message: botProfile.error?.message || 'Злыдя не найден в публичных профилях.'
-            });
-          }
-        }
-      } catch (error) {
-        logger?.warn?.('group.create.zladen_profile_failed', { message: error?.message || String(error) });
-      }
-    }
-    const result = report(await groupCommands.create({
-      title: doc.getElementById('rimGroupTitle')?.value,
-      memberUsernames: names,
-      isPublic: !!doc.getElementById('rimGroupPublic')?.checked,
-      isSecret,
-      avatarFile: doc.getElementById('rimGroupAvatar')?.files?.[0] || null
-    }));
-    if (result?.ok) {
-      if (isSecret) {
-        notify?.('Секретная группа создана. E2E обязательно для всех сообщений. Каждый участник должен хотя бы один раз открыть РИМ, чтобы зарегистрировать защищённое устройство. Проверить личность участников можно в информации о группе.');
-      } else {
-        notify?.(zladenAddedToInviteList ? 'Группа создана, Злыдя добавлен.' : 'Группа создана.');
-      }
-      if (addZladenRequested && !zladenAddedToInviteList) {
-        notify?.('Не удалось автоматически добавить Злыдю. Его можно добавить через информацию о группе.');
-      }
-    }
-    return result;
-  };
-
-  // Public entrypoint used by the floating + menu.
-  const openGroupCreate = () => {
-    if (typeof win.showModal !== 'function') { notify?.('Не удалось открыть форму создания группы: модуль окон не загружен.'); return false; }
-    win.showModal(`<h2 class="modal-title">Создать группу</h2>
-      <label class="field-label" for="rimGroupTitle">Название группы</label>
-      <input class="field" id="rimGroupTitle" maxlength="60" placeholder="Например, Совет директоров" required>
-      <label class="field-label" for="rimGroupMembers">Участники по username (через запятую, необязательно)</label>
-      <input class="field" id="rimGroupMembers" placeholder="username1, username2">
-      <label class="field-label" for="rimGroupAvatar">Аватар группы</label>
-      <input class="field" id="rimGroupAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
-      <div class="rim-settings-line"><div><b>Добавить Злыдю</b><small>Бот сможет отвечать на команды и управлять игровыми функциями.</small></div>
-      <input class="rim-switch" id="rimGroupAddZladen" type="checkbox" checked></div>
-      <div class="rim-settings-line"><div><b>Публичная группа</b><small>Её можно будет найти в каталоге.</small></div>
-      <input class="rim-switch" id="rimGroupPublic" type="checkbox"></div>
-      <div class="rim-settings-line"><div><b>Секретная группа · E2E</b><small>Только приглашённые участники. Сообщения будут отправляться в зашифрованном виде.</small></div>
-      <input class="rim-switch" id="rimGroupSecret" type="checkbox"></div>
-      <div class="modal-actions"><button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
-      <button class="primary-btn" type="button" data-rim-group-create-submit>Создать группу</button></div>`);
-    return true;
-  };
-  win.rimOpenGroupCreate = openGroupCreate;
-  win.newGroupChat = openGroupCreate;
-
   win.rimJoinPublicGroup = async id => {
     const result = report(await groupCommands.joinPublic(id));
     if (result?.ok) notify?.('Вы вступили в группу.');

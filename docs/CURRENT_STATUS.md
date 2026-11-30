@@ -1,6 +1,15 @@
+## Iteration 196 — startup and creation-flow rebuild
+
+- Concurrent auth-state and explicit sign-in calls share one AppBootstrapController promise; INITIAL_SESSION enters the same initialization path.
+- Group/channel creation is one UI surface and one application command contract. Public/private/secret modes map to existing atomic RPCs; secret maps to private + E2E required.
+- Removed separate group/channel creation UI, prompt-based ComposeChatService.newGroup and obsolete legacy create handlers.
+- FeedPostCommandService is the sole feed_posts insert owner. Removed local-only fallback, inline insert/media writer and channel-to-home-feed cross-post UI/write path.
+- No SQL migration is included. Historical cross-post SQL remains immutable migration history.
+- Detailed audit: docs/ENGINEERING_AUDIT_2026-11-30_ITERATION_196.md.
+
 # RIM current status — Iteration 195 post-release hardening (2026-11-30)
 
-Date: 2026-11-30. Product package remains `4.1.8-iteration.189`; this handoff records post-release fixes committed to `main`.
+Date: 2026-11-30. Current package: `4.1.8-iteration.196`; this handoff records post-release fixes committed to `main`.
 
 ## Iteration 191 changes
 

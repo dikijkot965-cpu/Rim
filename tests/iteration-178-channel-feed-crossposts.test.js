@@ -12,15 +12,16 @@ const [html,controller,migration,app,messageService,zladenConsole,zladenFilters,
  readFile(new URL('supabase/migrations/20261124103001_rim_iteration_178_zladen_content_filters.sql',root),'utf8'),
  readFile(new URL('supabase/migrations/20261124103102_rim_iteration_178_zladen_filter_hardening.sql',root),'utf8')
 ]);
-test('channel composer persists the dual destination preference and mirrors after successful channel insert',()=>{
- assert.match(controller,/id="rimChannelAlsoToFeed"/);assert.match(controller,/rimSetChannelFeedPref/);assert.match(controller,/mirrorToFeed/);assert.match(controller,/rimPublishChannelPostToFeed/);assert.match(html,/rimGetChannelFeedPref/);assert.match(html,/channelFeedPrefKey\(\).*rimUserId/);
+test('channel publications no longer mirror into the home feed through a second client write path',()=>{
+ assert.doesNotMatch(controller,/rimChannelAlsoToFeed|rimSetChannelFeedPref|mirrorToFeed|rimPublishChannelPostToFeed|publishPostToHomeFeed|data-rim-cf-action="to-feed"/);
+ assert.doesNotMatch(html,/rimPublishChannelPostToFeed|sbPublishChannelPostToFeed|sbCreateFeedPost|rimAddMessageToFeed/);
 });
-test('existing public-channel posts expose a manager action to add them to the home feed',()=>{
- assert.match(controller,/data-rim-cf-action="to-feed"/);assert.match(controller,/case 'to-feed'/);assert.match(controller,/publishPostToHomeFeed/);assert.match(controller,/state\?\.manager/);
+test('home feed has one explicit composer and one modular persistence owner',()=>{
+ assert.match(html,/id="rimFeedComposeBtn"/);
+ assert.doesNotMatch(html,/rimFeedCreatePrompt|rimPublishChannelPostToFeed/);
+ assert.match(html,/async function publishFeedPost\(\)[\s\S]{0,500}__RIM_FEED_PUBLISHER/);
 });
-test('cross-posting copies source image to feed-media and rejects private or E2E channels',()=>{
- assert.match(html,/async function sbPublishChannelPostToFeed/);assert.match(html,/channel\.is_public!==true/);assert.match(html,/channel\.e2e_mode==='required'/);assert.match(html,/storage\.from\('chat-files'\)\.createSignedUrl/);assert.match(html,/sbUploadFeedMedia\(remote\.id/);
-});
+
 test('database cross-post source is unique and validated server-side',()=>{
  assert.match(migration,/source_channel_id uuid/);assert.match(migration,/source_channel_post_id uuid/);assert.match(migration,/feed_posts_source_channel_post_unique/);assert.match(migration,/v_is_public is not true/);assert.match(migration,/feed_channel_source_manager_required/);assert.match(migration,/channel_posts p/);
 });

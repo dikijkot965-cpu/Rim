@@ -137,7 +137,7 @@ async function signOut(){if(window.__RIM_SESSION_LIFECYCLE_OWNED&&typeof window.
 
 // Supabase persists the refreshable session in localStorage. Defer initialization
 // outside the auth callback to avoid holding the auth lock during database requests.
-db.auth.onAuthStateChange((event,session)=>{if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user&&!currentUser){currentUser=session.user;window.currentUser=currentUser;setTimeout(()=>initializeApp(),0);}if(event==='SIGNED_OUT'){currentUser=null;window.currentUser=null;}});
+db.auth.onAuthStateChange((event,session)=>{if((event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user&&!currentUser){currentUser=session.user;window.currentUser=currentUser;setTimeout(()=>initializeApp(),0);}if(event==='SIGNED_OUT'){currentUser=null;window.currentUser=null;}});
 
 /* =====================================================
    STARTUP

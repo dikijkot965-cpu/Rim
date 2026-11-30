@@ -1,14 +1,22 @@
 # Императорский Мессенджер (RIM)
 
-**Текущая инженерная версия: `4.1.8-iteration.189`.** Изменения Iteration 189 опубликованы непосредственно в `main`.
+**Текущая инженерная версия: `4.1.8-iteration.196`.** Изменения Iteration 189 опубликованы непосредственно в `main`.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
 ## Последний инженерный аудит — 30.11.2026
 
-Отчёт: [ENGINEERING_AUDIT_2026-11-30.md](docs/ENGINEERING_AUDIT_2026-11-30.md). Сверка production migration ledger: [PRODUCTION_MIGRATION_LEDGER_2026-11-30.json](supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json).
+Отчёт: [ENGINEERING_AUDIT_2026-11-30.md](docs/ENGINEERING_AUDIT_2026-11-30_ITERATION_196.md). Сверка production migration ledger: [PRODUCTION_MIGRATION_LEDGER_2026-11-30.json](supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json).
 
 Пострелизная инженерная работа Iterations 191–195: исправлены пагинация и медиа Ленты, RLS-обход в жалобах, утечка last-seen при отключённой видимости, чрезмерные права на профили и валидация полей. Production ledger: 127 применённых миграций; 73 исполняемых SQL-файла точно совпадают с production, 54 исторических источника отсутствуют. Четыре неоднозначных снимка архивированы вне каталога исполняемых миграций. До восстановления истории `supabase db push` запрещён.
+
+## Iteration 196 — startup, community creation and Feed
+
+- First-login initialization is single-flight; restored Supabase `INITIAL_SESSION` enters the same startup path.
+- One **Создать** action opens a unified group/channel form with public, private and secret E2E-required access modes.
+- The Feed has one Twitter-style composer. `FeedPostCommandService` is the only client-side writer for `feed_posts`; channel cross-posting and local-only publishing fallbacks are retired.
+- No SQL migration was added: existing atomic group/channel RPCs already satisfy the new UI contract.
+- Release notes: [RELEASE_NOTES_2026-11-30_ITERATION_196.md](RELEASE_NOTES_2026-11-30_ITERATION_196.md).
 
 ## Последние изменения
 

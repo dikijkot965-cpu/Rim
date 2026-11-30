@@ -26,13 +26,32 @@ export class AppBootstrapController {
     this.logger = logger;
     this.mirrorState = mirrorState;
     this.initializing = false;
+    this.initializationPromise = null;
+    this.initializationUserId = null;
   }
 
-  async initialize() {
+  initialize() {
     const user = this.getUser?.() || this.window?.currentUser;
-    if (!user || this.initializing) return;
+    if (!user) return Promise.resolve({ ok: false, reason: 'no-user' });
     const userId = String(user.id || user.user_id || '');
+    if (this.initializationPromise) {
+      if (this.initializationUserId === userId) return this.initializationPromise;
+      return this.initializationPromise.catch(() => {}).then(() => this.initialize());
+    }
     this.initializing = true;
+    this.initializationUserId = userId;
+    const pending = this.#initializeUser(user, userId);
+    this.initializationPromise = pending;
+    return pending.finally(() => {
+      if (this.initializationPromise === pending) {
+        this.initializationPromise = null;
+        this.initializationUserId = null;
+        this.initializing = false;
+      }
+    });
+  }
+
+  async #initializeUser(user, userId) {
     const app = this.document?.getElementById?.('app');
     const authScreen = this.document?.getElementById?.('authScreen');
     const loading = this.document?.getElementById?.('rimAppLoading');
@@ -86,6 +105,7 @@ export class AppBootstrapController {
       });
       const status = this.document?.getElementById?.('chatHeadStatus');
       if (status) status.textContent = 'На связи';
+      return { ok: true, userId };
     } catch (error) {
       this.logger?.error?.('app.bootstrap.failed', error);
       this.notify?.(`Ошибка запуска приложения: ${error?.message || error}`);
@@ -97,8 +117,8 @@ export class AppBootstrapController {
         loading?.classList?.add?.('hidden');
         loading?.removeAttribute?.('aria-busy');
       }
+      throw error;
     } finally {
-      this.initializing = false;
       try { this.mirrorState?.(); } catch { /* ignore */ }
       try { this.window.__rimMirrorLegacyState?.(); } catch { /* ignore */ }
     }

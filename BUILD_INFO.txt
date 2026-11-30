@@ -1,3 +1,19 @@
+RIM 4.1.8 — Iteration 196
+Focus: deterministic first-login startup, one shared group/channel creation surface, and one authoritative Feed post writer.
+
+Iteration 196 changes:
+- First-login startup single-flights concurrent auth-state and explicit sign-in initialization; restored Supabase INITIAL_SESSION is handled.
+- One shared community creation modal and action handles public/private/secret groups and channels.
+- The shared form routes to existing atomic Supabase RPCs; secret mode requires E2E at creation time.
+- Removed separate group/channel create modals, prompt-based group creation and obsolete legacy create implementations.
+- FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline writer and channel-to-home-feed cross-post paths were removed.
+- Feed composer has one explicit Twitter-style action; draft and read-cache behavior remain.
+- No SQL migration was added; existing secret RPCs already set e2e_mode=required atomically.
+
+Verification boundary: GitHub Actions full suite/build/deploy must pass before calling this released. No local browser acceptance or production two-account E2E is claimed.
+
+Known limits: 54 historical applied Supabase migrations still lack local SQL sources; do not run db push until recovered. Voice audio is not Signal-encrypted; E2E channel attachments and local-store encryption at rest remain incomplete. See docs/CURRENT_STATUS.md.
+
 RIM 4.1.8 — Iteration 189
 Focus: core event lifecycle correctness, fail-closed production builds, explicit browser-E2E skip semantics, and continued architecture hardening.
 

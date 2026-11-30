@@ -43,7 +43,7 @@ test('authenticated startup waits for the modular entrypoint and loads the auth 
 });
 
 test('feed reads only columns present in the deployed feed schema', () => {
-  const listPosts = between(index, 'async function sbListFeedPosts(mode)', 'async function sbCreateFeedPost(text, topicIds = [], source = null)');
+  const listPosts = between(index, 'async function sbListFeedPosts(mode)', 'async function sbToggleFeedLike(postId)');
   assert.match(listPosts, /\.from\('feed_posts'\)/);
   assert.match(listPosts, /author_id,title,body,media_paths,visibility,comments_enabled,created_at,published_at,deleted_at,is_pinned/);
   assert.doesNotMatch(listPosts, /select\([^)]*\b(?:content|text)\b/);
@@ -60,9 +60,11 @@ test('feed comments use author_id and body rather than nonexistent aliases', () 
   assert.match(addComment, /post_id: postId, author_id: uid, body: text/);
 });
 
-test('authenticated feed writes do not silently fall back to local-only storage', () => {
-  assert.match(index, /hasRemoteSession\s*=\s*!!rimDb\(\)\s*&&\s*!!rimUserId\(\)/);
-  assert.match(index, /Публикация не создана:/);
+test('Feed writes have one modular owner and cannot silently fall back to local-only storage', () => {
+  const service = readFileSync(resolve(root, 'src/application/feed-post-command-service.js'), 'utf8');
+  assert.match(service, /from\('feed_posts'\)\.insert/);
+  assert.match(index, /window\.__RIM_FEED_PUBLISHER/);
+  assert.doesNotMatch(index, /async function sbCreateFeedPost|Пост опубликован в ленту|hasRemoteSession/);
   assert.match(index, /Не удалось сохранить комментарий в Supabase/);
 });
 

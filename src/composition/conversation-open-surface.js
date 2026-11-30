@@ -142,7 +142,6 @@ export function bindConversationOpenSurface({
 
       const state = context?.getActiveConversation?.() || getActiveConversation?.();
       if (state) events?.emit?.('conversation.opened', { conversation: state });
-      if (state) win.rimUpdateChannelFeedChipVisibility?.();
       if (state?.type !== 'direct') return;
       const resolved = await paintDirectPeerHeader({
         conversation: state,

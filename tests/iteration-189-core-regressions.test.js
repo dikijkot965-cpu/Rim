@@ -10,16 +10,16 @@ test('design bootstrap binds once and does not poll the channel composer every 1
   assert.match(html, /if \(designBindingsInstalled\) return/);
   assert.doesNotMatch(html, /setTimeout\(bind,\s*(800|2500)\)/);
   assert.doesNotMatch(html, /setInterval\(updateChannelFeedChipVisibility/);
-  assert.match(html, /window\.rimUpdateChannelFeedChipVisibility = updateChannelFeedChipVisibility/);
+  assert.doesNotMatch(html, /updateChannelFeedChipVisibility|rimUpdateChannelFeedChipVisibility/);
   const open = read('src/composition/conversation-open-surface.js');
-  assert.match(open, /win\.rimUpdateChannelFeedChipVisibility\?\.\(\)/);
+  assert.doesNotMatch(open, /rimUpdateChannelFeedChipVisibility/);
 });
 
-test('group and channel create actions are delegated from the persistent modal root', () => {
-  const groups = read('src/composition/groups-surface.js');
-  const channels = read('src/composition/channels-surface.js');
-  assert.match(groups, /modalRoot\?\.addEventListener\?\.\('click', onGroupCreateSubmit\)/);
-  assert.match(channels, /modalRoot\?\.addEventListener\?\.\('click', onChannelCreateSubmit\)/);
+test('one shared community create action is delegated from the persistent modal root', () => {
+  const community = read('src/composition/community-creation-surface.js');
+  assert.match(community, /modalRoot\?\.addEventListener\?\.\('click', onClick\)/);
+  assert.match(community, /data-rim-community-submit/);
+  assert.doesNotMatch(community, /data-rim-(?:group|channel)-create-submit/);
 });
 
 test('voice recording stop is separate from sending and previews remain chat-scoped', () => {
@@ -39,14 +39,12 @@ test('peer avatar opens the profile and profile exposes a dedicated secret-chat 
   assert.match(social, /startSecretChatWith\('\$\{esc\(profile\?\.id\)\}'\)/);
 });
 
-test('secret group and channel creation retain the selected mode after the modal closes', () => {
-  const groups = read('src/composition/groups-surface.js');
-  const channels = read('src/composition/channels-surface.js');
-  assert.match(groups, /const isSecret = doc\.getElementById\('rimGroupSecret'\)\?\.checked === true/);
-  assert.match(groups, /if \(isSecret\) \{/);
-  assert.match(groups, /botToggle\.disabled = event\.target\.checked === true/);
-  assert.match(channels, /const isSecret = doc\.getElementById\('rimChannelSecret'\)\?\.checked === true/);
-  assert.match(channels, /if \(isSecret\) \{/);
+test('shared community creation maps secret mode to E2E-required domain commands', () => {
+  const surface = read('src/composition/community-creation-surface.js');
+  const service = read('src/application/community-creation-service.js');
+  assert.match(surface, /value="secret">Секретный · E2E/);
+  assert.match(service, /isSecret: visibility === 'secret'/);
+  assert.doesNotMatch(surface, /rimGroupSecret|rimChannelSecret/);
 });
 
 test('group and channel RPC changes preserve the previous app version contract', () => {

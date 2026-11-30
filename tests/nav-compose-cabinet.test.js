@@ -30,22 +30,11 @@ test('compose newDirect cancels on empty prompt', async () => {
   assert.equal(result.value.cancelled, true);
 });
 
-test('compose newGroup allows an empty group and uses the atomic RPC', async () => {
-  const calls = [];
-  const service = new ComposeChatService({
-    client: { rpc: async (name, args) => { calls.push({ name, args }); return { data: 'g1', error: null }; } },
-    getUser: () => ({ id: 'u1' }),
-    prompt: (q) => (String(q).includes('Название') ? 'Штаб' : ''),
-    reloadConversations: async () => calls.push('reload'),
-    openConversation: async id => calls.push(['open', id])
-  });
-  const result = await service.newGroup();
-  assert.equal(result.ok, true);
-  assert.deepEqual(calls[0], {
-    name: 'rim_create_group_chat',
-    args: { p_title: 'Штаб', p_invited_users: [], p_is_private: true, p_avatar_path: null }
-  });
-  assert.ok(calls.includes('reload'));
+test('prompt-based group creation has been removed from ComposeChatService', async () => {
+  const service = new ComposeChatService({ client: {}, getUser: () => ({ id: 'u1' }) });
+  assert.equal(typeof service.newGroup, 'undefined');
+  const community = await import('../src/composition/community-creation-surface.js');
+  assert.equal(typeof community.bindCommunityCreationSurface, 'function');
 });
 
 test('imperial cabinet shows tiles', () => {

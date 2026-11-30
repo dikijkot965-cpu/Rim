@@ -4,15 +4,16 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('group creation has one explicit UI owner and no prompt-based global override', async () => {
+test('one shared community surface owns group and channel creation UI', async () => {
   const groups = await read('src/composition/groups-surface.js');
-  const shell = await read('src/composition/shell-surface.js');
+  const channels = await read('src/composition/channels-surface.js');
+  const community = await read('src/composition/community-creation-surface.js');
   const html = await read('index.html');
-  assert.match(groups, /win\.rimOpenGroupCreate = openGroupCreate/);
-  assert.match(groups, /win\.newGroupChat = openGroupCreate/);
-  assert.doesNotMatch(shell, /win\.newGroupChat\s*=/);
-  assert.match(html, /group:\s*window\.rimOpenGroupCreate\s*\|\|\s*window\.newGroupChat/);
-  assert.match(html, /typeof route !== 'function'/);
+  assert.doesNotMatch(groups, /rimOpenGroupCreate|rimCreateGroup|data-rim-group-create-submit/);
+  assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
+  assert.match(community, /win\.rimOpenCommunityCreate = open/);
+  assert.match(html, /community:\s*window\.rimOpenCommunityCreate/);
+  assert.doesNotMatch(html, /data-create="(?:group|channel)"/);
 });
 
 test('atomic group RPC records creator, owner role and selected privacy before returning', async () => {
@@ -63,8 +64,8 @@ test('channel creation is atomic and public channels enter the catalog', async (
 
 test('new groups offer Zladen as a default member so group commands can run', async () => {
   const groups = await read('src/composition/groups-surface.js');
-  assert.match(groups, /id="rimGroupAddZladen" type="checkbox" checked/);
-  assert.match(groups, /container\.get\('zladenBot'\).*getPublicProfile/);
+  assert.match(groups, /id="rimCommunityAddZladen" type="checkbox" checked/);
+  assert.match(groups, /getPublicProfile/);
   assert.match(groups, /names\.push\(profile\.value\.username\)/);
 });
 
@@ -86,36 +87,36 @@ test('group invite inserts require the creator to still hold owner membership', 
   assert.match(sql, /owner_member\.role = 'owner'/i);
 });
 
-test('group creation submit is delegated from the persistent modal root', async () => {
-  const groups = await read('src/composition/groups-surface.js');
-  assert.match(groups, /modalRoot\?\.addEventListener\?\.\('click', onGroupCreateSubmit\)/);
-  assert.match(groups, /data-rim-group-create-submit/);
-  assert.doesNotMatch(groups, /doc\.querySelector\?\.\('\[data-rim-group-create-submit\]'\)/);
+test('shared community creation submit is delegated from the persistent modal root', async () => {
+  const community = await read('src/composition/community-creation-surface.js');
+  assert.match(community, /modalRoot\?\.addEventListener\?\.\('click', onClick\)/);
+  assert.match(community, /data-rim-community-submit/);
+  assert.doesNotMatch(community, /data-rim-(?:group|channel)-create-submit/);
 });
 
 test('secret group creation starts in required E2E mode atomically', async () => {
   const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
   const service = await read('src/application/group-command-service.js');
-  const surface = await read('src/composition/groups-surface.js');
+  const surface = await read('src/composition/community-creation-surface.js');
   assert.match(sql, /p_e2e_enabled boolean default false/i);
   assert.match(sql, /v_e2e_mode text := case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
   assert.match(sql, /security invoker/i);
   assert.match(sql, /p_e2e_enabled, false\) and not v_is_private/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
-  assert.match(surface, /id="rimGroupSecret"/);
-  assert.match(surface, /Секретная группа создана/);
+  assert.match(surface, /value="secret">Секретный · E2E/);
+  assert.match(await read("src/application/community-creation-service.js"), /isSecret: visibility === 'secret'/);
   assert.doesNotMatch(surface, /rimEnableE2EScope/);
 });
 
 test('secret channel creation starts in required E2E mode atomically', async () => {
   const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
   const service = await read('src/application/channel-command-service.js');
-  const surface = await read('src/composition/channels-surface.js');
+  const surface = await read('src/composition/community-creation-surface.js');
   assert.match(sql, /p_e2e_enabled boolean default false/i);
   assert.match(sql, /case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
   assert.match(sql, /p_e2e_enabled, false\) and v_is_public/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
-  assert.match(surface, /id="rimChannelSecret"/);
-  assert.match(surface, /Секретный канал создан/);
+  assert.match(surface, /value="secret">Секретный · E2E/);
+  assert.match(await read("src/application/community-creation-service.js"), /isSecret: visibility === 'secret'/);
   assert.doesNotMatch(surface, /rimEnableE2EScope/);
 });

@@ -74,3 +74,30 @@ test('app bootstrap does not reveal the previous account after a mid-hydration s
   assert.equal(appClasses.contains('hidden'), true);
   assert.equal(bodyClasses.contains('rim-app-ready'), false);
 });
+
+
+test('concurrent first-login initialization callers share one hydration promise', async () => {
+  let releaseProfile, profileCalls = 0, conversationCalls = 0;
+  const nodes = {
+    app: { classList: classList(['hidden']) },
+    authScreen: { classList: classList() },
+    rimAppLoading: { classList: classList(), setAttribute() {}, removeAttribute() {} },
+    chatHeadStatus: { textContent: '' }
+  };
+  const controller = new AppBootstrapController({
+    documentRef: { body: { classList: classList() }, getElementById: id => nodes[id] || null },
+    windowRef: {}, getUser: () => ({ id: 'first-login-user' }),
+    loadProfile: () => { profileCalls += 1; return new Promise(resolve => { releaseProfile = resolve; }); },
+    loadConversations: async () => { conversationCalls += 1; },
+    loadSettings: async () => {}, loadChannels: async () => {}
+  });
+  const first = controller.initialize(), second = controller.initialize();
+  await Promise.resolve();
+  assert.equal(profileCalls, 1);
+  assert.equal(conversationCalls, 1);
+  releaseProfile();
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, true);
+  assert.equal(nodes.app.classList.contains('hidden'), false);
+});

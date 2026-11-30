@@ -125,7 +125,7 @@ export class NavigationPagesController {
     this.#showOnly('toolsSection');
     const items = [
       { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
-      { action: 'newGroupChat', title: '👥 Создать группу', sub: 'Новая групповая беседа' },
+      { action: 'newGroupChat', title: '👥 Группа или канал', sub: 'Публичный, частный или секретный доступ' },
       { action: 'createChannel', title: '▤ Создать канал', sub: 'Публичный или закрытый канал' },
       { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
       { action: 'openPinnedMessages', title: '📌 Закреплённое', sub: 'Сохранённые сообщения текущего чата' },

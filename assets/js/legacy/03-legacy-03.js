@@ -232,19 +232,6 @@ async function deleteChannel(){if(!currentChannel||currentChannel.owner_id!==cur
 async function editChannelPost(postId,oldBody){if(!currentChannel||(currentChannel.owner_id!==currentUser.id&&!isImperator()))return toast('Недостаточно прав.');const body=prompt('Изменить публикацию:',oldBody||'');if(body===null||!body.trim())return;const {error}=await db.from('channel_posts').update({body:body.trim(),edited_at:new Date().toISOString()}).eq('id',postId);if(error)return featureError('Не удалось изменить публикацию',error);openChannel(currentChannel.id);}
 async function deleteChannelPost(postId){if(!currentChannel||(currentChannel.owner_id!==currentUser.id&&!isImperator()))return toast('Недостаточно прав.');if(!confirm('Удалить публикацию?'))return;const {error}=await db.from('channel_posts').delete().eq('id',postId);if(error)return featureError('Не удалось удалить публикацию',error);openChannel(currentChannel.id);}
 
-async function createChannelEnhanced(){
- const title=prompt('Название канала:');if(!title?.trim())return;
- const description=prompt('Описание канала:')||'';
- const username=prompt('Короткий username канала (латиница, цифры, _), можно оставить пустым:')||'';
- if(username.trim()&&!/^[a-zA-Z0-9_]{3,24}$/.test(username.trim()))return toast('Username должен содержать 3–24 символа: латиница, цифры, _.');
- const isPublic=confirm('Сделать канал публичным?');
- const payload={title:title.trim(),description,owner_id:currentUser.id,is_public:isPublic};if(username.trim())payload.username=username.trim().toLowerCase();
- const {data,error}=await db.from('channels').insert(payload).select().single();if(error)return featureError('Ошибка создания канала',error);
- const {error:memberError}=await db.from('channel_members').upsert({channel_id:data.id,user_id:currentUser.id,role:'admin'});
- if(memberError)console.warn('Канал создан, но запись владельца в участниках не добавлена:',memberError.message);
- await loadChannels();toast('Канал создан.');openChannel(data.id);
-}
-
 async function subscribePushLocally(){
  if(!('Notification' in window))return toast('Этот браузер не поддерживает уведомления.');
  const permission=await Notification.requestPermission();
@@ -344,8 +331,6 @@ if(window.__RIM_OPEN_CONVERSATION_OWNED||typeof window.__RIM_MODULAR_OPEN_IMPL==
  if(head&&!document.getElementById('pinnedShortcut')){const b=document.createElement('button');b.id='pinnedShortcut';b.className='icon-btn';b.textContent='📌';b.title='Закреплённые';b.onclick=openPinnedMessages;head.appendChild(b);}
 };
 
-// Enhanced channel creation and management.
-createChannel=createChannelEnhanced;
 if(window.__RIM_CHANNEL_FEED_OWNED){/* modular channel feed owns openChannel */}else openChannel=async function(id){
  const {data:channel,error}=await db.from('channels').select('*').eq('id',id).single();
  if(error)return featureError('Не удалось открыть канал',error);

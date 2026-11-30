@@ -18,3 +18,9 @@ test('module readiness propagates app bundle and split-chunk failures instead of
   assert.ok(bootstrap.includes('\\/chunks\\/'));
   assert.match(bootstrap, /Не удалось запустить модули RIM:/);
 });
+
+
+test('restored Supabase INITIAL_SESSION enters the same app bootstrap path as a fresh sign-in', () => {
+  const source = readFileSync(new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url), 'utf8');
+  assert.match(source, /event==='INITIAL_SESSION'\|\|event==='SIGNED_IN'/);
+});

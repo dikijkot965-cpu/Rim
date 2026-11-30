@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&amp;family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
-<script src="./assets/js/supabase-client.bundle.js?v=4.1.8.189-final1"></script>
+<script src="./assets/js/supabase-client.bundle.js?v=4.1.8.196-final1"></script>
 
 
 <link href="assets/css/rim.css?v=4.1.8.189-final1" rel="stylesheet"/><link href="assets/css/rim-architecture.css?v=4.1.8.189-final1" rel="stylesheet"/></head>
@@ -56,7 +56,7 @@
 <details class="rim-auth-options" style="margin-top:8px"><summary>Войти только по секретной фразе RIM</summary><label class="field-label" for="rimSeedLoginPhrase">24 слова в правильном порядке</label><textarea class="field" id="rimSeedLoginPhrase" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Введите секретную фразу"></textarea><button class="action-btn" id="rimSeedLoginSubmit" onclick="rimSignInWithSeedPhrase()" type="button" style="width:100%;margin-top:8px">Войти по фразе</button><div class="feature-small">Этот способ работает только если владелец аккаунта заранее включил строгий режим входа по seed-фразе.</div></details>
 <details class="rim-auth-options" style="margin-top:8px"><summary>Восстановить доступ по коду RIM</summary><label class="field-label" for="rimRecoveryCode">Одноразовый код восстановления</label><input class="field" id="rimRecoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"/><button class="action-btn" id="rimRecoverySubmit" onclick="rimRecoverWithCode()" type="button" style="width:100%;margin-top:8px">Восстановить доступ</button><div class="feature-small">Использованный код больше нельзя применить. После входа создайте новый набор.</div></details>
 <div aria-live="polite" class="status" id="authStatus"></div>
-<div class="rim-build-version" aria-label="Версия приложения">RIM · 4.1.8 · Iteration 189</div>
+<div class="rim-build-version" aria-label="Версия приложения">RIM · 4.1.8 · Iteration 196</div>
 </div>
 </div>
 <div id="rimAppLoading" class="rim-app-loading hidden" role="status" aria-live="polite"><span class="rim-app-loading-spinner" aria-hidden="true"></span><b>Подготавливаем РИМ…</b><small>Загружаем переписки и профиль</small></div>
@@ -85,18 +85,13 @@
 <div class="chat-list" id="chatList">
 <div class="loading">Загрузка переписок...</div>
 </div>
-<button class="rim-create-fab" id="rimCreateFab" type="button" aria-label="Создать чат, группу или канал" title="Создать">＋</button>
+<button class="rim-create-fab rim-community-create-trigger" id="rimCreateFab" type="button" aria-label="Создать чат, группу или канал" title="Создать"><span aria-hidden="true">✦</span><b>Создать</b></button>
 </div>
 <div class="page-content hidden" id="feedSection">
   <div class="rim-feed-header">
     <div class="rim-feed-title">Лента</div>
-    <button class="rim-feed-compose-btn" id="rimFeedComposeBtn" type="button" title="Новый пост" aria-label="Новый пост">+</button>
+    <button class="rim-feed-compose-btn" id="rimFeedComposeBtn" type="button" title="Новый пост" aria-label="Новый пост"><span aria-hidden="true">＋</span><b>Написать</b></button>
   </div>
-  <button class="rim-feed-create-prompt" id="rimFeedCreatePrompt" type="button">
-    <span class="rim-feed-create-avatar">Р</span>
-    <span class="rim-feed-create-placeholder">Что хотите обсудить?</span>
-    <span class="rim-feed-create-action">Создать пост</span>
-  </button>
   <div class="rim-feed-interest-label">Интересы для персональных рекомендаций</div>
   <div class="rim-feed-topics" id="rimFeedTopics"><span class="muted">Загрузка тем…</span></div>
   <div class="rim-feed-tabs" id="rimFeedTabs">
@@ -900,8 +895,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     sheet.innerHTML = `
       <button type="button" class="rim-attach-item" data-create="direct">Новый чат</button>
       <button type="button" class="rim-attach-item" data-create="secret-direct">Секретный чат E2E</button>
-      <button type="button" class="rim-attach-item" data-create="group">Новая группа</button>
-      <button type="button" class="rim-attach-item" data-create="channel">Новый канал</button>
+      <button type="button" class="rim-attach-item rim-create-community-option" data-create="community">Группа или канал</button>
     `;
     sheet.addEventListener('click', ev => {
       const btn = ev.target.closest('[data-create]');
@@ -912,8 +906,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       const routes = {
         direct: window.newDirectChat,
         'secret-direct': window.newSecretDirectChat,
-        group: window.rimOpenGroupCreate || window.newGroupChat,
-        channel: window.createChannel
+        community: window.rimOpenCommunityCreate
       };
       const route = routes[action];
       if (typeof route !== 'function') {
@@ -1091,30 +1084,20 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     if (fileInput) fileInput.value = '';
   }
 
-  function publishFeedPost() {
-    const ta = document.getElementById('rimFeedComposeText');
-    const modal = document.getElementById('rimFeedComposeModal');
-    const text = (ta?.value || '').trim();
-    const mediaUrl = modal?._pendingMedia || null;
-    if (!text && !mediaUrl) {
-      if (typeof toast === 'function') toast('Напишите текст или добавьте медиа');
-      return;
+  async function publishFeedPost() {
+    try {
+      let publisher = window.__RIM_FEED_PUBLISHER;
+      if (!publisher?.publishFromComposer && window.__RIM_APP_MODULES_READY_PROMISE) {
+        await window.__RIM_APP_MODULES_READY_PROMISE;
+        publisher = window.__RIM_FEED_PUBLISHER;
+      }
+      if (typeof publisher?.publishFromComposer !== 'function') throw new Error('Модуль публикации Ленты не подключён. Обновите страницу.');
+      return await publisher.publishFromComposer();
+    } catch (error) {
+      if (typeof toast === 'function') toast('Не удалось опубликовать запись: ' + (error?.message || String(error)));
+      console.error('RIM feed publish entrypoint failed:', error);
+      return null;
     }
-    const posts = loadFeedPosts();
-    const post = {
-      id: 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      author: currentUserLabel(),
-      text,
-      mediaUrl,
-      mediaItems: [],
-      views: 0,
-      createdAt: Date.now()
-    };
-    posts.unshift(post);
-    saveFeedPosts(posts);
-    closeFeedCompose();
-    renderFeedList();
-    if (typeof toast === 'function') toast('Пост опубликован в ленту');
   }
 
   function openFeedComments(postId) {
@@ -1182,10 +1165,10 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
   // Feed compose actions use delegation because the feed surface can be rebuilt.
   // The publisher reference is resolved at click time, after the async wrapper below is installed.
   document.addEventListener('click', event => {
-    const target = event.target?.closest?.('#rimFeedComposeBtn,#rimFeedCreatePrompt,[data-close-feed-compose],#rimFeedPublishBtn');
+    const target = event.target?.closest?.('#rimFeedComposeBtn,[data-close-feed-compose],#rimFeedPublishBtn');
     if (!target) return;
     event.preventDefault();
-    if (target.matches('#rimFeedComposeBtn,#rimFeedCreatePrompt')) {
+    if (target.matches('#rimFeedComposeBtn')) {
       openFeedCompose();
     } else if (target.matches('[data-close-feed-compose]')) {
       closeFeedCompose();
@@ -1279,133 +1262,6 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
 
   // initial
   setTimeout(() => { renderFeedList(); void loadFeedTopics(); }, 500);
-
-
-  // ========== Channel ↔ Feed bridge (UI only, no SQL) ==========
-  const CHANNEL_FEED_PREF = 'rim_channel_also_to_feed';
-
-  function channelFeedPrefKey() { return CHANNEL_FEED_PREF + ':' + (rimUserId() || 'guest'); }
-  function getChannelFeedPref() { try { const scoped=localStorage.getItem(channelFeedPrefKey()); return scoped==null ? localStorage.getItem(CHANNEL_FEED_PREF)==='1' : scoped==='1'; } catch { return false; } }
-  function setChannelFeedPref(v) { try { localStorage.setItem(channelFeedPrefKey(),v?'1':'0'); } catch {} }
-  window.rimGetChannelFeedPref=getChannelFeedPref;
-  window.rimSetChannelFeedPref=setChannelFeedPref;
-
-  // Floating preference chip near composer when in a channel-like context
-  function ensureChannelFeedChip() {
-    let chip = document.getElementById('rimChannelFeedChip');
-    if (chip) return chip;
-    const area = document.getElementById('composerArea');
-    if (!area) return null;
-    chip = document.createElement('div');
-    chip.id = 'rimChannelFeedChip';
-    chip.className = 'rim-channel-feed-chip hidden';
-    chip.innerHTML = `
-      <label class="rim-channel-feed-label">
-        <input type="checkbox" id="rimAlsoToFeed" />
-        Также в Ленту
-      </label>
-    `;
-    area.insertBefore(chip, area.firstChild);
-    const cb = chip.querySelector('#rimAlsoToFeed');
-    cb.checked = getChannelFeedPref();
-    cb.addEventListener('change', () => setChannelFeedPref(cb.checked));
-    return chip;
-  }
-
-  function updateChannelFeedChipVisibility() {
-    const chip = ensureChannelFeedChip();
-    if (!chip) return;
-    // Heuristic: show when active conversation looks like a channel
-    let isChannel = false;
-    try {
-      const conv = window.activeConversation || window.__RIM_LEGACY_CONTEXT?.getActiveConversation?.();
-      isChannel = !!(conv && (conv.type === 'channel' || conv.is_channel || conv.kind === 'channel'));
-    } catch {}
-    chip.classList.toggle('hidden', !isChannel);
-  }
-
-  // After a successful send in channel + pref → also create feed post (local)
-  function isActiveChannelConversation() {
-    try {
-      const conv = window.activeConversation || window.__RIM_LEGACY_CONTEXT?.getActiveConversation?.();
-      if (!conv) return false;
-      const t = String(conv.type || conv.kind || conv.conversation_type || '').toLowerCase();
-      return t === 'channel' || !!conv.is_channel || !!conv.channel_id;
-    } catch { return false; }
-  }
-
-  function wrapSendMessageForFeed() {
-    const orig = window.sendMessage;
-    if (typeof orig !== 'function' || orig._rimFeedWrapped) return;
-    window.sendMessage = async function(...args) {
-      // Capture text BEFORE send clears the composer
-      let pendingText = '';
-      let shouldMirror = false;
-      try {
-        shouldMirror = getChannelFeedPref() && isActiveChannelConversation();
-        if (shouldMirror) {
-          const ta = document.getElementById('messageInput');
-          pendingText = (ta?.value || '').trim();
-        }
-      } catch {}
-      const result = await orig.apply(this, args);
-      try {
-        if (result?.ok === true && shouldMirror && pendingText) {
-          await window.rimAddMessageToFeed?.(pendingText, currentUserLabel());
-        }
-      } catch {}
-      return result;
-    };
-    window.sendMessage._rimFeedWrapped = true;
-  }
-  wrapSendMessageForFeed();
-  // Re-wrap later in case modular boot replaces sendMessage
-  setTimeout(wrapSendMessageForFeed, 1200);
-  setTimeout(wrapSendMessageForFeed, 3000);
-
-  // Expose helper for future "Add to feed" from message menu
-  window.rimAddMessageToFeed = async function(text, author) {
-    const body=String(text||'').trim(); if(!body)return null;
-    const attributed=author&&author!==currentUserLabel()?'Автор исходного сообщения: '+String(author).slice(0,120)+'\n\n'+body:body;
-    const remote=await sbCreateFeedPost(attributed,[]);
-    if(!remote){if(typeof toast==='function')toast('Не удалось добавить сообщение в общую Ленту.');return null;}
-    const posts=loadFeedPosts();posts.unshift({id:remote.id,author:currentUserLabel(),text:attributed,mediaItems:[],views:0,likesCount:0,commentsCount:0,createdAt:remote.createdAt,_remote:true,fromChannel:true});
-    saveFeedPosts(posts);if(typeof toast==='function')toast('Сообщение добавлено в общую Ленту');window.renderFeedList?.();return remote;
-  };
-
-  // Update this compatibility chip only when the modular conversation changes.
-  window.rimUpdateChannelFeedChipVisibility = updateChannelFeedChipVisibility;
-  updateChannelFeedChipVisibility();
-
-
-  // Resolve message text by id and publish to feed
-  window.rimAddMessageIdToFeed = function(messageId) {
-    if (!messageId) return;
-    let text = '';
-    let author = currentUserLabel();
-    try {
-      const msgs = (typeof messagesCache !== 'undefined' && messagesCache)
-        || window.messagesCache
-        || window.__RIM_LEGACY_CONTEXT?.getMessages?.()
-        || [];
-      const m = (msgs || []).find(x => String(x.id) === String(messageId) || String(x.client_id) === String(messageId));
-      if (m) {
-        text = m.body || m.text || m.content || m.message || '';
-        if (m.sender_name) author = m.sender_name;
-        else if (m.author_name) author = m.author_name;
-      }
-    } catch {}
-    // Fallback: try DOM
-    if (!text) {
-      const el = document.querySelector(`.message[data-id="${messageId}"] .msg-text, .message[data-id="${messageId}"] .text, .message[data-id="${messageId}"]`);
-      if (el) text = (el.innerText || el.textContent || '').trim();
-    }
-    if (!text) {
-      if (typeof toast === 'function') toast('Не удалось получить текст сообщения');
-      return;
-    }
-    window.rimAddMessageToFeed?.(text, author);
-  };
 
 
   // ========== TG Settings + Imperial Panel + Feed modes ==========
@@ -2356,116 +2212,6 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     }
   }
 
-  async function sbCreateFeedPost(text, topicIds = [], source = null) {
-    const db = rimDb();
-    const uid = rimUserId();
-    if (!db || !uid) {
-      window.__RIM_FEED_LAST_ERROR = 'Нет активного подключения или авторизованного пользователя.';
-      return null;
-    }
-    try {
-      const payload = {
-        author_id: uid,
-        body: String(text || '').slice(0, 8000),
-        topic_ids: Array.isArray(topicIds) ? topicIds.slice(0, 8) : [],
-        visibility: 'public',
-        comments_enabled: true,
-        published_at: new Date().toISOString()
-      };
-      if (source?.channelId && source?.postId) {
-        payload.source_channel_id = String(source.channelId);
-        payload.source_channel_post_id = String(source.postId);
-      }
-      const { data, error } = await db.from('feed_posts')
-        .insert(payload)
-        .select('id,created_at')
-        .maybeSingle();
-      if (error) {
-        window.__RIM_FEED_LAST_ERROR = error.message || 'Supabase отклонил публикацию.';
-        console.error('feed post create failed', { code: error.code, message: error.message, details: error.details, hint: error.hint });
-        return null;
-      }
-      if (!data?.id) {
-        window.__RIM_FEED_LAST_ERROR = 'Сервер не вернул идентификатор созданной публикации.';
-        return null;
-      }
-      window.__RIM_FEED_LAST_ERROR = '';
-      return { id: data.id, createdAt: Date.parse(data.created_at) || Date.now(), _remote: true };
-    } catch (error) {
-      window.__RIM_FEED_LAST_ERROR = error?.message || String(error);
-      console.error('feed post create threw', error);
-      return null;
-    }
-  }
-
-  async function sbUploadFeedMedia(postId, file) {
-    window.__RIM_FEED_LAST_ERROR = '';
-    const db = rimDb();
-    const uid = rimUserId();
-    if (!db || !uid || !postId || !file) { window.__RIM_FEED_LAST_ERROR = 'Не удалось определить аккаунт, публикацию или файл.'; return null; }
-    const mime = String(file.type || '').toLowerCase();
-    const type = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : (mime === 'application/pdf' || mime === 'text/plain') ? 'document' : '';
-    const extensions = {
-      'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif',
-      'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov',
-      'audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','audio/webm':'webm',
-      'application/pdf':'pdf','text/plain':'txt'
-    };
-    if (!type || !extensions[mime]) { window.__RIM_FEED_LAST_ERROR = 'Этот формат файла не поддерживается лентой.'; if (typeof toast === 'function') toast(window.__RIM_FEED_LAST_ERROR); return null; }
-    if (file.size <= 0 || file.size > 25 * 1024 * 1024) { window.__RIM_FEED_LAST_ERROR = 'Размер файла должен быть от 1 байта до 25 МБ.'; if (typeof toast === 'function') toast(window.__RIM_FEED_LAST_ERROR); return null; }
-    const uuid = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
-    const path = uid + '/' + postId + '/' + uuid + '.' + extensions[mime];
-    const storage = db.storage.from('feed-media');
-    const upload = await storage.upload(path, file, { contentType: mime, cacheControl: '3600', upsert: false });
-    if (upload.error) { window.__RIM_FEED_LAST_ERROR = upload.error.message || 'Ошибка загрузки файла.'; console.error('feed media upload failed', upload.error); return null; }
-    const priorMedia = await db.from('rim_feed_post_media').select('id').eq('post_id', postId);
-    const sortOrder = priorMedia.error ? 0 : (priorMedia.data || []).length;
-    const metadata = await db.from('rim_feed_post_media').insert({
-      post_id: postId, owner_id: uid, storage_path: path, media_type: type,
-      mime_type: mime, byte_size: file.size, alt_text: String(file.name || '').slice(0, 240), sort_order: sortOrder
-    });
-    if (metadata.error) {
-      await storage.remove([path]);
-      window.__RIM_FEED_LAST_ERROR = metadata.error.message || 'Не удалось сохранить сведения о вложении.';
-      console.error('feed media metadata failed', metadata.error);
-      return null;
-    }
-    const existingPost = await db.from('feed_posts').select('media_paths').eq('id', postId).eq('author_id', uid).maybeSingle();
-    if (existingPost.error || !existingPost.data) { window.__RIM_FEED_LAST_ERROR = existingPost.error?.message || 'Не удалось получить созданную публикацию.'; await db.from('rim_feed_post_media').delete().eq('post_id', postId).eq('storage_path', path); await storage.remove([path]); return null; }
-    const nextPaths = [...new Set([...(existingPost.data.media_paths || []), path])];
-    const update = await db.from('feed_posts').update({ media_paths: nextPaths }).eq('id', postId).eq('author_id', uid);
-    if (update.error) {
-      await db.from('rim_feed_post_media').delete().eq('post_id', postId).eq('owner_id', uid);
-      await storage.remove([path]);
-      console.warn('feed media path update', update.error.message);
-      return null;
-    }
-    const signed = await storage.createSignedUrl(path, 1800);
-    if (signed.error || !signed.data?.signedUrl) {
-      window.__RIM_FEED_LAST_ERROR = signed.error?.message || 'Не удалось подготовить ссылку на вложение.';
-      await db.from('rim_feed_post_media').delete().eq('post_id', postId).eq('storage_path', path);
-      await storage.remove([path]);
-      return null;
-    }
-    return { path, url: signed.data.signedUrl, mediaType: type, mediaName: String(file.name || '').slice(0, 240) };
-  }
-
-  async function sbPublishChannelPostToFeed(channel,post){
-    const db=rimDb(),uid=rimUserId();if(!db||!uid)return {ok:false,error:'Для публикации в общую Ленту войдите в РИМ.'};
-    if(!channel?.id||channel.is_public!==true||channel.e2e_mode==='required'||!post?.id)return {ok:false,error:'Перенос разрешён только для обычных публикаций публичного канала.'};
-    const existing=await db.from('feed_posts').select('id').eq('source_channel_post_id',post.id).maybeSingle();if(!existing.error&&existing.data?.id)return {ok:true,duplicate:true,id:existing.data.id};
-    const postBody=String(post.body||'').trim(),sourceAuthor=post.sourceAuthor||post.author_name||'автор канала';
-    const body=(postBody?postBody+'\n\n':'')+'— Из канала «'+String(channel.title||'Канал').slice(0,120)+'» · '+String(sourceAuthor).slice(0,120);
-    const remote=await sbCreateFeedPost(body,[],{channelId:channel.id,postId:post.id});
-    if(!remote){const again=await db.from('feed_posts').select('id').eq('source_channel_post_id',post.id).maybeSingle();if(!again.error&&again.data?.id)return {ok:true,duplicate:true,id:again.data.id};return {ok:false,error:'Supabase не принял публикацию. Проверьте права и соединение.'};}
-    let media=null;
-    if(post.image_path){const signed=await db.storage.from('chat-files').createSignedUrl(post.image_path,1800);if(signed.error||!signed.data?.signedUrl){await db.from('feed_posts').delete().eq('id',remote.id).eq('author_id',uid);return {ok:false,error:'Не удалось прочитать исходное изображение канала.'};}
-      try{const response=await fetch(signed.data.signedUrl);if(!response.ok)throw new Error('HTTP '+response.status);const blob=await response.blob(),mime=blob.type||'image/jpeg';const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[mime];if(!ext||blob.size>25*1024*1024)throw new Error('Неподдерживаемый формат или размер изображения.');media=await sbUploadFeedMedia(remote.id,new File([blob],'channel-'+post.id+'.'+ext,{type:mime}));if(!media)throw new Error('Не удалось сохранить изображение в хранилище Ленты.');}
-      catch(error){await db.from('feed_posts').delete().eq('id',remote.id).eq('author_id',uid);return {ok:false,error:error?.message||'Не удалось перенести изображение.'};}}
-    const posts=loadFeedPosts();posts.unshift({id:remote.id,author:currentUserLabel(),text:body,mediaItems:media?[{url:media.url,mediaType:media.mediaType,mediaName:media.mediaName}]:[],mediaUrl:media?.url||null,mediaType:media?.mediaType||null,mediaName:media?.mediaName||'',views:0,likesCount:0,commentsCount:0,createdAt:remote.createdAt,_remote:true,fromChannel:true});saveFeedPosts(posts);window.renderFeedList?.();return {ok:true,duplicate:false,id:remote.id};
-  }
-  window.rimPublishChannelPostToFeed=sbPublishChannelPostToFeed;
-
   async function sbToggleFeedLike(postId) {
     const db = rimDb();
     const uid = rimUserId();
@@ -2763,85 +2509,6 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       return;
     }
     if (typeof _renderFeedListWindow === 'function') return _renderFeedListWindow();
-  };
-
-  const _publishFeedPost = publishFeedPost;
-  publishFeedPost = async function() {
-    if (window.__RIM_FEED_PUBLISHING) return;
-    window.__RIM_FEED_PUBLISHING = true;
-    const publishButton = document.getElementById('rimFeedPublishBtn');
-    if (publishButton) { publishButton.disabled = true; publishButton.setAttribute('aria-busy', 'true'); }
-    try {
-    // The application module owns persistence; this inline handler remains only
-    // as a compatibility entry point for the existing feed compose button.
-    const modularPublisher = window.__RIM_FEED_PUBLISHER;
-    if (modularPublisher && typeof modularPublisher.publishFromComposer === 'function') {
-      return await modularPublisher.publishFromComposer();
-    }
-    const ta = document.getElementById('rimFeedComposeText');
-    const modal = document.getElementById('rimFeedComposeModal');
-    const text = (ta?.value || '').trim();
-    const files = modal?._pendingFiles || (modal?._pendingFile ? [modal._pendingFile] : []);
-    const file = files[0] || null;
-    if (!text && !file) {
-      if (!files.length && typeof toast === 'function') toast('Напишите текст или добавьте медиа');
-      return;
-    }
-    const hasRemoteSession = !!rimDb() && !!rimUserId();
-    if (hasRemoteSession) {
-      const topicIds = Array.from(document.querySelectorAll('[data-feed-compose-topic]:checked')).map(el=>el.value);
-      const remote = (text || files.length) ? await sbCreateFeedPost(text,topicIds) : null;
-      if (!remote) {
-        const reason = String(window.__RIM_FEED_LAST_ERROR || 'Supabase не вернул созданную публикацию.');
-        if (typeof toast === 'function') toast('Публикация не создана: ' + reason);
-        return;
-      }
-      const mediaItems = [];
-      for (const file of files) {
-        const media = await sbUploadFeedMedia(remote.id, file);
-        if (!media) {
-          const { data: uploaded } = await rimDb().from('rim_feed_post_media').select('storage_path').eq('post_id', remote.id).eq('owner_id', rimUserId());
-          if (uploaded?.length) await rimDb().storage.from('feed-media').remove(uploaded.map(x => x.storage_path));
-          await rimDb().from('feed_posts').delete().eq('id', remote.id).eq('author_id', rimUserId());
-          if (typeof toast === 'function') toast('Вложение не загружено: ' + String(window.__RIM_FEED_LAST_ERROR || 'неизвестная ошибка') + '. Публикация отменена.');
-          return;
-        }
-        mediaItems.push(media);
-      }
-      const signedMedia = mediaItems;
-      const posts = loadFeedPosts();
-      posts.unshift({
-        id: remote.id,
-        author: currentUserLabel(),
-        text,
-        mediaItems: signedMedia.map(x => ({ url: x.url, mediaType: x.mediaType, mediaName: x.mediaName })),
-        mediaUrl: signedMedia[0]?.url || null,
-        mediaType: signedMedia[0]?.mediaType || null,
-        mediaName: signedMedia[0]?.mediaName || '',
-        views: 0,
-        likesCount: 0,
-        likedByMe: false,
-        savedByMe: false,
-        commentsCount: 0,
-        createdAt: remote.createdAt,
-        _remote: true
-      });
-      saveFeedPosts(posts);
-      clearFeedDraft();
-      closeFeedCompose();
-      window.renderFeedList?.();
-      if (typeof toast === 'function') toast('Пост опубликован в Supabase');
-      return;
-    }
-    if (files.length) {
-      if (typeof toast === 'function') toast('Для загрузки медиа необходимо войти в аккаунт РИМ.');
-      return;
-    }
-    const localResult=_publishFeedPost();clearFeedDraft();return localResult;
-    } finally {
-      window.__RIM_FEED_PUBLISHING = false;
-      if (publishButton) { publishButton.disabled = false; publishButton.removeAttribute('aria-busy'); }
-    }
   };
 
   const _openFeedComments = openFeedComments;

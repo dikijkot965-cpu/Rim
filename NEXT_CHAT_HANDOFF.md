@@ -1,7 +1,17 @@
+## Iteration 196 — first-login and create-flow rebuild (2026-11-30)
+
+- AppBootstrapController single-flights concurrent initialize calls; runtime handles Supabase INITIAL_SESSION.
+- One CommunityCreationService and community-creation-surface.js own group/channel creation UI. The floating menu has one community route; legacy newGroupChat and createChannel aliases open the same modal for compatibility.
+- The shared form maps public/private/secret to existing GroupCommandService/ChannelCommandService atomic RPCs. Secret = private + p_e2e_enabled=true; existing SQL sets e2e_mode='required' transactionally.
+- FeedPostCommandService is the only client-side feed_posts insert owner. Local-only fallback, inline sbCreateFeedPost/media writer, channel cross-post checkbox and to-feed action removed. Draft/cache reads remain.
+- No SQL migration added. Do not remove historical cross-post migration or edit applied migration history.
+- Full GitHub Actions verification/build must pass before calling this released. No local browser or production two-account E2E is claimed.
+- Detailed audit: docs/ENGINEERING_AUDIT_2026-11-30_ITERATION_196.md.
+
 # RIM Iteration 195 — post-release engineering handoff
 
 Date: 2026-11-29  
-Package: `4.1.8-iteration.189`  
+Package: `4.1.8-iteration.196`  
 Branch: `main`  
 Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 

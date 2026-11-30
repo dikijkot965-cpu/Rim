@@ -729,54 +729,6 @@ async function newDirectChat(){
 }
 
 /* =====================================================
-   CREATE GROUP
-===================================================== */
-
-async function newGroupChat(){
- const title=prompt("Название группы:");
- if(!title?.trim())return;
-
- const names=prompt("Username участников через запятую. Себя добавлять не нужно:");
- if(!names)return;
-
- const usernames=names.split(",")
-  .map(x=>x.trim().replace(/^@/,""))
-  .filter(Boolean);
-
- const {data:profiles,error}=await db
-  .from("profiles")
-  .select("id,username")
-  .in("username",usernames);
-
- if(error){
-  toast(error.message);
-  return;
- }
-
- if(!profiles?.length){
-  toast("Участники не найдены.");
-  return;
- }
-
- const ids=profiles.map(p=>p.id);
-
- const {data,error:rpcError}=await db.rpc("create_group_chat",{
-  group_title:title.trim(),
-  invited_users:ids
- });
-
- if(rpcError){
-  toast("Ошибка создания группы: "+rpcError.message);
-  return;
- }
-
- await loadConversations();
-
- const conversationId=typeof data==="string"?data:data?.id;
- if(conversationId)await openConversation(conversationId);
-}
-
-/* =====================================================
    USER SEARCH / PROFILE
 ===================================================== */
 

@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.189",
+  "version": "4.1.8-iteration.196",
   "layers": {
     "core": [
       "src/core/config.js",
@@ -97,7 +97,8 @@
       "src/application/voice-message-controller.js",
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
-      "src/application/zladen-settings-controller.js"
+      "src/application/zladen-settings-controller.js",
+      "src/application/community-creation-service.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/channel-feed-repository.js",
@@ -134,7 +135,8 @@
       "src/composition/message-timeline-surface.js",
       "src/composition/settings-surface.js",
       "src/composition/shell-surface.js",
-      "src/composition/social-surface.js"
+      "src/composition/social-surface.js",
+      "src/composition/community-creation-surface.js"
     ],
     "security": [
       "src/security/e2e/crypto-engine.js",
@@ -158,7 +160,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run build:cloudflare",
-    "node_tests": 840,
+    "node_tests": 847,
     "browser_e2e": "Not run on a real Android browser; no Playwright browser runtime is installed in the working environment.",
     "production_supabase_migration": "Production ledger: 127 applied versions. Repository source has 73 executable migration files; all 73 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–195 migrations 20261130050850, 20261130052235, 20261130053215, 20261130053545, and 20261130053932 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -232,7 +234,10 @@
     "security_definer_review": "Production: 166 SECURITY DEFINER functions, all 166 set explicit search_path, zero are executable by anon, 67 are executable by authenticated. Preliminary static scan found auth.uid() or authorization-helper references in all 67.",
     "multiple_permissive_policies": 38,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
-    "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns."
+    "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
+    "first_login_bootstrap": "AppBootstrapController single-flights concurrent auth-state and explicit sign-in initialization; INITIAL_SESSION restores an existing session through the same startup path.",
+    "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
+    "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",

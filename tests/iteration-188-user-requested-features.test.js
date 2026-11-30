@@ -34,13 +34,14 @@ test('search history is local and scoped to the signed-in account', async () => 
   assert.doesNotMatch(source, /from\('search_history'\)/);
 });
 
-test('group and channel create buttons have explicit click handlers and visible failure paths', async () => {
-  const groups = await read('src/composition/groups-surface.js');
-  const channels = await read('src/composition/channels-surface.js');
-  assert.match(groups, /data-rim-group-create-submit/);
-  assert.match(groups, /group\.create\.ui\.failed/);
-  assert.match(channels, /data-rim-channel-create-submit/);
-  assert.match(channels, /channel\.create\.ui\.failed/);
+test('one shared group/channel create action has delegated handling and visible failure paths', async () => {
+  const community = await read('src/composition/community-creation-surface.js');
+  const html = await read('index.html');
+  assert.match(community, /data-rim-community-submit/);
+  assert.match(community, /community\.create\.failed|community\.create\.unhandled/);
+  assert.match(community, /win\.rimOpenCommunityCreate/);
+  assert.match(html, /data-create="community"/);
+  assert.doesNotMatch(html, /data-create="(?:group|channel)"/);
 });
 
 test('channel publish click reports an unbound action and catches async failures', async () => {
