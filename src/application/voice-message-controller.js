@@ -262,7 +262,14 @@ export class VoiceMessageController {
 
     this.sending = true;
     try {
-      if (this.e2eScopeRepository && ['direct', 'group'].includes(conversation.type)) {
+      if (['direct', 'group'].includes(conversation.type)) {
+        // A missing scope repository is not proof that the conversation is
+        // ordinary. Fail closed rather than uploading an unencrypted voice
+        // attachment when E2E policy cannot be checked.
+        if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+          this.sending = false;
+          return Err(new Error('Не удалось проверить E2E-режим переписки. Отправка голосового заблокирована; файл не загружен.'));
+        }
         if (conversation.type === 'group' && typeof conversation.is_private !== 'boolean') {
           this.sending = false;
           return Err(new Error('Не удалось подтвердить приватность группы. Голосовой файл не загружен.'));
