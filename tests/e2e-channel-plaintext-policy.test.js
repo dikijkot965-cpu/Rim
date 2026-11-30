@@ -72,7 +72,7 @@ test('legacy poll and comment mutations call the shared E2E plaintext gate', () 
 });
 
 test('Iteration 154 SQL blocks direct plaintext writes and activation with legacy content', () => {
-  const sql = readFileSync(join(root, 'supabase/migrations/20261122100000_rim_iteration_154_e2e_channel_plaintext_guard.sql'), 'utf8');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261122053222_rim_iteration_154_e2e_channel_plaintext_guard.sql'), 'utf8');
   for (const table of ['channel_posts', 'channel_polls', 'channel_post_comments', 'channel_poll_votes', 'channel_reactions']) {
     assert.match(sql, new RegExp(`on public\\.${table}\\s+for each row execute function private\\.rim_guard_e2e_channel_plaintext_write`, 'i'));
   }
