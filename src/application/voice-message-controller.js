@@ -283,7 +283,11 @@ export class VoiceMessageController {
           this.sending = false;
           return Err(scope.error || new Error('Не удалось проверить E2E-режим голосового сообщения.'));
         }
-        if (scope.value?.enabled) {
+        if (!scope.value || typeof scope.value.enabled !== 'boolean') {
+          this.sending = false;
+          return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
+        }
+        if (scope.value.enabled) {
           this.sending = false;
           return Err(new Error('Эта переписка требует E2E. Голосовые сообщения пока не поддерживают защищённую отправку; файл не загружен.'));
         }
