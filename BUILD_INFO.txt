@@ -1,3 +1,12 @@
+RIM 4.1.8 — Iteration 199
+Focus: narrow legacy removal after the Iteration 198 functional fixes and SQL source recovery.
+
+Iteration 199 changes:
+- Removed the obsolete floating creation-sheet implementation; both creation entrypoints use the unified community form.
+- Corrected the Feed source annotation to reflect its Supabase-backed read model and local cache.
+- Added a dependency audit distinguishing dead legacy UI from active runtime/auth/Feed compatibility code.
+- Package and module-map versions synchronized to 4.1.8-iteration.199.
+
 RIM 4.1.8 — Iteration 198
 Focus: first-paint reliability, visible Feed publishing, cancellable composer, unified community creation, pinned Favorites, and recovery of applied SQL sources.
 

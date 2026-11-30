@@ -1,4 +1,4 @@
-/* RIM Iteration 198 — resilient entrypoints for creation and Feed. */
+/* RIM Iteration 199 — resilient entrypoints for creation and Feed. */
 (function () {
   'use strict';
   if (window.__RIM_CREATION_FALLBACK_INSTALLED) return;
@@ -193,5 +193,5 @@
     });
   }, true);
 
-  console.info('[RIM] Iteration 198 fallback installed');
+  console.info('[RIM] Iteration 199 fallback installed');
 })();
