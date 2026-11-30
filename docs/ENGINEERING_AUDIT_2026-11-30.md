@@ -102,17 +102,21 @@ The current verification workflow does not run a real Android browser session. P
 
 ## Verification status
 
-The commits in this audit trigger the repository's existing GitHub Actions verification and build/package workflows. Their results must be read from the runs for the final `main` commit before marking the release verified.
+Verified GitHub Actions results for the audited source:
+- RIM verification run **839**: success.
+- RIM build and verification run **331**: success.
+- GitHub Pages deployment run **455**: success.
+- Unit/regression suite: **832 passed, 0 failed**.
+- Signal relay adapter suite: **2 passed, 0 failed**.
+- Signal SDK entrypoint and both browser-store files: passed.
+- Cloudflare build, architecture checks, syntax checks, HTML audit, and public-output exclusion check: passed.
+- Complete source ZIP and SHA-256 were uploaded to the GitHub release and Actions artifact.
 
-Expected automated gates:
-- locked dependency installation;
-- Signal SDK entrypoint and browser-store checks;
-- architecture and syntax checks;
-- HTML audit;
-- unit/regression suite;
-- Signal relay adapter tests;
-- Cloudflare build;
-- generated browser bundle publication;
-- complete source ZIP and SHA-256 release artifact.
+Published archive:
+- `RIM_4.1.8_ITERATION_189.zip`
+- SHA-256: `8901fb78fe1ec5d333247221db056ade7c057dc2511633374434faa6813b9565`
+- Actions artifact ID: `15346712420`
+
+The release ZIP was downloaded and independently checked: archive integrity passed; 1,160 entries were present; `node_modules/` and environment files were absent; the original Signal SDK 14.7.0 tarball was present; and the main JS bundle, SQLite worker, WASM, and Supabase browser bundle matched byte-for-byte across `assets/`, `dist/`, and `cloudflare-pages/`.
 
 No local `npm install`, `npm ci`, or registry retry was performed in the isolated environment.
