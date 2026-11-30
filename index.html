@@ -1210,6 +1210,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     } else if (target.matches('[data-close-feed-compose]')) {
       closeFeedCompose();
     } else if (target.matches('#rimFeedPublishBtn')) {
+      event.__RIM_FEED_PUBLISH_HANDLED = true;
       void publishFeedPost();
     }
   }, true);
