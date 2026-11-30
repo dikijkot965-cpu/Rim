@@ -93,7 +93,7 @@ test('public search renders stored group and channel avatars', async () => {
 });
 
 test('birth-date visibility is opt-in and enforced by a scoped server RPC', async () => {
-  const migration = await read('supabase/migrations/20261129090000_rim_iteration_188_birthdate_visibility.sql');
+  const migration = await read('supabase/migrations/20261129171847_rim_iteration_188_birthdate_visibility.sql');
   const profile = await read('src/application/profile-controller.js');
   const social = await read('src/composition/social-surface.js');
   assert.match(migration, /birth_date_visibility in \('private', 'contacts', 'public'\)/);
