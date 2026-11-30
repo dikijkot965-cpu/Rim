@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sql = fs.readFileSync(new URL('../supabase/migrations/20261121140000_rim_iteration_138_zladen_platform_modules.sql', import.meta.url), 'utf8');
+const sql = fs.readFileSync(new URL('../supabase/migrations/20261122122642_rim_iteration_138_zladen_platform_schema.sql', import.meta.url), 'utf8');
 
 test('Zladen iteration 138 adds global profiles, ranks, command permissions and aliases', () => {
   for (const table of ['rim_zladen_user_profiles','rim_zladen_chat_roles','rim_zladen_command_permissions','rim_zladen_command_aliases']) {
