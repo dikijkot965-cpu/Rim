@@ -268,7 +268,24 @@ export class ChannelFeedRepository {
       .order('id', { ascending: false })
       .limit(clamp(limit, 1, 100, this.postLimit));
     if (response.error) return Err(response.error);
-    return Ok(Array.isArray(response.data) ? response.data : []);
+    const posts = Array.isArray(response.data) ? response.data : [];
+    const mediaPaths = [...new Set(posts.map(post => post.image_path).filter(Boolean))];
+    if (mediaPaths.length) {
+      try {
+        const signedMedia = await this.client.storage.from('chat-files').createSignedUrls(mediaPaths, 1800);
+        if (!signedMedia?.error) {
+          const mediaMap = new Map((signedMedia?.data || [])
+            .filter(item => item?.path && item?.signedUrl)
+            .map(item => [item.path, item.signedUrl]));
+          for (const post of posts) post.image_url = mediaMap.get(post.image_path) || '';
+        } else {
+          for (const post of posts) post.image_url = '';
+        }
+      } catch {
+        for (const post of posts) post.image_url = '';
+      }
+    }
+    return Ok(posts);
   }
 
   async getEnrichment({ postIds = [], pollIds = [], authorIds = [] } = {}) {
