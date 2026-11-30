@@ -183,9 +183,10 @@ export class ProfileController {
     const birthDateVisibility = String(this.document.getElementById('editBirthDateVisibility')?.value || 'private');
     if (!['private', 'contacts', 'public'].includes(birthDateVisibility)) return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
     const nameColor = this.document.getElementById('editNameColor')?.value || null;
+    if (nameColor && !/^#[0-9a-f]{6}$/i.test(nameColor)) return Err(new Error('Выберите корректный цвет имени.'));
     const file = this.document.getElementById('avatarFile')?.files?.[0] || null;
 
-    if (!displayName || displayName.length > 48) return Err(new Error('Имя должно содержать от 1 до 48 символов.'));
+    if (!displayName || displayName.length > 40) return Err(new Error('Имя должно содержать от 1 до 40 символов.'));
     if (bio.length > 500) return Err(new Error('Описание «О себе» не должно превышать 500 символов.'));
     if (birthDate) {
       const parsed = new Date(birthDate + 'T00:00:00.000Z');

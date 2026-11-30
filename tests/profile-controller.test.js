@@ -72,3 +72,50 @@ test('saveFromDom updates profile row', async () => {
   assert.ok(calls.some(c => c[0] === 'upsert' && c[1] === 'profile_private_details'));
   assert.ok(calls.includes('close'));
 });
+
+
+test('saveFromDom enforces the database display-name limit before writes', async () => {
+  let writes = 0;
+  const documentRef = {
+    getElementById(id) {
+      if (id === 'editUsername') return { value: 'admiral' };
+      if (id === 'editDisplayName') return { value: 'A'.repeat(41) };
+      if (id === 'editBio') return { value: '' };
+      if (id === 'editNameColor') return { value: '#c9a45d' };
+      if (id === 'avatarFile') return { files: [] };
+      return null;
+    }
+  };
+  const controller = new ProfileController({
+    client: { from() { writes += 1; throw new Error('No database write expected'); } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef
+  });
+  const result = await controller.saveFromDom();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /1–40/);
+  assert.equal(writes, 0);
+});
+
+test('saveFromDom rejects non-hex name colors before writes', async () => {
+  let writes = 0;
+  const documentRef = {
+    getElementById(id) {
+      if (id === 'editUsername') return { value: 'admiral' };
+      if (id === 'editDisplayName') return { value: 'Адмирал' };
+      if (id === 'editBio') return { value: '' };
+      if (id === 'editNameColor') return { value: 'red; background:url(https://example.invalid)' };
+      if (id === 'avatarFile') return { files: [] };
+      return null;
+    }
+  };
+  const controller = new ProfileController({
+    client: { from() { writes += 1; throw new Error('No database write expected'); } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef
+  });
+  const result = await controller.saveFromDom();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /корректный цвет/);
+  assert.equal(writes, 0);
+});
