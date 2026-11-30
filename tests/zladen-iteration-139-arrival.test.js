@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sql = fs.readFileSync(new URL('../supabase/migrations/20261121150000_rim_iteration_139_zladen_group_arrival.sql', import.meta.url), 'utf8');
-const platformSql = fs.readFileSync(new URL('../supabase/migrations/20261121140000_rim_iteration_138_zladen_platform_modules.sql', import.meta.url), 'utf8');
+const sql = fs.readFileSync(new URL('../supabase/migrations/20261122133415_rim_iteration_139_zladen_group_arrival_reconcile.sql', import.meta.url), 'utf8');
+const platformSql = fs.readFileSync(new URL('../supabase/migrations/20261122122642_rim_iteration_138_zladen_platform_schema.sql', import.meta.url), 'utf8');
 
 test('Zladen posts one onboarding message when added to a non-E2E group', () => {
   assert.match(sql, /create or replace function private\.rim_zladen_group_bot_arrival/);
