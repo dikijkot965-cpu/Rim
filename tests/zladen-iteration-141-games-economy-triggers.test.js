@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sql = fs.readFileSync(new URL('../supabase/migrations/20261121170000_rim_iteration_141_zladen_games_economy_triggers.sql', import.meta.url), 'utf8');
+const sql = fs.readFileSync(new URL('../supabase/migrations/20261122122818_rim_iteration_141_zladen_games_economy_triggers.sql', import.meta.url), 'utf8');
 
 test('Iteration 141 adds a non-cash item catalogue, inventory and player market', () => {
   assert.match(sql, /create table if not exists public\.rim_zladen_item_catalog/);
