@@ -20,7 +20,7 @@ test('new recovery credentials use Vault-backed HMAC while legacy derivation rem
 test('seed-only activation is two-phase and guarded by Auth Hook readiness', () => {
   const edge = read('supabase/functions/rim-account-security/index.ts');
   const hook = read('supabase/migrations/20261120144412_rim_seed_only_two_phase_activation.sql');
-  const grants = read('supabase/migrations/20261120196500_rim_seed_only_rpc_grants_fail_closed.sql');
+  const grants = read('supabase/migrations/20261120145123_rim_seed_only_rpc_grants_fail_closed.sql');
   assert.match(edge, /rim_seed_only_readiness/);
   assert.match(edge, /rim_seed_only_begin/);
   assert.match(edge, /rim_seed_only_activate/);
@@ -38,11 +38,11 @@ test('seed-only session gate is restrictive and covers Storage', () => {
   assert.match(migration, /as restrictive for all to authenticated/i);
   assert.match(migration, /private\.rim_seed_session_authorized\(\)/);
   assert.match(migration, /storage\.objects/);
-  assert.match(read('supabase/migrations/20261120201000_rim_seed_only_realtime_session_gate.sql'), /realtime\.messages/);
+  assert.match(read('supabase/migrations/20261120145634_rim_seed_only_realtime_session_gate.sql'), /realtime\.messages/);
 });
 
 test('message mutations require sender ownership and active conversation membership', () => {
-  const migration = read('supabase/migrations/20261120192000_rim_iteration_129_message_membership_rls.sql');
+  const migration = read('supabase/migrations/20261120143728_rim_iteration_129_message_membership_mutation_rls.sql');
   assert.match(migration, /for update to authenticated[\s\S]*sender_id = \(select auth\.uid\(\)\)[\s\S]*is_conversation_member\(conversation_id\)/i);
   assert.match(migration, /for delete to authenticated[\s\S]*sender_id = \(select auth\.uid\(\)\)[\s\S]*is_conversation_member\(conversation_id\)/i);
 });
