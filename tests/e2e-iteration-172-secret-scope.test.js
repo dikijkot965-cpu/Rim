@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261122160000_rim_iteration_172_e2e_secret_scope_reconcile.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/archive/unapplied/20261122160000_rim_iteration_172_e2e_secret_scope_reconcile.sql', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 
 test('Iteration 172 restores production-backed secret direct chat creation with strict E2E mode', () => {
