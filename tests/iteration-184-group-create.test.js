@@ -16,7 +16,7 @@ test('group creation has one explicit UI owner and no prompt-based global overri
 });
 
 test('atomic group RPC records creator, owner role and selected privacy before returning', async () => {
-  const sql = await read('supabase/migrations/20261128120000_rim_iteration_184_atomic_group_creation.sql');
+  const sql = await read('supabase/migrations/20261128063856_rim_iteration_184_atomic_group_creation.sql');
   assert.match(sql, /created_by, is_private, avatar_path/i);
   assert.match(sql, /values\s*\('group',\s*v_title,\s*v_user_id,\s*coalesce\(p_is_private, true\),\s*p_avatar_path\)/i);
   assert.match(sql, /values\s*\(v_conversation_id,\s*v_user_id,\s*'owner'\)/i);
@@ -43,7 +43,7 @@ test('direct chats expose a lock action that starts a separate secret conversati
 });
 
 test('channel moderation metadata is readable only through a manager-scoped RLS policy', async () => {
-  const sql = await read('supabase/migrations/20261128121000_rim_iteration_184_channel_moderation_read_policy.sql');
+  const sql = await read('supabase/migrations/20261128064858_rim_iteration_184_channel_moderation_read_policy.sql');
   assert.match(sql, /for select\s+to authenticated/i);
   assert.match(sql, /using \(public\.app_can_manage_channel\(channel_id\)\)/i);
   assert.match(sql, /revoke select on table public\.channel_member_moderation from public, anon/i);
@@ -51,7 +51,7 @@ test('channel moderation metadata is readable only through a manager-scoped RLS 
 });
 
 test('channel creation is atomic and public channels enter the catalog', async () => {
-  const sql = await read('supabase/migrations/20261128122000_rim_iteration_184_atomic_channel_creation.sql');
+  const sql = await read('supabase/migrations/20261128065326_rim_iteration_184_atomic_channel_creation.sql');
   const service = await read('src/application/channel-command-service.js');
   assert.match(sql, /insert into public\.channels/i);
   assert.match(sql, /catalog_visible[\s\S]{0,180}coalesce\(p_is_public, true\)/i);
@@ -69,7 +69,7 @@ test('new groups offer Zladen as a default member so group commands can run', as
 });
 
 test('creation RPCs run as invokers with narrowly scoped group insert policies', async () => {
-  const sql = await read('supabase/migrations/20261128124000_rim_iteration_184_invoker_create_rpc_rls.sql');
+  const sql = await read('supabase/migrations/20261128065739_rim_iteration_184_invoker_create_rpc_rls.sql');
   const scope = await read('supabase/migrations/20261128124500_rim_iteration_184_creator_scoped_member_insert.sql');
   assert.match(sql, /rim_create_group_chat\(text, uuid\[\], boolean, text\) security invoker/i);
   assert.match(sql, /rim_create_channel\(text, text, text, boolean, text\) security invoker/i);
@@ -80,7 +80,7 @@ test('creation RPCs run as invokers with narrowly scoped group insert policies',
 });
 
 test('group invite inserts require the creator to still hold owner membership', async () => {
-  const sql = await read('supabase/migrations/20261128125000_rim_iteration_184_creator_member_insert_guard.sql');
+  const sql = await read('supabase/migrations/20261128065944_rim_iteration_184_creator_member_insert_guard.sql');
   assert.match(sql, /user_id = auth\.uid\(\) and role = 'owner'/i);
   assert.match(sql, /user_id <> auth\.uid\(\)[\s\S]{0,80}role = 'member'/i);
   assert.match(sql, /owner_member\.role = 'owner'/i);
@@ -94,7 +94,7 @@ test('group creation submit is delegated from the persistent modal root', async 
 });
 
 test('secret group creation starts in required E2E mode atomically', async () => {
-  const sql = await read('supabase/migrations/20261129180000_rim_iteration_189_secret_scope_creation.sql');
+  const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
   const service = await read('src/application/group-command-service.js');
   const surface = await read('src/composition/groups-surface.js');
   assert.match(sql, /p_e2e_enabled boolean default false/i);
@@ -108,7 +108,7 @@ test('secret group creation starts in required E2E mode atomically', async () =>
 });
 
 test('secret channel creation starts in required E2E mode atomically', async () => {
-  const sql = await read('supabase/migrations/20261129180000_rim_iteration_189_secret_scope_creation.sql');
+  const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
   const service = await read('src/application/channel-command-service.js');
   const surface = await read('src/composition/channels-surface.js');
   assert.match(sql, /p_e2e_enabled boolean default false/i);
