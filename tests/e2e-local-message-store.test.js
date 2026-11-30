@@ -47,7 +47,7 @@ class FakeDatabase {
     setTimeout(() => transaction.oncomplete?.(), 0);
     return transaction;
   }
-  close() {}
+  close() { this.closed = true; }
 }
 class FakeIndexedDB {
   constructor() { this.dbs = new Map(); }
@@ -70,6 +70,22 @@ class FailOnceIndexedDB extends FakeIndexedDB {
     return super.open(name);
   }
 }
+class BlockOnceIndexedDB extends FakeIndexedDB {
+  constructor() { super(); this.blockFirst = true; this.blockedDatabase = null; }
+  open(name) {
+    if (this.blockFirst) {
+      this.blockFirst = false;
+      const database = new FakeDatabase();
+      this.blockedDatabase = database;
+      const request = { result: database, error: null };
+      setTimeout(() => request.onblocked?.(), 0);
+      setTimeout(() => { request.onupgradeneeded?.(); request.onsuccess?.(); }, 10);
+      return request;
+    }
+    return super.open(name);
+  }
+}
+
 
 
 test('E2E local message store encrypts decrypted chat text before writing IndexedDB', async () => {
@@ -89,6 +105,24 @@ test('E2E local message store encrypts decrypted chat text before writing Indexe
   assert.equal(restored[0].direction, 'outgoing');
 });
 
+
+
+test('blocked E2E IndexedDB open closes a late connection and allows a clean retry', async () => {
+  const indexedDBRef = new BlockOnceIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'blocked-account' });
+
+  await assert.rejects(
+    () => store.put({ messageId: 'blocked-1', conversationId: 'blocked-chat', body: 'first attempt', senderId: 'blocked-account' }),
+    /blocked by another tab/
+  );
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(indexedDBRef.blockedDatabase.closed, true);
+  assert.equal(store.dbPromise, null);
+
+  const saved = await store.put({ messageId: 'blocked-2', conversationId: 'blocked-chat', body: 'second attempt', senderId: 'blocked-account' });
+  assert.equal(saved.body, 'second attempt');
+  assert.equal((await store.getConversation('blocked-chat'))[0].body, 'second attempt');
+});
 
 test('E2E local message store can retry after a transient IndexedDB open failure', async () => {
   const indexedDBRef = new FailOnceIndexedDB();
