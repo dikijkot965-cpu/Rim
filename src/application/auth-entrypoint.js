@@ -23,8 +23,17 @@ export function installAuthEntrypoint({
     onSignedIn: async user => {
       // AuthFormController already mirrors the user through
       // __RIM_SET_CURRENT_USER before invoking this callback.
+      // The auth module is intentionally loaded before the large app bundle.
+      // A user can submit credentials while that bundle is still downloading.
+      // Wait for the explicit module-ready barrier instead of failing the first
+      // sign-in and requiring the user to press the button a second time.
+      const modulesReady = windowRef.__RIM_APP_MODULES_READY_PROMISE;
+      if (modulesReady && typeof modulesReady.then === 'function') await modulesReady;
+      if (windowRef.__RIM_APP_MODULES_READY_STATE === 'failed') {
+        throw new Error(windowRef.__RIM_APP_MODULES_READY_ERROR || 'Не удалось загрузить основные модули RIM.');
+      }
       if (typeof windowRef.initializeApp !== 'function') {
-        throw new Error('Основной модуль RIM ещё не подготовил запуск приложения. Обновите страницу и повторите вход.');
+        throw new Error('Основной модуль RIM не зарегистрировал запуск приложения после загрузки.');
       }
       await windowRef.initializeApp();
       await windowRef.rimMaybeShowSecurityOnboarding?.();
