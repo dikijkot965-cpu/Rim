@@ -46,7 +46,7 @@ for (const name of migrationNames) {
 }
 for (const file of walk(path.join(root, 'tests'))) {
   const source = fs.readFileSync(file, 'utf8');
-  for (const match of source.matchAll(/supabase\/(?:migrations|archive\/unapplied)\/[A-Za-z0-9_.-]+\.sql/g)) {
+  for (const match of source.matchAll(/supabase\/(?:migrations|archive\/(?:unapplied|unmapped))\/[A-Za-z0-9_.-]+\.sql/g)) {
     if (!fs.existsSync(path.join(root, match[0]))) {
       report(`Missing SQL test fixture ${match[0]} referenced by ${path.relative(root, file)}`);
     }

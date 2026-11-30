@@ -18,7 +18,7 @@ test('RIM bot manager is opened from Tools and app lifecycle', () => {
 });
 
 test('bot API stores token digests, authenticates bot tokens and gates message sends by membership', () => {
-  const migration = read('supabase/migrations/20261120221000_rim_iteration_133_bot_platform.sql');
+  const migration = read('supabase/archive/unmapped/20261120221000_rim_iteration_133_bot_platform.sql');
   const manage = read('supabase/functions/rim-bot-manage/index.ts');
   const api = read('supabase/functions/rim-bot-api/index.ts');
   assert.match(migration, /token_hash text not null/);
