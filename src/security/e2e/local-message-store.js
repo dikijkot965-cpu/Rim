@@ -139,8 +139,10 @@ export class RimE2ELocalMessageStore {
         // A competing tab may have committed the key first. Re-read it and
         // use that winner; never overwrite it or return the losing key.
         const winnerTx = db.transaction(KEY_STORE, 'readonly');
+        // Completion of the get request is sufficient for this readonly
+        // lookup. Avoid waiting on transaction.oncomplete after the request
+        // has already completed (which can race with fast IndexedDB engines).
         const winner = await requestResult(winnerTx.objectStore(KEY_STORE).get(CONTENT_KEY_ID));
-        await transactionDone(winnerTx);
         if (winner?.key) return winner.key;
         throw writeError;
       }
