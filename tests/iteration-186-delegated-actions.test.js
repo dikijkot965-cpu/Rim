@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-test('create menu is delegated and has one group/channel route', () => {
+test('create menu is delegated and has one group/channel route', async () => {
   assert.match(html, /document\.addEventListener\('click',[\s\S]{0,350}#rimCreateHandle,#rimCreateFab/);
   assert.match(html, /window\.__RIM_APP_MODULES_READY_PROMISE/);
   assert.match(html, /event\.stopImmediatePropagation\(\)/);
