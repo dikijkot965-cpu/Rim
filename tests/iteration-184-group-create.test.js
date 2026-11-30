@@ -70,7 +70,7 @@ test('new groups offer Zladen as a default member so group commands can run', as
 
 test('creation RPCs run as invokers with narrowly scoped group insert policies', async () => {
   const sql = await read('supabase/migrations/20261128065739_rim_iteration_184_invoker_create_rpc_rls.sql');
-  const scope = await read('supabase/migrations/20261128124500_rim_iteration_184_creator_scoped_member_insert.sql');
+  const scope = await read('supabase/migrations/20261128065758_rim_iteration_184_creator_scoped_member_insert.sql');
   assert.match(sql, /rim_create_group_chat\(text, uuid\[\], boolean, text\) security invoker/i);
   assert.match(sql, /rim_create_channel\(text, text, text, boolean, text\) security invoker/i);
   assert.match(sql, /revoke all on function public\.create_group_chat\(text, uuid\[\]\) from public, anon, authenticated/i);
