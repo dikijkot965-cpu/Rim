@@ -191,8 +191,21 @@ export class FeedPostCommandService {
       return Ok({ id: postId, mediaCount: mediaItems.length });
     } catch (error) {
       if (postId && isCurrent()) {
-        try { await this.client.from('feed_posts').delete().eq('id', postId).eq('author_id', userId); }
-        catch (cleanupError) { this.logger?.warn?.('feed.publish.post_cleanup.failed', { postId, message: cleanupError?.message || String(cleanupError) }); }
+        try {
+          const cleanup = await this.client.from('feed_posts')
+            .delete()
+            .eq('id', postId)
+            .eq('author_id', userId);
+          if (cleanup?.error) {
+            this.logger?.warn?.('feed.publish.post_cleanup.failed', {
+              postId, message: cleanup.error.message || String(cleanup.error)
+            });
+          }
+        } catch (cleanupError) {
+          this.logger?.warn?.('feed.publish.post_cleanup.failed', {
+            postId, message: cleanupError?.message || String(cleanupError)
+          });
+        }
       }
       this.logger?.error?.('feed.publish.failed', { postId, message: error?.message || String(error), code: error?.code || null });
       this.notify('Не удалось опубликовать запись: ' + (error?.message || String(error)));
