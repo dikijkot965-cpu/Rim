@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261120204000_rim_iteration_129_rls_policy_dedup_initplan.sql'), 'utf8');
+const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261120145945_rim_iteration_129_rls_policy_dedup_and_initplan.sql'), 'utf8');
 
 test('RLS initplan migration caches auth.uid per statement', () => {
   assert.match(sql, /replace\(v_qual,'auth\.uid\(\)','\(select auth\.uid\(\)\)'\)/);
