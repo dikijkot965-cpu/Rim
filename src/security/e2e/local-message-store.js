@@ -83,6 +83,7 @@ export class RimE2ELocalMessageStore {
     const suffix = Array.from(new Uint8Array(digest).slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
     const dbName = `${DB_NAME_PREFIX}${suffix}`;
     this.dbName = dbName;
+    let wasBlocked = false;
     const pending = new Promise((resolve, reject) => {
       const request = this.indexedDB.open(dbName, DB_VERSION);
       request.onupgradeneeded = () => {
@@ -94,12 +95,37 @@ export class RimE2ELocalMessageStore {
           messages.createIndex('timestamp', 'timestamp', { unique: false });
         }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        // An open request can eventually succeed after first emitting a blocked event.
+        // Close that late connection because this attempt has already been rejected.
+        if (wasBlocked) {
+          try { request.result.close(); } catch { /* best effort */ }
+          return;
+        }
+        resolve(request.result);
+      };
       request.onerror = () => reject(request.error || new Error('Could not open E2E local message database.'));
-      request.onblocked = () => reject(new Error('E2E local message database is blocked by another tab.'));
+      request.onblocked = () => {
+        wasBlocked = true;
+        reject(new Error('E2E local message database is blocked by another tab.'));
+      };
     });
     this.dbPromise = pending;
-    const db = await pending;
+    let db;
+    try {
+      db = await pending;
+    } catch (error) {
+      // A rejected open promise must never poison all later retries for this account.
+      // Clear only the state belonging to this exact attempt.
+      if (this.dbPromise === pending) {
+        this.dbPromise = null;
+        this.dbUserId = null;
+        this.dbName = null;
+        this.keyPromise = null;
+        this.keyPromiseUserId = null;
+      }
+      throw error;
+    }
     const currentUserId = String(this.getUser?.()?.id || this.userId || '');
     if (currentUserId !== userId || (expectedUserId && currentUserId !== String(expectedUserId))) {
       try { db.close(); } catch { /* ignore stale connection */ }
