@@ -58,6 +58,19 @@ class FakeIndexedDB {
     return request;
   }
 }
+class FailOnceIndexedDB extends FakeIndexedDB {
+  constructor() { super(); this.failNext = true; }
+  open(name) {
+    if (this.failNext) {
+      this.failNext = false;
+      const request = { result: null, error: new Error('temporary IndexedDB open failure') };
+      setTimeout(() => request.onerror?.(), 0);
+      return request;
+    }
+    return super.open(name);
+  }
+}
+
 
 test('E2E local message store encrypts decrypted chat text before writing IndexedDB', async () => {
   const indexedDBRef = new FakeIndexedDB();
@@ -74,6 +87,23 @@ test('E2E local message store encrypts decrypted chat text before writing Indexe
   assert.equal(restored.length, 1);
   assert.equal(restored[0].body, 'секретный текст');
   assert.equal(restored[0].direction, 'outgoing');
+});
+
+
+test('E2E local message store can retry after a transient IndexedDB open failure', async () => {
+  const indexedDBRef = new FailOnceIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'retry-account' });
+
+  await assert.rejects(
+    () => store.put({ messageId: 'retry-1', conversationId: 'retry-chat', body: 'first attempt', senderId: 'retry-account' }),
+    /temporary IndexedDB open failure/
+  );
+  assert.equal(store.dbPromise, null);
+  assert.equal(store.keyPromise, null);
+
+  const saved = await store.put({ messageId: 'retry-2', conversationId: 'retry-chat', body: 'second attempt', senderId: 'retry-account' });
+  assert.equal(saved.body, 'second attempt');
+  assert.equal((await store.getConversation('retry-chat'))[0].body, 'second attempt');
 });
 
 test('parallel tabs converge on one local content key without making cached messages unreadable', async () => {
