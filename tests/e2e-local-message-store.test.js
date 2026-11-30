@@ -7,6 +7,16 @@ class FakeStore {
   constructor() { this.rows = new Map(); this.indexes = new Set(); }
   createIndex(name) { this.indexes.add(name); }
   put(row) { this.rows.set(row.messageId ?? row.id, row); return makeRequest(row); }
+  add(row) {
+    const key = row.messageId ?? row.id;
+    if (this.rows.has(key)) {
+      const request = { result: undefined, error: Object.assign(new Error('ConstraintError'), { name: 'ConstraintError' }) };
+      setTimeout(() => request.onerror?.(), 0);
+      return request;
+    }
+    this.rows.set(key, row);
+    return makeRequest(row);
+  }
   get(key) { return makeRequest(this.rows.get(key)); }
   getAll() { return makeRequest([...this.rows.values()]); }
   getAllKeys() { return makeRequest([...this.rows.keys()]); }
@@ -64,6 +74,24 @@ test('E2E local message store encrypts decrypted chat text before writing Indexe
   assert.equal(restored.length, 1);
   assert.equal(restored[0].body, 'секретный текст');
   assert.equal(restored[0].direction, 'outgoing');
+});
+
+test('parallel tabs converge on one local content key without making cached messages unreadable', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const firstTab = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'shared-account' });
+  const secondTab = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'shared-account' });
+
+  await Promise.all([
+    firstTab.put({ messageId: 'tab-a-message', conversationId: 'shared-chat', body: 'written by tab A', senderId: 'shared-account', direction: 'outgoing' }),
+    secondTab.put({ messageId: 'tab-b-message', conversationId: 'shared-chat', body: 'written by tab B', senderId: 'shared-account', direction: 'outgoing' }),
+  ]);
+
+  const fromFirstTab = await firstTab.getConversation('shared-chat');
+  const fromSecondTab = await secondTab.getConversation('shared-chat');
+  assert.deepEqual(new Set(fromFirstTab.map(message => message.body)), new Set(['written by tab A', 'written by tab B']));
+  assert.deepEqual(new Set(fromSecondTab.map(message => message.body)), new Set(['written by tab A', 'written by tab B']));
+  const keyRows = [...indexedDBRef.dbs.values()][0].stores.get('keys').rows;
+  assert.equal(keyRows.size, 1);
 });
 
 test('E2E local message store accepts only the RIM encrypted text envelope format', async () => {
