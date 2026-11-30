@@ -61,15 +61,41 @@ Removed the CI step that ran `npm install --package-lock-only` before `npm ci`. 
 
 The main build workflow already uses `npm ci` directly. The root `package-lock.json` was not replaced, and the pinned Signal SDK version was not changed.
 
+## Additional findings from the live production database
+
+### RLS and function security
+
+- Supabase Security Advisor reports 53 RLS-enabled tables without policies. The read-only privilege check confirmed the application-private tables are generally not selectable by `anon` or `authenticated`; service-only tables remain behind RLS. A few internal tables have authenticated SELECT grants but no policies, which still results in deny-by-default row access.
+- Security Advisor flags 67 `SECURITY DEFINER` functions callable by authenticated users. A preliminary static scan found an explicit `auth.uid()` or authorization-helper reference in all 67; sampled admin RPCs also check the superadmin role. The generic advisor warning remains and does not replace a function-by-function authorization review.
+- Leaked-password protection is disabled in Supabase Auth. This is a dashboard/project-auth configuration item, not a SQL migration; it remains a security hardening task.
+
+### Performance advisor
+
+After Iteration 191, the `auth_rls_initplan` warning count fell from **3 to 0**. Remaining advisor findings:
+- 97 foreign keys without covering indexes;
+- 143 indexes currently reported unused;
+- 39 cases of multiple permissive policies.
+
+These are not blindly auto-fixed. Index removal requires workload and write-amplification review; multiple permissive policies require predicate-equivalence analysis before consolidation.
+
 ## Findings requiring further work
 
-### High priority: duplicate Supabase migration version
+### Critical: production migration source drift
 
-Two tracked migration files share the same version prefix:
-- `20261120193000_rim_account_password_status_rpc.sql`
-- `20261120193000_rim_iteration_129_seed_vault_and_hook.sql`
+The live Supabase migration ledger was queried read-only and compared with the tracked Git tree:
+- Production ledger: **123 applied migrations**.
+- Repository after filename reconciliation: **73 SQL migration files**.
+- **69** repository filenames now match a production version exactly.
+- **54** production migration versions still have no corresponding local SQL file.
+- Four local migration files still need one-to-one reconciliation: channel admin workflows, bot platform, bot runtime RPCs, and E2E device registry. Their corresponding tables/functions exist in production, but the original migration boundaries cannot be safely inferred from names alone.
+- Duplicate version prefixes have been eliminated.
+- Two non-canonical source snapshots that are not safe to treat as deployable migrations were moved to `supabase/archive/unapplied/`.
 
-Supabase migration versions are expected to be unique. This creates a migration-history collision risk for CLI-based migration listing and deployment. The files were deliberately not renamed or reordered during this audit: before changing an already-applied migration, reconcile the repository with the target project's migration history and determine whether both SQL files were applied manually or recorded under the same version. Do not run a production `db push` until that reconciliation is complete.
+The root cause is not just the former duplicate prefix: many local filenames had synthetic timestamps that did not match the live migration ledger. Forty-four filenames were corrected where the migration name matched exactly. Additional files were reconciled only where the production migration name and SQL purpose matched unambiguously.
+
+**Do not run `supabase db push` against production yet.** The 54 missing historical SQL sources must be recovered from earlier backups/artifacts or reconstructed from a verified schema baseline, then the four split/combined files must be mapped. Inventing replacement migration contents or marking versions repaired without proving equivalence could make fresh installations diverge from production.
+
+A new production migration, `20261130050850_rim_iteration_191_rls_initplan_optimization`, was applied and verified. Its SQL source is committed under the same exact version.
 
 ### High priority: production E2E proof remains incomplete
 
@@ -102,21 +128,6 @@ The current verification workflow does not run a real Android browser session. P
 
 ## Verification status
 
-Verified GitHub Actions results for the audited source:
-- RIM verification run **839**: success.
-- RIM build and verification run **331**: success.
-- GitHub Pages deployment run **455**: success.
-- Unit/regression suite: **832 passed, 0 failed**.
-- Signal relay adapter suite: **2 passed, 0 failed**.
-- Signal SDK entrypoint and both browser-store files: passed.
-- Cloudflare build, architecture checks, syntax checks, HTML audit, and public-output exclusion check: passed.
-- Complete source ZIP and SHA-256 were uploaded to the GitHub release and Actions artifact.
-
-Published archive:
-- `RIM_4.1.8_ITERATION_189.zip`
-- SHA-256: `8901fb78fe1ec5d333247221db056ade7c057dc2511633374434faa6813b9565`
-- Actions artifact ID: `15346712420`
-
-The release ZIP was downloaded and independently checked: archive integrity passed; 1,160 entries were present; `node_modules/` and environment files were absent; the original Signal SDK 14.7.0 tarball was present; and the main JS bundle, SQLite worker, WASM, and Supabase browser bundle matched byte-for-byte across `assets/`, `dist/`, and `cloudflare-pages/`.
+Verification for the current Iteration 191 source is still running. The first run after migration filename reconciliation correctly caught stale test fixtures (ENOENT); those fixture paths have been updated, and a pre-test guard is being added to prevent this class of regression. Do not treat the older Iteration 189 release ZIP as containing the new feed and database changes. A refreshed ZIP must be produced from the final green main commit.
 
 No local `npm install`, `npm ci`, or registry retry was performed in the isolated environment.

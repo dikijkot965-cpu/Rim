@@ -25,6 +25,34 @@ const sourceFiles = [
   ...walk(path.join(root, 'assets', 'js'))
 ];
 
+// Keep migration filenames unique and catch stale SQL fixture paths before the
+// test runner reaches an opaque ENOENT failure.
+const migrationsRoot = path.join(root, 'supabase', 'migrations');
+const migrationNames = fs.existsSync(migrationsRoot)
+  ? fs.readdirSync(migrationsRoot).filter(name => name.endsWith('.sql')).sort()
+  : [];
+const migrationVersions = new Map();
+for (const name of migrationNames) {
+  const match = /^(\\d{14})_[a-z0-9][a-z0-9_]*\\.sql$/.exec(name);
+  if (!match) {
+    report(`Invalid migration filename: ${name}`);
+    continue;
+  }
+  if (migrationVersions.has(match[1])) {
+    report(`Duplicate migration version ${match[1]}: ${migrationVersions.get(match[1])} and ${name}`);
+  } else {
+    migrationVersions.set(match[1], name);
+  }
+}
+for (const file of walk(path.join(root, 'tests'))) {
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/supabase\\/(?:migrations|archive\\/unapplied)\\/[A-Za-z0-9_.-]+\\.sql/g)) {
+    if (!fs.existsSync(path.join(root, match[0]))) {
+      report(`Missing SQL test fixture ${match[0]} referenced by ${path.relative(root, file)}`);
+    }
+  }
+}
+
 for (const file of sourceFiles) {
   const source = fs.readFileSync(file, 'utf8');
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(source)) {
@@ -149,4 +177,4 @@ const moduleCount = walk(path.join(root, 'src')).length;
 const legacyCount = fs.existsSync(path.join(root, 'assets/js/legacy'))
   ? fs.readdirSync(path.join(root, 'assets/js/legacy')).filter(name => name.endsWith('.js')).length
   : 0;
-console.log(`Project check passed: ${moduleCount} mapped source modules; ${legacyCount} legacy scripts; dependency boundaries and local HTML assets verified.`);
+console.log(`Project check passed: ${moduleCount} mapped source modules; ${legacyCount} legacy scripts; dependency boundaries, migration inventory, SQL fixtures and local HTML assets verified.`);
