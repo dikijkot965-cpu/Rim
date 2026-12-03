@@ -5,6 +5,7 @@
 - `scripts/check-project.mjs` now verifies package manifest/lockfile name, version and root dependency consistency and protects the exact Signal SDK 14.7.0 pin.
 - Package, lockfile and module-map version metadata are synchronized to `4.1.8-iteration.201`.
 - Added `docs/ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md` and release notes.
+- First CI attempt found the stale `Iteration 200` HTML marker; updated the marker and asset cache token to Iteration 201. The initial browser-tool install also exposed Ubuntu 26.04 incompatibility, so the build runner is pinned to Ubuntu 24.04.
 - No SQL, production Supabase state, Signal protocol, key material or ciphertext format was changed.
 - CI result is pending until the Iteration 201 workflow finishes. Do not report browser tests as passed before inspecting that run.
 - The 54 historical production-applied SQL versions without executable local sources remain a hard stop for `supabase db push`.

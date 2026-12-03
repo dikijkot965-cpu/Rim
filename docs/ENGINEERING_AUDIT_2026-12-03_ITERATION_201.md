@@ -26,6 +26,8 @@ This iteration is a focused engineering-hardening change based on repository ins
 5. Synchronize package, lockfile and module-map version metadata.
 6. Update release notes, README, current status, build information and handoff documentation.
 
+7. Update the visible HTML build marker and asset cache-busting token. The first CI run caught that the application still displayed Iteration 200 despite package metadata being advanced.
+
 ## Safety boundaries
 
 - No SQL migration was added or modified.

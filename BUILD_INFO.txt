@@ -8,6 +8,7 @@ Iteration 201 changes:
 - The verified @open-e2ee/signal-protocol-sdk@14.7.0 pin is enforced by project checks.
 - Package, lockfile and module-map versions are synchronized.
 - Documentation records verification boundaries and unresolved migration/E2E limitations.
+- Updated the visible application build marker and asset cache-busting version to Iteration 201.
 - No production SQL, Signal protocol or message wire format was changed.
 
 Verification is pending the Iteration 201 GitHub Actions run. A browser smoke pass does not equal Android acceptance, production two-account E2E or load testing.

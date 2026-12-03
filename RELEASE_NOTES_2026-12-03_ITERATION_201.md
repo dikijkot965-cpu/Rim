@@ -12,6 +12,10 @@ Date: 2026-12-03
 - Package, lockfile and module-map versions are synchronized at `4.1.8-iteration.201`.
 - Engineering status and handoff documentation now distinguish verified CI checks from device acceptance and unresolved production work.
 
+
+- CI caught a stale user-visible build marker during the first Iteration 201 run; the HTML marker and cache-busting asset version are now advanced together to 201.
+- The build runner is pinned to Ubuntu 24.04 after Playwright 1.56.1 failed to install Chromium system dependencies on the default Ubuntu 26.04 image.
+
 ## Verification policy
 
 A green browser smoke suite is evidence of the checked-in browser smoke scenarios only. It is not Android-device acceptance, production two-account E2E, a cryptographic audit, or a load test.
