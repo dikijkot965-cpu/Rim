@@ -10,6 +10,7 @@ Iteration 201 changes:
 - Documentation records verification boundaries and unresolved migration/E2E limitations.
 - Updated the visible application build marker and asset cache-busting version to Iteration 201.
 - Fixed malformed escaped-slash regex in the inline Feed media URL validator; browser smoke now records full stacks and rejects every uncaught page exception.
+- Added an automated Node parser gate for executable inline scripts in index.html.
 - No production SQL, Signal protocol or message wire format was changed.
 
 Verification is pending the Iteration 201 GitHub Actions run. A browser smoke pass does not equal Android acceptance, production two-account E2E or load testing.

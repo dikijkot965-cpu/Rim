@@ -8,7 +8,7 @@
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "check": "node scripts/check-project.mjs",
     "check:syntax": "node scripts/check-syntax.mjs",
-    "verify": "npm run check && npm run check:syntax && npm test && npm run test:e2e",
+    "verify": "npm run check && npm run check:syntax && npm run check:inline-scripts && npm test && npm run test:e2e",
     "audit:html": "node scripts/audit-innerhtml.mjs",
     "test:e2e": "node scripts/run-e2e.mjs",
     "test:e2e:relay": "node --test tests/manual-e2e-supabase-relay-two-account.mjs",
@@ -18,7 +18,8 @@
     "build:pages": "npm run build:cloudflare",
     "deploy:worker": "npm run build:cloudflare && npm run deploy:wrangler",
     "deploy:wrangler": "npx --yes wrangler@4.165.0 deploy",
-    "test:e2e:required": "node scripts/run-e2e.mjs --required"
+    "test:e2e:required": "node scripts/run-e2e.mjs --required",
+    "check:inline-scripts": "node scripts/check-inline-scripts.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

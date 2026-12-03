@@ -30,6 +30,8 @@ This iteration is a focused engineering-hardening change based on repository ins
 
 8. Browser execution exposed a malformed regex in the inline Feed media URL validator. Corrected the escaped slashes and strengthened the smoke test to retain exception stacks and fail on any uncaught browser error.
 
+9. Added a dedicated inline-script parser check to `npm run verify` and the main build workflow. This directly covers the HTML-embedded JavaScript syntax class that the original `.js`-only syntax scan missed.
+
 ## Safety boundaries
 
 - No SQL migration was added or modified.

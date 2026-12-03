@@ -9,6 +9,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Основной build workflow теперь устанавливает закреплённый Playwright и Chromium и запускает браузерный smoke-набор в обязательном режиме. Отсутствие тестового раннера или падение smoke-теста блокирует публикацию сборки.
 - Проверка целостности проекта сопоставляет `package.json`, корневую запись `package-lock.json` и прямые зависимости; отдельно закреплена проверенная версия Signal SDK `14.7.0`.
 - Синхронизированы package, lockfile и architecture map.
+- Добавлена автоматическая проверка синтаксиса inline JavaScript в `index.html`, который раньше не попадал в `node --check`.
 - Полный отчёт: [ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md](docs/ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md).
 - Изменения: [RELEASE_NOTES_2026-12-03_ITERATION_201.md](RELEASE_NOTES_2026-12-03_ITERATION_201.md).
 

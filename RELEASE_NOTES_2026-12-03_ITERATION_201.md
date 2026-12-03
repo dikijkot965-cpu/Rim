@@ -19,6 +19,8 @@ Date: 2026-12-03
 - Fixed a malformed escaped-slash regular expression in the inline Feed media URL validator. The browser parser had reported `SyntaxError: Invalid regular expression flags`; the corrected expression now matches HTTP(S) and blob URLs.
 - Tightened the shell smoke test to fail on every uncaught browser exception and preserve stack traces, rather than filtering only selected error messages.
 
+- Added `npm run check:inline-scripts`: Node's parser now checks executable inline classic scripts in `index.html`, closing the gap that allowed HTML-embedded JavaScript syntax errors to bypass `node --check`. It is included in both `npm run verify` and the main build workflow.
+
 ## Verification policy
 
 A green browser smoke suite is evidence of the checked-in browser smoke scenarios only. It is not Android-device acceptance, production two-account E2E, a cryptographic audit, or a load test.

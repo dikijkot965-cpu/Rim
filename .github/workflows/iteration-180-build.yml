@@ -70,6 +70,7 @@ jobs:
         run: |
           npm run check
           npm run check:syntax
+          npm run check:inline-scripts
           npm run audit:html
       - name: Full unit and regression suite
         run: npm test
