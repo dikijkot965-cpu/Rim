@@ -71,7 +71,13 @@ export class VoiceMessageController {
     button.setAttribute('aria-label', 'Записать голосовое сообщение');
     button.textContent = '🎙';
     button.addEventListener('click', () => { void this.toggleRecording(); });
-    composer?.insertBefore?.(button, input);
+    if (!composer?.appendChild) return null;
+    // The input can be nested inside a wrapper, not a direct composer child.
+    // Use the direct child containing it as the insertion anchor.
+    const anchor = Array.from(composer.children || [])
+      .find(child => child === input || child.contains?.(input));
+    if (anchor?.parentNode === composer) composer.insertBefore(button, anchor);
+    else composer.appendChild(button);
     this.recordBtn = button;
     return button;
   }

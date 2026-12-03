@@ -10,6 +10,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Проверка целостности проекта сопоставляет `package.json`, корневую запись `package-lock.json` и прямые зависимости; отдельно закреплена проверенная версия Signal SDK `14.7.0`.
 - Синхронизированы package, lockfile и architecture map.
 - Добавлена автоматическая проверка синтаксиса inline JavaScript в `index.html`, который раньше не попадал в `node --check`.
+- Исправлено дублирование голосовой кнопки и некорректный DOM-якорь при её вставке; добавлен регрессионный тест.
 - Полный отчёт: [ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md](docs/ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md).
 - Изменения: [RELEASE_NOTES_2026-12-03_ITERATION_201.md](RELEASE_NOTES_2026-12-03_ITERATION_201.md).
 

@@ -57,7 +57,30 @@
 
  // ---------- Voice messages: record -> upload -> metadata -> ordinary audio attachment ----------
  let recorder=null,recordChunks=[],recordStart=0,recordStream=null,recordBtn=null;
- function ensureVoiceButton(){if(window.__RIM_VOICE_OWNED)return;const input=$('messageInput');if(!input||$('rimReleaseVoiceBtn'))return;const composer=input.closest('.composer')||input.parentElement;const b=document.createElement('button');b.type='button';b.id='rimReleaseVoiceBtn';b.className='rim-release-voice-btn';b.title='Записать голосовое сообщение';b.setAttribute('aria-label','Записать голосовое сообщение');b.textContent='🎙';b.addEventListener('click',toggleVoiceRecording);composer?.insertBefore(b,input);recordBtn=b;}
+ function ensureVoiceButton() {
+   // The modular composer already owns the visible mic control. Never create a
+   // second legacy button while that control is present or being initialized.
+   if (window.__RIM_VOICE_OWNED || $('rimVoiceBtn') || $('rimReleaseVoiceBtn')) return;
+   const input = $('messageInput');
+   if (!input) return;
+   const composer = input.closest('.composer') || input.parentElement;
+   if (!composer) return;
+   const button = document.createElement('button');
+   button.type = 'button';
+   button.id = 'rimReleaseVoiceBtn';
+   button.className = 'rim-release-voice-btn';
+   button.title = 'Записать голосовое сообщение';
+   button.setAttribute('aria-label', 'Записать голосовое сообщение');
+   button.textContent = '🎙';
+   button.addEventListener('click', toggleVoiceRecording);
+   // The textarea is nested in .composer-input-wrap, so it is not necessarily
+   // a direct child of .composer. insertBefore requires a direct-child anchor.
+   const anchor = Array.from(composer.children || [])
+     .find(child => child === input || child.contains?.(input));
+   if (anchor?.parentNode === composer) composer.insertBefore(button, anchor);
+   else composer.appendChild(button);
+   recordBtn = button;
+ }
  async function toggleVoiceRecording(){if(recorder&&recorder.state==='recording'){recorder.stop();return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return say('Запись голосовых не поддерживается этим браузером. Открой РИМ по HTTPS и разреши доступ к микрофону.');try{recordStream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported?.(x))||'';recorder=new MediaRecorder(recordStream,mime?{mimeType:mime}:undefined);recordChunks=[];recordStart=Date.now();recorder.ondataavailable=e=>{if(e.data?.size)recordChunks.push(e.data)};recorder.onstop=async()=>{recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;recordBtn?.classList.remove('recording');recordBtn.textContent='🎙';const blob=new Blob(recordChunks,{type:recorder.mimeType||'audio/webm'});const duration=Math.max(1,Math.round((Date.now()-recordStart)/1000));if(blob.size)await sendVoice(blob,duration)};recorder.start(250);recordBtn?.classList.add('recording');recordBtn.textContent='■';say('Запись началась. Нажми ■, чтобы отправить.')}catch(e){recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;say('Не удалось начать запись: '+err(e))}}
  async function sendVoice(blob,duration){if(window.__RIM_VOICE_OWNED&&typeof window.rimSendVoice==='function')return window.rimSendVoice(...arguments);const d=DB(),u=USER(),c=active();if(!d||!u||!c)return say('Сначала открой переписку.');const id=crypto.randomUUID(),ext=blob.type.includes('mp4')?'m4a':'webm',path=`${u.id}/${c.id}/${id}.${ext}`,mime=blob.type||'audio/webm';try{const {error:up}=await d.storage.from('chat-files').upload(path,blob,{contentType:mime,upsert:false});if(up)throw up;const {data:msg,error:me}=await d.from('chat_messages').insert({conversation_id:c.id,sender_id:u.id,body:''}).select('id,created_at').single();if(me)throw me;const {error:att}=await d.from('chat_message_attachments').insert({message_id:msg.id,storage_path:path,file_name:`Голосовое сообщение.${ext}`,mime_type:mime,media_kind:'voice',byte_size:blob.size,duration_seconds:duration});if(att){await d.from('chat_messages').delete().eq('id',msg.id);await d.storage.from('chat-files').remove([path]);throw att}const {error:voice}=await d.from('chat_voice_messages').insert({conversation_id:c.id,sender_id:u.id,storage_path:path,duration_seconds:duration,waveform:[]});if(voice)console.warn('[RIM voice metadata]',voice.message);if(typeof window.loadMessages==='function')await window.loadMessages();moveChatToTop(c.id,msg.created_at,'Голосовое сообщение');}catch(e){say('Не удалось отправить голосовое: '+err(e))}}
 

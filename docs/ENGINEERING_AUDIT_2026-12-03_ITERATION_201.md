@@ -32,6 +32,8 @@ This iteration is a focused engineering-hardening change based on repository ins
 
 9. Added a dedicated inline-script parser check to `npm run verify` and the main build workflow. This directly covers the HTML-embedded JavaScript syntax class that the original `.js`-only syntax scan missed.
 
+10. Fixed the repeated voice-button `insertBefore` exception. The fallback now defers to the modular mic control and uses a valid direct-child insertion anchor; a regression test covers nested textarea markup.
+
 ## Safety boundaries
 
 - No SQL migration was added or modified.

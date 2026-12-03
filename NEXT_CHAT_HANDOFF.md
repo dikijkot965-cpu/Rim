@@ -7,7 +7,8 @@
 - Added `docs/ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md` and release notes.
 - First CI attempt found the stale `Iteration 200` HTML marker; updated the marker and asset cache token to Iteration 201.
 - The browser smoke then exposed a malformed HTTP(S)/blob URL regex in the inline Feed bootstrap. Fixed its escaping and changed the smoke assertion to report all uncaught page errors with stack traces.
-- Added `scripts/check-inline-scripts.mjs` and `npm run check:inline-scripts`; the Node parser now checks inline classic scripts in index.html as part of both verify and release CI. The initial browser-tool install also exposed Ubuntu 26.04 incompatibility, so the build runner is pinned to Ubuntu 24.04.
+- Added `scripts/check-inline-scripts.mjs` and `npm run check:inline-scripts`; the Node parser now checks inline classic scripts in index.html as part of both verify and release CI.
+- Browser stack traces identified repeated voice-button `insertBefore` exceptions in `assets/js/core/rim-core-release.js`. The fallback now avoids duplicating the modular `#rimVoiceBtn` and inserts before the direct composer child containing the nested textarea. The modular VoiceMessageController uses the same safe-anchor rule; regression coverage is in `tests/voice-button-dom-anchor.test.js`. The initial browser-tool install also exposed Ubuntu 26.04 incompatibility, so the build runner is pinned to Ubuntu 24.04.
 - No SQL, production Supabase state, Signal protocol, key material or ciphertext format was changed.
 - CI result is pending until the Iteration 201 workflow finishes. Do not report browser tests as passed before inspecting that run.
 - The 54 historical production-applied SQL versions without executable local sources remain a hard stop for `supabase db push`.

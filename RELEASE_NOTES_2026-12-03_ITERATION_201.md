@@ -21,6 +21,9 @@ Date: 2026-12-03
 
 - Added `npm run check:inline-scripts`: Node's parser now checks executable inline classic scripts in `index.html`, closing the gap that allowed HTML-embedded JavaScript syntax errors to bypass `node --check`. It is included in both `npm run verify` and the main build workflow.
 
+
+- Fixed the legacy voice-button MutationObserver race: the legacy fallback now respects the modular `#rimVoiceBtn` owner, and both legacy and modular insertion use the direct composer child containing the nested textarea as a valid DOM anchor. Added regression coverage for nested composer markup.
+
 ## Verification policy
 
 A green browser smoke suite is evidence of the checked-in browser smoke scenarios only. It is not Android-device acceptance, production two-account E2E, a cryptographic audit, or a load test.
