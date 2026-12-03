@@ -7,15 +7,14 @@ import { test, expect } from '@playwright/test';
 test.describe('RIM shell smoke', () => {
   test('index loads without console crash markers', async ({ page }) => {
     const errors = [];
-    page.on('pageerror', (err) => errors.push(String(err)));
+    page.on('pageerror', (err) => errors.push(err?.stack || String(err)));
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500);
     const hasAuthOrApp = await page.evaluate(() => {
       return !!(document.getElementById('authScreen') || document.getElementById('app'));
     });
     expect(hasAuthOrApp).toBeTruthy();
-    const fatal = errors.filter((e) => /Dependency not registered|SyntaxError/i.test(e));
-    expect(fatal, `console errors: ${errors.join(' | ')}`).toEqual([]);
+    expect(errors, `uncaught browser errors: ${errors.join('\n---\n')}`).toEqual([]);
   });
 
   test('runtime smoke harness sets rimReady when modular loads', async ({ page }) => {

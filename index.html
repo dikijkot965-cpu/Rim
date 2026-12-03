@@ -977,7 +977,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     const mediaItems = Array.isArray(post?.mediaItems) ? post.mediaItems : (post?.mediaUrl ? [{url:post.mediaUrl,mediaType:post.mediaType,mediaName:post.mediaName}] : []);
     const renderItem = item => {
       const rawUrl = String(item?.url || '').trim();
-      const url = /^(https?:\\/\\/|blob:)/i.test(rawUrl) ? escapeHtml(rawUrl) : '';
+      const url = /^(https?:\/\/|blob:)/i.test(rawUrl) ? escapeHtml(rawUrl) : '';
       if (!url) return '';
       const name = escapeHtml(item?.mediaName || item?.alt_text || 'Вложение');
       if (item.mediaType === 'video') return `<figure class="rim-feed-post-media"><video data-rim-feed-url="${url}" controls playsinline preload="metadata"></video><figcaption>${name}</figcaption></figure>`;

@@ -28,6 +28,8 @@ This iteration is a focused engineering-hardening change based on repository ins
 
 7. Update the visible HTML build marker and asset cache-busting token. The first CI run caught that the application still displayed Iteration 200 despite package metadata being advanced.
 
+8. Browser execution exposed a malformed regex in the inline Feed media URL validator. Corrected the escaped slashes and strengthened the smoke test to retain exception stacks and fail on any uncaught browser error.
+
 ## Safety boundaries
 
 - No SQL migration was added or modified.

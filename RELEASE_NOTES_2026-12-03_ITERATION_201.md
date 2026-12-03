@@ -16,6 +16,9 @@ Date: 2026-12-03
 - CI caught a stale user-visible build marker during the first Iteration 201 run; the HTML marker and cache-busting asset version are now advanced together to 201.
 - The build runner is pinned to Ubuntu 24.04 after Playwright 1.56.1 failed to install Chromium system dependencies on the default Ubuntu 26.04 image.
 
+- Fixed a malformed escaped-slash regular expression in the inline Feed media URL validator. The browser parser had reported `SyntaxError: Invalid regular expression flags`; the corrected expression now matches HTTP(S) and blob URLs.
+- Tightened the shell smoke test to fail on every uncaught browser exception and preserve stack traces, rather than filtering only selected error messages.
+
 ## Verification policy
 
 A green browser smoke suite is evidence of the checked-in browser smoke scenarios only. It is not Android-device acceptance, production two-account E2E, a cryptographic audit, or a load test.
