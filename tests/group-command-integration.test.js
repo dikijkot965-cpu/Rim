@@ -17,8 +17,8 @@ test('one shared community surface delegates to the existing group and channel c
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const moduleMap = JSON.parse(readFileSync(join(root, 'RIM_MODULE_MAP.json'), 'utf8'));
   const index = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.match(pkg.version, /^4\\.1\\.8-iteration\\.\\d+$/);
+  assert.match(pkg.version, /^4[.]1[.]8-iteration[.][0-9]+$/);
   assert.equal(moduleMap.version, pkg.version);
   const iteration = pkg.version.split('.').at(-1);
-  assert.match(index, new RegExp('RIM · 4\\.1\\.8 · Iteration ' + iteration));
+  assert.match(index, new RegExp('RIM · 4[.]1[.]8 · Iteration ' + iteration));
 });
