@@ -1,6 +1,6 @@
 ## Iteration 201 — required browser smoke and manifest integrity (2026-12-03)
 
-- Main build workflow installs pinned `@playwright/test@1.56.1` and Chromium, then runs `npm run test:e2e:required` after the Cloudflare build. Missing Playwright or failing smoke tests blocks packaging/release.
+- Main build workflow is pinned to Ubuntu 24.04 (Playwright 1.56.1 cannot install Chromium dependencies on the Ubuntu 26.04 runner), installs pinned `@playwright/test@1.56.1` and Chromium, then runs `npm run test:e2e:required` after the Cloudflare build. Missing Playwright or failing smoke tests blocks packaging/release.
 - Playwright is installed as CI-only tooling with `--no-save --package-lock=false`; product dependencies and lockfile remain unchanged.
 - `scripts/check-project.mjs` now verifies package manifest/lockfile name, version and root dependency consistency and protects the exact Signal SDK 14.7.0 pin.
 - Package, lockfile and module-map version metadata are synchronized to `4.1.8-iteration.201`.

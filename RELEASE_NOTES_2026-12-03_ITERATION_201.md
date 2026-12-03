@@ -6,6 +6,7 @@ Date: 2026-12-03
 
 - The main build workflow now installs a pinned Playwright test runner and Chromium, then executes the checked-in browser smoke suite through `npm run test:e2e:required`. Missing Playwright or a failed browser test blocks the build/package/release steps.
 - CI installs Playwright with `--no-save --package-lock=false`; it does not alter the application's production dependency manifest or lockfile.
+- The build runner is pinned to Ubuntu 24.04 because Playwright 1.56.1 does not support the GitHub-hosted Ubuntu 26.04 image.
 - The project integrity check now verifies that `package.json`, the root `package-lock.json` metadata and every declared root dependency agree.
 - The integrity check explicitly protects the verified `@open-e2ee/signal-protocol-sdk@14.7.0` pin.
 - Package, lockfile and module-map versions are synchronized at `4.1.8-iteration.201`.

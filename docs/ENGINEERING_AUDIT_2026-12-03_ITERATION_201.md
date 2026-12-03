@@ -19,11 +19,12 @@ This iteration is a focused engineering-hardening change based on repository ins
 
 ## Changes in Iteration 201
 
-1. Make browser smoke tests a required build gate. CI installs pinned `@playwright/test@1.56.1`, installs Chromium, and invokes `npm run test:e2e:required` after the Cloudflare browser build.
-2. Keep Playwright as CI-only tooling. Installation uses `--no-save --package-lock=false`, leaving the product manifest and lockfile unchanged.
-3. Extend `scripts/check-project.mjs` to validate package/lockfile name and version agreement, root dependency declarations, and the exact Signal SDK pin.
-4. Synchronize package, lockfile and module-map version metadata.
-5. Update release notes, README, current status, build information and handoff documentation.
+1. Pin the build runner to Ubuntu 24.04. The first CI attempt exposed that Playwright 1.56.1 cannot install Chromium system dependencies on the then-default Ubuntu 26.04 runner.
+2. Make browser smoke tests a required build gate. CI installs pinned `@playwright/test@1.56.1`, installs Chromium, and invokes `npm run test:e2e:required` after the Cloudflare browser build.
+3. Keep Playwright as CI-only tooling. Installation uses `--no-save --package-lock=false`, leaving the product manifest and lockfile unchanged.
+4. Extend `scripts/check-project.mjs` to validate package/lockfile name and version agreement, root dependency declarations, and the exact Signal SDK pin.
+5. Synchronize package, lockfile and module-map version metadata.
+6. Update release notes, README, current status, build information and handoff documentation.
 
 ## Safety boundaries
 
