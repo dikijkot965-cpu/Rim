@@ -2470,16 +2470,38 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
   loadFeedPosts = function() { return _loadFeedPostsLocal(); };
 
   const _renderFeedListWindow = renderFeedListNow;
+  // Feed reads can overlap (tab changes, retries, auth hydration). Only the
+  // newest response for the same account and mode may update the shared cache
+  // or DOM; otherwise an older account's response can leak into the next view.
+  let feedRenderRequestId = 0;
   window.renderFeedList = async function() {
-    const remote = await sbListFeedPosts(getFeedMode());
+    const requestId = ++feedRenderRequestId;
+    const requestedUserId = String(rimUserId() || '');
+    const requestedMode = getFeedMode();
+    const remote = await sbListFeedPosts(requestedMode);
+    if (
+      requestId !== feedRenderRequestId ||
+      requestedUserId !== String(rimUserId() || '') ||
+      requestedMode !== getFeedMode()
+    ) return;
+
     if (remote !== null) {
       window.__RIM_FEED_LAST_ERROR = '';
-      const local = _loadFeedPostsLocal();
-      const byId = new Map(local.filter(p => !p._remote).map(p => [String(p.id), p]));
-      remote.forEach(p => byId.set(String(p.id), p));
+      const cached = _loadFeedPostsLocal();
+      // Optimistic, non-remote entries belong only to the account that made
+      // them. Remote feed rows are public read-model cache and may be reused.
+      const local = cached.filter(post =>
+        post?._remote === true ||
+        (requestedUserId && String(post?.authorId || '') === requestedUserId)
+      );
+      const byId = new Map(local.filter(post => !post._remote).map(post => [String(post.id), post]));
+      remote.forEach(post => byId.set(String(post.id), post));
       saveFeedPosts([...byId.values()]);
     }
-    const localPosts = _loadFeedPostsLocal();
+    const localPosts = _loadFeedPostsLocal().filter(post =>
+      post?._remote === true ||
+      (requestedUserId && String(post?.authorId || '') === requestedUserId)
+    );
     if (remote === null && !localPosts.length) {
       const list = document.getElementById('rimFeedList');
       if (list) {
