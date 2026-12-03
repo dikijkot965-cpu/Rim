@@ -12,7 +12,7 @@ test('create menu is delegated and has one group/channel route', async () => {
   assert.match(more, /action: 'rimOpenCommunityCreate'/);
   const tools = nav.slice(nav.indexOf('openTools()'));
   assert.doesNotMatch(tools, /action: 'newGroupChat'|action: 'createChannel'/);
-  assert.match(html, /window\\.rimOpenCommunityCreate\\(\\)/);
+  assert.ok(html.includes('window.rimOpenCommunityCreate()'));
   assert.doesNotMatch(html, /group:\s*window\.rimOpenGroupCreate|channel:\s*window\.createChannel/);
   assert.doesNotMatch(html, /getElementById\('rimCreateFab'\)\?\.addEventListener/);
 });

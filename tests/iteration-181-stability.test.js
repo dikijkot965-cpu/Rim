@@ -26,8 +26,8 @@ test('secret direct chat creation reuses DirectChatService and is exposed from c
   ]);
   assert.match(chatInfo, /Создать отдельный секретный чат E2E/);
   assert.match(chatInfo, /startSecretChatWith/);
-  assert.match(shell, /win\\.newSecretDirectChat = async/);
-  assert.match(shell, /startSecretWith: userId => win\\.startSecretChatWith/);
+  assert.ok(shell.includes('win.newSecretDirectChat = async'));
+  assert.ok(shell.includes('startSecretWith: userId => win.startSecretChatWith'));
   let target = null;
   const service = new ComposeChatService({
     client: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'peer-id', username: 'peer_user' }, error: null }) }) }) }) },

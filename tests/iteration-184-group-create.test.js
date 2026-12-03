@@ -13,8 +13,8 @@ test('one shared community surface owns group and channel creation UI', async ()
   assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
   assert.match(community, /win\.rimOpenCommunityCreate = open/);
   assert.match(html, /id="rimCreateFab"/);
-  assert.match(app, /import \\{ bindCommunityCreationSurface \\}/);
-  assert.match(app, /bindCommunityCreationSurface\\(\\{/);
+  assert.ok(app.includes('import { bindCommunityCreationSurface }'));
+  assert.ok(app.includes('bindCommunityCreationSurface({'));
   assert.doesNotMatch(html, /data-create="(?:group|channel)"/);
 });
 
