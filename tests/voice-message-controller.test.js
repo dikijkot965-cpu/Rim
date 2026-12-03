@@ -4,10 +4,17 @@ import { VoiceMessageController } from '../src/application/voice-message-control
 
 test('ensureButton creates recording control once', () => {
   const nodes = {};
-  const input = {
-    closest() { return { insertBefore(node, ref) { this._btn = node; this._ref = ref; } }; },
-    parentElement: null
+  const composer = {
+    children: [],
+    insertBefore(node, ref) { this._btn = node; this._ref = ref; },
+    appendChild(node) { this._btn = node; this.children.push(node); node.parentNode = this; }
   };
+  const input = {
+    closest() { return composer; },
+    parentElement: null,
+    parentNode: composer
+  };
+  composer.children.push(input);
   const documentRef = {
     getElementById(id) {
       if (id === 'messageInput') return input;
