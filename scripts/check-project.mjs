@@ -7,6 +7,45 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 const failures = [];
 const report = message => failures.push(message);
 
+// Keep the manifest, lockfile root package and pinned cryptographic dependency
+// in sync. A stale lockfile must fail before CI installs or builds the app.
+const lockPath = path.join(root, 'package-lock.json');
+if (!fs.existsSync(lockPath)) {
+  report('Missing package-lock.json; reproducible npm ci is not possible');
+} else {
+  try {
+    const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    const lockedRoot = lock.packages?.[''];
+    if (!lockedRoot) {
+      report('package-lock.json is missing its root package entry');
+    } else {
+      if (lock.name !== packageJson.name || lockedRoot.name !== packageJson.name) {
+        report('package-lock.json package name does not match package.json');
+      }
+      if (lock.version !== packageJson.version || lockedRoot.version !== packageJson.version) {
+        report('package-lock.json version does not match package.json');
+      }
+      for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+        const declared = packageJson[section] || {};
+        const locked = lockedRoot[section] || {};
+        for (const [name, version] of Object.entries(declared)) {
+          if (locked[name] !== version) {
+            report(`package-lock.json ${section} mismatch for ${name}: expected ${version}, found ${locked[name] || '(missing)'}`);
+          }
+        }
+        for (const name of Object.keys(locked)) {
+          if (!(name in declared)) report(`package-lock.json has undeclared root ${section}: ${name}`);
+        }
+      }
+    }
+  } catch (error) {
+    report(`Invalid package-lock.json: ${error.message}`);
+  }
+}
+if (packageJson.dependencies?.['@open-e2ee/signal-protocol-sdk'] !== '14.7.0') {
+  report('Signal Protocol SDK must remain pinned to the verified 14.7.0 release');
+}
+
 function walk(directory) {
   if (!fs.existsSync(directory)) return [];
   const found = [];
@@ -232,4 +271,4 @@ const moduleCount = walk(path.join(root, 'src')).length;
 const legacyCount = fs.existsSync(path.join(root, 'assets/js/legacy'))
   ? fs.readdirSync(path.join(root, 'assets/js/legacy')).filter(name => name.endsWith('.js')).length
   : 0;
-console.log(`Project check passed: ${moduleCount} mapped source modules; ${legacyCount} legacy scripts; dependency boundaries, migration inventory, SQL fixtures and local HTML assets verified.`);
+console.log(`Project check passed: ${moduleCount} mapped source modules; ${legacyCount} legacy scripts; dependency boundaries, lockfile consistency, pinned Signal SDK, migration inventory, SQL fixtures and local HTML assets verified.`);

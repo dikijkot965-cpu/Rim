@@ -1,3 +1,16 @@
+## Iteration 201 — required browser smoke and manifest integrity (2026-12-03)
+
+- Main build workflow installs pinned `@playwright/test@1.56.1` and Chromium, then runs `npm run test:e2e:required` after the Cloudflare build. Missing Playwright or failing smoke tests blocks packaging/release.
+- Playwright is installed as CI-only tooling with `--no-save --package-lock=false`; product dependencies and lockfile remain unchanged.
+- `scripts/check-project.mjs` now verifies package manifest/lockfile name, version and root dependency consistency and protects the exact Signal SDK 14.7.0 pin.
+- Package, lockfile and module-map version metadata are synchronized to `4.1.8-iteration.201`.
+- Added `docs/ENGINEERING_AUDIT_2026-12-03_ITERATION_201.md` and release notes.
+- No SQL, production Supabase state, Signal protocol, key material or ciphertext format was changed.
+- CI result is pending until the Iteration 201 workflow finishes. Do not report browser tests as passed before inspecting that run.
+- The 54 historical production-applied SQL versions without executable local sources remain a hard stop for `supabase db push`.
+- Known E2E limits remain: voice audio, secret-channel attachments and local Signal-store encryption at rest.
+- Browser smoke tests do not constitute real Android acceptance, production two-account E2E or load testing.
+
 ## Iteration 200 — feed account-isolation and stale-response hardening (2026-12-03)
 
 - Fixed overlapping feed refreshes: only the newest response for the currently selected account and feed mode may update the shared cache or DOM.

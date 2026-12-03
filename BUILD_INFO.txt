@@ -1,3 +1,17 @@
+RIM 4.1.8 — Iteration 201
+Focus: mandatory browser smoke testing and package/lockfile integrity.
+
+Iteration 201 changes:
+- Main build CI installs pinned @playwright/test@1.56.1 and Chromium, then runs npm run test:e2e:required after the browser build.
+- Missing Playwright or failing browser smoke tests now blocks build packaging and release.
+- Project integrity checks verify package.json and package-lock.json names, versions, and root dependency declarations.
+- The verified @open-e2ee/signal-protocol-sdk@14.7.0 pin is enforced by project checks.
+- Package, lockfile and module-map versions are synchronized.
+- Documentation records verification boundaries and unresolved migration/E2E limitations.
+- No production SQL, Signal protocol or message wire format was changed.
+
+Verification is pending the Iteration 201 GitHub Actions run. A browser smoke pass does not equal Android acceptance, production two-account E2E or load testing.
+
 RIM 4.1.8 — Iteration 199
 Focus: narrow legacy removal after the Iteration 198 functional fixes and SQL source recovery.
 

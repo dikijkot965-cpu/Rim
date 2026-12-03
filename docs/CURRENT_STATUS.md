@@ -1,3 +1,25 @@
+# RIM current status — Iteration 201 (2026-12-03)
+
+## Iteration 201 — CI and package integrity
+
+- Main build workflow now installs pinned Playwright/Chromium and runs the checked-in browser smoke tests in required mode.
+- Package manifest, lockfile root metadata and direct dependency declarations are checked for consistency.
+- Signal Protocol SDK remains pinned to 14.7.0.
+- Version metadata is synchronized to 4.1.8-iteration.201.
+- No SQL or production configuration changes were made.
+- Verification status: pending the GitHub Actions run for this commit. Do not infer success before checking its jobs.
+- Browser smoke is not Android-device acceptance or live two-account production E2E.
+
+## Unresolved critical work
+
+- Production ledger: 127 applied versions; 54 historical migration SQL sources still need independent recovery/reconciliation. Do not run `supabase db push` until the complete migration history and live schema are reconciled.
+- Signal local-store encryption at rest remains incomplete.
+- Voice audio and secret-channel media are not fully E2E protected; current fail-closed restrictions must remain.
+- No 10,000-user capacity claim is established; staged load testing is outstanding.
+- Production Supabase policies, SECURITY DEFINER functions, Storage and privileged RPCs still require a complete current-state review.
+
+## Historical status snapshots
+
 ## Iteration 196 — startup and creation-flow rebuild
 
 - Concurrent auth-state and explicit sign-in calls share one AppBootstrapController promise; INITIAL_SESSION enters the same initialization path.
