@@ -2015,6 +2015,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     }
     try {
       const uid = rimUserId();
+      const isSameAccount = () => String(rimUserId() || '') === String(uid || '');
       let topicWeights = new Map(); let mutedTopics = new Set(); let mutedAuthors = new Set(); let personalizationEnabled = true;
       if (uid) {
         const [tp,mt,ma,fp] = await Promise.all([
@@ -2023,6 +2024,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
           db.from('rim_user_muted_authors').select('muted_user_id').eq('user_id',uid),
           db.from('rim_user_feed_preferences').select('personalization_enabled').eq('user_id',uid).maybeSingle()
         ]);
+        if (!isSameAccount()) return null;
         if (!tp.error) topicWeights = new Map((tp.data||[]).map(x=>[String(x.topic_id),Number(x.preference||0)]));
         if (!mt.error) mutedTopics = new Set((mt.data||[]).map(x=>String(x.topic_id)));
         if (!ma.error) mutedAuthors = new Set((ma.data||[]).map(x=>String(x.muted_user_id)));
@@ -2047,6 +2049,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
             updated_at: new Date().toISOString()
           }, { onConflict: 'user_id' });
           if (seedError) console.warn('feed.preferences.seed.failed', seedError.message);
+          if (!isSameAccount()) return null;
         }
       }
       let query = db.from('feed_posts')
@@ -2056,6 +2059,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       if (mode === 'following') {
         if (!uid) return [];
         const follows = await db.from('user_follows').select('followed_id').eq('follower_id', uid);
+        if (!isSameAccount()) return null;
         if (follows.error) throw follows.error;
         const followedIds = [...new Set((follows.data || []).map(x => x.followed_id).filter(Boolean))];
         if (!followedIds.length) return [];
@@ -2063,6 +2067,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       } else if (mode === 'saved') {
         if (!uid) return [];
         const saves = await db.from('rim_feed_post_saves').select('post_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
+        if (!isSameAccount()) return null;
         if (saves.error) throw saves.error;
         const savedIds = [...new Set((saves.data || []).map(x => x.post_id).filter(Boolean))];
         if (!savedIds.length) return [];
@@ -2071,6 +2076,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
 
       query = query.order('is_pinned', { ascending: false }).order('published_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(50);
       const { data, error } = await query;
+      if (!isSameAccount()) return null;
       if (error) {
         window.__RIM_FEED_LAST_ERROR = String(error.message || 'Ошибка чтения feed_posts');
         console.warn('feed_posts', error.message);
@@ -2102,6 +2108,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
           : Promise.resolve(emptyResult)
       ]);
 
+      if (!isSameAccount()) return null;
       const profiles = Object.fromEntries((profileResult.data || []).map(profile => [String(profile.id), profile]));
       const sourceChannels = Object.fromEntries((channelResult.data || []).map(channel => [String(channel.id), channel]));
       const likes = {};
@@ -2129,6 +2136,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
         const signed = paths.length
           ? await db.storage.from('feed-media').createSignedUrls(paths, 1800)
           : { data: [] };
+        if (!isSameAccount()) return null;
         if (signed.error) console.warn('feed.media.sign.failed', signed.error.message);
         const urls = new Map((signed.data || [])
           .filter(item => item.path && item.signedUrl)
