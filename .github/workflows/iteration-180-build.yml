@@ -63,7 +63,7 @@ jobs:
       - name: Install pinned Playwright browser-test tooling
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Required browser smoke tests
         run: npm run test:e2e:required
       - name: Architecture and syntax checks
