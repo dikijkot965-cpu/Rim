@@ -1,3 +1,15 @@
+## Iteration 200 — feed account-isolation and stale-response hardening (2026-12-03)
+
+- Fixed overlapping feed refreshes: only the newest response for the currently selected account and feed mode may update the shared cache or DOM.
+- Feed reads capture the requesting user and stop after asynchronous query groups if the authenticated account changes. This prevents an old account's preference/read response from writing into the new account's local preference namespace.
+- Optimistic local posts (remote flag not true) are retained only when their authorId matches the current account. Remote feed rows remain reusable as public read-model cache.
+- Added tests/feed-render-race.test.js to protect request epoch, account/mode checks, cache write ordering, and optimistic-post ownership filtering.
+- Production source changed in index.html; this is not a test-only patch.
+- Verification run 47053551989 (RIM verification) completed SUCCESS. Architecture/syntax/unit tests, Signal relay round trips, and public-output privacy check all passed.
+- Build run 47053552072 (RIM build and verification) completed SUCCESS. Dependency install, browser/Cloudflare build, architecture/syntax, full unit/regression suite, Signal relay integration, bundle publishing, source package, release publication, and artifact upload all passed.
+- The first artifact was labeled Iteration 199 because version metadata had not yet been bumped. The follow-up build after the version metadata bump should publish Iteration 200.
+- No live Android acceptance, two-account production browser test, or load test is claimed. The feed race fix is CI-verified but still needs device acceptance.
+
 ## Iteration 196 — first-login and create-flow rebuild (2026-11-30)
 
 - AppBootstrapController single-flights concurrent initialize calls; runtime handles Supabase INITIAL_SESSION.
