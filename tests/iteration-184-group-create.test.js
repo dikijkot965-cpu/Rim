@@ -8,11 +8,13 @@ test('one shared community surface owns group and channel creation UI', async ()
   const groups = await read('src/composition/groups-surface.js');
   const channels = await read('src/composition/channels-surface.js');
   const community = await read('src/composition/community-creation-surface.js');
-  const html = await read('index.html');
+  const [html, app] = await Promise.all([read('index.html'), read('src/app.js')]);
   assert.doesNotMatch(groups, /rimOpenGroupCreate|rimCreateGroup|data-rim-group-create-submit/);
   assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
   assert.match(community, /win\.rimOpenCommunityCreate = open/);
-  assert.match(html, /community:\s*window\.rimOpenCommunityCreate/);
+  assert.match(html, /id="rimCreateFab"/);
+  assert.match(app, /import \\{ bindCommunityCreationSurface \\}/);
+  assert.match(app, /bindCommunityCreationSurface\\(\\{/);
   assert.doesNotMatch(html, /data-create="(?:group|channel)"/);
 });
 

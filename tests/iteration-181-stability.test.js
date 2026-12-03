@@ -19,10 +19,15 @@ test('global search uses the real search controller and valid Supabase columns',
   assert.doesNotMatch(search, /\.eq\('is_public', true\)/);
 });
 
-test('secret direct chat creation reuses DirectChatService and is exposed in the create menu', async () => {
-  const html = await read('../index.html');
-  assert.match(html, /data-create="secret-direct"/);
-  assert.match(html, /newSecretDirectChat/);
+test('secret direct chat creation reuses DirectChatService and is exposed from chat information', async () => {
+  const [chatInfo, shell] = await Promise.all([
+    read('../src/application/chat-info-controller.js'),
+    read('../src/composition/shell-surface.js')
+  ]);
+  assert.match(chatInfo, /Создать отдельный секретный чат E2E/);
+  assert.match(chatInfo, /startSecretChatWith/);
+  assert.match(shell, /win\\.newSecretDirectChat = async/);
+  assert.match(shell, /startSecretWith: userId => win\\.startSecretChatWith/);
   let target = null;
   const service = new ComposeChatService({
     client: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'peer-id', username: 'peer_user' }, error: null }) }) }) }) },

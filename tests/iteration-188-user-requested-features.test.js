@@ -40,7 +40,8 @@ test('one shared group/channel create action has delegated handling and visible 
   assert.match(community, /data-rim-community-submit/);
   assert.match(community, /community\.create\.failed|community\.create\.unhandled/);
   assert.match(community, /win\.rimOpenCommunityCreate/);
-  assert.match(html, /data-create="community"/);
+  assert.match(html, /id="rimCreateFab"/);
+  assert.match(html, /window\\.rimOpenCommunityCreate\\(\\)/);
   assert.doesNotMatch(html, /data-create="(?:group|channel)"/);
 });
 
