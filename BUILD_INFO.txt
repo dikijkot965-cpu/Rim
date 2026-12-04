@@ -23,7 +23,7 @@ Iteration 201 changes:
 - Fixed legacy voice-button duplicate creation and invalid nested DOM insertion; added a regression test.
 - No production SQL, Signal protocol or message wire format was changed.
 
-Verification is pending the Iteration 201 GitHub Actions run. A browser smoke pass does not equal Android acceptance, production two-account E2E or load testing.
+Iteration 202 verification: GitHub Actions passed — 856/856 unit/regression tests, 2/2 relay tests, 2/2 required Chromium browser smoke tests, 413 JavaScript syntax checks, architecture/dependency checks, Cloudflare build, public-output audit and ZIP integrity. This does not equal Android acceptance, production two-account E2E or load testing.
 
 RIM 4.1.8 — Iteration 199
 Focus: narrow legacy removal after the Iteration 198 functional fixes and SQL source recovery.
