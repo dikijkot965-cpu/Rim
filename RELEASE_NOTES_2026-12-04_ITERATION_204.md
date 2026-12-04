@@ -21,3 +21,12 @@
 
 - Cancelling the feed composer preserves the text/topic draft and removes stale placeholders for local files that are discarded.
 - The five-file attachment limit is now enforced during selection instead of only at publication time.
+
+
+## Group and channel mutation reliability
+
+- Group and channel command services now separate successful server-side mutations from optional UI refresh work.
+- A committed join, leave, membership change, moderation action, settings update, avatar change, or invite operation is no longer reported as failed merely because a follow-up refresh or local state callback throws.
+- Refresh failures are logged with operation context while the original successful mutation result is preserved, preventing misleading failure states and unnecessary duplicate retries.
+- Added regression tests for failed group and channel refreshes after persistence, including local state callback failures.
+- Synchronized tracked source mirrors and SHA-256 manifest entries. No production SQL, authentication protocol, Signal message format, or E2E cryptographic behavior was changed.
