@@ -1,23 +1,12 @@
 RIM 4.1.8 — Iteration 206
-- Chat-info actions now use delegated DOM handlers and escaped data attributes; member avatar glyphs are escaped before HTML rendering.
-- Added regression coverage for hostile peer identifiers and hostile profile display names.
-- No SQL migration, Signal SDK update, or E2E wire-protocol change.
-
-RIM 4.1.8 — Iteration 206
-- Chat-info actions use escaped data attributes and delegated event handling instead of interpolated inline JavaScript.
-Focus: close authentication/session state gaps, validate local E2E identity material, and enforce release-marker consistency.
+Focus: harden chat-info modal rendering and remove inline JavaScript action dispatch.
 
 Iteration 206 changes:
-- Password registration now has a bounded request timeout, handles rejected network calls, and distinguishes account creation from a subsequent application-bootstrap failure.
-- Email-confirmation success feedback remains visible after the controller returns to login mode.
-- Successfully redeemed recovery phrases and one-time recovery codes are cleared from their form fields before application initialization.
-- Sign-out clears both the public current-user mirror and the lexical legacy user bridge, preventing stale authenticated state after logout.
-- Telegram provider-denied callbacks consume the pending PKCE verifier/state record from sessionStorage.
-- The local E2E identity vault validates required CryptoKey algorithms, P-256 public-key structure, unique one-time-prekey IDs, and the signed-prekey signature; incomplete records fail closed rather than being silently reused.
-- Logger, window.RIM and rim:ready versions are synchronized with package.json. Project checks now enforce runtime and visible build-marker consistency.
-- Module-load failure notices use textContent and DOM-created controls instead of interpolating exception messages into HTML.
-- No production SQL migration, Signal SDK version, Signal wire format, or E2E cryptographic algorithm was changed.
-
+- Chat-info actions now use escaped DOM data attributes and a delegated click handler instead of interpolated inline JavaScript.
+- Conversation and peer identifiers are passed as DOM data, not JavaScript source.
+- Member display-name avatar glyphs are escaped before HTML rendering.
+- Added regression coverage for hostile peer identifiers, delegated action dispatch and hostile profile display names.
+- No production SQL migration, Supabase schema mutation, Signal SDK update, or E2E wire-protocol change.
 RIM 4.1.8 — Iteration 204
 Focus: harden release automation and prevent local Cloudflare credentials/state from entering distributable archives.
 
