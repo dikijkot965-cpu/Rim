@@ -33,6 +33,19 @@ export class ForwardMessageService {
     this.document = documentRef;
     this.logger = logger;
     this.inFlight = new Set();
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-forward-action]');
+      if (!button) return;
+      if (button.dataset?.rimForwardAction === 'choose') {
+        this.window?.rimForwardMessage?.(button.dataset.messageId || '', button.dataset.conversationId || '');
+      }
+    };
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleModalAction);
   }
 
   async exclusive(key, operation) {
@@ -54,11 +67,11 @@ export class ForwardMessageService {
       const peer = c.other_profile || c.peer_profile || null;
       const title = esc(c.type === 'direct' ? (peer?.display_name?.trim() || peer?.username?.trim() || c.title?.trim() || 'Пользователь без имени') : (c.title?.trim() || 'Группа без названия'));
       const kind = c.type === 'group' ? 'Групповая беседа' : (peer?.username ? 'Личный чат · @' + esc(peer.username) : 'Личный чат');
-      return `<button class="rim-search-result-card" style="width:100%;color:var(--text)" type="button" onclick="rimForwardMessage('${id}','${esc(c.id)}')">
+      return `<button class="rim-search-result-card" style="width:100%;color:var(--text)" type="button" data-rim-forward-action="choose" data-message-id="${id}" data-conversation-id="${esc(c.id)}">
         <span class="grow"><b>${title}</b><small class="rim-update-muted">${kind}</small></span><span>›</span></button>`;
     }).join('') || '<div class="empty-state">Нет других переписок.</div>';
 
-    this.showModal(`<h2 class="modal-title">Переслать сообщение</h2>
+    this.#show(`<h2 class="modal-title">Переслать сообщение</h2>
       <label class="rim-forward-hide"><input type="checkbox" id="rimForwardHideSender"> Скрыть имя исходного отправителя</label>
       <div class="rim-update-muted">Получатель увидит текст и вложения. При включённой опции вместо имени будет показано «Пересланное сообщение».</div>
       ${list}`);
