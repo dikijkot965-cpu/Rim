@@ -160,7 +160,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 845,
+    "node_tests": 856,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger: 127 applied versions. Repository source has 73 executable migration files; all 73 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–195 migrations 20261130050850, 20261130052235, 20261130053215, 20261130053545, and 20261130053932 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
