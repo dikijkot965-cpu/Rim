@@ -60,3 +60,52 @@ test('recovery-code sign-in mirrors the user into the legacy runtime before app 
   assert.equal(initializedWith, user);
   assert.match(f.elements.authStatus.textContent, /Загружаем RIM/);
 });
+
+test('registration catches thrown network failures and always releases the submit button', async () => {
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: 'correct-horse-battery' },
+    authPasswordConfirm: { value: 'correct-horse-battery' },
+    authStatus: { textContent: '' },
+    registerBtn: { disabled: false }
+  };
+  const warnings = [];
+  const controller = new AuthFormController({
+    client: { auth: { async signUp() { throw new Error('registration network unavailable'); } } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: {},
+    logger: { warn(event, details) { warnings.push({ event, details }); } }
+  });
+
+  const result = await controller.signUp();
+  assert.equal(result.ok, false);
+  assert.match(elements.authStatus.textContent, /Не удалось завершить регистрацию: registration network unavailable/);
+  assert.equal(elements.registerBtn.disabled, false);
+  assert.equal(controller.busy, false);
+  assert.equal(warnings[0].event, 'auth.sign_up.failed');
+  assert.equal(warnings[0].details.accountCreated, false);
+});
+
+test('registration distinguishes account creation from a subsequent app initialization failure', async () => {
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: 'correct-horse-battery' },
+    authPasswordConfirm: { value: 'correct-horse-battery' },
+    authStatus: { textContent: '' },
+    registerBtn: { disabled: false }
+  };
+  const user = { id: 'created-user', email: 'person@example.com' };
+  const controller = new AuthFormController({
+    client: { auth: { async signUp() { return { data: { user, session: {} }, error: null }; } } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: {},
+    onSignedIn: async () => { throw new Error('app bootstrap unavailable'); }
+  });
+
+  const result = await controller.signUp();
+  assert.equal(result.ok, false);
+  assert.match(elements.authStatus.textContent, /Аккаунт создан, но не удалось открыть RIM: app bootstrap unavailable/);
+  assert.equal(elements.registerBtn.disabled, false);
+  assert.equal(controller.busy, false);
+});
+
