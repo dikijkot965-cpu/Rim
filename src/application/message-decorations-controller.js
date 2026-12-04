@@ -1,3 +1,4 @@
+import { findElementByDataValue } from './message-list-renderer.js';
 /**
  * Post-render message decorations that used to be stacked as successive
  * window.renderMessages wrappers in legacy modules 06 / 18 / 24.
@@ -97,7 +98,7 @@ export class MessageDecorationsController {
     const rows = this.getMessages?.() || [];
     for (const message of rows) {
       if (!message?.forwarded_from_message_id) continue;
-      const el = box.querySelector?.(`.message[data-id="${cssEscape(message.id)}"]`);
+      const el = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
       if (!el) continue;
       let label = el.querySelector('.rim-forward-source');
       if (message.forwarded_hide_sender) {
@@ -118,7 +119,7 @@ export class MessageDecorationsController {
 
     for (const message of rows) {
       if (sequence !== this.sequence) return;
-      const el = box.querySelector?.(`.message[data-id="${cssEscape(message.id)}"]`);
+      const el = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
       if (!el || el.querySelector('.rim-file-chip')) continue;
 
       try {
@@ -150,12 +151,6 @@ export class MessageDecorationsController {
     this.disposed = true;
     this.invalidate();
   }
-}
-
-function cssEscape(value) {
-  const text = String(value ?? '');
-  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(text);
-  return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
 function escapeAttr(value) {
