@@ -109,3 +109,48 @@ test('registration distinguishes account creation from a subsequent app initiali
   assert.equal(controller.busy, false);
 });
 
+test('registration timeout releases the button and reports a retryable failure', async () => {
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: 'correct-horse-battery' },
+    authPasswordConfirm: { value: 'correct-horse-battery' },
+    authStatus: { textContent: '' },
+    registerBtn: { disabled: false }
+  };
+  const controller = new AuthFormController({
+    client: { auth: { signUp: () => new Promise(() => {}) } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: {},
+    authTimeoutMs: 5
+  });
+
+  const result = await controller.signUp();
+  assert.equal(result.ok, false);
+  assert.match(elements.authStatus.textContent, /Сервис регистрации не ответил/);
+  assert.equal(elements.registerBtn.disabled, false);
+  assert.equal(controller.busy, false);
+});
+
+test('email-confirmation registration keeps its success message after returning to login mode', async () => {
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: 'correct-horse-battery' },
+    authPasswordConfirm: { value: 'correct-horse-battery' },
+    authStatus: { textContent: '' },
+    registerBtn: { disabled: false },
+    loginBtn: { disabled: false },
+    signupExtras: { hidden: false }
+  };
+  const controller = new AuthFormController({
+    client: { auth: { async signUp() { return { data: { user: { id: 'pending-user' }, session: null }, error: null }; } } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: {}
+  });
+
+  const result = await controller.signUp();
+  assert.equal(result.ok, true);
+  assert.match(elements.authStatus.textContent, /Регистрация создана\. Проверь почту и подтверди адрес/);
+  assert.equal(controller.mode, 'login');
+  assert.equal(elements.signupExtras.hidden, true);
+});
+
