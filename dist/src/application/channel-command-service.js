@@ -154,6 +154,21 @@ export class ChannelCommandService {
     return Ok(user);
   }
 
+  async #runUiEffect(event, operation, details = {}) {
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      try {
+        this.logger?.warn?.(`channel.${event}.failed`, {
+          ...details,
+          message: error?.message || String(error)
+        });
+      } catch { /* logging must not change a committed mutation's result */ }
+      return false;
+    }
+  }
+
   async join(channelId) {
     const user = this.#requireUser();
     if (!user.ok) return user;
@@ -162,8 +177,8 @@ export class ChannelCommandService {
     return this.exclusive(`channel-join:${channelId}`, async () => {
       const { error } = await this.client.rpc('rim_channel_join', { p_channel_id: channelId });
       if (error) return Err(error);
-      await this.reloadDirectory();
-      await this.reloadChannel(channelId);
+      await this.#runUiEffect('join.directory', () => this.reloadDirectory(), { channelId });
+      await this.#runUiEffect('join.channel', () => this.reloadChannel(channelId), { channelId });
       return Ok(true);
     });
   }
@@ -177,8 +192,8 @@ export class ChannelCommandService {
     return this.exclusive(`channel-leave:${channelId}`, async () => {
       const { error } = await this.client.rpc('rim_channel_leave', { p_channel_id: channelId });
       if (error) return Err(error);
-      await this.reloadDirectory();
-      await this.reloadChannel(channelId);
+      await this.#runUiEffect('leave.directory', () => this.reloadDirectory(), { channelId });
+      await this.#runUiEffect('leave.channel', () => this.reloadChannel(channelId), { channelId });
       return Ok(true);
     });
   }
@@ -224,7 +239,7 @@ export class ChannelCommandService {
         p_duration_hours: normalized === 'mute' ? hours : null
       });
       if (error) return Err(error);
-      await this.reopenSettings();
+      await this.#runUiEffect('moderate.refresh', () => this.reopenSettings(), { channelId, userId });
       return Ok(true);
     });
   }
@@ -247,7 +262,7 @@ export class ChannelCommandService {
         p_duration_hours: null
       });
       if (error) return Err(error);
-      await this.reopenSettings();
+      await this.#runUiEffect('unrestrict.refresh', () => this.reopenSettings(), { channelId, userId });
       return Ok(true);
     });
   }
@@ -291,7 +306,7 @@ export class ChannelCommandService {
       });
 
       const next = { ...(data || {}), discussion_conversation_id: discussion };
-      this.setChannel?.(next);
+      await this.#runUiEffect('settings.state', () => this.setChannel?.(next), { channelId: channel.id });
 
       if (groupError) {
         return Ok({
@@ -300,7 +315,7 @@ export class ChannelCommandService {
         });
       }
 
-      await this.reloadChannel(channel.id);
+      await this.#runUiEffect('settings.refresh', () => this.reloadChannel(channel.id), { channelId: channel.id });
       return Ok({ channel: next });
     });
   }
@@ -333,8 +348,8 @@ export class ChannelCommandService {
       }
 
       const next = { ...channel, avatar_path: path };
-      this.setChannel?.(next);
-      await this.reloadChannel(channel.id);
+      await this.#runUiEffect('avatar.state', () => this.setChannel?.(next), { channelId: channel.id });
+      await this.#runUiEffect('avatar.refresh', () => this.reloadChannel(channel.id), { channelId: channel.id });
       return Ok(next);
     });
   }
@@ -387,7 +402,7 @@ export class ChannelCommandService {
     return this.exclusive(`channel-invite-revoke:${inviteId}`, async () => {
       const { error } = await this.client.rpc('rim_channel_revoke_invite', { p_invite_id: inviteId });
       if (error) return Err(error);
-      await this.reopenSettings();
+      await this.#runUiEffect('role.refresh', () => this.reopenSettings(), { channelId: channel.id, username: name });
       return Ok(true);
     });
   }
@@ -401,8 +416,8 @@ export class ChannelCommandService {
     return this.exclusive(`channel-invite-join:${value}`, async () => {
       const { data, error } = await this.client.rpc('rim_channel_join_invite', { p_code: value });
       if (error) return Err(error);
-      await this.reloadDirectory();
-      if (data) await this.reloadChannel(data);
+      await this.#runUiEffect('invite.join.directory', () => this.reloadDirectory(), { channelId: data || null });
+      if (data) await this.#runUiEffect('invite.join.channel', () => this.reloadChannel(data), { channelId: data });
       return Ok(data);
     });
   }
@@ -433,7 +448,7 @@ export class ChannelCommandService {
       });
       if (error) return Err(error);
       if (!changed) return Err(new Error('Этот пользователь не состоит в канале.'));
-      await this.reopenSettings();
+      await this.#runUiEffect('role.refresh', () => this.reopenSettings(), { channelId: channel.id, username: name });
       return Ok(true);
     });
   }
