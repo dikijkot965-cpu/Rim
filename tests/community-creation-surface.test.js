@@ -45,8 +45,9 @@ function harness(commandResult) {
   const groupCommands = {
     async create() {
       created += 1;
-      if (commandResult?.ok) win.closeModal(); // mirrors the production command adapter contract
-      return commandResult;
+      const result = typeof commandResult === 'function' ? await commandResult() : commandResult;
+      if (result?.ok) win.closeModal(); // mirrors the production command adapter contract
+      return result;
     }
   };
   bindCommunityCreationSurface({
@@ -56,6 +57,7 @@ function harness(commandResult) {
   });
   return {
     open: () => win.rimOpenCommunityCreate(),
+    submitDirect: () => win.rimCreateCommunity(),
     clickSubmit: async () => {
       const event = {
         target: { closest(selector) { return selector === '[data-rim-community-submit]' ? button : null; } },
@@ -90,4 +92,21 @@ test('channel handle field exposes the shared 32-character limit', () => {
   const h = harness({ ok: true, value: { id: 'channel-1' } });
   assert.equal(h.open(), true);
   assert.match(h.modalMarkup, /id="rimCommunityUsername" maxlength="32"/);
+});
+
+
+test('direct and button submission entrypoints share one in-flight creation lock', async () => {
+  let resolveCreate;
+  const h = harness(() => new Promise(resolve => { resolveCreate = resolve; }));
+  assert.equal(h.open(), true);
+  const first = h.submitDirect();
+  const second = h.submitDirect();
+  await Promise.resolve();
+  assert.equal(h.created, 1);
+  assert.equal(await second, null);
+  resolveCreate({ ok: true, value: { id: 'group-1' } });
+  const result = await first;
+  assert.equal(result.ok, true);
+  assert.equal(h.created, 1);
+  assert.equal(h.closeCount, 1);
 });

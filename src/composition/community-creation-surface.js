@@ -5,6 +5,14 @@ export function bindCommunityCreationSurface({
 } = {}) {
   const win = windowRef, doc = documentRef;
   const modalRoot = doc?.getElementById?.('modalRoot');
+  const safeLog = (level, event, details = {}) => {
+    try { logger?.[level]?.(event, details); } catch { /* diagnostics are non-critical */ }
+  };
+  const safeNotify = message => {
+    try { notify(message); }
+    catch (error) { safeLog('warn', 'community.create.notify_failed', { message: error?.message || String(error) }); }
+  };
+
   const service = new CommunityCreationService({ groupCommands, channelCommands });
   let submitting = false;
   container?.value?.('communityCreation', service);
@@ -34,7 +42,7 @@ export function bindCommunityCreationSurface({
     else if (bot) bot.disabled = false;
   };
   const open = kind => {
-    if (typeof win?.showModal !== 'function') { notify('Не удалось открыть форму: модуль окон ещё не загружен.'); return false; }
+    if (typeof win?.showModal !== 'function') { safeNotify('Не удалось открыть форму: модуль окон ещё не загружен.'); return false; }
     const initialKind = kind === 'channel' ? 'channel' : 'group';
     const shown = win.showModal(
       '<section class="rim-community-create" aria-labelledby="rimCommunityHeading">' +
@@ -51,7 +59,7 @@ export function bindCommunityCreationSurface({
       '<label class="field-label" for="rimCommunityAvatar">Аватар (необязательно, до 3 МБ)</label><input class="field" id="rimCommunityAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif">' +
       '<div class="rim-community-create-actions"><button class="action-btn" type="button" data-rim-community-cancel>Отмена</button><button class="primary-btn rim-community-submit" type="button" id="rimCommunitySubmit" data-rim-community-submit>' + (initialKind === 'group' ? 'Создать группу' : 'Создать канал') + '</button></div></section>'
     );
-    if (shown === false) { notify('Не удалось открыть окно создания: контейнер диалогов недоступен.'); return false; }
+    if (shown === false) { safeNotify('Не удалось открыть окно создания: контейнер диалогов недоступен.'); return false; }
     renderKind(); renderVisibility(); return true;
   };
   const submit = async () => {
@@ -68,7 +76,7 @@ export function bindCommunityCreationSurface({
           const lookup = await client.from('profiles').select('id').eq('username', username).maybeSingle();
           if (!lookup.error && lookup.data?.id) memberUsernames.push(username); else zladenWarning = true;
         } else zladenWarning = true;
-      } catch (error) { logger?.warn?.('community.create.zladen_lookup_failed', { message: error?.message || String(error) }); zladenWarning = true; }
+      } catch (error) { safeLog('warn', 'community.create.zladen_lookup_failed', { message: error?.message || String(error) }); zladenWarning = true; }
     }
     const result = await service.create({
       kind, visibility, title, memberUsernames,
@@ -78,29 +86,49 @@ export function bindCommunityCreationSurface({
     });
     if (!result?.ok) {
       const message = result?.error?.message || 'Не удалось создать сообщество.';
-      logger?.warn?.('community.create.failed', { kind, visibility, message }); notify(message); return result;
+      safeLog('warn', 'community.create.failed', { kind, visibility, message }); safeNotify(message); return result;
     }
     if (visibility === 'secret') notify(kind === 'group' ? 'Секретная группа создана. E2E-шифрование обязательно.' : 'Секретный канал создан. E2E-шифрование обязательно.');
     else notify((kind === 'group' ? 'Группа' : 'Канал') + ' создан' + (kind === 'group' ? 'а.' : '.'));
     // The command adapters own modal closure after a successful server mutation.
     // Keeping closure there prevents the surface and adapter from closing twice.
-    if (zladenWarning) notify('Сообщество создано, но профиль Злыди не удалось добавить автоматически.');
+    if (zladenWarning) safeNotify('Сообщество создано, но профиль Злыди не удалось добавить автоматически.');
     return result;
+  };
+  const runSubmit = (button = null) => {
+    if (submitting) return Promise.resolve(null);
+    submitting = true;
+    const target = button || doc?.getElementById?.('rimCommunitySubmit');
+    const previousText = target?.textContent;
+    if (target) {
+      target.disabled = true;
+      target.setAttribute?.('aria-busy', 'true');
+      target.textContent = 'Создаём…';
+    }
+    return Promise.resolve().then(submit).catch(error => {
+      safeLog('error', 'community.create.unhandled', { message: error?.message || String(error) });
+      safeNotify('Не удалось создать сообщество: ' + (error?.message || error));
+      return { ok: false, error };
+    }).finally(() => {
+      submitting = false;
+      try {
+        if (target?.isConnected) {
+          target.disabled = false;
+          target.removeAttribute?.('aria-busy');
+          target.textContent = previousText;
+        }
+      } catch (error) {
+        safeLog('warn', 'community.create.button_cleanup_failed', { message: error?.message || String(error) });
+      }
+    });
   };
   const onClick = event => {
     const cancel = event.target?.closest?.('[data-rim-community-cancel]');
     if (cancel && modalRoot?.contains?.(cancel)) { event.preventDefault(); win.closeModal?.(); return; }
     const button = event.target?.closest?.('[data-rim-community-submit]');
     if (!button || !modalRoot?.contains?.(button) || submitting) return;
-    event.preventDefault(); submitting = true; button.disabled = true; button.setAttribute('aria-busy', 'true');
-    const previousText = button.textContent; button.textContent = 'Создаём…';
-    Promise.resolve().then(submit).catch(error => {
-      logger?.error?.('community.create.unhandled', { message: error?.message || String(error) });
-      notify('Не удалось создать сообщество: ' + (error?.message || error));
-    }).finally(() => {
-      submitting = false;
-      if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = previousText; }
-    });
+    event.preventDefault();
+    void runSubmit(button);
   };
   const onChange = event => {
     if (event.target?.id === 'rimCommunityKind') renderKind();
@@ -111,7 +139,7 @@ export function bindCommunityCreationSurface({
   win.rimOpenCommunityCreate = open;
   win.newGroupChat = () => open('group');
   win.createChannel = () => open('channel');
-  win.rimCreateCommunity = () => submit();
+  win.rimCreateCommunity = () => runSubmit();
   lifecycle?.add?.(() => {
     modalRoot?.removeEventListener?.('click', onClick);
     modalRoot?.removeEventListener?.('change', onChange);
@@ -120,6 +148,6 @@ export function bindCommunityCreationSurface({
     if (win.createChannel) delete win.createChannel;
     if (win.rimCreateCommunity) delete win.rimCreateCommunity;
   });
-  logger?.info?.('composition.communityCreation.bound', {});
+  safeLog('info', 'composition.communityCreation.bound', {});
   return { service, open };
 }
