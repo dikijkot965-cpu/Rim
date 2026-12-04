@@ -1,3 +1,14 @@
+RIM 4.1.8 — Iteration 204
+Focus: harden release automation and prevent local Cloudflare credentials/state from entering distributable archives.
+
+Iteration 204 changes:
+- Release publishing derives the iteration number directly from package.json in the release step, removing hidden cross-step environment dependence.
+- Added regression tests for release iteration selection and fail-closed handling of missing or ambiguous release notes.
+- Source archives explicitly exclude .dev.vars files, Wrangler local state and local Worker state in addition to .env and node_modules.
+- The archive step inspects the completed ZIP and refuses publication if local environment or worker state is present.
+- Package, lockfile and module-map versions are synchronized; the visible application marker and cache-busting asset version are advanced together.
+- No production SQL, authentication protocol, Signal message format or E2E cryptographic behavior was changed.
+
 RIM 4.1.8 — Iteration 203
 Focus: isolate Signal ciphertext delivery from account-wide Realtime subscriptions.
 

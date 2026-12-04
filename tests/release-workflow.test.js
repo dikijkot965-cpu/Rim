@@ -32,3 +32,17 @@ test('source archive excludes Cloudflare local secrets and local worker state', 
   assert.match(packageStep, /unzip -Z1 "\$ARCHIVE"/);
   assert.match(packageStep, /Refusing to publish an archive containing local environment or worker state/);
 });
+
+test('package, lockfile, module map and visible build marker stay on one iteration', async () => {
+  const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  const moduleMap = JSON.parse(readFileSync(join(root, 'RIM_MODULE_MAP.json'), 'utf8'));
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.equal(lock.version, packageJson.version);
+  assert.equal(lock.packages[''].version, packageJson.version);
+  assert.equal(moduleMap.version, packageJson.version);
+  const match = packageJson.version.match(/-iteration\.(\d+)$/);
+  assert.ok(match, 'package version must contain an iteration number');
+  assert.match(html, new RegExp(`Iteration ${match[1]}\\b`));
+  assert.ok(html.includes(packageJson.version.replace('-iteration.', '.')) || html.includes(`${packageJson.version.split('-iteration.')[0]}.${match[1]}-`));
+});
