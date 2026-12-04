@@ -126,3 +126,20 @@ test('changeAvatar removes the uploaded object when the channel update throws', 
   assert.equal(calls[1][0], 'remove');
   assert.deepEqual(calls[1][1], [calls[0][1]]);
 });
+
+
+test('channel creation remains successful when UI callbacks and logging fail after RPC', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: { rpc: async () => { calls.push('rpc'); return { data: 'c1', error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    closeModal: () => { calls.push('close'); throw new Error('close failed'); },
+    reloadDirectory: async () => { calls.push('directory'); throw new Error('directory refresh failed'); },
+    reloadChannel: async id => { calls.push(['open', id]); throw new Error('channel refresh failed'); },
+    logger: { warn: () => { throw new Error('logger failed'); } }
+  });
+  const result = await service.create({ title: 'Новости' });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 'c1');
+  assert.deepEqual(calls, ['rpc', 'close', 'directory', ['open', 'c1']]);
+});

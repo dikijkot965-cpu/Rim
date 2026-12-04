@@ -83,16 +83,10 @@ export class ChannelCommandService {
 
       const cleanupAvatar = async () => {
         if (!avatarPath) return;
-        try {
-          const cleanup = await this.client.storage.from('avatars').remove([avatarPath]);
-          if (cleanup?.error) this.logger?.warn?.('channel.create.avatar_cleanup_failed', {
-            message: cleanup.error.message || String(cleanup.error)
-          });
-        } catch (error) {
-          this.logger?.warn?.('channel.create.avatar_cleanup_failed', {
-            message: error?.message || String(error)
-          });
-        }
+        await this.#runUiEffect('create.avatar_cleanup', async () => {
+          const { error: cleanupError } = await this.client.storage.from('avatars').remove([avatarPath]);
+          if (cleanupError) throw cleanupError;
+        }, { path: avatarPath });
       };
 
       let created;
@@ -122,12 +116,9 @@ export class ChannelCommandService {
         return Err(new Error('Сервер создал канал, но не вернул его идентификатор.'));
       }
 
-      try { this.closeModal?.(); }
-      catch (error) { this.logger?.warn?.('channel.create.modal_close_failed', { message: error?.message }); }
-      try { await this.reloadDirectory?.(); }
-      catch (error) { this.logger?.warn?.('channel.create.directory_refresh_failed', { message: error?.message }); }
-      try { await this.reloadChannel?.(channelId); }
-      catch (error) { this.logger?.warn?.('channel.create.open_failed', { channelId, message: error?.message }); }
+      await this.#runUiEffect('create.modal_close', () => this.closeModal?.(), { channelId });
+      await this.#runUiEffect('create.directory_refresh', () => this.reloadDirectory?.(), { channelId });
+      await this.#runUiEffect('create.open', () => this.reloadChannel?.(channelId), { channelId });
 
       return Ok({
         id: channelId,
