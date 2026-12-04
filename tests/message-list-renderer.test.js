@@ -70,3 +70,9 @@ test('message DOM lookup compares opaque IDs as data instead of building CSS sel
   assert.equal(requestedSelector, '.message[data-id]');
   assert.equal(findElementByDataValue(root, '.message[data-id]', 'id', 'missing'), null);
 });
+
+test('message DOM lookup handles absent roots and normalizes numeric IDs', () => {
+  assert.equal(findElementByDataValue(null, '[data-id]', 'id', 'm1'), null);
+  const numeric = { dataset: { id: '42' } };
+  assert.equal(findElementByDataValue({ querySelectorAll: () => [numeric] }, '[data-id]', 'id', 42), numeric);
+});
