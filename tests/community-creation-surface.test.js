@@ -43,7 +43,11 @@ function harness(commandResult) {
     closeModal() { closeCount += 1; }
   };
   const groupCommands = {
-    async create() { created += 1; return commandResult; }
+    async create() {
+      created += 1;
+      if (commandResult?.ok) win.closeModal(); // mirrors the production command adapter contract
+      return commandResult;
+    }
   };
   bindCommunityCreationSurface({
     groupCommands, channelCommands: {}, documentRef: doc, windowRef: win,

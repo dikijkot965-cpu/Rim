@@ -82,10 +82,8 @@ export function bindCommunityCreationSurface({
     }
     if (visibility === 'secret') notify(kind === 'group' ? 'Секретная группа создана. E2E-шифрование обязательно.' : 'Секретный канал создан. E2E-шифрование обязательно.');
     else notify((kind === 'group' ? 'Группа' : 'Канал') + ' создан' + (kind === 'group' ? 'а.' : '.'));
-    try { win.closeModal?.(); }
-    catch (error) {
-      logger?.warn?.('community.create.close_modal_failed', { message: error?.message || String(error) });
-    }
+    // The command adapters own modal closure after a successful server mutation.
+    // Keeping closure there prevents the surface and adapter from closing twice.
     if (zladenWarning) notify('Сообщество создано, но профиль Злыди не удалось добавить автоматически.');
     return result;
   };
