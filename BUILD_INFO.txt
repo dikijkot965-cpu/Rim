@@ -1,4 +1,5 @@
 RIM 4.1.8 — Iteration 205
+- Chat-info actions use escaped data attributes and delegated event handling instead of interpolated inline JavaScript.
 Focus: close authentication/session state gaps, validate local E2E identity material, and enforce release-marker consistency.
 
 Iteration 205 changes:
