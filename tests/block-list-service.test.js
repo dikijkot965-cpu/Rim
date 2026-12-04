@@ -67,14 +67,14 @@ test('block-list modal uses escaped data attributes and delegated actions', asyn
     showModal: value => { html = value; },
     windowRef: { document, closeModal: () => { closed += 1; } }
   });
-  const hostileId = 'u2\" onclick=\"alert(1)';
+  const hostileId = 'u2\"><img src=x>';
   service.list = async () => ({ ok: true, value: { rows: [{ blocked_id: hostileId }], profiles: { [hostileId]: { display_name: 'Test', username: 'test' } } } });
   service.remove = async id => { removed = id; return { ok: true }; };
   service.promptAdd = async () => { addPrompts += 1; };
   await service.open();
   assert.doesNotMatch(html, /\\sonclick\\s*=/i);
   assert.match(html, /data-rim-block-action="remove"/);
-  assert.match(html, /data-user-id="u2&quot; onclick=&quot;alert\(1\)"/);
+  assert.match(html, /data-user-id="u2&quot;&gt;&lt;img src=x&gt;"/);
   assert.equal(typeof clickHandler, 'function');
   const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-block-action]' ? { dataset: { rimBlockAction: action, userId: hostileId } } : null } });
   dispatch('remove'); dispatch('add'); dispatch('close');
