@@ -284,6 +284,8 @@ export class AuthFormController {
     this.#setStatus('Проверяем секретную фразу RIM…');
     try {
       const user = await this.recoveryCodes.redeemPhrase(phrase);
+      const phraseInput = this.#el('rimRecoveryPhrase');
+      if (phraseInput) phraseInput.value = '';
       this.#setCurrentUser(user);
       this.#setStatus('Доступ восстановлен. Загружаем RIM…');
       await this.onSignedIn(user);
@@ -306,6 +308,8 @@ export class AuthFormController {
     this.#setStatus('Проверяем одноразовый код восстановления…');
     try {
       const user = await this.recoveryCodes.redeem(code);
+      const codeInput = this.#el('rimRecoveryCode');
+      if (codeInput) codeInput.value = '';
       this.#setCurrentUser(user);
       this.#setStatus('Доступ восстановлен. Загружаем RIM…');
       await this.onSignedIn(user);
