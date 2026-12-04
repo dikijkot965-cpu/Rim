@@ -22,6 +22,18 @@ export class ReportService {
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
     this.logger = logger;
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-report-action]');
+      if (!button) return;
+      if (button.dataset?.rimReportAction === 'close') this.closeModal?.();
+      else if (button.dataset?.rimReportAction === 'submit') void this.submitFromDom().then(result => { if (!result?.ok) this.notify(result?.error?.message || 'Не удалось отправить жалобу.'); });
+    };
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleModalAction);
   }
 
   openForm(prefill = {}) {
@@ -29,7 +41,7 @@ export class ReportService {
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch]);
-    this.showModal(`<h2 class="modal-title">⚑ Жалоба</h2>
+    this.#show(`<h2 class="modal-title">⚑ Жалоба</h2>
       <label class="field-label">На кого жалоба (username)</label>
       <input class="field" id="reportUsername" value="${esc(username)}" placeholder="username">
       <label class="field-label">Причина</label>
@@ -43,8 +55,8 @@ export class ReportService {
       <label class="field-label">Подробности</label>
       <textarea class="field" id="reportDetails" rows="4" placeholder="Опиши проблему"></textarea>
       <div class="modal-actions">
-        <button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
-        <button class="primary-btn" type="button" onclick="submitReport()">Отправить</button>
+        <button class="action-btn" type="button" data-rim-report-action="close">Отмена</button>
+        <button class="primary-btn" type="button" data-rim-report-action="submit">Отправить</button>
       </div>`);
   }
 
