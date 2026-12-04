@@ -13,7 +13,7 @@ if (fs.existsSync(appEntrypointPath)) {
   const appEntrypoint = fs.readFileSync(appEntrypointPath, 'utf8');
   const loggerVersion = appEntrypoint.match(/new Logger\(\{\s*version:\s*['"]([^'"]+)['"]\s*\}\)/)?.[1];
   if (loggerVersion !== packageJson.version) {
-    report(\`Runtime logger version mismatch: expected \${packageJson.version}, found \${loggerVersion || '(missing)'}\`);
+    report(`Runtime logger version mismatch: expected ${packageJson.version}, found ${loggerVersion || '(missing)'}`);
   }
 } else {
   report('Missing src/app.js runtime entrypoint');
