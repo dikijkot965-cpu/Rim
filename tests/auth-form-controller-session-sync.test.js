@@ -154,3 +154,31 @@ test('email-confirmation registration keeps its success message after returning 
   assert.equal(elements.signupExtras.hidden, true);
 });
 
+test('redeemed recovery phrase input is cleared even if app bootstrap subsequently fails', async () => {
+  const phraseInput = { value: 'placeholder-not-a-real-secret' };
+  const controller = new AuthFormController({
+    client: { auth: {} },
+    documentRef: { getElementById(id) { return id === 'rimRecoveryPhrase' ? phraseInput : null; } },
+    windowRef: {},
+    onSignedIn: async () => { throw new Error('bootstrap failed'); }
+  });
+  controller.recoveryCodes.redeemPhrase = async () => ({ id: 'recovered-user' });
+  const result = await controller.recoverWithPhrase();
+  assert.equal(result.ok, false);
+  assert.equal(phraseInput.value, '');
+});
+
+test('redeemed recovery code input is cleared even if app bootstrap subsequently fails', async () => {
+  const codeInput = { value: 'placeholder-code' };
+  const controller = new AuthFormController({
+    client: { auth: {} },
+    documentRef: { getElementById(id) { return id === 'rimRecoveryCode' ? codeInput : null; } },
+    windowRef: {},
+    onSignedIn: async () => { throw new Error('bootstrap failed'); }
+  });
+  controller.recoveryCodes.redeem = async () => ({ id: 'recovered-user' });
+  const result = await controller.recoverWithCode();
+  assert.equal(result.ok, false);
+  assert.equal(codeInput.value, '');
+});
+
