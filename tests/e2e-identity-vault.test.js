@@ -199,3 +199,15 @@ test('getOrCreate rejects stored CryptoKeys with the wrong algorithm and malform
   );
 });
 
+test('getOrCreate cryptographically verifies the stored signed prekey before reuse', async () => {
+  const indexedDBRef = new MemoryIndexedDB();
+  const vault = new RimE2EIdentityVault({ indexedDBRef, cryptoRef: webcrypto });
+  const identity = await vault.getOrCreate('tampered-signed-prekey', { oneTimePrekeyCount: 1 });
+  identity.signedPrekey.signature = 'AAAA';
+
+  await assert.rejects(
+    () => vault.getOrCreate('tampered-signed-prekey'),
+    /Stored RIM E2E identity is incomplete or inconsistent/
+  );
+});
+
