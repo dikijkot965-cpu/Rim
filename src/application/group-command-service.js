@@ -174,13 +174,19 @@ export class GroupCommandService {
     if (!user.ok) return user;
     if (!conversationId) return Err(new Error('Не указана группа.'));
     const groupTitle = String(title ?? '').trim();
-    if (!groupTitle) return Err(new Error('Название обязательно.'));
+    const groupDescription = String(description ?? '');
+    if (!groupTitle || groupTitle.length > 100) {
+      return Err(new Error('Название группы должно содержать от 1 до 100 символов.'));
+    }
+    if (groupDescription.length > 1000) {
+      return Err(new Error('Описание группы не должно превышать 1000 символов.'));
+    }
 
     return this.exclusive(`group-save:${conversationId}`, async () => {
       const { data, error } = await this.client.rpc('rim_group_update_settings', {
         p_conversation_id: conversationId,
         p_title: groupTitle,
-        p_description: description || '',
+        p_description: groupDescription,
         p_is_private: isPrivate !== false,
         p_avatar_path: null
       });

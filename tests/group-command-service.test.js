@@ -111,3 +111,17 @@ test('secret group creation is private and requests E2E in the atomic RPC', asyn
   assert.equal(result.value.e2e_mode, 'required');
   assert.equal((await service.create({ title: 'Нельзя публичную E2E', isPublic: true, isSecret: true })).ok, false);
 });
+
+
+test('saveSettings rejects title and description outside the server contract before RPC', async () => {
+  let calls = 0;
+  const service = new GroupCommandService({
+    client: { rpc: async () => { calls += 1; return { data: true, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => []
+  });
+  assert.equal((await service.saveSettings('g1', { title: '', description: '' })).ok, false);
+  assert.equal((await service.saveSettings('g1', { title: 'G'.repeat(101), description: '' })).ok, false);
+  assert.equal((await service.saveSettings('g1', { title: 'Штаб', description: 'D'.repeat(1001) })).ok, false);
+  assert.equal(calls, 0);
+});
