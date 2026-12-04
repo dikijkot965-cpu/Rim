@@ -19,11 +19,20 @@ export class ComposerChromeController {
   }
 
   messageKeydown(event) {
-    if (!event) return;
+    if (!event || event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       const send = this.sendMessage || this.window?.sendMessage;
-      try { void send?.(); } catch (e) { this.logger?.warn?.('composer.send.keydown', e); }
+      if (typeof send !== 'function') {
+        this.notify?.('Отправка сообщения пока недоступна.');
+        return;
+      }
+      void Promise.resolve().then(() => send()).catch(error => {
+        this.logger?.warn?.('composer.send.keydown', {
+          message: error?.message || String(error)
+        });
+        this.notify?.('Не удалось отправить сообщение: ' + (error?.message || String(error)));
+      });
     }
   }
 
@@ -49,7 +58,10 @@ export class ComposerChromeController {
     const sheet = doc.createElement('div');
     sheet.id = 'rimAttachSheet';
     sheet.className = 'rim-attach-sheet';
-    sheet.innerHTML = `<div class="rim-msg-sheet-backdrop" onclick="document.getElementById('rimAttachSheet')?.remove()"></div>
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Вложения');
+    sheet.innerHTML = `<div class="rim-msg-sheet-backdrop" data-rim-attach="close"></div>
     <div class="rim-attach-panel">
       <button type="button" class="rim-attach-item" data-rim-attach="photo">📷 Камера / Фото</button>
       <button type="button" class="rim-attach-item" data-rim-attach="gallery">🖼 Галерея</button>
