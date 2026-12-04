@@ -10,6 +10,24 @@ function requestResult(request) {
   });
 }
 
+function isUsableIdentity(row, userId) {
+  if (!row || String(row.userId || '') !== String(userId)) return false;
+  if (typeof row.deviceId !== 'string' || !row.deviceId.trim()) return false;
+  if (!row.privateKey || !row.publicKey || !row.signPrivateKey || !row.signPublicKey) return false;
+  if (typeof row.fingerprint !== 'string' || !row.fingerprint.trim()) return false;
+  if (!row.signedPrekey?.privateKey || !row.signedPrekey?.publicKey ||
+      !Number.isInteger(Number(row.signedPrekey?.keyId)) ||
+      typeof row.signedPrekey?.signature !== 'string' || !row.signedPrekey.signature) return false;
+  if (!Array.isArray(row.oneTimePrekeys)) return false;
+  const seen = new Set();
+  for (const key of row.oneTimePrekeys) {
+    const id = Number(key?.keyId);
+    if (!Number.isSafeInteger(id) || id < 1 || !key?.privateKey || !key?.publicKey || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+}
+
 function transactionDone(transaction) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = resolve;
@@ -74,7 +92,12 @@ export class RimE2EIdentityVault {
     if (!userId) throw new Error('userId is required.');
     const normalizedUserId = String(userId);
     const existing = await this.get(normalizedUserId);
-    if (existing?.privateKey && existing?.publicKey && existing?.signPrivateKey && existing?.signedPrekey?.privateKey) {
+    if (existing) {
+      if (!isUsableIdentity(existing, normalizedUserId)) {
+        // Never silently replace a damaged identity: doing so would change the
+        // user's cryptographic identity and could make existing sessions unreadable.
+        throw new Error('Stored RIM E2E identity is incomplete or inconsistent. Preserve the local vault and recover the original identity before continuing.');
+      }
       return existing;
     }
 
@@ -111,9 +134,7 @@ export class RimE2EIdentityVault {
     if (inserted) return row;
     if (duplicate) {
       const winner = await this.get(normalizedUserId);
-      if (winner?.privateKey && winner?.publicKey && winner?.signPrivateKey && winner?.signedPrekey?.privateKey) {
-        return winner;
-      }
+      if (isUsableIdentity(winner, normalizedUserId)) return winner;
       throw new Error('A competing E2E identity initialization completed without a valid stored identity.');
     }
     throw new Error('Could not persist E2E identity.');
