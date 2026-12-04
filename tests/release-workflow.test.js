@@ -20,3 +20,15 @@ test('release publishing rejects missing or ambiguous iteration notes', () => {
   assert.match(releaseStep, /\[\s*"\$\{#NOTES_MATCHES\[@\]\}"\s*-ne\s*1\s*\]/);
   assert.match(releaseStep, /Expected exactly one release-notes file/);
 });
+
+test('source archive excludes Cloudflare local secrets and local worker state', () => {
+  const packageStep = workflow.split('      - name: Package complete source project')[1]?.split('      - name: Publish downloadable GitHub release')[0] ?? '';
+  const zipCommand = packageStep.split('\n').find(line => line.includes('zip -qr')) ?? '';
+  for (const pattern of [
+    "'./.dev.vars'", "'./.dev.vars.*'", "'./**/.dev.vars'", "'./**/.dev.vars.*'",
+    "'./.wrangler/*'", "'./.wrangler/**'", "'./**/.wrangler/*'", "'./**/.wrangler/**'",
+    "'./.worker/*'", "'./.worker/**'", "'./**/.worker/*'", "'./**/.worker/**'"
+  ]) assert.ok(zipCommand.includes(pattern), `missing archive exclusion: ${pattern}`);
+  assert.match(packageStep, /unzip -Z1 "\$ARCHIVE"/);
+  assert.match(packageStep, /Refusing to publish an archive containing local environment or worker state/);
+});
