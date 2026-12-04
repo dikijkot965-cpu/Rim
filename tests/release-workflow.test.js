@@ -52,3 +52,8 @@ test('release workflow runs when release manifests or generated deployment roots
     assert.ok(workflow.includes(`      - '${path}'`), `missing release workflow path trigger: ${path}`);
   }
 });
+
+test('existing release tags are advanced to the exact commit packaged by the workflow', () => {
+  const releaseStep = workflow.split('      - name: Publish downloadable GitHub release')[1] ?? '';
+  assert.match(releaseStep, /gh release edit "\$TAG" --notes-file "\$NOTES" --target "\$\(git rev-parse HEAD\)"/);
+});

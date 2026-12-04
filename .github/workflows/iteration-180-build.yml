@@ -139,7 +139,7 @@ jobs:
               --notes-file "$NOTES" \
               --target "$(git rev-parse HEAD)"
           fi
-          gh release edit "$TAG" --notes-file "$NOTES"
+          gh release edit "$TAG" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARCHIVE_STEM }}
