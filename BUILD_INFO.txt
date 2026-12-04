@@ -2,11 +2,11 @@ RIM 4.1.8 — Iteration 206
 Focus: harden chat-info modal and message action-sheet rendering against unsafe HTML/JavaScript interpolation.
 
 Iteration 206 changes:
-- Chat-info actions now use escaped DOM data attributes and a delegated click handler instead of interpolated inline JavaScript.
+- Profile, member-card, and imperial-feature modal actions now use delegated DOM handlers instead of inline JavaScript.
 - Conversation and peer identifiers are passed as DOM data, not JavaScript source.
 - Member display-name avatar glyphs are escaped before HTML rendering.
 - Message action-sheet IDs are escaped before being inserted into data attributes; message rows and media placeholders are located by comparing dataset values, not by interpolating IDs into CSS selectors.
-- Added regression coverage for hostile peer identifiers, delegated action dispatch, hostile profile display names, message action-sheet IDs, and opaque-ID DOM lookup.
+- Added regression coverage for hostile peer identifiers, profile/member-card/imperial modal action dispatch, hostile display names and registration numbers, message action-sheet IDs, and opaque-ID DOM lookup.
 - No production SQL migration, Supabase schema mutation, Signal SDK update, or E2E wire-protocol change.
 RIM 4.1.8 — Iteration 204
 Focus: harden release automation and prevent local Cloudflare credentials/state from entering distributable archives.
