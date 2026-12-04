@@ -24,6 +24,15 @@ export class ImperialFeaturesController {
     this.window = windowRef;
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.notify = notify || ((msg) => this.window?.toast?.(msg));
+    this.handleCloseAction = event => {
+      if (event.target?.closest?.('[data-rim-imperial-close]')) this.window?.closeModal?.();
+    };
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.window?.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleCloseAction);
   }
 
   #user() {
@@ -58,11 +67,11 @@ export class ImperialFeaturesController {
       </div>`;
     }).join('');
 
-    this.showModal(`<h2 class="modal-title">📜 Имперская доска объявлений</h2>
+    this.#show(`<h2 class="modal-title">📜 Имперская доска объявлений</h2>
       <div class="feature-banner" style="margin-bottom:10px">Запрещены мошеннические объявления. Разрешены приглашения в каналы и поиск людей с общими интересами.</div>
       <button class="primary-btn" style="width:100%;margin-bottom:10px" type="button" data-rim-bulletin="create">＋ Разместить объявление</button>
       ${html || '<div class="empty-state">Объявлений пока нет.</div>'}
-      <button class="action-btn" style="width:100%;margin-top:10px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
     this.#bindBulletin();
   }
 
@@ -133,7 +142,7 @@ export class ImperialFeaturesController {
     </div>`).join('');
     this.showModal(`<h2 class="modal-title">🔔 Уведомления</h2>
       ${html || '<div class="empty-state">Пока нет уведомлений.</div>'}
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
 
   async openAchievements() {
@@ -155,7 +164,7 @@ export class ImperialFeaturesController {
     }).join('');
     this.showModal(`<h2 class="modal-title">🏅 Достижения</h2>
       ${html || '<div class="empty-state">Пока нет полученных достижений.</div>'}
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
 
   async openMemberCard() {
@@ -176,16 +185,16 @@ export class ImperialFeaturesController {
         <div>@${esc(p.username || '')}</div>
         <hr style="border-color:var(--border);margin:14px 0">
         <div class="serial">НОМЕР УЧАСТНИКА</div>
-        <div style="font-size:23px;font-weight:bold;margin:5px 0">${p.member_number ?? 'Не присвоен'}</div>
+        <div style="font-size:23px;font-weight:bold;margin:5px 0">${esc(p.member_number ?? 'Не присвоен')}</div>
         <div class="feature-small">В системе с ${created}</div>
       </div>
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
 
   openNotificationSettings() {
     this.showModal(`<h2 class="modal-title">⚙ Оповещения</h2>
       <p class="muted">Настройки push и типов оповещений появятся здесь. Пока используйте системные разрешения браузера.</p>
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
 
   bindGlobals() {
@@ -198,7 +207,7 @@ export class ImperialFeaturesController {
     win.rimOpenBlocks = () => {
       this.showModal(`<h2 class="modal-title">🚫 Чёрный список</h2>
         <p class="muted">Управление блокировками пользователей.</p>
-        <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+        <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
     };
   }
 }
