@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ImperialFeaturesController } from '../src/application/imperial-features-controller.js';
+
+test('imperial member card escapes registration number and delegates close action', async () => {
+  let html = '';
+  let clickHandler = null;
+  let closed = 0;
+  const root = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const controller = new ImperialFeaturesController({
+    client: { from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { username: 'captain', display_name: 'Captain', member_number: '<img src=x onerror=alert(1)>', created_at: '2026-01-01' }, error: null }) }; } },
+    getUser: () => ({ id: 'u1' }),
+    showModal: value => { html = value; },
+    windowRef: { document, closeModal: () => { closed += 1; } }
+  });
+  await controller.openMemberCard();
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
+  assert.doesNotMatch(html, /onclick=/i);
+  assert.equal(typeof clickHandler, 'function');
+  clickHandler({ target: { closest: selector => selector === '[data-rim-imperial-close]' ? {} : null } });
+  assert.equal(closed, 1);
+});
+
+test('imperial notification settings use a delegated close action', () => {
+  let html = '';
+  let clickHandler = null;
+  let closed = 0;
+  const root = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const controller = new ImperialFeaturesController({
+    showModal: value => { html = value; },
+    windowRef: { document: { getElementById: id => id === 'modalRoot' ? root : null }, closeModal: () => { closed += 1; } }
+  });
+  controller.openNotificationSettings();
+  assert.doesNotMatch(html, /onclick=/i);
+  clickHandler({ target: { closest: selector => selector === '[data-rim-imperial-close]' ? {} : null } });
+  assert.equal(closed, 1);
+});
