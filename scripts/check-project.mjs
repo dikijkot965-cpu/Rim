@@ -15,6 +15,14 @@ if (fs.existsSync(appEntrypointPath)) {
   if (loggerVersion !== packageJson.version) {
     report(`Runtime logger version mismatch: expected ${packageJson.version}, found ${loggerVersion || '(missing)'}`);
   }
+  const publicApiVersion = appEntrypoint.match(/window\.RIM\s*=\s*Object\.freeze\(\{\s*version:\s*['"]([^'"]+)['"]/)?.[1];
+  if (publicApiVersion !== packageJson.version) {
+    report(`Public window.RIM version mismatch: expected ${packageJson.version}, found ${publicApiVersion || '(missing)'}`);
+  }
+  const readyEventVersion = appEntrypoint.match(/new CustomEvent\(['"]rim:ready['"],\s*\{\s*detail:\s*\{\s*version:\s*['"]([^'"]+)['"]/)?.[1];
+  if (readyEventVersion !== packageJson.version) {
+    report(`rim:ready event version mismatch: expected ${packageJson.version}, found ${readyEventVersion || '(missing)'}`);
+  }
 } else {
   report('Missing src/app.js runtime entrypoint');
 }
