@@ -1,5 +1,14 @@
-RIM 4.1.8 — Iteration 201
-Focus: mandatory browser smoke testing and package/lockfile integrity.
+RIM 4.1.8 — Iteration 202
+Focus: atomic E2E identity initialization and one-time prekey consumption across tabs.
+
+Iteration 202 changes:
+- E2E identity creation uses IndexedDB add() as a cross-tab first-writer-wins operation; concurrent tabs return the same stored identity instead of overwriting one another.
+- One-time prekey lookup, removal and persistence now happen in one readwrite transaction, preventing the same private prekey from being consumed twice by concurrent tabs.
+- IndexedDB blocked/open failures clear the rejected connection promise; a late connection after onblocked is closed.
+- Added concurrent regression tests for identity convergence and single-consumer prekey claims.
+- No SQL, production Supabase, Signal wire-format or relay payload changes.
+
+Iteration 201: mandatory browser smoke testing and package/lockfile integrity.
 
 Iteration 201 changes:
 - Main build CI uses Ubuntu 24.04, installs pinned @playwright/test@1.56.1 and Chromium, then runs npm run test:e2e:required after the browser build.
