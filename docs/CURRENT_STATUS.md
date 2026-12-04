@@ -1,3 +1,12 @@
+## RIM current status — Iteration 204 (2026-12-04)
+
+- Release iteration is derived from package metadata in the release workflow; missing or ambiguous release notes block publication.
+- Source ZIP packaging excludes local Cloudflare secrets and Wrangler/Worker state, then audits the finished archive before release publication.
+- Feed composer cancellation preserves draft text/topic and removes stale local-file placeholders; attachment count is enforced at selection time.
+- Group/channel command services preserve successful server mutations when optional UI refresh callbacks fail; refresh failures are logged separately.
+- No production SQL, authentication protocol, Signal message format, or E2E cryptographic behavior changed in this iteration.
+- See [RELEASE_NOTES_2026-12-04_ITERATION_204.md](../RELEASE_NOTES_2026-12-04_ITERATION_204.md).
+
 ## RIM current status — Iteration 203 (2026-12-04)
 
 - Signal relay subscriptions now receive metadata-only wakeups instead of ciphertext rows.
