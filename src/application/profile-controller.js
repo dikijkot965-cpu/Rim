@@ -43,6 +43,18 @@ export class ProfileController {
     this.logger = logger;
     this.privateDetails = null;
     this.inFlight = new Set();
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-profile-action]');
+      if (!button) return;
+      const action = button.dataset?.rimProfileAction;
+      if (action === 'close') this.closeModal?.();
+      else if (action === 'save') {
+        void this.saveFromDom().then(result => {
+          if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
+        });
+      } else if (action === 'member-card') this.window?.openMemberCard?.();
+      else if (action === 'sign-out') this.window?.signOut?.();
+    };
   }
 
   async exclusive(key, operation) {
@@ -142,13 +154,16 @@ export class ProfileController {
       <label class="field-label">Аватар</label>
       <input class="field" type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif">
       <div class="modal-actions">
-        <button class="action-btn" type="button" onclick="closeModal()">Закрыть</button>
-        <button class="primary-btn" type="button" onclick="saveProfile()">Сохранить</button>
+        <button class="action-btn" type="button" data-rim-profile-action="close">Закрыть</button>
+        <button class="primary-btn" type="button" data-rim-profile-action="save">Сохранить</button>
       </div>
-      <button class="action-btn" type="button" style="width:100%;margin-top:8px" onclick="openMemberCard?.()">Открыть удостоверение</button>
-      <button class="action-btn danger-btn" type="button" style="width:100%;margin-top:8px" onclick="signOut()">Выйти из аккаунта</button>
+      <button class="action-btn" type="button" style="width:100%;margin-top:8px" data-rim-profile-action="member-card">Открыть удостоверение</button>
+      <button class="action-btn danger-btn" type="button" style="width:100%;margin-top:8px" data-rim-profile-action="sign-out">Выйти из аккаунта</button>
     `;
     this.showModal(html);
+    const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
+      || this.document?.querySelector?.('#modalRoot .modal');
+    modal?.addEventListener?.('click', this.handleModalAction);
     queueMicrotask(() => {
       const tap = this.document.getElementById('rimProfileAvatarTap');
       const input = this.document.getElementById('avatarFile');
