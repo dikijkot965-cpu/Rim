@@ -186,7 +186,7 @@ export class SupabaseSignalProtocolRelay {
     const channel = this.client.channel(`rim-e2e-mailbox:${account}:${device}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'rim_e2e_relay_wakeups',
-        filter: `target_user_id=eq.${account}`,
+        filter: `target_device_id=eq.${device}`,
       }, payload => {
         if (!active) return;
         const row = payload?.new;

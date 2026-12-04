@@ -61,6 +61,7 @@ test('RIM relay subscribes to metadata-only wakeups and fetches ciphertext throu
   await new Promise(resolve => setTimeout(resolve, 0));
   const subscription = client.calls.find(call => call.event === 'postgres_changes');
   assert.equal(subscription.config.table, 'rim_e2e_relay_wakeups');
+  assert.equal(subscription.config.filter, 'target_device_id=eq.1');
   assert.equal(relay.relayConnectionState.state, 'connected');
   assert.equal(pulls, 1);
   assert.equal(received.length, 1);

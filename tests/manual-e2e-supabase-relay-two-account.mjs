@@ -76,21 +76,33 @@ class RelayBackend {
       this.envelopes.set(envelope.id, envelope);
       for (const channel of this.channels) {
         if (channel.userId === envelope.targetUserId && channel.deviceId === Number(envelope.targetDeviceId)) {
-          channel.callback?.({ new: { id: envelope.id, target_user_id: envelope.targetUserId, target_device_id: envelope.targetDeviceId,
-            sender_user_id: envelope.senderUserId, sender_device_id: envelope.senderDeviceId, ciphertext: envelope.ciphertext,
-            message_type: envelope.messageType, delivery_class: envelope.deliveryClass, timestamp_ms: envelope.timestamp,
-            client_message_id: envelope.clientMessageId || null, created_at: new Date(envelope.serverTimestamp).toISOString(), expires_at: new Date(Date.now()+86400000).toISOString() } });
+          channel.callback?.({ new: {
+            id: `wake-${envelope.id}`,
+            target_user_id: envelope.targetUserId,
+            target_device_id: envelope.targetDeviceId,
+            created_at: new Date(envelope.serverTimestamp).toISOString()
+          } });
         }
       }
       return { messageId: envelope.id, serverTimestamp: envelope.serverTimestamp, duplicate: false, expiresAt: Date.now()+86400000 };
     }
     if (action === 'pull') {
+      const device = this.devices.get(this.key(body.userId, Number(body.deviceId)));
+      if (!device?.registered || !device.enabled) throw new Error('device_not_registered');
       return [...this.envelopes.values()].filter(row => row.targetUserId === body.userId && Number(row.targetDeviceId) === Number(body.deviceId)).map(row => ({
-        id: row.id, target_user_id: row.targetUserId, target_device_id: row.targetDeviceId,
-        sender_user_id: row.senderUserId, sender_device_id: row.senderDeviceId, ciphertext: row.ciphertext,
-        message_type: row.messageType, delivery_class: row.deliveryClass, timestamp_ms: row.timestamp,
-        client_message_id: row.clientMessageId || null, created_at: new Date(row.serverTimestamp).toISOString(),
-        cursorCreatedAt: new Date(row.serverTimestamp).toISOString(), cursorId: row.id
+        id: row.id,
+        targetUserId: row.targetUserId,
+        targetDeviceId: Number(row.targetDeviceId),
+        senderUserId: row.senderUserId,
+        senderDeviceId: Number(row.senderDeviceId),
+        ciphertext: row.ciphertext,
+        messageType: row.messageType,
+        deliveryClass: row.deliveryClass,
+        timestamp: Number(row.timestamp),
+        clientMessageId: row.clientMessageId || null,
+        serverTimestamp: row.serverTimestamp,
+        cursorCreatedAt: new Date(row.serverTimestamp).toISOString(),
+        cursorId: row.id
       }));
     }
     if (action === 'mark_delivered') { this.envelopes.delete(body.envelopeId); return true; }
