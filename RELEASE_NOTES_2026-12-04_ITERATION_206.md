@@ -1,0 +1,21 @@
+# RIM 4.1.8 — Iteration 206
+
+Date: 2026-12-04
+
+## Security and UI changes
+
+- Removed inline JavaScript handlers from the chat-info modal. Actions are represented by `data-rim-info-action` attributes and dispatched through one delegated click handler.
+- Conversation and peer identifiers are placed in escaped HTML data attributes, not interpolated into JavaScript source.
+- Escaped the first-character avatar glyph derived from profile display names before inserting it into the member list markup.
+- Added regression tests for attribute-breaking peer identifiers, delegated action dispatch, and hostile profile display names.
+
+## Verification boundaries
+
+- No production SQL migration or Supabase schema mutation.
+- No Signal SDK, Signal wire format, key derivation, or E2E protocol change.
+- This hardens the chat-info modal only; it is not a complete application-wide XSS audit.
+- Iteration 205 remains preserved as the previous release.
+
+## Verification
+
+- GitHub Actions verification and build/package workflow results are tracked on the Iteration 206 commit. Treat only completed successful runs as passes.

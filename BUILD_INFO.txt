@@ -1,8 +1,13 @@
-RIM 4.1.8 — Iteration 205
+RIM 4.1.8 — Iteration 206
+- Chat-info actions now use delegated DOM handlers and escaped data attributes; member avatar glyphs are escaped before HTML rendering.
+- Added regression coverage for hostile peer identifiers and hostile profile display names.
+- No SQL migration, Signal SDK update, or E2E wire-protocol change.
+
+RIM 4.1.8 — Iteration 206
 - Chat-info actions use escaped data attributes and delegated event handling instead of interpolated inline JavaScript.
 Focus: close authentication/session state gaps, validate local E2E identity material, and enforce release-marker consistency.
 
-Iteration 205 changes:
+Iteration 206 changes:
 - Password registration now has a bounded request timeout, handles rejected network calls, and distinguishes account creation from a subsequent application-bootstrap failure.
 - Email-confirmation success feedback remains visible after the controller returns to login mode.
 - Successfully redeemed recovery phrases and one-time recovery codes are cleared from their form fields before application initialization.

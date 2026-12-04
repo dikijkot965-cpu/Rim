@@ -1,3 +1,11 @@
+## RIM current status — Iteration 206 (2026-12-04)
+
+- Chat-info modal actions no longer interpolate peer or conversation identifiers into inline JavaScript. Actions use escaped DOM data attributes and a delegated click handler.
+- Member display-name avatar glyphs are escaped before insertion into the modal template.
+- Regression tests cover hostile peer identifiers, event dispatch, and hostile display names.
+- No SQL migration, production Supabase mutation, Signal SDK update, or E2E wire-protocol change.
+- See [RELEASE_NOTES_2026-12-04_ITERATION_206.md](../RELEASE_NOTES_2026-12-04_ITERATION_206.md).
+
 ## RIM current status — Iteration 205 (2026-12-04)
 
 - Registration requests are bounded by a timeout; rejected requests and post-creation bootstrap failures are reported distinctly.
