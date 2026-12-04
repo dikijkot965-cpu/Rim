@@ -203,7 +203,7 @@ test('getOrCreate cryptographically verifies the stored signed prekey before reu
   const indexedDBRef = new MemoryIndexedDB();
   const vault = new RimE2EIdentityVault({ indexedDBRef, cryptoRef: webcrypto });
   const identity = await vault.getOrCreate('tampered-signed-prekey', { oneTimePrekeyCount: 1 });
-  identity.signedPrekey.signature = 'AAAA';
+  identity.signedPrekey = { ...identity.signedPrekey, signature: 'AAAA' };
 
   await assert.rejects(
     () => vault.getOrCreate('tampered-signed-prekey'),
