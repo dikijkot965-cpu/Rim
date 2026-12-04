@@ -565,7 +565,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./src/applicat
 56ddacf7fa2dfe7c12d975e4dd4e3f3b5daafe05758f1f06d2cfa73ac2c251f0  ./src/application/block-list-service.js
 773d8d445d1fbab167aa09e3f417c7182d604492c1318dd032fad46134d40909  ./src/application/bot-platform-controller.js
 5ab5489fbbedb8b616ac88d74113acd505ae42566fd42dd214d84c2cc1418b3a  ./src/application/calls-placeholder-controller.js
-4e143f3ddb6e1f6fbc9d143ab59fa306228b7cb3ab29309b76a56328775379cd  ./src/application/channel-command-service.js
+26e71eeeeef4fa53a60a0fb90ee6477cdea3025b555b156a243e94ec5733e8d3  ./src/application/channel-command-service.js
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./src/application/channel-plaintext-policy.js
@@ -583,7 +583,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./src/applicat
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./src/application/forward-message-service.js
-7e510d8e5934ada78501c4948c523f2586954d158064b999659d5f30bc1f8d03  ./src/application/group-command-service.js
+4e9dbfedfd06a04ac147c29bc8b6da7852ea16abb7021f6c52e02dc57c13a3a7  ./src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./src/application/imperial-features-controller.js
