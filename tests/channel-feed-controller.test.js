@@ -355,3 +355,65 @@ test('ChannelFeedController ignores stale pagination after switching channels an
   assert.equal(controller.loadingOlderPosts, false);
   controller.dispose();
 });
+
+
+test('channel composer prevents concurrent duplicate publish requests at the service boundary', async () => {
+  let resolveInsert;
+  let insertCalls = 0;
+  let opened = 0;
+  const input = { value: 'Одна публикация' };
+  const mediaInput = { value: '', files: [] };
+  const notifications = [];
+  const client = {
+    from(table) {
+      assert.equal(table, 'channel_posts');
+      return {
+        insert(payload) {
+          insertCalls += 1;
+          assert.equal(payload.body, 'Одна публикация');
+          return {
+            select() { return this; },
+            single() {
+              return new Promise(resolve => { resolveInsert = resolve; });
+            }
+          };
+        }
+      };
+    }
+  };
+  const documentRef = {
+    getElementById(id) {
+      if (id === 'rimChannelPostBody') return input;
+      if (id === 'rimChannelPostMedia') return mediaInput;
+      return null;
+    }
+  };
+  const windowRef = {
+    currentChannel: { id: 'ch1', is_public: true },
+    db: client
+  };
+  const controller = new ChannelFeedController({
+    repository: { client },
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef,
+    notify: message => notifications.push(message)
+  });
+  controller.open = async () => { opened += 1; };
+
+  const first = controller.publishFromComposer();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(typeof resolveInsert, 'function');
+  await controller.publishFromComposer();
+  assert.equal(insertCalls, 1);
+  assert.ok(notifications.some(message => message.includes('уже выполняется')));
+
+  resolveInsert({ data: { id: 'post-1' }, error: null });
+  await first;
+  assert.equal(input.value, '');
+  assert.equal(insertCalls, 1);
+  assert.equal(opened, 1);
+  assert.equal(controller.publishingPost, false);
+  controller.dispose();
+});

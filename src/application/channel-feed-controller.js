@@ -376,6 +376,7 @@ export class ChannelFeedController {
     this.activeChannelId = channelId;
     // A previous channel's pending pagination must not lock this channel.
     this.loadingOlderPosts = false;
+    this.publishingPost = false;
 
     try {
       const shellResult = await this.repository.getShell(channelId, user.id);
@@ -756,6 +757,21 @@ export class ChannelFeedController {
 
 
   async publishFromComposer() {
+    // UI button disabling is only a convenience; the service boundary must
+    // serialize submissions because legacy callers can invoke this directly.
+    if (this.publishingPost) {
+      this.#say('Публикация уже выполняется.');
+      return;
+    }
+    this.publishingPost = true;
+    try {
+      return await this.#publishFromComposer();
+    } finally {
+      this.publishingPost = false;
+    }
+  }
+
+  async #publishFromComposer() {
     const user = this.getUser?.();
     const channel = this.channel || this.window?.currentChannel;
     if (!user?.id) {
