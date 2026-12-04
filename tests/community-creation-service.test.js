@@ -22,12 +22,14 @@ test('group invites are normalized, validated, deduplicated and bounded', async 
   assert.equal((await service.create({ kind: 'group', title: 'Команда', memberUsernames: ['bad username'] })).ok, false);
   assert.equal((await service.create({ kind: 'group', title: 'Команда', memberUsernames: Array.from({length:50},(_,i)=>'user_'+i) })).ok, false);
 });
-test('channel username validation follows the production 3–24 character rule', async () => {
+test('channel username validation follows the shared production 3–32 character rule', async () => {
   let received;
   const service = new CommunityCreationService({ channelCommands: { create: async options => { received = options; return ok(true); } } });
   assert.equal((await service.create({ kind: 'channel', title: 'Новости', username: '@rim_news' })).ok, true);
   assert.equal(received.username, 'rim_news');
-  assert.equal((await service.create({ kind: 'channel', title: 'Новости', username: 'a'.repeat(25) })).ok, false);
+  assert.equal((await service.create({ kind: 'channel', title: 'Новости', username: 'a'.repeat(32) })).ok, true);
+  assert.equal(received.username, 'a'.repeat(32));
+  assert.equal((await service.create({ kind: 'channel', title: 'Новости', username: 'a'.repeat(33) })).ok, false);
 });
 test('unknown entity types and access modes are rejected before reaching RPC adapters', async () => {
   let called = false;

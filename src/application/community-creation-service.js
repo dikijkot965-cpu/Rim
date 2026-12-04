@@ -1,5 +1,6 @@
 import { Err } from '../core/result.js';
 import { validateUsername } from '../domain/username.js';
+import { normalizeChannelHandle } from '../domain/channel.js';
 const KINDS = new Set(['group', 'channel']);
 const VISIBILITIES = new Set(['public', 'private', 'secret']);
 export class CommunityCreationService {
@@ -19,9 +20,11 @@ export class CommunityCreationService {
     if (!this.channelCommands?.create) return Err(new Error('Сервис создания каналов не подключён.'));
     let normalizedUsername = null;
     if (username != null && String(username).trim()) {
-      const parsed = validateUsername(username);
+      // Channel handles use the channel domain's 3–32 character contract.
+      // Group invite usernames intentionally retain their separate 3–24 rule.
+      const parsed = normalizeChannelHandle(username);
       if (!parsed.ok) return Err(new Error('Адрес канала: ' + parsed.error));
-      normalizedUsername = parsed.username;
+      normalizedUsername = parsed.value;
     }
     return this.channelCommands.create({ title, description, username: normalizedUsername, isPublic: visibility === 'public', isSecret: visibility === 'secret', avatarFile });
   }
