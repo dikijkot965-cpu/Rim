@@ -402,7 +402,7 @@ export class ChannelCommandService {
     return this.exclusive(`channel-invite-revoke:${inviteId}`, async () => {
       const { error } = await this.client.rpc('rim_channel_revoke_invite', { p_invite_id: inviteId });
       if (error) return Err(error);
-      await this.#runUiEffect('role.refresh', () => this.reopenSettings(), { channelId: channel.id, username: name });
+      await this.#runUiEffect('invite.revoke.refresh', () => this.reopenSettings(), { inviteId });
       return Ok(true);
     });
   }

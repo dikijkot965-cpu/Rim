@@ -68,3 +68,39 @@ test('moderate ban calls RPC with action ban', async () => {
   assert.equal(calls[0].args.p_action, 'ban');
   assert.ok(calls.includes('settings'));
 });
+
+
+test('revokeInvite refreshes channel settings after the revoke RPC succeeds', async () => {
+  const calls = [];
+  const warnings = [];
+  const service = new ChannelCommandService({
+    client: {
+      rpc: async (name, args) => {
+        calls.push({ name, args });
+        return { error: null };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    reopenSettings: async () => { calls.push('refresh'); },
+    logger: { warn: event => warnings.push(event) }
+  });
+  const result = await service.revokeInvite('invite-42', { skipConfirm: true });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [
+    { name: 'rim_channel_revoke_invite', args: { p_invite_id: 'invite-42' } },
+    'refresh'
+  ]);
+  assert.deepEqual(warnings, []);
+});
+
+test('revokeInvite does not refresh settings when the revoke RPC fails', async () => {
+  let refreshCalls = 0;
+  const service = new ChannelCommandService({
+    client: { rpc: async () => ({ error: new Error('permission denied') }) },
+    getUser: () => ({ id: 'u1' }),
+    reopenSettings: async () => { refreshCalls += 1; }
+  });
+  const result = await service.revokeInvite('invite-42', { skipConfirm: true });
+  assert.equal(result.ok, false);
+  assert.equal(refreshCalls, 0);
+});
