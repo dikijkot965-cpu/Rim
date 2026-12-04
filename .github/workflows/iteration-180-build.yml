@@ -113,7 +113,7 @@ jobs:
           mapfile -t NOTES_MATCHES < <(find . -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
           if [ "${#NOTES_MATCHES[@]}" -ne 1 ]; then
             echo "Expected exactly one release-notes file for iteration ${ITERATION}; found ${#NOTES_MATCHES[@]}." >&2
-            printf '%s\\n' "${NOTES_MATCHES[@]}" >&2
+            printf '%s\n' "${NOTES_MATCHES[@]}" >&2
             exit 1
           fi
           NOTES="${NOTES_MATCHES[0]}"
