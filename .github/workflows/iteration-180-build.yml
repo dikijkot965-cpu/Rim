@@ -101,6 +101,7 @@ jobs:
           sha256sum "$ARCHIVE" | awk -v name="$(basename "$ARCHIVE")" '{print $1 "  " name}' > "$CHECKSUM"
           unzip -t "$ARCHIVE" | tail -n 2
           echo "ARCHIVE_STEM=$ARCHIVE_STEM" >> "$GITHUB_ENV"
+          echo "ITERATION=$ITERATION" >> "$GITHUB_ENV"
       - name: Publish downloadable GitHub release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -108,6 +109,8 @@ jobs:
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           TAG="v${VERSION}"
+          : "${ITERATION:?Iteration number was not passed from the packaging step}"
+          [[ "$ITERATION" =~ ^[0-9]+$ ]] || { echo "Invalid iteration value: $ITERATION" >&2; exit 1; }
           ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
           CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
           mapfile -t NOTES_MATCHES < <(find . -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
