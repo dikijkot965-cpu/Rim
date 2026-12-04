@@ -89,8 +89,8 @@ test('open renders pinned bodies and actions', async () => {
   assert.equal(result.value.count, 2);
   assert.match(modalHtml, /Важное/);
   assert.match(modalHtml, /sticker_42/);
-  assert.match(modalHtml, /jumpToMessage\('m1'\)/);
-  assert.match(modalHtml, /unpinMessage\('m1'\)/);
+  assert.match(modalHtml, /data-rim-pinned-action="jump" data-message-id="m1"/);
+  assert.match(modalHtml, /data-rim-pinned-action="unpin" data-message-id="m1"/);
 });
 
 test('open surfaces load error via featureError', async () => {
@@ -119,7 +119,7 @@ test('pinned message actions dispatch opaque IDs through data attributes', async
     windowRef: { document, jumpToMessage: id => { jumped = id; }, unpinMessage: id => { unpinned = id; }, openPinnedMessages: () => { refreshed += 1; }, closeModal: () => { closed += 1; } }
   });
   await ctrl.open();
-  assert.doesNotMatch(html, /\\sonclick\\s*=/i);
+  assert.doesNotMatch(html, /\sonclick\s*=/i);
   assert.match(html, /data-message-id=\"m1&quot; onclick=&quot;alert\(1\)\"/);
   const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-pinned-action]' ? { dataset: { rimPinnedAction: action, messageId: hostileId } } : null } });
   dispatch('jump'); dispatch('unpin'); dispatch('close');
