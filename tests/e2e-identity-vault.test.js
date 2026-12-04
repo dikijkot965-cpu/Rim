@@ -177,3 +177,25 @@ test('getOrCreate rejects duplicate one-time prekey identifiers in stored identi
   );
 });
 
+test('getOrCreate rejects stored CryptoKeys with the wrong algorithm and malformed public JWKs', async () => {
+  const indexedDBRef = new MemoryIndexedDB();
+  const vault = new RimE2EIdentityVault({ indexedDBRef, cryptoRef: webcrypto });
+  const identity = await vault.getOrCreate('wrong-key-material', { oneTimePrekeyCount: 1 });
+  identity.privateKey = identity.signPrivateKey;
+
+  await assert.rejects(
+    () => vault.getOrCreate('wrong-key-material'),
+    /Stored RIM E2E identity is incomplete or inconsistent/
+  );
+
+  const secondIndexedDB = new MemoryIndexedDB();
+  const secondVault = new RimE2EIdentityVault({ indexedDBRef: secondIndexedDB, cryptoRef: webcrypto });
+  const secondIdentity = await secondVault.getOrCreate('bad-public-jwk', { oneTimePrekeyCount: 1 });
+  secondIdentity.publicKey = { kty: 'EC', crv: 'P-384', x: 'invalid', y: 'invalid' };
+
+  await assert.rejects(
+    () => secondVault.getOrCreate('bad-public-jwk'),
+    /Stored RIM E2E identity is incomplete or inconsistent/
+  );
+});
+
