@@ -153,3 +153,22 @@ test('chat-info actions use DOM data attributes rather than interpolated inline 
   clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'create-secret-chat', peerId } }) } });
   assert.equal(invokedPeer, peerId);
 });
+
+test('member display names are escaped in both labels and avatar glyphs', async () => {
+  let modalHtml = '';
+  const hostileName = '<img src=x onerror=alert(1)>';
+  const ctrl = new ChatInfoController({
+    client: makeClient({
+      members: [{ user_id: 'u1' }, { user_id: 'u2' }],
+      profiles: [{ id: 'u2', username: 'alice', display_name: hostileName }]
+    }),
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct', is_secret: false, e2e_mode: 'off' }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  await ctrl.open();
+  assert.match(modalHtml, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(modalHtml, /<img src=x onerror=alert\(1\)>/);
+  assert.match(modalHtml, /rim-info-avatar[^>]*>&lt;/);
+});
