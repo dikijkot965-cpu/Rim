@@ -20,7 +20,7 @@ function isPrivateCryptoKey(key, algorithm) {
     Array.isArray(key?.usages) && key.usages.length > 0;
 }
 
-function isUsableIdentity(row, userId) {
+async function isUsableIdentity(row, userId, engine) {
   if (!row || String(row.userId || '') !== String(userId)) return false;
   if (typeof row.deviceId !== 'string' || !row.deviceId.trim()) return false;
   if (row.algorithm !== 'RIM-E2E-EXPERIMENTAL-PREKEY-v1') return false;
@@ -43,7 +43,11 @@ function isUsableIdentity(row, userId) {
         !isP256PublicKey(key?.publicKey) || seen.has(id)) return false;
     seen.add(id);
   }
-  return true;
+  try {
+    return await engine.verifySignedPrekey(row.signPublicKey, row.signedPrekey);
+  } catch {
+    return false;
+  }
 }
 
 function transactionDone(transaction) {
@@ -111,7 +115,7 @@ export class RimE2EIdentityVault {
     const normalizedUserId = String(userId);
     const existing = await this.get(normalizedUserId);
     if (existing) {
-      if (!isUsableIdentity(existing, normalizedUserId)) {
+      if (!await isUsableIdentity(existing, normalizedUserId, this.engine)) {
         // Never silently replace a damaged identity: doing so would change the
         // user's cryptographic identity and could make existing sessions unreadable.
         throw new Error('Stored RIM E2E identity is incomplete or inconsistent. Preserve the local vault and recover the original identity before continuing.');
@@ -152,7 +156,7 @@ export class RimE2EIdentityVault {
     if (inserted) return row;
     if (duplicate) {
       const winner = await this.get(normalizedUserId);
-      if (isUsableIdentity(winner, normalizedUserId)) return winner;
+      if (await isUsableIdentity(winner, normalizedUserId, this.engine)) return winner;
       throw new Error('A competing E2E identity initialization completed without a valid stored identity.');
     }
     throw new Error('Could not persist E2E identity.');
