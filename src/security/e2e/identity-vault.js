@@ -2,43 +2,159 @@ import { RimE2ECryptoEngine } from './crypto-engine.js';
 
 const DB_NAME = 'rim-e2e-identity-v2';
 const STORE_NAME = 'identities';
-function requestResult(request) { return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('IndexedDB request failed.'));}); }
 
-/** Local device key vault. CryptoKeys are structured-cloned into IndexedDB; no private key is uploaded. */
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB request failed.'));
+  });
+}
+
+function transactionDone(transaction) {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error('E2E identity transaction failed.'));
+    transaction.onabort = () => reject(transaction.error || new Error('E2E identity transaction aborted.'));
+  });
+}
+
+/** Local device key vault. Private CryptoKeys remain in IndexedDB and are never uploaded. */
 export class RimE2EIdentityVault {
-  constructor({indexedDBRef=globalThis.indexedDB,cryptoRef=globalThis.crypto}={}) {
-    if(!indexedDBRef?.open)throw new Error('IndexedDB is unavailable for E2E key storage.');
-    this.indexedDB=indexedDBRef;this.crypto=cryptoRef;this.engine=new RimE2ECryptoEngine({cryptoRef});this.dbPromise=null;
+  constructor({ indexedDBRef = globalThis.indexedDB, cryptoRef = globalThis.crypto } = {}) {
+    if (!indexedDBRef?.open) throw new Error('IndexedDB is unavailable for E2E key storage.');
+    if (!cryptoRef?.randomUUID || !cryptoRef?.subtle) throw new Error('Web Crypto is unavailable for E2E identity storage.');
+    this.indexedDB = indexedDBRef;
+    this.crypto = cryptoRef;
+    this.engine = new RimE2ECryptoEngine({ cryptoRef });
+    this.dbPromise = null;
   }
-  open(){
-    if(this.dbPromise)return this.dbPromise;
-    this.dbPromise=new Promise((resolve,reject)=>{
-      const request=this.indexedDB.open(DB_NAME,1);
-      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(STORE_NAME))db.createObjectStore(STORE_NAME,{keyPath:'userId'});};
-      request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open E2E key vault.'));
-      request.onblocked=()=>reject(new Error('E2E key vault upgrade is blocked by another open tab.'));
-    });return this.dbPromise;
+
+  open() {
+    if (this.dbPromise) return this.dbPromise;
+    let wasBlocked = false;
+    const pending = new Promise((resolve, reject) => {
+      const request = this.indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'userId' });
+        }
+      };
+      request.onsuccess = () => {
+        // IndexedDB may eventually succeed after onblocked. A rejected attempt
+        // must not leave a late connection open or poison future retries.
+        if (wasBlocked) {
+          try { request.result.close(); } catch { /* best effort */ }
+          return;
+        }
+        resolve(request.result);
+      };
+      request.onerror = () => reject(request.error || new Error('Could not open E2E key vault.'));
+      request.onblocked = () => {
+        wasBlocked = true;
+        reject(new Error('E2E key vault upgrade is blocked by another open tab.'));
+      };
+    });
+    this.dbPromise = pending;
+    pending.catch(() => {
+      if (this.dbPromise === pending) this.dbPromise = null;
+    });
+    return pending;
   }
-  async get(userId){if(!userId)throw new Error('userId is required.');const db=await this.open();const tx=db.transaction(STORE_NAME,'readonly');return (await requestResult(tx.objectStore(STORE_NAME).get(String(userId))))||null;}
-  async getOrCreate(userId,{oneTimePrekeyCount=100}={}){
-    if(!userId)throw new Error('userId is required.');
-    const existing=await this.get(userId);
-    if(existing?.privateKey&&existing?.publicKey&&existing?.signPrivateKey&&existing?.signedPrekey?.privateKey)return existing;
-    const identity=await this.engine.createIdentity();
-    const signedPrekey=await this.engine.createSignedPrekey(identity,1);
-    const oneTimePrekeys=await this.engine.createOneTimePrekeys(oneTimePrekeyCount,1);
-    const row={userId:String(userId),deviceId:this.crypto.randomUUID(),...identity,signedPrekey,oneTimePrekeys,createdAt:new Date().toISOString()};
-    const db=await this.open();
-    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).put(row);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not persist E2E identity.'));tx.onabort=()=>reject(tx.error||new Error('E2E identity transaction aborted.'));});
-    return row;
+
+  async get(userId) {
+    if (!userId) throw new Error('userId is required.');
+    const db = await this.open();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const result = await requestResult(tx.objectStore(STORE_NAME).get(String(userId)));
+    return result || null;
   }
-  async consumeOneTimePrekey(userId,keyId){
-    const row=await this.get(userId);if(!row)return null;
-    const key=row.oneTimePrekeys?.find(item=>Number(item.keyId)===Number(keyId));if(!key)return null;
-    row.oneTimePrekeys=row.oneTimePrekeys.filter(item=>Number(item.keyId)!==Number(keyId));
-    const db=await this.open();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).put(row);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not update E2E prekeys.'));tx.onabort=()=>reject(tx.error||new Error('E2E prekey transaction aborted.'));});
-    return key;
+
+  async getOrCreate(userId, { oneTimePrekeyCount = 100 } = {}) {
+    if (!userId) throw new Error('userId is required.');
+    const normalizedUserId = String(userId);
+    const existing = await this.get(normalizedUserId);
+    if (existing?.privateKey && existing?.publicKey && existing?.signPrivateKey && existing?.signedPrekey?.privateKey) {
+      return existing;
+    }
+
+    // Key generation is intentionally outside the IDB transaction. The unique
+    // userId primary key below is the cross-tab first-writer-wins arbiter.
+    const identity = await this.engine.createIdentity();
+    const signedPrekey = await this.engine.createSignedPrekey(identity, 1);
+    const oneTimePrekeys = await this.engine.createOneTimePrekeys(oneTimePrekeyCount, 1);
+    const row = {
+      userId: normalizedUserId,
+      deviceId: this.crypto.randomUUID(),
+      ...identity,
+      signedPrekey,
+      oneTimePrekeys,
+      createdAt: new Date().toISOString()
+    };
+
+    const db = await this.open();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const completed = transactionDone(tx);
+    const request = tx.objectStore(STORE_NAME).add(row);
+    let inserted = false;
+    let duplicate = false;
+    request.onsuccess = () => { inserted = true; };
+    request.onerror = event => {
+      if (request.error?.name === 'ConstraintError') {
+        // Preserve the transaction so it can complete; another tab won.
+        event.preventDefault();
+        duplicate = true;
+      }
+    };
+    await completed;
+
+    if (inserted) return row;
+    if (duplicate) {
+      const winner = await this.get(normalizedUserId);
+      if (winner?.privateKey && winner?.publicKey && winner?.signPrivateKey && winner?.signedPrekey?.privateKey) {
+        return winner;
+      }
+      throw new Error('A competing E2E identity initialization completed without a valid stored identity.');
+    }
+    throw new Error('Could not persist E2E identity.');
   }
-  async remove(userId){if(!userId)return false;const db=await this.open();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).delete(String(userId));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not remove E2E identity.'));tx.onabort=()=>reject(tx.error||new Error('E2E identity removal aborted.'));});return true;}
-  close(){this.dbPromise?.then(db=>db.close()).catch(()=>{});this.dbPromise=null;}
+
+  async consumeOneTimePrekey(userId, keyId) {
+    if (!userId) throw new Error('userId is required.');
+    const db = await this.open();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const completed = transactionDone(tx);
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.get(String(userId));
+    let consumed = null;
+
+    // The read, removal and write occur in one readwrite transaction. IndexedDB
+    // serializes overlapping readwrite transactions across tabs, so a prekey
+    // can be claimed by at most one consumer.
+    request.onsuccess = () => {
+      const row = request.result;
+      if (!row || !Array.isArray(row.oneTimePrekeys)) return;
+      const index = row.oneTimePrekeys.findIndex(item => Number(item.keyId) === Number(keyId));
+      if (index < 0) return;
+      [consumed] = row.oneTimePrekeys.splice(index, 1);
+      store.put(row);
+    };
+    await completed;
+    return consumed;
+  }
+
+  async remove(userId) {
+    if (!userId) return false;
+    const db = await this.open();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const completed = transactionDone(tx);
+    tx.objectStore(STORE_NAME).delete(String(userId));
+    await completed;
+    return true;
+  }
+
+  close() {
+    this.dbPromise?.then(db => db.close()).catch(() => {});
+    this.dbPromise = null;
+  }
 }
