@@ -7,6 +7,10 @@
 - Failed or blocked IndexedDB opens no longer leave a rejected promise cached. A connection that opens late after `onblocked` is closed.
 - Added regression tests for concurrent identity initialization and single-consumer prekey claims.
 
+## Runtime integration boundary
+
+The active `src/app.js` composition uses `RimSignalProtocolRuntime` and the Signal SDK's OPFS/SQLite store with an IndexedDB fallback. It does not import this separate `RimE2EIdentityVault` / `E2EDeviceRepository` path. These fixes harden that standalone device-vault module; they do not prove the Signal SDK's own protocol store is race-free. That path remains a separate audit item.
+
 ## Security and compatibility boundaries
 
 - No SQL migration or production Supabase mutation.
