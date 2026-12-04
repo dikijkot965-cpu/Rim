@@ -166,3 +166,23 @@ test('failed attachment upload rolls back only media created by this attempt', a
   assert.ok(calls.some(call => call[0] === 'post-delete-eq' && call[1] === 'id' && call[2] === 'post-new'));
   assert.equal(service.inFlight, false);
 });
+
+
+test('committed feed publication survives notification, composer, renderer and logger failures', async () => {
+  const env = setup();
+  env.modal.classList.add = () => { throw new Error('composer DOM unavailable'); };
+  env.service.notify = () => { throw new Error('notification adapter unavailable'); };
+  env.service.window.renderFeedList = async () => { throw new Error('renderer unavailable'); };
+  env.service.logger = {
+    warn() { throw new Error('warn logger unavailable'); },
+    info() { throw new Error('info logger unavailable'); },
+    error() { throw new Error('error logger unavailable'); }
+  };
+
+  const result = await env.service.publishFromComposer();
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 'post-1');
+  assert.equal(env.calls.some(call => call[0] === 'delete'), false);
+  assert.equal(env.service.inFlight, false);
+  assert.equal(env.button.disabled, false);
+});

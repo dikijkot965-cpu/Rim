@@ -30,6 +30,24 @@ export class FeedPostCommandService {
     return { userId: String(user.id) };
   }
 
+  #safeLog(level, event, details = {}) {
+    try { this.logger?.[level]?.(event, details); }
+    catch { /* diagnostics must never alter a publication result */ }
+  }
+
+  async #runUiEffect(event, operation, details = {}) {
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      this.#safeLog('warn', `feed.${event}.failed`, {
+        ...details,
+        message: error?.message || String(error)
+      });
+      return false;
+    }
+  }
+
   #files(modal) {
     const pending = Array.isArray(modal?._pendingFiles) ? modal._pendingFiles : modal?._pendingFile ? [modal._pendingFile] : [];
     return pending.filter(Boolean);
@@ -85,13 +103,13 @@ export class FeedPostCommandService {
             .eq('owner_id', userId)
             .in('storage_path', uploaded);
           if (cleanup?.error) {
-            this.logger?.warn?.('feed.publish.media_metadata_cleanup.failed', {
+            this.#safeLog('warn', 'feed.publish.media_metadata_cleanup.failed', {
               postId, mediaCount: uploaded.length,
               message: cleanup.error.message || String(cleanup.error)
             });
           }
         } catch (cleanupError) {
-          this.logger?.warn?.('feed.publish.media_metadata_cleanup.failed', {
+          this.#safeLog('warn', 'feed.publish.media_metadata_cleanup.failed', {
             postId, mediaCount: uploaded.length,
             message: cleanupError?.message || String(cleanupError)
           });
@@ -99,13 +117,13 @@ export class FeedPostCommandService {
         try {
           const cleanup = await storage.remove(uploaded);
           if (cleanup?.error) {
-            this.logger?.warn?.('feed.publish.media_storage_cleanup.failed', {
+            this.#safeLog('warn', 'feed.publish.media_storage_cleanup.failed', {
               postId, mediaCount: uploaded.length,
               message: cleanup.error.message || String(cleanup.error)
             });
           }
         } catch (cleanupError) {
-          this.logger?.warn?.('feed.publish.media_storage_cleanup.failed', {
+          this.#safeLog('warn', 'feed.publish.media_storage_cleanup.failed', {
             postId, mediaCount: uploaded.length,
             message: cleanupError?.message || String(cleanupError)
           });
@@ -148,7 +166,7 @@ export class FeedPostCommandService {
       const next = [post, ...posts.filter(item => String(item?.id) !== String(postId))].slice(0, 100);
       this.window?.localStorage?.setItem?.(key, JSON.stringify(next));
     } catch (error) {
-      this.logger?.warn?.('feed.publish.optimistic_cache.failed', {
+      this.#safeLog('warn', 'feed.publish.optimistic_cache.failed', {
         postId, message: error?.message || String(error)
       });
     }
@@ -206,6 +224,7 @@ export class FeedPostCommandService {
     this.inFlight = true;
     if (button) { button.disabled = true; button.setAttribute?.('aria-busy', 'true'); button.textContent = 'Публикуем…'; }
     let postId = null;
+    let publicationCommitted = false;
     try {
       const { data, error } = await this.client.from('feed_posts').insert({
         author_id: userId, body, topic_ids: topicIds, visibility: 'public',
@@ -222,43 +241,50 @@ export class FeedPostCommandService {
         mediaItems = uploaded.value;
       }
       if (!isCurrent()) throw new Error('Аккаунт изменился до завершения публикации.');
-      this.#cachePublishedPost({
+
+      // The database row and all requested media are now committed. UI/cache
+      // failures must not roll back a valid publication or invite duplicate retries.
+      publicationCommitted = true;
+      await this.#runUiEffect('cache', () => this.#cachePublishedPost({
         postId, userId, body, createdAt: data.created_at,
         topicIds, mediaItems
-      });
-      this.#closeComposer(userId);
-      this.notify('Публикация сохранена в Ленте.');
-      try { await this.window?.renderFeedList?.(); }
-      catch (error) { this.logger?.warn?.('feed.publish.refresh.failed', { postId, message: error?.message || String(error) }); }
-      this.logger?.info?.('feed.post.published', { postId, mediaCount: mediaItems.length });
+      }), { postId });
+      await this.#runUiEffect('composer.close', () => this.#closeComposer(userId), { postId });
+      await this.#runUiEffect('notify', () => this.notify('Публикация сохранена в Ленте.'), { postId });
+      await this.#runUiEffect('refresh', () => this.window?.renderFeedList?.(), { postId });
+      this.#safeLog('info', 'feed.post.published', { postId, mediaCount: mediaItems.length });
       return Ok({ id: postId, mediaCount: mediaItems.length });
     } catch (error) {
-      if (postId && isCurrent()) {
+      if (postId && !publicationCommitted && isCurrent()) {
         try {
           const cleanup = await this.client.from('feed_posts')
             .delete()
             .eq('id', postId)
             .eq('author_id', userId);
           if (cleanup?.error) {
-            this.logger?.warn?.('feed.publish.post_cleanup.failed', {
+            this.#safeLog('warn', 'feed.publish.post_cleanup.failed', {
               postId, message: cleanup.error.message || String(cleanup.error)
             });
           }
         } catch (cleanupError) {
-          this.logger?.warn?.('feed.publish.post_cleanup.failed', {
+          this.#safeLog('warn', 'feed.publish.post_cleanup.failed', {
             postId, message: cleanupError?.message || String(cleanupError)
           });
         }
       }
-      this.logger?.error?.('feed.publish.failed', { postId, message: error?.message || String(error), code: error?.code || null });
-      this.notify('Не удалось опубликовать запись: ' + (error?.message || String(error)));
+      this.#safeLog('error', 'feed.publish.failed', { postId, message: error?.message || String(error), code: error?.code || null });
+      await this.#runUiEffect('failure.notify', () => this.notify('Не удалось опубликовать запись: ' + (error?.message || String(error))), { postId });
       return Err(error);
     } finally {
       this.inFlight = false;
-      if (button?.isConnected) {
-        button.disabled = false;
-        button.removeAttribute?.('aria-busy');
-        button.textContent = 'Опубликовать';
+      try {
+        if (button?.isConnected) {
+          button.disabled = false;
+          button.removeAttribute?.('aria-busy');
+          button.textContent = 'Опубликовать';
+        }
+      } catch (error) {
+        this.#safeLog('warn', 'feed.publish.button_cleanup.failed', { message: error?.message || String(error) });
       }
     }
   }
