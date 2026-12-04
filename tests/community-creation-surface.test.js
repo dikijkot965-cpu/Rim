@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bindCommunityCreationSurface } from '../src/composition/community-creation-surface.js';
 
-function harness(commandResult) {
+function harness(commandResult, notify = () => {}) {
   const elements = {};
   const listeners = {};
   let closeCount = 0;
@@ -107,6 +107,17 @@ test('direct and button submission entrypoints share one in-flight creation lock
   resolveCreate({ ok: true, value: { id: 'group-1' } });
   const result = await first;
   assert.equal(result.ok, true);
+  assert.equal(h.created, 1);
+  assert.equal(h.closeCount, 1);
+});
+
+
+test('community creation result survives a throwing success notification adapter', async () => {
+  const h = harness({ ok: true, value: { id: 'group-1' } }, () => {
+    throw new Error('notification adapter unavailable');
+  });
+  assert.equal(h.open(), true);
+  await h.clickSubmit();
   assert.equal(h.created, 1);
   assert.equal(h.closeCount, 1);
 });

@@ -202,8 +202,10 @@ export class GroupCommandService {
       });
       if (error) return Err(error);
 
-      const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
-      if (chat && data) Object.assign(chat, data);
+      await this.#runUiEffect('settings.state', () => {
+        const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
+        if (chat && data) Object.assign(chat, data);
+      }, { conversationId });
 
       // The RPC has committed the settings. UI refresh failures must not turn a
       // successful mutation into an apparent save failure (and invite retries).

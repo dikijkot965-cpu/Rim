@@ -88,8 +88,8 @@ export function bindCommunityCreationSurface({
       const message = result?.error?.message || 'Не удалось создать сообщество.';
       safeLog('warn', 'community.create.failed', { kind, visibility, message }); safeNotify(message); return result;
     }
-    if (visibility === 'secret') notify(kind === 'group' ? 'Секретная группа создана. E2E-шифрование обязательно.' : 'Секретный канал создан. E2E-шифрование обязательно.');
-    else notify((kind === 'group' ? 'Группа' : 'Канал') + ' создан' + (kind === 'group' ? 'а.' : '.'));
+    if (visibility === 'secret') safeNotify(kind === 'group' ? 'Секретная группа создана. E2E-шифрование обязательно.' : 'Секретный канал создан. E2E-шифрование обязательно.');
+    else safeNotify((kind === 'group' ? 'Группа' : 'Канал') + ' создан' + (kind === 'group' ? 'а.' : '.'));
     // The command adapters own modal closure after a successful server mutation.
     // Keeping closure there prevents the surface and adapter from closing twice.
     if (zladenWarning) safeNotify('Сообщество создано, но профиль Злыди не удалось добавить автоматически.');

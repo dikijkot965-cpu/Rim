@@ -273,3 +273,15 @@ test('uploadAvatar remains successful if the local conversation cache callback t
   const result = await service.uploadAvatar('g1', { name: 'avatar.png', type: 'image/png', size: 128 });
   assert.equal(result.ok, true);
 });
+
+
+test('saveSettings remains successful when the local conversation cache fails after RPC', async () => {
+  const service = new GroupCommandService({
+    client: { rpc: async () => ({ data: { id: 'g1', title: 'Новое имя' }, error: null }) },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => { throw new Error('cache unavailable'); },
+    logger: { warn: () => { throw new Error('logger unavailable'); } }
+  });
+  const result = await service.saveSettings('g1', { title: 'Новое имя' });
+  assert.equal(result.ok, true);
+});

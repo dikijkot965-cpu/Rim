@@ -151,7 +151,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./cloudflare-p
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./cloudflare-pages/src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./cloudflare-pages/src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./cloudflare-pages/src/application/forward-message-service.js
-a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./cloudflare-pages/src/application/group-command-service.js
+590f9604d7832c92b575a665037e416ef3a98bc4d94a9ab93b67adc7a736d8b5  ./cloudflare-pages/src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./cloudflare-pages/src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./cloudflare-pages/src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./cloudflare-pages/src/application/imperial-features-controller.js
@@ -318,7 +318,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./dist/src/app
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./dist/src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./dist/src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./dist/src/application/forward-message-service.js
-a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./dist/src/application/group-command-service.js
+590f9604d7832c92b575a665037e416ef3a98bc4d94a9ab93b67adc7a736d8b5  ./dist/src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./dist/src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./dist/src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./dist/src/application/imperial-features-controller.js
@@ -583,7 +583,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./src/applicat
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./src/application/forward-message-service.js
-a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./src/application/group-command-service.js
+590f9604d7832c92b575a665037e416ef3a98bc4d94a9ab93b67adc7a736d8b5  ./src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./src/application/imperial-features-controller.js
@@ -836,7 +836,7 @@ b5616e4d3c3a306ca3da52e6c5fbf4d30b7169124c1a28719d543a57b1b8947a  ./tests/e2e-ti
 16b57c6f4cc39c43f4ab41eecf790f410904884d59123eeef798c8a3ba13a9ed  ./tests/forward-message-service-attachments.test.js
 aff6b2b02cc0326f30de22eef4e775415406ac5259d87687513aaa16e6b1aa73  ./tests/group-command-integration.test.js
 0c9166d6e789062a75f70edb0c3a4f0eb2a05ca49f43df2933a7a53f47c23ee1  ./tests/group-command-mutations.test.js
-660f0b6062550ebf9f4ffab649356a861a9c6c63fe7db38907ba35fe8224c594  ./tests/group-command-service.test.js
+81fb3ea22e1e1ff118c03ed5dd681db344500d2418a7bcd21cf53e4298ef2fb1  ./tests/group-command-service.test.js
 26e9b9ba24cd526465b3e556a4650a800a9850dcd89c1f442101485e141b73b4  ./tests/group-legacy-integration.test.js
 170b260ccdad4f3ca7f39eb44789bf17cf987783e43aa90e0b2df58dd1ebbf47  ./tests/group-mutations-integration.test.js
 219ad250151231684347e001aa5504f0ae351a351fcba67d872d78fc172b45fd  ./tests/group-repository.test.js
