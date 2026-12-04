@@ -32,6 +32,21 @@ export class NotificationPreferencesService {
     this.document = documentRef;
     this.window = windowRef;
     this.logger = logger;
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-notification-action]');
+      if (!button) return;
+      const action = button.dataset?.rimNotificationAction;
+      if (action === 'close') this.closeModal?.();
+      else if (action === 'save') void this.saveFromDom().then(result => { if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить настройки.'); });
+      else if (action === 'subscribe') void this.subscribePush().then(result => { if (!result?.ok) this.notify(result?.error?.message || 'Не удалось подключить push.'); });
+      else if (action === 'unsubscribe') void this.unsubscribePush().then(result => { if (!result?.ok) this.notify(result?.error?.message || 'Не удалось отключить push.'); });
+    };
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleModalAction);
   }
 
   async open() {
@@ -49,14 +64,14 @@ export class NotificationPreferencesService {
       return `<div class="settings-row"><span>${label}</span>
         <input type="checkbox" id="np_${key}" ${checked}></div>`;
     }).join('');
-    this.showModal(`<h2 class="modal-title">Настройки уведомлений</h2>${rows}
+    this.#show(`<h2 class="modal-title">Настройки уведомлений</h2>${rows}
       <div class="feature-small">При включённом показе уведомления содержат имя отправителя, название чата или канала и короткий фрагмент сообщения — как в привычных мессенджерах. Отображение на экране блокировки также зависит от настроек Android.</div>
       <div class="modal-actions">
-        <button class="action-btn" type="button" onclick="closeModal()">Отмена</button>
-        <button class="primary-btn" type="button" onclick="saveNotificationSettings()">Сохранить</button>
+        <button class="action-btn" type="button" data-rim-notification-action="close">Отмена</button>
+        <button class="primary-btn" type="button" data-rim-notification-action="save">Сохранить</button>
       </div>
-      <button class="primary-btn" style="width:100%;margin-top:8px" type="button" onclick="subscribePushLocally?.()">Подключить push на этом устройстве</button>
-      <button class="action-btn" style="width:100%;margin-top:6px" type="button" onclick="unsubscribePushLocally?.()">Отключить push на этом устройстве</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-notification-action="subscribe">Подключить push на этом устройстве</button>
+      <button class="action-btn" style="width:100%;margin-top:6px" type="button" data-rim-notification-action="unsubscribe">Отключить push на этом устройстве</button>`);
     return Ok(prefs);
   }
 
