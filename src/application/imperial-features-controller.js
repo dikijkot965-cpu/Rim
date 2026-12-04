@@ -140,7 +140,7 @@ export class ImperialFeaturesController {
       <div style="font-size:13px;margin:4px 0">${esc(n.body || '')}</div>
       <div class="feature-small">${formatDate(n.created_at)}</div>
     </div>`).join('');
-    this.showModal(`<h2 class="modal-title">🔔 Уведомления</h2>
+    this.#show(`<h2 class="modal-title">🔔 Уведомления</h2>
       ${html || '<div class="empty-state">Пока нет уведомлений.</div>'}
       <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
@@ -162,7 +162,7 @@ export class ImperialFeaturesController {
         <div class="feature-small">${esc(a.description || '')} · ${formatDate(x.awarded_at)}</div></div>
       </div>`;
     }).join('');
-    this.showModal(`<h2 class="modal-title">🏅 Достижения</h2>
+    this.#show(`<h2 class="modal-title">🏅 Достижения</h2>
       ${html || '<div class="empty-state">Пока нет полученных достижений.</div>'}
       <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
@@ -177,7 +177,7 @@ export class ImperialFeaturesController {
     if (error) return this.notify?.('Не удалось открыть удостоверение: ' + error.message);
     const p = data || {};
     const created = p.created_at ? new Date(p.created_at).toLocaleDateString('ru-RU') : '—';
-    this.showModal(`<h2 class="modal-title">🪪 Имперское удостоверение</h2>
+    this.#show(`<h2 class="modal-title">🪪 Имперское удостоверение</h2>
       <div class="member-id" style="text-align:center;padding:12px">
         <div style="font-size:28px">⚜</div>
         <div class="serial">RIM · MEMBER</div>
@@ -192,7 +192,7 @@ export class ImperialFeaturesController {
   }
 
   openNotificationSettings() {
-    this.showModal(`<h2 class="modal-title">⚙ Оповещения</h2>
+    this.#show(`<h2 class="modal-title">⚙ Оповещения</h2>
       <p class="muted">Настройки push и типов оповещений появятся здесь. Пока используйте системные разрешения браузера.</p>
       <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
   }
@@ -205,7 +205,7 @@ export class ImperialFeaturesController {
     win.openMemberCard = () => this.openMemberCard();
     win.openNotificationSettings = () => this.openNotificationSettings();
     win.rimOpenBlocks = () => {
-      this.showModal(`<h2 class="modal-title">🚫 Чёрный список</h2>
+      this.#show(`<h2 class="modal-title">🚫 Чёрный список</h2>
         <p class="muted">Управление блокировками пользователей.</p>
         <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
     };
