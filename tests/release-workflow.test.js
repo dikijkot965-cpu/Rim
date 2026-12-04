@@ -46,3 +46,9 @@ test('package, lockfile, module map and visible build marker stay on one iterati
   assert.match(html, new RegExp(`Iteration ${match[1]}\\b`));
   assert.ok(html.includes(packageJson.version.replace('-iteration.', '.')) || html.includes(`${packageJson.version.split('-iteration.')[0]}.${match[1]}-`));
 });
+
+test('release workflow runs when release manifests or generated deployment roots change', () => {
+  for (const path of [".gitignore", "SHA256SUMS.txt", "dist/**", "cloudflare-pages/**"]) {
+    assert.ok(workflow.includes(`      - '${path}'`), `missing release workflow path trigger: ${path}`);
+  }
+});
