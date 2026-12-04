@@ -5,6 +5,7 @@
 - Feed composer cancellation preserves draft text/topic and removes stale local-file placeholders; attachment count is enforced at selection time.
 - Group/channel command services preserve successful server mutations when optional UI refresh callbacks fail; refresh failures are logged separately.
 - E2E local identity vault rejects incomplete or internally inconsistent stored identity/prekey records rather than silently reusing them.
+- Email registration now has a bounded network timeout, catches rejected requests, distinguishes account creation from app-bootstrap failure, and preserves the email-confirmation status.
 - No production SQL, authentication protocol, Signal message format, or E2E cryptographic behavior changed in this iteration.
 - See [RELEASE_NOTES_2026-12-04_ITERATION_204.md](../RELEASE_NOTES_2026-12-04_ITERATION_204.md).
 

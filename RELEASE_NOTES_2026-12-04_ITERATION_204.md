@@ -18,6 +18,14 @@
 - Added regression tests for missing device/prekey metadata and duplicate one-time-prekey identifiers.
 - The Signal protocol implementation and wire format are unchanged.
 
+## Registration flow reliability
+
+- Supabase sign-up requests now use the same bounded timeout policy as password sign-in.
+- Thrown network failures are returned as structured errors and logged; the submit button is always released.
+- When Supabase creates an account but app bootstrap fails, the UI reports those as separate outcomes instead of implying that account creation failed.
+- Email-confirmation success feedback is retained after the controller returns to login mode.
+- Added regression tests for rejected requests, timeout handling, and the post-creation bootstrap path.
+
 ## Scope and verification
 
 - Package, lockfile, module map, visible build marker and cache-busting asset version are synchronized to Iteration 204.
