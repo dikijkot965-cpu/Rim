@@ -4,6 +4,7 @@
 - Source ZIP packaging excludes local Cloudflare secrets and Wrangler/Worker state, then audits the finished archive before release publication.
 - Feed composer cancellation preserves draft text/topic and removes stale local-file placeholders; attachment count is enforced at selection time.
 - Group/channel command services preserve successful server mutations when optional UI refresh callbacks fail; refresh failures are logged separately.
+- E2E local identity vault rejects incomplete or internally inconsistent stored identity/prekey records rather than silently reusing them.
 - No production SQL, authentication protocol, Signal message format, or E2E cryptographic behavior changed in this iteration.
 - See [RELEASE_NOTES_2026-12-04_ITERATION_204.md](../RELEASE_NOTES_2026-12-04_ITERATION_204.md).
 

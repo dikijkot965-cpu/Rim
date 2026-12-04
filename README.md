@@ -10,6 +10,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Защищена упаковка исходного ZIP: локальные `.dev.vars` и состояние Wrangler/Worker исключаются, а готовый архив проверяется до публикации.
 - Отмена composer сохраняет текст и тему черновика; ограничение в пять вложений проверяется при выборе файлов.
 - Group/channel command services не маскируют уже выполненную серверную мутацию ошибкой последующего UI refresh; сбой обновления состояния логируется отдельно.
+- E2E identity vault now validates the complete persisted device identity and prekey inventory; incomplete/corrupt records fail closed instead of being silently reused.
 - Release notes: [RELEASE_NOTES_2026-12-04_ITERATION_204.md](RELEASE_NOTES_2026-12-04_ITERATION_204.md).
 
 ## Предыдущая инженерная работа — Iteration 203 (04.12.2026)

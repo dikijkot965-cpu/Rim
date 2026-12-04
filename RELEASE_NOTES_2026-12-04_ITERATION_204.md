@@ -11,6 +11,13 @@
 - The workflow inspects the finished archive and blocks release publication if local environment files or local worker state are present.
 - Existing exclusions for Git metadata, dependencies and .env files remain in place.
 
+## E2E local identity-vault integrity
+
+- Existing device identities are now validated for required key material, device identity, signed-prekey structure and unique one-time-prekey IDs.
+- Incomplete or inconsistent records fail closed with a recovery-oriented error instead of being treated as usable identities.
+- Added regression tests for missing device/prekey metadata and duplicate one-time-prekey identifiers.
+- The Signal protocol implementation and wire format are unchanged.
+
 ## Scope and verification
 
 - Package, lockfile, module map, visible build marker and cache-busting asset version are synchronized to Iteration 204.
