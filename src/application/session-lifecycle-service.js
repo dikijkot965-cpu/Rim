@@ -48,6 +48,16 @@ export class SessionLifecycleService {
       const { error } = await this.client.auth.signOut();
       if (error) throw error;
 
+      // Clear the lexical legacy user as well as the public window mirror.
+      // Repositories may read through __RIM_LEGACY_CONTEXT.getUser(), so
+      // clearing window.currentUser alone can leave the signed-out account active.
+      try { this.window.__RIM_SET_CURRENT_USER?.(null); } catch (error) {
+        try {
+          this.logger?.warn?.('session.current_user_bridge_clear.failed', {
+            message: error?.message || String(error)
+          });
+        } catch { /* diagnostics must not interrupt sign-out cleanup */ }
+      }
       try { this.window.currentUser = null; } catch { /* ignore */ }
       try { this.window.currentProfile = null; } catch { /* ignore */ }
       try { this.window.conversations = []; } catch { /* ignore */ }
