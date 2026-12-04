@@ -63,6 +63,38 @@ export function bindAdminSurface({
   win.__RIM_ADMIN_COMMANDS_OWNED = true;
 
   const report = result => reportAdminCommand(result, { notify, logger });
+  const adminClickHandler = event => {
+    const button = event.target?.closest?.('[data-rim-admin-action]');
+    if (!button) return;
+    const action = button.dataset?.rimAdminAction;
+    const userId = button.dataset?.userId || '';
+    if (action === 'set-role') void win.rimAdminSetRole?.(userId);
+    else if (action === 'show-sessions') void win.rimAdminShowUserSessions?.(userId);
+    else if (action === 'revoke-session') void win.rimAdminRevokeSession?.(button.dataset.sessionId || '');
+    else if (action === 'close-page') void win.rimClosePage?.();
+    else if (action === 'save-ad') void win.rimSaveAd?.();
+    else if (action === 'load-stats') void win.rimLoadStats?.();
+    else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
+    else if (action === 'users-search') void win.rimAdminUsersMode?.('search');
+    else if (action === 'users-load') void win.rimLoadAdminUsers?.();
+    else if (action === 'users-hide') void win.rimAdminUsersMode?.('hidden');
+  };
+  const adminChangeHandler = event => {
+    const control = event.target?.closest?.('[data-rim-admin-change="ads-enabled"]');
+    if (control) void win.rimToggleAds?.(!!control.checked);
+  };
+  const adminInputHandler = event => {
+    const control = event.target?.closest?.('[data-rim-admin-input="ad-channel-search"]');
+    if (control) void win.rimFindAdChannels?.();
+  };
+  doc?.addEventListener?.('click', adminClickHandler);
+  doc?.addEventListener?.('change', adminChangeHandler);
+  doc?.addEventListener?.('input', adminInputHandler);
+  lifecycle?.add?.(() => {
+    doc?.removeEventListener?.('click', adminClickHandler);
+    doc?.removeEventListener?.('change', adminChangeHandler);
+    doc?.removeEventListener?.('input', adminInputHandler);
+  });
 
   win.rimToggleAds = async enabled => {
     const result = report(await adminCommands.toggleAds(enabled));
@@ -246,14 +278,14 @@ export function bindAdminSurface({
     const id = escHtml(x.user_id);
     const role = x.role || 'user';
     const sessions = sessionsButton
-      ? `<button class="action-btn" type="button" onclick="rimAdminShowUserSessions('${id}')">Сеансы</button>`
+      ? `<button class="action-btn" type="button" data-rim-admin-action="show-sessions" data-user-id="${id}">Сеансы</button>`
       : '';
     const actionLabel = sessionsButton ? 'Роль' : 'Сохранить';
     const providers = Array.isArray(x.providers) && x.providers.length ? x.providers.map(value => escHtml(value)).join(', ') : 'не определён';
     const passwordState = x.has_password ? 'пароль установлен' : 'без пароля';
     const recoveryState = x.recovery_phrase_enabled ? 'фраза настроена' : 'фразы нет';
     const codesState = x.recovery_codes_enabled ? 'коды настроены' : 'кодов нет';
-    return `<div class="rim-admin-user"><div><b>${escHtml(x.display_name || x.username || 'Пользователь')}</b><small>@${escHtml(x.username || '—')} · ${escHtml(x.email || 'email скрыт')}</small><small class="rim-admin-user-security">Вход: ${providers} · ${passwordState} · ${recoveryState} · ${codesState}</small></div><div class="rim-admin-user-actions"><select class="field" id="rimRole-${id}"><option value="user" ${role === 'user' ? 'selected' : ''}>Пользователь</option><option value="moderator" ${role === 'moderator' ? 'selected' : ''}>Модератор</option><option value="admin" ${role === 'admin' ? 'selected' : ''}>Администратор</option><option value="superadmin" ${role === 'superadmin' ? 'selected' : ''}>Суперадмин</option></select><button class="action-btn" type="button" onclick="rimAdminSetRole('${id}')">${actionLabel}</button>${sessions}</div></div>`;
+    return `<div class="rim-admin-user"><div><b>${escHtml(x.display_name || x.username || 'Пользователь')}</b><small>@${escHtml(x.username || '—')} · ${escHtml(x.email || 'email скрыт')}</small><small class="rim-admin-user-security">Вход: ${providers} · ${passwordState} · ${recoveryState} · ${codesState}</small></div><div class="rim-admin-user-actions"><select class="field" id="rimRole-${id}"><option value="user" ${role === 'user' ? 'selected' : ''}>Пользователь</option><option value="moderator" ${role === 'moderator' ? 'selected' : ''}>Модератор</option><option value="admin" ${role === 'admin' ? 'selected' : ''}>Администратор</option><option value="superadmin" ${role === 'superadmin' ? 'selected' : ''}>Суперадмин</option></select><button class="action-btn" type="button" data-rim-admin-action="set-role" data-user-id="${id}">${actionLabel}</button>${sessions}</div></div>`;
   }
 
   win.rimLoadAdminUsers = async () => {
@@ -337,7 +369,7 @@ export function bindAdminSurface({
     <div class="rim-group-member"><div><b>${escHtml(s.display_name || s.username || s.email || 'Пользователь')}</b>
     <div class="rim-update-muted">${escHtml(s.user_agent || 'Устройство неизвестно')}</div>
     <div class="rim-update-muted">IP: ${escHtml(s.ip || '—')} · Активность: ${when(s.updated_at)}</div></div>
-    <button class="action-btn danger-btn" type="button" onclick="rimAdminRevokeSession('${escHtml(s.session_id)}')">Завершить</button></div>`).join('') || '<div class="empty-state">Активных сеансов нет.</div>'}`;
+    <button class="action-btn danger-btn" type="button" data-rim-admin-action="revoke-session" data-session-id="${escHtml(s.session_id)}">Завершить</button></div>`).join('') || '<div class="empty-state">Активных сеансов нет.</div>'}`;
     win.showModal?.(html);
     return result;
   };
@@ -364,16 +396,16 @@ export function bindAdminSurface({
       const root = doc.createElement('section');
       root.className = 'rim-fullpage';
       root.id = 'rimFullPage';
-      root.innerHTML = `<header class="rim-page-head"><button type="button" class="icon-btn" onclick="rimClosePage()">‹</button><div class="rim-page-title">${escapeHtml(title)}</div><button type="button" class="icon-btn" onclick="rimClosePage()">×</button></header><div class="rim-page-body">${body}</div>`;
+      root.innerHTML = `<header class="rim-page-head"><button type="button" class="icon-btn" data-rim-admin-action="close-page">‹</button><div class="rim-page-title">${escapeHtml(title)}</div><button type="button" class="icon-btn" data-rim-admin-action="close-page">×</button></header><div class="rim-page-body">${body}</div>`;
       main.appendChild(root);
     });
     open('Императорская панель', `
       <div class="card">
         <h3>Управление рекламой</h3>
         <p class="feature-small">Кампании, баннеры, ссылки и оплата (вручную).</p>
-        <label class="field-label"><input type="checkbox" id="rimAdsEnabled" onchange="rimToggleAds(this.checked)"> Реклама включена глобально</label>
+        <label class="field-label"><input type="checkbox" id="rimAdsEnabled" data-rim-admin-change="ads-enabled"> Реклама включена глобально</label>
         <div id="rimAdsGlobalStatus" class="feature-small" style="margin-top:8px"></div>
-        <input id="rimAdSearch" class="field" placeholder="Найти канал по @username или названию" oninput="rimFindAdChannels()" style="margin-top:10px">
+        <input id="rimAdSearch" class="field" placeholder="Найти канал по @username или названию" data-rim-admin-input="ad-channel-search" style="margin-top:10px">
         <div id="rimAdChannelResults" class="ils-list"></div>
         <label class="field-label">Изображение рекламы</label>
         <input id="rimAdImage" class="field" type="file" accept="image/*">
@@ -388,26 +420,26 @@ export function bindAdminSurface({
           <option value="paid">Оплачено</option>
           <option value="refunded">Возврат</option>
         </select>
-        <button class="primary-btn" style="width:100%;margin-top:8px" type="button" onclick="rimSaveAd()">Сохранить рекламу</button>
+        <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="save-ad">Сохранить рекламу</button>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Статистика РИМа</h3>
-        <button class="action-btn" type="button" onclick="rimLoadStats()">Обновить статистику</button>
+        <button class="action-btn" type="button" data-rim-admin-action="load-stats">Обновить статистику</button>
         <div id="rimStats" style="margin-top:8px">Нажмите «Обновить статистику».</div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Лаборатория E2E · автоматическая диагностика</h3>
         <p class="feature-small">События Signal SDK, Relay, шифрования и расшифровки. Содержимое сообщений, ключи и ciphertext сюда не записываются.</p>
-        <button class="action-btn" type="button" onclick="rimLoadE2EDiagnostics()">Обновить диагностику</button>
+        <button class="action-btn" type="button" data-rim-admin-action="load-e2e">Обновить диагностику</button>
         <div id="rimE2EDiagnostics" style="margin-top:8px">Загрузка…</div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Пользователи</h3>
         <input id="rimAdminUserSearch" class="field" placeholder="Поиск по username / имени / email">
         <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
-          <button class="action-btn" type="button" onclick="rimAdminUsersMode('search')">Найти</button>
-          <button class="action-btn" type="button" onclick="rimLoadAdminUsers?.()">Показать всех</button>
-          <button class="action-btn" type="button" onclick="rimAdminUsersMode('hidden')">Свернуть</button>
+          <button class="action-btn" type="button" data-rim-admin-action="users-search">Найти</button>
+          <button class="action-btn" type="button" data-rim-admin-action="users-load">Показать всех</button>
+          <button class="action-btn" type="button" data-rim-admin-action="users-hide">Свернуть</button>
         </div>
         <div id="rimAdminUsersList" class="ils-list"><div class="rim-update-muted">Введите запрос или покажите всех.</div></div>
       </div>
