@@ -65,7 +65,7 @@ test('private group E2E control lives in chat information, not the header', asyn
     read('../src/app.js'),
     read('../index.html')
   ]);
-  assert.match(info, /data-rim-info-action=\\"enable-group-e2e\\"/);
+  assert.match(info, /data-rim-info-action="enable-group-e2e"/);
   assert.match(info, /rimEnableE2EScope\?\.\('group'/);
   assert.match(info, /conversation\.is_private === true/);
   assert.match(app, /const visible = conversation\?\.type === 'direct'/);
