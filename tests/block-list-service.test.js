@@ -53,3 +53,30 @@ test('remove deletes block row for current user', async () => {
   assert.equal(result.ok, true);
   assert.ok(calls.some(c => c[0] === 'delete' && c[1] === 'user_blocks'));
 });
+
+test('block-list modal uses escaped data attributes and delegated actions', async () => {
+  let html = '';
+  let clickHandler = null;
+  let removed = null;
+  let addPrompts = 0;
+  let closed = 0;
+  const root = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const service = new BlockListService({
+    client: {}, getUser: () => ({ id: 'u1' }),
+    showModal: value => { html = value; },
+    windowRef: { document, closeModal: () => { closed += 1; } }
+  });
+  const hostileId = 'u2\" onclick=\"alert(1)';
+  service.list = async () => ({ ok: true, value: { rows: [{ blocked_id: hostileId }], profiles: { [hostileId]: { display_name: 'Test', username: 'test' } } } });
+  service.remove = async id => { removed = id; return { ok: true }; };
+  service.promptAdd = async () => { addPrompts += 1; };
+  await service.open();
+  assert.doesNotMatch(html, /onclick=/i);
+  assert.match(html, /data-rim-block-action="remove"/);
+  assert.match(html, /data-user-id="u2&quot; onclick=&quot;alert\(1\)"/);
+  assert.equal(typeof clickHandler, 'function');
+  const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-block-action]' ? { dataset: { rimBlockAction: action, userId: hostileId } } : null } });
+  dispatch('remove'); dispatch('add'); dispatch('close');
+  assert.equal(removed, hostileId); assert.equal(addPrompts, 1); assert.equal(closed, 1);
+});
