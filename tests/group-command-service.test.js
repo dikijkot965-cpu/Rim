@@ -174,3 +174,32 @@ test('saveSettings keeps the modal open when the server rejects the mutation', a
   assert.equal(closeCalls, 0);
   assert.equal(openCalls, 0);
 });
+
+
+test('joinPublic remains successful when post-join UI refresh fails', async () => {
+  const calls = [];
+  const warnings = [];
+  const service = new GroupCommandService({
+    client: { rpc: async () => { calls.push('rpc'); return { data: 'g1', error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    reloadConversations: async () => { calls.push('reload'); throw new Error('offline view'); },
+    openConversation: async id => { calls.push(['open', id]); },
+    logger: { warn: (event) => warnings.push(event) }
+  });
+  const result = await service.joinPublic('g1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, ['rpc', 'reload', ['open', 'g1']]);
+  assert.deepEqual(warnings, ['group.join.reload.failed']);
+});
+
+test('leave remains successful after the server commits even if conversation reload fails', async () => {
+  let rpcCalls = 0;
+  const service = new GroupCommandService({
+    client: { rpc: async () => { rpcCalls += 1; return { data: true, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    reloadConversations: async () => { throw new Error('reload failed'); }
+  });
+  const result = await service.leave('g1', { skipConfirm: true });
+  assert.equal(result.ok, true);
+  assert.equal(rpcCalls, 1);
+});

@@ -48,6 +48,21 @@ export class GroupCommandService {
     return Ok(user);
   }
 
+  async #runUiEffect(event, operation, details = {}) {
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      try {
+        this.logger?.warn?.(`group.${event}.failed`, {
+          ...details,
+          message: error?.message || String(error)
+        });
+      } catch { /* logging must not change a committed mutation's result */ }
+      return false;
+    }
+  }
+
   async create({
     title,
     memberUsernames = [],
@@ -163,8 +178,8 @@ export class GroupCommandService {
       });
       if (error) return Err(error);
       const joinedId = data || conversationId;
-      await this.reloadConversations();
-      await this.openConversation(joinedId);
+      await this.#runUiEffect('join.reload', () => this.reloadConversations(), { conversationId: joinedId });
+      await this.#runUiEffect('join.open', () => this.openConversation(joinedId), { conversationId: joinedId });
       return Ok(joinedId);
     });
   }
@@ -227,7 +242,7 @@ export class GroupCommandService {
         p_username: name
       });
       if (error) return Err(error);
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('member.add.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(true);
     });
   }
@@ -244,7 +259,7 @@ export class GroupCommandService {
         p_user_id: userId
       });
       if (error) return Err(error);
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('member.remove.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(true);
     });
   }
@@ -262,7 +277,7 @@ export class GroupCommandService {
         p_role: normalizedRole
       });
       if (error) return Err(error);
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('member.role.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(true);
     });
   }
@@ -276,7 +291,7 @@ export class GroupCommandService {
     return this.exclusive(`group-leave:${conversationId}`, async () => {
       const { error } = await this.client.rpc('rim_group_leave', { p_conversation_id: conversationId });
       if (error) return Err(error);
-      await this.reloadConversations();
+      await this.#runUiEffect('leave.reload', () => this.reloadConversations(), { conversationId });
       return Ok(true);
     });
   }
@@ -324,7 +339,7 @@ export class GroupCommandService {
       const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
       if (chat) chat.avatar_path = path;
 
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('avatar.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(data || true);
     });
   }
@@ -339,7 +354,7 @@ export class GroupCommandService {
         p_conversation_id: conversationId
       });
       if (error) return Err(error);
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('invite.create.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(data);
     });
   }
@@ -355,7 +370,7 @@ export class GroupCommandService {
         p_conversation_id: conversationId
       });
       if (error) return Err(error);
-      await this.reopenSettings(conversationId);
+      await this.#runUiEffect('invite.revoke.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(true);
     });
   }
@@ -384,8 +399,8 @@ export class GroupCommandService {
         p_new_owner_id: profile.id
       });
       if (error) return Err(error);
-      this.closeModal?.();
-      await this.openConversation(conversationId);
+      await this.#runUiEffect('owner-transfer.close', () => this.closeModal?.(), { conversationId });
+      await this.#runUiEffect('owner-transfer.open', () => this.openConversation(conversationId), { conversationId });
       return Ok(true);
     });
   }
@@ -399,8 +414,8 @@ export class GroupCommandService {
     return this.exclusive(`group-join-invite:${value}`, async () => {
       const { data, error } = await this.client.rpc('rim_group_join_invite', { p_code: value });
       if (error) return Err(error);
-      await this.reloadConversations();
-      if (data) await this.openConversation(data);
+      await this.#runUiEffect('invite.join.reload', () => this.reloadConversations(), { conversationId: data || null });
+      if (data) await this.#runUiEffect('invite.join.open', () => this.openConversation(data), { conversationId: data });
       return Ok(data);
     });
   }
