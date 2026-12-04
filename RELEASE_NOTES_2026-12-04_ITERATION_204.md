@@ -16,3 +16,8 @@
 - Package, lockfile, module map, visible build marker and cache-busting asset version are synchronized to Iteration 204.
 - No production SQL, authentication protocol, Signal message format, or E2E cryptographic behavior was changed.
 - CI verification, required browser smoke tests, full regression tests, relay tests, ZIP integrity and release publication are required before calling the iteration complete.
+
+## Composer reliability follow-up
+
+- Cancelling the feed composer preserves the text/topic draft and removes stale placeholders for local files that are discarded.
+- The five-file attachment limit is now enforced during selection instead of only at publication time.

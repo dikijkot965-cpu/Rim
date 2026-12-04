@@ -1039,12 +1039,20 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
   function closeFeedCompose() {
     const modal = document.getElementById('rimFeedComposeModal');
     if (!modal) return;
+    // Preserve the text/topic draft while removing tokens for discarded local files.
+    const textInput = document.getElementById('rimFeedComposeText');
+    if (textInput) {
+      textInput.value = textInput.value.replace(/📎 Вложение \d+\n?/g, '');
+      saveFeedDraft();
+    }
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
     if (modal._pendingPreviewUrl) URL.revokeObjectURL(modal._pendingPreviewUrl);
     modal._pendingPreviewUrl = null;
     modal._pendingFile = null;
     modal._pendingFiles = [];
+    const preview = document.getElementById('rimFeedComposePreview');
+    if (preview) { preview.replaceChildren(); preview.classList.add('hidden'); }
     const imageInput = document.getElementById('rimFeedImageInput');
     const fileInput = document.getElementById('rimFeedFileInput');
     if (imageInput) imageInput.value = '';
@@ -1168,6 +1176,10 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
     if (!modal || !fileList?.length) return;
     modal._pendingFiles = modal._pendingFiles || [];
     for (const file of Array.from(fileList)) {
+      if (modal._pendingFiles.length >= 5) {
+        if (typeof toast === 'function') toast('К одной публикации можно прикрепить не более 5 файлов.');
+        break;
+      }
       if (file.size <= 0 || file.size > 25 * 1024 * 1024) { if (typeof toast === 'function') toast(`Файл ${file.name} превышает лимит 25 МБ или пуст.`); continue; }
       const index = modal._pendingFiles.length;
       modal._pendingFiles.push(file);

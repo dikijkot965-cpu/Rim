@@ -22,3 +22,19 @@ test('publisher remains responsible for media and cleanup of partial failures', 
   assert.match(service, /rim_feed_post_media/);
   assert.match(service, /cleanupError/);
 });
+
+test('cancelling the feed composer preserves draft text and removes discarded attachment placeholders', () => {
+  const body = html.match(/function closeFeedCompose\(\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.match(body, /textInput\.value = textInput\.value\.replace/);
+  assert.match(body, /saveFeedDraft\(\)/);
+  assert.match(body, /modal\._pendingFiles = \[\]/);
+  assert.match(body, /rimFeedComposePreview/);
+});
+
+test('composer enforces the five-file publishing limit at selection time', () => {
+  const start = html.indexOf('function setFeedPendingFiles');
+  const end = html.indexOf("document.getElementById('rimFeedImageInput')?.addEventListener", start);
+  const body = html.slice(start, end);
+  assert.match(body, /modal\._pendingFiles\.length >= 5/);
+  assert.match(body, /не более 5 файлов/);
+});

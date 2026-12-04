@@ -124,3 +124,7 @@ Important distinction:
 Prior release:
 - Iteration 186: chat composer isolation, delegated create/feed actions, Android visual viewport tracking, IndexedDB-first music import and upload status.
 - Iteration 186 was merged to main as commit 510a55a290106e53cd8c3ed47b8ba10316d7441c; GitHub Actions verification and Pages deployment succeeded.
+
+Iteration 204 follow-up:
+- Composer cancellation preserves the text/topic draft and removes placeholders for discarded local attachments.
+- File selection now enforces the same five-attachment limit as the publisher.
