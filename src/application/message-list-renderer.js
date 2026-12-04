@@ -256,7 +256,8 @@ export class MessageListRenderer {
     for (const message of messages) {
       const color = profiles?.[message.sender_id]?.name_color || profiles?.[String(message.sender_id)]?.name_color;
       if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) continue;
-      const author = box.querySelector(`.message[data-id="${cssEscape(message.id)}"] .message-author`);
+      const messageRow = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
+      const author = messageRow?.querySelector?.('.message-author');
       if (author) author.style.color = color;
     }
     if (nearBottom) box.scrollTop = box.scrollHeight;
@@ -273,7 +274,7 @@ export class MessageListRenderer {
       while (cursor < messages.length) {
         const message = messages[cursor++];
         if (sequence !== this.renderSequence || this.disposed) return;
-        const slot = box.querySelector(`[data-rim-image-slot="${cssEscape(message.id)}"]`);
+        const slot = findElementByDataValue(box, '[data-rim-image-slot]', 'rimImageSlot', message.id);
         if (!slot) continue;
         try {
           const request = this.client.storage.from('chat-files').createSignedUrl(message.image_path, 1800);
@@ -301,8 +302,11 @@ export class MessageListRenderer {
   }
 }
 
-function cssEscape(value) {
-  const text = String(value ?? '');
-  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(text);
-  return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+export function findElementByDataValue(root, selector, datasetKey, value) {
+  if (!root?.querySelectorAll) return null;
+  const expected = String(value ?? '');
+  for (const element of root.querySelectorAll(selector)) {
+    if (String(element?.dataset?.[datasetKey] ?? '') === expected) return element;
+  }
+  return null;
 }
