@@ -188,6 +188,7 @@ export class AuthFormController {
     const regBtn = this.#el('registerBtn');
     if (regBtn) regBtn.disabled = true;
     this.#setStatus('Создаём аккаунт...');
+    let createdUser = null;
     try {
       const { data, error } = await this.client.auth.signUp({
         email: parsed.email,
@@ -197,14 +198,28 @@ export class AuthFormController {
         this.#setStatus(error.message || String(error));
         return Err(error);
       }
-      if (data.session) {
-        this.#setCurrentUser(data.user);
-        await this.onSignedIn(data.user);
+      createdUser = data?.user || null;
+      if (data?.session) {
+        if (!createdUser) throw new Error('Supabase создал сессию регистрации, но не вернул пользователя.');
+        this.#setCurrentUser(createdUser);
+        await this.onSignedIn(createdUser);
       } else {
         this.#setStatus('Регистрация создана. Проверь почту и подтверди адрес.');
         this.showLoginForm();
       }
-      return Ok(data.user || null);
+      return Ok(createdUser);
+    } catch (error) {
+      const detail = error?.message || String(error);
+      this.#setStatus(createdUser
+        ? `Аккаунт создан, но не удалось открыть RIM: ${detail}`
+        : `Не удалось завершить регистрацию: ${detail}`);
+      try {
+        this.logger?.warn?.('auth.sign_up.failed', {
+          accountCreated: Boolean(createdUser),
+          message: detail
+        });
+      } catch { /* logging must not hide the registration result */ }
+      return Err(error);
     } finally {
       this.busy = false;
       if (regBtn) regBtn.disabled = false;
