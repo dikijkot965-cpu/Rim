@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessageArticleHtml, buildMessageActionSheetHtml, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
+import { buildMessageArticleHtml, buildMessageActionSheetHtml, findElementByDataValue, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
 
 test('message article escapes body and marks own messages', () => {
   const html = buildMessageArticleHtml({
@@ -59,4 +59,14 @@ test('message action sheet escapes untrusted message IDs in every data attribute
   assert.doesNotMatch(html, /data-message-id=\"m1\" data-x=/);
   assert.doesNotMatch(html, /onclick=/i);
   assert.equal((html.match(/data-message-id=/g) || []).length, 14);
+});
+
+test('message DOM lookup compares opaque IDs as data instead of building CSS selectors', () => {
+  const hostileId = 'm1\"] , * { display:none }';
+  const expected = { dataset: { id: hostileId } };
+  let requestedSelector = null;
+  const root = { querySelectorAll(selector) { requestedSelector = selector; return [{ dataset: { id: 'other' } }, expected]; } };
+  assert.equal(findElementByDataValue(root, '.message[data-id]', 'id', hostileId), expected);
+  assert.equal(requestedSelector, '.message[data-id]');
+  assert.equal(findElementByDataValue(root, '.message[data-id]', 'id', 'missing'), null);
 });
