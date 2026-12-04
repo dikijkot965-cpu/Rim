@@ -21,6 +21,14 @@ export class BlockListService {
     this.window = windowRef;
     this.logger = logger;
     this.inFlight = new Set();
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-block-action]');
+      if (!button) return;
+      const action = button.dataset?.rimBlockAction;
+      if (action === 'remove') void this.remove(button.dataset.userId || '');
+      else if (action === 'add') void this.promptAdd();
+      else if (action === 'close') this.window?.closeModal?.();
+    };
   }
 
   async exclusive(key, operation) {
@@ -35,6 +43,12 @@ export class BlockListService {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch]);
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.window?.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleModalAction);
   }
 
   async list() {
@@ -75,13 +89,13 @@ export class BlockListService {
       const name = this.#esc(profile.display_name || profile.username || 'Пользователь');
       const username = this.#esc(profile.username || '');
       return `<div class="settings-row"><span>${name} <small>@${username}</small></span>
-        <button class="action-btn" type="button" onclick="rimRemoveBlock('${id}')">Разблокировать</button></div>`;
+        <button class="action-btn" type="button" data-rim-block-action="remove" data-user-id="${id}">Разблокировать</button></div>`;
     }).join('') || '<div class="empty-state">Список пуст.</div>';
 
-    this.showModal(`<h2 class="modal-title">Заблокированные пользователи</h2>
-      <button class="primary-btn" style="width:100%" type="button" onclick="rimAddBlock()">＋ Заблокировать пользователя</button>
+    this.#show(`<h2 class="modal-title">Заблокированные пользователи</h2>
+      <button class="primary-btn" style="width:100%" type="button" data-rim-block-action="add">＋ Заблокировать пользователя</button>
       ${body}
-      <button class="action-btn" style="width:100%" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="action-btn" style="width:100%" type="button" data-rim-block-action="close">Закрыть</button>`);
     return result;
   }
 
