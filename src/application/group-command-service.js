@@ -195,8 +195,22 @@ export class GroupCommandService {
       const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
       if (chat && data) Object.assign(chat, data);
 
-      this.closeModal?.();
-      await this.openConversation(conversationId);
+      // The RPC has committed the settings. UI refresh failures must not turn a
+      // successful mutation into an apparent save failure (and invite retries).
+      try { this.closeModal?.(); }
+      catch (error) {
+        this.logger?.warn?.('group.settings.modal_close_failed', {
+          conversationId,
+          message: error?.message || String(error)
+        });
+      }
+      try { await this.openConversation(conversationId); }
+      catch (error) {
+        this.logger?.warn?.('group.settings.refresh_failed', {
+          conversationId,
+          message: error?.message || String(error)
+        });
+      }
       return Ok(data || true);
     });
   }

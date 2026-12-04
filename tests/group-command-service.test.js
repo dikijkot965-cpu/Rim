@@ -125,3 +125,52 @@ test('saveSettings rejects title and description outside the server contract bef
   assert.equal((await service.saveSettings('g1', { title: 'Штаб', description: 'D'.repeat(1001) })).ok, false);
   assert.equal(calls, 0);
 });
+
+
+test('saveSettings reports success after persistence even if modal refresh fails', async () => {
+  const warnings = [];
+  let rpcCalls = 0;
+  let closeCalls = 0;
+  const chat = { id: 'g1', title: 'Old title' };
+  const service = new GroupCommandService({
+    client: {
+      rpc: async (name, args) => {
+        rpcCalls += 1;
+        assert.equal(name, 'rim_group_update_settings');
+        assert.equal(args.p_title, 'New title');
+        return { data: { id: 'g1', title: 'New title' }, error: null };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [chat],
+    closeModal: () => { closeCalls += 1; throw new Error('modal unavailable'); },
+    openConversation: async () => { throw new Error('refresh unavailable'); },
+    logger: { warn: (event, details) => warnings.push({ event, details }) }
+  });
+
+  const result = await service.saveSettings('g1', { title: 'New title', description: 'Updated' });
+  assert.equal(result.ok, true);
+  assert.equal(rpcCalls, 1);
+  assert.equal(closeCalls, 1);
+  assert.equal(chat.title, 'New title');
+  assert.deepEqual(warnings.map(item => item.event), [
+    'group.settings.modal_close_failed',
+    'group.settings.refresh_failed'
+  ]);
+});
+
+test('saveSettings keeps the modal open when the server rejects the mutation', async () => {
+  let closeCalls = 0;
+  let openCalls = 0;
+  const service = new GroupCommandService({
+    client: { rpc: async () => ({ data: null, error: new Error('permission denied') }) },
+    getUser: () => ({ id: 'u1' }),
+    closeModal: () => { closeCalls += 1; },
+    openConversation: async () => { openCalls += 1; }
+  });
+
+  const result = await service.saveSettings('g1', { title: 'New title' });
+  assert.equal(result.ok, false);
+  assert.equal(closeCalls, 0);
+  assert.equal(openCalls, 0);
+});
