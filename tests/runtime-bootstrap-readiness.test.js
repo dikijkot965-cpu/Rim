@@ -24,3 +24,12 @@ test('restored Supabase INITIAL_SESSION enters the same app bootstrap path as a 
   const source = readFileSync(new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url), 'utf8');
   assert.match(source, /event==='INITIAL_SESSION'\|\|event==='SIGNED_IN'/);
 });
+
+test('module failure messages are rendered as text nodes rather than interpolated HTML', () => {
+  assert.match(bootstrap, /notice\.textContent\s*=\s*message/);
+  assert.match(bootstrap, /list\.replaceChildren\(notice,\s*reload\)/);
+  assert.match(bootstrap, /reload\.addEventListener\('click',\s*\(\)\s*=>\s*window\.location\.reload\(\)\)/);
+  assert.doesNotMatch(bootstrap, /list\.innerHTML\s*=\s*`<div class="notice">\$\{message\}/);
+  assert.doesNotMatch(bootstrap, /onclick="location\.reload\(\)"/);
+});
+
