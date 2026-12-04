@@ -52,7 +52,7 @@ function harness(commandResult, notify = () => {}) {
   };
   bindCommunityCreationSurface({
     groupCommands, channelCommands: {}, documentRef: doc, windowRef: win,
-    lifecycle: { add() {} }, notify() {},
+    lifecycle: { add() {} }, notify,
     logger: { info() {}, warn() {}, error() {} }
   });
   return {

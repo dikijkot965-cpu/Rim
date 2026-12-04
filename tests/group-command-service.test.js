@@ -285,3 +285,27 @@ test('saveSettings remains successful when the local conversation cache fails af
   const result = await service.saveSettings('g1', { title: 'Новое имя' });
   assert.equal(result.ok, true);
 });
+
+
+test('group creation preserves the RPC error when avatar cleanup and logging fail', async () => {
+  const calls = [];
+  const service = new GroupCommandService({
+    client: {
+      storage: { from: () => ({
+        upload: async path => { calls.push(['upload', path]); return { error: null }; },
+        remove: async paths => { calls.push(['remove', paths]); return { error: new Error('storage cleanup unavailable') }; }
+      }) },
+      rpc: async () => ({ data: null, error: new Error('RPC denied') })
+    },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn: () => { throw new Error('logger unavailable'); } }
+  });
+  const result = await service.create({
+    title: 'Аватарная группа',
+    avatarFile: { size: 128, type: 'image/png', name: 'avatar.png' }
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /RPC denied/);
+  assert.equal(calls[0][0], 'upload');
+  assert.equal(calls[1][0], 'remove');
+});

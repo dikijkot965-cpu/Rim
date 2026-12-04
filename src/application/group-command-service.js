@@ -117,16 +117,10 @@ export class GroupCommandService {
 
       const cleanupAvatar = async () => {
         if (!avatarPath) return;
-        try {
-          const cleanup = await this.client.storage.from('avatars').remove([avatarPath]);
-          if (cleanup?.error) this.logger?.warn?.('group.create.avatar_cleanup_failed', {
-            message: cleanup.error.message || String(cleanup.error)
-          });
-        } catch (error) {
-          this.logger?.warn?.('group.create.avatar_cleanup_failed', {
-            message: error?.message || String(error)
-          });
-        }
+        await this.#runUiEffect('create.avatar_cleanup', async () => {
+          const { error: cleanupError } = await this.client.storage.from('avatars').remove([avatarPath]);
+          if (cleanupError) throw cleanupError;
+        }, { path: avatarPath });
       };
 
       let created;
