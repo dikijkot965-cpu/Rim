@@ -87,3 +87,20 @@ test('saveSettings accepts 32-character channel handles and rejects 33 character
   assert.equal(rejected.ok, false);
   assert.equal(updates.length, 1);
 });
+
+test('saveSettings shares create-time title and description limits', async () => {
+  let writes = 0;
+  const service = new ChannelCommandService({
+    client: {
+      from() { return this; }, update() { writes++; return this; }, eq() { return this; },
+      select() { return this; }, single() { return Promise.resolve({ data: { id: 'c1' }, error: null }); },
+      rpc: async () => ({ error: null })
+    },
+    getUser: () => ({ id: 'u1' }), getChannel: () => ({ id: 'c1' }),
+    setChannel() {}, reloadChannel: async () => {}
+  });
+  assert.equal((await service.saveSettings({ title: 'A' })).ok, false);
+  assert.equal((await service.saveSettings({ title: 'N'.repeat(81) })).ok, false);
+  assert.equal((await service.saveSettings({ title: 'News', description: 'd'.repeat(1001) })).ok, false);
+  assert.equal(writes, 0);
+});

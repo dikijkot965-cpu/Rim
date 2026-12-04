@@ -258,13 +258,15 @@ export class ChannelCommandService {
     const channel = this.getChannel?.() || null;
     if (!channel?.id) return Err(new Error('Канал не выбран.'));
 
-    const title = String(form.title ?? '').trim();
+    const titleResult = normalizeChannelTitle(form.title);
+    if (!titleResult.ok) return Err(new Error(titleResult.error));
+    const title = titleResult.value;
     const rawUsername = String(form.username ?? '').trim();
     const description = String(form.description ?? '').trim();
     const isPublic = form.isPublic === true || form.isPublic === 'true';
     const discussion = form.discussionConversationId || null;
 
-    if (!title) return Err(new Error('Название обязательно'));
+    if (description.length > 1000) return Err(new Error('Описание канала не должно превышать 1000 символов.'));
     const handleResult = rawUsername ? normalizeChannelHandle(rawUsername) : { ok: true, value: '' };
     if (!handleResult.ok) return Err(new Error('Адрес канала: ' + handleResult.error));
     const username = handleResult.value;
