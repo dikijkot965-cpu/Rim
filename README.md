@@ -12,6 +12,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Ошибка или отмена входа через Telegram больше не оставляет PKCE verifier/state в sessionStorage.
 - Локальное хранилище E2E-идентичностей проверяет ключевой материал, алгоритмы CryptoKey, подпись signed prekey и уникальность одноразовых ключей; повреждённые записи отклоняются.
 - Версии logger, window.RIM, события rim:ready, видимого маркера и package.json синхронизированы; CI проверяет согласованность маркеров.
+- Сообщение о сбое загрузки модулей теперь выводится через textContent и DOM-элементы, без вставки текста ошибки в innerHTML.
 - Release notes: [RELEASE_NOTES_2026-12-04_ITERATION_205.md](RELEASE_NOTES_2026-12-04_ITERATION_205.md).
 
 ## Предыдущая инженерная работа — Iteration 204 (04.12.2026)

@@ -28,6 +28,12 @@
 - Logger, public window.RIM API and rim:ready event now report the same version as package.json.
 - Project verification checks the public runtime markers, visible HTML build marker, cache-busting asset versions and BUILD_INFO.txt against package metadata.
 
+## Bootstrap error rendering
+
+- Module startup failure notices are now assembled with DOM nodes and `textContent` instead of interpolating exception messages into `innerHTML`.
+- The reload action is bound with `addEventListener`, removing the inline event-handler string from this error path.
+- Added regression coverage for text-only error rendering.
+
 ## Verification requirements
 
 - Full unit/regression tests, required Playwright browser smoke tests, Signal relay integration tests, Cloudflare build and archive integrity are required before release completion.

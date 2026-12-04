@@ -6,6 +6,7 @@
 - Telegram provider-denied callbacks consume pending PKCE state and verifier data.
 - The local E2E identity vault validates required key material and cryptographically verifies stored signed prekeys before reuse.
 - Runtime logger, public API, ready-event and visible build versions are checked against package metadata.
+- Bootstrap failure notices are rendered as text nodes with DOM-created controls; error text is no longer interpolated into innerHTML.
 - No production SQL or Signal wire-protocol change is included.
 - See [RELEASE_NOTES_2026-12-04_ITERATION_205.md](../RELEASE_NOTES_2026-12-04_ITERATION_205.md).
 
