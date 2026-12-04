@@ -36,6 +36,25 @@ export class ChatInfoController {
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
     this.logger = logger;
+    this.document = windowRef?.document || globalThis.document;
+    this.handleAction = event => {
+      const button = event.target?.closest?.('[data-rim-info-action]');
+      if (!button) return;
+      const action = button.dataset?.rimInfoAction;
+      if (action === 'add-member') { void this.addGroupMember(); }
+      else if (action === 'enable-group-e2e') {
+        this.window?.closeModal?.();
+        this.window?.rimEnableE2EScope?.('group', button.dataset.conversationId || '');
+      } else if (action === 'verify-e2e') {
+        this.window?.closeModal?.(); this.window?.rimVerifyE2E?.();
+      } else if (action === 'create-secret-chat') {
+        this.window?.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset.peerId || '');
+      } else if (action === 'pinned') {
+        this.window?.openPinnedMessages?.(); this.window?.closeModal?.();
+      } else if (action === 'wallpaper') {
+        this.window?.openPersonalWallpaper?.(); this.window?.closeModal?.();
+      } else if (action === 'close') { this.window?.closeModal?.(); }
+    };
   }
 
   #title(conversation) {
@@ -102,16 +121,16 @@ export class ChatInfoController {
     }).join('') || '<div class="empty-state">Участники не найдены.</div>';
 
     const groupAction = conversation.type === 'group'
-      ? `<button class="action-btn rim-info-btn" type="button" onclick="addGroupMember()">＋ Добавить участника</button>`
+      ? `<button class="action-btn rim-info-btn" type="button" data-rim-info-action="add-member">＋ Добавить участника</button>`
       : '';
     const currentUserId = String(this.getUser?.()?.id || '');
     const peerUserId = (members || []).map(member => String(member.user_id || '')).find(id => id && id !== currentUserId) || '';
     const e2eAction = conversation.type === 'group' && conversation.is_private === true
-      ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimEnableE2EScope('group','${escapeHtml(conversation.id)}')">${conversation.e2e_mode === 'required' ? '🔒 Проверить личности участников' : conversation.e2e_mode === 'pending' ? '🔒 Завершить настройку E2E' : '🔒 Включить E2E'}</button>`
+      ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="enable-group-e2e" data-conversation-id="${escapeHtml(conversation.id)}">${conversation.e2e_mode === 'required' ? '🔒 Проверить личности участников' : conversation.e2e_mode === 'pending' ? '🔒 Завершить настройку E2E' : '🔒 Включить E2E'}</button>`
       : conversation.type === 'direct' && (conversation.is_secret === true || ['pending','required'].includes(conversation.e2e_mode))
-        ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();rimVerifyE2E()">🔒 Проверить личность собеседника</button>`
+        ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">🔒 Проверить личность собеседника</button>`
         : conversation.type === 'direct' && peerUserId
-          ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" onclick="closeModal();startSecretChatWith('${escapeHtml(peerUserId)}')">🔒 Создать отдельный секретный чат E2E</button>`
+          ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="create-secret-chat" data-peer-id="${escapeHtml(peerUserId)}">🔒 Создать отдельный секретный чат E2E</button>`
           : '';
     const e2eInfo = conversation.e2e_mode === 'required'
       ? `<div class="rim-info-e2e-note"><b>🔒 E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Получатель сможет прочитать их позже, если его защищённое устройство уже зарегистрировано. Проверка личности ключей — отдельная дополнительная процедура.</div>`
@@ -129,14 +148,17 @@ export class ChatInfoController {
     <div class="rim-info-section-label">Участники</div>
     <div class="rim-info-members">${rows}</div>
     <div class="rim-info-actions">
-      <button class="action-btn rim-info-btn" type="button" onclick="openPinnedMessages();closeModal()">📌 Закреплённые</button>
-      <button class="action-btn rim-info-btn" type="button" onclick="openPersonalWallpaper();closeModal()">🖼 Обои чата</button>
+      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="pinned">📌 Закреплённые</button>
+      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="wallpaper">🖼 Обои чата</button>
       ${e2eAction}
       ${groupAction}
-      <button class="primary-btn rim-info-btn" type="button" onclick="closeModal()">Закрыть</button>
+      <button class="primary-btn rim-info-btn" type="button" data-rim-info-action="close">Закрыть</button>
     </div>
   </div>
- `);
+    `);
+    const modalCard = this.document?.getElementById?.('modalRoot')?.querySelector?.('.rim-info-card')
+      || this.document?.querySelector?.('#modalRoot .rim-info-card');
+    modalCard?.addEventListener?.('click', this.handleAction);
 
     this.logger?.info?.('chatInfo.opened', { conversationId: conversation.id, members: (members || []).length });
     return Ok({ conversationId: conversation.id, memberCount: (members || []).length });
