@@ -232,3 +232,44 @@ test('group settings remain successful when error logging itself throws', async 
   const result = await service.saveSettings('g1', { title: 'Новое имя' });
   assert.equal(result.ok, true);
 });
+
+
+test('uploadAvatar removes the uploaded object when the conversation lookup throws', async () => {
+  const calls = [];
+  const service = new GroupCommandService({
+    client: {
+      storage: { from: () => ({
+        upload: async path => { calls.push(['upload', path]); return { error: null }; },
+        remove: async paths => { calls.push(['remove', paths]); return { error: null }; }
+      }) },
+      from: () => ({ select() { return this; }, eq() { return this; }, single: async () => { throw new Error('database connection lost'); } }),
+      rpc: async () => { calls.push(['rpc']); return { data: true, error: null }; }
+    },
+    getUser: () => ({ id: 'u1' })
+  });
+  const result = await service.uploadAvatar('g1', { name: 'avatar.png', type: 'image/png', size: 128 });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /database connection lost/);
+  assert.equal(calls[0][0], 'upload');
+  assert.equal(calls[1][0], 'remove');
+  assert.deepEqual(calls[1][1], [calls[0][1]]);
+  assert.equal(calls.some(call => call[0] === 'rpc'), false);
+});
+
+test('uploadAvatar remains successful if the local conversation cache callback throws', async () => {
+  const service = new GroupCommandService({
+    client: {
+      storage: { from: () => ({
+        upload: async () => ({ error: null }),
+        remove: async () => ({ error: null })
+      }) },
+      from: () => ({ select() { return this; }, eq() { return this; }, single: async () => ({ data: { title: 'Штаб', description: '', is_private: true }, error: null }) }),
+      rpc: async () => ({ data: true, error: null })
+    },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => { throw new Error('cache unavailable'); },
+    logger: { warn: () => { throw new Error('logger unavailable'); } }
+  });
+  const result = await service.uploadAvatar('g1', { name: 'avatar.png', type: 'image/png', size: 128 });
+  assert.equal(result.ok, true);
+});

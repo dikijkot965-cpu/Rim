@@ -297,30 +297,49 @@ export class GroupCommandService {
       });
       if (up) return Err(up);
 
-      const current = await this.client
-        .from('conversations')
-        .select('title,description,is_private')
-        .eq('id', conversationId)
-        .single();
+      const cleanupUploadedAvatar = async () => this.#runUiEffect('avatar.cleanup', async () => {
+        const { error: cleanupError } = await this.client.storage.from('avatars').remove([path]);
+        if (cleanupError) throw cleanupError;
+      }, { conversationId, path });
+
+      let current;
+      try {
+        current = await this.client.from('conversations')
+          .select('title,description,is_private')
+          .eq('id', conversationId)
+          .single();
+      } catch (error) {
+        await cleanupUploadedAvatar();
+        return Err(error);
+      }
       if (current.error) {
-        try { await this.client.storage.from('avatars').remove([path]); } catch { /* ignore */ }
+        await cleanupUploadedAvatar();
         return Err(current.error);
       }
 
-      const { data, error } = await this.client.rpc('rim_group_update_settings', {
-        p_conversation_id: conversationId,
-        p_title: current.data?.title || 'Группа',
-        p_description: current.data?.description || '',
-        p_is_private: current.data?.is_private,
-        p_avatar_path: path
-      });
-      if (error) {
-        try { await this.client.storage.from('avatars').remove([path]); } catch { /* ignore */ }
+      let updated;
+      try {
+        updated = await this.client.rpc('rim_group_update_settings', {
+          p_conversation_id: conversationId,
+          p_title: current.data?.title || 'Группа',
+          p_description: current.data?.description || '',
+          p_is_private: current.data?.is_private,
+          p_avatar_path: path
+        });
+      } catch (error) {
+        await cleanupUploadedAvatar();
         return Err(error);
       }
+      if (updated.error) {
+        await cleanupUploadedAvatar();
+        return Err(updated.error);
+      }
 
-      const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
-      if (chat) chat.avatar_path = path;
+      const data = updated.data;
+      await this.#runUiEffect('avatar.state', () => {
+        const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(conversationId));
+        if (chat) chat.avatar_path = path;
+      }, { conversationId });
 
       await this.#runUiEffect('avatar.refresh', () => this.reopenSettings(conversationId), { conversationId });
       return Ok(data || true);

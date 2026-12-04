@@ -104,3 +104,25 @@ test('revokeInvite does not refresh settings when the revoke RPC fails', async (
   assert.equal(result.ok, false);
   assert.equal(refreshCalls, 0);
 });
+
+
+test('changeAvatar removes the uploaded object when the channel update throws', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: {
+      storage: { from: () => ({
+        upload: async path => { calls.push(['upload', path]); return { error: null }; },
+        remove: async paths => { calls.push(['remove', paths]); return { error: null }; }
+      }) },
+      from: () => ({ update: () => ({ eq: async () => { throw new Error('database connection lost'); } }) })
+    },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' })
+  });
+  const result = await service.changeAvatar({ name: 'avatar.png', type: 'image/png', size: 128 });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /database connection lost/);
+  assert.equal(calls[0][0], 'upload');
+  assert.equal(calls[1][0], 'remove');
+  assert.deepEqual(calls[1][1], [calls[0][1]]);
+});

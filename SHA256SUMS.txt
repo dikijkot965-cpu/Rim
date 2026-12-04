@@ -133,7 +133,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./cloudflare-p
 56ddacf7fa2dfe7c12d975e4dd4e3f3b5daafe05758f1f06d2cfa73ac2c251f0  ./cloudflare-pages/src/application/block-list-service.js
 773d8d445d1fbab167aa09e3f417c7182d604492c1318dd032fad46134d40909  ./cloudflare-pages/src/application/bot-platform-controller.js
 5ab5489fbbedb8b616ac88d74113acd505ae42566fd42dd214d84c2cc1418b3a  ./cloudflare-pages/src/application/calls-placeholder-controller.js
-8fc80c16a8f0a4b82f497845d689892002e3568ce7306e9f8e6b1ca9efcd6fb9  ./cloudflare-pages/src/application/channel-command-service.js
+ab5ff977bf98a50b5249c9cf564167678b490640f9626ad5be0c59f9cf4247d2  ./cloudflare-pages/src/application/channel-command-service.js
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./cloudflare-pages/src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./cloudflare-pages/src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./cloudflare-pages/src/application/channel-plaintext-policy.js
@@ -151,7 +151,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./cloudflare-p
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./cloudflare-pages/src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./cloudflare-pages/src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./cloudflare-pages/src/application/forward-message-service.js
-ec8471720ad701838a782d566e047b4d36591c06420e8c480773f704f7b90ea5  ./cloudflare-pages/src/application/group-command-service.js
+a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./cloudflare-pages/src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./cloudflare-pages/src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./cloudflare-pages/src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./cloudflare-pages/src/application/imperial-features-controller.js
@@ -300,7 +300,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./dist/src/app
 56ddacf7fa2dfe7c12d975e4dd4e3f3b5daafe05758f1f06d2cfa73ac2c251f0  ./dist/src/application/block-list-service.js
 773d8d445d1fbab167aa09e3f417c7182d604492c1318dd032fad46134d40909  ./dist/src/application/bot-platform-controller.js
 5ab5489fbbedb8b616ac88d74113acd505ae42566fd42dd214d84c2cc1418b3a  ./dist/src/application/calls-placeholder-controller.js
-8fc80c16a8f0a4b82f497845d689892002e3568ce7306e9f8e6b1ca9efcd6fb9  ./dist/src/application/channel-command-service.js
+ab5ff977bf98a50b5249c9cf564167678b490640f9626ad5be0c59f9cf4247d2  ./dist/src/application/channel-command-service.js
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./dist/src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./dist/src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./dist/src/application/channel-plaintext-policy.js
@@ -318,7 +318,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./dist/src/app
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./dist/src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./dist/src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./dist/src/application/forward-message-service.js
-ec8471720ad701838a782d566e047b4d36591c06420e8c480773f704f7b90ea5  ./dist/src/application/group-command-service.js
+a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./dist/src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./dist/src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./dist/src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./dist/src/application/imperial-features-controller.js
@@ -565,7 +565,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./src/applicat
 56ddacf7fa2dfe7c12d975e4dd4e3f3b5daafe05758f1f06d2cfa73ac2c251f0  ./src/application/block-list-service.js
 773d8d445d1fbab167aa09e3f417c7182d604492c1318dd032fad46134d40909  ./src/application/bot-platform-controller.js
 5ab5489fbbedb8b616ac88d74113acd505ae42566fd42dd214d84c2cc1418b3a  ./src/application/calls-placeholder-controller.js
-8fc80c16a8f0a4b82f497845d689892002e3568ce7306e9f8e6b1ca9efcd6fb9  ./src/application/channel-command-service.js
+ab5ff977bf98a50b5249c9cf564167678b490640f9626ad5be0c59f9cf4247d2  ./src/application/channel-command-service.js
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./src/application/channel-plaintext-policy.js
@@ -583,7 +583,7 @@ ae5956df93762f34de12c5621ada982476486f52bc11fc7c8e60dc16c438568a  ./src/applicat
 77eda1b1ca24126cdc7450cbd4ccf1f2fdd8855d8db8f849bfe0ab1591aac02a  ./src/application/device-lock-service.js
 39d5056c072e59099626135e6c718a576d2a9441a3b1a7d41b8ded338eb1fe6d  ./src/application/direct-chat-service.js
 e3247413de51cbc94cc7fe48f754267f0f70d8a4fb6012ba8fc605fd775b6613  ./src/application/forward-message-service.js
-ec8471720ad701838a782d566e047b4d36591c06420e8c480773f704f7b90ea5  ./src/application/group-command-service.js
+a023646e0a95bb91e1a17576d0ab0012e7cb942ecd01a48e93b8a5c1f0e2d25f  ./src/application/group-command-service.js
 3e407e3042740fca8bfd5ecff621edd3d64ea9cfc88ccfbb08811bd997e24217  ./src/application/group-settings-controller.js
 261e51fdc1cfc3a7535e628d62d8e6e9a0172afc2733fd1026d07f01e5654667  ./src/application/imperial-cabinet-controller.js
 4a3dd244eb5c276789f773350e5d63b051b21325a5c1ff0625f01480188a8ce7  ./src/application/imperial-features-controller.js
@@ -758,7 +758,7 @@ be8950bca21fe2b1e9a631d3cddaea99a0fe5b3b6718222e3f46fa68d92bc7ca  ./tests/bootst
 6b652d56c89f7771ae5f1d952ffe9641aadc0f50321ede12b24ae6810bfc412c  ./tests/bugfix-activity-sort.test.js
 1614463755d5bb232837315d0a5a466606ac8dd6820c747b2926dab6aace2b8d  ./tests/bugfix-integration.test.js
 050e23f437790870acb447e371ada430caa3cb8526eb23496f2c0d2d4144c1c8  ./tests/channel-command-integration.test.js
-b11550703c471710bf5b7466d501ecf26021920d9a17d40e794d2a953908ded3  ./tests/channel-command-service.test.js
+d1e26897cd377cc58f7f86a70a5d72435517fb0be58f92b277040a6383cfcab8  ./tests/channel-command-service.test.js
 0cd90d7a3c5f22450a45ca63fb16be2d5e60525d66cd16235e2c9f246fc64fed  ./tests/channel-command-settings.test.js
 f8a12d27296be41ddf8ae61dfcb737bafe00618084d74a20f4e5b39b5af837a9  ./tests/channel-create-integration.test.js
 e8930ddb1d8f3afad304a60d45a99bd0219c94a6f937500b181e1395f4cc0934  ./tests/channel-create.test.js
@@ -836,7 +836,7 @@ b5616e4d3c3a306ca3da52e6c5fbf4d30b7169124c1a28719d543a57b1b8947a  ./tests/e2e-ti
 16b57c6f4cc39c43f4ab41eecf790f410904884d59123eeef798c8a3ba13a9ed  ./tests/forward-message-service-attachments.test.js
 aff6b2b02cc0326f30de22eef4e775415406ac5259d87687513aaa16e6b1aa73  ./tests/group-command-integration.test.js
 0c9166d6e789062a75f70edb0c3a4f0eb2a05ca49f43df2933a7a53f47c23ee1  ./tests/group-command-mutations.test.js
-f990fd4b58dcbf1b581a1e2e957e5fa848171141ddb5fe6ddcce5eec81d7e672  ./tests/group-command-service.test.js
+660f0b6062550ebf9f4ffab649356a861a9c6c63fe7db38907ba35fe8224c594  ./tests/group-command-service.test.js
 26e9b9ba24cd526465b3e556a4650a800a9850dcd89c1f442101485e141b73b4  ./tests/group-legacy-integration.test.js
 170b260ccdad4f3ca7f39eb44789bf17cf987783e43aa90e0b2df58dd1ebbf47  ./tests/group-mutations-integration.test.js
 219ad250151231684347e001aa5504f0ae351a351fcba67d872d78fc172b45fd  ./tests/group-repository.test.js

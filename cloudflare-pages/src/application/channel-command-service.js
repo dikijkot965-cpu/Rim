@@ -341,10 +341,21 @@ export class ChannelCommandService {
       });
       if (up) return Err(up);
 
-      const { error } = await this.client.from('channels').update({ avatar_path: path }).eq('id', channel.id);
-      if (error) {
-        try { await this.client.storage.from('avatars').remove([path]); } catch { /* ignore */ }
+      const cleanupUploadedAvatar = async () => this.#runUiEffect('avatar.cleanup', async () => {
+        const { error: cleanupError } = await this.client.storage.from('avatars').remove([path]);
+        if (cleanupError) throw cleanupError;
+      }, { channelId: channel.id, path });
+
+      let updated;
+      try {
+        updated = await this.client.from('channels').update({ avatar_path: path }).eq('id', channel.id);
+      } catch (error) {
+        await cleanupUploadedAvatar();
         return Err(error);
+      }
+      if (updated.error) {
+        await cleanupUploadedAvatar();
+        return Err(updated.error);
       }
 
       const next = { ...channel, avatar_path: path };
