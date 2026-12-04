@@ -3,7 +3,8 @@
 - E2E identity vault uses cross-tab first-writer-wins persistence; simultaneous account initialization cannot replace another tab's identity.
 - One-time prekey claim is a single IndexedDB readwrite transaction, so overlapping consumers cannot both receive the same private prekey.
 - IndexedDB open failures recover cleanly after blocked/error events; late blocked connections are closed.
-- Added two concurrency regression tests. GitHub Actions verification is pending; do not claim these tests passed until CI reports it.
+- Added two concurrency regression tests. GitHub Actions passed: 856/856 unit and regression tests, 2/2 relay tests, 2/2 required Chromium smoke tests; 413 JavaScript files passed syntax checking and 132 mapped modules passed architecture checks.
+- Cloudflare build, public-output boundary audit, ZIP integrity and GitHub release publication passed. Release: `v4.1.8-iteration.202`.
 - No SQL migration, production Supabase mutation, Signal SDK update or wire-format change.
 
 # RIM current status — Iteration 201 (2026-12-03)
