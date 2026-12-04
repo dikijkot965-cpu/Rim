@@ -1,7 +1,7 @@
 fd2b703934308fa712983fc4951f4a55f028506f21959d8b6d65cdbe4d251bdb  ./.github/workflows/rim-e2e-sdk-bootstrap.yml
 6f92ad39278201af70037cce11c0dd0b4f1ca5e2934a074139a8e30535298399  ./.github/workflows/rim-e2e-sdk-download.yml
 f14b4987904bcb5814e4459a057ed4d20f58a633152288a761214dcd28780b56  ./.node-version
-2edb306653032e4a2d6515a7393556c91c1ee0eda78f81c34b198357b88cadb7  ./BUILD_INFO.txt
+5883e9165054c12ee2ee10a0f21c58c4d2f4a4a51df0a7497156cfa2396f2837  ./BUILD_INFO.txt
 d65270351d7ed23b8a4b377fc1b78b7a9420c315118a6ea793d6fbd90bb7e7d5  ./NEXT_CHAT_HANDOFF.md
 8e1a8aa3978b7fd98a1efc668f96a863d331b74548a47706eccd9e5b29af5334  ./README.md
 fbf791ae1eb64777e3f51617059811c2d23ee73fc5621b0bdc3be12dfedfc155  ./RELEASE_NOTES_2026-11-06.md
@@ -36,7 +36,7 @@ ca9c405283d8663a70e34bae1adbe4e1df803c7c2b31b31ec1b8bd5abcfca479  ./RELEASE_NOTE
 0674b47ae988e721497ac2311447a9c7902916de9ee5b6b2f8d717af1c3ffe74  ./RELEASE_NOTES_2026-11-22_ITERATION_172.md
 dcc0d3f22189a4daa181fa852b98befc41fb747895c6fe21eeaa35a79d7caa26  ./RELEASE_NOTES_2026-11-22_ITERATION_173.md
 c5c31ad949507f6e5ef4379b904cfde981ff79bd0b4d44f98ce31657536d017f  ./RELEASE_NOTES_2026-11-23_ITERATION_174.md
-2ce343d2b71235a2d49f85df5e0aec6181505c4ec91b56fbdf3b3772cba415d9  ./RIM_MODULE_MAP.json
+fc14e9d638b46c026350d750b8d3cb3a7722a2173ddbe963f1e6ecaaedb5d9c4  ./RIM_MODULE_MAP.json
 5c8f664817585c8fc37601eda90b62730498828a77b533a3e6b1ebe52140fc62  ./assets/css/rim-architecture.css
 13a586404c6e8d9881882dad7976403c940474eda7dc2819969008c0ed79e666  ./assets/css/rim.css
 18f99e7f725387ec9105a69c15400c48b4cacbd326e4e31439b2561e54001bfa  ./assets/images/image-18f99e7f725387ec.webp
@@ -122,7 +122,7 @@ e2a02be93843499d31602f6e6d1590c9028c63e92c5cfc7da7e5d11761e60306  ./cloudflare-p
 d0c78a93f6f8e9fd4a45aed3aae03890dccdc657759fa928a121e28d8fcc9c6b  ./cloudflare-pages/assets/js/rim-runtime-bootstrap.js
 092262fc48c28ca5c1daf5bfaf6a0ce0885700a0f870c970564c9c7e73aaa54b  ./cloudflare-pages/icons/icon-192.png
 296590e4c0ab89007dde0de0d88fd3bf1ae3babfcc38ea9a675c7ba17e3648ea  ./cloudflare-pages/icons/icon-512.png
-5db76d01e5aeb282443635752fdb3a9cf1852ded1f56385e262106f16643dee8  ./cloudflare-pages/index.html
+48929bbffe700829d8a63db19940021311592a3eb0ecaf4a15784297395d3bfc  ./cloudflare-pages/index.html
 94dd649dfebbdc2357cf4891f066f6a46696c9a6f95796b8751f39c72ee18c69  ./cloudflare-pages/manifest.json
 8d99c6626dbb8376e7c5da90a67cbcb0dbc5a42479bc49ef47211134e9a3282d  ./cloudflare-pages/service-worker.js
 5e0783047345f43d455f90b640ef6357601ce504c48acca198061903110f7d1e  ./cloudflare-pages/src/app.js
@@ -289,7 +289,7 @@ e2a02be93843499d31602f6e6d1590c9028c63e92c5cfc7da7e5d11761e60306  ./dist/assets/
 d0c78a93f6f8e9fd4a45aed3aae03890dccdc657759fa928a121e28d8fcc9c6b  ./dist/assets/js/rim-runtime-bootstrap.js
 092262fc48c28ca5c1daf5bfaf6a0ce0885700a0f870c970564c9c7e73aaa54b  ./dist/icons/icon-192.png
 296590e4c0ab89007dde0de0d88fd3bf1ae3babfcc38ea9a675c7ba17e3648ea  ./dist/icons/icon-512.png
-5db76d01e5aeb282443635752fdb3a9cf1852ded1f56385e262106f16643dee8  ./dist/index.html
+48929bbffe700829d8a63db19940021311592a3eb0ecaf4a15784297395d3bfc  ./dist/index.html
 94dd649dfebbdc2357cf4891f066f6a46696c9a6f95796b8751f39c72ee18c69  ./dist/manifest.json
 8d99c6626dbb8376e7c5da90a67cbcb0dbc5a42479bc49ef47211134e9a3282d  ./dist/service-worker.js
 5e0783047345f43d455f90b640ef6357601ce504c48acca198061903110f7d1e  ./dist/src/app.js
@@ -537,10 +537,10 @@ bd6cd49c5b8f3d9e7635b9106117ba6da051a41716e3eef80d6d0cac09fdcfec  ./docs/ZLADEN_
 eb6f5eeee64b797cf3a85748d4722aa3252f03ad5e71227fc24f2b7a8936ba08  ./docs/ZLADEN_LIVE_STATUS_2026-11-22.md
 092262fc48c28ca5c1daf5bfaf6a0ce0885700a0f870c970564c9c7e73aaa54b  ./icons/icon-192.png
 296590e4c0ab89007dde0de0d88fd3bf1ae3babfcc38ea9a675c7ba17e3648ea  ./icons/icon-512.png
-5db76d01e5aeb282443635752fdb3a9cf1852ded1f56385e262106f16643dee8  ./index.html
+8cbb4d294e7d66818927c3baae296bb0560dffd4ff75f79e9517309f76b41045  ./index.html
 94dd649dfebbdc2357cf4891f066f6a46696c9a6f95796b8751f39c72ee18c69  ./manifest.json
-b61017f50ec931ed6e1449b8cccf7c2b745f2d9ec9bda269b95849731c786c03  ./package-lock.json
-9a950c8d47581c8228d1eef6b827da663b3910b2db0f28f3b0fd5e2596f36c81  ./package.json
+13a83de6769db31cb25a5fd51b844aef1001ba96d2e097feb84131dad07ea510  ./package-lock.json
+0f9a26b8ef38c87eebe3b9914bd5dd5390f689eef6063d29a95510c4f184cf7f  ./package.json
 d52374a3008207214eb536a6a8714a5175ed761a574a2cda0c9f01eb3a397d6a  ./playwright.config.mjs
 8e4b87b684e21de1e19cb75039d2ba17bfef95dcb4b823ea841607e91c6dbdc3  ./scripts/audit-innerhtml.mjs
 5b5d8c18ac4fba84fc99b08d55e4e78598407ef6520bef2493162494ec5466d0  ./scripts/build-cloudflare.mjs
@@ -935,3 +935,7 @@ c2bb8caecdecec1e66f6121431d6615a985b89443036992c3a21e699db182576  ./tools/vapid-
 f534cb1a3d8873ea680ff4c6c57d087b736744326a2ef430355aea7f8381e986  ./vendor/README.md
 905743a2e701ec775866b3a2e22e076ff4c430cb1fcc39859a89a365ea02ad11  ./vendor/open-e2ee-signal-protocol-sdk-14.7.0.tgz
 fde236d38bf90c6b9064709ed7b23197a8594d5899b66473b96e1fbe79711b6e  ./wrangler.jsonc
+17c4e7f62a5ccded8e7a7536754827699f3880f5f4676b42e335768201dc6ebe  ./.gitignore
+7216c01494ef134ef5bb78b42677b953df76516d6f4cef210d8966e7504d1500  ./.github/workflows/iteration-180-build.yml
+017ea3e945e2b07f36504b85dfae49457a6b64f3227d5c547e6de6f3bf0d1ae7  ./RELEASE_NOTES_2026-12-04_ITERATION_204.md
+3a17735ac6802d08c1aac2b838b9f6e301259b22bf4550e5409c02a737e605be  ./tests/release-workflow.test.js
