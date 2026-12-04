@@ -30,6 +30,7 @@ export class ChannelCommandService {
     this.setChannel = setChannel;
     this.confirm = confirm || (() => true);
     this.prompt = prompt || (() => null);
+    this.closeModal = closeModal;
     this.logger = logger;
     this.inFlight = new Set();
   }
@@ -39,6 +40,7 @@ export class ChannelCommandService {
     description = '',
     username = null,
     isPublic = true,
+    isSecret = false,
     avatarFile = null
   } = {}) {
     const current = this.getUser?.();
@@ -47,6 +49,7 @@ export class ChannelCommandService {
     const titleResult = normalizeChannelTitle(title);
     if (!titleResult.ok) return Err(new Error(titleResult.error));
     const channelTitle = titleResult.value;
+    if (isSecret && isPublic) return Err(new Error('Секретный канал должен быть закрытым.'));
 
     let channelUsername = null;
     if (username != null && String(username).trim() !== '') {
@@ -55,57 +58,87 @@ export class ChannelCommandService {
       channelUsername = handleResult.value;
     }
 
+    const channelDescription = String(description || '').trim();
+    if (channelDescription.length > 1000) {
+      return Err(new Error('Описание канала не должно превышать 1000 символов.'));
+    }
+
     return this.exclusive('channel-create', async () => {
       let avatarPath = null;
       if (avatarFile) {
         if (avatarFile.size > 3 * 1024 * 1024) {
           return Err(new Error('Аватар не должен превышать 3 МБ.'));
         }
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(avatarFile.type)) {
+          return Err(new Error('Формат аватара не поддерживается.'));
+        }
         const ext = (avatarFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `${current.id}/channels/${crypto.randomUUID()}.${ext}`;
-        const { error: up } = await this.client.storage.from('avatars').upload(path, avatarFile, {
+        avatarPath = `${current.id}/channels/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await this.client.storage.from('avatars').upload(avatarPath, avatarFile, {
           contentType: avatarFile.type || 'image/jpeg',
           upsert: false
         });
-        if (up) return Err(up);
-        avatarPath = path;
+        if (uploadError) return Err(uploadError);
       }
 
-      const { data, error } = await this.client
-        .from('channels')
-        .insert({
-          title: channelTitle,
-          description: String(description || '').trim(),
-          owner_id: current.id,
-          is_public: !!isPublic,
-          username: channelUsername,
-          avatar_path: avatarPath
-        })
-        .select()
-        .single();
-      if (error) {
-        if (avatarPath) {
-          try { await this.client.storage.from('avatars').remove([avatarPath]); } catch { /* ignore */ }
+      const cleanupAvatar = async () => {
+        if (!avatarPath) return;
+        try {
+          const cleanup = await this.client.storage.from('avatars').remove([avatarPath]);
+          if (cleanup?.error) this.logger?.warn?.('channel.create.avatar_cleanup_failed', {
+            message: cleanup.error.message || String(cleanup.error)
+          });
+        } catch (error) {
+          this.logger?.warn?.('channel.create.avatar_cleanup_failed', {
+            message: error?.message || String(error)
+          });
         }
+      };
+
+      let created;
+      try {
+        created = await this.client.rpc('rim_create_channel', {
+          p_title: channelTitle,
+          p_description: channelDescription,
+          p_username: channelUsername,
+          p_is_public: !!isPublic,
+          p_avatar_path: avatarPath,
+          p_e2e_enabled: isSecret === true
+        });
+      } catch (error) {
+        await cleanupAvatar();
         return Err(error);
       }
-
-      const { error: memberError } = await this.client.from('channel_members').upsert({
-        channel_id: data.id,
-        user_id: current.id,
-        role: 'admin'
-      });
-      if (memberError) {
-        this.logger?.warn?.('channel.create.member.failed', { message: memberError.message });
+      if (created.error) {
+        await cleanupAvatar();
+        return Err(created.error);
       }
 
-      try { this.closeModal?.(); } catch { /* ignore */ }
-      try { await this.reloadDirectory?.(); } catch { /* ignore */ }
-      try { await this.reloadChannel?.(data.id); } catch { /* ignore */ }
-      return Ok(data);
+      const channelId = typeof created.data === 'string'
+        ? created.data
+        : created.data?.id || created.data?.channel_id;
+      if (!channelId) {
+        await cleanupAvatar();
+        return Err(new Error('Сервер создал канал, но не вернул его идентификатор.'));
+      }
+
+      try { this.closeModal?.(); }
+      catch (error) { this.logger?.warn?.('channel.create.modal_close_failed', { message: error?.message }); }
+      try { await this.reloadDirectory?.(); }
+      catch (error) { this.logger?.warn?.('channel.create.directory_refresh_failed', { message: error?.message }); }
+      try { await this.reloadChannel?.(channelId); }
+      catch (error) { this.logger?.warn?.('channel.create.open_failed', { channelId, message: error?.message }); }
+
+      return Ok({
+        id: channelId,
+        title: channelTitle,
+        username: channelUsername,
+        is_public: !!isPublic,
+        e2e_mode: isSecret ? 'required' : 'off',
+        avatar_path: avatarPath
+      });
     });
   }
-
 
   async exclusive(key, operation) {
     if (this.inFlight.has(key)) return Err(new Error('Операция уже выполняется.'));
@@ -226,15 +259,15 @@ export class ChannelCommandService {
     if (!channel?.id) return Err(new Error('Канал не выбран.'));
 
     const title = String(form.title ?? '').trim();
-    const username = String(form.username ?? '').trim().toLowerCase();
+    const rawUsername = String(form.username ?? '').trim();
     const description = String(form.description ?? '').trim();
     const isPublic = form.isPublic === true || form.isPublic === 'true';
     const discussion = form.discussionConversationId || null;
 
     if (!title) return Err(new Error('Название обязательно'));
-    if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
-      return Err(new Error('Username должен содержать 3–24 символа'));
-    }
+    const handleResult = rawUsername ? normalizeChannelHandle(rawUsername) : { ok: true, value: '' };
+    if (!handleResult.ok) return Err(new Error('Адрес канала: ' + handleResult.error));
+    const username = handleResult.value;
 
     return this.exclusive(`channel-save:${channel.id}`, async () => {
       const { data, error } = await this.client

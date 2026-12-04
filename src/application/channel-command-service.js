@@ -259,15 +259,15 @@ export class ChannelCommandService {
     if (!channel?.id) return Err(new Error('Канал не выбран.'));
 
     const title = String(form.title ?? '').trim();
-    const username = String(form.username ?? '').trim().toLowerCase();
+    const rawUsername = String(form.username ?? '').trim();
     const description = String(form.description ?? '').trim();
     const isPublic = form.isPublic === true || form.isPublic === 'true';
     const discussion = form.discussionConversationId || null;
 
     if (!title) return Err(new Error('Название обязательно'));
-    if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
-      return Err(new Error('Username должен содержать 3–24 символа'));
-    }
+    const handleResult = rawUsername ? normalizeChannelHandle(rawUsername) : { ok: true, value: '' };
+    if (!handleResult.ok) return Err(new Error('Адрес канала: ' + handleResult.error));
+    const username = handleResult.value;
 
     return this.exclusive(`channel-save:${channel.id}`, async () => {
       const { data, error } = await this.client

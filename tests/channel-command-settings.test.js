@@ -63,3 +63,27 @@ test('createInvite validates max uses', async () => {
   const result = await service.createInvite();
   assert.equal(result.ok, false);
 });
+
+test('saveSettings accepts 32-character channel handles and rejects 33 characters', async () => {
+  const updates = [];
+  const service = new ChannelCommandService({
+    client: {
+      from() { return this; },
+      update(payload) { updates.push(payload); return this; },
+      eq() { return this; },
+      select() { return this; },
+      single() { return Promise.resolve({ data: { id: 'c1' }, error: null }); },
+      rpc: async () => ({ error: null })
+    },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' }),
+    setChannel() {},
+    reloadChannel: async () => {}
+  });
+  const accepted = await service.saveSettings({ title: 'News', username: 'a'.repeat(32) });
+  assert.equal(accepted.ok, true);
+  assert.equal(updates[0].username, 'a'.repeat(32));
+  const rejected = await service.saveSettings({ title: 'News', username: 'a'.repeat(33) });
+  assert.equal(rejected.ok, false);
+  assert.equal(updates.length, 1);
+});

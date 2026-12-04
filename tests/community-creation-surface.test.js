@@ -7,6 +7,7 @@ function harness(commandResult) {
   const listeners = {};
   let closeCount = 0;
   let created = 0;
+  let modalMarkup = '';
   const button = {
     textContent: 'Создать группу', disabled: false, isConnected: true,
     setAttribute() {}, removeAttribute() {}
@@ -20,7 +21,8 @@ function harness(commandResult) {
     getElementById(id) { return id === 'modalRoot' ? modalRoot : (elements[id] || null); }
   };
   const win = {
-    showModal() {
+    showModal(html) {
+      modalMarkup = html;
       Object.assign(elements, {
         rimCommunityKind: { value: 'group' },
         rimCommunityVisibility: { value: 'private' },
@@ -59,7 +61,8 @@ function harness(commandResult) {
       await new Promise(resolve => setTimeout(resolve, 0));
     },
     get closeCount() { return closeCount; },
-    get created() { return created; }
+    get created() { return created; },
+    get modalMarkup() { return modalMarkup; }
   };
 }
 
@@ -77,4 +80,10 @@ test('failed community creation leaves the modal open for correction', async () 
   await h.clickSubmit();
   assert.equal(h.created, 1);
   assert.equal(h.closeCount, 0);
+});
+
+test('channel handle field exposes the shared 32-character limit', () => {
+  const h = harness({ ok: true, value: { id: 'channel-1' } });
+  assert.equal(h.open(), true);
+  assert.match(h.modalMarkup, /id="rimCommunityUsername" maxlength="32"/);
 });
