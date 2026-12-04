@@ -154,8 +154,8 @@ test('saveSettings reports success after persistence even if modal refresh fails
   assert.equal(closeCalls, 1);
   assert.equal(chat.title, 'New title');
   assert.deepEqual(warnings.map(item => item.event), [
-    'group.settings.modal_close_failed',
-    'group.settings.refresh_failed'
+    'group.settings.modal_close.failed',
+    'group.settings.refresh.failed'
   ]);
 });
 
@@ -202,4 +202,33 @@ test('leave remains successful after the server commits even if conversation rel
   const result = await service.leave('g1', { skipConfirm: true });
   assert.equal(result.ok, true);
   assert.equal(rpcCalls, 1);
+});
+
+
+test('group creation remains successful when UI callbacks and logger all throw after RPC', async () => {
+  let afterCreateCalls = 0;
+  const service = new GroupCommandService({
+    client: { rpc: async () => ({ data: 'g1', error: null }) },
+    getUser: () => ({ id: 'u1' }),
+    closeModal: () => { throw new Error('modal close failed'); },
+    afterCreate: async () => { afterCreateCalls += 1; throw new Error('refresh failed'); },
+    logger: { warn: () => { throw new Error('logger failed'); } }
+  });
+  const result = await service.create({ title: 'Тестовая группа' });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 'g1');
+  assert.equal(afterCreateCalls, 1);
+});
+
+test('group settings remain successful when error logging itself throws', async () => {
+  const service = new GroupCommandService({
+    client: { rpc: async () => ({ data: { id: 'g1', title: 'Новое имя' }, error: null }) },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'g1' }],
+    closeModal: () => { throw new Error('close failed'); },
+    openConversation: async () => { throw new Error('refresh failed'); },
+    logger: { warn: () => { throw new Error('logger failed'); } }
+  });
+  const result = await service.saveSettings('g1', { title: 'Новое имя' });
+  assert.equal(result.ok, true);
 });

@@ -155,13 +155,8 @@ export class GroupCommandService {
         return Err(new Error('Сервер создал группу, но не вернул её идентификатор.'));
       }
 
-      try { this.closeModal?.(); }
-      catch (error) { this.logger?.warn?.('group.create.modal_close_failed', { message: error?.message }); }
-      try {
-        await this.afterCreate(conversationId);
-      } catch (error) {
-        this.logger?.warn?.('group.create.refresh.failed', { conversationId, message: error?.message });
-      }
+      await this.#runUiEffect('create.modal_close', () => this.closeModal?.(), { conversationId });
+      await this.#runUiEffect('create.refresh', () => this.afterCreate(conversationId), { conversationId });
 
       return Ok({ id: conversationId, is_private: !isPublic, is_secret: isSecret === true, e2e_mode: isSecret ? 'required' : 'off', avatar_path: avatarPath });
     });
@@ -212,20 +207,8 @@ export class GroupCommandService {
 
       // The RPC has committed the settings. UI refresh failures must not turn a
       // successful mutation into an apparent save failure (and invite retries).
-      try { this.closeModal?.(); }
-      catch (error) {
-        this.logger?.warn?.('group.settings.modal_close_failed', {
-          conversationId,
-          message: error?.message || String(error)
-        });
-      }
-      try { await this.openConversation(conversationId); }
-      catch (error) {
-        this.logger?.warn?.('group.settings.refresh_failed', {
-          conversationId,
-          message: error?.message || String(error)
-        });
-      }
+      await this.#runUiEffect('settings.modal_close', () => this.closeModal?.(), { conversationId });
+      await this.#runUiEffect('settings.refresh', () => this.openConversation(conversationId), { conversationId });
       return Ok(data || true);
     });
   }
