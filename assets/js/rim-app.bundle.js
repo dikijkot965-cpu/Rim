@@ -137,7 +137,7 @@ ${S.textContent}`.slice(0,12e3)},q=A=>{O=A;for(let D of[k,x,I,L])D.disabled=A},B
     <label>\u041E\u043F\u0438\u0441\u0430\u043D\u0438\u0435</label>
     <textarea id="rimChDesc" class="field" rows="3">${V(c.description||"")}</textarea>
     <label>Username (\u043B\u0430\u0442\u0438\u043D\u0438\u0446\u0430, \u0446\u0438\u0444\u0440\u044B, _)</label>
-    <input id="rimChUsername" class="field" maxlength="24" value="${V(c.username||"")}">
+    <input id="rimChUsername" class="field" maxlength="32" value="${V(c.username||"")}">
     <label>\u0414\u043E\u0441\u0442\u0443\u043F</label>
     <select id="rimChPublic" class="field">
       <option value="true" ${c.is_public?"selected":""}>\u041F\u0443\u0431\u043B\u0438\u0447\u043D\u044B\u0439</option>
