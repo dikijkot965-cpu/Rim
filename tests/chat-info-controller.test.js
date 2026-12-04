@@ -99,7 +99,8 @@ test('ordinary direct chat offers a separate secret E2E conversation with the pe
   const result = await ctrl.open();
   assert.equal(result.ok, true);
   assert.match(modalHtml, /Создать отдельный секретный чат E2E/);
-  assert.match(modalHtml, /startSecretChatWith\('u2'\)/);
+  assert.match(modalHtml, /data-peer-id="u2"/);
+  assert.doesNotMatch(modalHtml, /onclick=/i);
 });
 
 test('open omits add-member for direct chats', async () => {
@@ -128,3 +129,27 @@ test('addGroupMember cancels on empty prompt', async () => {
   assert.equal(result.value?.cancelled, true);
 });
 
+
+test('chat-info actions use DOM data attributes rather than interpolated inline JavaScript', async () => {
+  const peerId = 'u2\" onmouseover=\"alert(1)';
+  let modalHtml = '';
+  let clickHandler = null;
+  let invokedPeer = null;
+  const card = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const root = { querySelector: selector => selector === '.rim-info-card' ? card : null };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null, querySelector: () => null };
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: peerId }] }),
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct', is_secret: false, e2e_mode: 'off' }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document, closeModal() {}, startSecretChatWith(id) { invokedPeer = id; } }
+  });
+  await ctrl.open();
+  assert.match(modalHtml, /data-rim-info-action=\"create-secret-chat\"/);
+  assert.match(modalHtml, /data-peer-id=\"u2&amp;quot; onmouseover=&amp;quot;alert\(1\)\"/);
+  assert.doesNotMatch(modalHtml, /onclick=/i);
+  assert.equal(typeof clickHandler, 'function');
+  clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'create-secret-chat', peerId } }) } });
+  assert.equal(invokedPeer, peerId);
+});
