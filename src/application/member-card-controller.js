@@ -19,7 +19,11 @@ export class MemberCardController {
     this.notify = notify;
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
+    this.document = windowRef?.document || globalThis.document;
     this.logger = logger;
+    this.handleAction = event => {
+      if (event.target?.closest?.('[data-rim-member-card-action="close"]')) this.window?.closeModal?.();
+    };
   }
 
   #esc(value) {
@@ -55,7 +59,10 @@ export class MemberCardController {
         <div style="font-size:23px;font-weight:bold;margin:5px 0">${this.#esc(number)}</div>
         <div class="feature-small">В системе с ${this.#esc(created)}</div>
       </div>
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-member-card-action="close">Закрыть</button>`);
+    const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
+      || this.document?.querySelector?.('#modalRoot .modal');
+    modal?.addEventListener?.('click', this.handleAction);
     return Ok(p);
   }
 }
