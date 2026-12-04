@@ -119,3 +119,28 @@ test('saveFromDom rejects non-hex name colors before writes', async () => {
   assert.match(result.error.message, /корректный цвет/);
   assert.equal(writes, 0);
 });
+
+test('profile modal uses delegated DOM actions instead of inline JavaScript', async () => {
+  let modalHtml = '';
+  let clickHandler = null;
+  let closed = 0;
+  let openedCard = 0;
+  let signedOut = 0;
+  const modal = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const root = { querySelector: selector => selector === '.modal' ? modal : null };
+  const documentRef = { getElementById: id => id === 'modalRoot' ? root : null, querySelector: () => null };
+  const client = { from(table) { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: table === 'profiles' ? { id: 'u1', username: 'captain', display_name: 'Captain' } : null, error: null }) }; } };
+  const controller = new ProfileController({
+    client, getUser: () => ({ id: 'u1' }), documentRef,
+    showModal: html => { modalHtml = html; },
+    closeModal: () => { closed += 1; },
+    windowRef: { document: documentRef, openMemberCard: () => { openedCard += 1; }, signOut: () => { signedOut += 1; } }
+  });
+  await controller.open();
+  assert.doesNotMatch(modalHtml, /onclick=/i);
+  assert.match(modalHtml, /data-rim-profile-action="save"/);
+  assert.equal(typeof clickHandler, 'function');
+  const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-profile-action]' ? { dataset: { rimProfileAction: action } } : null } });
+  dispatch('close'); dispatch('member-card'); dispatch('sign-out');
+  assert.equal(closed, 1); assert.equal(openedCard, 1); assert.equal(signedOut, 1);
+});
