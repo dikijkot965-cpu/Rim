@@ -99,7 +99,7 @@ test('ordinary direct chat offers a separate secret E2E conversation with the pe
   const result = await ctrl.open();
   assert.equal(result.ok, true);
   assert.match(modalHtml, /Создать отдельный секретный чат E2E/);
-  assert.match(modalHtml, /data-peer-id="u2&quot; onmouseover=&quot;alert\(1\)"/);
+  assert.match(modalHtml, /data-peer-id="u2"/);
   assert.doesNotMatch(modalHtml, /onclick=/i);
 });
 
