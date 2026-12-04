@@ -17,13 +17,15 @@ export class AuthFormController {
     documentRef = globalThis.document,
     windowRef = globalThis.window,
     onSignedIn = async () => {},
-    logger = null
+    logger = null,
+    authTimeoutMs = 30000
   } = {}) {
     this.client = client;
     this.document = documentRef;
     this.window = windowRef;
     this.onSignedIn = onSignedIn;
     this.logger = logger;
+    this.authTimeoutMs = Number.isFinite(Number(authTimeoutMs)) && Number(authTimeoutMs) > 0 ? Number(authTimeoutMs) : 30000;
     this.mode = 'login';
     this.busy = false;
     this.telegramAuth = new TelegramAuthService({ client, windowRef });
@@ -138,8 +140,8 @@ export class AuthFormController {
     try {
       const { data, error } = await this.#withTimeout(
         this.client.auth.signInWithPassword({ email: parsed.email, password: parsed.password }),
-        30000,
-        'Сервис авторизации не ответил за 30 секунд. Проверьте соединение и попробуйте ещё раз.'
+        this.authTimeoutMs,
+        `Сервис авторизации не ответил за ${Math.round(this.authTimeoutMs / 1000)} секунд. Проверьте соединение и попробуйте ещё раз.`
       );
       if (error) {
         const m = error.message || '';
@@ -190,10 +192,14 @@ export class AuthFormController {
     this.#setStatus('Создаём аккаунт...');
     let createdUser = null;
     try {
-      const { data, error } = await this.client.auth.signUp({
-        email: parsed.email,
-        password: parsed.password
-      });
+      const { data, error } = await this.#withTimeout(
+        this.client.auth.signUp({
+          email: parsed.email,
+          password: parsed.password
+        }),
+        this.authTimeoutMs,
+        `Сервис регистрации не ответил за ${Math.round(this.authTimeoutMs / 1000)} секунд. Проверьте соединение и попробуйте ещё раз.`
+      );
       if (error) {
         this.#setStatus(error.message || String(error));
         return Err(error);
@@ -204,8 +210,8 @@ export class AuthFormController {
         this.#setCurrentUser(createdUser);
         await this.onSignedIn(createdUser);
       } else {
-        this.#setStatus('Регистрация создана. Проверь почту и подтверди адрес.');
         this.showLoginForm();
+        this.#setStatus('Регистрация создана. Проверь почту и подтверди адрес.');
       }
       return Ok(createdUser);
     } catch (error) {
