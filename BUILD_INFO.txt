@@ -6,7 +6,10 @@ Iteration 206 changes:
 - Conversation and peer identifiers are passed as DOM data, not JavaScript source.
 - Member display-name avatar glyphs are escaped before HTML rendering.
 - Message action-sheet IDs are escaped before being inserted into data attributes; message rows and media placeholders are located by comparing dataset values, not by interpolating IDs into CSS selectors.
-- Added regression coverage for hostile peer identifiers, profile/member-card/imperial modal action dispatch, hostile display names and registration numbers, message action-sheet IDs, and opaque-ID DOM lookup.
+- Removed inline handlers from profile, member-card, imperial, notification settings, block-list, report, admin, forward, and pinned-message actions; all use delegated DOM events and escaped data attributes.
+- Message rows, media placeholders, and decoration lookups compare opaque IDs directly instead of interpolating them into CSS selectors.
+- Added hostile-input regression coverage across IDs, profile names, registration numbers, and delegated action dispatch.
+- GitHub Actions passed 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build, required browser smoke, ZIP packaging and release publication.
 - No production SQL migration, Supabase schema mutation, Signal SDK update, or E2E wire-protocol change.
 RIM 4.1.8 — Iteration 204
 Focus: harden release automation and prevent local Cloudflare credentials/state from entering distributable archives.

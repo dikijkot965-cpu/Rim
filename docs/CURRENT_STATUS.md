@@ -3,7 +3,10 @@
 - Profile, member-card, and imperial-feature modals use delegated DOM actions instead of inline JavaScript handlers. Registration numbers are escaped before rendering.
 - Message action-sheet message IDs are escaped before insertion into every `data-message-id` attribute; message rows and media slots are located by dataset comparison rather than dynamic CSS selectors.
 - Member display-name avatar glyphs are escaped before insertion into the modal template.
-- Regression tests cover hostile peer identifiers, profile/member-card/imperial modal action dispatch, hostile display names and registration numbers, message IDs containing attribute-breaking HTML, and opaque-ID DOM lookup.
+- Profile, member-card, imperial, notification settings, block-list, report, admin, forward, and pinned-message controls use delegated DOM actions instead of inline JavaScript.
+- Message rows and media placeholders are found through fixed selectors and exact dataset comparisons, not dynamic CSS selector interpolation.
+- Regression coverage includes hostile IDs, display names, registration numbers, action dispatch, and CSS-selector injection cases.
+- Latest completed verification: 928/928 unit/regression tests and 2/2 Signal relay integration tests passed; build/package workflow passed, including Cloudflare output and browser smoke checks.
 - No SQL migration, production Supabase mutation, Signal SDK update, or E2E wire-protocol change.
 - See [RELEASE_NOTES_2026-12-04_ITERATION_206.md](../RELEASE_NOTES_2026-12-04_ITERATION_206.md).
 
