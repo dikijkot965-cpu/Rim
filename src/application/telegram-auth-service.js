@@ -132,12 +132,16 @@ export class TelegramAuthService {
     this.window.history?.replaceState?.({}, '', cleanUrl.toString());
 
     try {
+      // Consume the one-time PKCE verifier/state record for every callback,
+      // including provider-denied/cancelled callbacks. Otherwise a failed
+      // authorization leaves the verifier resident in sessionStorage.
+      const storage = this.#storage();
+      const raw = storage.getItem(STORAGE_KEY);
+      storage.removeItem(STORAGE_KEY);
       if (providerError) {
         const description = captured?.error_description ?? url.searchParams.get('error_description');
         throw new Error(description ? `Telegram отклонил вход: ${description.slice(0, 180)}` : 'Вход через Telegram отменён или отклонён.');
       }
-      const raw = this.#storage().getItem(STORAGE_KEY);
-      this.#storage().removeItem(STORAGE_KEY);
       if (!raw) throw new Error('Сессия входа Telegram не найдена. Начните вход заново.');
       const pending = JSON.parse(raw);
       if (!state || state !== pending.state) throw new Error('Проверка state не пройдена. Возможна подмена запроса.');
