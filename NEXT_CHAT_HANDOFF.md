@@ -1,4 +1,22 @@
-# Iteration 202 — E2E local identity and prekey concurrency (2026-12-04)\n\n- Fixed a cross-tab race in `RimE2EIdentityVault.getOrCreate`: the IndexedDB unique `userId` key plus `add()` is now the first-writer-wins arbiter. A losing tab reads and returns the persisted winner; it never overwrites it with a different private identity.\n- Fixed one-time prekey consumption: read, removal and write now execute in one IndexedDB readwrite transaction. Overlapping transactions are serialized by IndexedDB, so a prekey can be returned only once.\n- Fixed IndexedDB open lifecycle: failed/blocked open promises are cleared for retry; late success after `onblocked` closes the connection.\n- Added `tests/e2e-identity-vault.test.js` for concurrent identity initialization and single-consumer prekey claims.\n- CI passed: 856/856 unit/regression tests, 2/2 relay tests, 2/2 Chromium smoke tests, 413 JS syntax checks; Cloudflare build, public-output audit, ZIP integrity and release publication passed.\n- Active Signal storage enables OPFS SQLite encryption and IndexedDB record encryption, but default key custody is same-origin/co-located; do not describe it as an XSS defense or external/device-bound key protection. See `docs/ENGINEERING_AUDIT_2026-12-04_ITERATION_202.md`.\n- No SQL or production Supabase changes; no Signal message format or relay payload changes.\n\n## Iteration 201 — required browser smoke and manifest integrity (2026-12-03)
+# Iteration 203 — E2E relay wakeup isolation (2026-12-04)
+
+- Replaced direct Postgres Changes subscription to `rim_e2e_relay_envelopes` with metadata-only wakeups from `rim_e2e_relay_wakeups`.
+- Realtime payloads are never passed to the Signal SDK. They only trigger the authenticated Edge Function `pull`, which verifies the requesting device is active, registered and enabled.
+- A wakeup arriving while a pull is already in flight sets a pending flag and forces a second pull after the current snapshot completes.
+- Added regression coverage for wakeup-only subscription, wrong-device wakeups, delivery retry, duplicate wakeups and the in-flight race.
+- The SQL migration must be applied only after the new bundle is deployed; it revokes authenticated SELECT on ciphertext envelopes and creates the wakeup table/triggers.
+- E2E remains fail-closed (`protocolReady=false`). No claim of production E2E activation or Android acceptance.
+
+## Iteration 202 — E2E local identity and prekey concurrency (2026-12-04)
+
+- Fixed a cross-tab race in `RimE2EIdentityVault.getOrCreate`: the IndexedDB unique `userId` key plus `add()` is now the first-writer-wins arbiter. A losing tab reads and returns the persisted winner; it never overwrites it with a different private identity.
+- Fixed one-time prekey consumption: read, removal and write now execute in one IndexedDB readwrite transaction. Overlapping transactions are serialized by IndexedDB, so a prekey can be returned only once.
+- Fixed IndexedDB open lifecycle: failed/blocked open promises are cleared for retry; late success after `onblocked` closes the connection.
+- Added `tests/e2e-identity-vault.test.js` for concurrent identity initialization and single-consumer prekey claims.
+- CI passed: 856/856 unit/regression tests, 2/2 relay tests, 2/2 Chromium smoke tests, 413 JS syntax checks; Cloudflare build, public-output audit, ZIP integrity and release publication passed.
+- No SQL or production Supabase changes; no Signal message format or relay payload changes.
+
+## Iteration 201 — required browser smoke and manifest integrity (2026-12-03)
 
 - Main build workflow is pinned to Ubuntu 24.04 (Playwright 1.56.1 cannot install Chromium dependencies on the Ubuntu 26.04 runner), installs pinned `@playwright/test@1.56.1` and Chromium, then runs `npm run test:e2e:required` after the Cloudflare build. Missing Playwright or failing smoke tests blocks packaging/release.
 - Playwright is installed as CI-only tooling with `--no-save --package-lock=false`; product dependencies and lockfile remain unchanged.

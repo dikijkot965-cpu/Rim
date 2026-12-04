@@ -44,21 +44,44 @@ test('RIM relay normalizes binary ciphertext to canonical base64 before server s
   assert.equal(result.messageId, 'm-1');
 });
 
-test('RIM relay realtime subscription filters device envelopes and performs mailbox recovery', async () => {
-  const client = makeClient({ invoke: async (_name, { body }) => ({ data: { result: body.action === 'pull' ? [{
-    id: 'env-1', target_user_id: 'user-a', target_device_id: 1, sender_user_id: 'user-b', sender_device_id: 1,
-    ciphertext: 'AQID', message_type: 'ciphertext', delivery_class: 'user-visible', timestamp_ms: 10, created_at: new Date(10).toISOString(),
-  }] : true }, error: null }) });
+test('RIM relay subscribes to metadata-only wakeups and fetches ciphertext through the authenticated mailbox pull', async () => {
+  let pulls = 0;
+  const client = makeClient({ invoke: async (_name, { body }) => {
+    if (body.action !== 'pull') return { data: { result: true }, error: null };
+    pulls += 1;
+    return { data: { result: [{
+      id: 'env-1', target_user_id: 'user-a', target_device_id: 1, sender_user_id: 'user-b', sender_device_id: 1,
+      ciphertext: 'AQID', message_type: 'ciphertext', delivery_class: 'user-visible', timestamp_ms: 10, created_at: new Date(10).toISOString(),
+    }] }, error: null };
+  } });
   const relay = new SupabaseSignalProtocolRelay({ client, userId: 'user-a' });
   await relay.registerDevice('user-a', { deviceType: 'web' });
   const received = [];
   const unsubscribe = relay.subscribe('user-a', 1, envelope => received.push(envelope));
   await new Promise(resolve => setTimeout(resolve, 0));
+  const subscription = client.calls.find(call => call.event === 'postgres_changes');
+  assert.equal(subscription.config.table, 'rim_e2e_relay_wakeups');
   assert.equal(relay.relayConnectionState.state, 'connected');
+  assert.equal(pulls, 1);
   assert.equal(received.length, 1);
   assert.deepEqual([...received[0].ciphertext], [1, 2, 3]);
+  client.emit({ id: 'wake-other-device', target_user_id: 'user-a', target_device_id: 2, ciphertext: 'MUST_NOT_BE_DELIVERED' });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(pulls, 1);
+  client.emit({ id: 'wake-current-device', target_user_id: 'user-a', target_device_id: 1, ciphertext: 'MUST_NOT_BE_DELIVERED' });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(pulls, 2);
+  assert.equal(received.length, 1);
   unsubscribe();
   assert.equal(relay.relayConnectionState.state, 'stopped');
+});
+
+test('RIM E2E Realtime carries only wakeups; ciphertext is never read directly by the client subscription', () => {
+  const relaySource = fs.readFileSync(new URL('../src/security/e2e/supabase-signal-relay.js', import.meta.url), 'utf8');
+  assert.match(relaySource, /table:\s*'rim_e2e_relay_wakeups'/);
+  assert.doesNotMatch(relaySource, /table:\s*'rim_e2e_relay_envelopes'/);
+  assert.match(relaySource, /startMailboxRecovery\(true\)/);
+  assert.match(relaySource, /authenticated mailbox pull|Edge Function independently checks this device/);
 });
 
 test('Iteration 142 wires the relay into the on-demand Signal runtime and keeps E2E fail-closed', () => {
@@ -200,7 +223,7 @@ test('Iteration 149 binds mailbox acknowledgements to the exact active registere
   assert.match(edge, /invalid_cursor_created_at/);
 });
 
-test('RIM relay deduplicates the same envelope arriving through Realtime and mailbox recovery', async () => {
+test('RIM relay deduplicates repeated wakeups and mailbox recovery pulls', async () => {
   const row = {
     id: 'env-race-1', target_user_id: 'user-a', target_device_id: 1,
     sender_user_id: 'user-b', sender_device_id: 1, ciphertext: 'AQID',
@@ -219,10 +242,42 @@ test('RIM relay deduplicates the same envelope arriving through Realtime and mai
     assert.equal(envelope.id, row.id);
   });
   await new Promise(resolve => setTimeout(resolve, 2));
-  client.emit(row);
+  client.emit({ id: 'wake-duplicate', target_user_id: 'user-a', target_device_id: 1 });
   await new Promise(resolve => setTimeout(resolve, 50));
   unsubscribe();
   assert.equal(deliveries, 1);
+});
+
+test('RIM relay repeats mailbox recovery when a wakeup arrives during an in-flight pull', async () => {
+  let releaseFirstPull;
+  const firstPull = new Promise(resolve => { releaseFirstPull = resolve; });
+  let pulls = 0;
+  const row = {
+    id: 'env-during-pull', target_user_id: 'user-a', target_device_id: 1,
+    sender_user_id: 'user-b', sender_device_id: 1, ciphertext: 'AQID',
+    message_type: 'ciphertext', delivery_class: 'user-visible', timestamp_ms: 10,
+    created_at: new Date(10).toISOString(), expires_at: new Date(Date.now() + 60000).toISOString(),
+  };
+  const client = makeClient({ invoke: async (_name, { body }) => {
+    if (body.action !== 'pull') return { data: { result: true }, error: null };
+    pulls += 1;
+    if (pulls === 1) return firstPull.then(() => ({ data: { result: [] }, error: null }));
+    return { data: { result: [row] }, error: null };
+  } });
+  const relay = new SupabaseSignalProtocolRelay({ client, userId: 'user-a' });
+  await relay.registerDevice('user-a', { deviceId: 1, deviceType: 'web' });
+  const received = [];
+  const unsubscribe = relay.subscribe('user-a', 1, envelope => received.push(envelope));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(pulls, 1);
+  client.emit({ id: 'wake-during-pull', target_user_id: 'user-a', target_device_id: 1 });
+  releaseFirstPull();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  unsubscribe();
+  assert.equal(pulls, 2);
+  assert.equal(received.length, 1);
+  assert.equal(received[0].id, row.id);
+  await relay.dispose();
 });
 
 test('RIM relay retries an envelope after the first delivery callback fails', async () => {
@@ -232,7 +287,9 @@ test('RIM relay retries an envelope after the first delivery callback fails', as
     message_type: 'ciphertext', delivery_class: 'user-visible', timestamp_ms: 10,
     created_at: new Date(10).toISOString(), expires_at: new Date(Date.now() + 60000).toISOString(),
   };
-  const client = makeClient({ invoke: async (_name, { body }) => ({ data: { result: body.action === 'pull' ? [] : true }, error: null }) });
+  const client = makeClient({ invoke: async (_name, { body }) => ({
+    data: { result: body.action === 'pull' ? [row] : true }, error: null
+  }) });
   const relay = new SupabaseSignalProtocolRelay({ client, userId: 'user-a' });
   await relay.registerDevice('user-a', { deviceId: 1, deviceType: 'web' });
   let attempts = 0;
@@ -241,9 +298,7 @@ test('RIM relay retries an envelope after the first delivery callback fails', as
     if (attempts === 1) throw new Error('simulated transient SDK failure');
   });
   await new Promise(resolve => setTimeout(resolve, 0));
-  client.emit(row);
-  await new Promise(resolve => setTimeout(resolve, 0));
-  client.emit(row);
+  client.emit({ id: 'wake-retry', target_user_id: 'user-a', target_device_id: 1 });
   await new Promise(resolve => setTimeout(resolve, 10));
   unsubscribe();
   assert.equal(attempts, 2);

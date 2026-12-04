@@ -1,9 +1,18 @@
-## RIM current status — Iteration 202 (2026-12-04)
+## RIM current status — Iteration 203 (2026-12-04)
+
+- Signal relay subscriptions now receive metadata-only wakeups instead of ciphertext rows.
+- Every ciphertext delivery is retrieved through the authenticated Edge Function, which validates the exact active/registered/enabled device slot.
+- Wakeups arriving during a mailbox pull trigger a follow-up pull, closing the snapshot race.
+- Unit regression coverage includes wakeup filtering, retry, duplicate suppression and in-flight wakeup handling.
+- Production SQL migration is pending application after the new client bundle deploys; E2E remains fail-closed and is not activated.
+- The current implementation is not yet a 10k-device scale acceptance; realtime load tests and device-specific metadata isolation remain required.
+
+# RIM current status — Iteration 202 (2026-12-04)
 
 - E2E identity vault uses cross-tab first-writer-wins persistence; simultaneous account initialization cannot replace another tab's identity.
 - One-time prekey claim is a single IndexedDB readwrite transaction, so overlapping consumers cannot both receive the same private prekey.
 - IndexedDB open failures recover cleanly after blocked/error events; late blocked connections are closed.
-- Added two concurrency regression tests. GitHub Actions passed: 856/856 unit and regression tests, 2/2 relay tests, 2/2 required Chromium smoke tests; 413 JavaScript files passed syntax checking and 132 mapped modules passed architecture checks.
+- Added two concurrency regression tests. GitHub Actions passed: 856/856 unit and regression tests, 2/2 required Chromium smoke tests; 413 JavaScript files passed syntax checking and 132 mapped modules passed architecture checks.
 - Cloudflare build, public-output boundary audit, ZIP integrity and GitHub release publication passed. Release: `v4.1.8-iteration.202`.
 - No SQL migration, production Supabase mutation, Signal SDK update or wire-format change.
 

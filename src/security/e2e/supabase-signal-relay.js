@@ -20,26 +20,6 @@ function base64ToBytes(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-function envelopeFromRow(row) {
-  return {
-    id: row.id,
-    targetUserId: row.target_user_id,
-    targetDeviceId: row.target_device_id,
-    senderUserId: row.sender_user_id,
-    senderDeviceId: row.sender_device_id,
-    ciphertext: base64ToBytes(row.ciphertext),
-    messageType: row.message_type,
-    deliveryClass: row.delivery_class,
-    ...(row.content_kind ? { contentKind: row.content_kind } : {}),
-    timestamp: Number(row.timestamp_ms),
-    ...(row.client_message_id ? { clientMessageId: row.client_message_id } : {}),
-    ...(row.operation_epoch_ms ? { operationEpochMilliseconds: Number(row.operation_epoch_ms) } : {}),
-    ...(row.recipient_registration_id != null ? { recipientRegistrationId: row.recipient_registration_id } : {}),
-    ...(Array.isArray(row.declared_device_ids) ? { declaredDeviceIds: row.declared_device_ids } : {}),
-    serverTimestamp: new Date(row.created_at).getTime(),
-  };
-}
-
 function asError(error, fallback) {
   const message = error?.message || error?.details || error?.hint || fallback;
   return new Error(String(message));
@@ -47,8 +27,8 @@ function asError(error, fallback) {
 
 /**
  * RIM-owned transport implementing the SDK 14 SignalProtocolRelayServer
- * contract. The Edge Function authenticates every mutation; Realtime only
- * carries ciphertext mailbox rows to the recipient account.
+ * contract. Realtime carries metadata-only wakeups; ciphertext is fetched
+ * through the authenticated Edge Function after active-device validation.
  */
 export class SupabaseSignalProtocolRelay {
   constructor({ client, userId, logger = null }) {
@@ -180,30 +160,40 @@ export class SupabaseSignalProtocolRelay {
     this.#setState('connecting');
     let active = true;
     let pullPromise = null;
-    const startMailboxRecovery = () => {
-      if (!active || pullPromise) return;
-      const task = this.#pullPending(device, onEnvelope, options, () => active);
+    let pullRequested = false;
+    const startMailboxRecovery = (forceAnotherPass = false) => {
+      if (!active) return;
+      if (pullPromise) {
+        // A wakeup arriving during an in-flight pull may represent an envelope
+        // committed after that pull's database snapshot. Schedule one more pass.
+        if (forceAnotherPass) pullRequested = true;
+        return;
+      }
+      const task = (async () => {
+        do {
+          pullRequested = false;
+          await this.#pullPending(device, onEnvelope, options, () => active);
+        } while (active && pullRequested);
+      })();
       const tracked = task.finally(() => {
-        if (pullPromise === tracked) pullPromise = null;
+        if (pullPromise === tracked) {
+          pullPromise = null;
+          if (active && pullRequested) startMailboxRecovery(true);
+        }
       });
       pullPromise = tracked;
     };
     const channel = this.client.channel(`rim-e2e-mailbox:${account}:${device}`)
       .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'rim_e2e_relay_envelopes',
+        event: 'INSERT', schema: 'public', table: 'rim_e2e_relay_wakeups',
         filter: `target_user_id=eq.${account}`,
-      }, async payload => {
+      }, payload => {
         if (!active) return;
         const row = payload?.new;
-        if (!row || Number(row.target_device_id) !== device || row.delivered_at) return;
-        if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return;
-        try {
-          options.onBatchStart?.();
-          await this.#deliverOnce(envelopeFromRow(row), onEnvelope);
-          options.onBatchEnd?.();
-        } catch (error) {
-          this.logger?.warn?.('e2e.relay.realtime_delivery_failed', { message: error?.message || String(error) });
-        }
+        if (!row || String(row.target_user_id) !== account || Number(row.target_device_id) !== device) return;
+        // Never pass Realtime payloads to the Signal SDK: they contain routing
+        // metadata only. The Edge Function independently checks this device.
+        startMailboxRecovery(true);
       })
       .subscribe(status => {
         if (!active) return;
@@ -368,4 +358,4 @@ export class SupabaseSignalProtocolRelay {
   }
 }
 
-export const __e2eRelayInternals = Object.freeze({ bytesToBase64, base64ToBytes, envelopeFromRow });
+export const __e2eRelayInternals = Object.freeze({ bytesToBase64, base64ToBytes });

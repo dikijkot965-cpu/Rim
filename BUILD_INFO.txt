@@ -1,12 +1,13 @@
-RIM 4.1.8 — Iteration 202
-Focus: atomic E2E identity initialization and one-time prekey consumption across tabs.
+RIM 4.1.8 — Iteration 203
+Focus: isolate Signal ciphertext delivery from account-wide Realtime subscriptions.
 
-Iteration 202 changes:
-- E2E identity creation uses IndexedDB add() as a cross-tab first-writer-wins operation; concurrent tabs return the same stored identity instead of overwriting one another.
-- One-time prekey lookup, removal and persistence now happen in one readwrite transaction, preventing the same private prekey from being consumed twice by concurrent tabs.
-- IndexedDB blocked/open failures clear the rejected connection promise; a late connection after onblocked is closed.
-- Added concurrent regression tests for identity convergence and single-consumer prekey claims.
-- No SQL, production Supabase, Signal wire-format or relay payload changes.
+Iteration 203 changes:
+- Supabase Realtime now carries metadata-only mailbox wakeups; raw ciphertext rows are no longer subscribed to by authenticated clients.
+- Each wakeup triggers an authenticated Edge Function mailbox pull, which independently validates that the requesting device is active and registered before returning ciphertext.
+- Wakeups are scoped to the authenticated account and include only envelope ID, target device slot and creation time; no sender, ciphertext, or message payload is broadcast.
+- A wakeup received during an in-flight mailbox pull schedules a follow-up pass, preventing a race where a newly committed envelope could be missed.
+- The production SQL migration is staged for application after the new client bundle is deployed. E2E remains fail-closed and is not activated by this change.
+- Real-device revocation, Android browser testing, and production two-account acceptance remain separate gates.
 
 Iteration 201: mandatory browser smoke testing and package/lockfile integrity.
 
