@@ -85,3 +85,53 @@ test('secret channel creation is private and requests E2E in the atomic RPC', as
   assert.equal(result.value.e2e_mode, 'required');
   assert.equal((await service.create({ title: 'Публичный секрет', isPublic: true, isSecret: true })).ok, false);
 });
+
+
+test('join remains successful when post-join directory refresh fails', async () => {
+  let rpcCalls = 0;
+  let channelRefreshes = 0;
+  const warnings = [];
+  const service = new ChannelCommandService({
+    client: { rpc: async () => { rpcCalls += 1; return { data: true, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    reloadDirectory: async () => { throw new Error('directory unavailable'); },
+    reloadChannel: async () => { channelRefreshes += 1; },
+    logger: { warn: event => warnings.push(event) }
+  });
+  const result = await service.join('c1');
+  assert.equal(result.ok, true);
+  assert.equal(rpcCalls, 1);
+  assert.equal(channelRefreshes, 1);
+  assert.deepEqual(warnings, ['channel.join.directory.failed']);
+});
+
+test('saveSettings remains successful after database updates when channel refresh fails', async () => {
+  let updateCalls = 0;
+  let discussionCalls = 0;
+  const service = new ChannelCommandService({
+    client: {
+      from: () => ({
+        update: () => { updateCalls += 1; return {
+          eq: () => ({ select: () => ({ single: async () => ({
+            data: { id: 'c1', title: 'Обновлённый канал' }, error: null
+          }) }) })
+        }; }
+      }),
+      rpc: async () => { discussionCalls += 1; return { data: true, error: null }; }
+    },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' }),
+    setChannel: () => {},
+    reloadChannel: async () => { throw new Error('refresh unavailable'); },
+    logger: { warn: () => {} }
+  });
+  const result = await service.saveSettings({
+    title: 'Обновлённый канал',
+    description: 'Описание',
+    username: '',
+    isPublic: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls, 1);
+  assert.equal(discussionCalls, 1);
+});
