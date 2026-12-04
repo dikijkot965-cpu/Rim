@@ -140,7 +140,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./cloudflare-p
 b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./cloudflare-pages/src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./cloudflare-pages/src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./cloudflare-pages/src/application/compose-chat-service.js
-c7c774a36ac795b45f0facc89cf1e9e92aadd7c7ef4fc0138067d24aa9223644  ./cloudflare-pages/src/application/composer-chrome-controller.js
+db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./cloudflare-pages/src/application/composer-chrome-controller.js
 6d7c92c5a35a25957f94299bf880b192c5d7ed8ad75a8fd04728311b4ebb842c  ./cloudflare-pages/src/application/connection-status-controller.js
 27a5c3580c0d3db2dd71ace6acde53f523ca11de9235676f6cd8bff29b3098f2  ./cloudflare-pages/src/application/conversation-list-controller.js
 323ce242fcbaefcd7befecefa0b3fb9eb6a84eb1b47aafa5d69ef49c28c31477  ./cloudflare-pages/src/application/conversation-navigation-controller.js
@@ -307,7 +307,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./dist/src/app
 b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./dist/src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./dist/src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./dist/src/application/compose-chat-service.js
-c7c774a36ac795b45f0facc89cf1e9e92aadd7c7ef4fc0138067d24aa9223644  ./dist/src/application/composer-chrome-controller.js
+db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./dist/src/application/composer-chrome-controller.js
 6d7c92c5a35a25957f94299bf880b192c5d7ed8ad75a8fd04728311b4ebb842c  ./dist/src/application/connection-status-controller.js
 27a5c3580c0d3db2dd71ace6acde53f523ca11de9235676f6cd8bff29b3098f2  ./dist/src/application/conversation-list-controller.js
 323ce242fcbaefcd7befecefa0b3fb9eb6a84eb1b47aafa5d69ef49c28c31477  ./dist/src/application/conversation-navigation-controller.js
@@ -572,7 +572,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./src/applicat
 b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./src/application/compose-chat-service.js
-c7c774a36ac795b45f0facc89cf1e9e92aadd7c7ef4fc0138067d24aa9223644  ./src/application/composer-chrome-controller.js
+db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./src/application/composer-chrome-controller.js
 6d7c92c5a35a25957f94299bf880b192c5d7ed8ad75a8fd04728311b4ebb842c  ./src/application/connection-status-controller.js
 27a5c3580c0d3db2dd71ace6acde53f523ca11de9235676f6cd8bff29b3098f2  ./src/application/conversation-list-controller.js
 323ce242fcbaefcd7befecefa0b3fb9eb6a84eb1b47aafa5d69ef49c28c31477  ./src/application/conversation-navigation-controller.js
