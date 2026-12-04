@@ -106,3 +106,22 @@ test('open surfaces load error via featureError', async () => {
   assert.equal(result.ok, false);
   assert.equal(called?.msg, 'Не удалось загрузить закреплённое');
 });
+
+test('pinned message actions dispatch opaque IDs through data attributes', async () => {
+  const hostileId = 'm1\" onclick=\"alert(1)';
+  let html = ''; let clickHandler = null; let jumped = null; let unpinned = null; let refreshed = 0; let closed = 0;
+  const root = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const ctrl = new PinnedMessagesController({
+    client: makeClient([{ message_id: hostileId, chat_messages: { body: 'Important' } }]),
+    getUser: () => ({ id: 'u1' }), getActiveConversation: () => ({ id: 'c1' }),
+    showModal: value => { html = value; },
+    windowRef: { document, jumpToMessage: id => { jumped = id; }, unpinMessage: id => { unpinned = id; }, openPinnedMessages: () => { refreshed += 1; }, closeModal: () => { closed += 1; } }
+  });
+  await ctrl.open();
+  assert.doesNotMatch(html, /\\sonclick\\s*=/i);
+  assert.match(html, /data-message-id=\"m1&quot; onclick=&quot;alert\(1\)\"/);
+  const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-pinned-action]' ? { dataset: { rimPinnedAction: action, messageId: hostileId } } : null } });
+  dispatch('jump'); dispatch('unpin'); dispatch('close');
+  assert.equal(jumped, hostileId); assert.equal(unpinned, hostileId); assert.equal(refreshed, 1); assert.equal(closed, 1);
+});
