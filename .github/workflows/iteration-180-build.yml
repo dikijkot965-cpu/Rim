@@ -109,7 +109,7 @@ jobs:
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           TAG="v${VERSION}"
-          : "${ITERATION:?Iteration number was not passed from the packaging step}"
+          ITERATION="${VERSION##*-iteration.}"
           [[ "$ITERATION" =~ ^[0-9]+$ ]] || { echo "Invalid iteration value: $ITERATION" >&2; exit 1; }
           ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
           CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
