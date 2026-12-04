@@ -128,3 +128,27 @@ test('Telegram callback invokes the browser Window.fetch with its required recei
   assert.equal(result.ok, true);
   assert.equal(fetchReceiver, win, 'Window.fetch must be called with window as its receiver');
 });
+
+test('Telegram provider-denied callback consumes the pending PKCE verifier', async () => {
+  const win = makeWindow('https://rim.example/index.html?error=access_denied&error_description=cancelled');
+  win.sessionStorage.setItem(TELEGRAM_AUTH_STORAGE_KEY, JSON.stringify({
+    state: 'expected-state',
+    nonce: 'nonce-value',
+    verifier: 'v'.repeat(48),
+    redirectUri: 'https://rim.example/index.html',
+    createdAt: Date.now()
+  }));
+  const service = new TelegramAuthService({
+    client: { auth: {} },
+    windowRef: win,
+    fetchRef: async () => { throw new Error('backend must not be called'); }
+  });
+
+  const result = await service.handleCallback();
+  assert.equal(result.handled, true);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Telegram отклонил вход/);
+  assert.equal(win.sessionStorage.getItem(TELEGRAM_AUTH_STORAGE_KEY), null);
+  assert.doesNotMatch(win.history.lastUrl, /error=|error_description=/);
+});
+
