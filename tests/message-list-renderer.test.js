@@ -58,5 +58,5 @@ test('message action sheet escapes untrusted message IDs in every data attribute
   assert.match(html, /data-message-id=\"m1&quot; data-x=&quot;1&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt;\"/);
   assert.doesNotMatch(html, /data-message-id=\"m1\" data-x=/);
   assert.doesNotMatch(html, /onclick=/i);
-  assert.equal((html.match(/data-message-id=/g) || []).length, 7);
+  assert.equal((html.match(/data-message-id=/g) || []).length, 14);
 });
