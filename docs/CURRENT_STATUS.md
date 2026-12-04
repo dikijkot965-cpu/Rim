@@ -22,7 +22,7 @@
 ## Unresolved critical work
 
 - Production ledger: 127 applied versions; 54 historical migration SQL sources still need independent recovery/reconciliation. Do not run `supabase db push` until the complete migration history and live schema are reconciled.
-- Signal local-store encryption at rest remains incomplete.
+- Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
 - Voice audio and secret-channel media are not fully E2E protected; current fail-closed restrictions must remain.
 - No 10,000-user capacity claim is established; staged load testing is outstanding.
 - Production Supabase policies, SECURITY DEFINER functions, Storage and privileged RPCs still require a complete current-state review.
