@@ -38,3 +38,8 @@
 
 - Full unit/regression tests, required Playwright browser smoke tests, Signal relay integration tests, Cloudflare build and archive integrity are required before release completion.
 - No production SQL migration or Supabase schema mutation is included in this iteration.
+
+
+### Security follow-up
+- Removed inline JavaScript handlers from chat-info actions. Conversation and peer identifiers now travel through escaped DOM data attributes and are consumed by a delegated event listener, avoiding the unsafe HTML-entity-to-JavaScript-string boundary.
+- Added regression coverage for a hostile peer identifier containing attribute-breaking characters and for dispatching the intended peer ID through the DOM action handler.
