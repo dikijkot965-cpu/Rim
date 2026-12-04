@@ -41,8 +41,8 @@ test('direct chats expose a lock action that starts a separate secret conversati
   const audience = await read('src/composition/chat-audience.js');
   assert.match(app, /const visible = conversation\?\.type === 'direct'/);
   assert.match(app, /window\.startSecretChatWith\(peerId\)/);
-  assert.match(info, /data-rim-info-action=\\"create-secret-chat\\"/);
-  assert.match(info, /data-peer-id=\\"\$\{escapeHtml\(peerUserId\)\}\\"/);
+  assert.match(info, /data-rim-info-action="create-secret-chat"/);
+  assert.match(info, /data-peer-id="\$\{escapeHtml\(peerUserId\)\}"/);
   assert.match(info, /startSecretChatWith\?\.\(button\.dataset\.peerId/);
   assert.match(audience, /win\.__RIM_LEGACY_CONTEXT\?\.getActiveConversation\?\.\(\)/);
 });
