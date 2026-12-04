@@ -10,19 +10,37 @@ function requestResult(request) {
   });
 }
 
+function isP256PublicKey(key) {
+  return key?.kty === 'EC' && key?.crv === 'P-256' &&
+    typeof key?.x === 'string' && typeof key?.y === 'string';
+}
+
+function isPrivateCryptoKey(key, algorithm) {
+  return key?.type === 'private' && key?.algorithm?.name === algorithm &&
+    Array.isArray(key?.usages) && key.usages.length > 0;
+}
+
 function isUsableIdentity(row, userId) {
   if (!row || String(row.userId || '') !== String(userId)) return false;
   if (typeof row.deviceId !== 'string' || !row.deviceId.trim()) return false;
-  if (!row.privateKey || !row.publicKey || !row.signPrivateKey || !row.signPublicKey) return false;
+  if (row.algorithm !== 'RIM-E2E-EXPERIMENTAL-PREKEY-v1') return false;
+  if (!isPrivateCryptoKey(row.privateKey, 'ECDH') ||
+      !isP256PublicKey(row.publicKey) ||
+      !isPrivateCryptoKey(row.signPrivateKey, 'ECDSA') ||
+      !isP256PublicKey(row.signPublicKey)) return false;
   if (typeof row.fingerprint !== 'string' || !row.fingerprint.trim()) return false;
-  if (!row.signedPrekey?.privateKey || !row.signedPrekey?.publicKey ||
-      !Number.isInteger(Number(row.signedPrekey?.keyId)) ||
+  const signedId = Number(row.signedPrekey?.keyId);
+  if (!isPrivateCryptoKey(row.signedPrekey?.privateKey, 'ECDH') ||
+      !isP256PublicKey(row.signedPrekey?.publicKey) ||
+      !Number.isSafeInteger(signedId) || signedId < 1 ||
       typeof row.signedPrekey?.signature !== 'string' || !row.signedPrekey.signature) return false;
   if (!Array.isArray(row.oneTimePrekeys)) return false;
   const seen = new Set();
   for (const key of row.oneTimePrekeys) {
     const id = Number(key?.keyId);
-    if (!Number.isSafeInteger(id) || id < 1 || !key?.privateKey || !key?.publicKey || seen.has(id)) return false;
+    if (!Number.isSafeInteger(id) || id < 1 ||
+        !isPrivateCryptoKey(key?.privateKey, 'ECDH') ||
+        !isP256PublicKey(key?.publicKey) || seen.has(id)) return false;
     seen.add(id);
   }
   return true;
