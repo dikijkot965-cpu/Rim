@@ -439,7 +439,7 @@ const writer = featuresSurface.writer;
 const music = featuresSurface.music;
 
 window.RIM = Object.freeze({
-  version: '4.1.8-iteration.189',
+  version: '4.1.8-iteration.204',
   container,
   events,
   logger,
@@ -681,4 +681,4 @@ logger.info('app.ready', { modules: ['core', 'supabase-adapter', 'chat-identity'
 // and every global compatibility wrapper has been installed. This prevents a
 // fast Supabase session restore from running the temporary no-op chat loader.
 window.__rimMarkAppModulesReady?.();
-window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.189' } }));
+window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.204' } }));
