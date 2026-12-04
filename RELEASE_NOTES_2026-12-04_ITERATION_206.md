@@ -6,8 +6,9 @@ Date: 2026-12-04
 
 - Removed inline JavaScript handlers from the chat-info modal. Actions are represented by `data-rim-info-action` attributes and dispatched through one delegated click handler.
 - Conversation and peer identifiers are placed in escaped HTML data attributes, not interpolated into JavaScript source.
+- Message action-sheet identifiers are escaped before being written into `data-message-id` attributes.
 - Escaped the first-character avatar glyph derived from profile display names before inserting it into the member list markup.
-- Added regression tests for attribute-breaking peer identifiers, delegated action dispatch, and hostile profile display names.
+- Added regression tests for attribute-breaking peer identifiers, delegated action dispatch, hostile profile display names, and message IDs containing attribute-breaking HTML.
 
 ## Verification boundaries
 

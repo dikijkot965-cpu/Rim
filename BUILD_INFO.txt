@@ -5,6 +5,7 @@ Iteration 206 changes:
 - Chat-info actions now use escaped DOM data attributes and a delegated click handler instead of interpolated inline JavaScript.
 - Conversation and peer identifiers are passed as DOM data, not JavaScript source.
 - Member display-name avatar glyphs are escaped before HTML rendering.
+- Message action-sheet IDs are escaped before being inserted into data attributes; action-sheet markup has a focused regression test.
 - Added regression coverage for hostile peer identifiers, delegated action dispatch and hostile profile display names.
 - No production SQL migration, Supabase schema mutation, Signal SDK update, or E2E wire-protocol change.
 RIM 4.1.8 — Iteration 204

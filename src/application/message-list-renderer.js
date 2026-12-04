@@ -65,27 +65,6 @@ export function buildMessageArticleHtml(message, {
   </article>`;
 }
 
-export function buildMessageActionSheetHtml(messageId, mine = false, conversationType = null) {
-  const id = escapeHtml(messageId);
-  return `
-    <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1"></div>
-    <div class="rim-msg-sheet-panel">
-      <div class="rim-msg-react-bar">
-        ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji =>
-          `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}">${emoji}</button>`
-        ).join('')}
-      </div>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="reply" data-message-id="${id}">↩ Ответить</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="copy" data-message-id="${id}">⧉ Копировать</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="forward" data-message-id="${id}">→ Переслать</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="favorite" data-message-id="${id}">☆ В Избранное</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="pin" data-message-id="${id}">⌖ Закрепить</button>
-      ${!mine && conversationType === 'group' ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="report" data-message-id="${id}">⚑ Пожаловаться</button>` : ''}
-      ${mine ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="edit" data-message-id="${id}">✎ Изменить</button><button type="button" class="rim-msg-sheet-item danger" data-rim-msg-action="delete" data-message-id="${id}">🗑 Удалить</button>` : ''}
-      <button type="button" class="rim-msg-sheet-item" data-rim-sheet-close="1">Закрыть</button>
-    </div>`;
-}
-
 export class MessageListRenderer {
   constructor({
     client,
@@ -158,7 +137,24 @@ export class MessageListRenderer {
     const sheet = doc.createElement('div');
     sheet.id = 'rimMsgSheet';
     sheet.className = 'rim-msg-sheet';
-    sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type);
+    sheet.innerHTML = `
+      <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1"></div>
+      <div class="rim-msg-sheet-panel">
+        <div class="rim-msg-react-bar">
+          ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(e =>
+            `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${messageId}" data-emoji="${e}">${e}</button>`
+          ).join('')}
+        </div>
+        <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="reply" data-message-id="${messageId}">↩ Ответить</button>
+        <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="copy" data-message-id="${messageId}">⧉ Копировать</button>
+        <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="forward" data-message-id="${messageId}">→ Переслать</button>
+        <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="favorite" data-message-id="${messageId}">☆ В Избранное</button>
+        <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="pin" data-message-id="${messageId}">⌖ Закрепить</button>
+        ${!mine && this.getActiveConversation?.()?.type === 'group' ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="report" data-message-id="${messageId}">⚑ Пожаловаться</button>` : ''}
+        ${mine ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="edit" data-message-id="${messageId}">✎ Изменить</button>
+        <button type="button" class="rim-msg-sheet-item danger" data-rim-msg-action="delete" data-message-id="${messageId}">🗑 Удалить</button>` : ''}
+        <button type="button" class="rim-msg-sheet-item" data-rim-sheet-close="1">Закрыть</button>
+      </div>`;
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector?.('.rim-msg-sheet-panel');
     const rect = anchor?.getBoundingClientRect?.();

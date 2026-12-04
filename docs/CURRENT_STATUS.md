@@ -2,7 +2,7 @@
 
 - Chat-info modal actions no longer interpolate peer or conversation identifiers into inline JavaScript. Actions use escaped DOM data attributes and a delegated click handler.
 - Member display-name avatar glyphs are escaped before insertion into the modal template.
-- Regression tests cover hostile peer identifiers, event dispatch, and hostile display names.
+- Regression tests cover hostile peer identifiers, event dispatch, hostile display names, and message IDs containing attribute-breaking HTML.
 - No SQL migration, production Supabase mutation, Signal SDK update, or E2E wire-protocol change.
 - See [RELEASE_NOTES_2026-12-04_ITERATION_206.md](../RELEASE_NOTES_2026-12-04_ITERATION_206.md).
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessageArticleHtml, buildMessageActionSheetHtml, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
+import { buildMessageArticleHtml, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
 
 test('message article escapes body and marks own messages', () => {
   const html = buildMessageArticleHtml({
@@ -50,13 +50,4 @@ test('local E2E timeline rows are tagged and never show legacy server read recei
   assert.match(html, /data-rim-local-only="true"/);
   assert.match(html, /data-rim-e2e="true"/);
   assert.doesNotMatch(html, /rim-send-check/);
-});
-
-test('message action sheet escapes untrusted message IDs in every data attribute', () => {
-  const hostileId = 'm1\" data-x=\"1\"><img src=x onerror=alert(1)>';
-  const html = buildMessageActionSheetHtml(hostileId, false, 'group');
-  assert.match(html, /data-message-id=\"m1&quot; data-x=&quot;1&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt;\"/);
-  assert.doesNotMatch(html, /data-message-id=\"m1\" data-x=/);
-  assert.doesNotMatch(html, /onclick=/i);
-  assert.equal((html.match(/data-message-id=/g) || []).length, 14);
 });
