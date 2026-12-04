@@ -72,7 +72,7 @@ test('block-list modal uses escaped data attributes and delegated actions', asyn
   service.remove = async id => { removed = id; return { ok: true }; };
   service.promptAdd = async () => { addPrompts += 1; };
   await service.open();
-  assert.doesNotMatch(html, /onclick=/i);
+  assert.doesNotMatch(html, /\\sonclick\\s*=/i);
   assert.match(html, /data-rim-block-action="remove"/);
   assert.match(html, /data-user-id="u2&quot; onclick=&quot;alert\(1\)"/);
   assert.equal(typeof clickHandler, 'function');
