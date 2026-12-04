@@ -110,7 +110,7 @@ export class ChatInfoController {
       const p = profiles[m.user_id] || {};
       const name = escapeHtml(p.display_name || p.username || 'Участник');
       const uname = escapeHtml(p.username || '—');
-      const glyph = (p.display_name || p.username || '?').slice(0, 1).toUpperCase();
+      const glyph = escapeHtml((p.display_name || p.username || '?').slice(0, 1).toUpperCase());
       return `<div class="rim-info-member">
         <div class="rim-info-avatar">${glyph}</div>
         <div class="rim-info-member-copy">
