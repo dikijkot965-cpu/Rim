@@ -7,6 +7,18 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 const failures = [];
 const report = message => failures.push(message);
 
+// Runtime diagnostics must identify the same release as the package and lockfile.
+const appEntrypointPath = path.join(root, 'src', 'app.js');
+if (fs.existsSync(appEntrypointPath)) {
+  const appEntrypoint = fs.readFileSync(appEntrypointPath, 'utf8');
+  const loggerVersion = appEntrypoint.match(/new Logger\(\{\s*version:\s*['"]([^'"]+)['"]\s*\}\)/)?.[1];
+  if (loggerVersion !== packageJson.version) {
+    report(\`Runtime logger version mismatch: expected \${packageJson.version}, found \${loggerVersion || '(missing)'}\`);
+  }
+} else {
+  report('Missing src/app.js runtime entrypoint');
+}
+
 // Keep the manifest, lockfile root package and pinned cryptographic dependency
 // in sync. A stale lockfile must fail before CI installs or builds the app.
 const lockPath = path.join(root, 'package-lock.json');
