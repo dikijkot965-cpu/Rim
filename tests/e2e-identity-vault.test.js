@@ -149,3 +149,31 @@ test('a one-time prekey can be consumed by only one concurrent tab', async () =>
   assert.equal(claimed.filter(value => value === null).length, 1);
   assert.equal((await first.get('account-b')).oneTimePrekeys.length, 0);
 });
+
+test('getOrCreate fails closed instead of reusing an incomplete stored identity', async () => {
+  for (const field of ['deviceId', 'oneTimePrekeys', 'signPublicKey', 'fingerprint']) {
+    const indexedDBRef = new MemoryIndexedDB();
+    const vault = new RimE2EIdentityVault({ indexedDBRef, cryptoRef: webcrypto });
+    const identity = await vault.getOrCreate('damaged-account', { oneTimePrekeyCount: 1 });
+    delete identity[field];
+
+    await assert.rejects(
+      () => vault.getOrCreate('damaged-account', { oneTimePrekeyCount: 1 }),
+      /Stored RIM E2E identity is incomplete or inconsistent/
+    );
+    assert.equal((await vault.get('damaged-account'))[field], undefined);
+  }
+});
+
+test('getOrCreate rejects duplicate one-time prekey identifiers in stored identity', async () => {
+  const indexedDBRef = new MemoryIndexedDB();
+  const vault = new RimE2EIdentityVault({ indexedDBRef, cryptoRef: webcrypto });
+  const identity = await vault.getOrCreate('duplicate-prekeys', { oneTimePrekeyCount: 2 });
+  identity.oneTimePrekeys[1].keyId = identity.oneTimePrekeys[0].keyId;
+
+  await assert.rejects(
+    () => vault.getOrCreate('duplicate-prekeys', { oneTimePrekeyCount: 2 }),
+    /Stored RIM E2E identity is incomplete or inconsistent/
+  );
+});
+
