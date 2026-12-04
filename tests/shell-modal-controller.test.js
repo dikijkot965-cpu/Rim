@@ -48,7 +48,7 @@ test('replacing, closing, and disposing a modal detach the previous backdrop lis
   controller.show('<p>Third</p>');
   controller.dispose();
   assert.equal(listeners.size, 0);
-  assert.equal(windowRef.__RIM_MODAL_OWNED, undefined);
+  assert.equal(windowRef.__RIM_MODAL_OWNED, false);
 });
 
 test('global modal functions delegate to the controller', () => {
