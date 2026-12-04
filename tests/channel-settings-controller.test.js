@@ -90,3 +90,8 @@ test('controller rejects non-managers', async () => {
   assert.equal(result, null);
   assert.match(messages.join(' '), /администраторам/);
 });
+
+test('settings shell allows the complete 32-character channel handle', () => {
+  const html = renderChannelSettingsShell({ id: 'ch1', title: 'News', username: 'a'.repeat(32), is_public: true });
+  assert.match(html, /id="rimChUsername" class="field" maxlength="32"/);
+});

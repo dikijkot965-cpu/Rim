@@ -137,7 +137,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./cloudflare-p
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./cloudflare-pages/src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./cloudflare-pages/src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./cloudflare-pages/src/application/channel-plaintext-policy.js
-b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./cloudflare-pages/src/application/channel-settings-controller.js
+c77589a79f2924c08e258557d35508040905da5183a641ff43fa2366d2699609  ./cloudflare-pages/src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./cloudflare-pages/src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./cloudflare-pages/src/application/compose-chat-service.js
 db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./cloudflare-pages/src/application/composer-chrome-controller.js
@@ -304,7 +304,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./dist/src/app
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./dist/src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./dist/src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./dist/src/application/channel-plaintext-policy.js
-b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./dist/src/application/channel-settings-controller.js
+c77589a79f2924c08e258557d35508040905da5183a641ff43fa2366d2699609  ./dist/src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./dist/src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./dist/src/application/compose-chat-service.js
 db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./dist/src/application/composer-chrome-controller.js
@@ -569,7 +569,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./src/applicat
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./src/application/channel-plaintext-policy.js
-b2f594980f1350d8ead110c9f2f231553d847e402355283555c646a703768eeb  ./src/application/channel-settings-controller.js
+c77589a79f2924c08e258557d35508040905da5183a641ff43fa2366d2699609  ./src/application/channel-settings-controller.js
 5253f474b82ca43ee683acf5542bbf98ac1dbc3211b2ecdeb31c4e8ef495f37b  ./src/application/chat-info-controller.js
 45fe9ea0b30e84e68ac2bc20cca630c6466c194d92e379b75af6f7e4b49cee0e  ./src/application/compose-chat-service.js
 db7a6605b66a540d9663a9c99a987982ceee67df94c0b852fda4496268ea06c7  ./src/application/composer-chrome-controller.js

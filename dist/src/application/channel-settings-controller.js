@@ -30,7 +30,7 @@ export function renderChannelSettingsShell(channel) {
     <label>Описание</label>
     <textarea id="rimChDesc" class="field" rows="3">${escapeHtml(channel.description || '')}</textarea>
     <label>Username (латиница, цифры, _)</label>
-    <input id="rimChUsername" class="field" maxlength="24" value="${escapeHtml(channel.username || '')}">
+    <input id="rimChUsername" class="field" maxlength="32" value="${escapeHtml(channel.username || '')}">
     <label>Доступ</label>
     <select id="rimChPublic" class="field">
       <option value="true" ${channel.is_public ? 'selected' : ''}>Публичный</option>
