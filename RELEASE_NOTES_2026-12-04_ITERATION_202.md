@@ -11,7 +11,11 @@
 
 The active `src/app.js` composition uses `RimSignalProtocolRuntime` and the Signal SDK's OPFS/SQLite store with an IndexedDB fallback. It does not import this separate `RimE2EIdentityVault` / `E2EDeviceRepository` path. These fixes harden that standalone device-vault module; they do not prove the Signal SDK's own protocol store is race-free. That path remains a separate audit item.
 
-## Active Signal storage boundary\n\nThe active runtime enables at-rest encryption for its OPFS SQLite store and uses the SDK's record-cipher IndexedDB fallback. Default browser key custody is same-origin/co-located in IndexedDB; encryption at rest is not an XSS defense or protection against a copy of the complete browser profile. External/device-bound key custody is not implemented.\n\n## Security and compatibility boundaries
+## Active Signal storage boundary
+
+The active runtime enables at-rest encryption for its OPFS SQLite store and uses the SDK's record-cipher IndexedDB fallback. Default browser key custody is same-origin/co-located in IndexedDB; encryption at rest is not an XSS defense or protection against a copy of the complete browser profile. External/device-bound key custody is not implemented.
+
+## Security and compatibility boundaries
 
 - No SQL migration or production Supabase mutation.
 - No Signal SDK version, message wire format, ciphertext envelope, relay API or public-key schema change.
