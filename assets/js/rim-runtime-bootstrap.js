@@ -66,7 +66,17 @@ async function waitForRimAppModulesReady() {
   } catch (error) {
     const message = `Не удалось запустить модули RIM: ${error?.message || error}`;
     const list = document.getElementById('chatList');
-    if (list) list.innerHTML = `<div class="notice">${message}</div><button class="action-btn" type="button" onclick="location.reload()">Перезагрузить RIM</button>`;
+    if (list) {
+      const notice = document.createElement('div');
+      notice.className = 'notice';
+      notice.textContent = message;
+      const reload = document.createElement('button');
+      reload.className = 'action-btn';
+      reload.type = 'button';
+      reload.textContent = 'Перезагрузить RIM';
+      reload.addEventListener('click', () => window.location.reload());
+      list.replaceChildren(notice, reload);
+    }
     throw new Error(message, { cause: error });
   }
 }
