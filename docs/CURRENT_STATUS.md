@@ -1,4 +1,15 @@
-## RIM current status — Iteration 204 (2026-12-04)
+## RIM current status — Iteration 205 (2026-12-04)
+
+- Registration requests are bounded by a timeout; rejected requests and post-creation bootstrap failures are reported distinctly.
+- Recovery phrase and one-time recovery-code fields are cleared after successful redemption.
+- Sign-out clears the legacy current-user bridge as well as window.currentUser.
+- Telegram provider-denied callbacks consume pending PKCE state and verifier data.
+- The local E2E identity vault validates required key material and cryptographically verifies stored signed prekeys before reuse.
+- Runtime logger, public API, ready-event and visible build versions are checked against package metadata.
+- No production SQL or Signal wire-protocol change is included.
+- See [RELEASE_NOTES_2026-12-04_ITERATION_205.md](../RELEASE_NOTES_2026-12-04_ITERATION_205.md).
+
+## Previous RIM status — Iteration 204 (2026-12-04)
 
 - Release iteration is derived from package metadata in the release workflow; missing or ambiguous release notes block publication.
 - Source ZIP packaging excludes local Cloudflare secrets and Wrangler/Worker state, then audits the finished archive before release publication.

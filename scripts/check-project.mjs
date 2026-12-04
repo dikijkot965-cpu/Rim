@@ -23,6 +23,27 @@ if (fs.existsSync(appEntrypointPath)) {
   if (readyEventVersion !== packageJson.version) {
     report(`rim:ready event version mismatch: expected ${packageJson.version}, found ${readyEventVersion || '(missing)'}`);
   }
+
+  const packageIteration = packageJson.version.match(/-iteration\.(\d+)$/)?.[1];
+  if (!packageIteration) {
+    report(`Package version must end with -iteration.N: ${packageJson.version}`);
+  } else {
+    const htmlPath = path.join(root, 'index.html');
+    const html = fs.existsSync(htmlPath) ? fs.readFileSync(htmlPath, 'utf8') : '';
+    const visibleIteration = html.match(/class=["']rim-build-version["'][^>]*>\s*RIM\s*·\s*4\.1\.8\s*·\s*Iteration\s+(\d+)/)?.[1];
+    if (visibleIteration !== packageIteration) {
+      report(`Visible build marker mismatch: expected Iteration ${packageIteration}, found ${visibleIteration || '(missing)'}`);
+    }
+    const cacheIterations = [...html.matchAll(/[?&]v=4\.1\.8\.(\d+)-final\d+/g)].map(match => match[1]);
+    if (!cacheIterations.length || cacheIterations.some(iteration => iteration !== packageIteration)) {
+      report(`HTML asset cache versions do not all match package Iteration ${packageIteration}`);
+    }
+    const buildInfoPath = path.join(root, 'BUILD_INFO.txt');
+    const buildInfo = fs.existsSync(buildInfoPath) ? fs.readFileSync(buildInfoPath, 'utf8') : '';
+    if (!buildInfo.startsWith(`RIM 4.1.8 — Iteration ${packageIteration}`)) {
+      report(`BUILD_INFO.txt marker mismatch: expected Iteration ${packageIteration}`);
+    }
+  }
 } else {
   report('Missing src/app.js runtime entrypoint');
 }

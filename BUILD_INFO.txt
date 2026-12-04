@@ -1,3 +1,16 @@
+RIM 4.1.8 — Iteration 205
+Focus: close authentication/session state gaps, validate local E2E identity material, and enforce release-marker consistency.
+
+Iteration 205 changes:
+- Password registration now has a bounded request timeout, handles rejected network calls, and distinguishes account creation from a subsequent application-bootstrap failure.
+- Email-confirmation success feedback remains visible after the controller returns to login mode.
+- Successfully redeemed recovery phrases and one-time recovery codes are cleared from their form fields before application initialization.
+- Sign-out clears both the public current-user mirror and the lexical legacy user bridge, preventing stale authenticated state after logout.
+- Telegram provider-denied callbacks consume the pending PKCE verifier/state record from sessionStorage.
+- The local E2E identity vault validates required CryptoKey algorithms, P-256 public-key structure, unique one-time-prekey IDs, and the signed-prekey signature; incomplete records fail closed rather than being silently reused.
+- Logger, window.RIM and rim:ready versions are synchronized with package.json. Project checks now enforce runtime and visible build-marker consistency.
+- No production SQL migration, Signal SDK version, Signal wire format, or E2E cryptographic algorithm was changed.
+
 RIM 4.1.8 — Iteration 204
 Focus: harden release automation and prevent local Cloudflare credentials/state from entering distributable archives.
 
