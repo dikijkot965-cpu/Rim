@@ -13,7 +13,7 @@ Focused review of `src/security/e2e/identity-vault.js` and its interaction with 
 2. **One-time prekey double consumption.** Previously, `consumeOneTimePrekey` read a full identity row in a readonly transaction, mutated a copy, then wrote it in a later readwrite transaction. Two tabs could both read the same key before either write, returning the same private one-time prekey. Lookup, removal and write now happen inside one readwrite transaction. IndexedDB serializes overlapping readwrite transactions for the object store.
 3. **Poisoned IndexedDB open promise.** Previously, an `onblocked` event rejected the cached open promise without clearing it; later calls on that vault instance could keep receiving the same rejected promise. The open attempt now clears its cached promise on failure. If a blocked request succeeds later, its late database connection is closed.
 
-## Regression coverage
+## Runtime integration boundary\n\nThe current main application composition in `src/app.js` constructs `RimSignalProtocolRuntime` with the SDK's own OPFS/SQLite store (and its IndexedDB fallback). It does not import `RimE2EIdentityVault` or `E2EDeviceRepository` in that active composition path. The identity-vault changes therefore harden this separately exposed device-vault implementation and its consumers; they must not be interpreted as a fix to the Signal SDK's internal protocol-store concurrency. That active SDK storage path requires its own inspection and browser-level acceptance.\n\n## Regression coverage
 
 - Added `tests/e2e-identity-vault.test.js`.
 - Test 1 starts two vault instances against the same IndexedDB origin and checks they converge on one stored device identity.
