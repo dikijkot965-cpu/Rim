@@ -141,7 +141,7 @@ export class AuthFormController {
       const { data, error } = await this.#withTimeout(
         this.client.auth.signInWithPassword({ email: parsed.email, password: parsed.password }),
         this.authTimeoutMs,
-        `Сервис авторизации не ответил за ${Math.round(this.authTimeoutMs / 1000)} секунд. Проверьте соединение и попробуйте ещё раз.`
+        `Сервис авторизации не ответил за ${Math.max(1, Math.ceil(this.authTimeoutMs / 1000))} секунд. Проверьте соединение и попробуйте ещё раз.`
       );
       if (error) {
         const m = error.message || '';
@@ -198,7 +198,7 @@ export class AuthFormController {
           password: parsed.password
         }),
         this.authTimeoutMs,
-        `Сервис регистрации не ответил за ${Math.round(this.authTimeoutMs / 1000)} секунд. Проверьте соединение и попробуйте ещё раз.`
+        `Сервис регистрации не ответил за ${Math.max(1, Math.ceil(this.authTimeoutMs / 1000))} секунд. Проверьте соединение и попробуйте ещё раз.`
       );
       if (error) {
         this.#setStatus(error.message || String(error));
