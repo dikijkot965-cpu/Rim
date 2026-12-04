@@ -135,3 +135,24 @@ test('saveSettings remains successful after database updates when channel refres
   assert.equal(updateCalls, 1);
   assert.equal(discussionCalls, 1);
 });
+
+
+test('saveSettings remains successful when local state callback throws after persistence', async () => {
+  const service = new ChannelCommandService({
+    client: {
+      from: () => ({
+        update: () => ({ eq: () => ({ select: () => ({ single: async () => ({
+          data: { id: 'c1', title: 'Обновлённый канал' }, error: null
+        }) }) }) })
+      }),
+      rpc: async () => ({ data: true, error: null })
+    },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' }),
+    setChannel: () => { throw new Error('state adapter unavailable'); },
+    reloadChannel: async () => {},
+    logger: { warn: () => {} }
+  });
+  const result = await service.saveSettings({ title: 'Обновлённый канал', isPublic: true });
+  assert.equal(result.ok, true);
+});

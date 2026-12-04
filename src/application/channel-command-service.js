@@ -306,7 +306,7 @@ export class ChannelCommandService {
       });
 
       const next = { ...(data || {}), discussion_conversation_id: discussion };
-      this.setChannel?.(next);
+      await this.#runUiEffect('settings.state', () => this.setChannel?.(next), { channelId: channel.id });
 
       if (groupError) {
         return Ok({
@@ -348,7 +348,7 @@ export class ChannelCommandService {
       }
 
       const next = { ...channel, avatar_path: path };
-      this.setChannel?.(next);
+      await this.#runUiEffect('avatar.state', () => this.setChannel?.(next), { channelId: channel.id });
       await this.#runUiEffect('avatar.refresh', () => this.reloadChannel(channel.id), { channelId: channel.id });
       return Ok(next);
     });
@@ -448,7 +448,7 @@ export class ChannelCommandService {
       });
       if (error) return Err(error);
       if (!changed) return Err(new Error('Этот пользователь не состоит в канале.'));
-      await this.reopenSettings();
+      await this.#runUiEffect('role.refresh', () => this.reopenSettings(), { channelId: channel.id, username: name });
       return Ok(true);
     });
   }

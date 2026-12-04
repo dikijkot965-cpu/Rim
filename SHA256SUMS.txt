@@ -565,7 +565,7 @@ df9c21663c99c9c6638a76a98a57f658cf3478c82c2b17466c230c822b2f2d14  ./src/applicat
 56ddacf7fa2dfe7c12d975e4dd4e3f3b5daafe05758f1f06d2cfa73ac2c251f0  ./src/application/block-list-service.js
 773d8d445d1fbab167aa09e3f417c7182d604492c1318dd032fad46134d40909  ./src/application/bot-platform-controller.js
 5ab5489fbbedb8b616ac88d74113acd505ae42566fd42dd214d84c2cc1418b3a  ./src/application/calls-placeholder-controller.js
-bfc4f77531fb9ea1f2d5239280c1779347d6541b9f82b36c3220a8aa3eef737a  ./src/application/channel-command-service.js
+4e143f3ddb6e1f6fbc9d143ab59fa306228b7cb3ab29309b76a56328775379cd  ./src/application/channel-command-service.js
 6924527ab42b8c56b3362deaa07c0fecdcf99666aa9fa13150de5b18a60797f4  ./src/application/channel-directory-controller.js
 01134a6d0901037bfffbc379f67d0c999faf24d514bdd8700c25d2c9ece84485  ./src/application/channel-feed-controller.js
 85a77cc152342261419a8492f03bda66ca3ce5e70d2aca81cba51b0a4b8e494b  ./src/application/channel-plaintext-policy.js
