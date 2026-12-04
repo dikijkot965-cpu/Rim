@@ -37,6 +37,21 @@ export class PinnedMessagesController {
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
     this.logger = logger;
+    this.handleModalAction = event => {
+      const button = event.target?.closest?.('[data-rim-pinned-action]');
+      if (!button) return;
+      const action = button.dataset?.rimPinnedAction;
+      const messageId = button.dataset?.messageId || '';
+      if (action === 'jump') this.window?.jumpToMessage?.(messageId);
+      else if (action === 'unpin') { this.window?.unpinMessage?.(messageId); this.window?.openPinnedMessages?.(); }
+      else if (action === 'close') this.window?.closeModal?.();
+    };
+  }
+
+  #show(html) {
+    this.showModal(html);
+    const root = this.window?.document?.getElementById?.('modalRoot');
+    root?.addEventListener?.('click', this.handleModalAction);
   }
 
   async open() {
@@ -60,11 +75,11 @@ export class PinnedMessagesController {
     const html = (data || []).map(x => {
       const body = x.chat_messages?.body || x.chat_messages?.sticker_id || 'Вложение';
       const messageId = escapeHtml(x.message_id);
-      return `<div class="feature-comment"><div>${escapeHtml(body)}</div><div class="feature-actions"><button class="action-btn" type="button" onclick="jumpToMessage('${messageId}')">Перейти</button><button class="action-btn danger-btn" type="button" onclick="unpinMessage('${messageId}');openPinnedMessages()">Убрать</button></div></div>`;
+      return `<div class="feature-comment"><div>${escapeHtml(body)}</div><div class="feature-actions"><button class="action-btn" type="button" data-rim-pinned-action="jump" data-message-id="${messageId}">Перейти</button><button class="action-btn danger-btn" type="button" data-rim-pinned-action="unpin" data-message-id="${messageId}">Убрать</button></div></div>`;
     }).join('');
 
-    this.showModal(
-      `<h2 class="modal-title">📌 Закреплённые сообщения</h2>${html || '<div class="empty-state">Нет закреплённых сообщений.</div>'}<button class="primary-btn" style="width:100%" type="button" onclick="closeModal()">Закрыть</button>`
+    this.#show(
+      `<h2 class="modal-title">📌 Закреплённые сообщения</h2>${html || '<div class="empty-state">Нет закреплённых сообщений.</div>'}<button class="primary-btn" style="width:100%" type="button" data-rim-pinned-action="close">Закрыть</button>`
     );
 
     this.logger?.info?.('pinnedMessages.opened', {
