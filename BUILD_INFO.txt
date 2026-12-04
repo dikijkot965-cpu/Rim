@@ -1,5 +1,5 @@
 RIM 4.1.8 — Iteration 206
-Focus: harden chat-info modal rendering and remove inline JavaScript action dispatch.
+Focus: harden chat-info modal and message action-sheet rendering against unsafe HTML/JavaScript interpolation.
 
 Iteration 206 changes:
 - Chat-info actions now use escaped DOM data attributes and a delegated click handler instead of interpolated inline JavaScript.

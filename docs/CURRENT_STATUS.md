@@ -1,6 +1,7 @@
 ## RIM current status — Iteration 206 (2026-12-04)
 
 - Chat-info modal actions no longer interpolate peer or conversation identifiers into inline JavaScript. Actions use escaped DOM data attributes and a delegated click handler.
+- Message action-sheet message IDs are escaped before insertion into every `data-message-id` attribute.
 - Member display-name avatar glyphs are escaped before insertion into the modal template.
 - Regression tests cover hostile peer identifiers, event dispatch, hostile display names, and message IDs containing attribute-breaking HTML.
 - No SQL migration, production Supabase mutation, Signal SDK update, or E2E wire-protocol change.
