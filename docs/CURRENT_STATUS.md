@@ -1,7 +1,8 @@
 # RIM current status
 
-- Current source version: 4.1.8 — Iteration 208.
-- Iteration 208: DisposableScope now removes manually released disposers from its active registry and automatically releases completed timeout registrations; regression tests cover both paths. CI verification is pending.
+- Current source version: 4.1.8 — Iteration 209.
+- Iteration 209: production read-only catalog inspection found anonymous grants on 76 public tables and 23 sequences, while all 188 public tables have RLS and no anon/public policies were found. A staged migration removes current anon table/sequence grants and hardens default ACLs for postgres/supabase_admin; it has NOT been applied. Regression tests cover the SQL contract.
+- Iteration 208: DisposableScope cleanup fix and regression tests passed CI (944/944 unit/regression, 2/2 Signal relay, 2/2 Playwright smoke); Cloudflare Workers and Pages deployments succeeded.
 - Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.
 - OwnPresenceController uses `rim_touch_own_presence()` when installed; the RPC derives the account from `auth.uid()` and writes the database timestamp.
 - Until production receives the migration, only missing-function errors trigger a temporary compatibility heartbeat; all other RPC errors fail without fallback. Remove this fallback after migration rollout.

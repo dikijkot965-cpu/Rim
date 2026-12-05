@@ -53,3 +53,18 @@ These are optimization candidates, not automatic deletion instructions. Check qu
 4. Prioritize missing FK indexes using actual query plans and write volume.
 5. Treat unused-index findings conservatively; gather a representative workload window before removal.
 6. Validate the staged presence migration on a disposable Supabase branch, run advisors, compare schema/grants/RLS, then request explicit authorization before production application.
+
+
+## Iteration 209 — additional read-only privilege inspection
+
+Captured directly from the production PostgreSQL 17.11 catalog on 2026-12-05; no writes or DDL were executed.
+
+- 188/188 public tables have RLS enabled.
+- 76 public tables currently grant one or more table privileges to `anon`; no `anon` or `PUBLIC` policies were found on public tables in the inspected catalog. The grants are therefore redundant under current RLS policy state, but should still be removed as least-privilege hardening.
+- All 23 public sequences grant USAGE, SELECT and UPDATE to `anon`.
+- Default privileges for both `postgres` and `supabase_admin` grant `anon` ALL on new tables and sequences, and EXECUTE on new functions. The same defaults grant EXECUTE on new functions to `authenticated` and `service_role`, making accidental RPC exposure easy.
+- Three existing anon-executable public functions are trigger-only invoker functions (`app_touch_updated_at`, `validate_chat_message_topic`, `validate_message_reply`); they were not changed in the staged migration.
+- No anon-executable SECURITY DEFINER function was found. All 67 authenticated-executable SECURITY DEFINER functions have a pinned search_path and a textual auth.uid() reference, but this is not proof of correct authorization. Individual body/caller review remains required.
+- The three anonymous-executable trigger functions and existing table grants are not evidence of a confirmed data disclosure: RLS was enabled and no anon/public policies were found. This is a least-privilege/default-configuration finding, not a claim of demonstrated exploitation.
+
+A staged SQL proposal is stored at `supabase/archive/unapplied/20261205093000_rim_iteration_209_anon_default_privilege_hardening.sql`. It is intentionally not in `supabase/migrations/` and has not been applied to production. It revokes current anon table/sequence grants and removes unsafe future default grants for anon; it also requires explicit EXECUTE grants for future RPC functions. Validate on an isolated database before production rollout.
