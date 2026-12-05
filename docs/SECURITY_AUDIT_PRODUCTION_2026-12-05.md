@@ -207,3 +207,14 @@ The `channel_members` table also permits authenticated channel managers to UPDAT
 **Live verification:** the trigger catalog confirms both INSERT and UPDATE events. The function remains SECURITY DEFINER with an empty search_path and is not directly executable by anon or authenticated.
 
 This closes the UPDATE-based path around the prior insert guard. It does not implement the still-missing device-aware join/rekey flow.
+
+
+### E2E activation trigger capability (migration 145)
+
+A live review of `auth.role()` confirmed it reads the JWT role claim. The existing `private.rim_guard_e2e_activation()` trigger allowed a transition to `required` only when that claim was `service_role`, while the intended `rim_e2e_activate_scope()` RPC is granted to authenticated users. Consequently, the ordinary authenticated activation RPC would be rejected by the trigger after its membership/device checks.
+
+**Mitigation applied:** migration `20261205094140_rim_e2e_activation_capability_context` creates a private transaction-scoped capability table. The SECURITY DEFINER activation RPC inserts a capability bound to the current transaction, exact scope type/id, and `auth.uid()` immediately before updating the scope, then deletes it immediately after. The trigger permits the transition only for service_role or a matching private capability. Direct API roles have no SELECT/INSERT/UPDATE/DELETE privileges on the private table, and the trigger function retains an empty search_path.
+
+**Live catalog verification:** the activation RPC uses the private context, the trigger uses the private context, anon cannot execute either function, authenticated can execute the activation RPC, and authenticated has no privileges on the capability table.
+
+This removes the role-claim mismatch without granting authenticated users a direct way to satisfy the trigger. A transactional runtime simulation and real two-account activation test remain outstanding. The server-verifiable cryptographic exchange proof is still a separate open protocol requirement.
