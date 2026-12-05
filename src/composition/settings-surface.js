@@ -202,7 +202,7 @@ export function bindSettingsSurface({
   win.rimOpenBlocks = () => blockList.open();
   win.rimAddBlock = () => blockList.promptAdd();
   win.rimRemoveBlock = id => blockList.remove(id);
-  lifecycle?.add?.(() => { win.__RIM_BLOCK_LIST_OWNED = false; });
+  lifecycle?.add?.(() => { win.__RIM_BLOCK_LIST_OWNED = false; blockList.dispose?.(); });
 
   const profileController = new ProfileController({
     client,
