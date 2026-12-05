@@ -30,3 +30,10 @@ test('Zladen group picker never interpolates group IDs into inline JavaScript', 
   assert.match(app, /window\.rimGroupAddZladen\?\.\(groupId\)/);
   assert.match(app, /removeEventListener\?\.\('click', zladenGroupPickerHandler\)/);
 });
+
+test('conversation navigation auth listener is lifecycle-bound', () => {
+  const surface = fs.readFileSync(path.join(root, 'src/composition/conversation-open-surface.js'), 'utf8');
+  assert.match(surface, /bindAuthStateSubscription/);
+  assert.doesNotMatch(surface, /legacy\?\.db\?\.auth\?\.onAuthStateChange/);
+  assert.match(surface, /lifecycle\?\.add\?\.\(\(\) => unsubscribeNavigationAuth\?\.\(\)\)/);
+});
