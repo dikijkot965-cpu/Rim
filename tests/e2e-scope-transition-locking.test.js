@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const migration = await readFile(new URL('../supabase/migrations/20261205092609_rim_e2e_scope_transition_locking.sql', import.meta.url), 'utf8');
 
 test('E2E enable requests lock the target group or private-channel row', () => {
-  assert.equal((migration.match(/for update/gi) || []).length, 3);
+  assert.equal((migration.match(/for update/gi) || []).length, 4);
   assert.match(migration, /from public\.conversations c[\s\S]*?for update/i);
   assert.match(migration, /from public\.channels c[\s\S]*?for update/i);
 });
