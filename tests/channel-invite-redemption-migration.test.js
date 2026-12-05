@@ -46,3 +46,23 @@ test('channel invite replacement remains staged and is not in the production mig
   assert.ok(migrationPath.startsWith('supabase/archive/unapplied/'));
   assert.ok(!migrationPath.startsWith('supabase/migrations/'));
 });
+
+
+test('private-group invite redemption enforces bans and refuses unprovisioned E2E membership', () => {
+  const groupJoin = compact.slice(compact.indexOf('create or replace function public.rim_group_join_invite'));
+  assert.match(groupJoin, /from public\.conversations c where c\.type = 'group' and c\.invite_code = p_code for update/);
+  assert.match(groupJoin, /from public\.rim_zladen_bans b where b\.conversation_id = v_group_id and b\.user_id = v_actor/);
+  assert.match(groupJoin, /coalesce\(v_e2e_mode, 'off'\) in \('pending', 'required'\)/);
+  assert.ok(groupJoin.indexOf('public.rim_zladen_bans') < groupJoin.indexOf('insert into public.conversation_members'));
+  assert.ok(groupJoin.indexOf("coalesce(v_e2e_mode, 'off')") < groupJoin.indexOf('insert into public.conversation_members'));
+});
+
+test('administrator group-add path cannot bypass bans or E2E device readiness', () => {
+  const groupAdd = compact.slice(compact.indexOf('create or replace function public.rim_group_add_member'));
+  assert.match(groupAdd, /where c\.id = p_conversation_id and c\.type = 'group' for update/);
+  assert.match(groupAdd, /public\.rim_group_can_manage\(p_conversation_id\)/);
+  assert.match(groupAdd, /from public\.rim_zladen_bans b where b\.conversation_id = p_conversation_id and b\.user_id = v_target/);
+  assert.match(groupAdd, /coalesce\(v_e2e_mode, 'off'\) in \('pending', 'required'\)/);
+  assert.ok(groupAdd.indexOf('public.rim_zladen_bans') < groupAdd.indexOf('insert into public.conversation_members'));
+  assert.ok(groupAdd.indexOf("coalesce(v_e2e_mode, 'off')") < groupAdd.indexOf('insert into public.conversation_members'));
+});

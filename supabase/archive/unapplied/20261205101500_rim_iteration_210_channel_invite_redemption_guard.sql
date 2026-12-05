@@ -87,3 +87,126 @@ begin
   return v_channel_id;
 end;
 $function$;
+
+
+-- Keep private-group invite redemption aligned with the public join guard:
+-- banned members cannot re-enter, and E2E scopes cannot gain an unprovisioned member.
+create or replace function public.rim_group_join_invite(p_code text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_group_id uuid;
+  v_e2e_mode text;
+begin
+  if v_actor is null then
+    raise exception 'Требуется вход' using errcode = '28000';
+  end if;
+  if p_code is null or pg_catalog.length(p_code) not between 1 and 128 then
+    raise exception 'Ссылка приглашения недействительна' using errcode = '22023';
+  end if;
+
+  -- The group row lock serializes invite/public/admin membership-add paths.
+  select c.id, c.e2e_mode
+    into v_group_id, v_e2e_mode
+  from public.conversations c
+  where c.type = 'group' and c.invite_code = p_code
+  for update;
+
+  if not found then
+    raise exception 'Ссылка приглашения недействительна или отозвана' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1 from public.rim_zladen_bans b
+    where b.conversation_id = v_group_id and b.user_id = v_actor
+  ) then
+    raise exception 'Вам запрещено вступать в эту группу' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = v_group_id and m.user_id = v_actor
+  ) then
+    return v_group_id;
+  end if;
+
+  if coalesce(v_e2e_mode, 'off') in ('pending', 'required') then
+    raise exception 'Для вступления в E2E-группу требуется отдельная процедура проверки устройств' using errcode = '42501';
+  end if;
+
+  insert into public.conversation_members(conversation_id, user_id, role)
+  values (v_group_id, v_actor, 'member')
+  on conflict (conversation_id, user_id) do nothing;
+
+  return v_group_id;
+end;
+$function$;
+
+-- Administrative adds must obey the same ban and E2E-membership invariants.
+create or replace function public.rim_group_add_member(p_conversation_id uuid, p_username text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_e2e_mode text;
+  v_target uuid;
+begin
+  if v_actor is null then
+    raise exception 'Требуется вход' using errcode = '28000';
+  end if;
+
+  select c.e2e_mode
+    into v_e2e_mode
+  from public.conversations c
+  where c.id = p_conversation_id and c.type = 'group'
+  for update;
+
+  if not found then
+    raise exception 'Группа не найдена' using errcode = 'P0002';
+  end if;
+
+  if not public.rim_group_can_manage(p_conversation_id) then
+    raise exception 'Недостаточно прав для добавления участников' using errcode = '42501';
+  end if;
+
+  select p.id
+    into v_target
+  from public.profiles p
+  where lower(p.username) = lower(trim(both '@' from p_username));
+
+  if v_target is null then
+    raise exception 'Пользователь не найден' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1 from public.rim_zladen_bans b
+    where b.conversation_id = p_conversation_id and b.user_id = v_target
+  ) then
+    raise exception 'Пользователю запрещено вступать в эту группу' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = p_conversation_id and m.user_id = v_target
+  ) then
+    return v_target;
+  end if;
+
+  if coalesce(v_e2e_mode, 'off') in ('pending', 'required') then
+    raise exception 'Нельзя добавлять участников в E2E-группу без процедуры проверки устройств' using errcode = '42501';
+  end if;
+
+  insert into public.conversation_members(conversation_id, user_id, role)
+  values (p_conversation_id, v_target, 'member')
+  on conflict (conversation_id, user_id) do nothing;
+
+  return v_target;
+end;
+$function$;

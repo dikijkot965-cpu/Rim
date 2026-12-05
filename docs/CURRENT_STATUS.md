@@ -1,7 +1,7 @@
 # RIM current status
 
 - Current source version: 4.1.8 — Iteration 210.
-- Iteration 210: staged replacement for `rim_channel_join_invite()` fixes repeat-use consumption and missing active-ban enforcement. Row lock plus actor/channel advisory lock serializes redemptions; already-member calls are idempotent. Migration is under `supabase/archive/unapplied/` and has NOT been applied to production.
+- Iteration 210: staged replacement for `rim_channel_join_invite()` fixes repeat-use consumption and missing active-ban enforcement. Row lock plus actor/channel advisory lock serializes redemptions; already-member calls are idempotent. Group invite and administrator-add paths now also enforce Zladen bans and block new members while E2E is pending/required. Migration is under `supabase/archive/unapplied/` and has NOT been applied to production.
 - Iteration 209: production read-only catalog inspection found anonymous grants on 76 public tables and 23 sequences, while all 188 public tables have RLS and no anon/public policies were found. A staged migration removes current anon table/sequence grants and hardens default ACLs for postgres/supabase_admin; it has NOT been applied. Regression tests cover the SQL contract.
 - Iteration 208: DisposableScope cleanup fix and regression tests passed CI (944/944 unit/regression, 2/2 Signal relay, 2/2 Playwright smoke); Cloudflare Workers and Pages deployments succeeded.
 - Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.

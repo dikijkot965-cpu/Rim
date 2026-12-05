@@ -77,3 +77,13 @@ Read-only inspection of the production definition of `public.rim_channel_join_in
 - Unlike `rim_channel_join(uuid)`, it did not reject users with an active `channel_member_moderation.action = 'ban'` record.
 
 The staged replacement serializes the invite row with `FOR UPDATE`, additionally serializes same-actor/channel redemptions across different invite codes with a transaction advisory lock, checks active bans, returns idempotently for existing members, and only then increments the counter and inserts membership. The update rechecks revoked/expiry/max-use predicates. The migration is under `supabase/archive/unapplied/` and has not been applied to production.
+
+
+## Iteration 210 — group membership guard parity
+
+Further read-only review found that two additional privileged membership paths did not match the checks already present in `rim_group_join_public()`:
+
+- `rim_group_join_invite()` did not check `public.rim_zladen_bans` and could add a banned user; it also did not reject new members when the group's E2E state was `pending` or `required`.
+- `rim_group_add_member()` checked management rights but did not enforce group bans or the E2E membership-readiness invariant.
+
+The Iteration 210 staged migration now replaces both functions. They lock the group row to serialize membership additions, reject banned targets, preserve idempotent success for existing members, and block new members in E2E pending/required groups until a device-aware rekey/join workflow exists. This is intentionally fail-closed; it does not claim to implement E2E group rekeying.
