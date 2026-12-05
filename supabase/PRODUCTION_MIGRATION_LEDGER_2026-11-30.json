@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-05",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 136,
-  "repository_migration_file_count": 136,
-  "exact_version_matches": 136,
+  "production_applied_migration_count": 138,
+  "repository_migration_file_count": 138,
+  "exact_version_matches": 138,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -824,6 +824,18 @@
       "version": "20261205075215",
       "name": "rim_postgres_public_default_acl_revoke_api_roles",
       "source_path": "supabase/migrations/20261205075215_rim_postgres_public_default_acl_revoke_api_roles.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261205082200",
+      "name": "rim_revoke_non_app_table_privileges",
+      "source_path": "supabase/migrations/20261205082200_rim_revoke_non_app_table_privileges.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261205082213",
+      "name": "rim_revoke_api_sequence_setval",
+      "source_path": "supabase/migrations/20261205082213_rim_revoke_api_sequence_setval.sql",
       "source_status": "present"
     }
   ],
