@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migrationPath = 'supabase/archive/unapplied/20261205101500_rim_iteration_210_channel_invite_redemption_guard.sql';
+const migrationPath = 'supabase/migrations/20261205055458_rim_iteration_211_production_rpc_hardening.sql';
 const sql = fs.readFileSync(path.join(root, migrationPath), 'utf8');
 const compact = sql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
 
@@ -41,10 +41,10 @@ test('existing members do not consume invite uses; new members consume only afte
   assert.match(compact, /if not found then raise exception/);
 });
 
-test('channel invite replacement remains staged and is not in the production migration ledger', () => {
-  assert.match(sql, /status:\s*unapplied/i);
-  assert.ok(migrationPath.startsWith('supabase/archive/unapplied/'));
-  assert.ok(!migrationPath.startsWith('supabase/migrations/'));
+test('channel invite replacement is part of the production Iteration 211 migration', () => {
+  assert.match(sql, /RIM Iteration 211 — production RPC hardening/i);
+  assert.ok(migrationPath.startsWith('supabase/migrations/'));
+  assert.doesNotMatch(sql, /status:\s*unapplied/i);
 });
 
 
