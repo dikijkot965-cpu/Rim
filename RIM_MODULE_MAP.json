@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 139,
-      "repository_sources": 139,
-      "exact_matches": 139,
+      "applied": 140,
+      "repository_sources": 140,
+      "exact_matches": 140,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -389,9 +389,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 139,
-    "repository_sources": 139,
-    "exact_matches": 139,
+    "applied": 140,
+    "repository_sources": 140,
+    "exact_matches": 140,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -452,5 +452,12 @@
     "live_catalog": "90 rim_seed_only_session_gate policies: 88 public, 1 storage, 1 realtime; all 90 are RESTRICTIVE; zero are permissive. app_user_roles has RLS enabled; direct authenticated DML grants remain unchanged.",
     "regression": "Added tests/seed-session-rls-policy.test.js to assert restrictive semantics in source migrations; diagnostics now check production policy catalog and app_user_roles RLS invariant.",
     "status": "No production change was required; the review found the existing RLS design correct. Full CI pending."
+  },
+  "iteration_221": {
+    "production_migration": "20261205085253_rim_remove_redundant_rls_policies",
+    "changes": "Removed four redundant permissive RLS policy branches: one subset read policy on ad_campaign_targets, one duplicate UPDATE policy on bulletin_posts, and superadmin-only SELECT/UPDATE policies on user_reports already subsumed by has_app_permission('review_reports'). No underlying permission was removed.",
+    "live_verification": "Supabase performance advisor multiple_permissive_policies count fell from 38 to 35. Remaining multi-policy cases are retained because their predicates add distinct access paths and have not been proven redundant.",
+    "test": "Added tests/rls-redundant-policy-cleanup.test.js to assert the migration only drops the four reviewed policy names.",
+    "status": "Migration applied in production; source, ledger, and CI verification pending."
   }
 }

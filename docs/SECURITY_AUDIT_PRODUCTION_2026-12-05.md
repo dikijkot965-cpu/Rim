@@ -146,3 +146,16 @@ A focused review of `app_user_roles` found direct INSERT/UPDATE/DELETE grants fo
 Live catalog verification on 2026-12-05 found 90 seed-session gate policies: 88 in `public`, one in `storage`, and one in `realtime`. All 90 are `RESTRICTIVE`; zero are permissive. The helper intentionally returns true for ordinary non-seed-only accounts, so retaining RESTRICTIVE semantics is essential. No production policy or grant was changed during this review.
 
 A regression test now asserts that the source migrations create the gate as restrictive for public tables, Storage, and Realtime. The read-only catalog diagnostic also reports any non-restrictive gate and checks the role-table invariant. Full CI for this follow-up test is pending.
+## Follow-up — redundant permissive RLS policy cleanup
+
+Applied production migration `20261205085253_rim_remove_redundant_rls_policies` after reviewing policy expressions and the `has_app_permission(text)` implementation.
+
+Four redundant permissive policy branches were removed without changing effective access:
+
+- `ad_campaign_targets`: removed the active-campaign-only SELECT policy because the retained `ad_targets_read` already allows active campaigns and adds the required `manage_ads` administrator path.
+- `bulletin_posts`: removed a duplicate UPDATE policy with the same owner-pending-or-superadmin predicate as the retained `bulletin_update` policy.
+- `user_reports`: removed superadmin-only SELECT and UPDATE policies because the retained `has_app_permission('review_reports')` policies already include superadmins (`has_app_permission` returns true for role `superadmin`).
+
+Supabase's `multiple_permissive_policies` performance warning count decreased from 38 to 35. Other multi-policy cases remain because their predicates provide distinct access paths and have not been proven redundant. The migration did not alter any RLS-enabled flag, restrictive seed-session policy, table grant, or row data.
+
+A static migration-contract test was added. Full CI and post-migration security-advisor verification remain pending.
