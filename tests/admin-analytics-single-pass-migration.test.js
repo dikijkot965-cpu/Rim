@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migrationPath = 'supabase/archive/unapplied/20261205110000_rim_iteration_210_admin_analytics_single_pass.sql';
+const migrationPath = 'supabase/migrations/20261205055458_rim_iteration_211_production_rpc_hardening.sql';
 const sql = fs.readFileSync(path.join(root, migrationPath), 'utf8');
-const compact = sql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
+const analyticsSql = sql.slice(sql.indexOf('create or replace function public.rim_admin_analytics_timeseries'));
+const compact = analyticsSql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
 
 test('analytics RPC preserves its contract and superadmin authorization', () => {
   assert.match(compact, /function public\.rim_admin_analytics_timeseries\(p_days integer default 14\)/);
@@ -40,9 +41,8 @@ test('analytics uses sargable time bounds instead of per-day date casts in filte
   assert.doesNotMatch(compact, /execute\s+/);
 });
 
-test('analytics replacement remains staged and does not change table data', () => {
-  assert.match(sql, /status:\s*unapplied/i);
+test('analytics replacement is deployed and does not mutate source tables', () => {
+  assert.match(sql, /RIM Iteration 211 — production RPC hardening/i);
   assert.doesNotMatch(compact, /insert into|update public\.|delete from|truncate/);
-  assert.ok(migrationPath.startsWith('supabase/archive/unapplied/'));
-  assert.ok(!migrationPath.startsWith('supabase/migrations/'));
+  assert.ok(migrationPath.startsWith('supabase/migrations/'));
 });
