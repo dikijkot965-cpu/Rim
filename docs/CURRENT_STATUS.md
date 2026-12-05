@@ -3,6 +3,7 @@
 - Current source version: 4.1.8 — Iteration 207.
 - Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.
 - OwnPresenceController uses `rim_touch_own_presence()`; the RPC derives the account from `auth.uid()` and writes the database timestamp.
+- Voice and own-presence auth-state listeners are now lifecycle-bound and unsubscribe during disposal; pending voice-button refresh timers are cancelled.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
 - Iteration 206 completed CI verification: 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build and browser smoke checks.
