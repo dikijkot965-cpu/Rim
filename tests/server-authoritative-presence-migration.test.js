@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migration = fs.readFileSync(
-  path.join(root, 'supabase/migrations/20261205090000_rim_iteration_207_server_authoritative_presence.sql'),
+  path.join(root, 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'),
   'utf8'
 );
 
