@@ -138,7 +138,7 @@
           chat=await window.rimResolveConversationForOpen(id,u.id);
         }else{
           // Compatibility fallback for deployments where the ES module has not booted.
-          const [m,c]=await Promise.all([d.from('conversation_members').select('conversation_id').eq('conversation_id',id).eq('user_id',u.id).maybeSingle(),d.from('conversations').select('*').eq('id',id).maybeSingle()]);
+          const [m,c]=await Promise.all([d.from('conversation_members').select('conversation_id').eq('conversation_id',id).eq('user_id',u.id).maybeSingle(),d.from('conversations').select('id,type,title,description,created_at,created_by,is_private,avatar_path,last_message_at,is_secret,e2e_mode,e2e_epoch,e2e_protocol').eq('id',id).maybeSingle()]);
           if(m.error)throw m.error;if(c.error)throw c.error;if(!m.data||!c.data)throw new Error('Переписка не найдена или нет доступа к ней.');chat=c.data;
         }
         if(!isCurrent())return;
