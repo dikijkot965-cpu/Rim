@@ -4,7 +4,7 @@
 
 Read-only catalog inspection was run against Supabase project `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11. The current Supabase project status was `ACTIVE_HEALTHY`.
 
-The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. Five production migrations have now been applied and their source files committed: the manager-only invite-code RPC, the conversation invite-code column restriction, postgres-owned public default-ACL hardening, API-role table-privilege hardening, and API-role sequence setval hardening. No conversation rows, messages, profiles, or other user data were changed.
+The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. Six production migrations have now been applied and their source files committed: the manager-only invite-code RPC, the conversation invite-code column restriction, postgres-owned public default-ACL hardening, API-role table-privilege hardening, and API-role sequence setval hardening, and the direct-chat block guard. No conversation rows, messages, profiles, or other user data were changed.
 
 Supabase security issues were also read from the project advisor API. Findings below distinguish an advisor warning from a confirmed exploit.
 
@@ -41,7 +41,7 @@ A separate effective-privilege scan found that `authenticated` had `TRUNCATE`, `
 
 A companion migration, `20261205082213_rim_revoke_api_sequence_setval`, revoked sequence `UPDATE` from API roles. Across 23 public sequences, authenticated retains `USAGE` (needed for `nextval()` on serial/identity inserts) but has no `UPDATE` (needed for `setval()`). `service_role` retains sequence UPDATE.
 
-The change does not remove row policies or ordinary CRUD privileges. Main CI on merged commit `75f45810c869d188a0069f2b8300f986fa8b2cba` passed: 990/990 Node tests, 2/2 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging, and GitHub Release publication. The source artifact is `RIM_4.1.8_ITERATION_210` (13.5 MB). Real-account and Android acceptance remain pending. Future objects created by the platform-owned `supabase_admin` role may still inherit broad defaults until Supabase provides a supported way to correct those owner-specific defaults.
+The change does not remove row policies or ordinary CRUD privileges. Main CI on merged commit `75f45810c869d188a0069f2b8300f986fa8b2cba` passed the preceding snapshot: 990/990 Node tests, 2/2 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging, and GitHub Release publication. The source artifact is `RIM_4.1.8_ITERATION_210` (13.5 MB). The sixth migration, `20261205083315_rim_direct_chat_block_guard`, was applied after that CI run; its isolated static test passed 1/1, and full CI is pending. Future objects created by the platform-owned `supabase_admin` role may still inherit broad defaults until Supabase provides a supported way to correct those owner-specific defaults.
 
 ### P1 — Group invitation bearer-code exposure (database restriction applied; acceptance test pending)
 
@@ -98,7 +98,7 @@ The advisor reports 53 tables with RLS enabled and no policies. Live catalog ins
 
 PostgreSQL's default-deny behavior means an RLS-enabled table with no applicable policies returns no rows to ordinary roles. The two SELECT grants therefore do not, by themselves, expose rows because there are no applicable RLS policies. The direct SELECT grants remain under review; no broad policies were added. They are still worth resolving: either document why the grants are intentionally inert or remove them if unused. Do not add broad policies just to silence the advisor.
 
-### P2 — Leaked-password protection is disabled
+### P2 — Direct-chat creation did not enforce the existing block list (mitigated)\n\nThe message insert trigger already rejected direct messages when either participant had blocked the other, but the `start_direct_chat` RPC could still create the empty conversation and add both participants. The production migration `20261205083315_rim_direct_chat_block_guard` now checks `public.user_blocks` in both directions before inserting the conversation and raises the stable `DIRECT_MESSAGE_BLOCKED` error. The function retains `SECURITY DEFINER`, an empty `search_path`, authenticated-only execution, and no anon execution. A static contract test passed locally (1/1); full CI and two-account acceptance for both block directions remain pending.\n\n### P2 — Leaked-password protection is disabled
 
 The Supabase security advisor reports leaked-password protection disabled. This is an Auth configuration setting, not a SQL migration. Enabling it should be scheduled as an Auth configuration change after checking the project's password sign-in behavior and user-facing error handling.
 
@@ -131,7 +131,7 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 ## Explicitly not done
 
-- Five production migrations were applied: manager-checked invite-code access, column-level conversation restriction, postgres-owned default-ACL hardening, API-role table privilege revocation, and API-role sequence setval revocation.
+- Six production migrations were applied: manager-checked invite-code access, column-level conversation restriction, postgres-owned default-ACL hardening, API-role table privilege revocation, and API-role sequence setval revocation.
 - No conversation rows, messages, profiles, or other user data were modified.
 - No existing function EXECUTE grants were revoked.
 - Existing API-role table privileges were narrowed without changing ordinary CRUD grants; the postgres-owned default ACL change remains recorded above.
