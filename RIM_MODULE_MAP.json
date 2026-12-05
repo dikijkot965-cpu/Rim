@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 987,
+    "node_tests": 990,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-05: 138 applied versions; repository has 138 executable migration files; all 138 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -232,7 +232,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Production: 166 SECURITY DEFINER functions, all 166 set explicit search_path, zero are executable by anon, 67 are executable by authenticated. Preliminary static scan found auth.uid() or authorization-helper references in all 67.",
+    "security_definer_review": "Production catalog snapshot: 125 public SECURITY DEFINER functions; all 68 authenticated-executable functions have an explicit search_path and auth.uid()/authorization-context references; zero are executable by anon. A reference is not proof of complete authorization correctness; manual review and two-user acceptance remain pending.",
     "multiple_permissive_policies": 38,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -411,14 +411,31 @@
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ],
-    "pending": "Complete two-account invite-code acceptance, review 68 authenticated SECURITY DEFINER functions, coordinate supabase_admin default-ACL correction through supported platform administration, and complete Android acceptance."
+    "pending": "Complete two-account invite-code acceptance, review 68 authenticated SECURITY DEFINER functions, coordinate supabase_admin default-ACL correction through supported platform administration, and complete Android acceptance.",
+    "anon_truncate_tables": 0,
+    "anon_trigger_tables": 0,
+    "anon_references_tables": 0,
+    "anon_maintain_tables": 0
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
-    "verification": "Live catalog checks across all 188 public tables: anon/authenticated have zero TRUNCATE, TRIGGER, REFERENCES, or MAINTAIN privileges; service_role retains TRUNCATE on 187 tables. Across 23 public sequences authenticated retains USAGE, has no UPDATE; service_role retains UPDATE. New isolated Node migration-contract tests passed 2/2. Full repository CI on the current source commit and two-account/Android acceptance remain pending.",
+    "verification": "Merged to main as 75f45810c869d188a0069f2b8300f986fa8b2cba. Main CI passed: 990/990 Node tests, 2/2 Signal relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and GitHub release. Live catalog checks across all 188 public tables: anon/authenticated have zero TRUNCATE, TRIGGER, REFERENCES, or MAINTAIN privileges; service_role retains TRUNCATE on 187 tables. Across 23 public sequences authenticated retains USAGE and has no UPDATE; service_role retains UPDATE. Two-account and Android acceptance remain pending.",
     "migration": [
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ]
+  },
+  "latest_ci": {
+    "commit": "75f45810c869d188a0069f2b8300f986fa8b2cba",
+    "verification_run": 47499378517,
+    "build_run": 47499378546,
+    "unit_regression_tests": 990,
+    "signal_relay_tests": 2,
+    "browser_smoke_tests": 2,
+    "result": "success",
+    "release_tag": "v4.1.8-iteration.210",
+    "artifact_name": "RIM_4.1.8_ITERATION_210",
+    "artifact_id": 15924365484,
+    "artifact_size_bytes": 13528770
   }
 }
