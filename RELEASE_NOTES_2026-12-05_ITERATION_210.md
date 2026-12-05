@@ -2,7 +2,10 @@
 
 Date: 2026-12-05
 
-## Production rollout — database Iterations 211–212
+## Production rollout — database Iterations 211–213
+
+- Applied `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard`: a database-level `BEFORE DELETE` trigger prevents removing members from E2E-required groups until an atomic device-aware key-rotation workflow exists. This is intentionally fail-closed; ordinary non-E2E group membership changes are unaffected.
+
 
 - Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
 - Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
