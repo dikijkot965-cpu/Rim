@@ -1,16 +1,21 @@
 # Русский Императорский Мессенджер (RIM)
 
-**Текущая инженерная версия: `4.1.8-iteration.210`.** Основная ветка: `main`.
+**Версия клиентского приложения: `4.1.8-iteration.210`.** Последняя применённая production DB-миграция: Iteration 211. Основная ветка: `main`.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 210 (05.12.2026)
+## Последняя инженерная работа — Iteration 211 (05.12.2026)
+
+- Production migration `20261205055458_rim_iteration_211_production_rpc_hardening` applied successfully to Supabase. It hardens channel/group join RPCs, adds per-user bounds to spam-event writes, and replaces correlated daily analytics scans with grouped scans. The repository migration ledger is reconciled at 128/128 versions.
+- The Iteration 210 SQL proposal files remain in `supabase/archive/unapplied/` as historical snapshots; their applicable RPC logic was promoted into the Iteration 211 production migration. The separate broad default-privilege proposal was not applied.
+
+## Iteration 210 — audit and implementation (05.12.2026)
 
 - Production RPC audit found that `rim_channel_join_invite()` consumed invite uses before checking whether the actor was already a member. The database trigger `rim_channel_member_ban_guard` already blocks banned inserts; the staged RPC repeats this check for defense-in-depth. The replacement serializes redemption, makes already-member redemption idempotent and increments `uses_count` only after all checks.
-- Added regression tests for lock/authorization/usage-counter ordering and synchronized Iteration 210 build markers. SQL remains staged and unapplied to production.
+- Added regression tests for lock/authorization/usage-counter ordering and synchronized Iteration 210 build markers. The production replacement is now applied by Iteration 211; the archived file is retained as the original proposal snapshot.
 - Extended group invite and administrator-add paths to enforce Zladen bans and prevent unprovisioned membership changes while E2E is pending/required.
-- Added staged bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
-- Reworked the admin analytics timeseries RPC in a staged migration: one grouped scan per source table instead of repeated per-day correlated scans; output contract and 1–90 day range remain unchanged.
+- Added production bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
+- Reworked the admin analytics timeseries RPC in the production migration: one grouped scan per source table instead of repeated per-day correlated scans; output contract and 1–90 day range remain unchanged.
 
 - Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Подготовлена отдельная staged migration, убирающая эти права и небезопасные default privileges для новых объектов; в production не применялась.
 - Default ACL для ролей `postgres` и `supabase_admin` выдавал `anon` права на новые таблицы/последовательности и `EXECUTE` на новые функции; миграция убирает этот default grant. Для будущих функций также отключает автоматическую выдачу `EXECUTE` ролям `authenticated` и `service_role`, требуя явных grants.
