@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-05",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 132,
-  "repository_migration_file_count": 132,
-  "exact_version_matches": 132,
+  "production_applied_migration_count": 133,
+  "repository_migration_file_count": 133,
+  "exact_version_matches": 133,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -800,6 +800,12 @@
       "version": "20261205062548",
       "name": "rim_iteration_215_group_membership_serialization",
       "source_path": "supabase/migrations/20261205062548_rim_iteration_215_group_membership_serialization.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261205062828",
+      "name": "rim_iteration_216_group_role_mutation_serialization",
+      "source_path": "supabase/migrations/20261205062828_rim_iteration_216_group_role_mutation_serialization.sql",
       "source_status": "present"
     }
   ],
