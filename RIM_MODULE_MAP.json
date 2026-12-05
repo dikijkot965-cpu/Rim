@@ -163,7 +163,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 990,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger captured 2026-12-05: 138 applied versions; repository has 138 executable migration files; all 138 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
+    "production_supabase_migration": "Production ledger captured 2026-12-05: 139 applied versions; repository has 139 executable migration files; all 139 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 138,
-      "repository_sources": 138,
-      "exact_matches": 138,
+      "applied": 139,
+      "repository_sources": 139,
+      "exact_matches": 139,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -389,9 +389,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 138,
-    "repository_sources": 138,
-    "exact_matches": 138,
+    "applied": 139,
+    "repository_sources": 139,
+    "exact_matches": 139,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -411,7 +411,7 @@
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ],
-    "pending": "Complete two-account invite-code acceptance, review 68 authenticated SECURITY DEFINER functions, coordinate supabase_admin default-ACL correction through supported platform administration, and complete Android acceptance.",
+    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, and coordinate supabase_admin default-ACL correction through supported platform administration.",
     "anon_truncate_tables": 0,
     "anon_trigger_tables": 0,
     "anon_references_tables": 0,
@@ -437,5 +437,10 @@
     "artifact_name": "RIM_4.1.8_ITERATION_210",
     "artifact_id": 15924365484,
     "artifact_size_bytes": 13528770
+  },
+  "iteration_219": {
+    "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
+    "verification": "Migration applied and live catalog confirmed SECURITY DEFINER, empty search_path, authenticated EXECUTE only, anon denied, and the block guard references public.user_blocks in both directions. Isolated static Node test passed 1/1. Full CI on this new migration is pending.",
+    "migration": "20261205083315_rim_direct_chat_block_guard"
   }
 }
