@@ -4,7 +4,12 @@
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 211 (05.12.2026)
+## Последняя инженерная работа — Iteration 212 (05.12.2026)
+
+- Production migration `20261205055739_rim_iteration_212_anon_grant_revoke` applied successfully. It revoked all existing `anon` privileges on tables and sequences in `public`; a fresh catalog check now reports 0 table grants and 0 sequence grants for `anon`, down from 532 grant rows and 23 sequence grants. No `authenticated` or `service_role` grants were changed.
+- Default ACLs still contain four `anon` entries. Attempting to alter defaults was rejected by Supabase with permission denied for owner-managed privileges and the transaction rolled back. Those defaults remain explicitly unresolved; no privilege escalation was attempted.
+
+## Iteration 211 — production RPC hardening (05.12.2026)
 
 - Production migration `20261205055458_rim_iteration_211_production_rpc_hardening` applied successfully to Supabase. It hardens channel/group join RPCs, adds per-user bounds to spam-event writes, and replaces correlated daily analytics scans with grouped scans. The repository migration ledger is reconciled at 128/128 versions.
 - The Iteration 210 SQL proposal files remain in `supabase/archive/unapplied/` as historical snapshots; their applicable RPC logic was promoted into the Iteration 211 production migration. The separate broad default-privilege proposal was not applied.
