@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-## Production rollout — database Iterations 211–216
+## Production rollout — database Iterations 211–221
 
 - Applied `20261205062828_rim_iteration_216_group_role_mutation_serialization`: group role changes now share the parent-row lock with ownership transfer/removal operations, lock the target member row, and reject null or unsupported roles.
 
@@ -15,10 +15,22 @@ Date: 2026-12-05
 
 - Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
 - Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
-- Six owner-managed default-ACL records remain across tables, sequences and function EXECUTE defaults because Supabase denied changing defaults without owner privileges (`42501`). The failed attempt rolled back; the narrower current-object revocation then applied successfully. Authenticated and service-role grants were not changed.
-- Production migration ledger is reconciled: 129 applied versions / 129 local migration files.
-- GitHub Actions passed: 968/968 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
+- Three `supabase_admin`-owned default-ACL records remain unresolved because the connected database role cannot alter defaults owned by `supabase_admin` (`42501`). The attempted change rolled back. PostgreSQL-owned defaults were hardened separately; the remaining platform-owned defaults require an authorized Supabase administrative path.
+- Production migration ledger is reconciled: 140 applied versions / 140 local migration files; all versions match exactly.
+- GitHub Actions passed: 995/995 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
 
+## Additional production hardening — database Iterations 217–221
+
+- `20261205074505_rim_group_invite_code_manager_rpc` and `20261205075103_rim_conversations_invite_code_column_restriction`: group invite codes are now read through a manager-authorized RPC; the `invite_code` column is excluded from ordinary authenticated conversation reads.
+- `20261205075215_rim_postgres_public_default_acl_revoke_api_roles`, `20261205082200_rim_revoke_non_app_table_privileges`, and `20261205082213_rim_revoke_api_sequence_setval`: PostgreSQL-owned defaults and unnecessary API-role table/sequence privileges were narrowed. `service_role` administrative privileges were preserved.
+- `20261205083315_rim_direct_chat_block_guard`: `start_direct_chat()` now rejects a new direct conversation when either participant has blocked the other, before creating the conversation.
+- `20261205085253_rim_remove_redundant_rls_policies`: four redundant permissive RLS policy branches were removed after comparing their predicates with retained policies. The Supabase `multiple_permissive_policies` warning count fell from 38 to 35.
+- Seed-only session RLS was re-audited: all 90 deployed session-gate policies (88 public, one Storage, one Realtime) are `RESTRICTIVE`; zero are permissive. A regression test and read-only catalog diagnostics now protect this invariant.
+- `app_user_roles` direct authenticated DML grants were reviewed against RLS: write policies require `has_app_permission('manage_roles')`, and the seed-session gate is restrictive. No grant or policy change was needed.
+
+Post-Iteration-221 verification: 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, 444 JavaScript files checked, Cloudflare build, generated browser bundle, source package, GitHub Release upload, and Actions artifact upload all succeeded. The applied production migration ledger and repository SQL sources reconcile at 140/140.
+
+Remaining limitations: two-account acceptance and Android-device testing have not been completed; 68 authenticated-callable SECURITY DEFINER functions still require full manual review; three `supabase_admin`-owned default-ACL records require platform-authorized remediation; leaked-password protection remains disabled pending Auth UX compatibility review. `db push` remains blocked pending full schema diff and replay validation.
 ## Channel invite redemption
 
 Production-read-only review found that the existing `rim_channel_join_invite()` increments invite usage before checking whether the caller is already a channel member. The database trigger already blocks active channel bans; the staged RPC repeats that guard for defense-in-depth.
@@ -43,5 +55,5 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 ## Safety
 
 - Original Iteration 210 SQL proposal files remain under `supabase/archive/unapplied/` as historical snapshots; the RPC logic was promoted to production migration Iteration 211. The separate broad default-privilege change remains unapplied.
-- Production catalog checks after Iteration 212 confirmed 0 current anon table grants and 0 anon sequence grants; six owner-managed default-ACL records remain across tables, sequences and function EXECUTE defaults unresolved.
+- Production catalog checks confirm 0 current anon table grants and 0 anon sequence grants; API roles also have no TRUNCATE, TRIGGER, REFERENCES or MAINTAIN privileges on any of 188 public tables. Three `supabase_admin`-owned default-ACL records remain unresolved.
 - GitHub Actions verification passed: 968/968 unit/regression tests and 2/2 Signal relay tests; build/package and release publication succeeded.
