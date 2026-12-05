@@ -2,13 +2,13 @@
   "schema_version": 1,
   "captured_at": "2026-12-05",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 133,
-  "repository_migration_file_count": 133,
-  "exact_version_matches": 133,
+  "production_applied_migration_count": 134,
+  "repository_migration_file_count": 134,
+  "exact_version_matches": 134,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Historical SQL sources were recovered from Supabase migration history. Keep db push blocked until a full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are complete.",
+  "db_push_block_reason": "Historical SQL sources are reconciled, but keep db push blocked until a full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are complete.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -806,6 +806,12 @@
       "version": "20261205062828",
       "name": "rim_iteration_216_group_role_mutation_serialization",
       "source_path": "supabase/migrations/20261205062828_rim_iteration_216_group_role_mutation_serialization.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261205074505",
+      "name": "rim_group_invite_code_manager_rpc",
+      "source_path": "supabase/migrations/20261205074505_rim_group_invite_code_manager_rpc.sql",
       "source_status": "present"
     }
   ],
