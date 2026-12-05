@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 990,
+    "node_tests": 992,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-05: 139 applied versions; repository has 139 executable migration files; all 139 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -415,7 +415,11 @@
     "anon_truncate_tables": 0,
     "anon_trigger_tables": 0,
     "anon_references_tables": 0,
-    "anon_maintain_tables": 0
+    "anon_maintain_tables": 0,
+    "start_direct_chat_block_guard": true,
+    "start_direct_chat_anon_execute": false,
+    "start_direct_chat_authenticated_execute": true,
+    "start_direct_chat_empty_search_path": true
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -426,21 +430,21 @@
     ]
   },
   "latest_ci": {
-    "commit": "75f45810c869d188a0069f2b8300f986fa8b2cba",
-    "verification_run": 47499378517,
-    "build_run": 47499378546,
-    "unit_regression_tests": 990,
+    "commit": "91369652558aa968b66b556a7822ec9fdc98b7de",
+    "verification_run": 47499965000,
+    "build_run": 47499965202,
+    "unit_regression_tests": 992,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 2,
     "result": "success",
     "release_tag": "v4.1.8-iteration.210",
     "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15924365484,
-    "artifact_size_bytes": 13528770
+    "artifact_id": 15924416035,
+    "artifact_size_bytes": 13531651
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
-    "verification": "Migration applied and live catalog confirmed SECURITY DEFINER, empty search_path, authenticated EXECUTE only, anon denied, and the block guard references public.user_blocks in both directions. Isolated static Node test passed 1/1. Full CI on this new migration is pending.",
+    "verification": "Merged to main as 91369652558aa968b66b556a7822ec9fdc98b7de. Production migration 20261205083315 is applied and catalog-verified: start_direct_chat remains SECURITY DEFINER with empty search_path, authenticated EXECUTE only, anon denied, and a bidirectional public.user_blocks check before conversation creation. Main CI passed 992/992 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and GitHub Release publication. Two-account acceptance remains pending.",
     "migration": "20261205083315_rim_direct_chat_block_guard"
   }
 }
