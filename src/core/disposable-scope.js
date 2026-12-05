@@ -19,6 +19,8 @@ export class DisposableScope {
     const wrapped = () => {
       if (!active) return;
       active = false;
+      const index = this.disposers.indexOf(wrapped);
+      if (index !== -1) this.disposers.splice(index, 1);
       this.#run(disposer);
     };
     this.disposers.push(wrapped);
@@ -38,12 +40,15 @@ export class DisposableScope {
   }
 
   timeout(callback, delay) {
+    let cancel;
     const id = setTimeout(() => {
       this.timeouts.delete(id);
+      cancel?.();
       if (!this.disposed) callback();
     }, delay);
     this.timeouts.add(id);
-    return this.add(() => { clearTimeout(id); this.timeouts.delete(id); });
+    cancel = this.add(() => { clearTimeout(id); this.timeouts.delete(id); });
+    return cancel;
   }
 
   #run(disposer) {

@@ -1,5 +1,7 @@
-RIM 4.1.8 — Iteration 207
-Focus: make profile presence heartbeats server-authoritative and prevent clients from choosing last_seen_at values.
+RIM 4.1.8 — Iteration 208
+Focus: prevent lifecycle-scope registrations from accumulating after manual release or timeout completion.
+
+Iteration 208 verification: pending GitHub Actions; no test result is pre-claimed.
 
 Iteration 207 verification: 942/942 unit/regression tests passed, 2/2 Signal relay integration tests passed, 133 mapped source modules, 428 JavaScript files syntax-checked. Build workflow passed pinned Playwright browser smoke tests, Cloudflare build, browser bundle publication, ZIP packaging and release publication; Pages deployment passed.
 

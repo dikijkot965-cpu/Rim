@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.207",
+  "version": "4.1.8-iteration.208",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",

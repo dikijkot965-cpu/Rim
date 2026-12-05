@@ -39,3 +39,29 @@ test('adding a disposer after disposal runs it immediately', () => {
   scope.add(() => called++);
   assert.equal(called, 1);
 });
+
+
+test('manually released resources are removed from the active scope', () => {
+  const scope = new DisposableScope();
+  let calls = 0;
+  const release = scope.add(() => { calls += 1; });
+  assert.equal(scope.size, 1);
+  release();
+  release();
+  assert.equal(calls, 1);
+  assert.equal(scope.size, 0);
+  scope.dispose();
+  assert.equal(calls, 1);
+});
+
+test('completed timeouts release their lifecycle registration', async () => {
+  const scope = new DisposableScope();
+  let calls = 0;
+  scope.timeout(() => { calls += 1; }, 0);
+  assert.equal(scope.size, 1);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(calls, 1);
+  assert.equal(scope.size, 0);
+  assert.equal(scope.timeouts.size, 0);
+  scope.dispose();
+});

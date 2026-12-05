@@ -1,6 +1,7 @@
 # RIM current status
 
-- Current source version: 4.1.8 — Iteration 207.
+- Current source version: 4.1.8 — Iteration 208.
+- Iteration 208: DisposableScope now removes manually released disposers from its active registry and automatically releases completed timeout registrations; regression tests cover both paths. CI verification is pending.
 - Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.
 - OwnPresenceController uses `rim_touch_own_presence()` when installed; the RPC derives the account from `auth.uid()` and writes the database timestamp.
 - Until production receives the migration, only missing-function errors trigger a temporary compatibility heartbeat; all other RPC errors fail without fallback. Remove this fallback after migration rollout.
