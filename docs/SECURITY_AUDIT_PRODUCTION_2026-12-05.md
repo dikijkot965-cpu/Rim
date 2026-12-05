@@ -33,7 +33,7 @@ Iteration 212 correctly removed existing anonymous grants on current tables and 
 
 **Remediation plan:** change defaults separately for each actual object owner, after confirming the intended service-role workflow and the deployment role's authority. Preserve only required grants. The `supabase_admin` owner is a platform superuser and is not a member of the current `postgres` role; do not try to alter platform-owned defaults through an ordinary migration. Coordinate that owner-level change through the supported Supabase administrative path. Afterward, re-run the diagnostic and create a disposable test table/function/sequence under each owner to verify effective defaults. No default ACL was changed in this run.
 
-### P1 — Group invitation bearer code is visible to ordinary group members (mitigation in progress)
+### P1 — Group invitation bearer-code exposure (database restriction applied; acceptance test pending)
 
 Live catalog checks confirmed:
 
@@ -46,7 +46,15 @@ This means a non-manager who belongs to a group can retrieve that group's curren
 
 **Mitigation applied:** production migration `20261205074505_rim_group_invite_code_manager_rpc` created `public.rim_group_get_invite_code(uuid)`. It is SECURITY DEFINER with an empty search_path, requires `auth.uid()`, delegates manager authorization to `public.rim_group_can_manage`, revokes EXECUTE from PUBLIC and anon, and grants EXECUTE to authenticated. Live privilege checks confirmed anon cannot execute it and authenticated can. Its source is committed in the repository.
 
-**Not yet fully closed:** the existing column-level effective SELECT is still true for authenticated. A follow-up migration must remove table-level SELECT from authenticated and grant SELECT only on the other conversation columns, while preserving the intended service_role access. Before that migration is applied, every client query that selects `*` or explicitly includes `invite_code` must be converted. The reviewed modular and legacy paths are being updated and covered by tests. Do not claim this issue is fixed until the column privilege is false and a real two-account test confirms: a regular member cannot read the code; a manager can retrieve it through the RPC; joining by a valid code still works.
+**Database restriction applied:** migration `20261205075103_rim_conversations_invite_code_column_restriction` revoked table-level SELECT from `authenticated` and granted column-level SELECT on the 14 non-secret columns. Live catalog checks now show:
+
+- `has_table_privilege(authenticated, public.conversations, SELECT) = false`;
+- `has_column_privilege(authenticated, public.conversations, invite_code, SELECT) = false`;
+- `has_column_privilege(authenticated, public.conversations, title, SELECT) = true`;
+- `has_table_privilege(service_role, public.conversations, SELECT) = true`;
+- `has_table_privilege(anon, public.conversations, SELECT) = false`.
+
+The modular repository and reviewed legacy chat/group paths now request explicit non-secret columns. Manager-only code retrieval uses the new RPC. A real two-account acceptance test is still required to prove that an ordinary member cannot retrieve the code, a manager can retrieve it, and joining with a valid code continues to work.
 
 ### P1 — 67 SECURITY DEFINER functions are executable by authenticated users
 
@@ -88,6 +96,7 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 - The database is PostgreSQL 17.11 and the project was healthy during inspection.
 - No `anon`-executable `SECURITY DEFINER` functions were found in `public`.
+- `authenticated` no longer has direct SELECT on `conversations.invite_code`; service_role table-level SELECT is preserved.
 - All 68 authenticated-executable `SECURITY DEFINER` functions have a function-level `search_path` setting.
 - All 68 contain `auth.uid()` in their definitions. This is a useful signal but not proof of a correct authorization check.
 - The new group invite-code RPC is callable by authenticated only, and its live privilege check confirms anon execution is denied.
@@ -103,7 +112,7 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 ## Next safe sequence
 
-1. Finish the invite-code column restriction only after all client reads are explicit; verify the regular-member/manager behavior with two real accounts.
+1. Complete two-account acceptance for invite-code access, group joining, and the existing conversation-list paths.
 2. Review each of the 68 callable SECURITY DEFINER functions and test authorization with two distinct users.
 3. Resolve the six default-ACL records owner by owner through an authorized administrative path.
 4. Review why the two no-policy tables grant SELECT to authenticated.
@@ -112,8 +121,8 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 ## Explicitly not done
 
-- One additive production migration was executed to add the manager-checked invite-code RPC.
-- The invite_code column privilege has not yet been revoked; the confirmed exposure remains until the follow-up restriction is applied.
+- Two production migrations were applied: the manager-checked invite-code RPC and the column-level restriction.
+- No conversation rows, messages, profiles, or other user data were modified.
 - No existing function EXECUTE grants were revoked.
 - No default privileges were altered.
 - No RLS policy was added or removed.
