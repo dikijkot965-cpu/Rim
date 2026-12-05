@@ -7,7 +7,8 @@ function createClient({
   members = [],
   profiles = [],
   inviteCode = null,
-  failTable = null
+  failTable = null,
+  failColumns = null
 } = {}) {
   const calls = [];
   return {
@@ -23,7 +24,7 @@ function createClient({
         maybeSingle() { state.maybeSingle = true; return this; },
         then(resolve, reject) {
           calls.push(state);
-          if (table === failTable) {
+          if (table === failTable || state.columns === failColumns) {
             return Promise.resolve({ data: null, error: new Error(`${table} failed`) }).then(resolve, reject);
           }
 
@@ -179,10 +180,8 @@ test('manager projection propagates invite-code lookup failures', async () => {
   const client = createClient({
     group: baseGroup(),
     members: defaultMembers,
-    failTable: 'conversations'
+    failColumns: 'invite_code'
   });
-  // The initial group lookup also fails in this fake; this still verifies that
-  // the repository never turns an unavailable manager read into an empty code.
   const result = await new GroupRepository(client).getSettingsProjection('g1', 'owner-1');
   assert.equal(result.ok, false);
   assert.match(String(result.error.message), /conversations failed/);
