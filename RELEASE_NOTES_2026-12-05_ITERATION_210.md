@@ -2,11 +2,19 @@
 
 Date: 2026-12-05
 
+## Production rollout — database Iterations 211–212
+
+- Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
+- Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
+- Four owner-managed default-ACL entries remain because Supabase denied changing defaults without owner privileges (`42501`). The failed attempt rolled back; the narrower current-object revocation then applied successfully. Authenticated and service-role grants were not changed.
+- Production migration ledger is reconciled: 129 applied versions / 129 local migration files.
+- GitHub Actions passed: 968/968 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
+
 ## Channel invite redemption
 
 Production-read-only review found that the existing `rim_channel_join_invite()` increments invite usage before checking whether the caller is already a channel member. The database trigger already blocks active channel bans; the staged RPC repeats that guard for defense-in-depth.
 
-- Added a staged replacement that locks the invite row before evaluating the usage limit.
+- Promoted the replacement into production migration Iteration 211; the original staged file remains as a historical proposal snapshot. It locks the invite row before evaluating the usage limit.
 - Added a transaction advisory lock keyed by channel and actor to serialize redemptions across multiple invite codes for the same channel.
 - Active channel bans are explicitly checked in the RPC as defense-in-depth; the existing database trigger already enforces this invariant.
 - Existing members can retry idempotently without consuming an additional use.
@@ -15,15 +23,16 @@ Production-read-only review found that the existing `rim_channel_join_invite()` 
 
 ## Additional RPC hardening
 
-Read-only review also found that `rim_group_join_invite()` and `rim_group_add_member()` did not enforce the E2E membership-readiness rule used by `rim_group_join_public()`. Existing database trigger `rim_zladen_block_banned_member` already rejects banned group-member inserts, so no ban bypass was demonstrated. The staged migration now duplicates that ban check for defense-in-depth, locks the group row, and blocks new members while E2E is pending or required until a device-aware join/rekey flow exists.
+Read-only review also found that `rim_group_join_invite()` and `rim_group_add_member()` did not enforce the E2E membership-readiness rule used by `rim_group_join_public()`. Existing database trigger `rim_zladen_block_banned_member` already rejects banned group-member inserts, so no ban bypass was demonstrated. The production migration duplicates that ban check for defense-in-depth, locks the group row, and blocks new members while E2E is pending or required until a device-aware join/rekey flow exists.
 
-The authenticated `app_record_spam_event()` RPC accepted unbounded JSONB and had no per-user quota. A separate staged migration caps metadata at 4 KiB, validates event-type length, and serializes a 60-events-per-minute per-user quota using the existing `(user_id, created_at DESC)` index.
+The authenticated `app_record_spam_event()` RPC accepted unbounded JSONB and had no per-user quota. The production migration caps metadata at 4 KiB, validates event-type length, and serializes a 60-events-per-minute per-user quota using the existing `(user_id, created_at DESC)` index.
 
 ## Admin analytics performance
 
-The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregate subqueries for each day in the requested window. A staged replacement performs one grouped scan per source table, uses half-open timestamp ranges and joins the daily aggregates. The response schema, superadmin authorization and 1–90 day limit are preserved. This is a query-shape optimization; production query-plan benchmarking remains required.
+The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregate subqueries for each day in the requested window. The production replacement performs one grouped scan per source table, uses half-open timestamp ranges and joins the daily aggregates. The response schema, superadmin authorization and 1–90 day limit are preserved. This is a query-shape optimization; production query-plan benchmarking remains required.
 
 ## Safety
 
-- SQL is under `supabase/archive/unapplied/`; it has NOT been applied to production.
-- GitHub Actions verification is pending.
+- Original Iteration 210 SQL proposal files remain under `supabase/archive/unapplied/` as historical snapshots; the RPC logic was promoted to production migration Iteration 211. The separate broad default-privilege change remains unapplied.
+- Production catalog checks after Iteration 212 confirmed 0 current anon table grants and 0 anon sequence grants; four default-ACL entries remain unresolved.
+- GitHub Actions verification passed: 968/968 unit/regression tests and 2/2 Signal relay tests; build/package and release publication succeeded.
