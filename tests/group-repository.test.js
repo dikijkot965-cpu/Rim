@@ -193,5 +193,5 @@ test('manager projection propagates invite-code lookup failures', async () => {
   });
   const result = await new GroupRepository(client).getSettingsProjection('g1', 'owner-1');
   assert.equal(result.ok, false);
-  assert.match(String(result.error.message), /conversations failed/);
+  assert.match(String(result.error.message), /RPC failed/);
 });
