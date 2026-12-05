@@ -1,6 +1,6 @@
 {
   "name": "rim-messenger",
-  "version": "4.1.8-iteration.209",
+  "version": "4.1.8-iteration.210",
   "private": true,
   "type": "module",
   "description": "Русский Императорский Мессенджер (RIM) — private messaging, communities and end-to-end encrypted conversations",

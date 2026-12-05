@@ -1,10 +1,13 @@
 # Русский Императорский Мессенджер (RIM)
 
-**Текущая инженерная версия: `4.1.8-iteration.209`.** Основная ветка: `main`.
+**Текущая инженерная версия: `4.1.8-iteration.210`.** Основная ветка: `main`.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 209 (05.12.2026)
+## Последняя инженерная работа — Iteration 210 (05.12.2026)
+
+- Production RPC audit found that `rim_channel_join_invite()` consumed invite uses before checking whether the actor was already a member and did not enforce the active channel-ban guard used by `rim_channel_join()`. A staged replacement serializes invite redemption, enforces active bans, makes already-member redemption idempotent and increments `uses_count` only after all checks.
+- Added regression tests for lock/authorization/usage-counter ordering and synchronized Iteration 210 build markers. SQL remains staged and unapplied to production.
 
 - Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Подготовлена отдельная staged migration, убирающая эти права и небезопасные default privileges для новых объектов; в production не применялась.
 - Default ACL для ролей `postgres` и `supabase_admin` выдавал `anon` права на новые таблицы/последовательности и `EXECUTE` на новые функции; миграция убирает этот default grant. Для будущих функций также отключает автоматическую выдачу `EXECUTE` ролям `authenticated` и `service_role`, требуя явных grants.

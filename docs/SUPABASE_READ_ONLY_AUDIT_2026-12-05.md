@@ -68,3 +68,12 @@ Captured directly from the production PostgreSQL 17.11 catalog on 2026-12-05; no
 - The three anonymous-executable trigger functions and existing table grants are not evidence of a confirmed data disclosure: RLS was enabled and no anon/public policies were found. This is a least-privilege/default-configuration finding, not a claim of demonstrated exploitation.
 
 A staged SQL proposal is stored at `supabase/archive/unapplied/20261205093000_rim_iteration_209_anon_default_privilege_hardening.sql`. It is intentionally not in `supabase/migrations/` and has not been applied to production. It revokes current anon table/sequence grants and removes unsafe future default grants for anon; it also requires explicit EXECUTE grants for future RPC functions. Validate on an isolated database before production rollout.
+
+
+## Iteration 210 — channel invite RPC review
+
+Read-only inspection of the production definition of `public.rim_channel_join_invite(text)` found two behavioral defects:
+- It incremented `channel_invite_links.uses_count` before attempting membership insertion, so repeat requests from an existing member could exhaust a limited invite.
+- Unlike `rim_channel_join(uuid)`, it did not reject users with an active `channel_member_moderation.action = 'ban'` record.
+
+The staged replacement serializes the invite row with `FOR UPDATE`, additionally serializes same-actor/channel redemptions across different invite codes with a transaction advisory lock, checks active bans, returns idempotently for existing members, and only then increments the counter and inserts membership. The update rechecks revoked/expiry/max-use predicates. The migration is under `supabase/archive/unapplied/` and has not been applied to production.
