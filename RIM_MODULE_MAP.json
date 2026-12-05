@@ -2,6 +2,7 @@
   "version": "4.1.8-iteration.207",
   "layers": {
     "core": [
+      "src/core/auth-state-subscription.js",
       "src/core/config.js",
       "src/core/container.js",
       "src/core/disposable-scope.js",
