@@ -35,3 +35,13 @@ test('legacy conversation hydration no longer requests every conversation column
   assert.doesNotMatch(legacyCore, /from\(['"]conversations['"]\)\.select\(['"]\*['"]\)/);
   assert.doesNotMatch(legacyArchitecture, /from\(['"]conversations['"]\)\.select\(['"]\*['"]\)/);
 });
+
+test('conversation invite-code column restriction preserves only non-secret column grants', async () => {
+  const sql = await read('../supabase/migrations/20261205075103_rim_conversations_invite_code_column_restriction.sql');
+  assert.match(sql, /revoke select on table public\.conversations from authenticated/i);
+  assert.match(sql, /grant select\s*\([\s\S]*?\) on table public\.conversations to authenticated/i);
+  assert.doesNotMatch(sql, /\binvite_code\b/i);
+  assert.match(sql, /direct_key/i);
+  assert.match(sql, /e2e_protocol/i);
+  assert.match(sql, /is_secret/i);
+});
