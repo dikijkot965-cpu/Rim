@@ -27,6 +27,6 @@ test('group creation elevation is authenticated-only and uses an empty search_pa
   const create = migration.slice(migration.indexOf('create or replace function public.rim_create_group_chat_v2'));
   assert.match(create, /security definer set search_path to ''/i);
   assert.match(create, /auth\.uid\(\)/i);
-  assert.match(create, /revoke all on function public\.rim_create_group_chat_v2\(text, uuid\[\], boolean, text, boolean\) from public, anon/i);
-  assert.match(create, /grant execute on function public\.rim_create_group_chat_v2\(text, uuid\[\], boolean, text, boolean\) to authenticated/i);
+  assert.match(create, /revoke all on function public\.rim_create_group_chat_v2\(text,\s*uuid\[\],\s*boolean,\s*text,\s*boolean\) from public, anon/i);
+  assert.match(create, /grant execute on function public\.rim_create_group_chat_v2\(text,\s*uuid\[\],\s*boolean,\s*text,\s*boolean\) to authenticated/i);
 });
