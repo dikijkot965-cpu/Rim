@@ -4,7 +4,7 @@
 
 Read-only catalog inspection was run against Supabase project `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11. The current Supabase project status was `ACTIVE_HEALTHY`.
 
-The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. Three production migrations were applied and their source files committed: the manager-only invite-code RPC, the conversation invite-code column restriction, and the postgres-owned public default-ACL hardening. No conversation rows, messages, profiles, or other user data were changed.
+The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. Five production migrations have now been applied and their source files committed: the manager-only invite-code RPC, the conversation invite-code column restriction, postgres-owned public default-ACL hardening, API-role table-privilege hardening, and API-role sequence setval hardening. No conversation rows, messages, profiles, or other user data were changed.
 
 Supabase security issues were also read from the project advisor API. Findings below distinguish an advisor warning from a confirmed exploit.
 
@@ -32,6 +32,16 @@ These are owner-specific defaults for objects created in the future. They do not
 **Why this matters:** new objects created by `supabase_admin` in the exposed `public` schema can still inherit broad table, sequence, or function privileges. Table grants are separate from RLS. If a future table also omits RLS, it may become accessible through the Data API.
 
 **Current boundary:** `anon` and `authenticated` do not have CREATE on `public`, so they cannot themselves create objects in the schema. Future-object risk remains for trusted platform/deployment owners until the `supabase_admin` defaults are corrected.
+
+### P1 — API roles had table-maintenance and DDL-adjacent privileges across the public schema (mitigated)
+
+A separate effective-privilege scan found that `authenticated` had `TRUNCATE`, `TRIGGER`, `REFERENCES`, and PostgreSQL 17 `MAINTAIN` on **123 of 188** public tables. The ACLs showed direct grants on ordinary application tables, not just the two no-policy feed tables. `anon` had none of these privileges. These capabilities are not needed for normal PostgREST CRUD. Most importantly, `TRUNCATE` is not constrained by row-level security, so RLS does not protect table contents from a role that can truncate the table.
+
+**Mitigation applied:** migration `20261205082200_rim_revoke_non_app_table_privileges` revoked only `TRUNCATE`, `TRIGGER`, `REFERENCES`, and `MAINTAIN` from `anon` and `authenticated` on all existing tables in `public`. It deliberately preserved ordinary `SELECT/INSERT/UPDATE/DELETE` grants and all `service_role` privileges. Live catalog verification now reports zero such privileges for authenticated across the public tables; `service_role` retains its administrative grants.
+
+A companion migration, `20261205082213_rim_revoke_api_sequence_setval`, revoked sequence `UPDATE` from API roles. Across 23 public sequences, authenticated retains `USAGE` (needed for `nextval()` on serial/identity inserts) but has no `UPDATE` (needed for `setval()`). `service_role` retains sequence UPDATE.
+
+The change does not remove row policies or ordinary CRUD privileges. Static migration-contract tests have been added; full CI rerun and real-account acceptance remain pending. Future objects created by the platform-owned `supabase_admin` role may still inherit broad defaults until Supabase provides a supported way to correct those owner-specific defaults.
 
 ### P1 — Group invitation bearer-code exposure (database restriction applied; acceptance test pending)
 
@@ -81,12 +91,12 @@ All 68 functions have an explicit `search_path` setting. The 25 functions whose 
 
 The advisor reports 53 tables with RLS enabled and no policies. Live catalog inspection found:
 
-- zero of these tables have table privileges for `anon`;
-- two have SELECT privilege for `authenticated`: `public.rim_feed_moderation_queue` and `public.rim_feed_ranking_config`;
+- zero of these tables have ordinary CRUD table privileges for `anon`;
+- two have SELECT privilege for `authenticated`: `public.rim_feed_moderation_queue` and `public.rim_feed_ranking_config`; the later privilege-hardening migration removed their API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN rights as part of the schema-wide revocation;
 - neither table has INSERT, UPDATE, or DELETE granted to authenticated;
 - no anonymous table privilege was found for either.
 
-PostgreSQL's default-deny behavior means an RLS-enabled table with no applicable policies returns no rows to ordinary roles. The two SELECT grants therefore do not, by themselves, expose rows. They are still worth resolving: either document why the grants are intentionally inert or remove them if unused. Do not add broad policies just to silence the advisor.
+PostgreSQL's default-deny behavior means an RLS-enabled table with no applicable policies returns no rows to ordinary roles. The two SELECT grants therefore do not, by themselves, expose rows because there are no applicable RLS policies. The direct SELECT grants remain under review; no broad policies were added. They are still worth resolving: either document why the grants are intentionally inert or remove them if unused. Do not add broad policies just to silence the advisor.
 
 ### P2 — Leaked-password protection is disabled
 
@@ -124,7 +134,7 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 - Two production migrations were applied: the manager-checked invite-code RPC and the column-level restriction.
 - No conversation rows, messages, profiles, or other user data were modified.
 - No existing function EXECUTE grants were revoked.
-- No default privileges were altered.
+- Existing API-role table privileges were narrowed without changing ordinary CRUD grants; the postgres-owned default ACL change remains recorded above.
 - No RLS policy was added or removed.
 - No Auth setting was changed.
 - No claim is made that all 67 functions have completed a full manual security review.
