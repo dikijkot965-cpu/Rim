@@ -2,7 +2,8 @@
 
 - Current source version: 4.1.8 — Iteration 207.
 - Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.
-- OwnPresenceController uses `rim_touch_own_presence()`; the RPC derives the account from `auth.uid()` and writes the database timestamp.
+- OwnPresenceController uses `rim_touch_own_presence()` when installed; the RPC derives the account from `auth.uid()` and writes the database timestamp.
+- Until production receives the migration, only missing-function errors trigger a temporary compatibility heartbeat; all other RPC errors fail without fallback. Remove this fallback after migration rollout.
 - Voice and own-presence auth-state listeners are now lifecycle-bound and unsubscribe during disposal; pending voice-button refresh timers are cancelled.
 - Seven application/composition auth-state listeners now unsubscribe with the root lifecycle.
 - Zladen group picker uses delegated DOM actions; group IDs are no longer interpolated into inline JavaScript.
