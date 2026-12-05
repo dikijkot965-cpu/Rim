@@ -63,18 +63,19 @@ export class GroupRepository {
       });
     }
 
-    const [inviteResult, membersResult] = await Promise.all([
-      this.client.rpc('rim_group_get_invite_code', {
-        p_conversation_id: conversationId
-      }),
-      this.client
-        .from('conversation_members')
-        .select('user_id,role,joined_at')
-        .eq('conversation_id', conversationId)
-        .order('joined_at', { ascending: true })
-    ]);
-
+    // Ask the server to authorize the caller before loading the full member
+    // roster. The supplied userId above is only a UI hint and can be forged;
+    // this RPC derives identity from auth.uid() and is the real boundary.
+    const inviteResult = await this.client.rpc('rim_group_get_invite_code', {
+      p_conversation_id: conversationId
+    });
     if (inviteResult.error) return Err(inviteResult.error);
+
+    const membersResult = await this.client
+      .from('conversation_members')
+      .select('user_id,role,joined_at')
+      .eq('conversation_id', conversationId)
+      .order('joined_at', { ascending: true });
     if (membersResult.error) return Err(membersResult.error);
 
     const members = Array.isArray(membersResult.data) ? membersResult.data : [];
