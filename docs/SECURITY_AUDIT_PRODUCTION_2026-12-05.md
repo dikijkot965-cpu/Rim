@@ -191,3 +191,8 @@ Production review of all public functions inserting into `public.channel_members
 **Live verification:** catalog inspection confirms the trigger is attached to `public.channel_members`, the function locks the parent channel row, the guard condition is present, and direct execution by anon/authenticated is false.
 
 This is a database-level guard across invite joins, approved join requests, ordinary joins, and future RPCs. It intentionally blocks member addition until a verified device-aware join/rekey workflow exists. No real invite acceptance test or concurrent multi-session stress test has been run.
+
+
+## CI verification for E2E hardening
+
+The combined E2E state-transition and channel membership-guard changes passed main CI on commit `04ea037bef765be80dc5e7528133c136f40fe503`: 1005/1005 Node/regression tests, 2/2 Signal Relay integration tests, browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging, GitHub Release publication, and artifact upload. This is CI verification only; no live two-account or concurrent-session stress test has been performed.
