@@ -80,3 +80,26 @@ test('block-list modal uses escaped data attributes and delegated actions', asyn
   dispatch('remove'); dispatch('add'); dispatch('close');
   assert.equal(removed, hostileId); assert.equal(addPrompts, 1); assert.equal(closed, 1);
 });
+
+test('block-list modal listener is bound once and released on dispose', async () => {
+  let added = 0;
+  let removed = 0;
+  let handler = null;
+  const root = {
+    addEventListener(type, listener) { if (type === 'click') { added += 1; handler = listener; } },
+    removeEventListener(type, listener) { if (type === 'click' && listener === handler) removed += 1; }
+  };
+  const service = new BlockListService({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    showModal: () => {},
+    windowRef: { document: { getElementById: id => id === 'modalRoot' ? root : null } }
+  });
+  service.list = async () => ({ ok: true, value: { rows: [], profiles: {} } });
+  await service.open();
+  await service.open();
+  assert.equal(added, 1);
+  service.dispose();
+  service.dispose();
+  assert.equal(removed, 1);
+});
