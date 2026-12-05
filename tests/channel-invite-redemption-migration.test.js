@@ -66,3 +66,12 @@ test('administrator group-add path cannot bypass bans or E2E device readiness', 
   assert.ok(groupAdd.indexOf('public.rim_zladen_bans') < groupAdd.indexOf('insert into public.conversation_members'));
   assert.ok(groupAdd.indexOf("coalesce(v_e2e_mode, 'off')") < groupAdd.indexOf('insert into public.conversation_members'));
 });
+
+
+test('ordinary channel joins and invite redemptions share one actor/channel lock', () => {
+  const ordinaryJoin = compact.slice(compact.indexOf('create or replace function public.rim_channel_join('));
+  assert.match(ordinaryJoin, /pg_catalog\.pg_advisory_xact_lock/);
+  assert.match(ordinaryJoin, /pg_catalog\.hashtextextended\(p_channel_id::text \|\| ':' \|\| v_actor::text, 0\)/);
+  assert.ok(ordinaryJoin.indexOf('pg_catalog.pg_advisory_xact_lock') < ordinaryJoin.indexOf('insert into public.channel_members'));
+  assert.match(compact, /hashtextextended\(v_channel_id::text \|\| ':' \|\| v_actor::text, 0\)/);
+});

@@ -210,3 +210,56 @@ begin
   return v_target;
 end;
 $function$;
+
+
+-- Share the actor/channel advisory lock with the ordinary public-channel join path.
+-- This prevents a concurrent ordinary join from racing an invite redemption and wasting
+-- a limited invite use after the membership row has already been created.
+create or replace function public.rim_channel_join(p_channel_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_public boolean;
+  v_owner uuid;
+begin
+  if v_actor is null then
+    raise exception 'Необходима авторизация' using errcode = '28000';
+  end if;
+  if p_channel_id is null then
+    raise exception 'Канал не указан' using errcode = '22023';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_channel_id::text || ':' || v_actor::text, 0)
+  );
+
+  select c.is_public, c.owner_id
+    into v_public, v_owner
+  from public.channels c
+  where c.id = p_channel_id;
+
+  if v_owner is null then
+    raise exception 'Канал не найден' using errcode = 'P0002';
+  end if;
+  if not coalesce(v_public, false) and v_owner <> v_actor then
+    raise exception 'Канал закрытый: требуется приглашение' using errcode = '42501';
+  end if;
+  if exists (
+    select 1 from public.channel_member_moderation m
+    where m.channel_id = p_channel_id
+      and m.user_id = v_actor
+      and m.action = 'ban'
+      and (m.expires_at is null or m.expires_at > pg_catalog.statement_timestamp())
+  ) then
+    raise exception 'Доступ к каналу ограничен администрацией' using errcode = '42501';
+  end if;
+
+  insert into public.channel_members(channel_id, user_id, role)
+  values (p_channel_id, v_actor, 'subscriber')
+  on conflict (channel_id, user_id) do nothing;
+end;
+$function$;
