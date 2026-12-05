@@ -163,7 +163,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 987,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger captured 2026-12-05: 136 applied versions; repository has 136 executable migration files; all 136 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
+    "production_supabase_migration": "Production ledger captured 2026-12-05: 138 applied versions; repository has 138 executable migration files; all 138 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -387,5 +387,38 @@
     "conversation_reads": "ConversationRepository and reviewed legacy chat hydration paths use explicit column lists that omit invite_code. Authenticated has column-level SELECT on 14 required columns only.",
     "tests": "985 regression tests passed on verification run 1273. Two additional static migration-contract tests were added; latest full CI rerun is pending.",
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
+  },
+  "production_migration_ledger": {
+    "applied": 138,
+    "repository_sources": 138,
+    "exact_matches": 138,
+    "missing_sources": 0,
+    "duplicate_local_versions": 0,
+    "unregistered_local_versions": 0,
+    "db_push_allowed": false
+  },
+  "production_security_snapshot": {
+    "public_table_count": 188,
+    "authenticated_truncate_tables": 0,
+    "authenticated_trigger_tables": 0,
+    "authenticated_references_tables": 0,
+    "authenticated_maintain_tables": 0,
+    "service_role_truncate_tables": 187,
+    "authenticated_sequence_update_privileges": 0,
+    "authenticated_sequence_usage_privileges": 23,
+    "service_role_sequence_update_privileges": 23,
+    "api_role_table_privilege_hardening_migrations": [
+      "20261205082200_rim_revoke_non_app_table_privileges",
+      "20261205082213_rim_revoke_api_sequence_setval"
+    ],
+    "pending": "Complete two-account invite-code acceptance, review 68 authenticated SECURITY DEFINER functions, coordinate supabase_admin default-ACL correction through supported platform administration, and complete Android acceptance."
+  },
+  "iteration_218": {
+    "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
+    "verification": "Live catalog checks: 188 public tables; zero authenticated TRUNCATE/TRIGGER/REFERENCES/MAINTAIN privileges; service_role retains TRUNCATE on 187 tables. Across 23 public sequences authenticated retains USAGE, has no UPDATE; service_role retains UPDATE. Static tests and full CI pending.",
+    "migration": [
+      "20261205082200_rim_revoke_non_app_table_privileges",
+      "20261205082213_rim_revoke_api_sequence_setval"
+    ]
   }
 }
