@@ -7,7 +7,7 @@
 - Seven application/composition auth-state listeners now unsubscribe with the root lifecycle.
 - Zladen group picker uses delegated DOM actions; group IDs are no longer interpolated into inline JavaScript.
 - Block-list modal click delegation is single-bound and removed during settings-surface disposal.
-- Profile modal listeners are rebound safely and released during disposal; temporary avatar preview object URLs are revoked.
+- Profile modal listeners are rebound safely and released during disposal; temporary avatar preview object URLs are revoked, and disposed controllers reject new open/save actions.
 - Legacy message action and forward-target dialogs use escaped data attributes and a lifecycle-bound delegated event handler instead of inline JavaScript.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
