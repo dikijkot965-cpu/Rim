@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 145,
-      "repository_sources": 145,
-      "exact_matches": 145,
+      "applied": 146,
+      "repository_sources": 146,
+      "exact_matches": 146,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -389,9 +389,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 145,
-    "repository_sources": 145,
-    "exact_matches": 145,
+    "applied": 146,
+    "repository_sources": 146,
+    "exact_matches": 146,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -411,7 +411,7 @@
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ],
-    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, close the direct conversation_members insert path for E2E groups, implement server-verifiable cryptographic proof before E2E activation, and coordinate supabase_admin default-ACL correction through supported platform administration.",
+    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, implement server-verifiable cryptographic proof before E2E activation, and coordinate supabase_admin default-ACL correction through supported platform administration.",
     "anon_truncate_tables": 0,
     "anon_trigger_tables": 0,
     "anon_references_tables": 0,
@@ -427,7 +427,8 @@
     "e2e_channel_member_insert_guard": true,
     "e2e_channel_member_identity_update_guard": true,
     "e2e_activation_transaction_context": true,
-    "e2e_activation_context_api_roles_denied": true
+    "e2e_activation_context_api_roles_denied": true,
+    "e2e_group_member_insert_guard": true
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -509,5 +510,13 @@
     "test": "Added tests/e2e-activation-capability-context.test.js for context table ACLs, trigger matching, and RPC-only capability lifecycle.",
     "security_note": "This allows the intended authenticated activation RPC while retaining a database-side gate against direct updates. It does not substitute for a server-verifiable cryptographic exchange proof.",
     "status": "Production migration applied; source and ledger reconciled at 145/145. CI validation pending."
+  },
+  "iteration_227": {
+    "production_migration": "20261205094512_rim_e2e_group_member_insert_guard",
+    "changes": "Added a SECURITY DEFINER BEFORE INSERT guard on conversation_members for E2E groups. The group-creation RPC now inserts the initial owner/invitee set while the uncommitted scope is off, then atomically marks it required using the private transaction capability. Later direct table inserts are rejected.",
+    "live_verification": "Production migration applied. Trigger, function grants, and transactional creation path verification pending.",
+    "test": "Added tests/e2e-group-member-insert-guard.test.js for parent-row locking, E2E member rejection, atomic creation ordering, and authenticated-only function execution.",
+    "security_note": "This closes the direct RLS insert policy path that could add members to an already-required E2E group. Existing group creation semantics and initial invitees are preserved.",
+    "status": "Production migration applied; source and ledger reconciled at 146/146. CI validation pending."
   }
 }
