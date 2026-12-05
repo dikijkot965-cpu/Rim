@@ -79,3 +79,13 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 - Group and private-channel membership-removal triggers now lock the same parent row before evaluating the required-E2E guard.
 - Added regression coverage for the shared lock protocol and post-lock membership checks.
 - Production migration ledger reconciled at 142/142; CI and live concurrency stress testing remain pending.
+
+
+## Iteration 224 — private-channel E2E membership boundary
+
+- Applied production migration `20261205092854_rim_e2e_channel_member_add_guard`.
+- Added a parent-row-locking BEFORE INSERT guard on `channel_members` for E2E pending/required channels.
+- Invite joins and approved join requests can no longer add unverified participants through an alternate RPC path.
+- Preserved initial owner membership bootstrap when a secret channel is created.
+- Live catalog confirms trigger attachment, row locking, and no direct API-role EXECUTE privilege.
+- Production migration ledger reconciled at 143/143; CI validation pending.
