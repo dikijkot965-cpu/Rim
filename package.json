@@ -3,7 +3,7 @@
   "version": "4.1.8-iteration.207",
   "private": true,
   "type": "module",
-  "description": "RIM messenger — Zladen community platform, personalized social feed and imperial administration controls",
+  "description": "Русский Императорский Мессенджер (RIM) — private messaging, communities and end-to-end encrypted conversations",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "check": "node scripts/check-project.mjs",
