@@ -146,3 +146,33 @@ select
 from pg_catalog.pg_proc p
 join pg_catalog.pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.proname = 'start_direct_chat';
+
+-- 10. Seed-only session policy invariant: every installed gate must be restrictive.
+-- A permissive policy here would OR with normal policies and could bypass them.
+select
+  count(*) as total_seed_gate_count,
+  count(*) filter (where permissive = 'RESTRICTIVE') as restrictive_seed_gate_count,
+  count(*) filter (where permissive <> 'RESTRICTIVE') as non_restrictive_seed_gate_count
+from pg_catalog.pg_policies
+where policyname = 'rim_seed_only_session_gate';
+
+-- 11. app_user_roles has direct API table grants; RLS must remain enabled and
+--     the seed-only session gate must remain restrictive.
+select
+  c.relrowsecurity as rls_enabled,
+  c.relforcerowsecurity as force_rls,
+  has_table_privilege('authenticated', 'public.app_user_roles', 'INSERT') as authenticated_insert_grant,
+  has_table_privilege('authenticated', 'public.app_user_roles', 'UPDATE') as authenticated_update_grant,
+  has_table_privilege('authenticated', 'public.app_user_roles', 'DELETE') as authenticated_delete_grant,
+  exists (
+    select 1 from pg_catalog.pg_policies p
+    where p.schemaname = 'public'
+      and p.tablename = 'app_user_roles'
+      and p.policyname = 'rim_seed_only_session_gate'
+      and p.permissive = 'RESTRICTIVE'
+      and p.cmd = 'ALL'
+      and p.roles @> array['authenticated']::name[]
+  ) as restrictive_seed_gate_present
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relname = 'app_user_roles';

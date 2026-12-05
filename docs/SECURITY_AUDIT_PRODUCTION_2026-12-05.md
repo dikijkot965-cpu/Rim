@@ -138,3 +138,11 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 - No RLS policy was added or removed.
 - No Auth setting was changed.
 - No claim is made that all 68 functions have completed a full manual security review.
+
+## Follow-up review — seed-only session RLS and role table
+
+A focused review of `app_user_roles` found direct INSERT/UPDATE/DELETE grants for `authenticated`. These grants are not, by themselves, an authorization bypass: the table has RLS enabled, and its write policies require `has_app_permission('manage_roles')`. The additional `rim_seed_only_session_gate` policy is **RESTRICTIVE**, so it is ANDed with permissive policies rather than ORed with them.
+
+Live catalog verification on 2026-12-05 found 90 seed-session gate policies: 88 in `public`, one in `storage`, and one in `realtime`. All 90 are `RESTRICTIVE`; zero are permissive. The helper intentionally returns true for ordinary non-seed-only accounts, so retaining RESTRICTIVE semantics is essential. No production policy or grant was changed during this review.
+
+A regression test now asserts that the source migrations create the gate as restrictive for public tables, Storage, and Realtime. The read-only catalog diagnostic also reports any non-restrictive gate and checks the role-table invariant. Full CI for this follow-up test is pending.
