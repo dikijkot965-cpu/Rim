@@ -189,6 +189,7 @@ test('listForUser reads membership ids then conversation rows in batches', async
   assert.equal(members.columns, 'conversation_id');
   assert.deepEqual(members.filters, [['user_id', 'user-1']]);
   assert.match(conversations.columns, /id,type,title/);
+  assert.doesNotMatch(conversations.columns, /invite_code/);
 });
 
 test('listForUser returns empty list without conversation query when user has no memberships', async () => {
@@ -235,7 +236,7 @@ test('getAccessibleConversation verifies membership before loading the conversat
   assert.deepEqual(result.value, { id: 'c1', type: 'group', title: 'Research' });
   assert.deepEqual(calls.map(call => call.table), ['conversation_members', 'conversations']);
   assert.deepEqual(calls[0].filters, [['conversation_id', 'c1'], ['user_id', 'u1']]);
-  assert.equal(calls[1].columns, '*');
+  assert.equal(calls[1].columns, 'id,type,title,description,created_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol');
 });
 
 test('getAccessibleConversation fails closed without membership and never loads conversation data', async () => {
