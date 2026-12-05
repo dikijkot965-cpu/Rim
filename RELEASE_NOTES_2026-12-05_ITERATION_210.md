@@ -58,3 +58,14 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 - Original Iteration 210 SQL proposal files remain under `supabase/archive/unapplied/` as historical snapshots; the RPC logic was promoted to production migration Iteration 211. The separate broad default-privilege change remains unapplied.
 - Production catalog checks confirm 0 current anon table grants and 0 anon sequence grants; API roles also have no TRUNCATE, TRIGGER, REFERENCES or MAINTAIN privileges on any of 188 public tables. Three `supabase_admin`-owned default-ACL records remain unresolved.
 - GitHub Actions verification passed: 996/996 unit/regression tests and 2/2 Signal Relay tests; browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and release publication succeeded.
+
+
+## Iteration 222 — E2E activation retry safety
+
+- Applied production migration `20261205092105_rim_e2e_activation_idempotency`.
+- Serialized group/private-channel activation by locking the parent scope row.
+- Repeated activation on an already-required scope now returns the current epoch without incrementing it.
+- Activation is now a pending-only state transition; authenticated-only RPC grants are preserved.
+- Added regression coverage for row locking, idempotent retries, and pending-only transitions.
+- Production migration ledger reconciled at 141/141. CI for this change is pending.
+- Explicit residual: server-verifiable cryptographic scope-exchange proof is still required; registered device readiness alone is not that proof.
