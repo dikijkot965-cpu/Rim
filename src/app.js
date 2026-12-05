@@ -26,7 +26,7 @@ import { bindSocialSurface } from './composition/social-surface.js';
 import { bindAdminSurface } from './composition/admin-surface.js';
 import { bindShellSurface } from './composition/shell-surface.js';
 import { bindMessageCommandsSurface } from './composition/message-commands-surface.js';
-import { bindChatRuntimeSurface } from './composition/chat-runtime-surface.js';
+import { bindChatRuntimeSurface, bindAuthStateSubscription } from './composition/chat-runtime-surface.js';
 import { bindMessageTimelineSurface } from './composition/message-timeline-surface.js';
 import { bindConversationSessionSurface } from './composition/conversation-session-surface.js';
 import { bindConversationOpenSurface } from './composition/conversation-open-surface.js';
@@ -206,13 +206,15 @@ const disposeE2ELiveLab = bindE2ELiveLab({ client: legacy.db, getUser: legacy.ge
 lifecycle.add(() => { try { disposeE2ELiveLab(); } catch { /* optional diagnostic surface */ } });
 // Keep raw cryptographic runtime/store APIs inside the composition container.
 // A global send hook would bypass scope policy and expose a premature send path.
-legacy.db.auth?.onAuthStateChange?.(event => {
+const unsubscribeE2EAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (lifecycle.disposed) return;
   if (event === 'SIGNED_OUT') {
     void e2eDiagnostics.record('runtime_signed_out', { status: 'info' });
     void e2eSignalRuntime.dispose();
     e2eMessageStore.close();
   }
-});
+}, logger, 'e2e-runtime');
+lifecycle.add(() => unsubscribeE2EAuth?.());
 lifecycle.add(() => {
   e2eSignalRuntime.dispose();
   e2eMessageStore.close();
@@ -394,6 +396,20 @@ window.rimOpenZladenChat = async () => {
   await window.openConversation?.(conversationId);
   return result;
 };
+const zladenGroupPickerRoot = document.getElementById('modalRoot');
+const zladenGroupPickerHandler = event => {
+  const groupButton = event.target?.closest?.('[data-rim-add-zladen-group]');
+  if (groupButton) {
+    const groupId = groupButton.dataset?.rimAddZladenGroup;
+    if (!groupId) return;
+    window.closeModal?.();
+    window.rimGroupAddZladen?.(groupId);
+    return;
+  }
+  if (event.target?.closest?.('[data-rim-close-modal]')) window.closeModal?.();
+};
+zladenGroupPickerRoot?.addEventListener?.('click', zladenGroupPickerHandler);
+lifecycle.add(() => zladenGroupPickerRoot?.removeEventListener?.('click', zladenGroupPickerHandler));
 window.rimOpenZladenGroupPicker = async () => {
   await conversationList.load();
   const groups = (legacy.getConversations?.() || []).filter(row =>
@@ -405,15 +421,16 @@ window.rimOpenZladenGroupPicker = async () => {
   }
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const rows = groups.map(group =>
-    `<button type="button" class="rim-search-result-card" style="width:100%;color:var(--text)" onclick="closeModal();rimGroupAddZladen('${esc(group.id)}')"><span class="grow"><b>${esc(group.title || 'Группа')}</b><small class="rim-update-muted">Добавить @Zladen_bot</small></span><span>›</span></button>`
+    `<button type="button" class="rim-search-result-card" style="width:100%;color:var(--text)" data-rim-add-zladen-group="${esc(group.id)}"><span class="grow"><b>${esc(group.title || 'Группа')}</b><small class="rim-update-muted">Добавить @Zladen_bot</small></span><span>›</span></button>`
   ).join('');
-  window.showModal?.('<h2 class="modal-title">Добавить Злыдю в группу</h2><p class="feature-small">Злыдя подключается к обычным группам. В группах с обязательным E2E бот не получает доступ к сообщениям и не устанавливается.</p>' + rows + '<button class="action-btn" type="button" style="width:100%;margin-top:10px" onclick="closeModal()">Отмена</button>');
+  window.showModal?.('<h2 class="modal-title">Добавить Злыдю в группу</h2><p class="feature-small">Злыдя подключается к обычным группам. В группах с обязательным E2E бот не получает доступ к сообщениям и не устанавливается.</p>' + rows + '<button class="action-btn" type="button" style="width:100%;margin-top:10px" data-rim-close-modal="1">Отмена</button>');
   return groups.length;
 };
 if (legacy.getUser?.()?.id) void ensureZladenChat();
-legacy.db.auth?.onAuthStateChange?.(event => {
-  if (event === 'SIGNED_IN') void ensureZladenChat();
-});
+const unsubscribeZladenAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (!lifecycle.disposed && event === 'SIGNED_IN') void ensureZladenChat();
+}, logger, 'zladen-chat');
+lifecycle.add(() => unsubscribeZladenAuth?.());
 lifecycle.add(() => { try {
   delete window.rimZladenBot;
   delete window.rimOpenZladenSettings;
@@ -492,7 +509,10 @@ const openRimDeepLink = async () => {
   } catch (error) { logger.warn('channel.deep_link.open.failed', { message: error?.message }); }
 };
 void openRimDeepLink();
-legacy.db.auth?.onAuthStateChange?.(event => { if (event === 'SIGNED_IN') void openRimDeepLink(); });
+const unsubscribeDeepLinkAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (!lifecycle.disposed && event === 'SIGNED_IN') void openRimDeepLink();
+}, logger, 'deep-link');
+lifecycle.add(() => unsubscribeDeepLinkAuth?.());
 const groupsSurface = bindGroupsSurface({
   client: legacy.db,
   getUser: legacy.getUser,
@@ -531,15 +551,15 @@ try {
 
 
 
-legacy.db.auth?.onAuthStateChange?.(event => {
-  if (event === 'SIGNED_OUT') {
-    channelDirectory.invalidate();
-    groupSettings.invalidate();
-    channelFeed.invalidate();
-    channelFeed.close();
-    channelSettings.invalidate();
-  }
-});
+const unsubscribeDirectoryAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (lifecycle.disposed || event !== 'SIGNED_OUT') return;
+  channelDirectory.invalidate();
+  groupSettings.invalidate();
+  channelFeed.invalidate();
+  channelFeed.close();
+  channelSettings.invalidate();
+}, logger, 'directory-cache');
+lifecycle.add(() => unsubscribeDirectoryAuth?.());
 const timelineSurface = bindMessageTimelineSurface({
   messageRepository,
   loadLocalMessages: conversation => e2eSignalRuntime.getLocalConversation(conversation.id, { limit: 500 }),
@@ -591,9 +611,14 @@ const messageCommandsSurface = bindMessageCommandsSurface({
 });
 const messageCommands = messageCommandsSurface.messageCommands;
 
-legacy.db.auth?.onAuthStateChange?.(event => {
-  if (event === 'SIGNED_OUT') setTimeout(() => timeline.unsubscribe(), 0);
-});
+const unsubscribeTimelineAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (event === 'SIGNED_OUT' && !lifecycle.disposed) {
+    lifecycle.timeout(() => {
+      void timeline.unsubscribe().catch(error => logger.warn('timeline.signout.cleanup.failed', { message: error?.message }));
+    }, 0);
+  }
+}, logger, 'message-timeline');
+lifecycle.add(() => unsubscribeTimelineAuth?.());
 
 
 const chatRuntime = bindChatRuntimeSurface({
@@ -630,12 +655,12 @@ const entrypoints = entrypointSurface.entrypoints;
 lifecycle.add(() => readReceipts.dispose());
 
 
-legacy.db.auth?.onAuthStateChange?.(event => {
-  if (event === 'SIGNED_OUT') {
-    typingPresence.unbind().catch(() => {});
-    conversationState.stopRealtime().catch(error => logger.warn('chat.state.signout.cleanup.failed', { message: error?.message }));
-  }
-});
+const unsubscribeChatStateAuth = bindAuthStateSubscription(legacy.db, event => {
+  if (lifecycle.disposed || event !== 'SIGNED_OUT') return;
+  typingPresence.unbind().catch(() => {});
+  conversationState.stopRealtime().catch(error => logger.warn('chat.state.signout.cleanup.failed', { message: error?.message }));
+}, logger, 'chat-state');
+lifecycle.add(() => unsubscribeChatStateAuth?.());
 
 const openSurface = bindConversationOpenSurface({
   repository,
