@@ -57,7 +57,7 @@ export class ConversationRepository {
     if (!membership.data) return Err(new Error('Переписка не найдена или нет доступа к ней.'));
 
     const conversation = await this.client.from('conversations')
-      .select('*')
+      .select('id,type,title,description,created_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
       .eq('id', conversationId)
       .maybeSingle();
     if (conversation.error) return Err(conversation.error);
@@ -105,7 +105,7 @@ export class ConversationRepository {
 
     for (const batch of chunks(ids, this.batchSize)) {
       const response = await this.client.from('conversations')
-        .select('id,type,title,description,created_at,created_by,is_private,avatar_path,invite_code,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
+        .select('id,type,title,description,created_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
         .in('id', batch).order('created_at', { ascending: false });
       if (response.error) return Err(response.error);
       conversations.push(...(response.data || []));
