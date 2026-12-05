@@ -169,3 +169,14 @@ A production review found that repeated calls to `rim_e2e_activate_scope(text, u
 **Residual limitation:** this migration does not make the client-side cryptographic scope exchange server-verifiable. Device registration/readiness is not equivalent to a cryptographic proof that all participants completed the exchange. That protocol work remains open and no stronger security claim is made.
 
 The production migration ledger now records 141 applied migrations and 141 matching repository sources. `db push` remains blocked pending full schema diff and replay validation.
+
+
+### E2E scope transition and membership-removal serialization (migration 142)
+
+A concurrency review found that E2E request/activation and membership removal did not all lock the same parent row. The previous removal triggers read `e2e_mode` without a row lock, so a concurrent transition could race with a membership delete. The request RPC also read `off` before updating to `pending` without serializing concurrent requests.
+
+**Mitigation applied:** migration `20261205092609_rim_e2e_scope_transition_locking` adds `FOR UPDATE` to the request RPC's group/channel parent-row reads, rechecks the caller's membership after acquiring the lock, and makes the `off → pending` update conditional on the current `off` state. Both membership-removal trigger functions now lock the same parent conversation/channel row before checking whether E2E is `required`. The activation RPC from migration 141 already uses that same lock.
+
+**Resulting lock protocol:** request, activation, and membership removal serialize on the parent scope row. This is intended to prevent an activation from racing with a membership removal or multiple concurrent requests from incrementing the epoch repeatedly. No live concurrency stress test or two-account acceptance test has yet been run.
+
+The migration preserves the existing rule that member removal from an E2E-required scope is rejected until atomic key rotation exists. The server-verifiable cryptographic exchange proof remains an independent open requirement.
