@@ -102,10 +102,24 @@ export function bindChatRuntimeSurface({
     }
     voiceMessages.dispose();
   });
-  client?.auth?.onAuthStateChange?.(event => {
+  let voiceRefreshTimer = null;
+  let voiceDisposed = false;
+  const unsubscribeVoiceAuth = bindAuthStateSubscription(client, event => {
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-      setTimeout(() => voiceMessages.ensureButton(), 0);
+      if (voiceRefreshTimer) clearTimeout(voiceRefreshTimer);
+      voiceRefreshTimer = setTimeout(() => {
+        voiceRefreshTimer = null;
+        if (!voiceDisposed) voiceMessages.ensureButton();
+      }, 0);
     }
+  }, logger, 'voice');
+  lifecycle?.add?.(() => {
+    voiceDisposed = true;
+    if (voiceRefreshTimer) {
+      clearTimeout(voiceRefreshTimer);
+      voiceRefreshTimer = null;
+    }
+    unsubscribeVoiceAuth?.();
   });
 
   const typingPresence = new TypingPresenceController({
@@ -134,10 +148,11 @@ export function bindChatRuntimeSurface({
     win.__RIM_OWN_PRESENCE_OWNED = false;
     ownPresence.dispose();
   });
-  client?.auth?.onAuthStateChange?.(event => {
+  const unsubscribeOwnPresenceAuth = bindAuthStateSubscription(client, event => {
     if (event === 'SIGNED_OUT') ownPresence.stop();
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') ownPresence.start();
-  });
+  }, logger, 'own-presence');
+  lifecycle?.add?.(() => unsubscribeOwnPresenceAuth?.());
 
   logger?.info?.('composition.chatRuntimeSurface.bound', {});
   return {
@@ -147,5 +162,38 @@ export function bindChatRuntimeSurface({
     voiceMessages,
     typingPresence,
     ownPresence
+  };
+}
+
+
+/**
+ * Register a Supabase auth listener and expose deterministic cleanup.
+ * Supabase returns the subscription under data.subscription; older adapters
+ * may return it directly. Missing auth support remains a safe no-op.
+ */
+export function bindAuthStateSubscription(client, handler, logger = null, label = 'auth') {
+  let registration;
+  try {
+    registration = client?.auth?.onAuthStateChange?.(handler);
+  } catch (error) {
+    logger?.warn?.('auth.state.subscribe.failed', { label, message: error?.message });
+    return null;
+  }
+
+  const subscription = registration?.data?.subscription ?? registration?.subscription;
+  if (typeof subscription?.unsubscribe !== 'function') return null;
+
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    try {
+      const result = subscription.unsubscribe();
+      if (result && typeof result.then === 'function') {
+        result.catch(error => logger?.warn?.('auth.state.unsubscribe.failed', { label, message: error?.message }));
+      }
+    } catch (error) {
+      logger?.warn?.('auth.state.unsubscribe.failed', { label, message: error?.message });
+    }
   };
 }
