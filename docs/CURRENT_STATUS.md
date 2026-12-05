@@ -1,7 +1,7 @@
 # RIM current status
 
 - Current source version: 4.1.8 — Iteration 207.
-- Presence heartbeat hardening is implemented in application code and as an additive SQL migration, but the migration has NOT been applied to production.
+- Presence heartbeat hardening is implemented in application code and as a staged, unapplied SQL change under `supabase/archive/unapplied/`, but the migration has NOT been applied to production.
 - OwnPresenceController uses `rim_touch_own_presence()`; the RPC derives the account from `auth.uid()` and writes the database timestamp.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
