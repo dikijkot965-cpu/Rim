@@ -234,7 +234,7 @@ export function bindSettingsSurface({
     return result;
   };
   win.saveProfileEnhanced = win.saveProfile;
-  lifecycle?.add?.(() => { win.__RIM_PROFILE_OWNED = false; });
+  lifecycle?.add?.(() => { win.__RIM_PROFILE_OWNED = false; profileController.dispose?.(); });
 
   win.rimSavePrivacy = async () => privacySettings.saveFromDom({
     showOnline: !!doc.getElementById('rimOnline')?.checked,
