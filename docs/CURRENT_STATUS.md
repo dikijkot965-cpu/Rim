@@ -8,6 +8,7 @@
 - Zladen group picker uses delegated DOM actions; group IDs are no longer interpolated into inline JavaScript.
 - Block-list modal click delegation is single-bound and removed during settings-surface disposal.
 - Profile modal listeners are rebound safely and released during disposal; temporary avatar preview object URLs are revoked.
+- Legacy message action and forward-target dialogs use escaped data attributes and a lifecycle-bound delegated event handler instead of inline JavaScript.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
 - Iteration 206 completed CI verification: 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build and browser smoke checks.
