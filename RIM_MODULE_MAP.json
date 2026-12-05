@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 144,
-      "repository_sources": 144,
-      "exact_matches": 144,
+      "applied": 145,
+      "repository_sources": 145,
+      "exact_matches": 145,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -389,9 +389,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 144,
-    "repository_sources": 144,
-    "exact_matches": 144,
+    "applied": 145,
+    "repository_sources": 145,
+    "exact_matches": 145,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -411,7 +411,7 @@
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ],
-    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, implement server-verifiable cryptographic proof before E2E group/channel activation, close the direct conversation_members insert path for E2E groups, and coordinate supabase_admin default-ACL correction through supported platform administration.",
+    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, close the direct conversation_members insert path for E2E groups, implement server-verifiable cryptographic proof before E2E activation, and coordinate supabase_admin default-ACL correction through supported platform administration.",
     "anon_truncate_tables": 0,
     "anon_trigger_tables": 0,
     "anon_references_tables": 0,
@@ -425,7 +425,9 @@
     "e2e_request_scope_row_locking": true,
     "e2e_member_removal_parent_row_locking": true,
     "e2e_channel_member_insert_guard": true,
-    "e2e_channel_member_identity_update_guard": true
+    "e2e_channel_member_identity_update_guard": true,
+    "e2e_activation_transaction_context": true,
+    "e2e_activation_context_api_roles_denied": true
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -499,5 +501,13 @@
     "live_verification": "Production trigger catalog confirms BEFORE INSERT and BEFORE UPDATE events, empty search_path, and no direct anon/authenticated EXECUTE.",
     "test": "Added tests/e2e-channel-member-identity-guard.test.js for identity-changing updates, parent-row locking, and internal trigger-function grants.",
     "status": "Production migration applied; source and ledger reconciled at 144/144. CI validation pending."
+  },
+  "iteration_226": {
+    "production_migration": "20261205094140_rim_e2e_activation_capability_context",
+    "changes": "Replaced the service_role-only E2E activation trigger gate with a private transaction-scoped capability. The SECURITY DEFINER activation RPC creates the exact (transaction, scope, user) capability immediately before the state update and deletes it immediately after; direct table updates cannot create that capability.",
+    "live_verification": "Production catalog confirms the activation RPC and trigger use the private context, the trigger function has an empty search_path, anon cannot execute either function, authenticated can execute only the activation RPC, and API roles have no SELECT/INSERT/DELETE on the private context table.",
+    "test": "Added tests/e2e-activation-capability-context.test.js for context table ACLs, trigger matching, and RPC-only capability lifecycle.",
+    "security_note": "This allows the intended authenticated activation RPC while retaining a database-side gate against direct updates. It does not substitute for a server-verifiable cryptographic exchange proof.",
+    "status": "Production migration applied; source and ledger reconciled at 145/145. CI validation pending."
   }
 }
