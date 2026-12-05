@@ -8,6 +8,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 - Production RPC audit found that `rim_channel_join_invite()` consumed invite uses before checking whether the actor was already a member and did not enforce the active channel-ban guard used by `rim_channel_join()`. A staged replacement serializes invite redemption, enforces active bans, makes already-member redemption idempotent and increments `uses_count` only after all checks.
 - Added regression tests for lock/authorization/usage-counter ordering and synchronized Iteration 210 build markers. SQL remains staged and unapplied to production.
+- Extended group invite and administrator-add paths to enforce Zladen bans and prevent unprovisioned membership changes while E2E is pending/required.
+- Added staged bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
 
 - Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Подготовлена отдельная staged migration, убирающая эти права и небезопасные default privileges для новых объектов; в production не применялась.
 - Default ACL для ролей `postgres` и `supabase_admin` выдавал `anon` права на новые таблицы/последовательности и `EXECUTE` на новые функции; миграция убирает этот default grant. Для будущих функций также отключает автоматическую выдачу `EXECUTE` ролям `authenticated` и `service_role`, требуя явных grants.

@@ -87,3 +87,10 @@ Further read-only review found that two additional privileged membership paths d
 - `rim_group_add_member()` checked management rights but did not enforce group bans or the E2E membership-readiness invariant.
 
 The Iteration 210 staged migration now replaces both functions. They lock the group row to serialize membership additions, reject banned targets, preserve idempotent success for existing members, and block new members in E2E pending/required groups until a device-aware rekey/join workflow exists. This is intentionally fail-closed; it does not claim to implement E2E group rekeying.
+
+
+## Iteration 210 — spam-event RPC resource bounds
+
+Read-only review of `public.app_record_spam_event(text, jsonb)` found that the authenticated SECURITY DEFINER RPC accepted arbitrary-size JSONB and had no per-user rate limit. The `spam_events` table was empty at inspection time and already had an index on `(user_id, created_at DESC)`.
+
+A staged replacement caps metadata at 4 KiB, requires a non-empty event type of at most 80 characters, serializes per-user quota checks with a transaction advisory lock, and limits each account to 60 events per minute. The function derives identity exclusively from `auth.uid()`. The migration remains unapplied and preserves existing rows.
