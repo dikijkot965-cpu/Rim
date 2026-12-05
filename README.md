@@ -4,7 +4,11 @@
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 213 (05.12.2026)
+## Последняя инженерная работа — Iteration 215 (05.12.2026)
+
+- Production migration `20261205062548_rim_iteration_215_group_membership_serialization` now locks the parent group before validating and mutating ownership/membership. Owner transfer, member removal and self-leave no longer rely on authorization/role reads made before acquiring a lock.
+
+## Iterations 213–214 — E2E membership removal guards (05.12.2026)
 
 - Production migrations `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` and `20261205062405_rim_iteration_214_e2e_private_channel_removal_guard` applied. Database-level `BEFORE DELETE` guards now block member removal from E2E-required groups and private channels until atomic device-aware remove-and-rekey flows are implemented and tested. The guards cover RPCs and indirect deletion paths such as discussion membership synchronization.
 
