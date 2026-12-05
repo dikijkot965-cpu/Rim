@@ -185,3 +185,24 @@ where permissive = 'PERMISSIVE'
 group by schemaname, tablename, cmd, roles
 having count(*) > 1
 order by count(*) desc, schemaname, tablename, cmd;
+
+-- 13. SECURITY DEFINER functions that disable row security.
+-- These helpers intentionally bypass table RLS to avoid recursive policy evaluation.
+-- Review their identity checks and complete definitions; row_security=off is not
+-- itself proof of a vulnerability. Expected authenticated helpers must bind access
+-- to auth.uid() or delegate to a separately audited permission check.
+select
+  p.oid::regprocedure::text as function_signature,
+  pg_catalog.pg_get_userbyid(p.proowner) as function_owner,
+  coalesce(array_to_string(p.proconfig, ','), '') as function_settings,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
+  position('auth.uid()' in pg_catalog.pg_get_functiondef(p.oid)) > 0 as references_auth_uid,
+  pg_catalog.pg_get_functiondef(p.oid) as function_definition
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prosecdef
+  and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  and position('row_security=off' in coalesce(array_to_string(p.proconfig, ','), '')) > 0
+order by p.proname, p.oid;
