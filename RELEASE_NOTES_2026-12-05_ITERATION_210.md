@@ -88,4 +88,13 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 - Invite joins and approved join requests can no longer add unverified participants through an alternate RPC path.
 - Preserved initial owner membership bootstrap when a secret channel is created.
 - Live catalog confirms trigger attachment, row locking, and no direct API-role EXECUTE privilege.
-- Production migration ledger reconciled at 143/143; CI validation pending.
+- Production migration ledger reconciled at 143/143; CI passed on main: 1005/1005 Node tests, 2/2 Signal Relay tests, browser smoke tests, Cloudflare build, packaging, and release publication.
+
+
+## Iteration 224 verification result
+
+The merged main build passed with 1005/1005 Node/regression tests and 2/2 Signal Relay integration tests. Browser smoke, architecture/syntax, Cloudflare asset build, source packaging, GitHub Release publication, and artifact upload all succeeded.
+
+Published source archive: [RIM_4.1.8_ITERATION_210.zip](https://github.com/dikijkot965-cpu/Rim/releases/download/v4.1.8-iteration.210/RIM_4.1.8_ITERATION_210.zip)
+
+Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf3539a94dda`.
