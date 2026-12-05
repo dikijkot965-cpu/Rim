@@ -22,8 +22,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Added production bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
 - Reworked the admin analytics timeseries RPC in the production migration: one grouped scan per source table instead of repeated per-day correlated scans; output contract and 1–90 day range remain unchanged.
 
-- Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Подготовлена отдельная staged migration, убирающая эти права и небезопасные default privileges для новых объектов; в production не применялась.
-- Default ACL для ролей `postgres` и `supabase_admin` выдавал `anon` права на новые таблицы/последовательности и `EXECUTE` на новые функции; миграция убирает этот default grant. Для будущих функций также отключает автоматическую выдачу `EXECUTE` ролям `authenticated` и `service_role`, требуя явных grants.
+- Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Iteration 212 отозвала существующие права `anon` на таблицы и последовательности: теперь 0 table-grant rows и 0 sequence grants. Четыре default-ACL записи остались: исполнитель миграций не имеет прав менять настройки владельцев объектов.
+- Default ACL для ролей `postgres` и `supabase_admin` всё ещё содержит четыре `anon`-записи. Попытка изменить их была отклонена с `42501` и откатилась. Отдельная широкая миграция с изменением default `EXECUTE` для `authenticated` и `service_role` не применялась.
 - 3 существующие функции, доступные anon по умолчанию, являются исключительно trigger functions; их текущие права не меняются в этой миграции. 67 authenticated-executable SECURITY DEFINER функций остаются на индивидуальном аудите.
 - Добавлены регрессионные проверки содержимого миграции и запрета случайного расширения grants.
 
