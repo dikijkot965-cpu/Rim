@@ -7,7 +7,7 @@ Iteration 207 changes:
 - Added staged, unapplied SQL `supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql`.
 - Revokes direct authenticated UPDATE privilege on `profiles.last_seen_at`.
 - Adds `rim_touch_own_presence()`, which derives the actor from `auth.uid()` and sets the timestamp using the database clock only when `show_online=true`.
-- OwnPresenceController now calls the RPC; it no longer sends a client-generated timestamp or a user ID.
+- OwnPresenceController normally calls the RPC without a client timestamp or user ID. Until the staged migration is installed, only a confirmed missing-function error (PGRST202/42883) triggers a temporary legacy heartbeat; other RPC errors fail without fallback. A one-time warning marks compatibility mode.
 - Added tests for RPC invocation, hidden-tab suppression, and graceful behavior while the migration is not yet installed.
 - Supabase auth-state subscriptions for voice and own-presence runtime services are now unsubscribed with the composition lifecycle; deferred voice-button refreshes are cancelled on disposal.
 - Seven application/composition auth-state listeners are now registered through a shared cleanup helper and unsubscribed with the root lifecycle.
