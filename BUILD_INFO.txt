@@ -1,6 +1,8 @@
 RIM 4.1.8 — Iteration 207
 Focus: make profile presence heartbeats server-authoritative and prevent clients from choosing last_seen_at values.
 
+Iteration 207 verification: 940/940 unit/regression tests passed, 2/2 Signal relay integration tests passed, 133 mapped source modules, 428 JavaScript files syntax-checked. Build workflow passed pinned Playwright browser smoke tests, Cloudflare build, browser bundle publication, ZIP packaging and release publication; Pages deployment passed.
+
 Iteration 207 changes:
 - Added staged, unapplied SQL `supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql`.
 - Revokes direct authenticated UPDATE privilege on `profiles.last_seen_at`.
