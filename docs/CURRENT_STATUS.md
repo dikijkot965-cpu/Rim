@@ -12,7 +12,8 @@
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
 - Iteration 206 completed CI verification: 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build and browser smoke checks.
-- Iteration 207 CI verification is pending.
+- Iteration 207 verification passed: 940/940 unit/regression tests, 2/2 Signal relay integration tests, 133 mapped source modules and 428 JavaScript files syntax-checked.
+- Build workflow passed pinned Playwright browser smoke tests, Cloudflare build, generated bundle publication, ZIP packaging and GitHub release. Pages deployment also passed.
 
 ## RIM current status — Iteration 206 (2026-12-04)
 
