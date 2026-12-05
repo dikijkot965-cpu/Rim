@@ -180,7 +180,8 @@ export function bindAuthStateSubscription(client, handler, logger = null, label 
     return null;
   }
 
-  const subscription = registration?.data?.subscription ?? registration?.subscription;
+  const subscription = registration?.data?.subscription ?? registration?.subscription
+    ?? (typeof registration?.unsubscribe === 'function' ? registration : null);
   if (typeof subscription?.unsubscribe !== 'function') return null;
 
   let active = true;
