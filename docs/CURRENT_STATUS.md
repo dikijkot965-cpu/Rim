@@ -12,8 +12,9 @@
 - Legacy message action and forward-target dialogs use escaped data attributes and a lifecycle-bound delegated event handler instead of inline JavaScript.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - No production schema mutation was performed. Keep `db push` disabled until live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
+- Read-only Supabase audit: 127 applied migrations through Iteration 195; presence RPC absent; `last_seen_at` column UPDATE remains granted. Supabase warnings: leaked-password protection disabled, 67 authenticated-executable SECURITY DEFINER functions, 38 multiple-permissive-policy cases, 97 unindexed foreign keys and 143 unused indexes. Detailed findings: `docs/SUPABASE_READ_ONLY_AUDIT_2026-12-05.md`.
 - Iteration 206 completed CI verification: 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build and browser smoke checks.
-- Iteration 207 verification passed: 940/940 unit/regression tests, 2/2 Signal relay integration tests, 133 mapped source modules and 428 JavaScript files syntax-checked.
+- Iteration 207 verification passed: 942/942 unit/regression tests, 2/2 Signal relay integration tests, 133 mapped source modules and 428 JavaScript files syntax-checked.
 - Build workflow passed pinned Playwright browser smoke tests, Cloudflare build, generated bundle publication, ZIP packaging and GitHub release. Pages deployment also passed.
 
 ## RIM current status — Iteration 206 (2026-12-04)
