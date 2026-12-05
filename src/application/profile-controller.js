@@ -43,6 +43,9 @@ export class ProfileController {
     this.logger = logger;
     this.privateDetails = null;
     this.inFlight = new Set();
+    this.boundModal = null;
+    this.previewUrl = null;
+    this.disposed = false;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-profile-action]');
       if (!button) return;
@@ -163,7 +166,11 @@ export class ProfileController {
     this.showModal(html);
     const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
       || this.document?.querySelector?.('#modalRoot .modal');
-    modal?.addEventListener?.('click', this.handleModalAction);
+    if (modal !== this.boundModal) {
+      this.boundModal?.removeEventListener?.('click', this.handleModalAction);
+      this.boundModal = modal || null;
+      this.boundModal?.addEventListener?.('click', this.handleModalAction);
+    }
     queueMicrotask(() => {
       const tap = this.document.getElementById('rimProfileAvatarTap');
       const input = this.document.getElementById('avatarFile');
@@ -185,6 +192,16 @@ export class ProfileController {
       });
     });
     return result;
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.boundModal?.removeEventListener?.('click', this.handleModalAction);
+    this.boundModal = null;
+    if (this.previewUrl) {
+      try { URL.revokeObjectURL(this.previewUrl); } catch { /* ignore */ }
+      this.previewUrl = null;
+    }
   }
 
   async saveFromDom() {
