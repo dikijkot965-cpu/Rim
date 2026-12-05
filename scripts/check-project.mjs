@@ -234,6 +234,33 @@ if (!fs.existsSync(mapPath)) {
     if (moduleMap.version !== packageJson.version) {
       report(`Module map version is stale: ${moduleMap.version || '(missing)'}`);
     }
+
+    // The architecture map is operational documentation: its production migration
+    // counters must agree with the reconciled source-of-truth ledger.
+    const documentedLedger = moduleMap.verification?.production_migration_ledger;
+    if (!documentedLedger || typeof documentedLedger !== 'object') {
+      report('Architecture map is missing structured production migration verification');
+    } else {
+      try {
+        const ledger = JSON.parse(fs.readFileSync(migrationLedgerPath, 'utf8'));
+        const expected = {
+          applied: ledger.production_applied_migration_count,
+          repository_sources: ledger.repository_migration_file_count,
+          exact_matches: ledger.exact_version_matches,
+          missing_sources: ledger.applied_migrations_missing_local_source,
+          duplicate_local_versions: (ledger.duplicate_local_versions || []).length,
+          unregistered_local_versions: (ledger.unregistered_local_versions || []).length,
+          db_push_allowed: ledger.db_push_allowed
+        };
+        for (const [key, value] of Object.entries(expected)) {
+          if (documentedLedger[key] !== value) {
+            report(`Architecture map production migration counter is stale: ${key} (expected ${value}, found ${documentedLedger[key] ?? '(missing)'})`);
+          }
+        }
+      } catch (error) {
+        report(`Unable to verify architecture map migration counters: ${error.message}`);
+      }
+    }
   }
 }
 
