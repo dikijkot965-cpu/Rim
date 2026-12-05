@@ -206,3 +206,49 @@ where n.nspname = 'public'
   and has_function_privilege('authenticated', p.oid, 'EXECUTE')
   and position('row_security=off' in coalesce(array_to_string(p.proconfig, ','), '')) > 0
 order by p.proname, p.oid;
+
+-- 14. E2E activation capability and membership-guard catalog.
+-- This is read-only. It verifies the intended capability boundary and shared
+-- parent-row locks; it does not prove a real Signal handshake.
+select
+  p.oid::regprocedure::text as function_signature,
+  pg_catalog.pg_get_userbyid(p.proowner) as function_owner,
+  coalesce(array_to_string(p.proconfig, ','), '') as function_settings,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
+  pg_catalog.pg_get_functiondef(p.oid) as function_definition
+from pg_catalog.pg_proc p
+where p.oid in (
+  'private.rim_guard_e2e_activation()'::regprocedure,
+  'private.rim_guard_e2e_group_member_add()'::regprocedure,
+  'private.rim_guard_e2e_channel_member_add()'::regprocedure,
+  'private.rim_guard_e2e_group_member_removal()'::regprocedure,
+  'private.rim_guard_e2e_private_channel_member_removal()'::regprocedure,
+  'public.rim_e2e_request_scope_enable(text,uuid)'::regprocedure,
+  'public.rim_e2e_activate_scope(text,uuid)'::regprocedure,
+  'public.rim_create_group_chat_v2(text,uuid[],boolean,text,boolean)'::regprocedure
+)
+order by p.proname, p.oid;
+
+select
+  has_table_privilege('anon', 'private.rim_e2e_activation_context', 'SELECT') as anon_context_select,
+  has_table_privilege('authenticated', 'private.rim_e2e_activation_context', 'SELECT') as authenticated_context_select,
+  has_table_privilege('authenticated', 'private.rim_e2e_activation_context', 'INSERT') as authenticated_context_insert,
+  has_table_privilege('authenticated', 'private.rim_e2e_activation_context', 'DELETE') as authenticated_context_delete,
+  (select count(*) from private.rim_e2e_activation_context) as outstanding_context_rows;
+
+select
+  t.tgrelid::regclass::text as table_name,
+  t.tgname as trigger_name,
+  t.tgfoid::regprocedure::text as trigger_function,
+  pg_catalog.pg_get_triggerdef(t.oid) as trigger_definition
+from pg_catalog.pg_trigger t
+where not t.tgisinternal
+  and t.tgrelid in (
+    'public.conversations'::regclass,
+    'public.channels'::regclass,
+    'public.conversation_members'::regclass,
+    'public.channel_members'::regclass
+  )
+  and t.tgname like 'rim_guard_e2e%'
+order by table_name, trigger_name;
