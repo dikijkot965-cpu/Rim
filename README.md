@@ -14,7 +14,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Обработчик чёрного списка больше не накапливается при повторном открытии окна и снимается при уничтожении настроек; обработчик профиля также освобождается, временные URL предпросмотра аватара отзываются, а остановленный контроллер отклоняет новые операции.
 - Действия старого окна сообщений и выбор получателя пересылки переведены на делегированные события без ID внутри inline-JavaScript.
 - Добавлены регрессионные проверки RPC, скрытой вкладки и SQL-привилегий.
-- Проверка Iteration 207: 940/940 unit/regression, 2/2 Signal relay; Playwright browser smoke, Cloudflare build, GitHub release и Pages deployment прошли.
+- Проверка Iteration 207: 942/942 unit/regression, 2/2 Signal relay; Playwright browser smoke, Cloudflare build, GitHub release и Pages deployment прошли.
+- Read-only аудит Supabase: 127 миграций до Iteration 195; RPC статуса ещё не установлен; право обновления `last_seen_at` сохраняется. Зафиксированы предупреждения по leaked-password protection, SECURITY DEFINER, RLS-политикам и индексам. Отчёт: [Supabase read-only audit](docs/SUPABASE_READ_ONLY_AUDIT_2026-12-05.md).
 - `db push` остаётся заблокированным до полного сравнения схемы с production.
 
 ## Последняя инженерная работа — Iteration 206 (04.12.2026)
