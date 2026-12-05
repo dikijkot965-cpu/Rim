@@ -161,9 +161,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 996,
+    "node_tests": 1005,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger captured 2026-12-05: 141 applied versions; repository has 141 executable migration files; all 141 exact version matches; zero applied migrations lack local SQL source. E2E private-group/private-channel activation is now serialized and idempotent at the database state-transition layer. Three supabase_admin-owned default-ACL records remain unresolved. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
+    "production_supabase_migration": "Production ledger captured 2026-12-05: 143 applied versions; repository has 143 executable migration files; all 143 exact version matches; zero applied migrations lack local SQL source. Production E2E scope request/activation and membership changes now serialize on parent rows; private-channel E2E member inserts are guarded at the table boundary. Three supabase_admin-owned default-ACL records remain unresolved. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -435,20 +435,20 @@
     ]
   },
   "latest_ci": {
-    "commit": "0a7b622413e4d7c7eb31729a6c56b10929efd987",
-    "verification_run": 47501585927,
-    "build_run": 47501585973,
-    "unit_regression_tests": 995,
+    "commit": "04ea037bef765be80dc5e7528133c136f40fe503",
+    "verification_run": 47504604556,
+    "build_run": 47504604626,
+    "unit_regression_tests": 1005,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 2,
     "result": "success",
     "release_tag": "v4.1.8-iteration.210",
-    "release_target_commit": "0a7b622413e4d7c7eb31729a6c56b10929efd987",
-    "release_asset_sha256": "c326d619b7230f64ec88446c47b9c9177a7df48eec5d86a3d8147e03d2c40f6a",
+    "release_target_commit": "04ea037bef765be80dc5e7528133c136f40fe503",
+    "release_asset_sha256": "e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf3539a94dda",
     "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15924643770,
-    "artifact_size_bytes": 13531726,
-    "artifact_sha256": "3eba50f5dfe22bb90d02039dcdad03a37fb61036c01e74728de3d6f72ffd2aa4"
+    "artifact_id": 15926007497,
+    "artifact_size_bytes": 13543627,
+    "artifact_sha256": "7c308599fc8aa3240f0bdf21c3a4d82fbd2d7dad1df6c3ccaddf191950e53273"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -474,7 +474,7 @@
     "live_verification": "Migration applied in production. Follow-up catalog verification and CI are pending.",
     "test": "Added tests/e2e-activation-idempotency.test.js for row locking, stable repeated epochs, pending-only transitions, and authenticated-only EXECUTE grants.",
     "security_note": "This fixes epoch churn; it does not establish server-verifiable proof of the client-side cryptographic scope exchange. That remains an explicit protocol-hardening task.",
-    "status": "Production migration applied; source and migration ledger reconciled at 141/141. CI validation pending."
+    "status": "Production migration applied; source and ledger reconciled at 141/141. CI passed on main: 1005/1005 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging, and release publication."
   },
   "iteration_223": {
     "production_migration": "20261205092609_rim_e2e_scope_transition_locking",
@@ -482,7 +482,7 @@
     "live_verification": "Production migration applied. Live function-definition and ACL checks pending.",
     "test": "Added tests/e2e-scope-transition-locking.test.js for lock ordering, post-lock membership checks, and off-to-pending-only transitions.",
     "security_note": "This closes a database state-transition race between E2E activation/request and member removal. It does not implement a server-verifiable cryptographic scope-exchange proof.",
-    "status": "Production migration applied; source and ledger reconciliation updated to 142/142. CI validation pending."
+    "status": "Production migration applied; source and ledger reconciled at 142/142. CI passed on main: 1005/1005 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging, and release publication."
   },
   "iteration_224": {
     "production_migration": "20261205092854_rim_e2e_channel_member_add_guard",
@@ -490,6 +490,6 @@
     "live_verification": "Production catalog confirms the trigger is attached, locks the parent channel row, rejects unverified E2E member additions, and is not directly executable by anon/authenticated.",
     "test": "Added tests/e2e-channel-member-add-guard.test.js for trigger attachment contract, owner bootstrap exception, and API-role execution restrictions.",
     "security_note": "This closes the channel invite/join-request insertion bypass at the table boundary. A verified device-aware join/rekey workflow is still not implemented.",
-    "status": "Production migration applied; source and ledger reconciled at 143/143. CI validation pending."
+    "status": "Production migration applied; source and ledger reconciled at 143/143. CI passed on main: 1005/1005 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging, and release publication."
   }
 }
