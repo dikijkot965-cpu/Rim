@@ -107,7 +107,7 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - Prevents channel managers from bypassing the insert guard by changing `user_id` or moving a row between channels.
 - Role-only updates remain unaffected.
 - Live trigger catalog confirms INSERT and UPDATE coverage, empty search_path, and no direct API-role EXECUTE.
-- Production migration ledger reconciled at 144/144; CI validation pending.
+- Production migration ledger reconciled at 144/144; CI passed: 1015/1015 Node/regression tests, 2/2 Signal Relay tests, browser smoke, Cloudflare build, source packaging, and GitHub Release publication.
 
 
 ## Iteration 226 — E2E activation capability
@@ -117,7 +117,7 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - The capability is created and consumed only inside the SECURITY DEFINER activation RPC.
 - Direct table updates remain blocked by the trigger; API roles have no privileges on the private context table.
 - Live catalog and ACL checks passed. Transactional runtime simulation and two-account acceptance remain pending.
-- Production migration ledger reconciled at 145/145; CI validation pending.
+- Production migration ledger reconciled at 145/145; CI passed: 1015/1015 Node/regression tests, 2/2 Signal Relay tests, browser smoke, Cloudflare build, source packaging, and GitHub Release publication.
 
 
 ## Iteration 227 — private-group E2E membership boundary
@@ -126,7 +126,7 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - Added a parent-row-locking BEFORE INSERT trigger on `conversation_members` for pending/required E2E groups.
 - Closed the direct RLS insert path that bypassed the group-add RPC's E2E checks.
 - Preserved atomic initial invitees: the SECURITY DEFINER create RPC inserts the initial member set while the new group is uncommitted/off, then uses the private transaction capability to mark it required before commit.
-- Production migration ledger reconciled at 146/146; CI validation pending.
+- Production migration ledger reconciled at 146/146; CI passed: 1015/1015 Node/regression tests, 2/2 Signal Relay tests, browser smoke, Cloudflare build, source packaging, and GitHub Release publication.
 
 
 ## Iterations 226–227 transactional verification
@@ -135,4 +135,15 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - The real secret-group creation RPC was exercised with two test profiles. It produced a required-E2E group with the initial member set; direct insertion of a third member was rejected.
 - The activation RPC was exercised with two temporary active device records: pending → required advanced to epoch 2, and a repeated call returned epoch 2 with `already_active=true`.
 - Temporary group/device/context fixtures were cleaned up and verified absent.
-- Main verification CI passed: 1014/1014 Node/regression tests and 2/2 Signal Relay tests. Full build/release workflow is pending.
+- Main verification CI passed: 1015/1015 Node/regression tests and 2/2 Signal Relay tests. Full build/release workflow is pending.
+
+
+## Iteration 227 final CI and release result
+
+Main verification and build completed successfully on commit `20b82f3980909233ebcd96fe327111e52b0bf67a`:
+- 1015/1015 Node/regression tests passed
+- 2/2 Signal Relay integration tests passed
+- Browser smoke tests, architecture/syntax checks and Cloudflare build passed
+- Generated browser bundle, complete source archive, GitHub Release and Actions artifact were published
+
+Archive SHA-256: `d919a04e7523f053daa18806240fb0f0ad64eda747bd1271f646e03f7ef387dc`.
