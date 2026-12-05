@@ -446,5 +446,11 @@
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
     "verification": "Merged to main as 91369652558aa968b66b556a7822ec9fdc98b7de. Production migration 20261205083315 is applied and catalog-verified: start_direct_chat remains SECURITY DEFINER with empty search_path, authenticated EXECUTE only, anon denied, and a bidirectional public.user_blocks check before conversation creation. Main CI passed 992/992 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and GitHub Release publication. Two-account acceptance remains pending.",
     "migration": "20261205083315_rim_direct_chat_block_guard"
+  },
+  "iteration_220": {
+    "review": "Audited app_user_roles direct authenticated DML grants against its RLS policies and the seed-only session gate. The apparent grant exposure is gated by RLS: roles_admin_insert/update/delete require has_app_permission('manage_roles'), and rim_seed_only_session_gate is RESTRICTIVE (AND semantics).",
+    "live_catalog": "90 rim_seed_only_session_gate policies: 88 public, 1 storage, 1 realtime; all 90 are RESTRICTIVE; zero are permissive. app_user_roles has RLS enabled; direct authenticated DML grants remain unchanged.",
+    "regression": "Added tests/seed-session-rls-policy.test.js to assert restrictive semantics in source migrations; diagnostics now check production policy catalog and app_user_roles RLS invariant.",
+    "status": "No production change was required; the review found the existing RLS design correct. Full CI pending."
   }
 }
