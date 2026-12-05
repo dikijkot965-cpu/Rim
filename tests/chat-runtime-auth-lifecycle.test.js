@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DisposableScope } from '../src/core/disposable-scope.js';
-import { bindAuthStateSubscription } from '../src/composition/chat-runtime-surface.js';
+import { bindAuthStateSubscription } from '../src/core/auth-state-subscription.js';
 
 test('chat runtime auth subscriptions are released with their lifecycle', () => {
   let listener = null;
