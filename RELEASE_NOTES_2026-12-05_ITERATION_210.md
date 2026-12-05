@@ -2,7 +2,10 @@
 
 Date: 2026-12-05
 
-## Production rollout — database Iterations 211–215
+## Production rollout — database Iterations 211–216
+
+- Applied `20261205062828_rim_iteration_216_group_role_mutation_serialization`: group role changes now share the parent-row lock with ownership transfer/removal operations, lock the target member row, and reject null or unsupported roles.
+
 
 - Applied `20261205062548_rim_iteration_215_group_membership_serialization`: owner transfer, member removal and self-leave now lock the parent group before authorization and target-role checks, preventing stale-role races between concurrent group mutations.
 
