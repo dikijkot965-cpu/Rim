@@ -108,3 +108,13 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - Role-only updates remain unaffected.
 - Live trigger catalog confirms INSERT and UPDATE coverage, empty search_path, and no direct API-role EXECUTE.
 - Production migration ledger reconciled at 144/144; CI validation pending.
+
+
+## Iteration 226 — E2E activation capability
+
+- Applied production migration `20261205094140_rim_e2e_activation_capability_context`.
+- Replaced the service_role-only activation gate with a private, transaction-scoped capability tied to the authenticated user and exact scope.
+- The capability is created and consumed only inside the SECURITY DEFINER activation RPC.
+- Direct table updates remain blocked by the trigger; API roles have no privileges on the private context table.
+- Live catalog and ACL checks passed. Transactional runtime simulation and two-account acceptance remain pending.
+- Production migration ledger reconciled at 145/145; CI validation pending.
