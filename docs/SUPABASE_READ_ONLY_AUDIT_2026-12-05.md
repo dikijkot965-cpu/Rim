@@ -94,3 +94,10 @@ The Iteration 210 staged migration now replaces both functions. They lock the gr
 Read-only review of `public.app_record_spam_event(text, jsonb)` found that the authenticated SECURITY DEFINER RPC accepted arbitrary-size JSONB and had no per-user rate limit. The `spam_events` table was empty at inspection time and already had an index on `(user_id, created_at DESC)`.
 
 A staged replacement caps metadata at 4 KiB, requires a non-empty event type of at most 80 characters, serializes per-user quota checks with a transaction advisory lock, and limits each account to 60 events per minute. The function derives identity exclusively from `auth.uid()`. The migration remains unapplied and preserves existing rows.
+
+
+## Iteration 210 — admin analytics query plan
+
+Read-only review of `rim_admin_analytics_timeseries(integer)` found seven correlated per-day aggregate subqueries. At the maximum 90-day window, this structure can repeatedly scan source relations for each day. Several source tables have only composite indexes whose leading columns are unrelated to the date predicate.
+
+A staged replacement preserves the return columns, 1–90 day clamp and superadmin guard, but aggregates each source table once over a half-open timestamp range and joins the daily aggregates. It does not create indexes or mutate data. Validate plans with representative production-sized data before rollout.
