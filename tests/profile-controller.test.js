@@ -126,7 +126,8 @@ test('profile modal uses delegated DOM actions instead of inline JavaScript', as
   let closed = 0;
   let openedCard = 0;
   let signedOut = 0;
-  const modal = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  let removed = 0;
+  const modal = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; }, removeEventListener(type, handler) { if (type === 'click' && handler === clickHandler) removed += 1; } };
   const root = { querySelector: selector => selector === '.modal' ? modal : null };
   const documentRef = { getElementById: id => id === 'modalRoot' ? root : null, querySelector: () => null };
   const client = { from(table) { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: table === 'profiles' ? { id: 'u1', username: 'captain', display_name: 'Captain' } : null, error: null }) }; } };
@@ -143,4 +144,6 @@ test('profile modal uses delegated DOM actions instead of inline JavaScript', as
   const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-profile-action]' ? { dataset: { rimProfileAction: action } } : null } });
   dispatch('close'); dispatch('member-card'); dispatch('sign-out');
   assert.equal(closed, 1); assert.equal(openedCard, 1); assert.equal(signedOut, 1);
+  controller.dispose();
+  assert.equal(removed, 1);
 });
