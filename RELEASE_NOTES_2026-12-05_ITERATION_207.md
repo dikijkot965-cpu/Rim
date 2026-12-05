@@ -13,6 +13,7 @@ Date: 2026-12-05
 - Fixed chat-runtime auth subscription leaks: voice and own-presence listeners are released with the lifecycle, and pending voice-button refresh callbacks are cancelled during disposal.
 - Extended auth-listener cleanup to seven application/composition listeners (E2E runtime, Zladen setup, deep links, directory caches, timeline, chat state and conversation navigation).
 - Removed the remaining inline-JavaScript action from the Zladen group picker; opaque group IDs now travel in escaped data attributes and are dispatched through a lifecycle-bound click handler.
+- Block-list modal delegation now binds once to its root and is removed when the settings surface is disposed.
 
 ## Deployment boundary
 
