@@ -30,9 +30,9 @@ test('seed-only session gate is present in the production RLS catalog only as re
 test('SECURITY DEFINER helpers that disable row security expose their authorization predicates to audit', async () => {
   const diagnostic = await readFile(new URL('../supabase/diagnostics/rim_security_catalog_audit.sql', import.meta.url), 'utf8');
 
-  assert.match(diagnostic, /p\\.prosecdef/i);
-  assert.match(diagnostic, /has_function_privilege\\('authenticated', p\\.oid, 'EXECUTE'\\)/i);
-  assert.match(diagnostic, /position\\('row_security=off' in coalesce\\(array_to_string\\(p\\.proconfig, ','\\), ''\\)\\)/i);
-  assert.match(diagnostic, /position\\('auth\\.uid\\(\\)' in pg_catalog\\.pg_get_functiondef\\(p\\.oid\\)\\)/i);
-  assert.match(diagnostic, /pg_catalog\\.pg_get_functiondef\\(p\\.oid\\) as function_definition/i);
+  assert.match(diagnostic, /p\.prosecdef/i);
+  assert.match(diagnostic, /has_function_privilege\('authenticated', p\.oid, 'EXECUTE'\)/i);
+  assert.match(diagnostic, /position\('row_security=off' in coalesce\(array_to_string\(p\.proconfig, ','\), ''\)\)/i);
+  assert.match(diagnostic, /position\('auth\.uid\(\)' in pg_catalog\.pg_get_functiondef\(p\.oid\)\)/i);
+  assert.match(diagnostic, /pg_catalog\.pg_get_functiondef\(p\.oid\) as function_definition/i);
 });
