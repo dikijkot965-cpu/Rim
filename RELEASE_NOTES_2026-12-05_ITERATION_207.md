@@ -4,7 +4,7 @@ Date: 2026-12-05
 
 ## Presence privacy hardening
 
-- Added `rim_touch_own_presence()`, a parameterless authenticated RPC that derives the account from `auth.uid()`.
+- Staged an unapplied SQL change in `supabase/archive/unapplied/` and added `rim_touch_own_presence()`, a parameterless authenticated RPC that derives the account from `auth.uid()`.
 - The database, not the browser, chooses `last_seen_at` using `statement_timestamp()`.
 - The RPC updates only the caller's own profile and only while `show_online=true`.
 - Revokes the authenticated role's direct column-level UPDATE privilege on `profiles.last_seen_at`.
