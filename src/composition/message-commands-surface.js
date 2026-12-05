@@ -263,14 +263,14 @@ export function bindMessageCommandsSurface({
     win.showModal?.(`<h2 class="modal-title">Действия с сообщением</h2>
       <div class="rim-update-card" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:10px">${body}</div>
       <div class="rim-page-grid">
-        <button class="action-btn" type="button" onclick="rimCopyMessage('${sid}')">Копировать</button>
-        <button class="action-btn" type="button" onclick="rimSaveMessageToFavorites('${sid}');closeModal()">В Избранное</button>
-        <button class="action-btn" type="button" onclick="rimForwardChoose('${sid}')">Переслать</button>
-        <button class="action-btn" type="button" onclick="setReply('${sid}');closeModal()">Ответить</button>
-        <button class="action-btn" type="button" onclick="reactToMessage('${sid}','👍');closeModal()">👍</button>
-        <button class="action-btn" type="button" onclick="reactToMessage('${sid}','❤️');closeModal()">❤️</button>
+        <button class="action-btn" type="button" data-rim-message-action="copy" data-message-id="${sid}">Копировать</button>
+        <button class="action-btn" type="button" data-rim-message-action="favorite" data-message-id="${sid}">В Избранное</button>
+        <button class="action-btn" type="button" data-rim-message-action="forward" data-message-id="${sid}">Переслать</button>
+        <button class="action-btn" type="button" data-rim-message-action="reply" data-message-id="${sid}">Ответить</button>
+        <button class="action-btn" type="button" data-rim-message-action="react" data-message-id="${sid}" data-emoji="👍">👍</button>
+        <button class="action-btn" type="button" data-rim-message-action="react" data-message-id="${sid}" data-emoji="❤️">❤️</button>
       </div>
-      <button class="action-btn" style="width:100%;margin-top:10px" type="button" onclick="closeModal()">Закрыть</button>`);
+      <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-message-action="close">Закрыть</button>`);
   };
 
   win.rimCopyMessage = async id => {
@@ -293,19 +293,21 @@ export function bindMessageCommandsSurface({
     const list = chats.map(c => {
       const title = esc(c.title || (c.type === 'direct' ? 'Личная переписка' : 'Группа'));
       const kind = c.type === 'group' ? 'Групповая беседа' : 'Личный чат';
-      return `<button class="feature-tile" type="button" onclick="rimForwardMessage('${esc(id)}','${esc(c.id)}')">
-        <b>${title}</b><small>${kind}</small>
+      return `<div class="feature-tile" data-rim-forward-item>
+        <button class="rim-forward-target" type="button" data-rim-forward-target="${esc(c.id)}" data-message-id="${esc(id)}">
+          <b>${title}</b><small>${kind}</small>
+        </button>
         <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)">
-          <input type="checkbox" id="rimFwdHide-${esc(c.id)}" /> Скрыть имя отправителя
+          <input type="checkbox" data-rim-forward-hide /> Скрыть имя отправителя
         </label>
-      </button>`;
+      </div>`;
     }).join('') || '<div class="empty-state">Нет других переписок.</div>';
     win.showModal?.(`<h2 class="modal-title">Переслать сообщение</h2>${list}
-      <button class="action-btn" style="width:100%;margin-top:10px" type="button" onclick="closeModal()">Отмена</button>`);
+      <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-message-action="close">Отмена</button>`);
   };
 
-  win.rimForwardMessage = async (id, targetId) => {
-    const hide = !!doc.getElementById(`rimFwdHide-${targetId}`)?.checked;
+  win.rimForwardMessage = async (id, targetId, hideSender = false) => {
+    const hide = hideSender === true;
     if (typeof win.rimDoForward === 'function') {
       const result = await win.rimDoForward(id, targetId, hide);
       win.closeModal?.();
@@ -314,6 +316,40 @@ export function bindMessageCommandsSurface({
     }
     notify?.('Пересылка недоступна.');
   };
+
+
+  const messageActionRoot = doc.getElementById?.('modalRoot');
+  const messageActionHandler = event => {
+    const forwardButton = event.target?.closest?.('[data-rim-forward-target]');
+    if (forwardButton && messageActionRoot?.contains?.(forwardButton)) {
+      const item = forwardButton.closest?.('[data-rim-forward-item]');
+      const messageId = forwardButton.dataset?.messageId || '';
+      const targetId = forwardButton.dataset?.rimForwardTarget || '';
+      const hideSender = !!item?.querySelector?.('[data-rim-forward-hide]')?.checked;
+      if (messageId && targetId) void win.rimForwardMessage?.(messageId, targetId, hideSender);
+      return;
+    }
+
+    const button = event.target?.closest?.('[data-rim-message-action]');
+    if (!button || !messageActionRoot?.contains?.(button)) return;
+    const action = button.dataset?.rimMessageAction;
+    const messageId = button.dataset?.messageId || '';
+    if (action === 'close') win.closeModal?.();
+    else if (action === 'copy' && messageId) void win.rimCopyMessage?.(messageId);
+    else if (action === 'favorite' && messageId) {
+      void win.rimSaveMessageToFavorites?.(messageId);
+      win.closeModal?.();
+    } else if (action === 'forward' && messageId) win.rimForwardChoose?.(messageId);
+    else if (action === 'reply' && messageId) {
+      win.setReply?.(messageId);
+      win.closeModal?.();
+    } else if (action === 'react' && messageId) {
+      void win.reactToMessage?.(messageId, button.dataset?.emoji || '');
+      win.closeModal?.();
+    }
+  };
+  messageActionRoot?.addEventListener?.('click', messageActionHandler);
+  lifecycle?.add?.(() => messageActionRoot?.removeEventListener?.('click', messageActionHandler));
 
 
   logger?.info?.('composition.messageCommandsSurface.bound', {});
