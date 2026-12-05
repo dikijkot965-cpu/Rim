@@ -8,7 +8,8 @@ Date: 2026-12-05
 - The database, not the browser, chooses `last_seen_at` using `statement_timestamp()`.
 - The RPC updates only the caller's own profile and only while `show_online=true`.
 - Revokes the authenticated role's direct column-level UPDATE privilege on `profiles.last_seen_at`.
-- Updated `OwnPresenceController` to call the RPC; the client no longer supplies a timestamp or user ID.
+- Updated `OwnPresenceController` to call the RPC without a client timestamp or user ID when the server function exists.
+- Because the production migration is not yet installed, a narrow compatibility fallback preserves the previous heartbeat only for PostgREST `PGRST202` / PostgreSQL `42883` missing-function errors. Other RPC failures do not fall back. The fallback emits a one-time warning and should be removed after the migration is applied.
 - Added unit tests for RPC invocation, hidden-document suppression, graceful RPC failure, and SQL privilege/function invariants.
 - Fixed chat-runtime auth subscription leaks: voice and own-presence listeners are released with the lifecycle, and pending voice-button refresh callbacks are cancelled during disposal.
 - Extended auth-listener cleanup to seven application/composition listeners (E2E runtime, Zladen setup, deep links, directory caches, timeline, chat state and conversation navigation).
