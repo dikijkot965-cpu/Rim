@@ -2,9 +2,9 @@
 
 Date: 2026-12-05
 
-## Production rollout — database Iterations 211–213
+## Production rollout — database Iterations 211–214
 
-- Applied `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard`: a database-level `BEFORE DELETE` trigger prevents removing members from E2E-required groups until an atomic device-aware key-rotation workflow exists. This is intentionally fail-closed; ordinary non-E2E group membership changes are unaffected.
+- Applied `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` and `20261205062405_rim_iteration_214_e2e_private_channel_removal_guard`: database-level `BEFORE DELETE` triggers prevent removing members from E2E-required groups and private channels until atomic device-aware key-rotation workflows exist. This is intentionally fail-closed; ordinary non-E2E membership changes are unaffected.
 
 
 - Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
