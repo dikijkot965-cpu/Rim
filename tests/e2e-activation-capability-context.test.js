@@ -24,3 +24,12 @@ test('only the verified activation RPC creates and consumes the private capabili
   assert.match(rpc, /grant execute on function public\.rim_e2e_activate_scope\(text, uuid\) to authenticated/i);
   assert.match(rpc, /revoke all on function public\.rim_e2e_activate_scope\(text, uuid\) from public, anon/i);
 });
+
+test('read-only security diagnostics expose E2E capability and membership guard state', async () => {
+  const diagnostic = await readFile(new URL('../supabase/diagnostics/rim_security_catalog_audit.sql', import.meta.url), 'utf8');
+  assert.match(diagnostic, /private\.rim_e2e_activation_context/i);
+  assert.match(diagnostic, /outstanding_context_rows/i);
+  assert.match(diagnostic, /rim_guard_e2e_group_member_add/i);
+  assert.match(diagnostic, /rim_guard_e2e_channel_member_add/i);
+  assert.match(diagnostic, /rim_e2e_activate_scope/i);
+});
