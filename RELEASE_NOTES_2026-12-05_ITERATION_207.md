@@ -1,0 +1,24 @@
+# RIM 4.1.8 — Iteration 207
+
+Date: 2026-12-05
+
+## Presence privacy hardening
+
+- Added `rim_touch_own_presence()`, a parameterless authenticated RPC that derives the account from `auth.uid()`.
+- The database, not the browser, chooses `last_seen_at` using `statement_timestamp()`.
+- The RPC updates only the caller's own profile and only while `show_online=true`.
+- Revokes the authenticated role's direct column-level UPDATE privilege on `profiles.last_seen_at`.
+- Updated `OwnPresenceController` to call the RPC; the client no longer supplies a timestamp or user ID.
+- Added unit tests for RPC invocation, hidden-document suppression, graceful RPC failure, and SQL privilege/function invariants.
+
+## Deployment boundary
+
+- The migration is a new local source file and has **not** been applied to production.
+- No production Supabase schema or data was changed.
+- Keep `db push` blocked until the live schema is diffed and the migration is reviewed/replayed in a controlled environment.
+- Until the migration is applied, the new heartbeat RPC may return a missing-function error. The client fails closed and does not fall back to direct timestamp writes.
+
+## Verification
+
+- Iteration 207 CI is pending at publication time.
+- Iteration 206 baseline: 928/928 unit/regression tests, 2/2 Signal relay integration tests, Cloudflare build, architecture/syntax checks, and browser smoke passed.
