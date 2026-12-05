@@ -157,8 +157,12 @@ test('disposed profile controller rejects future open and save operations', asyn
   });
   controller.dispose();
   const opened = await controller.open();
+  const ensured = await controller.ensureProfile();
+  const loaded = await controller.loadProfile();
   const saved = await controller.saveFromDom();
   assert.equal(opened.ok, false);
+  assert.equal(ensured.ok, false);
+  assert.equal(loaded.ok, false);
   assert.equal(saved.ok, false);
   assert.equal(databaseCalls, 0);
 });
