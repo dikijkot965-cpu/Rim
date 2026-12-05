@@ -10,6 +10,7 @@ Date: 2026-12-05
 - Revokes the authenticated role's direct column-level UPDATE privilege on `profiles.last_seen_at`.
 - Updated `OwnPresenceController` to call the RPC; the client no longer supplies a timestamp or user ID.
 - Added unit tests for RPC invocation, hidden-document suppression, graceful RPC failure, and SQL privilege/function invariants.
+- Fixed chat-runtime auth subscription leaks: voice and own-presence listeners are released with the lifecycle, and pending voice-button refresh callbacks are cancelled during disposal.
 
 ## Deployment boundary
 
