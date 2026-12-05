@@ -158,4 +158,4 @@ Four redundant permissive policy branches were removed without changing effectiv
 
 Supabase's `multiple_permissive_policies` performance warning count decreased from 38 to 35. Other multi-policy cases remain because their predicates provide distinct access paths and have not been proven redundant. The migration did not alter any RLS-enabled flag, restrictive seed-session policy, table grant, or row data.
 
-A static migration-contract test was added. Full CI and post-migration security-advisor verification remain pending.
+A static migration-contract test was added and passed. Main CI on merged commit `0a7b622413e4d7c7eb31729a6c56b10929efd987` passed 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, generated browser bundle publication, source packaging, GitHub Release upload, and artifact upload. The production migration ledger and repository sources reconcile at 140/140. Supabase's `multiple_permissive_policies` warning count is 35, down from 38.
