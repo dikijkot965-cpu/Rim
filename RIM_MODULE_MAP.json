@@ -161,9 +161,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 981,
+    "node_tests": 986,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger captured 2026-12-05: 134 applied versions; repository has 134 executable migration files; all 134 exact version matches; zero applied migrations lack local SQL source. Six owner-managed default ACL records remain unresolved. Production db push remains blocked until a full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are complete.",
+    "production_supabase_migration": "Production ledger captured 2026-12-05: 135 applied versions; repository has 135 executable migration files; all 135 exact version matches; zero applied migrations lack local SQL source. Six owner-managed default ACL records remain unresolved. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 134,
-      "repository_sources": 134,
-      "exact_matches": 134,
+      "applied": 135,
+      "repository_sources": 135,
+      "exact_matches": 135,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -267,11 +267,14 @@
       "authenticated_executable_with_search_path": 68,
       "authenticated_executable_with_auth_uid_reference": 68,
       "authenticated_functions_with_public_first_search_path": 25,
-      "conversation_invite_code_column_select_for_authenticated": true,
+      "conversation_table_select_for_authenticated": false,
+      "conversation_invite_code_column_select_for_authenticated": false,
+      "conversation_title_column_select_for_authenticated": true,
+      "conversation_table_select_for_service_role": true,
       "manager_invite_code_rpc": "rim_group_get_invite_code(uuid)",
       "manager_invite_code_rpc_anon_execute": false,
       "manager_invite_code_rpc_authenticated_execute": true,
-      "pending": "Revoke table-level SELECT from authenticated and grant SELECT on all conversations columns except invite_code after the code-path migration and acceptance tests."
+      "pending": "Complete real two-account acceptance for invite-code retrieval/join flows; review 68 callable SECURITY DEFINER functions and resolve six owner-managed default ACL records."
     }
   },
   "iteration_135": {
@@ -376,10 +379,10 @@
     "verification": "Latest main-commit GitHub Actions verification and build workflows completed successfully. Production two-account E2E and Android-device acceptance remain separate acceptance requirements."
   },
   "iteration_217": {
-    "security": "Production catalog audit identified six broad owner-specific default ACL records and a direct group invite-code column exposure. Added a manager-checked SECURITY DEFINER RPC with empty search_path; migration 20261205074505 is applied and source is present.",
-    "groups": "GroupRepository now resolves the caller membership first and loads invite code through the manager RPC; non-managers do not load the roster or profiles. Legacy group settings use the same RPC.",
-    "conversation_reads": "ConversationRepository and reviewed legacy chat hydration paths now use explicit column lists that omit invite_code; manager-only invite code retrieval is isolated.",
-    "tests": "Added group invite RPC security-contract tests and manager/non-manager projection tests. CI must be rerun after ledger counter reconciliation.",
-    "remaining": "The authenticated role still has SELECT on conversations.invite_code. Do not revoke until the final CI pass and complete query inventory; the second migration remains pending."
+    "security": "Production catalog audit identified six broad owner-specific default ACL records and direct group invite-code exposure. Added a manager-checked SECURITY DEFINER RPC with empty search_path (migration 20261205074505) and revoked direct authenticated SELECT from conversations.invite_code while granting the 14 required non-secret columns (migration 20261205075103). Live privilege checks confirm the code column is hidden from authenticated and service_role table-level access is preserved.",
+    "groups": "GroupRepository checks the server RPC before loading the full roster. Non-managers do not load invite code, member roster, or profiles. Legacy group settings use the same manager-checked RPC.",
+    "conversation_reads": "ConversationRepository and reviewed legacy chat hydration paths use explicit column lists that omit invite_code. Direct table-level SELECT was replaced with column-level grants for authenticated.",
+    "tests": "985 regression tests passed on the preceding code commit; an additional migration-contract test was added, bringing the expected suite to 986. Latest CI rerun pending.",
+    "remaining": "Complete real two-account acceptance of manager invite retrieval, non-manager denial, valid invite joining, and conversation list/group settings. Continue review of 68 authenticated SECURITY DEFINER functions and six default ACL records. Keep db push disabled."
   }
 }
