@@ -66,7 +66,7 @@ This means a non-manager who belongs to a group can retrieve that group's curren
 
 The modular repository and reviewed legacy chat/group paths now request explicit non-secret columns. Manager-only code retrieval uses the new RPC. A real two-account acceptance test is still required to prove that an ordinary member cannot retrieve the code, a manager can retrieve it, and joining with a valid code continues to work.
 
-### P1 — 67 SECURITY DEFINER functions are executable by authenticated users
+### P1 — 68 SECURITY DEFINER functions are executable by authenticated users
 
 Live catalog summary after adding the manager-only invite-code RPC:
 
@@ -81,11 +81,11 @@ Live catalog summary after adding the manager-only invite-code RPC:
 
 This is a review queue, not a claim that 67 vulnerabilities exist. Many are intended RPCs or RLS helper functions. The Supabase advisor flags their execution because SECURITY DEFINER code runs with its owner's privileges and may bypass RLS. Each function must be classified by its actual authorization predicate, object access, mutation scope, and return values.
 
-The initial definition review showed expected identity-scoped predicates in representative helpers such as `app_is_channel_member`, `app_is_imperator`, `app_can_manage_channel`, `can_access_channel`, and the admin analytics RPCs. This is not a full manual review of all 67 definitions.
+The initial definition review showed expected identity-scoped predicates in representative helpers such as `app_is_channel_member`, `app_is_imperator`, `app_can_manage_channel`, `can_access_channel`, and the admin analytics RPCs. This is not a full manual review of all 68 definitions.
 
 All 68 functions have an explicit `search_path` setting. The 25 functions whose path begins with `public` need a focused review of every unqualified object reference. Live schema checks showed neither `anon` nor `authenticated` has CREATE on `public`, which reduces schema-object shadowing risk, but explicit qualification remains preferable for privileged functions.
 
-**Remediation plan:** inventory all 68 signatures; classify each as intended user RPC, policy helper, internal-only, or obsolete. For intended RPCs, test anonymous rejection and cross-user/cross-group denial with distinct authenticated identities. For internal-only functions, revoke API-role EXECUTE and move them to a non-exposed schema where feasible. Do not blanket-revoke all 67: that could break RLS policies and application workflows.
+**Remediation plan:** inventory all 68 signatures; classify each as intended user RPC, policy helper, internal-only, or obsolete. For intended RPCs, test anonymous rejection and cross-user/cross-group denial with distinct authenticated identities. For internal-only functions, revoke API-role EXECUTE and move them to a non-exposed schema where feasible. Do not blanket-revoke all 68: that could break RLS policies and application workflows.
 
 ### P2 — 53 RLS-enabled tables have no policies
 
@@ -124,17 +124,17 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 1. Complete two-account acceptance for invite-code access, group joining, and the existing conversation-list paths.
 2. Review each of the 68 callable SECURITY DEFINER functions and test authorization with two distinct users.
-3. Resolve the six default-ACL records owner by owner through an authorized administrative path.
+3. Resolve the three remaining supabase_admin default-ACL records through an authorized administrative path.
 4. Review why the two no-policy tables grant SELECT to authenticated.
 5. Enable leaked-password protection in Supabase Auth after UX compatibility review.
 6. Re-run `supabase/diagnostics/rim_security_catalog_audit.sql` and Supabase security issues after every accepted change.
 
 ## Explicitly not done
 
-- Two production migrations were applied: the manager-checked invite-code RPC and the column-level restriction.
+- Five production migrations were applied: manager-checked invite-code access, column-level conversation restriction, postgres-owned default-ACL hardening, API-role table privilege revocation, and API-role sequence setval revocation.
 - No conversation rows, messages, profiles, or other user data were modified.
 - No existing function EXECUTE grants were revoked.
 - Existing API-role table privileges were narrowed without changing ordinary CRUD grants; the postgres-owned default ACL change remains recorded above.
 - No RLS policy was added or removed.
 - No Auth setting was changed.
-- No claim is made that all 67 functions have completed a full manual security review.
+- No claim is made that all 68 functions have completed a full manual security review.
