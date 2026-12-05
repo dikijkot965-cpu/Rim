@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migrationPath = 'supabase/archive/unapplied/20261205103000_rim_iteration_210_spam_event_rpc_limits.sql';
+const migrationPath = 'supabase/migrations/20261205055458_rim_iteration_211_production_rpc_hardening.sql';
 const sql = fs.readFileSync(path.join(root, migrationPath), 'utf8');
 const compact = sql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
 
@@ -29,10 +29,9 @@ test('spam-event rate limit is serialized per actor and uses the existing time i
   assert.match(compact, /if v_recent >= 60 then/);
 });
 
-test('spam-event hardening remains staged and contains no grants or data mutation outside the RPC', () => {
-  assert.match(sql, /status:\s*unapplied/i);
+test('spam-event hardening is deployed without broad grants or destructive data changes', () => {
+  assert.match(sql, /RIM Iteration 211 — production RPC hardening/i);
   assert.doesNotMatch(compact, /^grant\s+/m);
   assert.doesNotMatch(compact, /delete from public\.spam_events|truncate public\.spam_events/);
-  assert.ok(migrationPath.startsWith('supabase/archive/unapplied/'));
-  assert.ok(!migrationPath.startsWith('supabase/migrations/'));
+  assert.ok(migrationPath.startsWith('supabase/migrations/'));
 });
