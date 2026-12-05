@@ -40,7 +40,8 @@ test('conversation invite-code column restriction preserves only non-secret colu
   const sql = await read('../supabase/migrations/20261205075103_rim_conversations_invite_code_column_restriction.sql');
   assert.match(sql, /revoke select on table public\.conversations from authenticated/i);
   assert.match(sql, /grant select\s*\([\s\S]*?\) on table public\.conversations to authenticated/i);
-  assert.doesNotMatch(sql, /\binvite_code\b/i);
+  const executableSql = sql.split('\n').filter(line => !line.trim().startsWith('--')).join('\n');
+  assert.doesNotMatch(executableSql, /\binvite_code\b/i);
   assert.match(sql, /direct_key/i);
   assert.match(sql, /e2e_protocol/i);
   assert.match(sql, /is_secret/i);
