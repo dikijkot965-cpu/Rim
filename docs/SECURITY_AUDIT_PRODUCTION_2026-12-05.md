@@ -41,7 +41,7 @@ A separate effective-privilege scan found that `authenticated` had `TRUNCATE`, `
 
 A companion migration, `20261205082213_rim_revoke_api_sequence_setval`, revoked sequence `UPDATE` from API roles. Across 23 public sequences, authenticated retains `USAGE` (needed for `nextval()` on serial/identity inserts) but has no `UPDATE` (needed for `setval()`). `service_role` retains sequence UPDATE.
 
-The change does not remove row policies or ordinary CRUD privileges. The two new migration-contract tests passed in an isolated local Node run (2/2). Full repository CI on the current source commit and real-account acceptance remain pending. Future objects created by the platform-owned `supabase_admin` role may still inherit broad defaults until Supabase provides a supported way to correct those owner-specific defaults.
+The change does not remove row policies or ordinary CRUD privileges. Main CI on merged commit `75f45810c869d188a0069f2b8300f986fa8b2cba` passed: 990/990 Node tests, 2/2 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging, and GitHub Release publication. The source artifact is `RIM_4.1.8_ITERATION_210` (13.5 MB). Real-account and Android acceptance remain pending. Future objects created by the platform-owned `supabase_admin` role may still inherit broad defaults until Supabase provides a supported way to correct those owner-specific defaults.
 
 ### P1 — Group invitation bearer-code exposure (database restriction applied; acceptance test pending)
 
