@@ -27,13 +27,19 @@ Date: 2026-12-05
 
 ## Verification
 
-- **RIM verification workflow:** success — 940/940 unit/regression tests passed, 0 failed; 2/2 Signal relay integration tests passed.
+- **RIM verification workflow:** success — 942/942 unit/regression tests passed, 0 failed; 2/2 Signal relay integration tests passed.
 - **Architecture/project check:** success — 133 mapped source modules, 24 legacy scripts, migration inventory and dependency boundaries verified.
 - **Syntax check:** success — 428 JavaScript files checked.
 - **Build workflow:** success — Cloudflare assets built, pinned Playwright tooling installed, required browser smoke tests passed, generated browser bundle published, source ZIP packaged, and GitHub release published.
 - **Pages deployment workflow:** success for the Iteration 207 source commit.
 - **Release:** [v4.1.8-iteration.207](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.207). ZIP and SHA-256 sidecar are attached to the release.
 - The separate verification workflow does not include Playwright in its dependency set; the build workflow separately installed the pinned Playwright version and passed the required browser smoke suite.
+
+## Supabase production audit
+
+- Read-only audit confirmed 127 applied migrations through Iteration 195; the new presence RPC is not yet installed and direct column-level UPDATE on `profiles.last_seen_at` remains granted.
+- Supabase reports leaked-password protection disabled, 67 authenticated-executable `SECURITY DEFINER` functions, 38 duplicate permissive-policy cases, 97 unindexed foreign keys and 143 unused indexes. Catalog review found no `anon` execution for those functions, and all 67 authenticated-executable functions have a textual `auth.uid()` reference and pinned `search_path`; manual semantic review remains necessary.
+- No production database or Auth settings were changed. Full findings: [Supabase read-only audit](docs/SUPABASE_READ_ONLY_AUDIT_2026-12-05.md).
 
 ## Production migration status
 
