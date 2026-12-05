@@ -8,7 +8,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = fs.readFileSync(path.join(root, 'src/app.js'), 'utf8');
 
 test('application auth-state listeners are lifecycle-bound and unsubscribed', () => {
-  assert.match(app, /import \{ bindChatRuntimeSurface, bindAuthStateSubscription \}/);
+  assert.match(app, /import \{ bindChatRuntimeSurface \} from '\.\/composition\/chat-runtime-surface\.js'/);
+  assert.match(app, /import \{ bindAuthStateSubscription \} from '\.\/core\/auth-state-subscription\.js'/);
   assert.doesNotMatch(app, /legacy\.db\.auth\?\.onAuthStateChange/);
   assert.equal((app.match(/bindAuthStateSubscription\(legacy\.db/g) || []).length, 6);
   assert.match(app, /lifecycle\.add\(\(\) => unsubscribeE2EAuth\?\.\(\)\)/);
