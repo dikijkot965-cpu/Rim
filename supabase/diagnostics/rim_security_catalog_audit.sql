@@ -1,0 +1,76 @@
+-- RIM production security catalog audit
+-- Captured against Supabase project xxvcsaomkyknudoaixbs (PostgreSQL 17.11), 2026-12-05.
+-- READ ONLY: this file contains SELECT statements only. It does not change grants,
+-- policies, functions, tables, roles, or migration history.
+--
+-- Run with a privileged database inspection role. Review output before proposing
+-- any ALTER DEFAULT PRIVILEGES, REVOKE, RLS, or SECURITY DEFINER changes.
+
+-- 1. Explicit default ACLs for future objects in exposed application schema.
+--    These are owner-specific; a REVOKE for one owner does not affect another.
+select
+  owner.rolname as object_owner,
+  coalesce(n.nspname, '<global>') as schema_name,
+  case d.defaclobjtype
+    when 'r' then 'table'
+    when 'S' then 'sequence'
+    when 'f' then 'function'
+    when 'T' then 'type'
+    when 'n' then 'schema'
+    else d.defaclobjtype::text
+  end as object_type,
+  case when x.grantee = 0 then 'PUBLIC' else grantee.rolname end as grantee,
+  x.privilege_type,
+  x.is_grantable
+from pg_catalog.pg_default_acl d
+join pg_catalog.pg_roles owner on owner.oid = d.defaclrole
+left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
+cross join lateral pg_catalog.aclexplode(d.defaclacl) x
+left join pg_catalog.pg_roles grantee on grantee.oid = x.grantee
+where n.nspname = 'public'
+order by owner.rolname, object_type, grantee, x.privilege_type;
+
+-- 2. SECURITY DEFINER functions exposed to the Supabase API roles.
+--    EXECUTE alone is not proof of a vulnerability: inspect each function's
+--    authorization predicate, returned data, mutation scope, and grants.
+select
+  p.oid::regprocedure::text as function_signature,
+  pg_catalog.pg_get_userbyid(p.proowner) as function_owner,
+  p.proconfig as function_settings,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
+  p.provolatile as volatility
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where p.prosecdef
+  and n.nspname = 'public'
+order by p.proname, p.oid;
+
+-- 3. RLS-enabled tables without policies, with effective API-role table grants.
+--    No policy means default-deny for ordinary roles; grants do not create a policy.
+select
+  n.nspname as schema_name,
+  c.relname as table_name,
+  c.relforcerowsecurity as force_row_level_security,
+  has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE') as anon_has_table_privilege,
+  has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE') as authenticated_has_table_privilege
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where c.relkind = 'r'
+  and c.relrowsecurity
+  and n.nspname in ('public', 'private')
+  and not exists (
+    select 1 from pg_catalog.pg_policy pol where pol.polrelid = c.oid
+  )
+order by n.nspname, c.relname;
+
+-- 4. Schema CREATE privileges relevant to search_path safety.
+select
+  n.nspname as schema_name,
+  has_schema_privilege('anon', n.oid, 'USAGE') as anon_usage,
+  has_schema_privilege('anon', n.oid, 'CREATE') as anon_create,
+  has_schema_privilege('authenticated', n.oid, 'USAGE') as authenticated_usage,
+  has_schema_privilege('authenticated', n.oid, 'CREATE') as authenticated_create
+from pg_catalog.pg_namespace n
+where n.nspname in ('public', 'private')
+order by n.nspname;
