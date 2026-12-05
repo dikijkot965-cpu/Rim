@@ -14,7 +14,7 @@ Date: 2026-12-05
 - Extended auth-listener cleanup to seven application/composition listeners (E2E runtime, Zladen setup, deep links, directory caches, timeline, chat state and conversation navigation).
 - Removed the remaining inline-JavaScript action from the Zladen group picker; opaque group IDs now travel in escaped data attributes and are dispatched through a lifecycle-bound click handler.
 - Block-list modal delegation now binds once to its root and is removed when the settings surface is disposed.
-- Profile modal handlers are safely rebound across modal replacement and removed on disposal; avatar preview object URLs are revoked when the controller is destroyed.
+- Profile modal handlers are safely rebound across modal replacement and removed on disposal; avatar preview object URLs are revoked when the controller is destroyed, and disposed controllers reject new open/save actions.
 - Legacy message action and forward-target dialogs no longer interpolate message/conversation IDs into inline JavaScript. A single lifecycle-bound delegated handler dispatches copy, favorite, reply, reaction and forward actions.
 
 ## Deployment boundary
