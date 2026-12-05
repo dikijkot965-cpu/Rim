@@ -69,3 +69,13 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 - Added regression coverage for row locking, idempotent retries, and pending-only transitions.
 - Production migration ledger reconciled at 141/141. CI for this change is pending.
 - Explicit residual: server-verifiable cryptographic scope-exchange proof is still required; registered device readiness alone is not that proof.
+
+
+## Iteration 223 — E2E transition concurrency
+
+- Applied production migration `20261205092609_rim_e2e_scope_transition_locking`.
+- E2E request transitions now lock the parent group/channel row before reading or changing state.
+- Caller membership is rechecked after the row lock is acquired.
+- Group and private-channel membership-removal triggers now lock the same parent row before evaluating the required-E2E guard.
+- Added regression coverage for the shared lock protocol and post-lock membership checks.
+- Production migration ledger reconciled at 142/142; CI and live concurrency stress testing remain pending.
