@@ -229,3 +229,15 @@ A live RLS review found that `authenticated` has INSERT on `conversation_members
 To preserve atomic secret-group creation with its initial invitees, `rim_create_group_chat_v2()` is now SECURITY DEFINER with an empty search_path and explicit authenticated identity/input checks. It creates the group as `off` inside the same transaction, inserts the initial owner/invitees, then uses the private transaction capability from migration 145 to mark the group `required` before commit. Other sessions never observe the intermediate state. Execute is revoked from PUBLIC/anon and granted to authenticated.
 
 This closes the direct-table insert path while preserving the existing initial group-creation contract. A real two-account test and full secret-group activation test remain outstanding.
+
+
+## Transactional E2E acceptance simulations
+
+Two rollback-clean production-database simulations were completed after migrations 145–146:
+
+1. With a test JWT identity, a direct authenticated-style `UPDATE e2e_mode='required'` without a private capability was rejected. A matching transaction/scope/user capability allowed the same transition. The capability row was deleted before the test completed.
+2. The real `rim_create_group_chat_v2()` RPC created a secret group with two initial members and committed it as `required`. A direct third-member INSERT was rejected by the new membership trigger. The test then downgraded and deleted its fixture group.
+
+A separate simulation called `rim_e2e_activate_scope()` with two temporary active device records: the first call transitioned pending to required at epoch 2; the second returned the same epoch with `already_active=true`. Test groups, device rows, and capability rows were confirmed absent after cleanup.
+
+These are transactional database simulations using existing test profiles, not a real two-device Signal handshake or end-to-end two-account product acceptance. The production E2E path still requires real-device verification.
