@@ -4,7 +4,11 @@
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 215 (05.12.2026)
+## Последняя инженерная работа — Iteration 216 (05.12.2026)
+
+- Production migration `20261205062828_rim_iteration_216_group_role_mutation_serialization` locks the parent group and target membership before role updates, rechecks manager authority, preserves the owner role and rejects null/unsupported role values.
+
+## Iteration 215 — group mutation serialization (05.12.2026)
 
 - Production migration `20261205062548_rim_iteration_215_group_membership_serialization` now locks the parent group before validating and mutating ownership/membership. Owner transfer, member removal and self-leave no longer rely on authorization/role reads made before acquiring a lock.
 
