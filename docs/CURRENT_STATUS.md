@@ -1,6 +1,7 @@
 # RIM current status
 
 - Current client source version: 4.1.8 — Iteration 210 (no client bundle change in the DB-only releases).
+- Iteration 215: production migration `20261205062548_rim_iteration_215_group_membership_serialization` serializes owner transfer, member removal and self-leave by locking the parent group before rechecking current authority and target membership. This closes a TOCTOU race between concurrent ownership transfers and membership removal.
 - Iterations 213–214: production migrations now reject membership deletion from E2E-required private groups and private channels until an atomic device-aware key-rotation workflow is implemented. Guards are database-level `BEFORE DELETE` triggers, so they cover RPCs and indirect membership-sync paths.
 - Iteration 212: production migration `20261205055739_rim_iteration_212_anon_grant_revoke` applied. Current catalog verification: `anon` has 0 table grant rows and 0 sequence usage grants in `public` (previously 532 grant rows / 23 sequence grants). Authenticated and service-role grants were left unchanged.
 - Four `anon` default-ACL entries remain. The migration executor lacks permission to alter owner-managed defaults; the attempted transaction rolled back and the safe existing-object revocation was applied separately. Future default privileges remain unresolved.
@@ -19,7 +20,7 @@
 - Legacy message action and forward-target dialogs use escaped data attributes and a lifecycle-bound delegated event handler instead of inline JavaScript.
 - Direct client UPDATE permission for `profiles.last_seen_at` is revoked by the new pending migration.
 - Iteration 211 performed a narrowly scoped production schema migration. Keep `db push` disabled until full live-schema diff, replay, grants, trigger and RLS equivalence checks pass.
-- Read-only Supabase audit: 131 applied migrations through Iteration 214; presence RPC absent; `last_seen_at` column UPDATE remains granted. Supabase warnings: leaked-password protection disabled, 67 authenticated-executable SECURITY DEFINER functions, 38 multiple-permissive-policy cases, 97 unindexed foreign keys and 143 unused indexes. Detailed findings: `docs/SUPABASE_READ_ONLY_AUDIT_2026-12-05.md`.
+- Read-only Supabase audit: 132 applied migrations through Iteration 215; presence RPC absent; `last_seen_at` column UPDATE remains granted. Supabase warnings: leaked-password protection disabled, 67 authenticated-executable SECURITY DEFINER functions, 38 multiple-permissive-policy cases, 97 unindexed foreign keys and 143 unused indexes. Detailed findings: `docs/SUPABASE_READ_ONLY_AUDIT_2026-12-05.md`.
 - Iteration 206 completed CI verification: 928/928 unit/regression tests, 2/2 Signal relay integration tests, syntax/architecture checks, Cloudflare build and browser smoke checks.
 - Iteration 207 verification passed: 942/942 unit/regression tests, 2/2 Signal relay integration tests, 133 mapped source modules and 428 JavaScript files syntax-checked.
 - Build workflow passed pinned Playwright browser smoke tests, Cloudflare build, generated bundle publication, ZIP packaging and GitHub release. Pages deployment also passed.
