@@ -218,3 +218,14 @@ A live review of `auth.role()` confirmed it reads the JWT role claim. The existi
 **Live catalog verification:** the activation RPC uses the private context, the trigger uses the private context, anon cannot execute either function, authenticated can execute the activation RPC, and authenticated has no privileges on the capability table.
 
 This removes the role-claim mismatch without granting authenticated users a direct way to satisfy the trigger. A transactional runtime simulation and real two-account activation test remain outstanding. The server-verifiable cryptographic exchange proof is still a separate open protocol requirement.
+
+
+### Private-group E2E membership insertion boundary (migration 146)
+
+A live RLS review found that `authenticated` has INSERT on `conversation_members` under `conversation_members_group_owner_insert`. The policy allows a group creator to add members directly, bypassing the RPC-level E2E check in `rim_group_add_member()`. An E2E-required group could therefore gain a new member without the device-aware join/rekey path.
+
+**Mitigation applied:** migration `20261205094512_rim_e2e_group_member_insert_guard` installs a SECURITY DEFINER `BEFORE INSERT` trigger on `public.conversation_members`. It locks the parent conversation row and rejects new members when a group is `pending` or `required`; idempotent inserts for an existing member remain allowed.
+
+To preserve atomic secret-group creation with its initial invitees, `rim_create_group_chat_v2()` is now SECURITY DEFINER with an empty search_path and explicit authenticated identity/input checks. It creates the group as `off` inside the same transaction, inserts the initial owner/invitees, then uses the private transaction capability from migration 145 to mark the group `required` before commit. Other sessions never observe the intermediate state. Execute is revoked from PUBLIC/anon and granted to authenticated.
+
+This closes the direct-table insert path while preserving the existing initial group-creation contract. A real two-account test and full secret-group activation test remain outstanding.
