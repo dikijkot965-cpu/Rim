@@ -5,6 +5,7 @@ import { ConversationNavigationController } from '../application/conversation-na
 import { ConversationOpenService } from '../application/conversation-open-service.js';
 import { ConversationOpenCoordinator } from '../application/conversation-open-coordinator.js';
 import { paintDirectPeerHeader } from '../application/paint-direct-peer-header.js';
+import { bindAuthStateSubscription } from './chat-runtime-surface.js';
 
 /**
  * @param {object} deps
@@ -79,9 +80,10 @@ export function bindConversationOpenSurface({
   win.rimCommitConversationSelection = (token, conversation) =>
     conversationNavigation.commit(token, conversation);
   lifecycle?.add?.(() => conversationNavigation.dispose());
-  legacy?.db?.auth?.onAuthStateChange?.(event => {
-    if (event === 'SIGNED_OUT') conversationNavigation.invalidate();
-  });
+  const unsubscribeNavigationAuth = bindAuthStateSubscription(legacy?.db, event => {
+    if (!lifecycle?.disposed && event === 'SIGNED_OUT') conversationNavigation.invalidate();
+  }, logger, 'conversation-navigation');
+  lifecycle?.add?.(() => unsubscribeNavigationAuth?.());
 
   const conversationOpenService = new ConversationOpenService({
     getUser,
