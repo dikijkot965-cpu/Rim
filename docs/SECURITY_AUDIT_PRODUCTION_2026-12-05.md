@@ -4,7 +4,7 @@
 
 Read-only catalog inspection was run against Supabase project `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11. The current Supabase project status was `ACTIVE_HEALTHY`.
 
-The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. One additive production RPC migration was subsequently applied and its source committed as `supabase/migrations/20261205074505_rim_group_invite_code_manager_rpc.sql`. No existing grants, default privileges, RLS policies, or data were changed.
+The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. Three production migrations were applied and their source files committed: the manager-only invite-code RPC, the conversation invite-code column restriction, and the postgres-owned public default-ACL hardening. No conversation rows, messages, profiles, or other user data were changed.
 
 Supabase security issues were also read from the project advisor API. Findings below distinguish an advisor warning from a confirmed exploit.
 
@@ -23,15 +23,15 @@ Live `pg_default_acl` inspection found six explicit records in schema `public`:
 | `supabase_admin` | sequences | SELECT, UPDATE, USAGE |
 | `supabase_admin` | functions | EXECUTE |
 
-These are owner-specific defaults for objects created in the future. They do not retroactively grant privileges on existing objects. The grants are explicit to `anon` and `authenticated`; this query did not show a direct `PUBLIC` grantee for these six records.
+These are owner-specific defaults for objects created in the future. They do not retroactively grant privileges on existing objects. The initial six records granted broad API-role defaults under both owners.
 
-**Why this matters:** a newly created table in the exposed `public` schema can inherit broad table grants. Table grants are separate from RLS. If a future migration also forgets to enable RLS and add correct policies, the table may become accessible through the Data API. New functions can inherit EXECUTE for API roles and become RPC endpoints. New sequences inherit read/update/use privileges.
+**Change applied for `postgres`:** migration `20261205075215_rim_postgres_public_default_acl_revoke_api_roles` removed automatic grants to `anon` and `authenticated` for future tables and sequences created by `postgres`, and removed default EXECUTE for future functions from PUBLIC, anon, and authenticated. The existing `service_role` defaults were preserved. A rollback-only production dry run was completed first; the migration was then applied and catalog results verified.
 
-Iteration 212 correctly removed existing anonymous grants on current tables and sequences, but its source comment explicitly says default ACL changes were excluded because the migration executor received SQLSTATE 42501 for owner-managed defaults. The live catalog confirms the remaining default-ACL configuration still exists.
+**Remaining platform-owned defaults:** the three `supabase_admin` records still grant all table privileges, SELECT/UPDATE/USAGE on sequences, and EXECUTE on functions to anon and authenticated. The current database role is not a member of `supabase_admin`; that owner is platform-controlled. Do not attempt to bypass this boundary. The remaining change must be coordinated through a supported Supabase administrative path.
 
-**Current boundary:** `anon` and `authenticated` do not have CREATE on `public`, so these roles cannot themselves plant objects in the schema. That does not remove the future-object privilege risk for trusted migration/deployment owners.
+**Why this matters:** new objects created by `supabase_admin` in the exposed `public` schema can still inherit broad table, sequence, or function privileges. Table grants are separate from RLS. If a future table also omits RLS, it may become accessible through the Data API.
 
-**Remediation plan:** change defaults separately for each actual object owner, after confirming the intended service-role workflow and the deployment role's authority. Preserve only required grants. The `supabase_admin` owner is a platform superuser and is not a member of the current `postgres` role; do not try to alter platform-owned defaults through an ordinary migration. Coordinate that owner-level change through the supported Supabase administrative path. Afterward, re-run the diagnostic and create a disposable test table/function/sequence under each owner to verify effective defaults. No default ACL was changed in this run.
+**Current boundary:** `anon` and `authenticated` do not have CREATE on `public`, so they cannot themselves create objects in the schema. Future-object risk remains for trusted platform/deployment owners until the `supabase_admin` defaults are corrected.
 
 ### P1 — Group invitation bearer-code exposure (database restriction applied; acceptance test pending)
 
