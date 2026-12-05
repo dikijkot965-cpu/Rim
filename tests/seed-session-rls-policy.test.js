@@ -25,3 +25,15 @@ test('seed-only session gate is present in the production RLS catalog only as re
   assert.match(diagnostic, /rim_seed_only_session_gate/i);
   assert.match(diagnostic, /non_restrictive_seed_gate_count/i);
 });
+
+
+test('SECURITY DEFINER helpers that disable row security expose their authorization predicates to audit', async () => {
+  const diagnostic = await readFile(new URL('../supabase/diagnostics/rim_security_catalog_audit.sql', import.meta.url), 'utf8');
+  const executable = diagnostic.split('\\n').filter(line => !line.trim().startsWith('--')).join('\\n');
+
+  assert.match(executable, /p\\.prosecdef/i);
+  assert.match(executable, /has_function_privilege\\('authenticated', p\\.oid, 'EXECUTE'\\)/i);
+  assert.match(executable, /position\\('row_security=off' in coalesce\\(array_to_string\\(p\\.proconfig, ','\\), ''\\)\\)/i);
+  assert.match(executable, /position\\('auth\\.uid\\(\\)' in pg_get_functiondef\\(p\\.oid\\)\\)/i);
+  assert.match(executable, /pg_get_functiondef\\(p\\.oid\\) as function_definition/i);
+});
