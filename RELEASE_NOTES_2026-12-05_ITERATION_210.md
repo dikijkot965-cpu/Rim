@@ -12,7 +12,7 @@ Date: 2026-12-05
 
 - Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
 - Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
-- Four owner-managed default-ACL entries remain because Supabase denied changing defaults without owner privileges (`42501`). The failed attempt rolled back; the narrower current-object revocation then applied successfully. Authenticated and service-role grants were not changed.
+- Six owner-managed default-ACL records remain across tables, sequences and function EXECUTE defaults because Supabase denied changing defaults without owner privileges (`42501`). The failed attempt rolled back; the narrower current-object revocation then applied successfully. Authenticated and service-role grants were not changed.
 - Production migration ledger is reconciled: 129 applied versions / 129 local migration files.
 - GitHub Actions passed: 968/968 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
 
@@ -40,5 +40,5 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 ## Safety
 
 - Original Iteration 210 SQL proposal files remain under `supabase/archive/unapplied/` as historical snapshots; the RPC logic was promoted to production migration Iteration 211. The separate broad default-privilege change remains unapplied.
-- Production catalog checks after Iteration 212 confirmed 0 current anon table grants and 0 anon sequence grants; four default-ACL entries remain unresolved.
+- Production catalog checks after Iteration 212 confirmed 0 current anon table grants and 0 anon sequence grants; six owner-managed default-ACL records remain across tables, sequences and function EXECUTE defaults unresolved.
 - GitHub Actions verification passed: 968/968 unit/regression tests and 2/2 Signal relay tests; build/package and release publication succeeded.
