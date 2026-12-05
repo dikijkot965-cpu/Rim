@@ -4,7 +4,7 @@
 
 Read-only catalog inspection was run against Supabase project `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11. The current Supabase project status was `ACTIVE_HEALTHY`.
 
-The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. No production grants, default privileges, RLS policies, functions, or data were changed during this audit.
+The repeatable SQL is in `supabase/diagnostics/rim_security_catalog_audit.sql`. It contains SELECT statements only. One additive production RPC migration was subsequently applied and its source committed as `supabase/migrations/20261205074505_rim_group_invite_code_manager_rpc.sql`. No existing grants, default privileges, RLS policies, or data were changed.
 
 Supabase security issues were also read from the project advisor API. Findings below distinguish an advisor warning from a confirmed exploit.
 
@@ -33,26 +33,41 @@ Iteration 212 correctly removed existing anonymous grants on current tables and 
 
 **Remediation plan:** change defaults separately for each actual object owner, after confirming the intended service-role workflow and the deployment role's authority. Preserve only required grants. The `supabase_admin` owner is a platform superuser and is not a member of the current `postgres` role; do not try to alter platform-owned defaults through an ordinary migration. Coordinate that owner-level change through the supported Supabase administrative path. Afterward, re-run the diagnostic and create a disposable test table/function/sequence under each owner to verify effective defaults. No default ACL was changed in this run.
 
+### P1 — Group invitation bearer code is visible to ordinary group members (mitigation in progress)
+
+Live catalog checks confirmed:
+
+- `authenticated` has table-level SELECT on `public.conversations`;
+- `authenticated` has effective SELECT on the `invite_code` column;
+- the `conversations` RLS policy `Members can view conversations` allows a member to read their conversation row;
+- the code is a bearer credential accepted by `rim_group_join_invite`, while the UI exposes invite management only to managers.
+
+This means a non-manager who belongs to a group can retrieve that group's current invitation code through a direct Data API query. Hiding the button in the UI is not a security boundary. This is a confirmed authorization mismatch.
+
+**Mitigation applied:** production migration `20261205074505_rim_group_invite_code_manager_rpc` created `public.rim_group_get_invite_code(uuid)`. It is SECURITY DEFINER with an empty search_path, requires `auth.uid()`, delegates manager authorization to `public.rim_group_can_manage`, revokes EXECUTE from PUBLIC and anon, and grants EXECUTE to authenticated. Live privilege checks confirmed anon cannot execute it and authenticated can. Its source is committed in the repository.
+
+**Not yet fully closed:** the existing column-level effective SELECT is still true for authenticated. A follow-up migration must remove table-level SELECT from authenticated and grant SELECT only on the other conversation columns, while preserving the intended service_role access. Before that migration is applied, every client query that selects `*` or explicitly includes `invite_code` must be converted. The reviewed modular and legacy paths are being updated and covered by tests. Do not claim this issue is fixed until the column privilege is false and a real two-account test confirms: a regular member cannot read the code; a manager can retrieve it through the RPC; joining by a valid code still works.
+
 ### P1 — 67 SECURITY DEFINER functions are executable by authenticated users
 
-Live catalog summary:
+Live catalog summary after adding the manager-only invite-code RPC:
 
 | Check | Result |
 |---|---:|
-| SECURITY DEFINER functions in `public` | 124 |
-| Executable by `authenticated` | 67 |
+| SECURITY DEFINER functions in `public` | 125 |
+| Executable by `authenticated` | 68 |
 | Executable by `anon` | 0 |
-| Authenticated-executable functions with a `search_path` setting | 67 |
-| Authenticated-executable functions containing `auth.uid()` in their definition | 67 |
+| Authenticated-executable functions with a `search_path` setting | 68 |
+| Authenticated-executable functions containing `auth.uid()` in their definition | 68 |
 | Those using `public` as the first configured search-path schema | 25 |
 
 This is a review queue, not a claim that 67 vulnerabilities exist. Many are intended RPCs or RLS helper functions. The Supabase advisor flags their execution because SECURITY DEFINER code runs with its owner's privileges and may bypass RLS. Each function must be classified by its actual authorization predicate, object access, mutation scope, and return values.
 
 The initial definition review showed expected identity-scoped predicates in representative helpers such as `app_is_channel_member`, `app_is_imperator`, `app_can_manage_channel`, `can_access_channel`, and the admin analytics RPCs. This is not a full manual review of all 67 definitions.
 
-All 67 functions have an explicit `search_path` setting. The 25 functions whose path begins with `public` need a focused review of every unqualified object reference. Live schema checks showed neither `anon` nor `authenticated` has CREATE on `public`, which reduces schema-object shadowing risk, but explicit qualification remains preferable for privileged functions.
+All 68 functions have an explicit `search_path` setting. The 25 functions whose path begins with `public` need a focused review of every unqualified object reference. Live schema checks showed neither `anon` nor `authenticated` has CREATE on `public`, which reduces schema-object shadowing risk, but explicit qualification remains preferable for privileged functions.
 
-**Remediation plan:** inventory all 67 signatures; classify each as intended user RPC, policy helper, internal-only, or obsolete. For intended RPCs, test anonymous rejection and cross-user/cross-group denial with distinct authenticated identities. For internal-only functions, revoke API-role EXECUTE and move them to a non-exposed schema where feasible. Do not blanket-revoke all 67: that could break RLS policies and application workflows.
+**Remediation plan:** inventory all 68 signatures; classify each as intended user RPC, policy helper, internal-only, or obsolete. For intended RPCs, test anonymous rejection and cross-user/cross-group denial with distinct authenticated identities. For internal-only functions, revoke API-role EXECUTE and move them to a non-exposed schema where feasible. Do not blanket-revoke all 67: that could break RLS policies and application workflows.
 
 ### P2 — 53 RLS-enabled tables have no policies
 
@@ -73,8 +88,9 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 - The database is PostgreSQL 17.11 and the project was healthy during inspection.
 - No `anon`-executable `SECURITY DEFINER` functions were found in `public`.
-- All 67 authenticated-executable `SECURITY DEFINER` functions have a function-level `search_path` setting.
-- All 67 contain `auth.uid()` in their definitions. This is a useful signal but not proof of a correct authorization check.
+- All 68 authenticated-executable `SECURITY DEFINER` functions have a function-level `search_path` setting.
+- All 68 contain `auth.uid()` in their definitions. This is a useful signal but not proof of a correct authorization check.
+- The new group invite-code RPC is callable by authenticated only, and its live privilege check confirms anon execution is denied.
 - `anon` and `authenticated` have no CREATE privilege on `public` or `private`.
 - All 53 no-policy tables have RLS enabled; none grants anon table access.
 
@@ -87,16 +103,18 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 ## Next safe sequence
 
-1. Review each of the 67 callable SECURITY DEFINER functions and test authorization with two distinct users.
-2. Resolve the six default-ACL records owner by owner through an authorized administrative path.
-3. Review why the two no-policy tables grant SELECT to authenticated.
-4. Enable leaked-password protection in Supabase Auth after UX compatibility review.
-5. Re-run `supabase/diagnostics/rim_security_catalog_audit.sql` and Supabase security issues after every accepted change.
+1. Finish the invite-code column restriction only after all client reads are explicit; verify the regular-member/manager behavior with two real accounts.
+2. Review each of the 68 callable SECURITY DEFINER functions and test authorization with two distinct users.
+3. Resolve the six default-ACL records owner by owner through an authorized administrative path.
+4. Review why the two no-policy tables grant SELECT to authenticated.
+5. Enable leaked-password protection in Supabase Auth after UX compatibility review.
+6. Re-run `supabase/diagnostics/rim_security_catalog_audit.sql` and Supabase security issues after every accepted change.
 
 ## Explicitly not done
 
-- No production SQL mutation or migration was executed.
-- No function EXECUTE grants were revoked.
+- One additive production migration was executed to add the manager-checked invite-code RPC.
+- The invite_code column privilege has not yet been revoked; the confirmed exposure remains until the follow-up restriction is applied.
+- No existing function EXECUTE grants were revoked.
 - No default privileges were altered.
 - No RLS policy was added or removed.
 - No Auth setting was changed.
