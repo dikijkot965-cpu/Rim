@@ -98,3 +98,13 @@ The merged main build passed with 1005/1005 Node/regression tests and 2/2 Signal
 Published source archive: [RIM_4.1.8_ITERATION_210.zip](https://github.com/dikijkot965-cpu/Rim/releases/download/v4.1.8-iteration.210/RIM_4.1.8_ITERATION_210.zip)
 
 Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf3539a94dda`.
+
+
+## Iteration 225 — channel membership identity guard
+
+- Applied production migration `20261205093655_rim_e2e_channel_member_identity_guard`.
+- Extended the E2E channel membership trigger to cover identity-changing UPDATEs as well as INSERTs.
+- Prevents channel managers from bypassing the insert guard by changing `user_id` or moving a row between channels.
+- Role-only updates remain unaffected.
+- Live trigger catalog confirms INSERT and UPDATE coverage, empty search_path, and no direct API-role EXECUTE.
+- Production migration ledger reconciled at 144/144; CI validation pending.
