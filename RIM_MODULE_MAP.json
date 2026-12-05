@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 992,
+    "node_tests": 995,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-05: 139 applied versions; repository has 139 executable migration files; all 139 exact version matches; zero applied migrations lack local SQL source. Three supabase_admin-owned default-ACL records still grant API-role defaults. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -430,17 +430,20 @@
     ]
   },
   "latest_ci": {
-    "commit": "91369652558aa968b66b556a7822ec9fdc98b7de",
-    "verification_run": 47499965000,
-    "build_run": 47499965202,
-    "unit_regression_tests": 992,
+    "commit": "0a7b622413e4d7c7eb31729a6c56b10929efd987",
+    "verification_run": 47501585927,
+    "build_run": 47501585973,
+    "unit_regression_tests": 995,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 2,
     "result": "success",
     "release_tag": "v4.1.8-iteration.210",
+    "release_target_commit": "0a7b622413e4d7c7eb31729a6c56b10929efd987",
+    "release_asset_sha256": "c326d619b7230f64ec88446c47b9c9177a7df48eec5d86a3d8147e03d2c40f6a",
     "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15924416035,
-    "artifact_size_bytes": 13531651
+    "artifact_id": 15924643770,
+    "artifact_size_bytes": 13531726,
+    "artifact_sha256": "3eba50f5dfe22bb90d02039dcdad03a37fb61036c01e74728de3d6f72ffd2aa4"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -458,6 +461,6 @@
     "changes": "Removed four redundant permissive RLS policy branches: one subset read policy on ad_campaign_targets, one duplicate UPDATE policy on bulletin_posts, and superadmin-only SELECT/UPDATE policies on user_reports already subsumed by has_app_permission('review_reports'). No underlying permission was removed.",
     "live_verification": "Supabase performance advisor multiple_permissive_policies count fell from 38 to 35. Remaining multi-policy cases are retained because their predicates add distinct access paths and have not been proven redundant.",
     "test": "Added tests/rls-redundant-policy-cleanup.test.js to assert the migration only drops the four reviewed policy names.",
-    "status": "Migration applied in production; source, ledger, and CI verification pending."
+    "status": "Merged to main as 0a7b622413e4d7c7eb31729a6c56b10929efd987. Production migration 20261205085253 is applied; ledger/source/module-map reconcile at 140/140. Main CI passed 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, generated browser bundle publication, source packaging, GitHub Release upload, and artifact upload. Supabase multiple_permissive_policies warning count is 35 (down from 38)."
   }
 }
