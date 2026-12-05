@@ -127,3 +127,12 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - Closed the direct RLS insert path that bypassed the group-add RPC's E2E checks.
 - Preserved atomic initial invitees: the SECURITY DEFINER create RPC inserts the initial member set while the new group is uncommitted/off, then uses the private transaction capability to mark it required before commit.
 - Production migration ledger reconciled at 146/146; CI validation pending.
+
+
+## Iterations 226–227 transactional verification
+
+- The authenticated activation RPC now passes its database trigger through a private transaction-scoped capability; direct updates without that capability were rejected in a rollback-clean production simulation.
+- The real secret-group creation RPC was exercised with two test profiles. It produced a required-E2E group with the initial member set; direct insertion of a third member was rejected.
+- The activation RPC was exercised with two temporary active device records: pending → required advanced to epoch 2, and a repeated call returned epoch 2 with `already_active=true`.
+- Temporary group/device/context fixtures were cleaned up and verified absent.
+- Main verification CI passed: 1014/1014 Node/regression tests and 2/2 Signal Relay tests. Full build/release workflow is pending.
