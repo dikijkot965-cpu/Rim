@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1005,
+    "node_tests": 1014,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-05: 143 applied versions; repository has 143 executable migration files; all 143 exact version matches; zero applied migrations lack local SQL source. Production E2E scope request/activation and membership changes now serialize on parent rows; private-channel E2E member inserts are guarded at the table boundary. Three supabase_admin-owned default-ACL records remain unresolved. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -428,7 +428,10 @@
     "e2e_channel_member_identity_update_guard": true,
     "e2e_activation_transaction_context": true,
     "e2e_activation_context_api_roles_denied": true,
-    "e2e_group_member_insert_guard": true
+    "e2e_group_member_insert_guard": true,
+    "e2e_activation_transaction_simulation": true,
+    "e2e_group_creation_and_member_insert_simulation": true,
+    "e2e_test_fixture_cleanup_verified": true
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -509,7 +512,7 @@
     "live_verification": "Production catalog confirms the activation RPC and trigger use the private context, the trigger function has an empty search_path, anon cannot execute either function, authenticated can execute only the activation RPC, and API roles have no SELECT/INSERT/DELETE on the private context table.",
     "test": "Added tests/e2e-activation-capability-context.test.js for context table ACLs, trigger matching, and RPC-only capability lifecycle.",
     "security_note": "This allows the intended authenticated activation RPC while retaining a database-side gate against direct updates. It does not substitute for a server-verifiable cryptographic exchange proof.",
-    "status": "Production migration applied; source and ledger reconciled at 145/145. CI validation pending."
+    "status": "Production migration applied; source and ledger reconciled at 145/145. Verification CI passed: 1014/1014 Node tests and 2/2 Signal Relay. A rollback-clean transactional test confirmed direct mode updates are blocked and the private activation capability permits the intended guarded transition. Full build/release workflow pending."
   },
   "iteration_227": {
     "production_migration": "20261205094512_rim_e2e_group_member_insert_guard",
@@ -517,6 +520,6 @@
     "live_verification": "Production migration applied. Trigger, function grants, and transactional creation path verification pending.",
     "test": "Added tests/e2e-group-member-insert-guard.test.js for parent-row locking, E2E member rejection, atomic creation ordering, and authenticated-only function execution.",
     "security_note": "This closes the direct RLS insert policy path that could add members to an already-required E2E group. Existing group creation semantics and initial invitees are preserved.",
-    "status": "Production migration applied; source and ledger reconciled at 146/146. CI validation pending."
+    "status": "Production migration applied; source and ledger reconciled at 146/146. Verification CI passed: 1014/1014 Node tests and 2/2 Signal Relay. A rollback-clean transactional test confirmed atomic secret-group creation with initial invitees and rejection of direct member insertion. Full build/release workflow pending."
   }
 }
