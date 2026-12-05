@@ -94,3 +94,40 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in ('conversations', 'conversation_members')
 order by tablename, policyname;
+
+
+-- 7. Table maintenance and DDL-adjacent privileges for API roles.
+--    Expected: zero rows for anon/authenticated after migration 20261205082200.
+--    TRUNCATE is not filtered by RLS; MAINTAIN is available on PostgreSQL 17.
+select
+  c.relname as table_name,
+  has_table_privilege('anon', c.oid, 'TRUNCATE') as anon_truncate,
+  has_table_privilege('authenticated', c.oid, 'TRUNCATE') as authenticated_truncate,
+  has_table_privilege('anon', c.oid, 'TRIGGER') as anon_trigger,
+  has_table_privilege('authenticated', c.oid, 'TRIGGER') as authenticated_trigger,
+  has_table_privilege('anon', c.oid, 'REFERENCES') as anon_references,
+  has_table_privilege('authenticated', c.oid, 'REFERENCES') as authenticated_references,
+  has_table_privilege('anon', c.oid, 'MAINTAIN') as anon_maintain,
+  has_table_privilege('authenticated', c.oid, 'MAINTAIN') as authenticated_maintain,
+  has_table_privilege('service_role', c.oid, 'TRUNCATE') as service_role_truncate
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('r', 'p')
+  and (has_table_privilege('anon', c.oid, 'TRUNCATE,TRIGGER,REFERENCES,MAINTAIN')
+    or has_table_privilege('authenticated', c.oid, 'TRUNCATE,TRIGGER,REFERENCES,MAINTAIN'))
+order by c.relname;
+
+-- 8. Sequence setval privilege; USAGE remains for nextval-backed inserts.
+select
+  c.relname as sequence_name,
+  has_sequence_privilege('anon', c.oid, 'USAGE') as anon_usage,
+  has_sequence_privilege('authenticated', c.oid, 'USAGE') as authenticated_usage,
+  has_sequence_privilege('anon', c.oid, 'UPDATE') as anon_update,
+  has_sequence_privilege('authenticated', c.oid, 'UPDATE') as authenticated_update,
+  has_sequence_privilege('service_role', c.oid, 'UPDATE') as service_role_update
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'S'
+  and (has_sequence_privilege('anon', c.oid, 'UPDATE')
+    or has_sequence_privilege('authenticated', c.oid, 'UPDATE'))
+order by c.relname;
