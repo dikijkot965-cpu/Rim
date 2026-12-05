@@ -415,7 +415,7 @@
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
-    "verification": "Live catalog checks: 188 public tables; zero authenticated TRUNCATE/TRIGGER/REFERENCES/MAINTAIN privileges; service_role retains TRUNCATE on 187 tables. Across 23 public sequences authenticated retains USAGE, has no UPDATE; service_role retains UPDATE. Static tests and full CI pending.",
+    "verification": "Live catalog checks across all 188 public tables: anon/authenticated have zero TRUNCATE, TRIGGER, REFERENCES, or MAINTAIN privileges; service_role retains TRUNCATE on 187 tables. Across 23 public sequences authenticated retains USAGE, has no UPDATE; service_role retains UPDATE. New isolated Node migration-contract tests passed 2/2. Full repository CI on the current source commit and two-account/Android acceptance remain pending.",
     "migration": [
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
