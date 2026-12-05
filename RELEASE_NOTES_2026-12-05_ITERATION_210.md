@@ -118,3 +118,12 @@ Release asset SHA-256: `e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf35
 - Direct table updates remain blocked by the trigger; API roles have no privileges on the private context table.
 - Live catalog and ACL checks passed. Transactional runtime simulation and two-account acceptance remain pending.
 - Production migration ledger reconciled at 145/145; CI validation pending.
+
+
+## Iteration 227 — private-group E2E membership boundary
+
+- Applied production migration `20261205094512_rim_e2e_group_member_insert_guard`.
+- Added a parent-row-locking BEFORE INSERT trigger on `conversation_members` for pending/required E2E groups.
+- Closed the direct RLS insert path that bypassed the group-add RPC's E2E checks.
+- Preserved atomic initial invitees: the SECURITY DEFINER create RPC inserts the initial member set while the new group is uncommitted/off, then uses the private transaction capability to mark it required before commit.
+- Production migration ledger reconciled at 146/146; CI validation pending.
