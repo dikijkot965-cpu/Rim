@@ -161,9 +161,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 856,
+    "node_tests": 981,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger: 127 applied versions. Repository source has 73 executable migration files; all 73 exactly match production versions, with zero duplicate or unregistered local versions. Fifty-four applied historical versions still lack local SQL source. Six ambiguous/unapplied SQL snapshots are archived outside supabase/migrations. Iterations 191–195 migrations 20261130050850, 20261130052235, 20261130053215, 20261130053545, and 20261130053932 are applied. Do not run db push until the 54 missing historical SQL sources are recovered and schema equivalence is verified.",
+    "production_supabase_migration": "Production ledger captured 2026-12-05: 133 applied versions; repository has 133 executable migration files; all 133 exact version matches; zero applied migrations lack local SQL source; zero duplicate or unregistered local versions. Six owner-managed default ACL records remain unresolved. Production db push remains blocked until a full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are complete.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -238,7 +238,25 @@
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
     "first_login_bootstrap": "AppBootstrapController single-flights concurrent auth-state and explicit sign-in initialization; INITIAL_SESSION restores an existing session through the same startup path.",
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
-    "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain."
+    "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
+    "production_migration_ledger": {
+      "applied": 133,
+      "repository_sources": 133,
+      "exact_matches": 133,
+      "missing_sources": 0,
+      "duplicate_local_versions": 0,
+      "unregistered_local_versions": 0,
+      "db_push_allowed": false
+    },
+    "latest_ci": {
+      "commit": "8e02bdd719058c882dc28213478387f066614725",
+      "verification_run": 47489283391,
+      "build_run": 47489283397,
+      "unit_regression_tests": 981,
+      "signal_relay_tests": 2,
+      "browser_smoke_tests": 2,
+      "result": "success"
+    }
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -336,5 +354,9 @@
     "profile_data": "Database enforces bio <= 500 characters and six-digit hexadecimal name_color. ProfileController now aligns display_name validation with the existing database limit of 40 characters.",
     "migration": "20261130053932_rim_iteration_195_profile_data_constraints",
     "verification": "Both production constraints are validated; invalid color and overlong display name are rejected before writes."
+  },
+  "iteration_216": {
+    "database": "Group role changes are serialized with group ownership mutations using a parent conversation row lock and target membership row lock; role inputs are constrained to admin/member; owner role is immutable.",
+    "verification": "Latest main-commit GitHub Actions verification and build workflows completed successfully. Production two-account E2E and Android-device acceptance remain separate acceptance requirements."
   }
 }
