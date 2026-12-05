@@ -11,6 +11,8 @@ Date: 2026-12-05
 - Updated `OwnPresenceController` to call the RPC; the client no longer supplies a timestamp or user ID.
 - Added unit tests for RPC invocation, hidden-document suppression, graceful RPC failure, and SQL privilege/function invariants.
 - Fixed chat-runtime auth subscription leaks: voice and own-presence listeners are released with the lifecycle, and pending voice-button refresh callbacks are cancelled during disposal.
+- Extended auth-listener cleanup to six application-level listeners (E2E runtime, Zladen setup, deep links, directory caches, timeline and chat state).
+- Removed the remaining inline-JavaScript action from the Zladen group picker; opaque group IDs now travel in escaped data attributes and are dispatched through a lifecycle-bound click handler.
 
 ## Deployment boundary
 
