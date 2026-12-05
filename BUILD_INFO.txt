@@ -1,5 +1,5 @@
 RIM 4.1.8 — Iteration 210
-Focus: harden channel/group membership RPCs and bound authenticated spam-event writes.
+Focus: harden membership RPCs, bound spam-event writes and reduce repeated admin analytics scans.
 
 Iteration 210 verification: pending GitHub Actions. The staged SQL migration has NOT been applied to production.
 
@@ -17,3 +17,4 @@ Staged migrations:
 - supabase/archive/unapplied/20261205093000_rim_iteration_209_anon_default_privilege_hardening.sql
 - supabase/archive/unapplied/20261205101500_rim_iteration_210_channel_invite_redemption_guard.sql
 - supabase/archive/unapplied/20261205103000_rim_iteration_210_spam_event_rpc_limits.sql
+- supabase/archive/unapplied/20261205110000_rim_iteration_210_admin_analytics_single_pass.sql

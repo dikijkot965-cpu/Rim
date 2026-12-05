@@ -19,6 +19,10 @@ Read-only review also found that `rim_group_join_invite()` and `rim_group_add_me
 
 The authenticated `app_record_spam_event()` RPC accepted unbounded JSONB and had no per-user quota. A separate staged migration caps metadata at 4 KiB, validates event-type length, and serializes a 60-events-per-minute per-user quota using the existing `(user_id, created_at DESC)` index.
 
+## Admin analytics performance
+
+The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregate subqueries for each day in the requested window. A staged replacement performs one grouped scan per source table, uses half-open timestamp ranges and joins the daily aggregates. The response schema, superadmin authorization and 1–90 day limit are preserved. This is a query-shape optimization; production query-plan benchmarking remains required.
+
 ## Safety
 
 - SQL is under `supabase/archive/unapplied/`; it has NOT been applied to production.
