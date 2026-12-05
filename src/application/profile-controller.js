@@ -69,6 +69,7 @@ export class ProfileController {
   }
 
   async ensureProfile() {
+    if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     const result = await this.loadProfile();
     if (!result.ok) return result;
     if (result.value && (result.value.id || result.value.username)) return result;
@@ -86,6 +87,7 @@ export class ProfileController {
   }
 
   async loadProfile() {
+    if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     const { data, error } = await this.client
