@@ -26,5 +26,15 @@ Date: 2026-12-05
 
 ## Verification
 
-- Iteration 207 CI is pending at publication time.
-- Iteration 206 baseline: 928/928 unit/regression tests, 2/2 Signal relay integration tests, Cloudflare build, architecture/syntax checks, and browser smoke passed.
+- **RIM verification workflow:** success — 940/940 unit/regression tests passed, 0 failed; 2/2 Signal relay integration tests passed.
+- **Architecture/project check:** success — 133 mapped source modules, 24 legacy scripts, migration inventory and dependency boundaries verified.
+- **Syntax check:** success — 428 JavaScript files checked.
+- **Build workflow:** success — Cloudflare assets built, pinned Playwright tooling installed, required browser smoke tests passed, generated browser bundle published, source ZIP packaged, and GitHub release published.
+- **Pages deployment workflow:** success for the Iteration 207 source commit.
+- **Release:** [v4.1.8-iteration.207](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.207). ZIP and SHA-256 sidecar are attached to the release.
+- The separate verification workflow does not include Playwright in its dependency set; the build workflow separately installed the pinned Playwright version and passed the required browser smoke suite.
+
+## Production migration status
+
+- The presence hardening SQL remains staged under `supabase/archive/unapplied/`.
+- It has **not** been applied to the production database. No production schema mutation was performed.
