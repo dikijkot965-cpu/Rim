@@ -241,3 +241,10 @@ Two rollback-clean production-database simulations were completed after migratio
 A separate simulation called `rim_e2e_activate_scope()` with two temporary active device records: the first call transitioned pending to required at epoch 2; the second returned the same epoch with `already_active=true`. Test groups, device rows, and capability rows were confirmed absent after cleanup.
 
 These are transactional database simulations using existing test profiles, not a real two-device Signal handshake or end-to-end two-account product acceptance. The production E2E path still requires real-device verification.
+
+
+## Final verification snapshot
+
+Main verification run `47506419573` and build/package run `47506419541` completed successfully on commit `20b82f3980909233ebcd96fe327111e52b0bf67a`. Results: 1015/1015 Node/regression tests, 2/2 Signal Relay tests, browser smoke, architecture/syntax, Cloudflare build, source packaging, release publication, and artifact upload all passed.
+
+The latest production migration ledger has 146 applied versions, 146 repository migration files, 146 exact version matches, and zero missing sources. `db push` remains blocked pending full schema diff and local replay validation.
