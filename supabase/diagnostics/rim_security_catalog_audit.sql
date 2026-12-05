@@ -131,3 +131,18 @@ where n.nspname = 'public' and c.relkind = 'S'
   and (has_sequence_privilege('anon', c.oid, 'UPDATE')
     or has_sequence_privilege('authenticated', c.oid, 'UPDATE'))
 order by c.relname;
+
+
+-- 9. Direct-chat block guard: expected authenticated EXECUTE only, empty search_path,
+--    and a server-side user_blocks check before conversation creation.
+select
+  p.oid::regprocedure::text as function_signature,
+  p.prosecdef as security_definer,
+  p.proconfig as function_config,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
+  position('public.user_blocks' in pg_get_functiondef(p.oid)) > 0 as checks_user_blocks,
+  position('DIRECT_MESSAGE_BLOCKED' in pg_get_functiondef(p.oid)) > 0 as has_stable_block_error
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'start_direct_chat';
