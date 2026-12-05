@@ -21,6 +21,7 @@ export class BlockListService {
     this.window = windowRef;
     this.logger = logger;
     this.inFlight = new Set();
+    this.boundModalRoot = null;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-block-action]');
       if (!button) return;
@@ -48,7 +49,16 @@ export class BlockListService {
   #show(html) {
     this.showModal(html);
     const root = this.window?.document?.getElementById?.('modalRoot');
-    root?.addEventListener?.('click', this.handleModalAction);
+    if (root !== this.boundModalRoot) {
+      this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
+      this.boundModalRoot = root || null;
+      this.boundModalRoot?.addEventListener?.('click', this.handleModalAction);
+    }
+  }
+
+  dispose() {
+    this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
+    this.boundModalRoot = null;
   }
 
   async list() {
