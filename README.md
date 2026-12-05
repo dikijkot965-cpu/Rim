@@ -4,7 +4,11 @@
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
-## Последняя инженерная работа — Iteration 212 (05.12.2026)
+## Последняя инженерная работа — Iteration 213 (05.12.2026)
+
+- Production migration `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` applied. A database-level `BEFORE DELETE` guard now blocks membership deletion from E2E-required groups until an atomic remove-and-rekey flow is implemented and tested. The guard covers RPC calls and indirect deletion paths such as group discussion membership synchronization.
+
+## Iteration 212 — anonymous privilege hardening (05.12.2026)
 
 - Production migration `20261205055739_rim_iteration_212_anon_grant_revoke` applied successfully. It revoked all existing `anon` privileges on tables and sequences in `public`; a fresh catalog check now reports 0 table grants and 0 sequence grants for `anon`, down from 532 grant rows and 23 sequence grants. No `authenticated` or `service_role` grants were changed.
 - Default ACLs still contain four `anon` entries. Attempting to alter defaults was rejected by Supabase with permission denied for owner-managed privileges and the transaction rolled back. Those defaults remain explicitly unresolved; no privilege escalation was attempted.
