@@ -29,10 +29,7 @@ export class OwnPresenceController {
 
     this.busy = true;
     try {
-      const { error } = await this.client
-        .from('profiles')
-        .update({ last_seen_at: new Date().toISOString() })
-        .eq('id', user.id);
+      const { error } = await this.client.rpc('rim_touch_own_presence');
       if (error) this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
     } catch (error) {
       this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
