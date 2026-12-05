@@ -131,7 +131,7 @@ The Supabase security advisor reports leaked-password protection disabled. This 
 
 ## Explicitly not done
 
-- Six production migrations were applied: manager-checked invite-code access, column-level conversation restriction, postgres-owned default-ACL hardening, API-role table privilege revocation, and API-role sequence setval revocation.
+- Six production migrations were applied: manager-checked invite-code access, column-level conversation restriction, postgres-owned default-ACL hardening, API-role table privilege revocation, API-role sequence setval revocation, and bidirectional direct-chat block enforcement.
 - No conversation rows, messages, profiles, or other user data were modified.
 - No existing function EXECUTE grants were revoked.
 - Existing API-role table privileges were narrowed without changing ordinary CRUD grants; the postgres-owned default ACL change remains recorded above.
