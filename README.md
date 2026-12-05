@@ -6,7 +6,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 ## Последняя инженерная работа — Iteration 210 (05.12.2026)
 
-- Production RPC audit found that `rim_channel_join_invite()` consumed invite uses before checking whether the actor was already a member and did not enforce the active channel-ban guard used by `rim_channel_join()`. A staged replacement serializes invite redemption, enforces active bans, makes already-member redemption idempotent and increments `uses_count` only after all checks.
+- Production RPC audit found that `rim_channel_join_invite()` consumed invite uses before checking whether the actor was already a member. The database trigger `rim_channel_member_ban_guard` already blocks banned inserts; the staged RPC repeats this check for defense-in-depth. The replacement serializes redemption, makes already-member redemption idempotent and increments `uses_count` only after all checks.
 - Added regression tests for lock/authorization/usage-counter ordering and synchronized Iteration 210 build markers. SQL remains staged and unapplied to production.
 - Extended group invite and administrator-add paths to enforce Zladen bans and prevent unprovisioned membership changes while E2E is pending/required.
 - Added staged bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
