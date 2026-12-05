@@ -2,7 +2,10 @@
 
 Date: 2026-12-05
 
-## Production rollout — database Iterations 211–214
+## Production rollout — database Iterations 211–215
+
+- Applied `20261205062548_rim_iteration_215_group_membership_serialization`: owner transfer, member removal and self-leave now lock the parent group before authorization and target-role checks, preventing stale-role races between concurrent group mutations.
+
 
 - Applied `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` and `20261205062405_rim_iteration_214_e2e_private_channel_removal_guard`: database-level `BEFORE DELETE` triggers prevent removing members from E2E-required groups and private channels until atomic device-aware key-rotation workflows exist. This is intentionally fail-closed; ordinary non-E2E membership changes are unaffected.
 
