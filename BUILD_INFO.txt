@@ -7,6 +7,7 @@ Iteration 207 changes:
 - Adds `rim_touch_own_presence()`, which derives the actor from `auth.uid()` and sets the timestamp using the database clock only when `show_online=true`.
 - OwnPresenceController now calls the RPC; it no longer sends a client-generated timestamp or a user ID.
 - Added tests for RPC invocation, hidden-tab suppression, and graceful behavior while the migration is not yet installed.
+- Supabase auth-state subscriptions for voice and own-presence runtime services are now unsubscribed with the composition lifecycle; deferred voice-button refreshes are cancelled on disposal.
 - Migration is not applied to production. `db push` remains prohibited until a full live-schema diff and migration replay review are complete.
 
 Focus: harden chat-info modal and message action-sheet rendering against unsafe HTML/JavaScript interpolation.
