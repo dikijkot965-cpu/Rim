@@ -17,7 +17,7 @@ Date: 2026-12-05
 - Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
 - Three `supabase_admin`-owned default-ACL records remain unresolved because the connected database role cannot alter defaults owned by `supabase_admin` (`42501`). The attempted change rolled back. PostgreSQL-owned defaults were hardened separately; the remaining platform-owned defaults require an authorized Supabase administrative path.
 - Production migration ledger is reconciled: 140 applied versions / 140 local migration files; all versions match exactly.
-- GitHub Actions passed: 995/995 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
+- GitHub Actions passed: 996/996 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
 
 ## Additional production hardening — database Iterations 217–221
 
@@ -26,9 +26,10 @@ Date: 2026-12-05
 - `20261205083315_rim_direct_chat_block_guard`: `start_direct_chat()` now rejects a new direct conversation when either participant has blocked the other, before creating the conversation.
 - `20261205085253_rim_remove_redundant_rls_policies`: four redundant permissive RLS policy branches were removed after comparing their predicates with retained policies. The Supabase `multiple_permissive_policies` warning count fell from 38 to 35.
 - Seed-only session RLS was re-audited: all 90 deployed session-gate policies (88 public, one Storage, one Realtime) are `RESTRICTIVE`; zero are permissive. A regression test and read-only catalog diagnostics now protect this invariant.
+- Added a read-only catalog audit for the five authenticated `SECURITY DEFINER` helpers that set `row_security=off`. Production inspection confirms all five reference `auth.uid()`, none are executable by `anon`, and their complete definitions are included in the diagnostic output. The regression suite now protects the presence of this audit.
 - `app_user_roles` direct authenticated DML grants were reviewed against RLS: write policies require `has_app_permission('manage_roles')`, and the seed-session gate is restrictive. No grant or policy change was needed.
 
-Post-Iteration-221 verification: 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, 444 JavaScript files checked, Cloudflare build, generated browser bundle, source package, GitHub Release upload, and Actions artifact upload all succeeded. The applied production migration ledger and repository SQL sources reconcile at 140/140.
+Post-Iteration-221 verification: 996/996 Node tests, 2/2 Signal Relay tests, browser smoke tests, 444 JavaScript files checked, Cloudflare build, generated browser bundle, source package, GitHub Release upload, and Actions artifact upload all succeeded. The applied production migration ledger and repository SQL sources reconcile at 140/140.
 
 Remaining limitations: two-account acceptance and Android-device testing have not been completed; 68 authenticated-callable SECURITY DEFINER functions still require full manual review; three `supabase_admin`-owned default-ACL records require platform-authorized remediation; leaked-password protection remains disabled pending Auth UX compatibility review. `db push` remains blocked pending full schema diff and replay validation.
 ## Channel invite redemption
@@ -56,4 +57,4 @@ The existing `rim_admin_analytics_timeseries()` ran multiple correlated aggregat
 
 - Original Iteration 210 SQL proposal files remain under `supabase/archive/unapplied/` as historical snapshots; the RPC logic was promoted to production migration Iteration 211. The separate broad default-privilege change remains unapplied.
 - Production catalog checks confirm 0 current anon table grants and 0 anon sequence grants; API roles also have no TRUNCATE, TRIGGER, REFERENCES or MAINTAIN privileges on any of 188 public tables. Three `supabase_admin`-owned default-ACL records remain unresolved.
-- GitHub Actions verification passed: 995/995 unit/regression tests and 2/2 Signal Relay tests; browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and release publication succeeded.
+- GitHub Actions verification passed: 996/996 unit/regression tests and 2/2 Signal Relay tests; browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging and release publication succeeded.
