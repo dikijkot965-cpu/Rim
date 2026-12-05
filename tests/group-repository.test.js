@@ -8,11 +8,20 @@ function createClient({
   profiles = [],
   inviteCode = null,
   failTable = null,
-  failColumns = null
+  failColumns = null,
+  failRpc = false
 } = {}) {
   const calls = [];
+  const rpcCalls = [];
   return {
     calls,
+    rpcCalls,
+    rpc(name, args) {
+      rpcCalls.push({ name, args });
+      if (failRpc) return Promise.resolve({ data: null, error: new Error('RPC failed') });
+      if (name !== 'rim_group_get_invite_code') return Promise.resolve({ data: null, error: new Error('unexpected RPC ' + name) });
+      return Promise.resolve({ data: inviteCode, error: null });
+    },
     from(table) {
       const state = { table, filters: [], orders: [], inFilters: [] };
       const query = {
@@ -98,7 +107,6 @@ test('manager projection loads invite code, member roster and profiles only afte
 
   const conversationCalls = client.calls.filter(call => call.table === 'conversations');
   const groupCall = conversationCalls.find(call => call.columns !== 'invite_code');
-  const inviteCall = conversationCalls.find(call => call.columns === 'invite_code');
   const memberCalls = client.calls.filter(call => call.table === 'conversation_members');
   const ownMembershipCall = memberCalls.find(call => call.maybeSingle);
   const membersCall = memberCalls.find(call => !call.maybeSingle);
@@ -112,8 +120,8 @@ test('manager projection loads invite code, member roster and profiles only afte
   assert.deepEqual(ownMembershipCall.filters, [['conversation_id', 'g1'], ['user_id', 'owner-1']]);
   assert.equal(ownMembershipCall.maybeSingle, true);
 
-  assert.equal(inviteCall.columns, 'invite_code');
-  assert.deepEqual(inviteCall.filters, [['id', 'g1']]);
+  assert.deepEqual(client.rpcCalls, [{ name: 'rim_group_get_invite_code', args: { p_conversation_id: 'g1' } }]);
+  assert.equal(conversationCalls.length, 1);
 
   assert.equal(membersCall.columns, 'user_id,role,joined_at');
   assert.deepEqual(membersCall.filters, [['conversation_id', 'g1']]);
@@ -144,7 +152,8 @@ test('non-manager projection does not fetch invite code, roster, or other member
   assert.deepEqual(result.value.profileById, {});
 
   assert.equal(client.calls.some(call => call.table === 'profiles'), false);
-  assert.equal(client.calls.some(call => call.table === 'conversations' && call.columns === 'invite_code'), false);
+  assert.equal(client.rpcCalls.length, 0);
+  assert.equal(client.calls.filter(call => call.table === 'conversations').length, 1);
   assert.equal(client.calls.some(call => call.table === 'conversation_members' && !call.maybeSingle), false);
 });
 
@@ -166,7 +175,7 @@ test('group settings rejects non-group conversations', async () => {
   const result = await new GroupRepository(client).getSettingsProjection('dm1', 'u1');
   assert.equal(result.ok, false);
   assert.match(String(result.error.message), /Группа не найдена/);
-  assert.equal(client.calls.some(call => call.columns === 'invite_code'), false);
+  assert.equal(client.rpcCalls.length, 0);
 });
 
 test('group settings propagates failures from the initial read model', async () => {
@@ -180,7 +189,7 @@ test('manager projection propagates invite-code lookup failures', async () => {
   const client = createClient({
     group: baseGroup(),
     members: defaultMembers,
-    failColumns: 'invite_code'
+    failRpc: true
   });
   const result = await new GroupRepository(client).getSettingsProjection('g1', 'owner-1');
   assert.equal(result.ok, false);
