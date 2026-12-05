@@ -5,7 +5,7 @@ import { ConversationNavigationController } from '../application/conversation-na
 import { ConversationOpenService } from '../application/conversation-open-service.js';
 import { ConversationOpenCoordinator } from '../application/conversation-open-coordinator.js';
 import { paintDirectPeerHeader } from '../application/paint-direct-peer-header.js';
-import { bindAuthStateSubscription } from './chat-runtime-surface.js';
+import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 
 /**
  * @param {object} deps
