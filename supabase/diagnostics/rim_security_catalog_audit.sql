@@ -74,3 +74,23 @@ select
 from pg_catalog.pg_namespace n
 where n.nspname in ('public', 'private')
 order by n.nspname;
+
+-- 5. Sensitive group invitation bearer-code exposure.
+--    Members may be able to read their conversation row under RLS; check the
+--    column privilege separately because row policies do not hide individual
+--    columns. After the hardening migration, invite_code should be false for
+--    authenticated while the manager-checked RPC remains executable.
+select
+  has_table_privilege('authenticated', 'public.conversations', 'SELECT') as authenticated_table_select,
+  has_column_privilege('authenticated', 'public.conversations', 'invite_code', 'SELECT') as authenticated_invite_code_select,
+  has_table_privilege('anon', 'public.conversations', 'SELECT') as anon_table_select,
+  has_function_privilege('anon', 'public.rim_group_get_invite_code(uuid)', 'EXECUTE') as anon_can_call_invite_rpc,
+  has_function_privilege('authenticated', 'public.rim_group_get_invite_code(uuid)', 'EXECUTE') as authenticated_can_call_invite_rpc;
+
+-- 6. Row policies that allow members to read conversation rows.
+--    This shows the row-level predicate, not column-level visibility.
+select schemaname, tablename, policyname, cmd, roles, qual
+from pg_catalog.pg_policies
+where schemaname = 'public'
+  and tablename in ('conversations', 'conversation_members')
+order by tablename, policyname;
