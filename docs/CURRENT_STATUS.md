@@ -85,7 +85,7 @@
 
 ## Unresolved critical work
 
-- Production ledger: 127 applied versions; 54 historical migration SQL sources still need independent recovery/reconciliation. Do not run `supabase db push` until the complete migration history and live schema are reconciled.
+- Production migration ledger: 127 applied versions are reconciled with 127 local SQL files. The 54 historical migration statements recovered from Supabase retain executable SQL, but original comments/formatting and rollback arrays were not available. Keep `supabase db push` blocked until live-schema diff, local replay, and function/RLS/policy equivalence checks are complete.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
 - Voice audio and secret-channel media are not fully E2E protected; current fail-closed restrictions must remain.
 - No 10,000-user capacity claim is established; staged load testing is outstanding.

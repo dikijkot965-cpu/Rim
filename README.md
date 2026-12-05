@@ -69,7 +69,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 ## Важные ограничения
 
 - Браузерный smoke-набор не заменяет проверку на реальном Android-устройстве, live two-account E2E или нагрузочные испытания.
-- Production migration ledger содержит 127 применённых версий; 54 исторических SQL-источника всё ещё отсутствуют в исполняемом каталоге миграций. **Не запускать `supabase db push` до восстановления истории и независимой сверки схемы.**
+- Production migration ledger: 127 applied versions are reconciled with 127 local SQL files. The 54 historical migration statements recovered from Supabase retain executable SQL, but original comments/formatting and rollback arrays were not available. Keep `supabase db push` blocked until live-schema diff, local replay, and function/RLS/policy equivalence checks are complete.
 - E2E для голосового аудио и медиа закрытых каналов не завершено. Локальное Signal-хранилище шифруется (OPFS SQLite; record cipher в IndexedDB fallback), но ключ хранится в том же origin: это не защита от XSS или доступа к полному профилю браузера. Внешнее/device-bound хранение ключа не реализовано.
 - Цель в 10 000 одновременных пользователей остаётся проектной целью, а не подтверждённой нагрузочным тестом ёмкостью.
 
