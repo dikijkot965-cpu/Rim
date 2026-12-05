@@ -389,9 +389,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 140,
-    "repository_sources": 140,
-    "exact_matches": 140,
+    "applied": 141,
+    "repository_sources": 141,
+    "exact_matches": 141,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -411,7 +411,7 @@
       "20261205082200_rim_revoke_non_app_table_privileges",
       "20261205082213_rim_revoke_api_sequence_setval"
     ],
-    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, and coordinate supabase_admin default-ACL correction through supported platform administration.",
+    "pending": "Complete two-account acceptance for invite-code authorization and blocked direct-chat creation, review 68 authenticated SECURITY DEFINER functions, verify server-side cryptographic proof before E2E group/channel activation, and coordinate supabase_admin default-ACL correction through supported platform administration.",
     "anon_truncate_tables": 0,
     "anon_trigger_tables": 0,
     "anon_references_tables": 0,
@@ -419,7 +419,9 @@
     "start_direct_chat_block_guard": true,
     "start_direct_chat_anon_execute": false,
     "start_direct_chat_authenticated_execute": true,
-    "start_direct_chat_empty_search_path": true
+    "start_direct_chat_empty_search_path": true,
+    "e2e_activation_idempotent": true,
+    "e2e_activation_scope_row_locking": true
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -462,5 +464,13 @@
     "live_verification": "Supabase performance advisor multiple_permissive_policies count fell from 38 to 35. Remaining multi-policy cases are retained because their predicates add distinct access paths and have not been proven redundant.",
     "test": "Added tests/rls-redundant-policy-cleanup.test.js to assert the migration only drops the four reviewed policy names.",
     "status": "Merged to main as 0a7b622413e4d7c7eb31729a6c56b10929efd987. Production migration 20261205085253 is applied; ledger/source/module-map reconcile at 140/140. Main CI passed 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, generated browser bundle publication, source packaging, GitHub Release upload, and artifact upload. Supabase multiple_permissive_policies warning count is 35 (down from 38)."
+  },
+  "iteration_222": {
+    "production_migration": "20261205092105_rim_e2e_activation_idempotency",
+    "changes": "Made private-group and private-channel E2E activation idempotent. The RPC locks the parent scope row, only transitions pending scopes, and returns the existing epoch on repeated activation rather than incrementing it again.",
+    "live_verification": "Migration applied in production. Follow-up catalog verification and CI are pending.",
+    "test": "Added tests/e2e-activation-idempotency.test.js for row locking, stable repeated epochs, pending-only transitions, and authenticated-only EXECUTE grants.",
+    "security_note": "This fixes epoch churn; it does not establish server-verifiable proof of the client-side cryptographic scope exchange. That remains an explicit protocol-hardening task.",
+    "status": "Production migration applied; source and migration ledger reconciled at 141/141. CI validation pending."
   }
 }
