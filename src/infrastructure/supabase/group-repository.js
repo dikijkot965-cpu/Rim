@@ -64,11 +64,9 @@ export class GroupRepository {
     }
 
     const [inviteResult, membersResult] = await Promise.all([
-      this.client
-        .from('conversations')
-        .select('invite_code')
-        .eq('id', conversationId)
-        .single(),
+      this.client.rpc('rim_group_get_invite_code', {
+        p_conversation_id: conversationId
+      }),
       this.client
         .from('conversation_members')
         .select('user_id,role,joined_at')
@@ -102,7 +100,7 @@ export class GroupRepository {
     );
 
     return Ok({
-      group: { ...group, invite_code: inviteResult.data?.invite_code ?? null },
+      group: { ...group, invite_code: inviteResult.data ?? null },
       members,
       profileById,
       ownMembership,
