@@ -147,3 +147,18 @@ test('profile modal uses delegated DOM actions instead of inline JavaScript', as
   controller.dispose();
   assert.equal(removed, 1);
 });
+
+test('disposed profile controller rejects future open and save operations', async () => {
+  let databaseCalls = 0;
+  const controller = new ProfileController({
+    client: { from() { databaseCalls += 1; throw new Error('No database call expected'); } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { getElementById: () => null }
+  });
+  controller.dispose();
+  const opened = await controller.open();
+  const saved = await controller.saveFromDom();
+  assert.equal(opened.ok, false);
+  assert.equal(saved.ok, false);
+  assert.equal(databaseCalls, 0);
+});
