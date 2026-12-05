@@ -15,7 +15,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 ## Iteration 212 — anonymous privilege hardening (05.12.2026)
 
 - Production migration `20261205055739_rim_iteration_212_anon_grant_revoke` applied successfully. It revoked all existing `anon` privileges on tables and sequences in `public`; a fresh catalog check now reports 0 table grants and 0 sequence grants for `anon`, down from 532 grant rows and 23 sequence grants. No `authenticated` or `service_role` grants were changed.
-- Default ACLs still contain four `anon` entries. Attempting to alter defaults was rejected by Supabase with permission denied for owner-managed privileges and the transaction rolled back. Those defaults remain explicitly unresolved; no privilege escalation was attempted.
+- Six owner-managed default-ACL records remain across tables, sequences and function EXECUTE defaults for `postgres` and `supabase_admin`. Supabase rejected changes to owner-managed defaults (`42501`) and rolled back the attempted transaction. Existing-object `anon` grants were revoked separately; future default privileges remain unresolved.
 
 ## Iteration 211 — production RPC hardening (05.12.2026)
 
@@ -30,8 +30,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Added production bounds for `app_record_spam_event()`: 4 KiB metadata cap, non-empty event type, and a serialized 60-events/minute per-user quota.
 - Reworked the admin analytics timeseries RPC in the production migration: one grouped scan per source table instead of repeated per-day correlated scans; output contract and 1–90 day range remain unchanged.
 
-- Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Iteration 212 отозвала существующие права `anon` на таблицы и последовательности: теперь 0 table-grant rows и 0 sequence grants. Четыре default-ACL записи остались: исполнитель миграций не имеет прав менять настройки владельцев объектов.
-- Default ACL для ролей `postgres` и `supabase_admin` всё ещё содержит четыре `anon`-записи. Попытка изменить их была отклонена с `42501` и откатилась. Отдельная широкая миграция с изменением default `EXECUTE` для `authenticated` и `service_role` не применялась.
+- Production-read-only аудит обнаружил избыточные права `anon` на 76 таблиц и 23 последовательности `public`; RLS включён на всех 188 таблицах, политик для `anon` не найдено. Iteration 212 отозвала существующие права `anon` на таблицы и последовательности: теперь 0 table-grant rows и 0 sequence grants. Шесть owner-managed default-ACL записей остаются для таблиц, последовательностей и EXECUTE новых функций: исполнитель миграций не имеет прав менять настройки владельцев объектов.
+- Default ACL для ролей `postgres` и `supabase_admin` всё ещё содержит шесть записей `anon` для таблиц, последовательностей и EXECUTE новых функций. Попытка изменить их была отклонена с `42501` и откатилась. Отдельная широкая миграция с изменением default `EXECUTE` для `authenticated` и `service_role` не применялась.
 - 3 существующие функции, доступные anon по умолчанию, являются исключительно trigger functions; их текущие права не меняются в этой миграции. 67 authenticated-executable SECURITY DEFINER функций остаются на индивидуальном аудите.
 - Добавлены регрессионные проверки содержимого миграции и запрета случайного расширения grants.
 
