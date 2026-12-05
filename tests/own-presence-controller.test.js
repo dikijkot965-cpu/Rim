@@ -2,15 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OwnPresenceController } from '../src/application/own-presence-controller.js';
 
-test('own presence touch updates profile last_seen_at for current user', async () => {
+test('own presence touch requests a server-authoritative heartbeat for the signed-in session', async () => {
   const calls = [];
   const client = {
-    from(table) {
-      assert.equal(table, 'profiles');
-      return {
-        update(payload) { calls.push(payload); return this; },
-        eq(column, value) { calls.push([column, value]); return Promise.resolve({ error: null }); }
-      };
+    async rpc(name) {
+      calls.push(name);
+      return { data: '2026-12-05T09:00:00.000Z', error: null };
     }
   };
   const controller = new OwnPresenceController({
@@ -19,9 +16,33 @@ test('own presence touch updates profile last_seen_at for current user', async (
     documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   });
   await controller.touch();
-  assert.equal(calls[1][0], 'id');
-  assert.equal(calls[1][1], 'u1');
-  assert.ok(calls[0].last_seen_at);
+  assert.deepEqual(calls, ['rim_touch_own_presence']);
+  controller.dispose();
+});
+
+test('own presence touch does not request a heartbeat for hidden documents', async () => {
+  let calls = 0;
+  const controller = new OwnPresenceController({
+    client: { async rpc() { calls += 1; return { data: null, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} }
+  });
+  await controller.touch();
+  assert.equal(calls, 0);
+  controller.dispose();
+});
+
+test('own presence touch reports a missing server migration without throwing', async () => {
+  const warnings = [];
+  const controller = new OwnPresenceController({
+    client: { async rpc() { return { data: null, error: { message: 'function not found' } }; } },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn: (...args) => warnings.push(args) },
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  await controller.touch();
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0][0], 'presence.own.touch.failed');
   controller.dispose();
 });
 
