@@ -176,3 +176,12 @@ select
 from pg_catalog.pg_class c
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relname = 'app_user_roles';
+
+-- 12. Remaining multiple permissive policies. Review predicates before merging or dropping.
+select schemaname, tablename, cmd, roles, count(*) as permissive_policy_count,
+       string_agg(policyname, ' | ' order by policyname) as policy_names
+from pg_catalog.pg_policies
+where permissive = 'PERMISSIVE'
+group by schemaname, tablename, cmd, roles
+having count(*) > 1
+order by count(*) desc, schemaname, tablename, cmd;
