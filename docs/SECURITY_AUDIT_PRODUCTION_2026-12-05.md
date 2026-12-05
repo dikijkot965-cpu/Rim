@@ -180,3 +180,14 @@ A concurrency review found that E2E request/activation and membership removal di
 **Resulting lock protocol:** request, activation, and membership removal serialize on the parent scope row. This is intended to prevent an activation from racing with a membership removal or multiple concurrent requests from incrementing the epoch repeatedly. No live concurrency stress test or two-account acceptance test has yet been run.
 
 The migration preserves the existing rule that member removal from an E2E-required scope is rejected until atomic key rotation exists. The server-verifiable cryptographic exchange proof remains an independent open requirement.
+
+
+### Private-channel E2E membership insertion boundary (migration 143)
+
+Production review of all public functions inserting into `public.channel_members` found that `rim_channel_join_invite()` and `rim_channel_review_join_request()` could insert members without checking the channel's E2E mode. That could add a participant to a pending/required E2E channel without a device-aware verification/rekey procedure.
+
+**Mitigation applied:** migration `20261205092854_rim_e2e_channel_member_add_guard` installs a SECURITY DEFINER `BEFORE INSERT` trigger on `public.channel_members`. It locks the parent channel row and rejects new non-owner memberships when E2E is `pending` or `required`. The sole bootstrap exception is the channel owner inserted as the first member during channel creation; an existing owner membership may be idempotently reinserted. The trigger function uses an empty search_path and is not directly executable by anon or authenticated.
+
+**Live verification:** catalog inspection confirms the trigger is attached to `public.channel_members`, the function locks the parent channel row, the guard condition is present, and direct execution by anon/authenticated is false.
+
+This is a database-level guard across invite joins, approved join requests, ordinary joins, and future RPCs. It intentionally blocks member addition until a verified device-aware join/rekey workflow exists. No real invite acceptance test or concurrent multi-session stress test has been run.
