@@ -159,3 +159,13 @@ Four redundant permissive policy branches were removed without changing effectiv
 Supabase's `multiple_permissive_policies` performance warning count decreased from 38 to 35. Other multi-policy cases remain because their predicates provide distinct access paths and have not been proven redundant. The migration did not alter any RLS-enabled flag, restrictive seed-session policy, table grant, or row data.
 
 A static migration-contract test was added and passed. Main CI on merged commit `0a7b622413e4d7c7eb31729a6c56b10929efd987` passed 995/995 Node tests, 2/2 Signal Relay tests, browser smoke tests, architecture/syntax checks, Cloudflare build, generated browser bundle publication, source packaging, GitHub Release upload, and artifact upload. The production migration ledger and repository sources reconcile at 140/140. Supabase's `multiple_permissive_policies` warning count is 35, down from 38.
+
+### E2E activation epoch stability (migration 141)
+
+A production review found that repeated calls to `rim_e2e_activate_scope(text, uuid)` incremented `e2e_epoch` even when the scope was already in `required` mode. This could rotate the logical epoch on a retry without an accompanying membership or key transition.
+
+**Mitigation applied:** migration `20261205092105_rim_e2e_activation_idempotency` locks the parent conversation/channel row with `FOR UPDATE`, returns the existing epoch for an already-required scope, and permits the state transition only from `pending`. The existing active-device completeness check remains required for the initial transition. Execution remains restricted to `authenticated`; PUBLIC and anon grants are revoked.
+
+**Residual limitation:** this migration does not make the client-side cryptographic scope exchange server-verifiable. Device registration/readiness is not equivalent to a cryptographic proof that all participants completed the exchange. That protocol work remains open and no stronger security claim is made.
+
+The production migration ledger now records 141 applied migrations and 141 matching repository sources. `db push` remains blocked pending full schema diff and replay validation.
