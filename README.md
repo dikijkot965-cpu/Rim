@@ -6,7 +6,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 ## Последняя инженерная работа — Iteration 213 (05.12.2026)
 
-- Production migration `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` applied. A database-level `BEFORE DELETE` guard now blocks membership deletion from E2E-required groups until an atomic remove-and-rekey flow is implemented and tested. The guard covers RPC calls and indirect deletion paths such as group discussion membership synchronization.
+- Production migrations `20261205062300_rim_iteration_213_e2e_group_membership_removal_guard` and `20261205062405_rim_iteration_214_e2e_private_channel_removal_guard` applied. Database-level `BEFORE DELETE` guards now block member removal from E2E-required groups and private channels until atomic device-aware remove-and-rekey flows are implemented and tested. The guards cover RPCs and indirect deletion paths such as discussion membership synchronization.
 
 ## Iteration 212 — anonymous privilege hardening (05.12.2026)
 
