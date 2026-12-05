@@ -113,6 +113,7 @@ export class ProfileController {
   }
 
   async open() {
+    if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     const result = await this.loadProfile();
     if (!result.ok) {
       this.notify(result.error?.message || 'Не удалось загрузить профиль');
@@ -205,6 +206,7 @@ export class ProfileController {
   }
 
   async saveFromDom() {
+    if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
 
