@@ -32,15 +32,51 @@ test('own presence touch does not request a heartbeat for hidden documents', asy
   controller.dispose();
 });
 
-test('own presence touch reports a missing server migration without throwing', async () => {
+test('own presence uses a temporary legacy heartbeat only when the server RPC is missing', async () => {
   const warnings = [];
+  const updates = [];
+  const client = {
+    async rpc(name) {
+      assert.equal(name, 'rim_touch_own_presence');
+      return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.rim_touch_own_presence in the schema cache' } };
+    },
+    from(table) {
+      assert.equal(table, 'profiles');
+      return {
+        update(payload) { updates.push(payload); return this; },
+        async eq(column, value) { assert.equal(column, 'id'); assert.equal(value, 'u1'); return { error: null }; }
+      };
+    }
+  };
   const controller = new OwnPresenceController({
-    client: { async rpc() { return { data: null, error: { message: 'function not found' } }; } },
+    client,
     getUser: () => ({ id: 'u1' }),
     logger: { warn: (...args) => warnings.push(args) },
     documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   });
   await controller.touch();
+  await controller.touch();
+  assert.equal(updates.length, 2);
+  assert.ok(Number.isFinite(Date.parse(updates[0].last_seen_at)));
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0][0], 'presence.own.touch.legacy_fallback_active');
+  controller.dispose();
+});
+
+test('own presence does not use legacy fallback for non-missing RPC errors', async () => {
+  const warnings = [];
+  let directUpdates = 0;
+  const controller = new OwnPresenceController({
+    client: {
+      async rpc() { return { data: null, error: { code: '42501', message: 'permission denied' } }; },
+      from() { directUpdates += 1; throw new Error('legacy fallback must not run'); }
+    },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn: (...args) => warnings.push(args) },
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  await controller.touch();
+  assert.equal(directUpdates, 0);
   assert.equal(warnings.length, 1);
   assert.equal(warnings[0][0], 'presence.own.touch.failed');
   controller.dispose();
