@@ -63,7 +63,7 @@ The project check counts selected interpolated `innerHTML` sites under `src/`; t
 
 ### P2 — Architecture map was stale
 
-Before this audit, the module map reported 856 tests and a production migration ledger of 127 applied versions with 54 missing local sources. The current reconciled ledger reports 133/133 exact sources and zero missing sources; current build notes record 981 regression tests.
+Before this audit, the module map reported 856 tests and a production migration ledger of 127 applied versions with 54 missing local sources. The current reconciled ledger reports 136/136 exact sources and zero missing sources. The regression suite reached 985 passing tests in verification run 1273; two additional migration-contract tests were then added and are awaiting the latest CI result.
 
 **Change made:** updated the module map's current verification snapshot and added structured migration counters. Updated `scripts/check-project.mjs` to compare those structured counters with the ledger so this specific documentation drift becomes a CI failure.
 
@@ -87,28 +87,33 @@ Playwright smoke tests verify a narrow browser path. They do not establish Andro
 - `scripts/run-e2e.mjs` distinguishes optional local E2E execution from required CI execution.
 - The Iteration 216 role mutation RPC uses explicit SQLSTATEs for unauthenticated, invalid-input, missing-group, and unauthorized conditions, and pins `search_path` to an empty value.
 
-## Changes made in this audit
+## Changes made in this audit and follow-up implementation
 
-1. Updated `RIM_MODULE_MAP.json` to the verified 2026-12-05 CI and production-ledger snapshot.
-2. Added structured production migration counters to the module map.
-3. Updated `scripts/check-project.mjs` to compare those counters with the production migration ledger and fail on drift.
+1. Updated `RIM_MODULE_MAP.json` and the production migration ledger to 136 applied versions with 136 exact local SQL sources.
+2. Added structured migration-counter checks to `scripts/check-project.mjs`.
+3. Added a read-only production catalog audit at `supabase/diagnostics/rim_security_catalog_audit.sql`.
+4. Added manager-only `rim_group_get_invite_code(uuid)`, using SECURITY DEFINER, an empty search_path, `auth.uid()`, and the existing server-side group-manager predicate.
+5. Removed direct authenticated SELECT on `conversations.invite_code`; authenticated retains column-level SELECT on the 14 non-secret columns, while service_role retains table-level SELECT.
+6. Removed invite-code reads from conversation list/hydration paths and routed both modular and reviewed legacy group settings through the manager RPC.
+7. Removed broad default grants to anon/authenticated for future public objects created by postgres, while preserving service_role defaults.
+8. Added regression tests for manager-only invite access, non-manager data minimization, migration privilege contracts, and default-ACL hardening.
 
-These changes are documentation/integrity hardening. They do not modify message behavior, auth flows, E2E cryptography, production data, or production SQL.
+Three production migrations were applied for the invite-code RPC, column restriction, and postgres-owned default-ACL hardening. No conversation rows, messages, profiles, or other user data were modified.
 
 ## Explicitly not done
 
-- No production database migration was applied by this audit.
-- No production `db push` was run.
+- The three remaining supabase_admin-owned default-ACL records still grant API-role defaults; only the postgres-owned defaults were changed.
+- No production `db push` was run; it remains explicitly blocked pending a full schema diff and local migration replay.
 - No E2E protocol or key-management code was rewritten.
 - No legacy UI code was deleted.
-- No claim is made that all SQL authorization functions or all dynamic HTML sinks have been exhaustively reviewed.
+- No claim is made that all 68 authenticated-callable SECURITY DEFINER functions or all dynamic HTML sinks have been exhaustively reviewed.
 - No real Android-device or production two-account acceptance was performed.
 
 ## Next implementation sequence
 
-1. Resolve the six default ACL records with production evidence and regression checks.
-2. Build a complete SECURITY DEFINER/RLS/grant audit inventory, prioritizing functions exposed to authenticated users.
-3. Add production-like two-account E2E acceptance and device lifecycle coverage.
+1. Complete real two-account acceptance for invite retrieval, non-manager denial, valid invite joining, and conversation loading.
+2. Coordinate the three supabase_admin default-ACL records through the supported Supabase administrative path.
+3. Review all 68 authenticated-callable SECURITY DEFINER functions and test cross-user/cross-group authorization.
 4. Migrate the highest-risk legacy UI vertical slice behind existing compatibility entrypoints.
 5. Replace heuristic-only HTML sink checks with context-aware tests and safer DOM construction.
 6. Establish reproducible Android smoke and performance/load test baselines.
