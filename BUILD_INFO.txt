@@ -11,6 +11,7 @@ Iteration 207 changes:
 - Seven application/composition auth-state listeners are now registered through a shared cleanup helper and unsubscribed with the root lifecycle.
 - Block-list modal delegation now binds once per modal root and is explicitly disposed by the settings-surface lifecycle.
 - Profile modal delegation is rebound safely when the modal node changes and released on disposal; pending avatar preview object URLs are revoked.
+- Legacy message action and forwarding dialogs now use delegated DOM events; message and target IDs are escaped data attributes, not inline JavaScript arguments.
 - Zladen group-picker actions no longer interpolate group IDs into inline JavaScript; they use escaped data attributes and a removable delegated click handler.
 - Migration is not applied to production. `db push` remains prohibited until a full live-schema diff and migration replay review are complete.
 
