@@ -3,8 +3,7 @@ import { Err, Ok } from '../../core/result.js';
 /**
  * Read-only group settings projection.
  * Membership mutations, role changes, invites and ownership transfer remain
- * owned by the existing RPC-backed legacy commands until their authorization
- * contracts are reviewed and migrated.
+ * owned by the existing RPC-backed commands. Server RPCs must recheck authority.
  */
 export class GroupRepository {
   constructor(client) {
@@ -12,7 +11,13 @@ export class GroupRepository {
   }
 
   /**
-   * Loads the data required to render group settings for a manager.
+   * Loads the manager-only settings projection.
+   *
+   * Non-managers receive only the group shell and their own membership row.
+   * Member rosters, profile details, and invite codes are fetched only after
+   * the caller has been classified as a manager. This is data minimization,
+   * not an authorization boundary: RLS and mutation RPCs remain authoritative.
+   *
    * @param {string} conversationId
    * @param {string} userId
    * @returns {Promise<import('../../core/result.js').Ok|import('../../core/result.js').Err>}
@@ -21,10 +26,47 @@ export class GroupRepository {
     if (!conversationId) return Err(new Error('Group settings require a conversation id.'));
     if (!userId) return Err(new Error('Group settings require an authenticated user.'));
 
-    const [groupResult, membersResult] = await Promise.all([
+    const [groupResult, ownMembershipResult] = await Promise.all([
       this.client
         .from('conversations')
-        .select('id,title,description,is_private,created_by,invite_code,avatar_path,type,e2e_mode,e2e_epoch,e2e_protocol')
+        .select('id,title,description,is_private,created_by,avatar_path,type,e2e_mode,e2e_epoch,e2e_protocol')
+        .eq('id', conversationId)
+        .single(),
+      this.client
+        .from('conversation_members')
+        .select('user_id,role,joined_at')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId)
+        .maybeSingle()
+    ]);
+
+    if (groupResult.error) return Err(groupResult.error);
+    if (ownMembershipResult.error) return Err(ownMembershipResult.error);
+
+    const group = groupResult.data;
+    if (!group || group.type !== 'group') {
+      return Err(new Error('Группа не найдена.'));
+    }
+
+    const ownMembership = ownMembershipResult.data || null;
+    const isCreator = String(group.created_by) === String(userId);
+    const isManager = isCreator || ['owner', 'admin'].includes(ownMembership?.role);
+
+    if (!isManager) {
+      return Ok({
+        group: { ...group, invite_code: null },
+        members: [],
+        profileById: {},
+        ownMembership,
+        isCreator,
+        isManager: false
+      });
+    }
+
+    const [inviteResult, membersResult] = await Promise.all([
+      this.client
+        .from('conversations')
+        .select('invite_code')
         .eq('id', conversationId)
         .single(),
       this.client
@@ -34,13 +76,8 @@ export class GroupRepository {
         .order('joined_at', { ascending: true })
     ]);
 
-    if (groupResult.error) return Err(groupResult.error);
+    if (inviteResult.error) return Err(inviteResult.error);
     if (membersResult.error) return Err(membersResult.error);
-
-    const group = groupResult.data;
-    if (!group || group.type !== 'group') {
-      return Err(new Error('Группа не найдена.'));
-    }
 
     const members = Array.isArray(membersResult.data) ? membersResult.data : [];
     const memberIds = [...new Set(
@@ -64,17 +101,13 @@ export class GroupRepository {
       profiles.map(profile => [String(profile.id), profile])
     );
 
-    const ownMembership = members.find(row => String(row.user_id) === String(userId)) || null;
-    const isCreator = String(group.created_by) === String(userId);
-    const isManager = isCreator || ['owner', 'admin'].includes(ownMembership?.role);
-
     return Ok({
-      group,
+      group: { ...group, invite_code: inviteResult.data?.invite_code ?? null },
       members,
       profileById,
       ownMembership,
       isCreator,
-      isManager
+      isManager: true
     });
   }
 }
