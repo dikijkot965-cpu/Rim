@@ -196,3 +196,14 @@ This is a database-level guard across invite joins, approved join requests, ordi
 ## CI verification for E2E hardening
 
 The combined E2E state-transition and channel membership-guard changes passed main CI on commit `04ea037bef765be80dc5e7528133c136f40fe503`: 1005/1005 Node/regression tests, 2/2 Signal Relay integration tests, browser smoke tests, architecture/syntax checks, Cloudflare build, source packaging, GitHub Release publication, and artifact upload. This is CI verification only; no live two-account or concurrent-session stress test has been performed.
+
+
+### Private-channel E2E membership identity updates (migration 144)
+
+The `channel_members` table also permits authenticated channel managers to UPDATE membership rows. An insert-only E2E guard would not prevent a manager from changing an existing row's `user_id` to move a new participant into an E2E-required channel.
+
+**Mitigation applied:** migration `20261205093655_rim_e2e_channel_member_identity_guard` extends the same internal trigger to `BEFORE INSERT OR UPDATE OF channel_id, user_id`. A channel membership cannot be moved to another channel by updating its identity, and user identity changes are subject to the same E2E pending/required checks and parent-row lock as inserts. Role-only updates are unaffected because the trigger does not fire for role changes.
+
+**Live verification:** the trigger catalog confirms both INSERT and UPDATE events. The function remains SECURITY DEFINER with an empty search_path and is not directly executable by anon or authenticated.
+
+This closes the UPDATE-based path around the prior insert guard. It does not implement the still-missing device-aware join/rekey flow.
