@@ -1,3 +1,10 @@
+function isMissingPresenceRpc(error) {
+  const code = String(error?.code || '').toUpperCase();
+  const message = String(error?.message || error || '');
+  return code === 'PGRST202' || code === '42883'
+    || /could not find the function|function .* does not exist|schema cache.*rim_touch_own_presence/i.test(message);
+}
+
 /**
  * Owns the authenticated user's last_seen_at heartbeat.
  * Independent of peer presence / typing (TypingPresenceController).
@@ -19,6 +26,7 @@ export class OwnPresenceController {
     this.busy = false;
     this.disposed = false;
     this.visibilityHandler = null;
+    this.legacyFallbackWarned = false;
   }
 
   async touch() {
@@ -30,11 +38,38 @@ export class OwnPresenceController {
     this.busy = true;
     try {
       const { error } = await this.client.rpc('rim_touch_own_presence');
-      if (error) this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+      if (error && isMissingPresenceRpc(error)) {
+        await this.#legacyHeartbeatFallback(user.id, error);
+      } else if (error) {
+        this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+      }
     } catch (error) {
-      this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
+      if (isMissingPresenceRpc(error)) await this.#legacyHeartbeatFallback(user.id, error);
+      else this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
     } finally {
       this.busy = false;
+    }
+  }
+
+  async #legacyHeartbeatFallback(userId, rpcError) {
+    try {
+      const { error } = await this.client
+        .from('profiles')
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq('id', userId);
+      if (error) {
+        this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+        return;
+      }
+      if (!this.legacyFallbackWarned) {
+        this.legacyFallbackWarned = true;
+        this.logger?.warn?.('presence.own.touch.legacy_fallback_active', {
+          reason: 'server_rpc_not_installed',
+          message: rpcError?.message || 'rim_touch_own_presence is not installed'
+        });
+      }
+    } catch (error) {
+      this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
     }
   }
 
