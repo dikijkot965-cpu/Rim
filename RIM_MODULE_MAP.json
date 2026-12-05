@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1014,
+    "node_tests": 1015,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-05: 143 applied versions; repository has 143 executable migration files; all 143 exact version matches; zero applied migrations lack local SQL source. Production E2E scope request/activation and membership changes now serialize on parent rows; private-channel E2E member inserts are guarded at the table boundary. Three supabase_admin-owned default-ACL records remain unresolved. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -442,20 +442,20 @@
     ]
   },
   "latest_ci": {
-    "commit": "04ea037bef765be80dc5e7528133c136f40fe503",
-    "verification_run": 47504604556,
-    "build_run": 47504604626,
-    "unit_regression_tests": 1005,
+    "commit": "20b82f3980909233ebcd96fe327111e52b0bf67a",
+    "verification_run": 47506419573,
+    "build_run": 47506419541,
+    "unit_regression_tests": 1015,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 2,
     "result": "success",
     "release_tag": "v4.1.8-iteration.210",
-    "release_target_commit": "04ea037bef765be80dc5e7528133c136f40fe503",
-    "release_asset_sha256": "e13025fe1e173e5dd4e0e269f60a899fe82283ce1d3d324ca506cf3539a94dda",
+    "release_target_commit": "20b82f3980909233ebcd96fe327111e52b0bf67a",
+    "release_asset_sha256": "d919a04e7523f053daa18806240fb0f0ad64eda747bd1271f646e03f7ef387dc",
     "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15926007497,
-    "artifact_size_bytes": 13543627,
-    "artifact_sha256": "7c308599fc8aa3240f0bdf21c3a4d82fbd2d7dad1df6c3ccaddf191950e53273"
+    "artifact_id": 15926802877,
+    "artifact_size_bytes": 13553691,
+    "artifact_sha256": "1ef4e4266e78d6997b62aa5d2bd11f64e61f013b3907a2e5b4f2f046dab432cf"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -512,7 +512,7 @@
     "live_verification": "Production catalog confirms the activation RPC and trigger use the private context, the trigger function has an empty search_path, anon cannot execute either function, authenticated can execute only the activation RPC, and API roles have no SELECT/INSERT/DELETE on the private context table.",
     "test": "Added tests/e2e-activation-capability-context.test.js for context table ACLs, trigger matching, and RPC-only capability lifecycle.",
     "security_note": "This allows the intended authenticated activation RPC while retaining a database-side gate against direct updates. It does not substitute for a server-verifiable cryptographic exchange proof.",
-    "status": "Production migration applied; source and ledger reconciled at 145/145. Verification CI passed: 1014/1014 Node tests and 2/2 Signal Relay. A rollback-clean transactional test confirmed direct mode updates are blocked and the private activation capability permits the intended guarded transition. Full build/release workflow pending."
+    "status": "Production migration applied; ledger/source 145/145. CI passed: 1015/1015 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging and release. A rollback-clean production transaction test confirmed direct updates are blocked and the private activation capability permits the intended guarded transition."
   },
   "iteration_227": {
     "production_migration": "20261205094512_rim_e2e_group_member_insert_guard",
@@ -520,6 +520,6 @@
     "live_verification": "Production migration applied. Trigger, function grants, and transactional creation path verification pending.",
     "test": "Added tests/e2e-group-member-insert-guard.test.js for parent-row locking, E2E member rejection, atomic creation ordering, and authenticated-only function execution.",
     "security_note": "This closes the direct RLS insert policy path that could add members to an already-required E2E group. Existing group creation semantics and initial invitees are preserved.",
-    "status": "Production migration applied; source and ledger reconciled at 146/146. Verification CI passed: 1014/1014 Node tests and 2/2 Signal Relay. A rollback-clean transactional test confirmed atomic secret-group creation with initial invitees and rejection of direct member insertion. Full build/release workflow pending."
+    "status": "Production migration applied; ledger/source 146/146. CI passed: 1015/1015 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging and release. A rollback-clean production transaction test confirmed atomic secret-group creation with two initial members and rejection of direct third-member insertion."
   }
 }
