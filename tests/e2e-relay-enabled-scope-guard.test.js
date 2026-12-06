@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/archive/unapplied/20261206072500_rim_e2e_relay_enabled_scope_guard.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261206072828_rim_e2e_relay_enabled_scope_guard.sql', import.meta.url), 'utf8');
 
 
 const relay = await readFile(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
