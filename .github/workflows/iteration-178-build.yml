@@ -17,8 +17,6 @@ jobs:
         with:
           node-version: '22.12.0'
           cache: npm
-      - name: Refresh lockfile for pinned browser client
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
       - run: npm run build:cloudflare
