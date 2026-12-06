@@ -131,7 +131,7 @@ for (const name of migrationNames) {
 const declaredRpcFunctions = new Set();
 for (const name of migrationNames) {
   const sql = fs.readFileSync(path.join(migrationsRoot, name), 'utf8');
-  const declarationPattern = /\\bcreate\\s+(?:or\\s+replace\\s+)?function\\s+(?:(?:public|private)\\.)?([a-z_][a-z0-9_]*)\\s*\\(/gi;
+  const declarationPattern = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:public|private)\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
   for (const match of sql.matchAll(declarationPattern)) {
     declaredRpcFunctions.add(match[1].toLowerCase());
   }
@@ -141,7 +141,7 @@ const rpcSourceFiles = [
   ...walk(path.join(root, 'assets', 'js'))
 ];
 const rpcReferences = new Map();
-const literalRpcPattern = /\\.rpc\\s*\\(\\s*(['"])([a-z_][a-z0-9_]*)\\1/gi;
+ const literalRpcPattern = /\.rpc\s*\(\s*(['"])([a-z_][a-z0-9_]*)\1/gi;
 for (const file of rpcSourceFiles) {
   const source = fs.readFileSync(file, 'utf8');
   for (const match of source.matchAll(literalRpcPattern)) {
