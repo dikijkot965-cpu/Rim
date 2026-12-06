@@ -11,6 +11,7 @@ const retainedManualWorkflows = [
   'iteration-175-build.yml',
   'iteration-176-build.yml',
   'iteration-177-build.yml',
+  'iteration-178-build.yml',
   'rim-ci.yml'
 ];
 
@@ -70,7 +71,7 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
     ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
     ['actions/download-artifact', '37930b1c2abaa49bbe596cd826c3c89aef350131']
   ]);
-  const workflowNames = [...retainedManualWorkflows, 'iteration-180-build.yml'];
+  const workflowNames = [...retainedManualWorkflows, 'rim-e2e-sdk-download.yml', 'iteration-180-build.yml'];
   let actionCount = 0;
 
   for (const name of workflowNames) {
@@ -88,5 +89,22 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
     }
   }
 
-  assert.equal(actionCount, 15, 'all 15 action references across retained workflows must be reviewed and pinned');
+  assert.equal(actionCount, 20, 'all 20 action references across retained workflows must be reviewed and pinned');
+});
+
+test('legacy Iteration 178 workflow cannot publish with a privileged token', () => {
+  const workflow = readWorkflow('iteration-178-build.yml');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'legacy verifier must use read-only permissions');
+  assert.ok(!workflow.includes('contents: write'), 'legacy verifier must not receive a write token');
+  assert.ok(!workflow.includes('git push origin HEAD:main'), 'legacy verifier must not push generated assets');
+  assert.ok(!workflow.includes('Publish generated browser assets to main'), 'publishing must remain in the isolated active workflow');
+  assert.ok(workflow.includes('iteration-180-build.yml'), 'the active workflow must own generated asset publishing');
+});
+
+test('SDK bootstrap workflow remains read-only and its actions are covered by the global pin audit', () => {
+  const workflow = readWorkflow('rim-e2e-sdk-download.yml');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'SDK bootstrap token must remain read-only');
+  assert.ok(!workflow.includes('contents: write'), 'SDK bootstrap must not receive write permission');
+  assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'));
+  assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'));
 });
