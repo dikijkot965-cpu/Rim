@@ -4,6 +4,16 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/archive/unapplied/20261206072500_rim_e2e_relay_enabled_scope_guard.sql', import.meta.url), 'utf8');
 
+
+const relay = await readFile(new URL('../supabase/functions/rim-e2e-relay/index.ts', import.meta.url), 'utf8');
+
+test('public relay actions remain behind the database shared-scope triggers', () => {
+  assert.match(relay, /action === ["']fetch_prekey_bundle["']/);
+  assert.match(relay, /db\.rpc\(["']rim_e2e_relay_fetch_prekey_bundle["']/);
+  assert.match(relay, /db\.rpc\(["']rim_e2e_relay_send_envelope["']/);
+  assert.match(relay, /db\.rpc\(["']rim_e2e_users_share_scope["']/);
+});
+
 test('relay writes require an E2E-enabled scope and serialize with membership changes', () => {
   assert.match(migration, /c\.type = 'direct' and c\.is_secret is true/i);
   assert.match(migration, /c\.type = 'group' and c\.is_private is true/i);
