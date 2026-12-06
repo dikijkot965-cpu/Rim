@@ -30,7 +30,20 @@ The diagnostic was executed against production project xxvcsaomkyknudoaixbs usin
 
 The 25 functions with a non-empty search_path still have an explicit pinned value. This is not equivalent to an empty path; their use of public/auth schemas should be progressively normalized to an empty path with schema-qualified references, after checking dependencies and replaying integration tests. The production catalog check also confirmed authenticated has no CREATE privilege in public, reducing the risk of object shadowing there, but this is not a reason to skip hardening.
 
+The ten functions with search_path=public were triaged separately. All ten reference auth.uid(), and the lexical scan found no dynamic EXECUTE or user_metadata authorization references. The reviewed definitions use schema-qualified public table/function references. This supports a low-risk candidate set for future search_path normalization, but does not by itself authorize a production ALTER FUNCTION: dependency behavior and RLS policy recursion still need replay tests.
+
+The ten functions pinned to pg_catalog, public, auth include bot runtime and E2E scope/device RPCs. Their definitions were checked for caller binding and schema-qualified access to application tables. Preserve the explicit auth schema dependency if changing the path; auth.uid()/auth.jwt() must remain resolvable. Prefer schema-qualified auth.uid()/auth.jwt() and pg_catalog built-ins before switching these functions to an empty path.
+
 The five row_security=off helpers were individually inspected: can_access_channel(uuid), can_access_music_track(uuid), can_manage_channel(uuid), can_post_to_channel(uuid), and has_app_permission(text). Each references auth.uid() and checks the caller's own ownership, membership, or role/permission row before returning a boolean. Their bypass is deliberate to avoid recursive RLS evaluation; retain them only while their calling policies and grants remain scoped as inspected. This review did not establish a reason to change their behavior in production.
+
+## Input-validation follow-ups
+
+Two functions have a small but concrete NULL-validation weakness:
+
+- app_respond_friend_request(uuid,text) checks p_action NOT IN ('accept','reject') without first checking p_action IS NULL. In PL/pgSQL, a NULL condition is not true, so NULL falls through and is interpreted by the CASE expression as rejection. The caller still must own the receiving side of a pending request, so this is not an authorization bypass; it is an inconsistent input contract.
+- rim_channel_moderate_member(uuid,uuid,text,text,integer) uses the same NULL-sensitive NOT IN pattern for p_action. A NULL action skips all action branches and currently becomes a silent no-op after the authorization check.
+
+Recommended correction when a migration can be safely generated and tested: use p_action IS NULL OR p_action NOT IN (...) in both functions; also reject a NULL target user explicitly where the API contract requires one. Add regression cases for NULL and unknown actions. No production function was changed in this review.
 
 ## Review checklist
 

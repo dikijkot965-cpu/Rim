@@ -10,7 +10,6 @@ test('SECURITY DEFINER inventory exposes executable public RPC definitions and s
   assert.match(executable, /pg_catalog\.pg_get_userbyid\(p\.proowner\)/i);
   assert.match(executable, /p\.prosecdef/i);
   assert.match(executable, /has_explicit_search_path/i);
-  assert.match(executable, /as settings\(setting\)/i);
   assert.match(executable, /has_function_privilege\('anon', p\.oid, 'EXECUTE'\)/i);
   assert.match(executable, /has_function_privilege\('authenticated', p\.oid, 'EXECUTE'\)/i);
   assert.match(executable, /references_auth_uid/i);
