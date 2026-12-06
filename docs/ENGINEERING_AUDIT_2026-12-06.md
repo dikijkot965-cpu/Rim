@@ -77,6 +77,24 @@
 
 Нужны отдельные нагрузочные сценарии, профилирование SQL/Realtime и Android device matrix. Цель 10,000 concurrent users пока нельзя считать доказанной ёмкостью.
 
+## Session revocation semantics — important limitation
+
+Read-only inspection of `rim_user_revoke_session`, `rim_admin_revoke_session`, `rim_user_list_sessions` and `custom_access_token_hook` found that the revoke RPCs delete the matching row from `auth.sessions`. The custom access-token hook currently enforces the special seed-only-account lifecycle; it does not validate every ordinary user's `session_id` on each API request.
+
+Supabase access tokens are stateless JWTs. Removing a session row invalidates the refresh path, but an already-issued access token can remain accepted until its `exp` time. Supabase documents that the standard default JWT lifetime is one hour and recommends checking the JWT `session_id` against `auth.sessions` on sensitive operations when immediate revocation semantics are required. Realtime authorization may also remain cached for an already-connected channel until token expiry or reauthorization.
+
+**Impact:** the UI can show a session as revoked while the old device's already-issued JWT may continue to access operations that do not perform a live session check. This is not proof of a compromise; it is a limitation of stateless JWT validation that must be explicitly addressed in RIM's threat model.
+
+**Safe remediation plan (not applied to production):**
+1. Determine the current production JWT expiry and session-related Auth settings from the dashboard.
+2. Add a narrowly scoped private helper that validates `auth.uid()` and the JWT `session_id` against `auth.sessions`, with fixed search_path and no direct API grants.
+3. Add this check first to high-impact administrative, moderation, recovery and E2E state-transition RPCs; test valid, revoked, missing and cross-user session cases.
+4. Decide whether global PostgREST pre-request enforcement is needed after measuring its latency and reviewing compatibility. It must not accidentally block service-role workers or Auth hook flows.
+5. Document that existing Realtime connections may require their own disconnect/re-auth strategy.
+6. Deploy only after two-account tests and a rollback plan; do not claim instant global revocation until all relevant request paths enforce it.
+
+References: Supabase [User sessions](https://supabase.com/docs/guides/auth/sessions) and [Signing out](https://supabase.com/docs/guides/auth/signout).
+
 ## Live Supabase advisor snapshot (2026-12-06, read-only)
 
 The connected production project's current advisor checks and `pg_proc` ACL metadata were queried read-only after confirming the project status was `ACTIVE_HEALTHY`. No SQL, DDL, migrations, Auth settings or user data were changed.
