@@ -47,8 +47,27 @@ export class SessionLifecycleService {
 
       // A normal device logout must not invalidate sessions on other devices.
       // Supabase JS defaults to the global scope, so local scope is explicit.
-      const { error } = await this.client.auth.signOut({ scope: 'local' });
-      if (error) throw error;
+      let revokeError = null;
+      try {
+        const { error } = await this.client.auth.signOut({ scope: 'local' });
+        revokeError = error || null;
+      } catch (error) {
+        revokeError = error;
+      }
+
+      // Supabase's local scope clears local auth storage before its best-effort
+      // server revocation request. If the server request fails, distinguish a
+      // locally cleared session from a still-authenticated client before wiping UI.
+      if (revokeError) {
+        let localSessionStillActive = true;
+        try {
+          const current = await this.client.auth.getSession?.();
+          localSessionStillActive = !current || Boolean(current.error) || Boolean(current.data?.session);
+        } catch {
+          localSessionStillActive = true;
+        }
+        if (localSessionStillActive) throw revokeError;
+      }
 
       // Clear the lexical legacy user as well as the public window mirror.
       // Repositories may read through __RIM_LEGACY_CONTEXT.getUser(), so
@@ -72,10 +91,18 @@ export class SessionLifecycleService {
       if (app) app.classList.add('hidden');
       if (auth) auth.classList.remove('hidden');
       const status = this.document.getElementById('authStatus');
-      if (status) status.textContent = 'Вы вышли из аккаунта.';
+      if (status) {
+        status.textContent = revokeError
+          ? 'Вы вышли на этом устройстве. Серверный отзыв сессии не подтверждён.'
+          : 'Вы вышли из аккаунта.';
+      }
 
       try { await this.onAfterSignOut(); } catch (error) {
         this.logger?.warn?.('session.afterSignOut.failed', { message: error?.message });
+      }
+      if (revokeError) {
+        try { this.notify('Локальный выход выполнен, но сервер не подтвердил отзыв сессии. Проверьте соединение.'); } catch { /* notification must not undo local logout */ }
+        return Err(revokeError);
       }
       return Ok(true);
     } catch (error) {
