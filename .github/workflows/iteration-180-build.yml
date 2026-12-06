@@ -34,8 +34,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Verification executes repository/PR code and therefore receives no write token.
 permissions:
-  contents: write
+  contents: read
 
 defaults:
   run:
@@ -76,22 +77,6 @@ jobs:
         run: npm test
       - name: Signal relay integration tests
         run: npm run test:e2e:relay
-      - name: Publish generated browser bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/js/
-          test -s assets/js/rim-app.bundle.js
-          test -d assets/js/chunks
-          test "$(find assets/js/chunks -maxdepth 1 -type f -name '*.js' | wc -l)" -gt 0
-          if git diff --cached --quiet; then
-            echo "Generated browser assets are already current."
-          else
-            VERSION="$(node -p "require('./package.json').version")"
-            git commit -m "Build RIM ${VERSION} browser assets"
-            git push origin HEAD:main
-          fi
       - name: Package complete source project
         run: |
           VERSION="$(node -p "require('./package.json').version")"
@@ -108,10 +93,55 @@ jobs:
             echo "Refusing to publish an archive containing local environment or worker state." >&2
             exit 1
           fi
+          STAGING="$RUNNER_TEMP/rim-release-inputs"
+          mkdir -p "$STAGING/assets/js"
+          cp "$ARCHIVE" "$STAGING/"
+          cp "$CHECKSUM" "$STAGING/"
+          cp -a assets/js/. "$STAGING/assets/js/"
+          cp RELEASE_NOTES_*.md "$STAGING/"
           echo "ARCHIVE_STEM=$ARCHIVE_STEM" >> "$GITHUB_ENV"
-          echo "ITERATION=$ITERATION" >> "$GITHUB_ENV"
-      - name: Publish downloadable GitHub release
+      # Only trusted main-branch builds need to pass release inputs to the publisher.
+      - name: Stage trusted release inputs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rim-release-inputs
+          path: ${{ runner.temp }}/rim-release-inputs/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify-build-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: rim-release-inputs
+          path: ${{ runner.temp }}/rim-release-inputs
+      - name: Publish generated browser bundle
+        run: |
+          cp -a "$RUNNER_TEMP/rim-release-inputs/assets/js/." assets/js/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/js/
+          test -s assets/js/rim-app.bundle.js
+          test -d assets/js/chunks
+          test "$(find assets/js/chunks -maxdepth 1 -type f -name '*.js' | wc -l)" -gt 0
+          if git diff --cached --quiet; then
+            echo "Generated browser assets are already current."
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+            git commit -m "Build RIM ${VERSION} browser assets"
+            git push origin HEAD:main
+          fi
+      - name: Publish downloadable GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -119,9 +149,10 @@ jobs:
           TAG="v${VERSION}"
           ITERATION="${VERSION##*-iteration.}"
           [[ "$ITERATION" =~ ^[0-9]+$ ]] || { echo "Invalid iteration value: $ITERATION" >&2; exit 1; }
-          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
-          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
-          mapfile -t NOTES_MATCHES < <(find . -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
+          STAGING="$RUNNER_TEMP/rim-release-inputs"
+          ARCHIVE="$STAGING/RIM_${VERSION%%-iteration.*}_ITERATION_${ITERATION}.zip"
+          CHECKSUM="$ARCHIVE.sha256"
+          mapfile -t NOTES_MATCHES < <(find "$STAGING" -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
           if [ "${#NOTES_MATCHES[@]}" -ne 1 ]; then
             echo "Expected exactly one release-notes file for iteration ${ITERATION}; found ${#NOTES_MATCHES[@]}." >&2
             printf '%s\n' "${NOTES_MATCHES[@]}" >&2
@@ -140,14 +171,3 @@ jobs:
               --target "$(git rev-parse HEAD)"
           fi
           gh release edit "$TAG" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
-      # Main-branch builds publish the same archive as a GitHub Release.
-      # Keep a short-lived Actions artifact only for pull-request review.
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request'
-        with:
-          name: ${{ env.ARCHIVE_STEM }}
-          path: |
-            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip
-            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip.sha256
-          if-no-files-found: error
-          retention-days: 3
