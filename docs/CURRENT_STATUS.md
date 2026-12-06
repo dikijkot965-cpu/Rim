@@ -93,7 +93,7 @@
 
 ## Unresolved critical work
 
-- Production migration ledger: 149 applied production migrations; 149 local SQL sources; 149 exact version matches; db push blocked.
+- Production migration ledger: 150 applied production migrations; 150 local SQL sources; 150 exact version matches; db push blocked.
 - E2E relay scope guard: production migration `20261206072828_rim_e2e_relay_enabled_scope_guard` restricts prekey fetches, relay envelopes, and peer identity/device lookup to secret direct chats or private groups/channels in `pending`/`required` E2E mode. Relay inserts serialize with scope activation and member-removal locks. SQL was compiled against the production schema in a rolled-back transaction before application; the live catalog confirms the migration is applied.
 - E2E activation RPC: migration `20261206074102_rim_e2e_activation_null_scope_type_guard` now rejects a NULL scope type with SQLSTATE `22023`; a rollback-safe authenticated-context test confirmed the corrected behavior.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
@@ -226,3 +226,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 4. Extend bounded, deterministic pagination to message history and channel-feed reads; current iteration covers conversation and channel membership lists.
 5. Split the feed controller into query/publish/interactions without changing its external contract.
 6. Improve typed contracts and tests around Supabase repositories and RPC boundaries.
+- Feed internal-table hardening: production migration `20261206083958_rim_feed_internal_table_select_revoke` removes authenticated SELECT grants from `rim_feed_moderation_queue` and `rim_feed_ranking_config`; `service_role` access remains intact. Live catalog verification passed.
