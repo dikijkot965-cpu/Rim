@@ -35,7 +35,7 @@ test('create resolves members and atomically persists creator, visibility and av
   });
   assert.equal(result.ok, true);
   assert.deepEqual(calls[0], {
-    name: 'rim_create_group_chat',
+    name: 'rim_create_group_chat_v2',
     args: { p_title: 'Штаб', p_invited_users: ['u2'], p_is_private: false, p_avatar_path: null, p_e2e_enabled: false }
   });
   assert.equal(calls.some(call => call?.name === 'rim_group_update_settings'), false);
@@ -53,7 +53,7 @@ test('create allows a group with no invited members', async () => {
   const result = await service.create({ title: 'Моя группа', isPublic: false });
   assert.equal(result.ok, true);
   assert.deepEqual(payload, {
-    name: 'rim_create_group_chat',
+    name: 'rim_create_group_chat_v2',
     args: { p_title: 'Моя группа', p_invited_users: [], p_is_private: true, p_avatar_path: null, p_e2e_enabled: false }
   });
 });
@@ -105,7 +105,7 @@ test('secret group creation is private and requests E2E in the atomic RPC', asyn
   });
   const result = await service.create({ title: 'Закрытый штаб', isPublic: false, isSecret: true });
   assert.equal(result.ok, true);
-  assert.equal(payload.name, 'rim_create_group_chat');
+  assert.equal(payload.name, 'rim_create_group_chat_v2');
   assert.equal(payload.args.p_is_private, true);
   assert.equal(payload.args.p_e2e_enabled, true);
   assert.equal(result.value.e2e_mode, 'required');
