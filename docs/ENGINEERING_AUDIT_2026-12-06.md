@@ -79,16 +79,18 @@
 
 ## Live Supabase advisor snapshot (2026-12-06, read-only)
 
-The connected production project's current advisor checks were queried read-only after confirming the project status was `ACTIVE_HEALTHY`. No SQL, DDL, migrations, Auth settings or user data were changed.
+The connected production project's current advisor checks and `pg_proc` ACL metadata were queried read-only after confirming the project status was `ACTIVE_HEALTHY`. No SQL, DDL, migrations, Auth settings or user data were changed.
 
 - Critical advisor findings: **0** across security, performance and health checks.
+- Public-schema `SECURITY DEFINER` inventory: **126 functions**; `anon` can execute **0**; `authenticated` can execute **69**. All 69 authenticated-executable functions reference `auth.uid()` in their definitions; this is a useful first filter, not proof that every function's authorization logic is correct.
+- Of the remaining functions, 39 non-trigger functions do not reference `auth.uid()` and are not executable by `authenticated`; their restricted grants and service-role/backend call paths still require separate review.
 - Security warnings: **70 affected findings across two checks**:
   - leaked-password protection is disabled (1 Auth warning);
   - 69 public `SECURITY DEFINER` functions are executable by `authenticated`.
 - Performance warnings: **14 tables** have multiple permissive RLS policies for the same role/action.
 - All three advisor check categories reported status `complete`.
 
-The SECURITY DEFINER count is a review queue, not proof of 69 exploitable vulnerabilities. Each function needs body-level review of its authorization predicate, search_path, data access and intended callers. Do not blanket-revoke EXECUTE or convert all functions to SECURITY INVOKER: some are intentional RPCs or RLS helpers. The multi-policy findings also require semantic comparison before consolidation; policies may encode distinct owner/admin/public access cases.
+The SECURITY DEFINER warning is a review queue, not proof of 69 exploitable vulnerabilities. The read-only ACL check found no anonymous execution, and all 69 authenticated-callable functions reference `auth.uid()`. Each still needs body-level review of its authorization predicate, search_path, data access and intended callers. Do not blanket-revoke EXECUTE or convert all functions to SECURITY INVOKER: some are intentional RPCs or RLS helpers. Backend-only functions without `auth.uid()` must remain inaccessible to API roles and should be reviewed for service-role-only intent. The multi-policy findings also require semantic comparison before consolidation; live policy inspection confirms several pairs express distinct visibility and management cases. For example, `conversation_read_state` intentionally allows a direct-chat peer to read peer read-state, while `music_tracks` combines public/owner visibility with shared-track access. Blindly dropping either policy would change product behavior or privacy.
 
 Follow-up references:
 - [Leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
