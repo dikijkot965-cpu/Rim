@@ -190,3 +190,8 @@ GitHub также рекомендует ограничивать ширину �
 
 
 Последняя правка укрепляет отказоустойчивость самого lifecycle-сервиса: исключения из logger/notification hooks больше не должны маскировать результат операции авторизации или прерывать очистку локального состояния. Добавлен единый безопасный diagnostic wrapper и регрессионные тесты для падения logger, уведомления и pre-sign-out hook. Полный CI для этих последних коммитов ожидает завершения; до этого изменения считаются подготовленными, но не окончательно подтверждёнными.
+
+
+### Production data check for the Seed-only registry finding
+
+A further read-only aggregate query against the connected production project returned **0 Seed-only accounts and 0 rows** in `private.rim_seed_only_sessions`; therefore it found **0 stale Auth-session references, 0 owner mismatches, and 0 orphaned registry rows** at the time of inspection. The detailed diagnostic query also returned no rows. This means the schema/lifecycle defect is latent: no current Seed-only registry data was found to be affected by it. A standalone read-only diagnostic was added at `supabase/diagnostics/rim_seed_only_session_registry_audit.sql`, with a regression test confirming it checks both the Auth session and owning Seed-only account without performing mutations. No production data or schema was changed.
