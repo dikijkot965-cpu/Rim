@@ -140,11 +140,14 @@ jobs:
               --target "$(git rev-parse HEAD)"
           fi
           gh release edit "$TAG" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
+      # Main-branch builds publish the same archive as a GitHub Release.
+      # Keep a short-lived Actions artifact only for pull-request review.
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
         with:
           name: ${{ env.ARCHIVE_STEM }}
           path: |
             ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip
             ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
