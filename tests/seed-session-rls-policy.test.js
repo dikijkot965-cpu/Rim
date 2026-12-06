@@ -36,3 +36,13 @@ test('SECURITY DEFINER helpers that disable row security expose their authorizat
   assert.match(diagnostic, /position\('auth\.uid\(\)' in pg_catalog\.pg_get_functiondef\(p\.oid\)\)/i);
   assert.match(diagnostic, /pg_catalog\.pg_get_functiondef\(p\.oid\) as function_definition/i);
 });
+
+test('seed-only session registry diagnostic detects stale or mismatched Auth sessions without mutation', async () => {
+  const diagnostic = await readFile(new URL('../supabase/diagnostics/rim_seed_only_session_registry_audit.sql', import.meta.url), 'utf8');
+  assert.match(diagnostic, /left join auth\.sessions a on a\.id = s\.session_id/i);
+  assert.match(diagnostic, /missing_auth_session_rows/i);
+  assert.match(diagnostic, /owner_mismatch_rows/i);
+  assert.match(diagnostic, /auth_session_user_id is distinct from user_id/i);
+  assert.match(diagnostic, /missing_seed_account_rows/i);
+  assert.doesNotMatch(diagnostic, /^\s*(insert|update|delete|alter|drop|truncate)\b/im);
+});
