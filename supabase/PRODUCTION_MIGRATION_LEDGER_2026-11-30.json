@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-05",
+  "captured_at": "2026-12-06",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 147,
-  "repository_migration_file_count": 147,
-  "exact_version_matches": 147,
+  "production_applied_migration_count": 148,
+  "repository_migration_file_count": 148,
+  "exact_version_matches": 148,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -890,6 +890,12 @@
       "version": "20261206050357",
       "name": "rim_e2e_device_readiness_secret_direct_only",
       "source_path": "supabase/migrations/20261206050357_rim_e2e_device_readiness_secret_direct_only.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261206072828",
+      "name": "rim_e2e_relay_enabled_scope_guard",
+      "source_path": "supabase/migrations/20261206072828_rim_e2e_relay_enabled_scope_guard.sql",
       "source_status": "present"
     }
   ],

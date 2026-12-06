@@ -5,10 +5,11 @@ import { readFile, readdir } from 'node:fs/promises';
 const readJson = path => readFile(new URL(path, import.meta.url), 'utf8').then(JSON.parse);
 
 test('production migration ledger matches every executable SQL migration source', async () => {
-  const [ledger, moduleMap, entries] = await Promise.all([
+  const [ledger, moduleMap, entries, currentStatus] = await Promise.all([
     readJson('../supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json'),
     readJson('../RIM_MODULE_MAP.json'),
-    readdir(new URL('../supabase/migrations/', import.meta.url))
+    readdir(new URL('../supabase/migrations/', import.meta.url)),
+    readFile(new URL('../docs/CURRENT_STATUS.md', import.meta.url), 'utf8')
   ]);
 
   const sourceVersions = entries
@@ -35,4 +36,13 @@ test('production migration ledger matches every executable SQL migration source'
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
   assert.equal(moduleMap.production_migration_ledger.missing_sources, 0);
   assert.equal(moduleMap.production_migration_ledger.db_push_allowed, false);
+
+  const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\.$/m);
+  assert.ok(statusLine, 'current status must contain the canonical migration ledger line');
+  assert.deepEqual(statusLine.slice(1, 5), [
+    String(ledger.production_applied_migration_count),
+    String(ledger.repository_migration_file_count),
+    String(ledger.exact_version_matches),
+    ledger.db_push_allowed ? 'allowed' : 'blocked'
+  ]);
 });
