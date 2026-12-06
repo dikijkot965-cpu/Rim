@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 146,
-      "repository_sources": 146,
-      "exact_matches": 146,
+      "applied": 147,
+      "repository_sources": 147,
+      "exact_matches": 147,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -528,6 +528,6 @@
     "live_verification": "Production migration applied. Catalog confirms anon EXECUTE=false, authenticated EXECUTE=true, pinned search_path=pg_catalog, public, auth, and the new secret-direct predicate is present.",
     "test": "Added tests/e2e-direct-readiness-secret-only.test.js. Updated E2EScopeRepository so ordinary direct chats remain outside the E2E path and cannot be sent to the group/private-channel pending/activation RPCs.",
     "security_note": "Direct E2E readiness was membership-scoped but did not verify conversations.is_secret. The fix narrows the exposed device metadata to secret direct chats without changing group or private-channel readiness.",
-    "status": "Production migration applied; exact Supabase version reconciled in ledger and repository. CI pending."
+    "status": "Production migration applied; source version reconciled at 147/147. Full CI pending."
   }
 }
