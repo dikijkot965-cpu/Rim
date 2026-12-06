@@ -268,3 +268,15 @@ This is the first full green run containing the bounded Realtime/hook teardown t
 A focused review of the sign-out error path found that a malformed or incomplete `auth.getSession()` response could be mistaken for proof that local storage had been cleared. The prior predicate treated a response with no `data.session` field as an absent session. That is not a safe inference: only an explicit, error-free `data.session === null` response establishes the cleared state.
 
 The service now preserves the signed-in UI when the session response is missing, malformed, reports an error, or contains an undefined session. A new regression test covers all four incomplete-response shapes. This is a defensive correction to the local logout boundary; it does not change successful sign-out behavior or revoke other devices. CI for this latest correction is pending.
+
+### Draft migration: Seed-only registry cleanup on Auth session deletion
+
+A branch-only migration was added at supabase/migrations/20261206120000_rim_seed_only_session_registry_auth_cleanup.sql.
+
+- It creates a narrowly scoped SECURITY DEFINER trigger function with an empty search_path.
+- An AFTER DELETE trigger on auth.sessions removes only the private.rim_seed_only_sessions row whose session_id and user_id both match the deleted Auth row.
+- The function has no direct EXECUTE grants to API roles or service_role; the trigger invokes it as the function owner.
+- This makes registry cleanup part of the same database transaction as Auth session deletion and covers existing Seed-only setup/revocation paths without editing every RPC individually.
+- A static regression test checks the trigger, owner match, fixed search path, and lack of direct grants.
+
+**Important limitation:** this migration has not been applied to production and has not yet been exercised against a disposable Supabase/PostgreSQL instance. Before merge or deployment, verify that the target Supabase Auth schema permits this trigger in the managed environment, confirm trigger ownership and table privileges, and run integration tests covering user revoke, admin revoke, Seed-only begin/enable rotation, rollback, and account deletion. The trigger remains in the draft PR until that validation is complete. No production schema or data was changed.
