@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1015,
+    "node_tests": 1025,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-06: 148 applied versions; repository has 148 executable migration files; all 148 exact version matches; zero missing sources. The E2E relay enabled-scope guard is applied: relay writes and peer identity/device lookups require secret direct chats or private groups/channels in pending/required E2E mode. Relay writes take a shared lock on the parent scope to serialize with activation and member-removal operations. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -249,10 +249,10 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "8e02bdd719058c882dc28213478387f066614725",
-      "verification_run": 47489283391,
-      "build_run": 47489283397,
-      "unit_regression_tests": 981,
+      "commit": "79f15ea241e56926d91ac5c1edf6be81bebabdac",
+      "verification_run": 47623549186,
+      "build_run": 47623549127,
+      "unit_regression_tests": 1025,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
       "result": "success"
