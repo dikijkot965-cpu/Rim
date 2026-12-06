@@ -249,14 +249,14 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "5355de80cbde0fd5da844884d3151ba50d46ca86",
-      "verification_run": 47628071490,
-      "build_run": 47628071532,
-      "unit_regression_tests": 1027,
+      "commit": "146650cf68a53f3b9f9c3d90f9bf6b9589b5855d",
+      "verification_run": 47630358239,
+      "build_run": 47630358206,
+      "unit_regression_tests": 1034,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
       "result": "success",
-      "production_pages_deploy": "success"
+      "github_pages_deploy": "success"
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
@@ -281,7 +281,12 @@
       "pending": "Complete two-account invite-code acceptance, review function authorization semantics, and coordinate supabase_admin default-ACL correction through supported platform administration.",
       "rls_enabled_no_policy_tables": 53,
       "client_roles_with_table_privileges_on_no_policy_tables": 0,
-      "multiple_permissive_policy_warnings": 14
+      "multiple_permissive_policy_warnings": 14,
+      "restrictive_seed_only_policies": 88,
+      "public_security_definer_functions": 126,
+      "authenticated_executable_security_definer_functions": 69,
+      "anon_executable_security_definer_functions": 0,
+      "security_definer_functions_missing_pinned_search_path": 0
     },
     "production_performance_snapshot": {
       "captured_at": "2026-12-06",
