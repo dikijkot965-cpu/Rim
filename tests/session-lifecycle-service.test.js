@@ -165,6 +165,22 @@ test('a timed-out realtime channel remains referenced while logout continues', a
   assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.incomplete' && item.detail.status === 'timed out'));
 });
 
+test('a never-settling realtime unsubscribe cannot block local logout', async () => {
+  const warnings = [];
+  const f = fixture({ logger: { warn(event, detail) { warnings.push({ event, detail }); } } });
+  const channel = { topic: 'messages' };
+  f.windowRef.realtimeChannel = channel;
+  f.service.channelCleanupTimeoutMs = 5;
+  f.service.client.removeChannel = () => new Promise(() => {});
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.equal(f.windowRef.realtimeChannel, channel, 'timed-out channel remains available for later cleanup');
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }], 'auth logout proceeds after channel timeout');
+  assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.incomplete' && item.detail.status === 'timeout'));
+});
+
 test('missing realtime removal API does not falsely clear live channel references', async () => {
   const warnings = [];
   const f = fixture({ logger: { warn(event, detail) { warnings.push({ event, detail }); } } });
