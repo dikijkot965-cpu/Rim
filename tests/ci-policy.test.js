@@ -60,7 +60,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
 
 test('Iteration 178 remains read-only and delegates generated asset publication to Iteration 180', () => {
   const workflow = readWorkflow('iteration-178-build.yml');
-  assert.ok(workflow.includes('permissions:\\n  contents: read'), 'manual legacy workflow must remain read-only');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'manual legacy workflow must remain read-only');
   assert.ok(!workflow.includes('contents: write'), 'manual legacy workflow must not receive write permission');
   assert.ok(!workflow.includes('git push origin HEAD:main'), 'legacy workflow must not publish directly to main');
   assert.ok(workflow.includes('npm ci --no-audit --no-fund'), 'legacy workflow must use the committed lockfile');
@@ -71,8 +71,8 @@ test('E2E SDK bootstrap is read-only and only runs on main changes or manual dis
   const triggerBlock = workflow.split('permissions:')[0];
   assert.ok(triggerBlock.includes('workflow_dispatch:'), 'SDK bootstrap must remain manually runnable');
   assert.ok(triggerBlock.includes('push:'), 'SDK bootstrap must retain its main-branch bootstrap trigger');
-  assert.ok(triggerBlock.includes('branches:\\n      - main'), 'SDK bootstrap push trigger must be limited to main');
-  assert.ok(workflow.includes('permissions:\\n  contents: read'), 'SDK bootstrap must use read-only permissions');
+  assert.ok(triggerBlock.includes('branches:\n      - main'), 'SDK bootstrap push trigger must be limited to main');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'SDK bootstrap must use read-only permissions');
   assert.ok(!workflow.includes('contents: write'), 'SDK bootstrap must not receive write permission');
 });
 
