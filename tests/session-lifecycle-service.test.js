@@ -13,9 +13,13 @@ function classList() {
 
 function fixture({ bridge, logger, signOutResult = { error: null }, sessionResult = { data: { session: null } }, notify = () => {}, onBeforeSignOut, onAfterSignOut } = {}) {
   const signOutCalls = [];
+  const appClasses = classList();
+  const authClasses = classList();
+  // Model the signed-in screen before sign-out: app visible, auth screen hidden.
+  authClasses.add('hidden');
   const elements = {
-    app: { classList: classList() },
-    authScreen: { classList: classList() },
+    app: { classList: appClasses },
+    authScreen: { classList: authClasses },
     authStatus: { textContent: '' }
   };
   let legacyUser = { id: 'signed-in-user' };
