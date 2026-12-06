@@ -36,7 +36,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   const publishJob = workflow.split('  publish-main:')[1] ?? '';
   assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'publisher must run only for main pushes');
   assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
-  assert.ok(publishJob.includes('permissions:\n          contents: write'), 'only publisher receives write permission');
+  assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
   assert.ok(publishJob.includes('actions/download-artifact@v4'), 'publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
   assert.ok(publishJob.includes('gh release create') && publishJob.includes('gh release upload'), 'trusted publisher retains release publication');
