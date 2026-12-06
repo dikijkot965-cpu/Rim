@@ -89,6 +89,7 @@ export class E2EScopeRepository {
     try { scope = normalizeE2EScope(scopeInput); }
     catch (error) { return Err(error); }
     if (!scope.eligible) return Err(new Error(scope.reason));
+    if (scope.type === 'direct') return Err(new Error('Обычный личный чат нельзя перевести в E2E. Создайте отдельный секретный чат.'));
     const result = await this.client.rpc('rim_e2e_request_scope_enable', { p_scope_type: scope.type, p_scope_id: scope.id });
     return result.error ? Err(result.error) : Ok(result.data);
   }
@@ -98,8 +99,8 @@ export class E2EScopeRepository {
     try { scope = normalizeE2EScope(scopeInput); }
     catch (error) { return Err(error); }
     if (!scope.eligible) return Err(new Error(scope.reason));
+    if (scope.type === 'direct') return Err(new Error('Секретный личный чат должен создаваться через защищённую процедуру создания, а не активироваться поверх существующего direct-чата.'));
     if (!this.isProtocolReady(scope)) return Err(new Error('E2E нельзя активировать до успешного зашифрованного обмена со всеми участниками этой переписки.'));
-    if (scope.type === 'direct') return Ok({ mode: 'required', note: 'Секретный личный чат активируется при создании.' });
     const activation = await this.client.rpc('rim_e2e_activate_scope', { p_scope_type: scope.type, p_scope_id: scope.id });
     return activation.error ? Err(activation.error) : Ok(activation.data);
   }
@@ -109,6 +110,7 @@ export class E2EScopeRepository {
     try { scope = normalizeE2EScope(scopeInput); }
     catch (error) { return Err(error); }
     if (!scope.eligible) return Err(new Error(scope.reason));
+    if (scope.type === 'direct') return Err(new Error('Обычный личный чат нельзя переводить в E2E. Создайте отдельный секретный чат.'));
     if (!this.isProtocolReady(scope)) return Err(new Error('E2E нельзя включить до проверки протокола шифрования и успешного зашифрованного обмена со всеми участниками этой переписки.'));
     const pending = await this.requestPending(scopeInput);
     if (!pending.ok) return pending;
