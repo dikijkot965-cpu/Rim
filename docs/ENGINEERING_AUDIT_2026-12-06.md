@@ -236,9 +236,9 @@ The expanded workflow/security changes passed the full active Iteration 180 pipe
 
 ### Legacy workflow action supply-chain consistency
 
-The immutable-action policy initially covered only the active Iteration 180 workflow. A repository-wide workflow review found that the retained manual-only Iteration 175, 176, 177 and `rim-ci.yml` workflows still referenced floating `@v4` tags. Although those workflows cannot run automatically, a manually dispatched workflow is still an executable supply-chain boundary. Their checkout, setup-node and upload-artifact references now use the same reviewed immutable commits as the active workflow. Their manual triggers and existing job behavior are preserved.
+An initial review found that Iteration 175, 176, 177 and `rim-ci.yml` still used floating `@v4` tags. The subsequent full inventory covered all seven workflows: Iterations 175, 176, 177, 178, 180, `rim-ci.yml`, and `rim-e2e-sdk-download.yml`. Their 21 external action references now match a reviewed action-to-commit allowlist. The Iteration 178 and SDK bootstrap workflows retain their intended triggers and read-only permissions; no legacy publisher was reintroduced.
 
-The CI policy regression test now inspects every retained workflow and requires each external action to match the reviewed action-to-commit map. It also checks the complete expected reference count (15), so a new floating action or accidental action removal is detected. During review, the first test implementation was found to have over-escaped its newline and regular-expression literals; those were corrected before the latest test run. The new cross-workflow assertion is pending the run for the current branch head and is not yet treated as verified.
+The CI policy regression test now inspects all seven workflows, parses action references from both shorthand and named-step entries, verifies each action/commit pair, and asserts the complete expected reference count (21). During review, an initial test implementation had over-escaped newline and regular-expression literals; those were corrected before the current-head CI run. The complete seven-workflow assertion is pending that run and is not yet treated as verified.
 
 
 ### Session teardown: bounded waits and DOM-independent logout
