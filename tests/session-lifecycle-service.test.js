@@ -178,6 +178,50 @@ test('missing realtime removal API does not falsely clear live channel reference
   assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.unavailable'));
 });
 
+
+test('concurrent sign-out requests do not issue duplicate auth revocations', async () => {
+  const f = fixture();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  f.service.client.auth.signOut = async options => {
+    f.signOutCalls.push(options);
+    await gate;
+    return { error: null };
+  };
+
+  const first = f.service.signOut();
+  await Promise.resolve();
+  assert.equal(f.signOutCalls.length, 1, 'first request should have reached Supabase');
+  const second = await f.service.signOut();
+  assert.equal(second.ok, false, 'concurrent request should be rejected');
+  assert.equal(f.signOutCalls.length, 1, 'only one Supabase revoke should be sent');
+
+  release();
+  const firstResult = await first;
+  assert.equal(firstResult.ok, true);
+  assert.equal(f.service.inFlight, false);
+});
+
+test('a failed sign-out releases the lock and allows a later retry', async () => {
+  const f = fixture({
+    signOutResult: { error: new Error('temporary revoke failure') },
+    sessionResult: { data: { session: { access_token: 'still-active' } } }
+  });
+  const first = await f.service.signOut();
+  assert.equal(first.ok, false);
+  assert.equal(f.service.inFlight, false);
+
+  f.service.client.auth.signOut = async options => {
+    f.signOutCalls.push(options);
+    return { error: null };
+  };
+  const second = await f.service.signOut();
+
+  assert.equal(second.ok, true);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }, { scope: 'local' }]);
+  assert.equal(f.service.inFlight, false);
+});
+
 test('ordinary sign-out revokes only the current device session', async () => {
   const f = fixture();
   const result = await f.service.signOut();
