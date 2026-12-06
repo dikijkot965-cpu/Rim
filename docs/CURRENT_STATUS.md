@@ -233,3 +233,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - E2E secret group creation: migration `20261206085142_rim_e2e_group_creation_device_readiness_guard` rejects activation unless every initial member has an active, enabled, registered `OPEN-E2EE-SP1` device. Compatible device rows are locked during activation; ordinary groups are unchanged.
 - RLS follow-up: removed a redundant `user_achievements_read` SELECT policy already subsumed by `user_achievements_read_all`; admin write policy and restrictive seed gate remain. The linter warning remains because the admin `FOR ALL` policy also covers SELECT.
+- Auth security follow-up: Supabase reports leaked-password protection disabled; this is a dashboard Auth setting and was not changed through the available database connector. Review and enable in Auth password security settings.
