@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1037,
+    "node_tests": 1039,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-06: 156 applied versions; repository has 156 executable migration files; all 156 exact version matches; zero missing sources. E2E group creation enforces initial member device readiness; RLS cleanup preserves restrictive gates; full child-side indexes now cover the relay and poll composite foreign keys.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -249,16 +249,18 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "5e5f4942f208c642e7420c80e46a042eae7801fa",
-      "verification_run": 47633788754,
-      "build_run": 47633788748,
-      "unit_regression_tests": 1037,
+      "commit": "ebb13fe32b335d5c0ad7d0f16b447dd817dbcdb3",
+      "main_commit": "58c831475d3a2688809a4f879f8dced2a3c1aefc",
+      "verification_run": 47634849607,
+      "build_run": 47634849627,
+      "unit_regression_tests": 1039,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
       "result": "success",
-      "github_pages_deploy": "not_run_in_this_workflow",
-      "release_archive": "v4.1.8-iteration.210",
-      "release_archive_sha256": "9d25e3d00445327ce0bec5a5de3223fea6384e5f313760c34ed6cbf432233bf2"
+      "github_pages_deploy": "pending_post_PR43_rebuild",
+      "release_archive": "v4.1.8-iteration.210 (pre-PR43 source)",
+      "release_archive_sha256": "9d25e3d00445327ce0bec5a5de3223fea6384e5f313760c34ed6cbf432233bf2",
+      "release_archive_includes_latest_commit": false
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
@@ -301,7 +303,9 @@
       "unindexed_foreign_key_warnings": 96,
       "high_value_composite_fk_indexes_added": 3
     },
-    "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited."
+    "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited.",
+    "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
+    "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
