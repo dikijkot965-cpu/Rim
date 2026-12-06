@@ -228,16 +228,38 @@ export class RimE2ELocalMessageStore {
   async acceptIncoming(envelope, { expectedUserId = null } = {}) {
     let content;
     try { content = JSON.parse(String(envelope?.content || '')); } catch { return null; }
+    const senderId = String(envelope?.senderId || '');
+    const userId = await this.#currentUserId();
+
+    // Signal's sent-sync transcript wraps the original serialized content in
+    // base64. It is sent only to this account's linked devices; never accept a
+    // sent transcript attributed to another account as an outgoing local row.
+    const sync = content?.syncMessage;
+    if (sync && typeof sync === 'object' && sync.type === 'sent') {
+      const serializedContent = sync.sent?.serializedContent;
+      if (senderId !== userId || typeof serializedContent !== 'string' || serializedContent.length > 24000) return null;
+      try {
+        content = JSON.parse(decoder.decode(fromBase64(serializedContent)));
+      } catch {
+        return null;
+      }
+    }
+
     if (!content || content.type !== 'rim.chat.text.v1' || !content.conversationId || typeof content.body !== 'string') return null;
+    const logicalMessageId = typeof content.messageId === 'string' ? content.messageId.trim() : '';
+    const stableMessageId = logicalMessageId && senderId && logicalMessageId.length <= 90
+      ? `${senderId}:${logicalMessageId}`
+      : String(envelope?.messageId || '');
+    if (!stableMessageId || stableMessageId.length > 128) return null;
     return this.put({
-      messageId: envelope.messageId,
+      messageId: stableMessageId,
       conversationId: content.conversationId,
       body: content.body,
-      senderId: envelope.senderId,
+      senderId,
       recipientId: content.recipientId || '',
       replyTo: content.replyTo || null,
       timestamp: Number(content.timestamp || envelope.timestamp || Date.now()),
-      direction: 'incoming',
+      direction: senderId === userId ? 'outgoing' : 'incoming',
     }, { expectedUserId });
   }
 
