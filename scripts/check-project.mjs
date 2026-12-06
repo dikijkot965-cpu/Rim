@@ -140,6 +140,16 @@ const rpcSourceFiles = [
   ...walk(path.join(root, 'src')),
   ...walk(path.join(root, 'assets', 'js'))
 ];
+// A single optional RPC remains in the source while its forward migration is
+// intentionally staged under archive/unapplied. Its caller must retain a tested
+// owner-scoped fallback until the migration is reconciled and deployed.
+const optionalRpcFallbacks = new Map([
+  ['rim_touch_own_presence', {
+    source: 'src/application/own-presence-controller.js',
+    marker: '#legacyHeartbeatFallback',
+    stagedMigration: 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'
+  }]
+]);
 const rpcReferences = new Map();
  const literalRpcPattern = /\.rpc\s*\(\s*(['"])([a-z_][a-z0-9_]*)\1/gi;
 for (const file of rpcSourceFiles) {
@@ -152,7 +162,19 @@ for (const file of rpcSourceFiles) {
 }
 for (const [functionName, callers] of rpcReferences) {
   if (!declaredRpcFunctions.has(functionName)) {
-    report(`Supabase RPC has no local SQL function declaration: ${functionName} (called by ${[...callers].join(', ')})`);
+    const fallback = optionalRpcFallbacks.get(functionName);
+    if (!fallback) {
+      report(`Supabase RPC has no local SQL function declaration: ${functionName} (called by ${[...callers].join(', ')})`);
+      continue;
+    }
+    const fallbackPath = path.join(root, fallback.source);
+    const migrationPath = path.join(root, fallback.stagedMigration);
+    if (!fs.existsSync(fallbackPath)
+      || !fs.readFileSync(fallbackPath, 'utf8').includes(fallback.marker)
+      || !fs.existsSync(migrationPath)
+      || !fs.readFileSync(migrationPath, 'utf8').includes(`function public.${functionName}`)) {
+      report(`Optional RPC fallback contract is incomplete: ${functionName}`);
+    }
   }
 }
 
