@@ -1,12 +1,6 @@
 name: RIM Iteration 176 build
 
 on:
-  push:
-    branches:
-      - feat/iteration-176-zladen-feed
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
