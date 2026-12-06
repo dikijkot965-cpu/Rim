@@ -226,3 +226,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 4. Extend bounded, deterministic pagination to message history and channel-feed reads; current iteration covers conversation and channel membership lists.
 5. Split the feed controller into query/publish/interactions without changing its external contract.
 6. Improve typed contracts and tests around Supabase repositories and RPC boundaries.
+- Feed internal-table hardening: production migration `20261206083958_rim_feed_internal_table_select_revoke` removes authenticated SELECT grants from `rim_feed_moderation_queue` and `rim_feed_ranking_config`; `service_role` access remains intact. Live catalog verification passed.
