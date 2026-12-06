@@ -266,7 +266,7 @@
       "anon_executable": 0,
       "authenticated_executable_with_search_path": 69,
       "authenticated_executable_with_auth_uid_reference": 69,
-      "authenticated_functions_with_public_first_search_path": 25,
+      "authenticated_functions_with_public_first_search_path": 15,
       "conversation_table_select_for_authenticated": false,
       "conversation_invite_code_column_select_for_authenticated": false,
       "conversation_title_column_select_for_authenticated": true,
