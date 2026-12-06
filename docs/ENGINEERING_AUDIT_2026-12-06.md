@@ -261,3 +261,10 @@ The full verification run 47663552632 completed successfully for commit `a460c2a
 - The privileged publisher was skipped as expected for a pull-request event.
 
 This is the first full green run containing the bounded Realtime/hook teardown tests, DOM-independent logout checks, and the all-seven-workflow/21-action immutable-pin policy test. The PR remains draft and unmerged; the run made no production changes.
+
+
+### Fail-closed handling for malformed local session inspection
+
+A focused review of the sign-out error path found that a malformed or incomplete `auth.getSession()` response could be mistaken for proof that local storage had been cleared. The prior predicate treated a response with no `data.session` field as an absent session. That is not a safe inference: only an explicit, error-free `data.session === null` response establishes the cleared state.
+
+The service now preserves the signed-in UI when the session response is missing, malformed, reports an error, or contains an undefined session. A new regression test covers all four incomplete-response shapes. This is a defensive correction to the local logout boundary; it does not change successful sign-out behavior or revoke other devices. CI for this latest correction is pending.
