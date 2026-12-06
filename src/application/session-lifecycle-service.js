@@ -101,11 +101,16 @@ export class SessionLifecycleService {
       try { this.window.messagesCache = []; } catch { /* ignore */ }
       try { this.window.replyTarget = null; } catch { /* ignore */ }
 
-      const app = this.document.getElementById('app');
-      const auth = this.document.getElementById('authScreen');
-      if (app) app.classList.add('hidden');
-      if (auth) auth.classList.remove('hidden');
-      const status = this.document.getElementById('authStatus');
+      // Session revocation is authoritative; DOM rendering is optional.
+      // This service is also exercised in workers, tests, and partial app shells.
+      const getElement = id => {
+        try { return this.document?.getElementById?.(id) ?? null; } catch { return null; }
+      };
+      const app = getElement('app');
+      const auth = getElement('authScreen');
+      try { app?.classList?.add?.('hidden'); } catch { /* UI failure must not undo logout */ }
+      try { auth?.classList?.remove?.('hidden'); } catch { /* UI failure must not undo logout */ }
+      const status = getElement('authStatus');
       if (status) {
         status.textContent = revokeError
           ? 'Вы вышли на этом устройстве. Серверный отзыв сессии не подтверждён.'
