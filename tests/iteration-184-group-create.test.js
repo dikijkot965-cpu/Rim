@@ -29,7 +29,7 @@ test('atomic group RPC records creator, owner role and selected privacy before r
 
 test('group command calls the atomic RPC rather than creating a member-owned group then patching settings', async () => {
   const service = await read('src/application/group-command-service.js');
-  assert.match(service, /rpc\('rim_create_group_chat'/);
+  assert.match(service, /rpc\('rim_create_group_chat_v2'/);
   assert.match(service, /p_is_private:\s*!isPublic/);
   const create = service.slice(service.indexOf('async create('), service.indexOf('async joinPublic('));
   assert.doesNotMatch(create, /rpc\('rim_group_update_settings'/);
