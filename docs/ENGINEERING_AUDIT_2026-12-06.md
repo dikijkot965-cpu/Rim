@@ -238,7 +238,7 @@ The expanded workflow/security changes passed the full active Iteration 180 pipe
 
 An initial review found that Iteration 175, 176, 177 and `rim-ci.yml` still used floating `@v4` tags. The subsequent full inventory covered all seven workflows: Iterations 175, 176, 177, 178, 180, `rim-ci.yml`, and `rim-e2e-sdk-download.yml`. Their 21 external action references now match a reviewed action-to-commit allowlist. The Iteration 178 and SDK bootstrap workflows retain their intended triggers and read-only permissions; no legacy publisher was reintroduced.
 
-The CI policy regression test now inspects all seven workflows, parses action references from both shorthand and named-step entries, verifies each action/commit pair, and asserts the complete expected reference count (21). During review, an initial test implementation had over-escaped newline and regular-expression literals; those were corrected before the current-head CI run. The complete seven-workflow assertion is pending that run and is not yet treated as verified.
+The CI policy regression test now inspects all seven workflows, parses action references from both shorthand and named-step entries, verifies each action/commit pair, and asserts the complete expected reference count (21). During review, an initial test implementation had over-escaped newline and regular-expression literals; those were corrected before the current-head CI run. The complete seven-workflow assertion passed in run 47663552632 for commit a460c2afbad3c667c9d5070a4e7b5054f1cf899e.
 
 
 ### Session teardown: bounded waits and DOM-independent logout
@@ -247,4 +247,17 @@ A second review of `SessionLifecycleService` found that teardown failures were i
 
 The service now treats DOM updates as optional presentation work: missing or throwing document access no longer turns a successful auth logout into a reported service failure. Added regression coverage for a never-settling realtime unsubscribe, never-settling pre/post hooks, and an environment with no document object. Existing guarantees remain: only local Supabase sign-out is requested, session state is checked after a revoke error, realtime cleanup is isolated per channel, and logger/notification failures cannot mask the auth result.
 
-These changes are on the draft engineering PR. They are not considered verified until the current-head CI run completes successfully; no production database or `main` changes were made.
+These changes passed the full CI run 47663552632 for commit a460c2afbad3c667c9d5070a4e7b5054f1cf899e; no production database or `main` changes were made.
+
+
+### Final verification for bounded session teardown and workflow inventory
+
+The full verification run 47663552632 completed successfully for commit `a460c2afbad3c667c9d5070a4e7b5054f1cf899e`. Results:
+- Unit and regression suite: **1,068/1,068 passed**.
+- Signal relay integration suite: **2/2 passed**.
+- Required browser smoke tests passed.
+- Architecture, syntax, inline-script and HTML checks passed.
+- Cloudflare browser/Pages build and source ZIP integrity checks passed.
+- The privileged publisher was skipped as expected for a pull-request event.
+
+This is the first full green run containing the bounded Realtime/hook teardown tests, DOM-independent logout checks, and the all-seven-workflow/21-action immutable-pin policy test. The PR remains draft and unmerged; the run made no production changes.
