@@ -161,9 +161,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1025,
+    "node_tests": 1027,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production ledger captured 2026-12-06: 148 applied versions; repository has 148 executable migration files; all 148 exact version matches; zero missing sources. The E2E relay enabled-scope guard is applied: relay writes and peer identity/device lookups require secret direct chats or private groups/channels in pending/required E2E mode. Relay writes take a shared lock on the parent scope to serialize with activation and member-removal operations. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
+    "production_supabase_migration": "Production ledger captured 2026-12-06: 149 applied versions; repository has 149 executable migration files; all 149 exact version matches; zero missing sources. The E2E relay enabled-scope guard is applied, and the E2E activation RPC now explicitly rejects NULL scope types with SQLSTATE 22023. Production db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -240,9 +240,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 148,
-      "repository_sources": 148,
-      "exact_matches": 148,
+      "applied": 149,
+      "repository_sources": 149,
+      "exact_matches": 149,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -398,9 +398,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 148,
-    "repository_sources": 148,
-    "exact_matches": 148,
+    "applied": 149,
+    "repository_sources": 149,
+    "exact_matches": 149,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
