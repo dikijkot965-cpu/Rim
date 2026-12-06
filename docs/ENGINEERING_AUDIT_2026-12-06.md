@@ -10,12 +10,12 @@
 
 - Default branch: `main`.
 - Последний проверенный commit: `378febcd12c7b19374bfd82acdd9fc3a2ff698c8`.
-- GitHub API repository size: 46,632 KiB (примерно 45.5 MiB).
+- GitHub API repository size: 43,868 KiB (примерно 42.8 MiB) на момент повторной проверки.
 - Текущее Git tree: 1,274 файлов, 89 каталогов, 35,497,690 байт файлов.
 - В дереве: 764 JS, 226 SQL, 199 Markdown, 18 WebP, 9 TypeScript/TSX и другие файлы.
 - `supabase/migrations/`: 156 файлов; production migration ledger от 2026-12-06 подтверждает 156/156 exact matches, 0 missing local sources и отсутствие duplicate versions. Последняя версия ledger: `20261206085934` (`rim_fk_supporting_indexes_high_value`).
 - `supabase db push` корректно остаётся заблокирован до полного live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies.
-- GitHub Actions artifacts: 475 активных (все 475 в полученных страницах API помечены как неистёкшие), суммарно 8,523,749,680 байт (~8.52 GB / 7.94 GiB).
+- GitHub Actions artifacts: 476 активных (все 476 записей API помечены как неистёкшие), суммарно 8,537,343,141 байт (~8.54 GB / 7.95 GiB).
 - 30 артефактов `github-pages` занимали 419,520,384 байта (~400 MiB).
 - 83 артефакта основного RIM build workflow занимали ~1.12 GB.
 - Старые workflows Iteration 175/176/177 вместе создали 201 артефакт на ~4.05 GB.
@@ -38,9 +38,9 @@
 
 Особенно затратны исторические workflows Iteration 175/176/177: все они запускались на pull request в `main`, хотя были созданы для старых веток. В одном PR-запуске 6 декабря одновременно выполнялись несколько поколений проверок. Основной workflow также хранил архив, который на push в `main` дублирует опубликованный GitHub Release.
 
-**Исправление в отдельной ветке:** старые workflows 175/176/177 и дублирующий `rim-ci.yml` переведены в ручной режим `workflow_dispatch`; основной workflow сохраняет короткоживущий 3-дневный artifact только для pull request. На main архив уже публикуется как GitHub Release, поэтому второй экземпляр Actions artifact не нужен.
+**Исправление в отдельной ветке:** старые workflows 175/176/177 и дублирующий `rim-ci.yml` переведены в ручной режим `workflow_dispatch`; legacy workflows 175–178 теперь хранят вручную создаваемые архивы 3 дня, а основной workflow использует короткоживущий 3-дневный artifact только для публикации с main. На main архив уже публикуется как GitHub Release, поэтому второй экземпляр Actions artifact не нужен.
 
-Существующие 475 артефактов этими изменениями не удаляются. Их массовое удаление может уничтожить исторические сборки и требует отдельного решения владельца.
+Существующие 476 артефактов этими изменениями не удаляются. Их массовое удаление может уничтожить исторические сборки и требует отдельного решения владельца.
 
 ### P1 — дублированные generated outputs в Git
 
@@ -122,7 +122,7 @@ Follow-up references:
 
 ### Git repository
 
-GitHub рекомендует держать репозитории меньше 1 GB; менее 5 GB настоятельно рекомендуется. Для репозитория опубликован on-disk ориентир 10 GB. Предупреждение появляется при файле свыше 50 MiB, а файл свыше 100 MiB блокируется. Текущий GitHub API size — около 45.5 MiB, то есть до этих размерных ориентиров большой запас. Но API size не равен точному размеру `.git` после полного clone и не показывает весь рост истории отдельно.
+GitHub рекомендует держать репозитории меньше 1 GB; менее 5 GB настоятельно рекомендуется. Для репозитория опубликован on-disk ориентир 10 GB. Предупреждение появляется при файле свыше 50 MiB, а файл свыше 100 MiB блокируется. Текущий GitHub API size — около 42.8 MiB, то есть до этих размерных ориентиров большой запас. Но API size не равен точному размеру `.git` после полного clone и не показывает весь рост истории отдельно.
 
 При нынешнем размере дерева RIM не близок к жёсткому пределу размера репозитория. Ближайшая практическая проблема — Actions artifact storage и частые повторные CI workflows, а не Git tree.
 
@@ -290,3 +290,10 @@ A fresh read-only query of the live project confirmed the current definitions of
 - `rim_seed_only_cancel_pending` removes the pending account and its private registry rows when setup is cancelled.
 
 The live `auth.sessions` table has non-null UUID `id` and `user_id` columns, and the inspection found no existing triggers on that table. The staged trigger therefore matches the observed column contract and covers the four Auth-session deletion paths above. Supabase documentation describes connecting Auth data to application objects with database triggers, but the exact managed-table trigger still requires disposable-project integration validation before deployment. The live project migration list remains at 156 entries; no DDL was applied.
+
+
+### Повторная проверка artifact inventory
+
+На повторном чтении всех пяти страниц GitHub Actions Artifacts API обнаружено 476 неистёкших артефактов общим объёмом 8,537,343,141 байт (7.95 GiB). В API нет признака истечения ни у одного из этих объектов. В репозитории зарегистрировано 53 ветки; это далеко от структурного ориентира GitHub в 5,000 веток, но старые тематические ветки следует закрывать после слияния/отклонения PR, а не оставлять бесконтрольно.
+
+В этой ревизии сроки хранения артефактов в ручных workflows Iteration 175–178 сокращены с 14 до 3 дней. Это влияет только на будущие запуски этих workflows и не меняет срок хранения уже созданных артефактов. Массовое удаление существующих архивов не выполнялось.

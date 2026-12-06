@@ -129,3 +129,11 @@ test('SDK bootstrap workflow remains read-only and its actions are covered by th
   assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'));
   assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'));
 });
+
+
+test('manual legacy source archives use short artifact retention', () => {
+  for (const name of ['iteration-175-build.yml', 'iteration-176-build.yml', 'iteration-177-build.yml', 'iteration-178-build.yml']) {
+    const workflow = readWorkflow(name);
+    assert.match(workflow, /retention-days:\s*3/, `${name} artifacts must expire after three days`);
+  }
+});
