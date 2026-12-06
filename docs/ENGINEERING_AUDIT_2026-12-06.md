@@ -175,3 +175,12 @@ GitHub также рекомендует ограничивать ширину �
 ### Следующий безопасный этап
 
 До написания production migration требуется проверить весь набор вызывающих путей для Seed-only begin/enable/cancel и определить атомарную точку удаления старых registry rows. Исправление должно сохранять текущую активную сессию, удалять private rows для удалённых Auth sessions и покрываться тестами на setup rotation, user revoke, admin revoke, local sign-out и удаление пользователя. Глобальная проверка `session_id` должна вводиться выборочно на чувствительных RPC после оценки latency и Realtime-поведения. Production DDL в этой серии не выполнялся.
+
+
+### Клиентский sign-out scope: unintended global logout
+
+Проверка `src/application/session-lifecycle-service.js` выявила ещё один поведенческий дефект: обычная команда `window.signOut` вызывала `supabase.auth.signOut()` без scope. В JavaScript SDK default scope — `global`, то есть отзыв refresh-токенов всех активных сессий пользователя, а не только текущего устройства. Для RIM, где предусмотрен список устройств/сессий и отдельный RPC для отзыва конкретной сессии, это неожиданно разрушительное поведение обычной кнопки выхода.
+
+В инженерной ветке вызов явно переведён на `signOut({ scope: 'local' })`. Добавлена регрессионная проверка, что обычный sign-out передаёт именно local scope. Глобальный выход должен быть отдельным явно обозначенным действием, если он будет добавлен в интерфейс. Это изменение затрагивает только клиентский runtime и не меняет production Auth-настройки или базу данных.
+
+Официальная документация Supabase подтверждает, что JavaScript default — `global`, а `local` завершает только текущую сессию: [JavaScript signOut reference](https://supabase.com/docs/reference/javascript/auth-signout), [Signing out guide](https://supabase.com/docs/guides/auth/signout).
