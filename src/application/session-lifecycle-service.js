@@ -105,7 +105,13 @@ export class SessionLifecycleService {
         let localSessionStillActive = true;
         try {
           const current = await this.client.auth.getSession?.();
-          localSessionStillActive = !current || Boolean(current.error) || Boolean(current.data?.session);
+          // Only an explicit, error-free { data: { session: null } } proves
+          // that local storage is cleared. Missing/malformed response fields
+          // are unknown state and must preserve the signed-in UI.
+          localSessionStillActive = !current
+            || Boolean(current.error)
+            || !current.data
+            || current.data.session !== null;
         } catch {
           localSessionStillActive = true;
         }
