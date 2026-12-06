@@ -124,6 +124,60 @@ for (const name of migrationNames) {
     migrationVersions.set(match[1], name);
   }
 }
+// Verify literal Supabase RPC calls against the SQL functions shipped in the
+// migration history. This catches client/database contract drift (for example,
+// a client still calling a legacy RPC after a guarded replacement was introduced).
+// Dynamically computed RPC names are intentionally outside this static check.
+const declaredRpcFunctions = new Set();
+for (const name of migrationNames) {
+  const sql = fs.readFileSync(path.join(migrationsRoot, name), 'utf8');
+  const declarationPattern = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:public|private)\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
+  for (const match of sql.matchAll(declarationPattern)) {
+    declaredRpcFunctions.add(match[1].toLowerCase());
+  }
+}
+const rpcSourceFiles = [
+  ...walk(path.join(root, 'src')),
+  ...walk(path.join(root, 'assets', 'js'))
+];
+// A single optional RPC remains in the source while its forward migration is
+// intentionally staged under archive/unapplied. Its caller must retain a tested
+// owner-scoped fallback until the migration is reconciled and deployed.
+const optionalRpcFallbacks = new Map([
+  ['rim_touch_own_presence', {
+    source: 'src/application/own-presence-controller.js',
+    marker: '#legacyHeartbeatFallback',
+    stagedMigration: 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'
+  }]
+]);
+const rpcReferences = new Map();
+ const literalRpcPattern = /\.rpc\s*\(\s*(['"])([a-z_][a-z0-9_]*)\1/gi;
+for (const file of rpcSourceFiles) {
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(literalRpcPattern)) {
+    const functionName = match[2].toLowerCase();
+    if (!rpcReferences.has(functionName)) rpcReferences.set(functionName, new Set());
+    rpcReferences.get(functionName).add(path.relative(root, file).split(path.sep).join('/'));
+  }
+}
+for (const [functionName, callers] of rpcReferences) {
+  if (!declaredRpcFunctions.has(functionName)) {
+    const fallback = optionalRpcFallbacks.get(functionName);
+    if (!fallback) {
+      report(`Supabase RPC has no local SQL function declaration: ${functionName} (called by ${[...callers].join(', ')})`);
+      continue;
+    }
+    const fallbackPath = path.join(root, fallback.source);
+    const migrationPath = path.join(root, fallback.stagedMigration);
+    if (!fs.existsSync(fallbackPath)
+      || !fs.readFileSync(fallbackPath, 'utf8').includes(fallback.marker)
+      || !fs.existsSync(migrationPath)
+      || !fs.readFileSync(migrationPath, 'utf8').includes(`function public.${functionName}`)) {
+      report(`Optional RPC fallback contract is incomplete: ${functionName}`);
+    }
+  }
+}
+
 for (const file of walk(path.join(root, 'tests'))) {
   const source = fs.readFileSync(file, 'utf8');
   for (const match of source.matchAll(/supabase\/(?:migrations|archive\/(?:unapplied|unmapped))\/[A-Za-z0-9_.-]+\.sql/g)) {
