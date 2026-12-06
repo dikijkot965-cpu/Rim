@@ -137,11 +137,13 @@ export class SessionLifecycleService {
       try { app?.classList?.add?.('hidden'); } catch { /* UI failure must not undo logout */ }
       try { auth?.classList?.remove?.('hidden'); } catch { /* UI failure must not undo logout */ }
       const status = getElement('authStatus');
-      if (status) {
-        status.textContent = revokeError
-          ? 'Вы вышли на этом устройстве. Серверный отзыв сессии не подтверждён.'
-          : 'Вы вышли из аккаунта.';
-      }
+      try {
+        if (status) {
+          status.textContent = revokeError
+            ? 'Вы вышли на этом устройстве. Серверный отзыв сессии не подтверждён.'
+            : 'Вы вышли из аккаунта.';
+        }
+      } catch { /* status rendering must not undo a completed logout */ }
 
       try { await this.#runHook(() => this.onAfterSignOut()); } catch (error) {
         this.#warn('session.afterSignOut.failed', { message: error?.message });
