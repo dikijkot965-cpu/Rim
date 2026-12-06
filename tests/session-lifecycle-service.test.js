@@ -12,6 +12,7 @@ function classList() {
 }
 
 function fixture({ bridge, logger } = {}) {
+  const signOutCalls = [];
   const elements = {
     app: { classList: classList() },
     authScreen: { classList: classList() },
@@ -31,13 +32,22 @@ function fixture({ bridge, logger } = {}) {
     }
   };
   const service = new SessionLifecycleService({
-    client: { auth: { async signOut() { return { error: null }; } } },
+    client: { auth: { async signOut(options) { signOutCalls.push(options); return { error: null }; } } },
     documentRef: { getElementById(id) { return elements[id] || null; } },
     windowRef,
     logger
   });
-  return { service, elements, windowRef, getLegacyUser: () => legacyUser };
+  return { service, elements, windowRef, signOutCalls, getLegacyUser: () => legacyUser };
 }
+
+
+test('ordinary sign-out revokes only the current device session', async () => {
+  const f = fixture();
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+});
 
 test('signOut clears both the public and lexical legacy user state', async () => {
   const f = fixture();
