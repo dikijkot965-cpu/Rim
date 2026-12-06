@@ -16,7 +16,7 @@ test('secret group creation requires a compatible active device for every initia
 
 test('compatible device rows are locked before activation to prevent concurrent revocation', () => {
   const lock = migration.indexOf('for share of d');
-  const readinessCheck = migration.indexOf('from public.conversation_members cm\\n      where cm.conversation_id = v_conversation_id');
+  const readinessCheck = migration.indexOf('from public.conversation_members cm' + String.fromCharCode(10) + '      where cm.conversation_id = v_conversation_id');
   const activation = migration.indexOf('insert into private.rim_e2e_activation_context');
   assert.ok(lock >= 0 && readinessCheck > lock && activation > readinessCheck);
 });
