@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261206050000_rim_e2e_device_readiness_secret_direct_only.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261206050357_rim_e2e_device_readiness_secret_direct_only.sql', import.meta.url), 'utf8');
 
 test('direct device readiness is restricted to secret chats', () => {
   assert.match(migration, /select c\.type, c\.is_private, c\.is_secret/i);
