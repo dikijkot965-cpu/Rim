@@ -4,7 +4,7 @@ import { E2EScopeRepository } from '../src/infrastructure/supabase/e2e-scope-rep
 
 test('E2EScopeRepository fails closed until protocol adapter is ready', async () => {
   const repository = new E2EScopeRepository({ rpc: async () => ({ data: true, error: null }) }, { protocolReady: false });
-  const result = await repository.requestEnable({ type: 'direct', id: 'd1' });
+  const result = await repository.requestEnable({ type: 'group', id: 'g1', is_private: true });
   assert.equal(result.ok, false);
   assert.match(result.error.message, /зашифрованного обмена/);
 });
