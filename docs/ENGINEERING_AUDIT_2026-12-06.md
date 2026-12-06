@@ -56,7 +56,7 @@
 
 ### P1 — избыточные права GitHub Actions token
 
-Основной `iteration-180-build.yml` задаёт workflow-level `permissions: contents: write`, хотя запускается также на `pull_request` и выполняет установку зависимостей и тесты для кода PR. Это шире необходимого для недоверенного кода. Следующий этап hardening — разделить read-only verification job и отдельный main-only publish job с write permission, не передавая write token шагам, исполняющим код PR. В текущем PR это отмечено как открытый security item, а не замаскировано как исправленное.
+Риск устранён в инженерной ветке: workflow-level token теперь имеет только `contents: read`; сборка, установка зависимостей и тестирование выполняются в отдельном read-only job. Write permission выдан только job `publish-main`, который запускается после успешной проверки и только на push в `main`. Этот job не устанавливает зависимости и не запускает проектные build scripts. Дополнительная проверка публикации теперь закрепляет checkout за точным `github.sha`, прошедшим verifier, вместо повторного checkout подвижной ветки `main`; перед публикацией ZIP проверяется командой `sha256sum --check`. Новые проверки закреплены в `tests/ci-policy.test.js`. Эти изменения находятся в PR, а не в `main`; новый CI-запуск для последних двух коммитов ещё должен подтвердить их корректность.
 
 ### P1 — размер стартового клиентского приложения
 
@@ -153,3 +153,25 @@ GitHub также рекомендует ограничивать ширину �
 - В `.gitignore` добавлены generated output каталоги `/dist/` и `/cloudflare-pages/`.
 
 Изменения находятся в отдельной ветке и не применены к `main`. До принятия PR необходима проверка GitHub Actions на этой ветке.
+
+
+## Дополнительная проверка CI и Seed-only session lifecycle (2026-12-06)
+
+### Целостность CI publication handoff
+
+Повторная проверка обнаружила race condition: privileged publisher ранее делал checkout текущей ветки `main`, хотя release artifact был собран на SHA, который прошёл verification job. При конкурентном обновлении `main` это могло смешать результаты сборки одного commit с package version, release notes или исходным деревом другого commit. В инженерной ветке publisher закреплён на `github.sha` события, а перед созданием/обновлением GitHub Release проверяет checksum загруженного ZIP через `sha256sum --check`. Статические regression assertions проверяют оба условия. Поскольку последние изменения ещё не прошли собственный CI run, их нельзя считать окончательно верифицированными.
+
+### Уточнение ACL и границ Seed-only доступа
+
+Повторный read-only просмотр production ACL подтвердил, что:
+- `public.rim_seed_only_begin` и `public.rim_seed_only_cancel_pending` доступны только `service_role` (плюс владелец функции); `public.rim_seed_only_enable` — только владельцу `postgres`.
+- `public.custom_access_token_hook` доступна `service_role` и `supabase_auth_admin`, не API-ролям.
+- `private.rim_seed_session_authorized` — `SECURITY DEFINER`, фиксированный пустой `search_path`, EXECUTE у `authenticated`; используется как restrictive Realtime policy gate.
+- `private.rim_seed_only_sessions` имеет RLS, но не имеет триггеров; её единственный FK — `user_id → auth.users(id) ON DELETE CASCADE`. Связи FK с `auth.sessions(id)` нет. Прямые table grants ограничены владельцем, `service_role` и `supabase_auth_admin`.
+- User/admin revoke RPC ограничивают удаление Auth session соответственно собственным `auth.uid()` и проверкой роли `superadmin`. Однако удаление строки из `auth.sessions` само по себе не удаляет соответствующую строку из private Seed-only session registry.
+
+Это сужает риск: выявленный stale-session путь не вызван прямым доступом пользователя к private-таблице или незащищённым вызовом Seed-only setup RPC; он связан с отсутствием синхронизации жизненного цикла двух серверных таблиц. Существующий restrictive gate проверяет наличие session ID в private registry, поэтому stale registry row может продолжить удовлетворять этому конкретному gate после удаления Auth session. При этом обычный JWT Supabase остаётся действительным до `exp`, если endpoint не проверяет session ID отдельно. Официальная документация: [User sessions](https://supabase.com/docs/guides/auth/sessions) и [Signing out](https://supabase.com/docs/guides/auth/signout).
+
+### Следующий безопасный этап
+
+До написания production migration требуется проверить весь набор вызывающих путей для Seed-only begin/enable/cancel и определить атомарную точку удаления старых registry rows. Исправление должно сохранять текущую активную сессию, удалять private rows для удалённых Auth sessions и покрываться тестами на setup rotation, user revoke, admin revoke, local sign-out и удаление пользователя. Глобальная проверка `session_id` должна вводиться выборочно на чувствительных RPC после оценки latency и Realtime-поведения. Production DDL в этой серии не выполнялся.
