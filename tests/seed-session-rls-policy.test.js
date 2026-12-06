@@ -49,13 +49,13 @@ test('seed-only session registry diagnostic detects stale or mismatched Auth ses
 
 test('Auth session deletion atomically removes only its matching Seed-only registry row', async () => {
   const migrationSql = await readFile(new URL('../supabase/migrations/20261206120000_rim_seed_only_session_registry_auth_cleanup.sql', import.meta.url), 'utf8');
-  const executable = migrationSql.split('\\n').filter(line => !line.trim().startsWith('--')).join('\\n');
+  const executable = migrationSql.split('\n').filter(line => !line.trim().startsWith('--')).join('\n');
 
-  assert.match(executable, /create or replace function private\\.rim_cleanup_seed_only_session_registry\\(\\)/i);
+  assert.match(executable, /create or replace function private\.rim_cleanup_seed_only_session_registry\(\)/i);
   assert.match(executable, /security definer/i);
   assert.match(executable, /set search_path = ''/i);
-  assert.match(executable, /delete from private\\.rim_seed_only_sessions\\s+where session_id = old\\.id\\s+and user_id = old\\.user_id/i);
-  assert.match(executable, /after delete on auth\\.sessions\\s+for each row\\s+execute function private\\.rim_cleanup_seed_only_session_registry\\(\\)/i);
-  assert.match(executable, /revoke all on function private\\.rim_cleanup_seed_only_session_registry\\(\\) from public, anon, authenticated, service_role/i);
-  assert.doesNotMatch(executable, /grant\\s+execute/i);
+  assert.match(executable, /delete from private\.rim_seed_only_sessions\s+where session_id = old\.id\s+and user_id = old\.user_id/i);
+  assert.match(executable, /after delete on auth\.sessions\s+for each row\s+execute function private\.rim_cleanup_seed_only_session_registry\(\)/i);
+  assert.match(executable, /revoke all on function private\.rim_cleanup_seed_only_session_registry\(\) from public, anon, authenticated, service_role/i);
+  assert.doesNotMatch(executable, /grant\s+execute/i);
 });
