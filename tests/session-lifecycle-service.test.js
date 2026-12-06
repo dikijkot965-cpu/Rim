@@ -262,6 +262,19 @@ test('a failed sign-out releases the lock and allows a later retry', async () =>
   assert.equal(f.service.inFlight, false);
 });
 
+test('a failing auth status element cannot turn a completed logout into an error', async () => {
+  const f = fixture();
+  Object.defineProperty(f.elements.authStatus, 'textContent', {
+    set() { throw new Error('DOM status element is detached'); }
+  });
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.equal(f.windowRef.currentUser, null);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+});
+
 test('sign-out completes when no DOM document is available', async () => {
   const f = fixture();
   f.service.document = null;
