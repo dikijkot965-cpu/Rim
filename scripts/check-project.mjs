@@ -183,6 +183,31 @@ if (!fs.existsSync(migrationLedgerPath)) {
     if (ledger.archived_source_snapshot_count !== (ledger.archived_source_snapshots || []).length) {
       report('Archived migration snapshot count is stale');
     }
+    // Keep the human-facing current-status page aligned with the machine-readable
+    // migration ledger. Historical audit snapshots elsewhere in the document remain
+    // untouched; this check targets the explicit current-state summary line only.
+    const currentStatusPath = path.join(root, 'docs', 'CURRENT_STATUS.md');
+    if (!fs.existsSync(currentStatusPath)) {
+      report('Missing docs/CURRENT_STATUS.md migration-ledger summary');
+    } else {
+      const currentStatus = fs.readFileSync(currentStatusPath, 'utf8');
+      const statusLine = currentStatus.match(/^\\- Production migration ledger: (\\d+) applied production migrations; (\\d+) local SQL sources; (\\d+) exact version matches; db push (blocked|allowed)\\.$/m);
+      if (!statusLine) {
+        report('docs/CURRENT_STATUS.md is missing its canonical production migration ledger summary');
+      } else {
+        const expectedPushState = ledger.db_push_allowed === true ? 'allowed' : 'blocked';
+        const actual = statusLine.slice(1, 5);
+        const expected = [
+          String(ledger.production_applied_migration_count),
+          String(ledger.repository_migration_file_count),
+          String(ledger.exact_version_matches),
+          expectedPushState
+        ];
+        if (actual.some((value, index) => value !== expected[index])) {
+          report(`docs/CURRENT_STATUS.md migration ledger summary is stale: expected ${expected.join('/')}, found ${actual.join('/')}`);
+        }
+      }
+    }
   } catch (error) {
     report(`Invalid production migration ledger: ${error.message}`);
   }
