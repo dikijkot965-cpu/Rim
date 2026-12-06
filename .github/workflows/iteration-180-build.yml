@@ -169,7 +169,12 @@ jobs:
           test -s "$ARCHIVE"
           test -s "$CHECKSUM"
           test -s "$NOTES"
-          sha256sum --check "$CHECKSUM"
+          # sha256sum resolves paths in the sidecar relative to the current directory.
+          # Run from the staging directory so the archive basename is found reliably.
+          (
+            cd "$STAGING"
+            sha256sum --check "$(basename "$CHECKSUM")"
+          )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ARCHIVE" "$CHECKSUM" --clobber
           else

@@ -34,7 +34,7 @@
 
 ### P0 — накопление Actions artifacts
 
-475 активных артефактов занимают около 8.52 GB. Для GitHub Free опубликованное включённое хранилище Actions artifacts составляет 500 MB; фактический тариф/биллинг владельца нужно проверить в настройках аккаунта. Публичный репозиторий освобождает стандартные hosted-runner минуты от оплаты, но это не означает неограниченное хранение артефактов.
+476 активных артефактов занимают около 8.54 GB. Для GitHub Free опубликованное включённое хранилище Actions artifacts составляет 500 MB; фактический тариф/биллинг владельца нужно проверить в настройках аккаунта. Публичный репозиторий освобождает стандартные hosted-runner минуты от оплаты, но это не означает неограниченное хранение артефактов.
 
 Особенно затратны исторические workflows Iteration 175/176/177: все они запускались на pull request в `main`, хотя были созданы для старых веток. В одном PR-запуске 6 декабря одновременно выполнялись несколько поколений проверок. Основной workflow также хранил архив, который на push в `main` дублирует опубликованный GitHub Release.
 
@@ -128,7 +128,7 @@ GitHub рекомендует держать репозитории меньше
 
 ### Actions storage и CI
 
-Для GitHub Free официальная таблица указывает 500 MB Actions artifact storage и 10 GB cache storage per repository; стандартные hosted runners для public repositories бесплатны. Сейчас обнаруженные активные artifacts (~8.52 GB) превышают 500 MB примерно в 17 раз. Поэтому ограничение хранения уже достигнуто/превышено по объёму активных артефактов, если к этому аккаунту применяется Free quota. Требуется проверить billing/usage владельца и решить, какие исторические artifacts можно удалить.
+Для GitHub Free официальная таблица указывает 500 MB Actions artifact storage и 10 GB cache storage per repository; стандартные hosted runners для public repositories бесплатны. Сейчас обнаруженные активные artifacts (~8.54 GB) превышают 500 MB примерно в 17 раз. Поэтому ограничение хранения уже достигнуто/превышено по объёму активных артефактов, если к этому аккаунту применяется Free quota. Требуется проверить billing/usage владельца и решить, какие исторические artifacts можно удалить.
 
 ### Структура Git
 
@@ -297,3 +297,18 @@ The live `auth.sessions` table has non-null UUID `id` and `user_id` columns, and
 На повторном чтении всех пяти страниц GitHub Actions Artifacts API обнаружено 476 неистёкших артефактов общим объёмом 8,537,343,141 байт (7.95 GiB). В API нет признака истечения ни у одного из этих объектов. В репозитории зарегистрировано 53 ветки; это далеко от структурного ориентира GitHub в 5,000 веток, но старые тематические ветки следует закрывать после слияния/отклонения PR, а не оставлять бесконтрольно.
 
 В этой ревизии сроки хранения артефактов в ручных workflows Iteration 175–178 сокращены с 14 до 3 дней. Это влияет только на будущие запуски этих workflows и не меняет срок хранения уже созданных артефактов. Массовое удаление существующих архивов не выполнялось.
+
+
+## Post-merge follow-up — 2026-12-06
+
+This section supersedes earlier status statements in this document that described the CI hardening as unmerged or still on a separate branch.
+
+- PR #48 was merged into `main` as squash commit `b73fad75ec4f72052e438adcc8eb1ed4037e92d1`. The trusted main publisher then committed the generated Iteration 210 browser bundle as `9eb15d146b78e7615d52282bb788032b4270c0d5`.
+- Main verification run `47681464222`: the full `verify-build-package` job passed, including browser smoke, architecture/syntax checks, unit/regression tests, Signal relay integration and source ZIP integrity. The isolated `publish-main` job failed only at checksum verification because the sidecar contains an archive basename while the command ran from the repository root. The workflow and regression assertion are corrected in the current follow-up commit; a new main run must confirm release publication.
+- GitHub Pages deployment run `47681463271` and E2E SDK network bootstrap run `47681464181` both succeeded for the merged main commit.
+- Current Actions artifact inventory: 476 non-expired artifacts, 8,537,343,141 bytes (about 8.54 GB / 7.95 GiB). Retention changes apply to future artifacts only. Existing artifacts were not deleted.
+- Branch inventory: 53 branches were present. The old Iteration 175 draft PRs #4 and #5 are 1,058 commits behind main and represent stale November work; they were not merged. The group-create RPC wiring branch has no service/test delta against main in the inspected files. The security/iteration-220 seed-session test and security-catalog diagnostic match files already present on main. The older quality/RPC branch is superseded by stricter checks already present in main. Older Iteration 176/179 branches are substantially divergent and were not blindly merged because they predate the current architecture and migration ledger.
+- Production Supabase project `xxvcsaomkyknudoaixbs` is `ACTIVE_HEALTHY`, PostgreSQL 17.11. Production migration inventory reports 156 applied migrations. The repository ledger has 156 exact source matches and `db push` remains blocked pending schema equivalence review.
+- Live Supabase issue inventory returned warnings for leaked-password protection being disabled (1) and 69 authenticated-executable public `SECURITY DEFINER` functions, plus 14 multiple-permissive-policy performance findings. Informational findings include 53 RLS-enabled/no-policy tables, 96 unindexed foreign keys and 140 unused indexes. These are review queues, not blanket instructions to revoke grants, remove policies or create indexes.
+- The table inventory raised a critical RLS-disabled advisory for `private.rim_e2e_activation_context`. A separate read-only privilege check found: `anon` has no USAGE on schema `private`; `authenticated` has schema USAGE but neither `anon` nor `authenticated` has direct SELECT on this table; the table has no RLS policies and FORCE RLS is off. This reduces evidence of direct Data API exposure but does not remove the missing-RLS defense-in-depth finding. Do not apply the suggested `ENABLE ROW LEVEL SECURITY` change until the SECURITY DEFINER owner/call paths and transaction-scoped activation flow are reviewed. No production DDL was executed.
+- The leaked-password protection setting is an Auth dashboard configuration and was not changed. No production schema, Auth settings, or user data were modified during this follow-up.

@@ -1,5 +1,17 @@
 # RIM current status
 
+## Latest engineering update — 2026-12-06
+
+- Main CI consolidation PR #48 has been merged. Main commit `b73fad75ec4f72052e438adcc8eb1ed4037e92d1` was followed by generated browser asset commit `9eb15d146b78e7615d52282bb788032b4270c0d5`.
+- The full verification job passed on main run [47681464222](https://github.com/dikijkot965-cpu/Rim/actions/runs/47681464222). The publisher job exposed a checksum working-directory bug after successfully publishing the generated browser bundle. The release checksum step is corrected in the current main follow-up commit and awaits CI confirmation.
+- GitHub Pages deployment and E2E SDK bootstrap succeeded for the merged main commit.
+- Production Supabase remains untouched. Live checks found a critical RLS-disabled advisory for `private.rim_e2e_activation_context`; direct SELECT grants are absent for anon/authenticated, but RLS remains a defense-in-depth gap pending review of its SECURITY DEFINER call paths.
+- Current Supabase migration inventory: 156 applied migrations; 156 exact repository source matches; production `db push` remains blocked pending schema equivalence review.
+- Repository artifact inventory: 476 active/non-expired artifacts totaling about 8.54 GB. The newly reduced retention settings affect future artifacts; historical artifacts have not been deleted.
+- Branch audit found 53 branches. Old Iteration 175 draft PRs #4 and #5 remain stale and were not merged. Changes already present on main were identified in several older security, quality and group-creation branches; divergent Iteration 176/179 snapshots were not blindly merged.
+
+## Current release baseline
+
 - Current client source version: 4.1.8 — Iteration 210. Version metadata remains unchanged. PR #39, #42 and #43 contain focused E2E reliability fixes. Latest-main verification run 47635741193 passed; build run 47635741119 and GitHub Pages deployment run 47635740327 succeeded. Generated browser assets are at commit `b22750fb9f158ebf3ec207fa1f9ae95421bf7d4e`. The Iteration 210 ZIP is available at [the GitHub release](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.210); verify it with the attached `RIM_4.1.8_ITERATION_210.zip.sha256` sidecar. The checksum is not copied into this source tree because the source files are included in the ZIP itself.
 - PR #39 (2026-12-06): partial E2E group delivery is explicitly reported with accepted/failed recipient counts; the local message is marked partial and the sender is warned against blind resend. Regression coverage confirms zero plaintext inserts.
 - PR #42: Signal sent-sync transcripts are decoded into the original RIM payload on linked devices; only sync content authenticated as the active local account is accepted. Stable logical IDs make per-member group fan-out copies converge on one local history row.

@@ -53,7 +53,8 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes('path: ${{ runner.temp }}/rim-release-inputs'), 'publisher must download to the expected staging directory');
   assert.ok(publishJob.includes('RIM_${VERSION%%-iteration.*}_ITERATION_${ITERATION}.zip'), 'publisher archive naming must match the package step');
   assert.ok(publishJob.includes('CHECKSUM="$ARCHIVE.sha256"'), 'publisher checksum path must match the archive');
-  assert.ok(publishJob.includes('sha256sum --check "$CHECKSUM"'), 'publisher must verify the downloaded archive checksum before release');
+  assert.ok(publishJob.includes('cd "$STAGING"'), 'checksum verification must run from the artifact staging directory');
+  assert.ok(publishJob.includes('sha256sum --check "$(basename "$CHECKSUM")"'), 'checksum sidecar must resolve its relative archive path from staging');
   assert.ok(workflow.includes("'./dist/*' './dist/**' './cloudflare-pages/*' './cloudflare-pages/**'"), 'source archive must exclude duplicate generated deployment trees');
   assert.ok(workflow.includes("grep -E '^(dist|cloudflare-pages)/'"), 'archive validation must reject duplicate generated deployment trees');
 });
