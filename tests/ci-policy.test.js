@@ -58,3 +58,11 @@ test('release inputs are short-lived and generated only for main', () => {
   assert.ok(stage.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'release input artifact must be main-only');
   assert.ok(stage.includes('retention-days: 3'), 'release input artifact must expire after three days');
 });
+
+test('active build workflow pins reviewed GitHub Actions releases by immutable commit SHA', () => {
+  const workflow = readWorkflow('iteration-180-build.yml');
+  assert.ok(workflow.includes('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'), 'checkout must use the reviewed v6 commit');
+  assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'), 'setup-node must use the reviewed v7 commit');
+  assert.ok(workflow.includes('actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4'), 'upload-artifact must use the reviewed v5 commit');
+  assert.ok(workflow.includes('actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0'), 'download-artifact must use the reviewed v5 commit');
+});
