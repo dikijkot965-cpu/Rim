@@ -23,6 +23,8 @@ for (const name of retainedManualWorkflows) {
     assert.ok(!triggerBlock.includes('push:'), 'legacy workflow must not run on pushes');
     assert.ok(!triggerBlock.includes('pull_request:'), 'legacy workflow must not run on pull requests');
     assert.ok(!triggerBlock.includes('schedule:'), 'legacy workflow must not run on a schedule');
+    assert.ok(workflow.includes('permissions:\n  contents: read'), 'manual validation workflow must use read-only permissions');
+    assert.ok(!workflow.includes('contents: write'), 'manual validation workflow must not receive write permissions');
   });
 }
 
@@ -99,6 +101,7 @@ test('legacy Iteration 178 workflow cannot publish with a privileged token', () 
   assert.ok(!workflow.includes('git push origin HEAD:main'), 'legacy verifier must not push generated assets');
   assert.ok(!workflow.includes('Publish generated browser assets to main'), 'publishing must remain in the isolated active workflow');
   assert.ok(workflow.includes('iteration-180-build.yml'), 'the active workflow must own generated asset publishing');
+  assert.ok(!workflow.includes('npm install'), 'legacy validation must use the committed lockfile without rewriting dependencies');
 });
 
 test('SDK bootstrap workflow remains read-only and its actions are covered by the global pin audit', () => {
