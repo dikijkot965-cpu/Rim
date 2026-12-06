@@ -17,6 +17,6 @@ test('legacy ad impressions and clicks use the deployed owner-scoped ad_events t
 test('ad_events RLS only permits an authenticated owner to record an event for an active campaign', () => {
   assert.match(schema, /alter table public\.ad_events enable row level security/i);
   assert.match(schema, /create policy ad_events_owner_insert on public\.ad_events/i);
-  assert.match(schema, /with check\s*\(\s*user_id\s*=\s*auth\.uid\(\)/i);
+  assert.match(schema, /user_id\s*=\s*\(select auth\.uid\(\)\)/i);
   assert.match(schema, /c\.status\s*=\s*'active'/i);
 });
