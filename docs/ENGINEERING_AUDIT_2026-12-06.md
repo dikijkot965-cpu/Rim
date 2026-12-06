@@ -208,3 +208,8 @@ Further hardening in the branch:
 - Regression tests cover independent channel failures, timeout, missing removal API, session-state read failure, concurrent logout suppression, and retry after a failed logout. The fixture also verifies that diagnostics and notification failures cannot mask the auth result.
 
 The repository pins @supabase/supabase-js@2.49.8 and @supabase/auth-js@2.69.1; current online documentation can describe newer SDK behavior. The implementation therefore deliberately checks the actual local session after an error rather than depending on a newer SDK's cleanup ordering. No dependency version was changed in this work.
+
+
+### GitHub Actions runtime maintenance and immutable action references
+
+The previous workflow used checkout/setup-node v4 and artifact actions v4. The CI logs showed GitHub's Node 20 deprecation warning and runtime forced to Node 24. The active workflow now uses reviewed immutable commit references for checkout v6, setup-node v7, and upload/download-artifact v7. Their action manifests were fetched from the exact referenced commits and verified to declare Node 24 runtimes. Regression assertions pin these four exact commits so a floating tag or accidental downgrade cannot silently re-enter the release workflow. The application test runtime remains explicitly Node 22.12.0 to satisfy the repository's engines floor; this action-runtime change does not change the app's Node compatibility target.
