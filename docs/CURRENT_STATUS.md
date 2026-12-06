@@ -93,7 +93,7 @@
 
 ## Unresolved critical work
 
-- Production migration ledger: 153 applied production migrations; 153 local SQL sources; 153 exact version matches; db push blocked.
+- Production migration ledger: 154 applied production migrations; 154 local SQL sources; 154 exact version matches; db push blocked.
 - E2E relay scope guard: production migration `20261206072828_rim_e2e_relay_enabled_scope_guard` restricts prekey fetches, relay envelopes, and peer identity/device lookup to secret direct chats or private groups/channels in `pending`/`required` E2E mode. Relay inserts serialize with scope activation and member-removal locks. SQL was compiled against the production schema in a rolled-back transaction before application; the live catalog confirms the migration is applied.
 - E2E activation RPC: migration `20261206074102_rim_e2e_activation_null_scope_type_guard` now rejects a NULL scope type with SQLSTATE `22023`; a rollback-safe authenticated-context test confirmed the corrected behavior.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
@@ -230,3 +230,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - RLS cleanup: migrations `20261206084325`, `20261206084413`, and `20261206084432` remove 18 redundant permissive policies while retaining restrictive seed-only gates and distinct visibility rules. Supabase duplicate-permissive-policy warnings fell from 35 to 14.
 - RLS closed-table verification: all 53 tables with RLS enabled and no policies have zero SELECT/INSERT/UPDATE/DELETE grants to `anon` or `authenticated`; service-role access remains service-scoped.
+
+- E2E secret group creation: migration `20261206085142_rim_e2e_group_creation_device_readiness_guard` rejects activation unless every initial member has an active, enabled, registered `OPEN-E2EE-SP1` device. Compatible device rows are locked during activation; ordinary groups are unchanged.
