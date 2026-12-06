@@ -66,8 +66,8 @@ test('active build workflow pins reviewed GitHub Actions releases by immutable c
   assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'), 'upload-artifact must use the reviewed v7 commit');
   assert.ok(workflow.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'download-artifact must use the reviewed v7 commit');
   const actionRefs = workflow.split('\n')
-    .filter(line => /^\s+uses:\s+/.test(line))
-    .map(line => line.trim().match(/^uses:\s+\S+@([^\s#]+)/)?.[1])
+    .filter(line => /^\s*-\s+uses:\s+/.test(line))
+    .map(line => line.trim().match(/^-\s+uses:\s+\S+@([^\s#]+)/)?.[1])
     .filter(Boolean);
   assert.equal(actionRefs.length, 4, 'active workflow must use only the four reviewed actions');
   for (const ref of actionRefs) {
