@@ -447,7 +447,7 @@ export class RimSignalProtocolRuntime {
     if (String(this.getUser?.()?.id || '') !== senderUserId || this.userId !== senderUserId) {
       // The relay accepted the message, but a different account is now active.
       // Never write the old account's plaintext into the newly active local DB.
-      return { ...result, localMessage, localPersisted: false, accountChanged: true };
+      return { ...result, messageId: localMessageId, ...(result?.messageId ? { transportMessageId: String(result.messageId) } : {}), localMessage, localPersisted: false, accountChanged: true };
     }
     let localPersisted = false;
     try {
@@ -465,7 +465,7 @@ export class RimSignalProtocolRuntime {
     try { await this.onOutgoingMessage?.(localMessage); } catch (error) {
       this.logger?.warn?.('e2e.local_outgoing_event_failed', { message: error?.message || String(error), messageId: localMessage.messageId });
     }
-    return { ...result, localMessage, localPersisted };
+    return { ...result, messageId: localMessageId, ...(result?.messageId ? { transportMessageId: String(result.messageId) } : {}), localMessage, localPersisted };
   }
 
   async sendGroup(memberUserIds, plaintext, { conversationId, scopeType = 'group', replyTo = null, clientMessageId = null, timestamp = null } = {}) {
