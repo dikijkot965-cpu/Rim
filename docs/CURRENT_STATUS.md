@@ -3,7 +3,7 @@
 ## Latest engineering update — 2026-12-06
 
 - Main CI consolidation PR #48 has been merged. Main commit `b73fad75ec4f72052e438adcc8eb1ed4037e92d1` was followed by generated browser asset commit `9eb15d146b78e7615d52282bb788032b4270c0d5`.
-- The full verification job passed on main run [47681464222](https://github.com/dikijkot965-cpu/Rim/actions/runs/47681464222). The publisher job exposed a checksum working-directory bug after successfully publishing the generated browser bundle. The release checksum step is corrected in the current main follow-up commit and awaits CI confirmation.
+- The full verification job passed on main run [47681464222](https://github.com/dikijkot965-cpu/Rim/actions/runs/47681464222). The publisher job exposed a checksum working-directory bug after successfully publishing the generated browser bundle. The release checksum step was corrected in main commit `40edb80ce96333041ffd18c10e240921f5fd2343`; full CI passed (1,072/1,072 unit/regression, 2/2 relay, 2/2 browser smoke), and the publisher uploaded the ZIP and SHA-256 sidecar successfully.
 - GitHub Pages deployment and E2E SDK bootstrap succeeded for the merged main commit.
 - Production Supabase remains untouched. Live checks found a critical RLS-disabled advisory for `private.rim_e2e_activation_context`; direct SELECT grants are absent for anon/authenticated, but RLS remains a defense-in-depth gap pending review of its SECURITY DEFINER call paths.
 - Current Supabase migration inventory: 156 applied migrations; 156 exact repository source matches; production `db push` remains blocked pending schema equivalence review.
@@ -255,3 +255,10 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Auth security follow-up: Supabase reports leaked-password protection disabled; this is a dashboard Auth setting and was not changed through the available database connector. Review and enable in Auth password security settings.
 
 - FK index hardening: migration `20261206085934_rim_fk_supporting_indexes_high_value` adds full indexes for E2E relay sender/target device composite FKs and feed poll option/poll FK. Supabase unindexed-FK warnings fell from 97 to 96; the additional relay indexes also cover cascade lookups that the advisor did not flag.
+
+## Additional database and branch audit
+
+- A new read-only SQL diagnostic `supabase/diagnostics/rim_unindexed_fk_audit.sql` inventories uncovered foreign keys by table size and scan counters. It does not create indexes; each proposal still requires workload and query-plan review.
+- The 69 authenticated-executable public SECURITY DEFINER functions all referenced `auth.uid()` and had a pinned search_path in the live catalog check. This does not replace function-by-function authorization review.
+- The private E2E activation-context table remains RLS-disabled, with no direct SELECT grants for anon/authenticated. Its access path is through owner-controlled SECURITY DEFINER functions. This is still a defense-in-depth issue and is not silently changed in production.
+- Older Telegram, E2E scope, group-creation, security and quality branches were inspected. The identified code/tests are already present on main or are older/weaker than main; old migration snapshots were not merged.
