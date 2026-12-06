@@ -127,6 +127,57 @@ test('sign-out fails closed when local session state cannot be verified', async 
   assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
 });
 
+
+test('a failed realtime channel removal does not skip reaction channel cleanup', async () => {
+  const warnings = [];
+  const f = fixture({ logger: { warn(event, detail) { warnings.push({ event, detail }); } } });
+  const realtimeChannel = { topic: 'messages' };
+  const reactionChannel = { topic: 'reactions' };
+  f.windowRef.realtimeChannel = realtimeChannel;
+  f.windowRef.reactionChannel = reactionChannel;
+  const removed = [];
+  f.service.client.removeChannel = async channel => {
+    removed.push(channel);
+    if (channel === realtimeChannel) throw new Error('unsubscribe failed');
+    return 'ok';
+  };
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(removed, [realtimeChannel, reactionChannel]);
+  assert.equal(f.windowRef.realtimeChannel, realtimeChannel, 'failed channel remains available for diagnosis');
+  assert.equal(f.windowRef.reactionChannel, null, 'successfully removed channel reference is cleared');
+  assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.failed' && item.detail.channel === 'realtimeChannel'));
+});
+
+test('a timed-out realtime channel remains referenced while logout continues', async () => {
+  const warnings = [];
+  const f = fixture({ logger: { warn(event, detail) { warnings.push({ event, detail }); } } });
+  const channel = { topic: 'messages' };
+  f.windowRef.realtimeChannel = channel;
+  f.service.client.removeChannel = async () => 'timed out';
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.equal(f.windowRef.realtimeChannel, channel);
+  assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.incomplete' && item.detail.status === 'timed out'));
+});
+
+test('missing realtime removal API does not falsely clear live channel references', async () => {
+  const warnings = [];
+  const f = fixture({ logger: { warn(event, detail) { warnings.push({ event, detail }); } } });
+  const channel = { topic: 'messages' };
+  f.windowRef.realtimeChannel = channel;
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.equal(f.windowRef.realtimeChannel, channel);
+  assert.ok(warnings.some(item => item.event === 'session.channel_cleanup.unavailable'));
+});
+
 test('ordinary sign-out revokes only the current device session', async () => {
   const f = fixture();
   const result = await f.service.signOut();
