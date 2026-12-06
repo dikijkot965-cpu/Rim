@@ -887,9 +887,9 @@
       "source_status": "present"
     },
     {
-      "version": "20261206050000",
+      "version": "20261206050357",
       "name": "rim_e2e_device_readiness_secret_direct_only",
-      "source_path": "supabase/migrations/20261206050000_rim_e2e_device_readiness_secret_direct_only.sql",
+      "source_path": "supabase/migrations/20261206050357_rim_e2e_device_readiness_secret_direct_only.sql",
       "source_status": "present"
     }
   ],
