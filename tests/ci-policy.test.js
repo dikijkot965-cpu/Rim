@@ -41,6 +41,12 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
   assert.ok(publishJob.includes('gh release create') && publishJob.includes('gh release upload'), 'trusted publisher retains release publication');
   assert.ok(!publishJob.includes('npm ci') && !publishJob.includes('npm install'), 'write-token job must not execute dependency install scripts');
+  assert.ok(workflow.includes('name: rim-release-inputs'), 'verification must stage one named release artifact');
+  assert.ok(workflow.includes('path: ${{ runner.temp }}/rim-release-inputs/'), 'verification must upload the staged release directory');
+  assert.ok(publishJob.includes('name: rim-release-inputs'), 'publisher must download the same named artifact');
+  assert.ok(publishJob.includes('path: ${{ runner.temp }}/rim-release-inputs'), 'publisher must download to the expected staging directory');
+  assert.ok(publishJob.includes('RIM_${VERSION%%-iteration.*}_ITERATION_${ITERATION}.zip'), 'publisher archive naming must match the package step');
+  assert.ok(publishJob.includes('CHECKSUM="$ARCHIVE.sha256"'), 'publisher checksum path must match the archive');
 });
 
 test('release inputs are short-lived and generated only for main', () => {
