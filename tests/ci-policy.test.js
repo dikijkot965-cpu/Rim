@@ -15,16 +15,21 @@ for (const name of [
 ]) {
   test(`${name} is retained for manual use without automatic triggers`, () => {
     const workflow = readWorkflow(name);
-    const triggerBlock = workflow.match(/^on:\\n([\\s\\S]*?)(?=^permissions:)/m)?.[1] ?? '';
-    assert.match(triggerBlock, /^\\s+workflow_dispatch:\\s*$/m);
-    assert.doesNotMatch(triggerBlock, /^\\s+(?:push|pull_request|schedule):/m);
+    const triggerBlock = workflow.split('permissions:')[0];
+    assert.ok(triggerBlock.includes('workflow_dispatch:'), 'manual trigger must remain available');
+    assert.ok(!triggerBlock.includes('push:'), 'legacy workflow must not run on pushes');
+    assert.ok(!triggerBlock.includes('pull_request:'), 'legacy workflow must not run on pull requests');
+    assert.ok(!triggerBlock.includes('schedule:'), 'legacy workflow must not run on a schedule');
   });
 }
 
 test('the current build workflow keeps PR artifacts short-lived and avoids a duplicate main artifact', () => {
   const workflow = readWorkflow('iteration-180-build.yml');
-  assert.equal((workflow.match(/uses: actions\\/upload-artifact@v4/g) ?? []).length, 1);
-  assert.match(workflow, /- uses: actions\\/upload-artifact@v4\\n\\s+if: github\\.event_name == 'pull_request'/);
-  assert.match(workflow, /retention-days: 3/);
-  assert.match(workflow, /if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'[\\s\\S]*?gh release (?:upload|create)/);
+  const uploadMarker = '- uses: actions/upload-artifact@v4';
+  assert.equal(workflow.split(uploadMarker).length - 1, 1, 'there must be one artifact upload step');
+  const artifactStep = workflow.slice(workflow.indexOf(uploadMarker));
+  assert.ok(artifactStep.includes("if: github.event_name == 'pull_request'"), 'artifact upload must be PR-only');
+  assert.ok(artifactStep.includes('retention-days: 3'), 'PR artifacts must expire after three days');
+  assert.ok(workflow.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'release publishing must remain main-only');
+  assert.ok(workflow.includes('gh release create') && workflow.includes('gh release upload'), 'main builds must publish the archive as a release');
 });
