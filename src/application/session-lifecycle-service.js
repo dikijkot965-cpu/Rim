@@ -24,12 +24,16 @@ export class SessionLifecycleService {
     this.inFlight = false;
   }
 
+  #warn(event, detail) {
+    try { this.logger?.warn?.(event, detail); } catch { /* diagnostics must never interrupt session cleanup */ }
+  }
+
   async signOut() {
     if (this.inFlight) return Err(new Error('Выход уже выполняется.'));
     this.inFlight = true;
     try {
       try { await this.onBeforeSignOut(); } catch (error) {
-        this.logger?.warn?.('session.beforeSignOut.failed', { message: error?.message });
+        this.#warn('session.beforeSignOut.failed', { message: error?.message });
       }
 
       // Best-effort legacy channel cleanup if globals still exist.
@@ -73,11 +77,9 @@ export class SessionLifecycleService {
       // Repositories may read through __RIM_LEGACY_CONTEXT.getUser(), so
       // clearing window.currentUser alone can leave the signed-out account active.
       try { this.window.__RIM_SET_CURRENT_USER?.(null); } catch (error) {
-        try {
-          this.logger?.warn?.('session.current_user_bridge_clear.failed', {
-            message: error?.message || String(error)
-          });
-        } catch { /* diagnostics must not interrupt sign-out cleanup */ }
+        this.#warn('session.current_user_bridge_clear.failed', {
+          message: error?.message || String(error)
+        });
       }
       try { this.window.currentUser = null; } catch { /* ignore */ }
       try { this.window.currentProfile = null; } catch { /* ignore */ }
@@ -98,7 +100,7 @@ export class SessionLifecycleService {
       }
 
       try { await this.onAfterSignOut(); } catch (error) {
-        this.logger?.warn?.('session.afterSignOut.failed', { message: error?.message });
+        this.#warn('session.afterSignOut.failed', { message: error?.message });
       }
       if (revokeError) {
         try { this.notify('Локальный выход выполнен, но сервер не подтвердил отзыв сессии. Проверьте соединение.'); } catch { /* notification must not undo local logout */ }
@@ -106,8 +108,8 @@ export class SessionLifecycleService {
       }
       return Ok(true);
     } catch (error) {
-      this.logger?.warn?.('session.signOut.failed', { message: error?.message });
-      this.notify(`Не удалось завершить сеанс: ${error?.message || 'неизвестная ошибка'}`);
+      this.#warn('session.signOut.failed', { message: error?.message });
+      try { this.notify(`Не удалось завершить сеанс: ${error?.message || 'неизвестная ошибка'}`); } catch { /* notification must not mask the auth error */ }
       return Err(error);
     } finally {
       this.inFlight = false;
