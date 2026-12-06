@@ -59,9 +59,9 @@ export class SessionLifecycleService {
         revokeError = error;
       }
 
-      // Supabase's local scope clears local auth storage before its best-effort
-      // server revocation request. If the server request fails, distinguish a
-      // locally cleared session from a still-authenticated client before wiping UI.
+      // SDK versions differ in how they order local storage cleanup and the
+      // remote revoke request. Inspect the actual persisted session instead of
+      // assuming that an error means either logout did or did not complete.
       if (revokeError) {
         let localSessionStillActive = true;
         try {
