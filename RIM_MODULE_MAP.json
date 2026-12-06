@@ -256,11 +256,17 @@
       "unit_regression_tests": 1039,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
-      "result": "success",
-      "github_pages_deploy": "pending_post_PR43_rebuild",
+      "result": "verification_success; Pages_deploy_success; release_bundle_publish_failed_non_fast_forward",
+      "github_pages_deploy": "success",
       "release_archive": "v4.1.8-iteration.210 (pre-PR43 source)",
       "release_archive_sha256": "9d25e3d00445327ce0bec5a5de3223fea6384e5f313760c34ed6cbf432233bf2",
-      "release_archive_includes_latest_commit": false
+      "release_archive_includes_latest_commit": false,
+      "docs_commit": "3aeef842eba052b202802e7c41735192e7bc0a07",
+      "main_verification_run": 47635111132,
+      "main_build_run": 47635111087,
+      "pages_deploy_run": 47635110254,
+      "main_build_publish_status": "failed_non_fast_forward",
+      "main_build_failure_reason": "The generated browser bundle push to main was rejected because main advanced after workflow checkout. Unit tests, Signal relay integration tests, and Pages deployment succeeded."
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
