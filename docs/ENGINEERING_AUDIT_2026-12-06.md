@@ -13,7 +13,8 @@
 - GitHub API repository size: 46,632 KiB (примерно 45.5 MiB).
 - Текущее Git tree: 1,274 файлов, 89 каталогов, 35,497,690 байт файлов.
 - В дереве: 764 JS, 226 SQL, 199 Markdown, 18 WebP, 9 TypeScript/TSX и другие файлы.
-- `supabase/migrations/`: 156 файлов; дополнительные SQL-файлы присутствуют в других каталогах и архивах.
+- `supabase/migrations/`: 156 файлов; production migration ledger от 2026-12-06 подтверждает 156/156 exact matches, 0 missing local sources и отсутствие duplicate versions. Последняя версия ledger: `20261206085934` (`rim_fk_supporting_indexes_high_value`).
+- `supabase db push` корректно остаётся заблокирован до полного live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies.
 - GitHub Actions artifacts: 475 активных (все 475 в полученных страницах API помечены как неистёкшие), суммарно 8,523,749,680 байт (~8.52 GB / 7.94 GiB).
 - 30 артефактов `github-pages` занимали 419,520,384 байта (~400 MiB).
 - 83 артефакта основного RIM build workflow занимали ~1.12 GB.
