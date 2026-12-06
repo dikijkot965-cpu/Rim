@@ -11,7 +11,7 @@ function classList() {
   };
 }
 
-function fixture({ bridge, logger } = {}) {
+function fixture({ bridge, logger, signOutResult = { error: null }, sessionResult = { data: { session: null } }, notify = () => {} } = {}) {
   const signOutCalls = [];
   const elements = {
     app: { classList: classList() },
@@ -32,14 +32,50 @@ function fixture({ bridge, logger } = {}) {
     }
   };
   const service = new SessionLifecycleService({
-    client: { auth: { async signOut(options) { signOutCalls.push(options); return { error: null }; } } },
+    client: { auth: { async signOut(options) { signOutCalls.push(options); return signOutResult; }, async getSession() { return sessionResult; } } },
     documentRef: { getElementById(id) { return elements[id] || null; } },
     windowRef,
-    logger
+    logger,
+    notify
   });
   return { service, elements, windowRef, signOutCalls, getLegacyUser: () => legacyUser };
 }
 
+
+
+test('local sign-out clears the UI when server revocation fails after local storage is cleared', async () => {
+  const notifications = [];
+  const f = fixture({
+    signOutResult: { error: new Error('network unavailable') },
+    sessionResult: { data: { session: null } },
+    notify: message => notifications.push(message)
+  });
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+  assert.equal(f.windowRef.currentUser, null);
+  assert.equal(f.windowRef.currentProfile, null);
+  assert.deepEqual(f.windowRef.conversations, []);
+  assert.equal(f.elements.app.classList.contains('hidden'), true);
+  assert.equal(f.elements.authScreen.classList.contains('hidden'), false);
+  assert.match(f.elements.authStatus.textContent, /серверный отзыв сессии не подтверждён/i);
+  assert.match(notifications[0], /локальный выход выполнен/i);
+});
+
+test('sign-out failure preserves UI state when the local session is still active', async () => {
+  const f = fixture({
+    signOutResult: { error: new Error('storage failure') },
+    sessionResult: { data: { session: { access_token: 'still-active' } } }
+  });
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.equal(f.windowRef.currentUser.id, 'signed-in-user');
+  assert.equal(f.windowRef.currentProfile.id, 'signed-in-user');
+  assert.equal(f.elements.app.classList.contains('hidden'), false);
+  assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
+});
 
 test('ordinary sign-out revokes only the current device session', async () => {
   const f = fixture();
