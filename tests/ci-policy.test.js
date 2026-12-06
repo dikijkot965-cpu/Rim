@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readWorkflow = name => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
 
-for (const name of [
+const retainedManualWorkflows = [
   'iteration-175-build.yml',
   'iteration-176-build.yml',
   'iteration-177-build.yml',
   'rim-ci.yml'
-]) {
+];
+
+for (const name of retainedManualWorkflows) {
   test(`${name} is retained for manual use without automatic triggers`, () => {
     const workflow = readWorkflow(name);
     const triggerBlock = workflow.split('permissions:')[0];
@@ -25,7 +27,7 @@ for (const name of [
 
 test('PR verification is read-only and privileged publishing is isolated to trusted main pushes', () => {
   const workflow = readWorkflow('iteration-180-build.yml');
-  assert.ok(workflow.includes('permissions:\n  contents: read'), 'workflow default token must be read-only');
+  assert.ok(workflow.includes('permissions:\\n  contents: read'), 'workflow default token must be read-only');
 
   const verifyJob = workflow.split('  publish-main:')[0];
   assert.ok(verifyJob.includes('verify-build-package:'), 'verification job must exist');
@@ -36,7 +38,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   const publishJob = workflow.split('  publish-main:')[1] ?? '';
   assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'publisher must run only for main pushes');
   assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
-  assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
+  assert.match(publishJob, /permissions:\\s+contents: write/, 'only publisher receives write permission');
   assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'publisher must check out the exact verified source commit');
   assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
@@ -61,18 +63,30 @@ test('release inputs are short-lived and generated only for main', () => {
   assert.ok(stage.includes('retention-days: 3'), 'release input artifact must expire after three days');
 });
 
-test('active build workflow pins reviewed GitHub Actions releases by immutable commit SHA', () => {
-  const workflow = readWorkflow('iteration-180-build.yml');
-  assert.ok(workflow.includes('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'), 'checkout must use the reviewed v6 commit');
-  assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'), 'setup-node must use the reviewed v7 commit');
-  assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'), 'upload-artifact must use the reviewed v7 commit');
-  assert.ok(workflow.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'download-artifact must use the reviewed v7 commit');
-  const actionRefs = workflow.split('\n')
-    .filter(line => /^\s*-\s+uses:\s+/.test(line))
-    .map(line => line.trim().match(/^-\s+uses:\s+\S+@([^\s#]+)/)?.[1])
-    .filter(Boolean);
-  assert.equal(actionRefs.length, 4, 'active workflow must use only the four reviewed actions');
-  for (const ref of actionRefs) {
-    assert.match(ref, /^[0-9a-f]{40}$/, 'every external action must be pinned to an immutable commit SHA');
+test('every retained workflow pins GitHub Actions to reviewed immutable commits', () => {
+  const expected = new Map([
+    ['actions/checkout', 'd23441a48e516b6c34aea4fa41551a30e30af803'],
+    ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'],
+    ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
+    ['actions/download-artifact', '37930b1c2abaa49bbe596cd826c3c89aef350131']
+  ]);
+  const workflowNames = [...retainedManualWorkflows, 'iteration-180-build.yml'];
+  let actionCount = 0;
+
+  for (const name of workflowNames) {
+    const workflow = readWorkflow(name);
+    const actionRefs = workflow.split('\\n')
+      .filter(line => /^\\s*-\\s+uses:\\s+/.test(line))
+      .map(line => line.trim().match(/^-\\s+uses:\\s+([^\\s@]+)@([^\\s#]+)/)?.slice(1))
+      .filter(Boolean);
+
+    for (const [action, ref] of actionRefs) {
+      assert.ok(expected.has(action), `${name} uses an unreviewed action: ${action}`);
+      assert.equal(ref, expected.get(action), `${name} must use the reviewed immutable commit for ${action}`);
+      assert.match(ref, /^[0-9a-f]{40}$/, 'action reference must be a full immutable commit SHA');
+      actionCount += 1;
+    }
   }
+
+  assert.equal(actionCount, 15, 'all 15 action references across retained workflows must be reviewed and pinned');
 });
