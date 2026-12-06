@@ -170,6 +170,48 @@ test('E2E local message store accepts only the RIM encrypted text envelope forma
   assert.equal(await store.acceptIncoming({ messageId: 'bad-2', content: JSON.stringify({ type: 'other', body: 'no' }) }), null);
 });
 
+test('E2E local message store unwraps sent-sync transcripts and deduplicates group fan-out copies', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
+  const inner = {
+    type: 'rim.chat.text.v1', version: 1, messageId: 'group-send-1',
+    conversationId: 'group-1', body: 'секретное групповое сообщение',
+    recipientId: 'user-b,user-c', timestamp: 456
+  };
+  const serializedContent = Buffer.from(JSON.stringify(inner), 'utf8').toString('base64');
+  const sentEnvelope = recipientUserId => ({
+    senderId: 'user-a', timestamp: 456,
+    content: JSON.stringify({
+      syncMessage: {
+        type: 'sent',
+        sent: { serializedContent, conversationId: `dm:${recipientUserId}`, recipientUserId, timestamp: 456 }
+      }
+    })
+  });
+
+  const first = await store.acceptIncoming({ ...sentEnvelope('user-b'), messageId: 'sync-copy-b' });
+  const second = await store.acceptIncoming({ ...sentEnvelope('user-c'), messageId: 'sync-copy-c' });
+  assert.equal(first.messageId, 'user-a:group-send-1');
+  assert.equal(second.messageId, first.messageId);
+  assert.equal(first.conversationId, 'group-1');
+  assert.equal(first.direction, 'outgoing');
+  const history = await store.getConversation('group-1');
+  assert.equal(history.length, 1);
+  assert.equal(history[0].body, 'секретное групповое сообщение');
+});
+
+test('E2E local message store rejects a sent-sync transcript attributed to another account', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
+  const serializedContent = Buffer.from(JSON.stringify({
+    type: 'rim.chat.text.v1', version: 1, messageId: 'forged', conversationId: 'group-1', body: 'not local'
+  }), 'utf8').toString('base64');
+  const accepted = await store.acceptIncoming({
+    messageId: 'forged-sync', senderId: 'user-b',
+    content: JSON.stringify({ syncMessage: { type: 'sent', sent: { serializedContent } } })
+  });
+  assert.equal(accepted, null);
+});
+
+
 test('E2E local content databases are isolated by authenticated account', async () => {
   const indexedDBRef = new FakeIndexedDB();
   let currentUser = 'alice';
