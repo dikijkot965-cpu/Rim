@@ -34,8 +34,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Verification executes repository/PR code and therefore receives no write token.
 permissions:
-  contents: write
+  contents: read
 
 defaults:
   run:
@@ -46,8 +47,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22.12.0'
           cache: npm
@@ -76,9 +77,64 @@ jobs:
         run: npm test
       - name: Signal relay integration tests
         run: npm run test:e2e:relay
-      - name: Publish generated browser bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Package complete source project
         run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          BASE_VERSION="${VERSION%%-iteration.*}"
+          ITERATION="${VERSION##*-iteration.}"
+          ARCHIVE_STEM="RIM_${BASE_VERSION}_ITERATION_${ITERATION}"
+          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
+          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
+          rm -f "$ARCHIVE" "$CHECKSUM"
+          # Build outputs are already represented by the generated root assets/js bundle.
+          # Exclude duplicate deployment trees to keep the source release deterministic and compact.
+          zip -qr "$ARCHIVE" . -x './.git/*' './**/.git/*' './node_modules/*' './**/node_modules/*' './dist/*' './dist/**' './cloudflare-pages/*' './cloudflare-pages/**' './*.zip' './*.zip.sha256' './**/*.zip' './**/*.zip.sha256' './.env' './.env.*' './**/.env' './**/.env.*' './.dev.vars' './.dev.vars.*' './**/.dev.vars' './**/.dev.vars.*' './.wrangler/*' './.wrangler/**' './**/.wrangler/*' './**/.wrangler/**' './.worker/*' './.worker/**' './**/.worker/*' './**/.worker/**'
+          sha256sum "$ARCHIVE" | awk -v name="$(basename "$ARCHIVE")" '{print $1 "  " name}' > "$CHECKSUM"
+          unzip -t "$ARCHIVE" | tail -n 2
+          if unzip -Z1 "$ARCHIVE" | grep -E '^(dist|cloudflare-pages)/'; then
+            echo "Refusing to publish an archive containing duplicate generated deployment trees." >&2
+            exit 1
+          fi
+          if unzip -Z1 "$ARCHIVE" | grep -E '(^|/)(\.env(\..*)?|\.dev\.vars(\..*)?)$|(^|/)\.wrangler/|(^|/)\.worker/'; then
+            echo "Refusing to publish an archive containing local environment or worker state." >&2
+            exit 1
+          fi
+          STAGING="$RUNNER_TEMP/rim-release-inputs"
+          mkdir -p "$STAGING/assets/js"
+          cp "$ARCHIVE" "$STAGING/"
+          cp "$CHECKSUM" "$STAGING/"
+          cp -a assets/js/. "$STAGING/assets/js/"
+          cp RELEASE_NOTES_*.md "$STAGING/"
+          echo "ARCHIVE_STEM=$ARCHIVE_STEM" >> "$GITHUB_ENV"
+      # Only trusted main-branch builds need to pass release inputs to the publisher.
+      - name: Stage trusted release inputs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rim-release-inputs
+          path: ${{ runner.temp }}/rim-release-inputs/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify-build-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Publish only against the exact source commit that passed verification.
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: rim-release-inputs
+          path: ${{ runner.temp }}/rim-release-inputs
+      - name: Publish generated browser bundle
+        run: |
+          cp -a "$RUNNER_TEMP/rim-release-inputs/assets/js/." assets/js/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/js/
@@ -92,26 +148,7 @@ jobs:
             git commit -m "Build RIM ${VERSION} browser assets"
             git push origin HEAD:main
           fi
-      - name: Package complete source project
-        run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          BASE_VERSION="${VERSION%%-iteration.*}"
-          ITERATION="${VERSION##*-iteration.}"
-          ARCHIVE_STEM="RIM_${BASE_VERSION}_ITERATION_${ITERATION}"
-          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
-          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
-          rm -f "$ARCHIVE" "$CHECKSUM"
-          zip -qr "$ARCHIVE" . -x './.git/*' './**/.git/*' './node_modules/*' './**/node_modules/*' './*.zip' './*.zip.sha256' './**/*.zip' './**/*.zip.sha256' './.env' './.env.*' './**/.env' './**/.env.*' './.dev.vars' './.dev.vars.*' './**/.dev.vars' './**/.dev.vars.*' './.wrangler/*' './.wrangler/**' './**/.wrangler/*' './**/.wrangler/**' './.worker/*' './.worker/**' './**/.worker/*' './**/.worker/**'
-          sha256sum "$ARCHIVE" | awk -v name="$(basename "$ARCHIVE")" '{print $1 "  " name}' > "$CHECKSUM"
-          unzip -t "$ARCHIVE" | tail -n 2
-          if unzip -Z1 "$ARCHIVE" | grep -E '(^|/)(\.env(\..*)?|\.dev\.vars(\..*)?)$|(^|/)\.wrangler/|(^|/)\.worker/'; then
-            echo "Refusing to publish an archive containing local environment or worker state." >&2
-            exit 1
-          fi
-          echo "ARCHIVE_STEM=$ARCHIVE_STEM" >> "$GITHUB_ENV"
-          echo "ITERATION=$ITERATION" >> "$GITHUB_ENV"
       - name: Publish downloadable GitHub release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -119,9 +156,10 @@ jobs:
           TAG="v${VERSION}"
           ITERATION="${VERSION##*-iteration.}"
           [[ "$ITERATION" =~ ^[0-9]+$ ]] || { echo "Invalid iteration value: $ITERATION" >&2; exit 1; }
-          ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
-          CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
-          mapfile -t NOTES_MATCHES < <(find . -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
+          STAGING="$RUNNER_TEMP/rim-release-inputs"
+          ARCHIVE="$STAGING/RIM_${VERSION%%-iteration.*}_ITERATION_${ITERATION}.zip"
+          CHECKSUM="$ARCHIVE.sha256"
+          mapfile -t NOTES_MATCHES < <(find "$STAGING" -maxdepth 1 -type f -name "RELEASE_NOTES_*_ITERATION_${ITERATION}.md" -print | sort)
           if [ "${#NOTES_MATCHES[@]}" -ne 1 ]; then
             echo "Expected exactly one release-notes file for iteration ${ITERATION}; found ${#NOTES_MATCHES[@]}." >&2
             printf '%s\n' "${NOTES_MATCHES[@]}" >&2
@@ -131,6 +169,7 @@ jobs:
           test -s "$ARCHIVE"
           test -s "$CHECKSUM"
           test -s "$NOTES"
+          sha256sum --check "$CHECKSUM"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ARCHIVE" "$CHECKSUM" --clobber
           else
@@ -140,11 +179,3 @@ jobs:
               --target "$(git rev-parse HEAD)"
           fi
           gh release edit "$TAG" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.ARCHIVE_STEM }}
-          path: |
-            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip
-            ${{ runner.temp }}/${{ env.ARCHIVE_STEM }}.zip.sha256
-          if-no-files-found: error
-          retention-days: 14
