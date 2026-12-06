@@ -229,3 +229,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Feed internal-table hardening: production migration `20261206083958_rim_feed_internal_table_select_revoke` removes authenticated SELECT grants from `rim_feed_moderation_queue` and `rim_feed_ranking_config`; `service_role` access remains intact. Live catalog verification passed.
 
 - RLS cleanup: migrations `20261206084325`, `20261206084413`, and `20261206084432` remove 18 redundant permissive policies while retaining restrictive seed-only gates and distinct visibility rules. Supabase duplicate-permissive-policy warnings fell from 35 to 14.
+- RLS closed-table verification: all 53 tables with RLS enabled and no policies have zero SELECT/INSERT/UPDATE/DELETE grants to `anon` or `authenticated`; service-role access remains service-scoped.
