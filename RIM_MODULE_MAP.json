@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1032,
+    "node_tests": 1031,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-06: 153 applied versions; repository has 153 executable migration files; all 153 exact version matches; zero missing sources. Internal feed tables no longer grant SELECT to authenticated. RLS redundant-policy cleanup preserves the restrictive seed-only gates and reduced Supabase duplicate-permissive-policy warnings from 35 to 14.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
