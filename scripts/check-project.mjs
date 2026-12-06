@@ -104,7 +104,7 @@ function walkTypeScript(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) found.push(...walkTypeScript(absolute));
-    else if (/\\.(?:ts|tsx)$/.test(entry.name)) found.push(absolute);
+    else if (/\.(?:ts|tsx)$/.test(entry.name)) found.push(absolute);
   }
   return found;
 }
