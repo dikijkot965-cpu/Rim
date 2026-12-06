@@ -429,15 +429,17 @@ export class RimSignalProtocolRuntime {
     if (typeof client.send !== 'function') throw new Error('SDK не предоставляет метод защищённой отправки.');
     if (typeof this.messageStore?.put !== 'function' || typeof this.messageStore?.getConversation !== 'function') throw new Error('Для E2E-отправки обязательно локальное зашифрованное хранилище истории.');
     const operationId = String(clientMessageId || this.environment.crypto.randomUUID());
+    if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
+    const localMessageId = `${senderUserId}:${operationId}`;
     const payload = JSON.stringify({
-      type: 'rim.chat.text.v1', version: 1, conversationId: conversation,
+      type: 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation,
       recipientId: recipient, body: content, replyTo: replyTo ? String(replyTo) : null, timestamp,
     });
     const result = await client.send(recipient, payload, { clientMessageId: operationId, timestamp });
     try { await this.relay.touchScope?.('direct', conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     void this.diagnostics?.record?.('message_send', { status: 'success', conversationId: conversation, deviceId: this.deviceId, metadata: { transport: 'signal_sdk' } });
     const localMessage = {
-      messageId: String(result.messageId || operationId), conversationId: conversation,
+      messageId: localMessageId, conversationId: conversation,
       body: content, senderId: this.userId, recipientId: recipient,
       replyTo: replyTo ? String(replyTo) : null, direction: 'outgoing',
       timestamp: Number(result.clientTimestamp || timestamp),
@@ -491,13 +493,15 @@ export class RimSignalProtocolRuntime {
     if (typeof client.send !== 'function') throw new Error('SDK не предоставляет защищённую отправку.');
     if (typeof this.messageStore?.put !== 'function' || typeof this.messageStore?.getConversation !== 'function') throw new Error('Для E2E требуется локальное зашифрованное хранилище истории.');
     const operationId = String(clientMessageId || this.environment.crypto.randomUUID());
+    if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
+    const localMessageId = `${senderUserId}:${operationId}`;
     const deliveries = [];
     for (let offset = 0; offset < recipients.length; offset += 10) {
       const batch = recipients.slice(offset, offset + 10);
       deliveries.push(...await Promise.allSettled(batch.map(async (recipient, batchIndex) => {
         const recipientIndex = offset + batchIndex;
         const sendTimestamp = timestamp + recipientIndex;
-        const payload = JSON.stringify({ type: 'rim.chat.text.v1', version: 1, conversationId: conversation, recipientId: recipient, body: content, replyTo: replyTo ? String(replyTo) : null, timestamp });
+        const payload = JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation, recipientId: recipients.join(','), body: content, replyTo: replyTo ? String(replyTo) : null, timestamp });
         const result = await client.send(recipient, payload, { clientMessageId: `${operationId}:${recipient}`, timestamp: sendTimestamp });
         return { recipient, messageId: String(result.messageId || ''), result };
       })));
@@ -507,7 +511,7 @@ export class RimSignalProtocolRuntime {
     if (!accepted.length) throw new Error(`Не удалось доставить E2E-сообщение ни одному участнику: ${failed[0]?.error || 'relay_error'}`);
     try { await this.relay.touchScope?.(scopeType, conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     const localMessage = {
-      messageId: operationId, conversationId: conversation, body: content,
+      messageId: localMessageId, conversationId: conversation, body: content,
       senderId: senderUserId, recipientId: recipients.join(','), replyTo: replyTo ? String(replyTo) : null,
       direction: 'outgoing', timestamp
     };
