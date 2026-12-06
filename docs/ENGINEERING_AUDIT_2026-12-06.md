@@ -213,3 +213,10 @@ The repository pins @supabase/supabase-js@2.49.8 and @supabase/auth-js@2.69.1; c
 ### GitHub Actions runtime maintenance and immutable action references
 
 The previous workflow used checkout/setup-node v4 and artifact actions v4. The CI logs showed GitHub's Node 20 deprecation warning and runtime forced to Node 24. The active workflow now uses reviewed immutable commit references for checkout v6, setup-node v7, and upload/download-artifact v7. Their action manifests were fetched from the exact referenced commits and verified to declare Node 24 runtimes. Regression assertions pin these four exact commits so a floating tag or accidental downgrade cannot silently re-enter the release workflow. The application test runtime remains explicitly Node 22.12.0 to satisfy the repository's engines floor; this action-runtime change does not change the app's Node compatibility target.
+
+
+### CI verification and release archive compaction (2026-12-06)
+
+The active Iteration 180 workflow completed successfully for commit `d012ad7c409a04d899435d279b2672dd9b2de0a8`: 1,058/1,058 unit and regression tests passed, Signal relay integration tests passed 2/2, required browser smoke tests passed, architecture/syntax checks passed, Cloudflare assets built, and the source ZIP passed `unzip -t`. The privileged `publish-main` job was correctly skipped for the pull-request event. This verified commit remains on the draft engineering PR and has not been merged to `main`.
+
+A packaging review found that `build:cloudflare` creates both `dist/` and `cloudflare-pages/`, while the release ZIP is assembled from the repository root. The production browser bundle is already copied to the tracked root `assets/js/` path, so including both generated deployment trees duplicates build output in the downloadable source archive. The active workflow now excludes these two generated directories and performs a post-archive listing check that fails if either directory appears in the ZIP. Regression assertions enforce both the exclusion patterns and the archive-content guard. The new workflow/test change is awaiting its own CI run; it is not considered verified until that run succeeds.
