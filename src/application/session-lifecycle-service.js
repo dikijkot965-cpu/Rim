@@ -13,7 +13,8 @@ export class SessionLifecycleService {
     onBeforeSignOut = async () => {},
     onAfterSignOut = async () => {},
     logger = null,
-    channelCleanupTimeoutMs = 3000
+    channelCleanupTimeoutMs = 3000,
+    lifecycleHookTimeoutMs = 5000
   } = {}) {
     this.client = client;
     this.document = documentRef;
@@ -25,7 +26,22 @@ export class SessionLifecycleService {
     this.channelCleanupTimeoutMs = Number.isFinite(channelCleanupTimeoutMs) && channelCleanupTimeoutMs >= 0
       ? channelCleanupTimeoutMs
       : 3000;
+    this.lifecycleHookTimeoutMs = Number.isFinite(lifecycleHookTimeoutMs) && lifecycleHookTimeoutMs >= 0
+      ? lifecycleHookTimeoutMs
+      : 5000;
     this.inFlight = false;
+  }
+
+  async #runHook(hook) {
+    let timeoutId;
+    try {
+      const timeout = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Lifecycle hook timed out.')), this.lifecycleHookTimeoutMs);
+      });
+      await Promise.race([Promise.resolve().then(hook), timeout]);
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }
   }
 
   #warn(event, detail) {
@@ -36,7 +52,7 @@ export class SessionLifecycleService {
     if (this.inFlight) return Err(new Error('Выход уже выполняется.'));
     this.inFlight = true;
     try {
-      try { await this.onBeforeSignOut(); } catch (error) {
+      try { await this.#runHook(this.onBeforeSignOut); } catch (error) {
         this.#warn('session.beforeSignOut.failed', { message: error?.message });
       }
 
@@ -127,7 +143,7 @@ export class SessionLifecycleService {
           : 'Вы вышли из аккаунта.';
       }
 
-      try { await this.onAfterSignOut(); } catch (error) {
+      try { await this.#runHook(this.onAfterSignOut); } catch (error) {
         this.#warn('session.afterSignOut.failed', { message: error?.message });
       }
       if (revokeError) {
