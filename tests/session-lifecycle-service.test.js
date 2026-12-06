@@ -11,7 +11,7 @@ function classList() {
   };
 }
 
-function fixture({ bridge, logger, signOutResult = { error: null }, sessionResult = { data: { session: null } }, notify = () => {} } = {}) {
+function fixture({ bridge, logger, signOutResult = { error: null }, sessionResult = { data: { session: null } }, notify = () => {}, onBeforeSignOut, onAfterSignOut } = {}) {
   const signOutCalls = [];
   const elements = {
     app: { classList: classList() },
@@ -36,12 +36,42 @@ function fixture({ bridge, logger, signOutResult = { error: null }, sessionResul
     documentRef: { getElementById(id) { return elements[id] || null; } },
     windowRef,
     logger,
-    notify
+    notify,
+    onBeforeSignOut,
+    onAfterSignOut
   });
   return { service, elements, windowRef, signOutCalls, getLegacyUser: () => legacyUser };
 }
 
 
+
+
+test('diagnostic and notification failures cannot mask an authentication failure', async () => {
+  const f = fixture({
+    signOutResult: { error: new Error('server revoke failed') },
+    sessionResult: { data: { session: { access_token: 'still-active' } } },
+    logger: { warn() { throw new Error('logger unavailable'); } },
+    notify() { throw new Error('notification unavailable'); }
+  });
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.equal(f.windowRef.currentUser.id, 'signed-in-user');
+  assert.equal(f.elements.app.classList.contains('hidden'), false);
+  assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
+});
+
+test('a failing pre-sign-out hook cannot prevent the local logout request', async () => {
+  const f = fixture({
+    onBeforeSignOut: async () => { throw new Error('cleanup hook failed'); },
+    logger: { warn() { throw new Error('logger unavailable'); } }
+  });
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+  assert.equal(f.windowRef.currentUser, null);
+});
 
 test('local sign-out clears the UI when server revocation fails after local storage is cleared', async () => {
   const notifications = [];
