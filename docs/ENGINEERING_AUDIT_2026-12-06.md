@@ -271,7 +271,7 @@ The service now preserves the signed-in UI when the session response is missing,
 
 ### Draft migration: Seed-only registry cleanup on Auth session deletion
 
-A branch-only migration was added at supabase/migrations/20261206120000_rim_seed_only_session_registry_auth_cleanup.sql.
+A draft migration was staged outside the applied migration inventory at supabase/archive/unapplied/20261206120000_rim_seed_only_session_registry_auth_cleanup.sql.
 
 - It creates a narrowly scoped SECURITY DEFINER trigger function with an empty search_path.
 - An AFTER DELETE trigger on auth.sessions removes only the private.rim_seed_only_sessions row whose session_id and user_id both match the deleted Auth row.
