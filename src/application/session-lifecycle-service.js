@@ -52,7 +52,7 @@ export class SessionLifecycleService {
     if (this.inFlight) return Err(new Error('Выход уже выполняется.'));
     this.inFlight = true;
     try {
-      try { await this.#runHook(this.onBeforeSignOut); } catch (error) {
+      try { await this.#runHook(() => this.onBeforeSignOut()); } catch (error) {
         this.#warn('session.beforeSignOut.failed', { message: error?.message });
       }
 
@@ -143,7 +143,7 @@ export class SessionLifecycleService {
           : 'Вы вышли из аккаунта.';
       }
 
-      try { await this.#runHook(this.onAfterSignOut); } catch (error) {
+      try { await this.#runHook(() => this.onAfterSignOut()); } catch (error) {
         this.#warn('session.afterSignOut.failed', { message: error?.message });
       }
       if (revokeError) {
