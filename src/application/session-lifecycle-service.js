@@ -12,7 +12,8 @@ export class SessionLifecycleService {
     notify = () => {},
     onBeforeSignOut = async () => {},
     onAfterSignOut = async () => {},
-    logger = null
+    logger = null,
+    channelCleanupTimeoutMs = 3000
   } = {}) {
     this.client = client;
     this.document = documentRef;
@@ -21,6 +22,9 @@ export class SessionLifecycleService {
     this.onBeforeSignOut = onBeforeSignOut;
     this.onAfterSignOut = onAfterSignOut;
     this.logger = logger;
+    this.channelCleanupTimeoutMs = Number.isFinite(channelCleanupTimeoutMs) && channelCleanupTimeoutMs >= 0
+      ? channelCleanupTimeoutMs
+      : 3000;
     this.inFlight = false;
   }
 
@@ -47,8 +51,12 @@ export class SessionLifecycleService {
           this.#warn('session.channel_cleanup.unavailable', { channel: key });
           continue;
         }
+        let timeoutId;
         try {
-          const status = await db.removeChannel(channel);
+          const timeout = new Promise(resolve => {
+            timeoutId = setTimeout(() => resolve('timeout'), this.channelCleanupTimeoutMs);
+          });
+          const status = await Promise.race([db.removeChannel(channel), timeout]);
           if (status === 'ok') {
             this.window[key] = null;
           } else {
@@ -59,6 +67,8 @@ export class SessionLifecycleService {
             channel: key,
             message: error?.message || String(error)
           });
+        } finally {
+          if (timeoutId !== undefined) clearTimeout(timeoutId);
         }
       }
 
