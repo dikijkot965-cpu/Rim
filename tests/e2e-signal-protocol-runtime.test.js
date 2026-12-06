@@ -79,6 +79,8 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     assert.equal(JSON.parse(sent.content).messageId, 'send-1');
     assert.equal(sent.options.clientMessageId, 'send-1');
     assert.equal(sent.localMessage.messageId, 'user-a:send-1');
+    assert.equal(sent.messageId, 'user-a:send-1');
+    assert.equal(sent.transportMessageId, 'relay-message-1');
 
     const groupSends = [];
     client.send = async (recipient, content, options) => {
