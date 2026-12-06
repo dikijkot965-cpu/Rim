@@ -17,8 +17,8 @@ select
   p.proconfig as function_settings,
   exists (
     select 1
-    from unnest(coalesce(p.proconfig, array[]::text[])) as setting
-    where setting like 'search_path=%'
+    from unnest(coalesce(p.proconfig, array[]::text[])) as settings(setting)
+    where settings.setting like 'search_path=%'
   ) as has_explicit_search_path,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
