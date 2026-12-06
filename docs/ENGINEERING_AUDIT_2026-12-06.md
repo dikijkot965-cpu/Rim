@@ -195,3 +195,16 @@ GitHub также рекомендует ограничивать ширину �
 ### Production data check for the Seed-only registry finding
 
 A further read-only aggregate query against the connected production project returned **0 Seed-only accounts and 0 rows** in `private.rim_seed_only_sessions`; therefore it found **0 stale Auth-session references, 0 owner mismatches, and 0 orphaned registry rows** at the time of inspection. The detailed diagnostic query also returned no rows. This means the schema/lifecycle defect is latent: no current Seed-only registry data was found to be affected by it. A standalone read-only diagnostic was added at `supabase/diagnostics/rim_seed_only_session_registry_audit.sql`, with a regression test confirming it checks both the Auth session and owning Seed-only account without performing mutations. No production data or schema was changed.
+
+
+### SessionLifecycleService: expanded failure isolation and concurrency coverage
+
+The first full CI after adding local sign-out behavior reported 1,049/1,051 passing tests. Both failures were in the new test fixture: it initialized the auth screen as visible, while the tests asserting preservation of the signed-in UI expected the auth screen to begin hidden. The fixture now models the pre-logout authenticated state correctly. This was a test setup defect, not evidence of a production regression.
+
+Further hardening in the branch:
+- The service no longer assumes that every Supabase JS version clears local auth storage at the same point relative to a failed server revoke. On an error, it inspects the actual getSession() result; unknown/unreadable state fails closed and preserves the signed-in UI.
+- Realtime channel teardown is isolated per channel. Failure or timeout removing realtimeChannel no longer prevents attempting reactionChannel.
+- A channel reference is cleared only when removeChannel returns ok; timeout, error, missing API, or thrown exception preserve the reference for diagnosis instead of falsely recording successful teardown.
+- Regression tests cover independent channel failures, timeout, missing removal API, session-state read failure, concurrent logout suppression, and retry after a failed logout. The fixture also verifies that diagnostics and notification failures cannot mask the auth result.
+
+The repository pins @supabase/supabase-js@2.49.8 and @supabase/auth-js@2.69.1; current online documentation can describe newer SDK behavior. The implementation therefore deliberately checks the actual local session after an error rather than depending on a newer SDK's cleanup ordering. No dependency version was changed in this work.
