@@ -29,9 +29,7 @@ test('restrictive seed-only session gates are never dropped', () => {
 });
 
 test('distinct visibility and ad-management policies are retained', () => {
-  assert.match(sql, /ad_targets_read/i);
-  assert.match(sql, /ad_targets_admin_insert/i);
-  assert.match(sql, /ad_targets_admin_update/i);
-  assert.match(sql, /ad_targets_admin_delete/i);
-  assert.match(sql, /channel_wallpapers_read_visible/i);
+  for (const retained of ['ad_targets_read', 'ad_targets_admin_insert', 'ad_targets_admin_update', 'ad_targets_admin_delete', 'channel_wallpapers_read_visible']) {
+    assert.doesNotMatch(sql, new RegExp('drop policy if exists ' + retained + '\\b', 'i'), retained);
+  }
 });
