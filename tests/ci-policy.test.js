@@ -37,6 +37,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'publisher must run only for main pushes');
   assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
   assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
+  assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'publisher must check out the exact verified source commit');
   assert.ok(publishJob.includes('actions/download-artifact@v4'), 'publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
   assert.ok(publishJob.includes('gh release create') && publishJob.includes('gh release upload'), 'trusted publisher retains release publication');
@@ -47,6 +48,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes('path: ${{ runner.temp }}/rim-release-inputs'), 'publisher must download to the expected staging directory');
   assert.ok(publishJob.includes('RIM_${VERSION%%-iteration.*}_ITERATION_${ITERATION}.zip'), 'publisher archive naming must match the package step');
   assert.ok(publishJob.includes('CHECKSUM="$ARCHIVE.sha256"'), 'publisher checksum path must match the archive');
+  assert.ok(publishJob.includes('sha256sum --check "$CHECKSUM"'), 'publisher must verify the downloaded archive checksum before release');
 });
 
 test('release inputs are short-lived and generated only for main', () => {
