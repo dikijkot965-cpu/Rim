@@ -442,20 +442,20 @@
     ]
   },
   "latest_ci": {
-    "commit": "20b82f3980909233ebcd96fe327111e52b0bf67a",
-    "verification_run": 47506419573,
-    "build_run": 47506419541,
-    "unit_regression_tests": 1015,
+    "commit": "f24f383a7431ceede4ddb19469c7dd6f04d85fb2",
+    "verification_run": 47611574985,
+    "build_run": 47611574979,
+    "unit_regression_tests": 1020,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 2,
     "result": "success",
     "release_tag": "v4.1.8-iteration.210",
-    "release_target_commit": "20b82f3980909233ebcd96fe327111e52b0bf67a",
-    "release_asset_sha256": "d919a04e7523f053daa18806240fb0f0ad64eda747bd1271f646e03f7ef387dc",
+    "release_target_commit": "f24f383a7431ceede4ddb19469c7dd6f04d85fb2",
+    "release_asset_sha256": "f4a19506bd6d97931efc19e398dfe91ae7f2560feaf490f5bba5005c2156f962",
     "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15926802877,
-    "artifact_size_bytes": 13553691,
-    "artifact_sha256": "1ef4e4266e78d6997b62aa5d2bd11f64e61f013b3907a2e5b4f2f046dab432cf"
+    "artifact_id": 15971162391,
+    "artifact_size_bytes": 13560303,
+    "artifact_sha256": "ae188a6d74341531aeef2d24e60859bb14c25059da4667a661a88173e5287d50"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -528,6 +528,6 @@
     "live_verification": "Production migration applied. Catalog confirms anon EXECUTE=false, authenticated EXECUTE=true, pinned search_path=pg_catalog, public, auth, and the new secret-direct predicate is present.",
     "test": "Added tests/e2e-direct-readiness-secret-only.test.js. Updated E2EScopeRepository so ordinary direct chats remain outside the E2E path and cannot be sent to the group/private-channel pending/activation RPCs.",
     "security_note": "Direct E2E readiness was membership-scoped but did not verify conversations.is_secret. The fix narrows the exposed device metadata to secret direct chats without changing group or private-channel readiness.",
-    "status": "Production migration applied; source version reconciled at 147/147. Full CI pending."
+    "status": "Production migration applied; 147/147 migrations reconciled. Verification #1412 and build/release #878 succeeded: 1020/1020 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build and package publication."
   }
 }
