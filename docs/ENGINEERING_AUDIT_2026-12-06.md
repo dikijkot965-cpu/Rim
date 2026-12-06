@@ -280,3 +280,13 @@ A draft migration was staged outside the applied migration inventory at supabase
 - A static regression test checks the trigger, owner match, fixed search path, and lack of direct grants.
 
 **Important limitation:** this migration has not been applied to production and has not yet been exercised against a disposable Supabase/PostgreSQL instance. Before merge or deployment, verify that the target Supabase Auth schema permits this trigger in the managed environment, confirm trigger ownership and table privileges, and run integration tests covering user revoke, admin revoke, Seed-only begin/enable rotation, rollback, and account deletion. The trigger remains in the draft PR until that validation is complete. No production schema or data was changed.
+
+### Production call-path verification for the staged trigger
+
+A fresh read-only query of the live project confirmed the current definitions of all relevant RPCs:
+- `rim_user_revoke_session` deletes only the requested Auth session belonging to `auth.uid()`.
+- `rim_admin_revoke_session` requires the caller to have the `superadmin` role before deleting the requested Auth session.
+- `rim_seed_only_begin` and `rim_seed_only_enable` register the selected session and delete the user's other Auth sessions.
+- `rim_seed_only_cancel_pending` removes the pending account and its private registry rows when setup is cancelled.
+
+The live `auth.sessions` table has non-null UUID `id` and `user_id` columns, and the inspection found no existing triggers on that table. The staged trigger therefore matches the observed column contract and covers the four Auth-session deletion paths above. Supabase documentation describes connecting Auth data to application objects with database triggers, but the exact managed-table trigger still requires disposable-project integration validation before deployment. The live project migration list remains at 156 entries; no DDL was applied.
