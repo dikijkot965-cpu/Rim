@@ -228,7 +228,9 @@ test('concurrent sign-out requests do not issue duplicate auth revocations', asy
   };
 
   const first = f.service.signOut();
-  await Promise.resolve();
+  for (let attempt = 0; attempt < 10 && f.signOutCalls.length === 0; attempt += 1) {
+    await Promise.resolve();
+  }
   assert.equal(f.signOutCalls.length, 1, 'first request should have reached Supabase');
   const second = await f.service.signOut();
   assert.equal(second.ok, false, 'concurrent request should be rejected');
