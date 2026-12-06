@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-06",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 149,
-  "repository_migration_file_count": 149,
-  "exact_version_matches": 149,
+  "production_applied_migration_count": 150,
+  "repository_migration_file_count": 150,
+  "exact_version_matches": 150,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -902,6 +902,12 @@
       "version": "20261206074102",
       "name": "rim_e2e_activation_null_scope_type_guard",
       "source_path": "supabase/migrations/20261206074102_rim_e2e_activation_null_scope_type_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261206083958",
+      "name": "rim_feed_internal_table_select_revoke",
+      "source_path": "supabase/migrations/20261206083958_rim_feed_internal_table_select_revoke.sql",
       "source_status": "present"
     }
   ],
