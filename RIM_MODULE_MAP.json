@@ -398,9 +398,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 147,
-    "repository_sources": 147,
-    "exact_matches": 147,
+    "applied": 148,
+    "repository_sources": 148,
+    "exact_matches": 148,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
