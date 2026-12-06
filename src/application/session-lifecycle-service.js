@@ -45,7 +45,9 @@ export class SessionLifecycleService {
         }
       } catch { /* ignore */ }
 
-      const { error } = await this.client.auth.signOut();
+      // A normal device logout must not invalidate sessions on other devices.
+      // Supabase JS defaults to the global scope, so local scope is explicit.
+      const { error } = await this.client.auth.signOut({ scope: 'local' });
       if (error) throw error;
 
       // Clear the lexical legacy user as well as the public window mirror.
