@@ -523,11 +523,11 @@
     "status": "Production migration applied; ledger/source 146/146. CI passed: 1015/1015 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build, packaging and release. A rollback-clean production transaction test confirmed atomic secret-group creation with two initial members and rejection of direct third-member insertion."
   },
   "iteration_228": {
-    "production_migration": "20261206050000_rim_e2e_device_readiness_secret_direct_only",
+    "production_migration": "20261206050357_rim_e2e_device_readiness_secret_direct_only",
     "changes": "Restricted rim_e2e_get_scope_device_readiness direct-scope queries to conversations explicitly marked is_secret=true. Ordinary direct chats no longer expose peer device readiness metadata through this RPC. Existing group and private-channel privacy and membership checks remain intact.",
     "live_verification": "Production migration applied. Catalog confirms anon EXECUTE=false, authenticated EXECUTE=true, pinned search_path=pg_catalog, public, auth, and the new secret-direct predicate is present.",
     "test": "Added tests/e2e-direct-readiness-secret-only.test.js. Updated E2EScopeRepository so ordinary direct chats remain outside the E2E path and cannot be sent to the group/private-channel pending/activation RPCs.",
     "security_note": "Direct E2E readiness was membership-scoped but did not verify conversations.is_secret. The fix narrows the exposed device metadata to secret direct chats without changing group or private-channel readiness.",
-    "status": "Production migration applied; repository and production migration counts reconciled at 147/147. CI pending."
+    "status": "Production migration applied; exact Supabase version reconciled in ledger and repository. CI pending."
   }
 }
