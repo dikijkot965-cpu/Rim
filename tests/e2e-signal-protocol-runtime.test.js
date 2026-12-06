@@ -76,7 +76,23 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     assert.equal(sent.recipient, 'user-b');
     assert.equal(JSON.parse(sent.content).body, 'ciphertext test');
     assert.equal(JSON.parse(sent.content).conversationId, 'conversation-1');
+    assert.equal(JSON.parse(sent.content).messageId, 'send-1');
     assert.equal(sent.options.clientMessageId, 'send-1');
+    assert.equal(sent.localMessage.messageId, 'user-a:send-1');
+
+    const groupSends = [];
+    client.send = async (recipient, content, options) => {
+      groupSends.push({ recipient, content: JSON.parse(content), options });
+      return { messageId: `relay-${recipient}`, clientTimestamp: options.timestamp };
+    };
+    const group = await runtime.sendGroup(['user-a', 'user-b', 'user-c'], 'group secret', {
+      conversationId: 'group-1', clientMessageId: 'group-send-1'
+    });
+    assert.equal(group.acceptedRecipientCount, 2);
+    assert.equal(group.localMessage.messageId, 'user-a:group-send-1');
+    assert.deepEqual(groupSends.map(item => item.recipient), ['user-b', 'user-c']);
+    assert.deepEqual(groupSends.map(item => item.content.messageId), ['group-send-1', 'group-send-1']);
+    assert.deepEqual(groupSends.map(item => item.content.recipientId), ['user-b,user-c', 'user-b,user-c']);
     assert.equal(runtime.protocolReady, false);
   } finally { await runtime.dispose(); }
 });
