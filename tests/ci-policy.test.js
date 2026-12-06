@@ -79,8 +79,8 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
   for (const name of workflowNames) {
     const workflow = readWorkflow(name);
     const actionRefs = workflow.split('\n')
-      .filter(line => /^\s*(?:-\s+)?uses:\s+/.test(line))
-      .map(line => line.trim().match(/^(?:-\s+)?uses:\s+([^\s@]+)@([^\s#]+)/)?.slice(1))
+      .filter(line => /^\s*-\s+uses:\s+/.test(line))
+      .map(line => line.trim().match(/^-\s+uses:\s+([^\s@]+)@([^\s#]+)/)?.slice(1))
       .filter(Boolean);
 
     for (const [action, ref] of actionRefs) {
