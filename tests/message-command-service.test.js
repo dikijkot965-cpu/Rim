@@ -356,6 +356,50 @@ test('required private group sends encrypted fan-out and never inserts plaintext
   assert.equal(state.inserted.length, 0);
 });
 
+test('partial E2E group delivery is surfaced and never falls back to plaintext', async () => {
+  const state = { inserted: [], notices: [], applied: [] };
+  const service = new MessageCommandService({
+    repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plaintext', ...payload }); } },
+    getUser: () => ({ id: 'user-a' }),
+    getConversation: () => ({ id: 'group-partial', type: 'group', is_private: true }),
+    getReplyTarget: () => null, getTopicId: () => null, getMessages: () => [],
+    e2eScopeRepository: {
+      getScope: async () => Ok({
+        enabled: true,
+        readiness: { ready: true, missingUserIds: [] },
+        memberUserIds: ['user-a', 'user-b', 'user-c']
+      })
+    },
+    e2eRuntime: {
+      sendGroup: async () => ({
+        messageId: 'e2e-partial-1',
+        acceptedRecipientCount: 1,
+        failedRecipientCount: 1,
+        failedRecipients: [{ recipient: 'user-c', error: 'device_unavailable' }],
+        localMessage: { messageId: 'e2e-partial-1', body: 'group secret', timestamp: Date.now() },
+        localPersisted: true
+      }),
+      getLocalConversation: async () => [{
+        messageId: 'e2e-partial-1', body: 'group secret', timestamp: Date.now()
+      }]
+    },
+    notify: message => state.notices.push(message),
+    applyLocal: async message => state.applied.push(message)
+  });
+
+  const result = await service.sendText('group secret');
+  assert.equal(result.ok, true);
+  assert.equal(result.value._rimE2E, true);
+  assert.equal(result.value._rimE2EPartialDelivery, true);
+  assert.equal(result.value._rimE2EAcceptedRecipientCount, 1);
+  assert.equal(result.value._rimE2EFailedRecipientCount, 1);
+  assert.equal(state.notices.length, 1);
+  assert.match(state.notices[0], /доставлено не всем участникам/);
+  assert.match(state.notices[0], /Не отправляй его повторно/);
+  assert.equal(state.inserted.length, 0);
+  assert.equal(state.applied.length, 1);
+});
+
 test('E2E-required direct chat uses Signal prekey transport when peer device is registered but peer is offline', async () => {
   const state = { inserted: [], starts: 0, sends: 0, lookups: 0, applied: [] };
   const service = new MessageCommandService({
