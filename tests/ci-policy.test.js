@@ -25,11 +25,11 @@ for (const name of [
 
 test('PR verification is read-only and privileged publishing is isolated to trusted main pushes', () => {
   const workflow = readWorkflow('iteration-180-build.yml');
-  assert.match(workflow, /^permissions:\\n  contents: read$/m, 'workflow default token must be read-only');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'workflow default token must be read-only');
 
   const verifyJob = workflow.split('  publish-main:')[0];
   assert.ok(verifyJob.includes('verify-build-package:'), 'verification job must exist');
-  assert.ok(!/permissions:\\n\\s+contents:\\s+write/.test(verifyJob), 'verification job must not receive write permissions');
+  assert.ok(!verifyJob.includes('contents: write'), 'verification job must not receive write permissions');
   assert.ok(!verifyJob.includes('git push origin HEAD:main'), 'untrusted verification must not push to main');
   assert.ok(!verifyJob.includes('gh release create'), 'untrusted verification must not publish releases');
 
