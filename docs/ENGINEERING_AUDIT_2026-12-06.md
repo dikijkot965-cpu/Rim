@@ -239,3 +239,12 @@ The expanded workflow/security changes passed the full active Iteration 180 pipe
 The immutable-action policy initially covered only the active Iteration 180 workflow. A repository-wide workflow review found that the retained manual-only Iteration 175, 176, 177 and `rim-ci.yml` workflows still referenced floating `@v4` tags. Although those workflows cannot run automatically, a manually dispatched workflow is still an executable supply-chain boundary. Their checkout, setup-node and upload-artifact references now use the same reviewed immutable commits as the active workflow. Their manual triggers and existing job behavior are preserved.
 
 The CI policy regression test now inspects every retained workflow and requires each external action to match the reviewed action-to-commit map. It also checks the complete expected reference count (15), so a new floating action or accidental action removal is detected. During review, the first test implementation was found to have over-escaped its newline and regular-expression literals; those were corrected before the latest test run. The new cross-workflow assertion is pending the run for the current branch head and is not yet treated as verified.
+
+
+### Session teardown: bounded waits and DOM-independent logout
+
+A second review of `SessionLifecycleService` found that teardown failures were isolated, but a promise that never settled could still hold the logout operation indefinitely. Realtime channel removal now has a bounded wait (3 seconds by default); a timeout preserves the channel reference for diagnosis and allows the local auth logout to proceed. Pre- and post-sign-out lifecycle hooks also have bounded waits (5 seconds by default), preventing a stalled integration hook from holding the logout lock. The hook invocation preserves its original receiver context.
+
+The service now treats DOM updates as optional presentation work: missing or throwing document access no longer turns a successful auth logout into a reported service failure. Added regression coverage for a never-settling realtime unsubscribe, never-settling pre/post hooks, and an environment with no document object. Existing guarantees remain: only local Supabase sign-out is requested, session state is checked after a revoke error, realtime cleanup is isolated per channel, and logger/notification failures cannot mask the auth result.
+
+These changes are on the draft engineering PR. They are not considered verified until the current-head CI run completes successfully; no production database or `main` changes were made.
