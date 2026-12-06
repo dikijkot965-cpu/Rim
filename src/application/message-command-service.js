@@ -236,6 +236,11 @@ export class MessageCommandService {
             : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, body, encryptedOptions);
           const messageId = String(encryptedResult?.messageId || encryptedResult?.id || '');
           if (!messageId) return Err(new Error('SDK не вернул идентификатор защищённого сообщения.'));
+          const failedRecipientCount = Math.max(0, Number(encryptedResult?.failedRecipientCount ?? encryptedResult?.failedRecipients?.length ?? 0) || 0);
+          const acceptedRecipientCount = Math.max(0, Number(encryptedResult?.acceptedRecipientCount ?? (isDirect ? 1 : 0)) || 0);
+          if (!isDirect && failedRecipientCount > 0) {
+            this.notify(`E2E-сообщение доставлено не всем участникам: успешно — ${acceptedRecipientCount}, с ошибкой — ${failedRecipientCount}. Не отправляй его повторно: часть участников уже могла получить сообщение.`);
+          }
           if (String(this.getUser?.()?.id || '') !== String(user.id)) {
             this.notify('E2E-сообщение было принято транспортом, но аккаунт сменился до сохранения локальной копии. Оно не добавлено в историю нового аккаунта; не отправляй его повторно.');
             return Ok({ id: messageId, conversation_id: conversationId, _rimE2E: true, _rimLocalOnly: true, _rimAcceptedBeforeAccountSwitch: true });
@@ -250,7 +255,8 @@ export class MessageCommandService {
           const sentMessage = {
             id: messageId, conversation_id: conversationId, sender_id: String(user.id),
             body: String(local.body || body), created_at: new Date(Number(local.timestamp || Date.now())).toISOString(),
-            reply_to_message_id: local.replyTo || null, _rimE2E: true, _rimLocalOnly: true, _rimEncrypted: true
+            reply_to_message_id: local.replyTo || null, _rimE2E: true, _rimLocalOnly: true, _rimEncrypted: true,
+            ...(failedRecipientCount > 0 ? { _rimE2EPartialDelivery: true, _rimE2EAcceptedRecipientCount: acceptedRecipientCount, _rimE2EFailedRecipientCount: failedRecipientCount } : {})
           };
           this.clearReplyIfUnchanged(conversationId, reply?.id);
           if (!fromOutbox) this.noteSuccessfulSend(conversationId);
