@@ -86,9 +86,15 @@ jobs:
           ARCHIVE="$RUNNER_TEMP/${ARCHIVE_STEM}.zip"
           CHECKSUM="$RUNNER_TEMP/${ARCHIVE_STEM}.zip.sha256"
           rm -f "$ARCHIVE" "$CHECKSUM"
-          zip -qr "$ARCHIVE" . -x './.git/*' './**/.git/*' './node_modules/*' './**/node_modules/*' './*.zip' './*.zip.sha256' './**/*.zip' './**/*.zip.sha256' './.env' './.env.*' './**/.env' './**/.env.*' './.dev.vars' './.dev.vars.*' './**/.dev.vars' './**/.dev.vars.*' './.wrangler/*' './.wrangler/**' './**/.wrangler/*' './**/.wrangler/**' './.worker/*' './.worker/**' './**/.worker/*' './**/.worker/**'
+          # Build outputs are already represented by the generated root assets/js bundle.
+          # Exclude duplicate deployment trees to keep the source release deterministic and compact.
+          zip -qr "$ARCHIVE" . -x './.git/*' './**/.git/*' './node_modules/*' './**/node_modules/*' './dist/*' './dist/**' './cloudflare-pages/*' './cloudflare-pages/**' './*.zip' './*.zip.sha256' './**/*.zip' './**/*.zip.sha256' './.env' './.env.*' './**/.env' './**/.env.*' './.dev.vars' './.dev.vars.*' './**/.dev.vars' './**/.dev.vars.*' './.wrangler/*' './.wrangler/**' './**/.wrangler/*' './**/.wrangler/**' './.worker/*' './.worker/**' './**/.worker/*' './**/.worker/**'
           sha256sum "$ARCHIVE" | awk -v name="$(basename "$ARCHIVE")" '{print $1 "  " name}' > "$CHECKSUM"
           unzip -t "$ARCHIVE" | tail -n 2
+          if unzip -Z1 "$ARCHIVE" | grep -E '^(dist|cloudflare-pages)/'; then
+            echo "Refusing to publish an archive containing duplicate generated deployment trees." >&2
+            exit 1
+          fi
           if unzip -Z1 "$ARCHIVE" | grep -E '(^|/)(\.env(\..*)?|\.dev\.vars(\..*)?)$|(^|/)\.wrangler/|(^|/)\.worker/'; then
             echo "Refusing to publish an archive containing local environment or worker state." >&2
             exit 1
