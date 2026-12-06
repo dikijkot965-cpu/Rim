@@ -222,6 +222,18 @@ test('a failed sign-out releases the lock and allows a later retry', async () =>
   assert.equal(f.service.inFlight, false);
 });
 
+test('sign-out completes when no DOM document is available', async () => {
+  const f = fixture();
+  f.service.document = null;
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+  assert.equal(f.windowRef.currentUser, null);
+  assert.equal(f.windowRef.currentProfile, null);
+});
+
 test('ordinary sign-out revokes only the current device session', async () => {
   const f = fixture();
   const result = await f.service.signOut();
