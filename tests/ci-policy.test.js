@@ -38,7 +38,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
   assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
   assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'publisher must check out the exact verified source commit');
-  assert.ok(publishJob.includes('actions/download-artifact@v4'), 'publisher must consume verified build output');
+  assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
   assert.ok(publishJob.includes('gh release create') && publishJob.includes('gh release upload'), 'trusted publisher retains release publication');
   assert.ok(!publishJob.includes('npm ci') && !publishJob.includes('npm install'), 'write-token job must not execute dependency install scripts');
@@ -63,6 +63,6 @@ test('active build workflow pins reviewed GitHub Actions releases by immutable c
   const workflow = readWorkflow('iteration-180-build.yml');
   assert.ok(workflow.includes('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'), 'checkout must use the reviewed v6 commit');
   assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'), 'setup-node must use the reviewed v7 commit');
-  assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'), 'upload-artifact must use the reviewed v5 commit');
-  assert.ok(workflow.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'download-artifact must use the reviewed v5 commit');
+  assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'), 'upload-artifact must use the reviewed v7 commit');
+  assert.ok(workflow.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'download-artifact must use the reviewed v7 commit');
 });
