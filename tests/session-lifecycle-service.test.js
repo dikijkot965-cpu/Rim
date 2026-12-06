@@ -140,6 +140,7 @@ test('sign-out fails closed when getSession returns a malformed or incomplete re
       signOutResult: { error: new Error('remote revoke failed') },
       sessionResult: response
     });
+    if (response === undefined) f.service.client.auth.getSession = async () => undefined;
     const result = await f.service.signOut();
 
     assert.equal(result.ok, false);
