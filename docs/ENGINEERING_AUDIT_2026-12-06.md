@@ -77,6 +77,24 @@
 
 Нужны отдельные нагрузочные сценарии, профилирование SQL/Realtime и Android device matrix. Цель 10,000 concurrent users пока нельзя считать доказанной ёмкостью.
 
+## Live Supabase advisor snapshot (2026-12-06, read-only)
+
+The connected production project's current advisor checks were queried read-only after confirming the project status was `ACTIVE_HEALTHY`. No SQL, DDL, migrations, Auth settings or user data were changed.
+
+- Critical advisor findings: **0** across security, performance and health checks.
+- Security warnings: **70 affected findings across two checks**:
+  - leaked-password protection is disabled (1 Auth warning);
+  - 69 public `SECURITY DEFINER` functions are executable by `authenticated`.
+- Performance warnings: **14 tables** have multiple permissive RLS policies for the same role/action.
+- All three advisor check categories reported status `complete`.
+
+The SECURITY DEFINER count is a review queue, not proof of 69 exploitable vulnerabilities. Each function needs body-level review of its authorization predicate, search_path, data access and intended callers. Do not blanket-revoke EXECUTE or convert all functions to SECURITY INVOKER: some are intentional RPCs or RLS helpers. The multi-policy findings also require semantic comparison before consolidation; policies may encode distinct owner/admin/public access cases.
+
+Follow-up references:
+- [Leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+- [SECURITY DEFINER function linter](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+- [Multiple permissive policies linter](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
+
 ## Когда RIM упрётся в ограничения GitHub
 
 ### Git repository
