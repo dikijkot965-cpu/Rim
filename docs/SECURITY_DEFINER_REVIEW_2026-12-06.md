@@ -17,6 +17,21 @@ Run supabase/diagnostics/rim_security_definer_inventory.sql with a privileged in
 
 The lexical markers are triage hints, not authorization proofs. A function may delegate authorization to another audited function, use a table-backed permission check, or legitimately be service-oriented. Conversely, the presence of auth.uid() alone does not prove that the function binds every read or mutation to the caller.
 
+## Live production inventory — read-only snapshot
+
+The diagnostic was executed against production project xxvcsaomkyknudoaixbs using SELECT only. It returned 69 public SECURITY DEFINER functions executable by authenticated and none executable by anon. All 69 referenced auth.uid() in their definitions. The settings were:
+
+| Function-level settings | Count |
+|---|---:|
+| Empty search_path | 44 |
+| search_path=pg_catalog, public, auth | 10 |
+| search_path=public | 10 |
+| search_path=public plus row_security=off | 5 |
+
+The 25 functions with a non-empty search_path still have an explicit pinned value. This is not equivalent to an empty path; their use of public/auth schemas should be progressively normalized to an empty path with schema-qualified references, after checking dependencies and replaying integration tests. The production catalog check also confirmed authenticated has no CREATE privilege in public, reducing the risk of object shadowing there, but this is not a reason to skip hardening.
+
+The five row_security=off helpers were individually inspected: can_access_channel(uuid), can_access_music_track(uuid), can_manage_channel(uuid), can_post_to_channel(uuid), and has_app_permission(text). Each references auth.uid() and checks the caller's own ownership, membership, or role/permission row before returning a boolean. Their bypass is deliberate to avoid recursive RLS evaluation; retain them only while their calling policies and grants remain scoped as inspected. This review did not establish a reason to change their behavior in production.
+
 ## Review checklist
 
 For every returned function, inspect:
