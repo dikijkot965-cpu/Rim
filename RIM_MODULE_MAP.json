@@ -249,14 +249,16 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "146650cf68a53f3b9f9c3d90f9bf6b9589b5855d",
-      "verification_run": 47630358239,
-      "build_run": 47630358206,
-      "unit_regression_tests": 1034,
+      "commit": "893fcf6c400e52b363076921c52abcb1ab6c315c",
+      "verification_run": 47631025994,
+      "build_run": 47631026101,
+      "unit_regression_tests": 1036,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
       "result": "success",
-      "github_pages_deploy": "success"
+      "github_pages_deploy": "success",
+      "release_archive": "v4.1.8-iteration.210",
+      "release_archive_sha256": "54f105edf29c80dd2cee3a0c8a510d1dc86f50879b6278c0c03393e058de5070"
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
