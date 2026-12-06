@@ -27,7 +27,7 @@ for (const name of retainedManualWorkflows) {
 
 test('PR verification is read-only and privileged publishing is isolated to trusted main pushes', () => {
   const workflow = readWorkflow('iteration-180-build.yml');
-  assert.ok(workflow.includes('permissions:\\n  contents: read'), 'workflow default token must be read-only');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'workflow default token must be read-only');
 
   const verifyJob = workflow.split('  publish-main:')[0];
   assert.ok(verifyJob.includes('verify-build-package:'), 'verification job must exist');
@@ -38,7 +38,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   const publishJob = workflow.split('  publish-main:')[1] ?? '';
   assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'publisher must run only for main pushes');
   assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
-  assert.match(publishJob, /permissions:\\s+contents: write/, 'only publisher receives write permission');
+  assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
   assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'publisher must check out the exact verified source commit');
   assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
