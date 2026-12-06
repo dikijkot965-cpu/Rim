@@ -140,19 +140,21 @@ test('group and private-channel readiness returns the full member list for pairw
   assert.equal(result.value.readiness.ready, true);
 });
 
-test('E2E scope activation accepts only the exact scope verified by Signal exchange', async () => {
+test('existing direct chats cannot be converted to E2E through the group/channel activation RPC', async () => {
   const calls = [];
   const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { accepted: true }, error: null }; } };
   const repository = new E2EScopeRepository(client, {
-    protocolReady: false,
-    isScopeVerified: scope => scope.type === 'direct' && scope.id === 'direct-verified'
+    protocolReady: true,
+    isScopeVerified: () => true
   });
-  const rejected = await repository.requestEnable({ type: 'direct', id: 'direct-other' });
-  assert.equal(rejected.ok, false);
-  const accepted = await repository.requestEnable({ type: 'direct', id: 'direct-verified' });
-  assert.equal(accepted.ok, true);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].name, 'rim_e2e_request_scope_enable');
+  const pending = await repository.requestPending({ type: 'direct', id: 'direct-1' });
+  const activation = await repository.activateScope({ type: 'direct', id: 'direct-1' });
+  const combined = await repository.requestEnable({ type: 'direct', id: 'direct-1' });
+  assert.equal(pending.ok, false);
+  assert.equal(activation.ok, false);
+  assert.equal(combined.ok, false);
+  assert.match(combined.error.message, /секретный чат/);
+  assert.equal(calls.length, 0);
 });
 
 test('active participant devices plus connected Signal mailbox permit transport before identity verification', async () => {
