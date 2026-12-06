@@ -29,7 +29,7 @@ test('atomic group RPC records creator, owner role and selected privacy before r
 
 test('group command calls the atomic RPC rather than creating a member-owned group then patching settings', async () => {
   const service = await read('src/application/group-command-service.js');
-  assert.match(service, /rpc\('rim_create_group_chat'/);
+  assert.match(service, /rpc\('rim_create_group_chat_v2'/);
   assert.match(service, /p_is_private:\s*!isPublic/);
   const create = service.slice(service.indexOf('async create('), service.indexOf('async joinPublic('));
   assert.doesNotMatch(create, /rpc\('rim_group_update_settings'/);
@@ -99,12 +99,15 @@ test('shared community creation submit is delegated from the persistent modal ro
 });
 
 test('secret group creation starts in required E2E mode atomically', async () => {
-  const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
+  const sql = await read('supabase/migrations/20261205094512_rim_e2e_group_member_insert_guard.sql');
   const service = await read('src/application/group-command-service.js');
   const surface = await read('src/composition/community-creation-surface.js');
-  assert.match(sql, /p_e2e_enabled boolean default false/i);
-  assert.match(sql, /v_e2e_mode text := case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
-  assert.match(sql, /security invoker/i);
+  assert.match(sql, /create or replace function public\.rim_create_group_chat_v2/i);
+  assert.match(sql, /security definer set search_path to ''/i);
+  assert.match(sql, /insert into private\.rim_e2e_activation_context/i);
+  assert.match(sql, /set e2e_mode='required'/i);
+  assert.match(sql, /revoke all on function public\.rim_create_group_chat_v2/i);
+  assert.match(sql, /grant execute on function public\.rim_create_group_chat_v2/i);
   assert.match(sql, /p_e2e_enabled, false\) and not v_is_private/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
   assert.match(surface, /value="secret">Секретный · E2E/);

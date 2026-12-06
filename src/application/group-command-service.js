@@ -125,7 +125,7 @@ export class GroupCommandService {
 
       let created;
       try {
-        created = await this.client.rpc('rim_create_group_chat', {
+        created = await this.client.rpc('rim_create_group_chat_v2', {
           p_title: groupTitle,
           p_invited_users: ids,
           p_is_private: !isPublic,
