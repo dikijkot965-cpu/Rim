@@ -35,6 +35,9 @@ export class E2EScopeRepository {
       return Err(result.error);
     }
     if (!result.data) return Err(new Error('Переписка не найдена или недоступна.'));
+    if (scope.type === 'direct' && result.data.is_secret !== true) {
+      return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: 'E2E доступно только для отдельного секретного личного чата.' } });
+    }
 
     // `off` and `pending` scopes still use the existing message path. Avoid
     // querying device registries/RPCs until a trusted deployment marks the
