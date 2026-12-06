@@ -232,3 +232,10 @@ The complete .github/workflows/ directory contains seven workflows, not only the
 ### Final CI verification after complete workflow audit (2026-12-06)
 
 The expanded workflow/security changes passed the full active Iteration 180 pipeline on commit `84ea4a8807727e93bbba16074c631576d6133386` (Actions run `47659227799`). Results: **1,061/1,061 unit and regression tests passed**, Signal relay integration **2/2 passed**, required browser smoke tests passed, architecture/syntax/inline-script/HTML checks passed, Cloudflare build passed, and the source ZIP passed integrity validation. The privileged publisher was correctly skipped because this was a pull-request run. This confirms the tested branch head at that commit; subsequent source changes require a new run. The PR remains draft and unmerged; production Supabase and `main` were not changed.
+
+
+### Legacy workflow action supply-chain consistency
+
+The immutable-action policy initially covered only the active Iteration 180 workflow. A repository-wide workflow review found that the retained manual-only Iteration 175, 176, 177 and `rim-ci.yml` workflows still referenced floating `@v4` tags. Although those workflows cannot run automatically, a manually dispatched workflow is still an executable supply-chain boundary. Their checkout, setup-node and upload-artifact references now use the same reviewed immutable commits as the active workflow. Their manual triggers and existing job behavior are preserved.
+
+The CI policy regression test now inspects every retained workflow and requires each external action to match the reviewed action-to-commit map. It also checks the complete expected reference count (15), so a new floating action or accidental action removal is detected. During review, the first test implementation was found to have over-escaped its newline and regular-expression literals; those were corrected before the latest test run. The new cross-workflow assertion is pending the run for the current branch head and is not yet treated as verified.
