@@ -93,7 +93,8 @@
 
 ## Unresolved critical work
 
-- Production migration ledger: 127 applied versions are reconciled with 127 local SQL files. The 54 historical migration statements recovered from Supabase retain executable SQL, but original comments/formatting and rollback arrays were not available. Keep `supabase db push` blocked until live-schema diff, local replay, and function/RLS/policy equivalence checks are complete.
+- Production migration ledger: 148 applied production migrations; 148 local SQL sources; 148 exact version matches; db push blocked.
+- E2E relay scope guard: production migration `20261206072828_rim_e2e_relay_enabled_scope_guard` restricts prekey fetches, relay envelopes, and peer identity/device lookup to secret direct chats or private groups/channels in `pending`/`required` E2E mode. Relay inserts serialize with scope activation and member-removal locks. SQL was compiled against the production schema in a rolled-back transaction before application; the live catalog confirms the migration is applied.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
 - Voice audio and secret-channel media are not fully E2E protected; current fail-closed restrictions must remain.
 - No 10,000-user capacity claim is established; staged load testing is outstanding.
