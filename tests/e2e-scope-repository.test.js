@@ -21,7 +21,7 @@ test('E2EScopeRepository refuses public channels before making a backend request
 test('E2E scope readiness reads the same device registry used by the Signal relay', async () => {
   const calls = [];
   const responses = {
-    conversations: { data: { id: 'direct-1', type: 'direct', e2e_mode: 'required', e2e_epoch: 1 }, error: null },
+    conversations: { data: { id: 'direct-1', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 }, error: null },
     conversation_members: { data: [{ user_id: 'user-a' }, { user_id: 'user-b' }], error: null },
   };
   const client = {
@@ -68,13 +68,31 @@ test('E2E scope readiness RPC is membership-scoped and exposes only active regis
 });
 
 
+test('ordinary direct chats remain outside the E2E path even if scope metadata is otherwise present', async () => {
+  let rpcCalls = 0;
+  const client = {
+    rpc: async () => { rpcCalls++; return { data: [], error: null }; },
+    from() {
+      const response = { data: { id: 'ordinary-direct', type: 'direct', is_secret: false, e2e_mode: 'off', e2e_epoch: 0 }, error: null };
+      const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
+      return query;
+    }
+  };
+  const repository = new E2EScopeRepository(client, { protocolReady: true });
+  const result = await repository.getScope({ type: 'direct', id: 'ordinary-direct' }, 'user-a');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.enabled, false);
+  assert.match(result.value.readiness.reason, /отдельного секретного личного чата/);
+  assert.equal(rpcCalls, 0);
+});
+
 test('E2E scope readiness does not call relay registry RPC for off or pending scopes', async () => {
   for (const mode of ['off', 'pending']) {
     let rpcCalls = 0;
     const client = {
       rpc: async () => { rpcCalls++; return { data: [], error: null }; },
       from() {
-        const response = { data: { id: 'direct-1', type: 'direct', e2e_mode: mode, e2e_epoch: 0 }, error: null };
+        const response = { data: { id: 'direct-1', type: 'direct', is_secret: true, e2e_mode: mode, e2e_epoch: 0 }, error: null };
         const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
         return query;
       }
@@ -102,7 +120,7 @@ test('missing E2E foundation column is treated as legacy-off only for the exact 
 
 test('unknown E2E mode is not silently treated as plaintext-off', async () => {
   const client = { from() {
-    const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({ data: { id: 'direct-1', type: 'direct', e2e_mode: null }, error: null }) };
+    const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({ data: { id: 'direct-1', type: 'direct', is_secret: true, e2e_mode: null }, error: null }) };
     return query;
   } };
   const repository = new E2EScopeRepository(client, { protocolReady: false });
@@ -165,7 +183,7 @@ test('active participant devices plus connected Signal mailbox permit transport 
     ], error: null }),
     from(table) {
       const response = table === 'conversations'
-        ? { data: { id: 'direct-transport', type: 'direct', e2e_mode: 'required', e2e_epoch: 1 }, error: null }
+        ? { data: { id: 'direct-transport', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 }, error: null }
         : { data: [{ user_id: 'user-a' }, { user_id: 'user-b' }], error: null };
       const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response, then(resolve, reject) { return Promise.resolve(response).then(resolve, reject); } };
       return query;
