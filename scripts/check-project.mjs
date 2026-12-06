@@ -191,7 +191,7 @@ if (!fs.existsSync(migrationLedgerPath)) {
       report('Missing docs/CURRENT_STATUS.md migration-ledger summary');
     } else {
       const currentStatus = fs.readFileSync(currentStatusPath, 'utf8');
-      const statusLine = currentStatus.match(/^\\- Production migration ledger: (\\d+) applied production migrations; (\\d+) local SQL sources; (\\d+) exact version matches; db push (blocked|allowed)\\.$/m);
+      const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\.$/m);
       if (!statusLine) {
         report('docs/CURRENT_STATUS.md is missing its canonical production migration ledger summary');
       } else {
