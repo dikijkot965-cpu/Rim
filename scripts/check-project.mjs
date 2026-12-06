@@ -98,6 +98,17 @@ function walk(directory) {
   return found;
 }
 
+function walkTypeScript(directory) {
+  if (!fs.existsSync(directory)) return [];
+  const found = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...walkTypeScript(absolute));
+    else if (/\\.(?:ts|tsx)$/.test(entry.name)) found.push(absolute);
+  }
+  return found;
+}
+
 const sourceFiles = [
   ...walk(path.join(root, 'src')),
   ...walk(path.join(root, 'scripts')),
@@ -138,7 +149,8 @@ for (const name of migrationNames) {
 }
 const rpcSourceFiles = [
   ...walk(path.join(root, 'src')),
-  ...walk(path.join(root, 'assets', 'js'))
+  ...walk(path.join(root, 'assets', 'js')),
+  ...walkTypeScript(path.join(root, 'supabase', 'functions'))
 ];
 // A single optional RPC remains in the source while its forward migration is
 // intentionally staged under archive/unapplied. Its caller must retain a tested
