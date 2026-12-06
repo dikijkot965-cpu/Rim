@@ -278,7 +278,10 @@
       "default_acl_initial_records": 6,
       "postgres_owner_api_role_default_grants_remaining": 0,
       "supabase_admin_owner_api_role_default_acl_records_remaining": 3,
-      "pending": "Complete two-account invite-code acceptance, review function authorization semantics, and coordinate supabase_admin default-ACL correction through supported platform administration."
+      "pending": "Complete two-account invite-code acceptance, review function authorization semantics, and coordinate supabase_admin default-ACL correction through supported platform administration.",
+      "rls_enabled_no_policy_tables": 53,
+      "client_roles_with_table_privileges_on_no_policy_tables": 0,
+      "multiple_permissive_policy_warnings": 14
     },
     "production_performance_snapshot": {
       "captured_at": "2026-12-06",
