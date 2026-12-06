@@ -36,18 +36,31 @@ export class SessionLifecycleService {
         this.#warn('session.beforeSignOut.failed', { message: error?.message });
       }
 
-      // Best-effort legacy channel cleanup if globals still exist.
-      try {
-        const db = this.client;
-        if (this.window?.realtimeChannel) {
-          await db.removeChannel?.(this.window.realtimeChannel);
-          this.window.realtimeChannel = null;
+      // Tear down legacy channels independently: one failed unsubscribe must
+      // not prevent the remaining channel from being released. Keep a channel
+      // reference when the SDK reports a timeout/error so it remains diagnosable.
+      const db = this.client;
+      for (const key of ['realtimeChannel', 'reactionChannel']) {
+        const channel = this.window?.[key];
+        if (!channel) continue;
+        if (typeof db?.removeChannel !== 'function') {
+          this.#warn('session.channel_cleanup.unavailable', { channel: key });
+          continue;
         }
-        if (this.window?.reactionChannel) {
-          await db.removeChannel?.(this.window.reactionChannel);
-          this.window.reactionChannel = null;
+        try {
+          const status = await db.removeChannel(channel);
+          if (status === 'ok') {
+            this.window[key] = null;
+          } else {
+            this.#warn('session.channel_cleanup.incomplete', { channel: key, status });
+          }
+        } catch (error) {
+          this.#warn('session.channel_cleanup.failed', {
+            channel: key,
+            message: error?.message || String(error)
+          });
         }
-      } catch { /* ignore */ }
+      }
 
       // A normal device logout must not invalidate sessions on other devices.
       // Supabase JS defaults to the global scope, so local scope is explicit.
