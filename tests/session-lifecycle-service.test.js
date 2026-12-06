@@ -151,6 +151,23 @@ test('sign-out fails closed when getSession returns a malformed or incomplete re
   }
 });
 
+test('sign-out fails closed when getSession reports an error alongside a null session', async () => {
+  const f = fixture({
+    signOutResult: { error: new Error('remote revoke failed') },
+    sessionResult: {
+      error: new Error('local session read failed'),
+      data: { session: null }
+    }
+  });
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.equal(f.windowRef.currentUser.id, 'signed-in-user');
+  assert.equal(f.windowRef.currentProfile.id, 'signed-in-user');
+  assert.equal(f.elements.app.classList.contains('hidden'), false);
+  assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
+});
+
 test('sign-out fails closed when local session state cannot be verified', async () => {
   const f = fixture({
     signOutResult: { error: new Error('remote revoke failed') },
