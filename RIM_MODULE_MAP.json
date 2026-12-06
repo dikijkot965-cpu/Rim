@@ -161,7 +161,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1036,
+    "node_tests": 1037,
     "browser_e2e": "Iteration 201 CI installs pinned @playwright/test and Chromium, then executes the checked-in browser smoke suite with the required runner. This is a CI browser smoke gate, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production ledger captured 2026-12-06: 156 applied versions; repository has 156 executable migration files; all 156 exact version matches; zero missing sources. E2E group creation enforces initial member device readiness; RLS cleanup preserves restrictive gates; full child-side indexes now cover the relay and poll composite foreign keys.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -221,7 +221,7 @@
     ],
     "legacy_script_tags_remaining": [],
     "runtime_bootstrap": "assets/js/rim-runtime-bootstrap.js",
-    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths; secret direct chats require e2e_mode=required and encrypted challenge/ACK readiness; no plaintext fallback for required scopes. Live two-account acceptance remains outstanding.",
+    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths; secret direct chats require e2e_mode=required and encrypted challenge/ACK readiness; no plaintext fallback for required scopes. Production live two-account acceptance remains outstanding.",
     "chat_media_loading": "text paints before bounded asynchronous media URL hydration",
     "device_lock": "4-digit PIN, configurable 0/1/5/10/30 minute auto-lock grace, progressive local retry delay; legacy 8-digit PIN remains accepted",
     "e2e_scope_policy": "Direct conversations, private groups and private channels eligible; public channels excluded; required mode is trusted-deployment-only and rejects plaintext writes.",
@@ -249,16 +249,16 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "893fcf6c400e52b363076921c52abcb1ab6c315c",
-      "verification_run": 47631025994,
-      "build_run": 47631026101,
-      "unit_regression_tests": 1036,
+      "commit": "5e5f4942f208c642e7420c80e46a042eae7801fa",
+      "verification_run": 47633788754,
+      "build_run": 47633788748,
+      "unit_regression_tests": 1037,
       "signal_relay_tests": 2,
       "browser_smoke_tests": 2,
       "result": "success",
-      "github_pages_deploy": "success",
+      "github_pages_deploy": "not_run_in_this_workflow",
       "release_archive": "v4.1.8-iteration.210",
-      "release_archive_sha256": "54f105edf29c80dd2cee3a0c8a510d1dc86f50879b6278c0c03393e058de5070"
+      "release_archive_sha256": "9d25e3d00445327ce0bec5a5de3223fea6384e5f313760c34ed6cbf432233bf2"
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
@@ -292,15 +292,16 @@
     },
     "production_performance_snapshot": {
       "captured_at": "2026-12-06",
-      "multiple_permissive_policy_findings": 35,
-      "unindexed_foreign_key_findings": 97,
+      "multiple_permissive_policy_findings": 14,
+      "unindexed_foreign_key_findings": 96,
       "unused_index_findings": 137,
       "rls_enabled_without_policies": 53,
-      "rls_enabled_without_policies_but_authenticated_select_granted": 2,
-      "note": "Linter findings are review queues, not automatic proof of exploitable access or safe index deletion. The 2 policy-less tables have authenticated SELECT grants but RLS default-denies rows; no public table without RLS was found with anon/authenticated table grants.",
+      "rls_enabled_without_policies_but_authenticated_select_granted": 0,
+      "note": "Linter findings are review queues, not automatic proof of exploitable access or safe index deletion. All 53 RLS-enabled tables without policies have zero anon/authenticated SELECT/INSERT/UPDATE/DELETE grants; no public table without RLS was found with anon/authenticated table grants.",
       "unindexed_foreign_key_warnings": 96,
       "high_value_composite_fk_indexes_added": 3
-    }
+    },
+    "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
