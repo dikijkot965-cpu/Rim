@@ -91,7 +91,7 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
     }
   }
 
-  assert.equal(actionCount, 20, 'all 20 action references across retained workflows must be reviewed and pinned');
+  assert.equal(actionCount, 21, 'all 21 action references across retained workflows must be reviewed and pinned');
 });
 
 test('legacy Iteration 178 workflow cannot publish with a privileged token', () => {
