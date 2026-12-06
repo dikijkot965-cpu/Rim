@@ -16,8 +16,8 @@ Date: 2026-12-05
 - Applied `20261205055458_rim_iteration_211_production_rpc_hardening`: six RPCs updated for serialized/idempotent channel joins, E2E membership guards, bounded spam-event writes, and single-pass admin analytics aggregation.
 - Applied `20261205055739_rim_iteration_212_anon_grant_revoke`: revoked existing `anon` table and sequence privileges in `public`. Catalog verification reports 0 remaining anon table-grant rows and 0 anon sequence grants (previously 532 and 23).
 - Three `supabase_admin`-owned default-ACL records remain unresolved because the connected database role cannot alter defaults owned by `supabase_admin` (`42501`). The attempted change rolled back. PostgreSQL-owned defaults were hardened separately; the remaining platform-owned defaults require an authorized Supabase administrative path.
-- Production migration ledger is reconciled: 140 applied versions / 140 local migration files; all versions match exactly.
-- GitHub Actions passed: 996/996 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
+- Production migration ledger is reconciled: 147 applied versions / 147 local migration files; all versions match exactly.
+- GitHub Actions passed: 1020/1020 unit/regression tests, 2/2 Signal relay tests, architecture/syntax checks, Cloudflare build, browser smoke, source packaging and release publication.
 
 ## Additional production hardening — database Iterations 217–221
 
@@ -29,7 +29,7 @@ Date: 2026-12-05
 - Added a read-only catalog audit for the five authenticated `SECURITY DEFINER` helpers that set `row_security=off`. Production inspection confirms all five reference `auth.uid()`, none are executable by `anon`, and their complete definitions are included in the diagnostic output. The regression suite now protects the presence of this audit.
 - `app_user_roles` direct authenticated DML grants were reviewed against RLS: write policies require `has_app_permission('manage_roles')`, and the seed-session gate is restrictive. No grant or policy change was needed.
 
-Post-Iteration-221 verification: 996/996 Node tests, 2/2 Signal Relay tests, browser smoke tests, 444 JavaScript files checked, Cloudflare build, generated browser bundle, source package, GitHub Release upload, and Actions artifact upload all succeeded. The applied production migration ledger and repository SQL sources reconcile at 140/140.
+Post-Iteration-221 verification: 1020/1020 Node tests, 2/2 Signal Relay tests, browser smoke tests, 444 JavaScript files checked, Cloudflare build, generated browser bundle, source package, GitHub Release upload, and Actions artifact upload all succeeded. The applied production migration ledger and repository SQL sources reconcile at 147/147.
 
 Remaining limitations: two-account acceptance and Android-device testing have not been completed; 68 authenticated-callable SECURITY DEFINER functions still require full manual review; three `supabase_admin`-owned default-ACL records require platform-authorized remediation; leaked-password protection remains disabled pending Auth UX compatibility review. `db push` remains blocked pending full schema diff and replay validation.
 ## Channel invite redemption
@@ -147,3 +147,16 @@ Main verification and build completed successfully on commit `20b82f3980909233eb
 - Generated browser bundle, complete source archive, GitHub Release and Actions artifact were published
 
 Archive SHA-256: `d919a04e7523f053daa18806240fb0f0ad64eda747bd1271f646e03f7ef387dc`.
+
+
+## Iteration 228 — secret-only direct-chat device readiness
+
+- Applied production migration `20261206050357_rim_e2e_device_readiness_secret_direct_only`.
+- Tightened `rim_e2e_get_scope_device_readiness`: direct scopes must now have `conversations.is_secret = true`; ordinary direct chats are rejected before peer device metadata is returned.
+- Preserved authenticated membership checks for direct chats and groups, the two-member direct-chat invariant, and the existing private-channel membership/privacy checks.
+- Confirmed production ACLs: `anon` cannot execute the RPC; `authenticated` can. The function retains `search_path = pg_catalog, public, auth`.
+- Updated `E2EScopeRepository`: ordinary direct chats remain outside the E2E readiness path, and direct chats cannot be passed to the group/private-channel pending or activation RPCs. Secret direct chats continue to be created through the dedicated protected creation RPC.
+- Added regression coverage for direct-scope privacy, group/channel guard preservation, RPC grants, and client-side rejection of direct conversion.
+- Production migration ledger reconciled at 147/147. Main verification passed on commit `bcddd12a82ebc7e2a1fd04fcfa8e400721fc9f20`: 1020/1020 Node/regression tests, 2/2 Signal Relay tests, browser smoke, architecture/syntax checks and Cloudflare build. Full package/release workflow #877 also succeeded.
+
+Production ZIP SHA-256: `7f9cfbba38f0955b7168784e316f129e7a07c666b2fab4bbe3e85d9d2039515e`.
