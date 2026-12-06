@@ -120,7 +120,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          # Publish only against the exact source commit that passed verification.
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: rim-release-inputs
@@ -162,6 +163,7 @@ jobs:
           test -s "$ARCHIVE"
           test -s "$CHECKSUM"
           test -s "$NOTES"
+          sha256sum --check "$CHECKSUM"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ARCHIVE" "$CHECKSUM" --clobber
           else
