@@ -1,6 +1,7 @@
 # RIM current status
 
 - Current client source version: 4.1.8 — Iteration 210 (no client bundle change in the DB-only releases).
+- Production migration ledger: 147 applied production migrations; 147 local SQL sources; 147 exact version matches; db push blocked.
 - Iteration 216: production migration `20261205062828_rim_iteration_216_group_role_mutation_serialization` also serializes member-role changes with ownership and membership mutations, locks the target row, and rejects null/unsupported roles.
 - Iteration 215: production migration `20261205062548_rim_iteration_215_group_membership_serialization` serializes owner transfer, member removal and self-leave by locking the parent group before rechecking current authority and target membership. This closes a TOCTOU race between concurrent ownership transfers and membership removal.
 - Iterations 213–214: production migrations now reject membership deletion from E2E-required private groups and private channels until an atomic device-aware key-rotation workflow is implemented. Guards are database-level `BEFORE DELETE` triggers, so they cover RPCs and indirect membership-sync paths.
