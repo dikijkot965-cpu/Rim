@@ -65,6 +65,28 @@ test('diagnostic and notification failures cannot mask an authentication failure
   assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
 });
 
+test('a never-settling pre-sign-out hook cannot block the auth logout request', async () => {
+  const f = fixture({ onBeforeSignOut: () => new Promise(() => {}) });
+  f.service.lifecycleHookTimeoutMs = 5;
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.signOutCalls, [{ scope: 'local' }]);
+  assert.equal(f.windowRef.currentUser, null);
+});
+
+test('a never-settling post-sign-out hook cannot hold the logout lock', async () => {
+  const f = fixture({ onAfterSignOut: () => new Promise(() => {}) });
+  f.service.lifecycleHookTimeoutMs = 5;
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, true);
+  assert.equal(f.service.inFlight, false);
+  assert.equal(f.windowRef.currentUser, null);
+});
+
 test('a failing pre-sign-out hook cannot prevent the local logout request', async () => {
   const f = fixture({
     onBeforeSignOut: async () => { throw new Error('cleanup hook failed'); },
