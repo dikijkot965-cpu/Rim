@@ -65,7 +65,7 @@ test('active build workflow pins reviewed GitHub Actions releases by immutable c
   assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'), 'setup-node must use the reviewed v7 commit');
   assert.ok(workflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'), 'upload-artifact must use the reviewed v7 commit');
   assert.ok(workflow.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'download-artifact must use the reviewed v7 commit');
-  const actionRefs = [...workflow.matchAll(/^\\s+uses:\\s+[^@\\s]+@([^\\s#]+)/gm)].map(match => match[1]);
+  const actionRefs = [...workflow.matchAll(/^\s+uses:\s+[^@\s]+@([^\s#]+)/gm)].map(match => match[1]);
   assert.equal(actionRefs.length, 4, 'active workflow must use only the four reviewed actions');
   for (const ref of actionRefs) {
     assert.match(ref, /^[0-9a-f]{40}$/, 'every external action must be pinned to an immutable commit SHA');
