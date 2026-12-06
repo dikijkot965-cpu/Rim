@@ -111,6 +111,22 @@ test('sign-out failure preserves UI state when the local session is still active
   assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
 });
 
+
+test('sign-out fails closed when local session state cannot be verified', async () => {
+  const f = fixture({
+    signOutResult: { error: new Error('remote revoke failed') },
+    sessionResult: { error: new Error('session storage unavailable'), data: { session: null } }
+  });
+  f.service.client.auth.getSession = async () => { throw new Error('storage read failed'); };
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.equal(f.windowRef.currentUser.id, 'signed-in-user');
+  assert.equal(f.windowRef.currentProfile.id, 'signed-in-user');
+  assert.equal(f.elements.app.classList.contains('hidden'), false);
+  assert.equal(f.elements.authScreen.classList.contains('hidden'), true);
+});
+
 test('ordinary sign-out revokes only the current device session', async () => {
   const f = fixture();
   const result = await f.service.signOut();
