@@ -154,13 +154,14 @@ export class RimE2EDeviceLinkTransferVault {
     const id = this.#id(address);
     if (await this.#get(id)) throw new Error('A transfer request already exists for this device-link address.');
     const keys = generateDeviceLinkReceiverKeys(this.crypto);
-    const wrappingKey = await this.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt']);
-    const iv = this.crypto.getRandomValues(new Uint8Array(12));
-    const aad = encoder.encode(`RIM-E2E-DEVICE-LINK-VAULT-V1|${id}`);
-    const plaintext = new Uint8Array(keys.x25519PrivateKey.length + keys.kemSecretKey.length);
-    plaintext.set(keys.x25519PrivateKey, 0);
-    plaintext.set(keys.kemSecretKey, keys.x25519PrivateKey.length);
+    let plaintext = null;
     try {
+      const wrappingKey = await this.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt']);
+      const iv = this.crypto.getRandomValues(new Uint8Array(12));
+      const aad = encoder.encode(`RIM-E2E-DEVICE-LINK-VAULT-V1|${id}`);
+      plaintext = new Uint8Array(keys.x25519PrivateKey.length + keys.kemSecretKey.length);
+      plaintext.set(keys.x25519PrivateKey, 0);
+      plaintext.set(keys.kemSecretKey, keys.x25519PrivateKey.length);
       const ciphertext = new Uint8Array(await this.crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 }, wrappingKey, plaintext));
       await this.#add({
         id,
@@ -195,20 +196,29 @@ export class RimE2EDeviceLinkTransferVault {
       throw new Error('Stored device-link transfer record failed account binding validation.');
     }
     const iv = fromBase64Url(record.iv, 12, 'Transfer vault nonce');
+    const xLength = DEVICE_LINK_HYBRID_LENGTHS.x25519;
+    const x25519PublicKey = fromBase64Url(record.x25519PublicKey, xLength, 'Stored X25519 public key');
+    const kemPublicKey = fromBase64Url(record.kemPublicKey, DEVICE_LINK_HYBRID_LENGTHS.kemPublic, 'Stored ML-KEM public key');
+    const deviceId = record.deviceId == null ? null : Number(record.deviceId);
+    const expiresAt = record.expiresAt == null ? null : Number(record.expiresAt);
+    if (deviceId !== null && (!Number.isInteger(deviceId) || deviceId < 2 || deviceId > 5)) {
+      throw new Error('Stored device-link slot is invalid.');
+    }
+    if (expiresAt !== null && !Number.isSafeInteger(expiresAt)) throw new Error('Stored device-link expiry is invalid.');
+    if (record.deviceLinkApprovalPublicKey) fromBase64Url(record.deviceLinkApprovalPublicKey, 32, 'Stored device approval public key');
     const ciphertext = fromBase64Url(record.ciphertext, DEVICE_LINK_HYBRID_LENGTHS.x25519 + DEVICE_LINK_HYBRID_LENGTHS.kemSecret + 16, 'Wrapped transfer secrets');
     const aad = encoder.encode(`RIM-E2E-DEVICE-LINK-VAULT-V1|${id}`);
     const plaintext = new Uint8Array(await this.crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 }, record.wrappingKey, ciphertext));
     try {
-      const xLength = DEVICE_LINK_HYBRID_LENGTHS.x25519;
       const kLength = DEVICE_LINK_HYBRID_LENGTHS.kemSecret;
       if (plaintext.length !== xLength + kLength) throw new Error('Stored transfer secret length is invalid.');
       return {
         x25519PrivateKey: plaintext.slice(0, xLength),
-        x25519PublicKey: fromBase64Url(record.x25519PublicKey, xLength, 'Stored X25519 public key'),
+        x25519PublicKey,
         kemSecretKey: plaintext.slice(xLength),
-        kemPublicKey: fromBase64Url(record.kemPublicKey, DEVICE_LINK_HYBRID_LENGTHS.kemPublic, 'Stored ML-KEM public key'),
-        deviceId: record.deviceId == null ? null : Number(record.deviceId),
-        expiresAt: record.expiresAt == null ? null : Number(record.expiresAt),
+        kemPublicKey,
+        deviceId,
+        expiresAt,
         deviceLinkApprovalPublicKey: record.deviceLinkApprovalPublicKey || null
       };
     } finally {
