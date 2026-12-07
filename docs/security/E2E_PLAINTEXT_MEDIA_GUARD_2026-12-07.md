@@ -50,6 +50,7 @@ The PostgreSQL 17 integration fixture uses an isolated database and tests:
 - plaintext message, image path, sticker metadata and E2E attachment/voice metadata rejection;
 - updates that attempt to move attachments or voice metadata into an E2E scope;
 - E2E channel-post INSERT/UPDATE attempts to attach an existing plaintext object;
+- pending and unknown-mode private channel writes fail closed; public channels cannot be E2E-enabled;
 - NULL, empty, repeated-separator and trailing-empty Storage paths;
 - least-privilege function execution grants.
 
