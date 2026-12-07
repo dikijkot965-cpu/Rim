@@ -62,12 +62,12 @@ begin
     raise exception 'primary_device_not_active' using errcode = '42501';
   end if;
 
+  -- Any pre-existing secondary slot, even disabled, revoked, or not yet
+  -- registered, makes automatic primary-key enrollment ambiguous. Require
+  -- explicit recovery rather than letting a stale secondary claim device 1.
   select count(*) into v_count
   from public.rim_e2e_relay_devices
-  where user_id = p_user_id
-    and status = 'active'
-    and enabled = true
-    and registered = true;
+  where user_id = p_user_id;
 
   if v_count <> 1 then
     raise exception 'primary_device_key_enrollment_requires_single_device' using errcode = '42501';
