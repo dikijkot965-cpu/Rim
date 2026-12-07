@@ -301,3 +301,18 @@ Continue feed, voice, media, drafts, folders, polls, scheduling and RIN integrat
 This session performed broad repository inventory, full remote-branch comparison, PR/commit metadata review, targeted high-risk source/migration review, and verification-log inspection. It did not execute a local checkout or run npm commands in a local Node environment; test claims above are taken from the actual GitHub Actions job logs. It did not mutate production Supabase.
 
 The next engineering action should be a focused P0/P1 workstream, beginning with read-only revalidation of the E2E legacy-data blockers and production RLS/SECURITY DEFINER findings. Do not deploy staged SQL as part of a documentation or client-only change.
+
+
+## Addendum — E2E device-link Base64URL canonicalization (2026-12-07)
+
+A review of the primary-device proof flow found that the browser client and `rim-e2e-device-link` Edge Function checked Base64URL alphabet and decoded byte length but did not require canonical encoding. Base64 decoders may ignore unused trailing bits, so different strings can represent identical public-key bytes. Because duplicate approval-key checks compare the stored string, an alternate representation could bypass the intended duplicate-key invariant.
+
+PR #71 fixes this at three boundaries:
+
+1. The browser client validates each protocol Base64URL field by decoding and re-encoding it, and rejects any non-identical result before making a request or signing an approval/redeem challenge.
+2. The Edge Function applies the same canonical decoder to addresses, X25519/KEM keys, approval public keys and signatures. The existing SDK identity public-key decoder is deliberately kept separate because that stored value is not guaranteed to use the URL-safe alphabet.
+3. The staged SQL migration adds canonical round-trip CHECK constraints for primary and pending secondary approval public keys, so service-role writes cannot persist alternate textual encodings.
+
+The unit regression uses byte-equivalent aliases; the PostgreSQL integration test proves that both primary-device and pending-secondary approval-key columns reject those aliases. PR CI passed with 1,166/1,166 unit/regression tests, 2/2 Signal relay tests, browser smoke tests, architecture/syntax checks and the PostgreSQL security integration workflow. The modified migration also replayed successfully against the current production schema inside a transaction that was rolled back.
+
+Merge: PR #71, commit `7844f4d58f3f587529daadebbce24a5a8a9a1a57`. This is a repository fix only. The primary-device proof migration remains in `supabase/archive/unapplied/`; it has not been deployed, and the feature flag remains disabled. No production data or schema was changed.
