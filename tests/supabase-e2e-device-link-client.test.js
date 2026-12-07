@@ -97,7 +97,7 @@ test('device-link adapter rejects invalid expiry values and invalid server state
     data: { result: { deviceId: 2, expiresAt: 'not-a-time' } }, error: null
   })).client;
   await assert.rejects(() => invalidExpiry.begin({
-    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184)
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184), deviceLinkApprovalPublicKey: b64(32)
   }), /invalid or expired expiry timestamp/);
   const invalidState = clientWith(async () => ({
     data: { result: { deviceId: 2, state: 'plaintext', envelope: null, expiresAt: EXPIRY } }, error: null
