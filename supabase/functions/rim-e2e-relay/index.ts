@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
       const userId = asString(body.userId, "user_id", 64);
       if (userId !== actor) return json({ error: "owner_mismatch" }, 403);
       const { data, error } = await db.from("rim_e2e_relay_devices")
-        .select("device_id,status,registered,enabled,created_at,linked_at")
+        .select("device_id,status,registered,enabled,created_at,linked_at,device_link_approval_public_key")
         .eq("user_id", userId).order("device_id");
       if (error) throw new Error("device_directory_lookup_failed");
       return json({ result: (data || []).map(row => ({
@@ -186,7 +186,8 @@ Deno.serve(async (req) => {
         registered: row.registered,
         enabled: row.enabled,
         createdAt: row.created_at ? new Date(row.created_at).getTime() : null,
-        linkedAt: row.linked_at ? new Date(row.linked_at).getTime() : null
+        linkedAt: row.linked_at ? new Date(row.linked_at).getTime() : null,
+        deviceLinkApprovalPublicKey: row.device_link_approval_public_key || null
       })) });
     }
 
