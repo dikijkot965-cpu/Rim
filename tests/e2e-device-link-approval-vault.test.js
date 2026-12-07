@@ -28,8 +28,8 @@ function makeStore() {
   };
 }
 
-test('approval vault stores a stable device-local Ed25519 key in encrypted SDK metadata', async () => {
-  const storage = makeStorage();
+test('approval vault stores a stable non-exportable device-local Ed25519 CryptoKey in IndexedDB', async () => {
+  const storage = makeStore();
   const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: storage, cryptoRef });
   const first = await vault.getOrCreate();
   const second = await vault.getOrCreate();
@@ -52,7 +52,7 @@ test('approval key can bind once to a slot and cannot be moved to another device
 });
 
 test('only a locally bound primary device can sign a link approval', async () => {
-  const primaryStorage = makeStorage();
+  const primaryStorage = makeStore();
   const primary = new RimE2EDeviceLinkApprovalVault({ userId: 'primary-user', store: primaryStorage, cryptoRef });
   const primaryKey = await primary.getOrCreate();
   await primary.bindDeviceId(1);
