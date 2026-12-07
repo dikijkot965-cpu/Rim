@@ -305,9 +305,10 @@ begin
     raise exception 'e2e_channel_plaintext_parent_not_found' using errcode = '23503';
   end if;
 
-  if tg_table_name = 'channel_post_comments'
-     and new.channel_id is distinct from v_channel_id then
-    raise exception 'channel_comment_parent_mismatch' using errcode = '23514';
+  if tg_table_name = 'channel_post_comments' then
+    if new.channel_id is distinct from v_channel_id then
+      raise exception 'channel_comment_parent_mismatch' using errcode = '23514';
+    end if;
   end if;
 
   if tg_op = 'UPDATE' then
@@ -543,41 +544,6 @@ create trigger rim_guard_e2e_plaintext_attachment
 before insert or update on public.chat_message_attachments
 for each row execute function private.rim_guard_e2e_plaintext_attachment();
 
-create or replace function private.rim_guard_e2e_plaintext_channel_wallpaper()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public, private
-as $function$
-declare
-  v_mode text;
-begin
-  select c.e2e_mode
-    into v_mode
-  from public.channels c
-  where c.id = new.channel_id
-  for share;
-
-  if not found then
-    raise exception 'e2e_channel_not_found' using errcode = '23503';
-  end if;
-
-  if v_mode is distinct from 'off' then
-    raise exception 'e2e_plaintext_channel_wallpaper_rejected'
-      using errcode = '23514';
-  end if;
-
-  return new;
-end;
-$function$;
-
-drop trigger if exists rim_guard_e2e_plaintext_channel_wallpaper on public.channel_wallpapers;
-create trigger rim_guard_e2e_plaintext_channel_wallpaper
-before insert or update on public.channel_wallpapers
-for each row execute function private.rim_guard_e2e_plaintext_channel_wallpaper();
-
-revoke all on function private.rim_guard_e2e_plaintext_channel_wallpaper()
-  from public, anon, authenticated;
 
 drop trigger if exists rim_guard_e2e_plaintext_voice on public.chat_voice_messages;
 create trigger rim_guard_e2e_plaintext_voice
