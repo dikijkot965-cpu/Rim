@@ -386,6 +386,16 @@ begin
   if private.rim_chat_media_upload_allowed('channels/' || e2e_channel || '/image.png') is distinct from false then
     raise exception 'E2E channel upload bypassed storage guard';
   end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel || '/wallpaper.png') is distinct from false then
+    raise exception 'E2E channel wallpaper path bypassed Storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed(null) is distinct from false
+     or private.rim_chat_media_upload_allowed('') is distinct from false then
+    raise exception 'NULL Storage object name must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a//image.png') is distinct from false then
+    raise exception 'empty Storage path segment must fail closed';
+  end if;
   if private.rim_chat_media_upload_allowed('channels/' || off_channel || '/image.png') is distinct from false then
     raise exception 'channel image moderation toggle was not preserved';
   end if;
