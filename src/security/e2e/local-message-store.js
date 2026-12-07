@@ -40,6 +40,8 @@ function validE2EMediaDescriptor(media, { senderId, conversationId, messageId })
       typeof media.key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.key) ||
       typeof media.iv !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(media.iv) ||
       typeof media.sha256 !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.sha256)) return false;
+  if (media.mimeType.toLowerCase().startsWith('audio/') &&
+      (!Number.isSafeInteger(Number(media.durationSeconds)) || Number(media.durationSeconds) < 1 || Number(media.durationSeconds) > 3600)) return false;
   return true;
 }
 
