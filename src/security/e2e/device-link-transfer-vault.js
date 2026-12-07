@@ -137,7 +137,9 @@ export class RimE2EDeviceLinkTransferVault {
   async bindRequest(address, { deviceId, expiresAt, deviceLinkApprovalPublicKey }) {
     const id = this.#id(address);
     const record = await this.#get(id);
-    if (!record) throw new Error('Transfer receiver keys must exist before binding the server request.');
+    if (!record || record.id !== id || record.userId !== this.userId || record.address !== address) {
+      throw new Error('Transfer receiver keys must exist and match this account before binding the server request.');
+    }
     if (!Number.isInteger(Number(deviceId)) || Number(deviceId) < 2 || Number(deviceId) > 5 ||
         !Number.isSafeInteger(Number(expiresAt)) || Number(expiresAt) <= Date.now()) {
       throw new TypeError('Server-assigned device-link slot or expiry is invalid.');
