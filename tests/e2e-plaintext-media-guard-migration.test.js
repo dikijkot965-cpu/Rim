@@ -26,6 +26,9 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /e2e_plaintext_voice_rejected/);
   assert.match(migration, /new\.image_path is not null/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_write/);
+  assert.match(migration, /rim_guard_e2e_plaintext_channel_wallpaper/);
+  assert.match(migration, /e2e_plaintext_channel_wallpaper_rejected/);
+  assert.match(fixture, /E2E channel accepted plaintext wallpaper metadata/);
   assert.match(migration, /for share/i);
   assert.match(migration, /if p_name is null or btrim\(p_name\) = '' then/i);
   assert.match(migration, /e2e_scope_pending_message_rejected/);
