@@ -58,6 +58,12 @@ create table public.conversations (
   e2e_mode text default 'off'
 );
 
+create table public.conversation_members (
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null,
+  primary key (conversation_id, user_id)
+);
+
 create table public.channels (
   id uuid primary key,
   is_public boolean not null default false,
@@ -234,6 +240,8 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000006','direct',true,false,'broken'),
 ('10000000-0000-4000-8000-000000000007','group',true,false,'off'),
 ('10000000-0000-4000-8000-000000000008','group',true,false,'off');
+insert into public.conversation_members(conversation_id,user_id)
+values ('10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
 
 do $pending_history_quarantine$
 declare
