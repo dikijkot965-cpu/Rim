@@ -54,3 +54,6 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_security_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-trigger-hardening.integration.sql
+          psql --host 127.0.0.1 --username postgres --dbname rim_security_test \\
+            --set ON_ERROR_STOP=1 \\
+            --file tests/sql/e2e-device-link-primary-proof.integration.sql
