@@ -928,7 +928,6 @@ with check (
       select 1
       from public.conversations c
       where c.id::text = (storage.foldername(objects.name) || storage.filename(objects.name))[2]
-        and c.e2e_mode = 'required'
         and public.app_is_conversation_member(c.id)
     )
   );
