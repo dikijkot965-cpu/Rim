@@ -97,3 +97,17 @@ test('runtime primary-proof enforcement is feature-gated and fails closed on key
   assert.match(app, /e2eDeviceLinkPrimaryProofEnabled === true/);
   assert.match(app, /getDeviceLinkClient: \(\) => container\.get\('e2eDeviceLinkClient'\)/);
 });
+
+test('pending link requests reserve distinct slots and expiry values are integral milliseconds', () => {
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
+  assert.match(sql, /floor\(extract\(epoch from v_row\.expires_at\)\*1000\)::bigint/);
+  assert.match(sql, /floor\(extract\(epoch from now\(\)\+interval '10 minutes'\)\*1000\)::bigint/);
+});
+
+test('client refuses expired or seconds-based device-link expiry values', () => {
+  const client = read('src/security/e2e/supabase-e2e-device-link-client.js');
+  assert.match(client, /Number\.isSafeInteger\(timestamp\)/);
+  assert.match(client, /timestamp <= now/);
+  assert.match(client, /maxFutureMs = 15 \* 60 \* 1000/);
+});
