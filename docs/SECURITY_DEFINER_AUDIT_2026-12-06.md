@@ -176,6 +176,21 @@ Therefore **do not run `supabase db push` as a substitute for schema reconciliat
 
 Reference: [Supabase declarative database schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas).
 
+## Public views and RLS default-deny cross-check (2026-12-07)
+
+A follow-up read-only catalog query found **no views or materialized views in `public`**. Therefore there is no current public-schema view whose default owner-privilege execution could bypass underlying-table RLS.
+
+The Advisor's `rls_enabled_no_policy` finding was cross-checked against actual table privileges:
+
+- **52** tables in `public` have RLS enabled and no policies.
+- **0/52** grant SELECT, INSERT, UPDATE, or DELETE to `anon`.
+- **0/52** grant those privileges to `authenticated`.
+- **51/52** grant those privileges to `service_role`; the remaining table is `public.rim_zladen_filter_settings`, which grants none of those privileges to `service_role` either.
+- The one private-schema table in the same Advisor finding, `private.rim_security_config`, is also inaccessible to `anon` and `authenticated`; `service_role` has CRUD privileges.
+- Auth and Storage schemas contain additional RLS/no-policy relations, but they are platform-managed and were not treated as application tables or changed.
+
+**Assessment:** the 53 Advisor notices are not evidence of an exposed-table vulnerability in the current privilege state. For the 52 public tables, RLS plus no API-role table privileges produces a default-deny boundary. Do not add permissive policies just to silence the informational lint. The single `rim_zladen_filter_settings` service-role grant exception should be checked against its intended Edge Function/service access path before changing anything.
+
 ## Supabase Security Advisor snapshot
 
 - `authenticated_security_definer_function_executable`: WARN, count **69**. This is the same intentional RPC inventory above, not proof that all 69 are exploitable.
