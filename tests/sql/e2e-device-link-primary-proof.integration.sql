@@ -206,9 +206,9 @@ do $request_metadata_acl$
 declare v_request jsonb;
 begin
   v_request := public.rim_e2e_relay_get_device_link_request(
-    '10000000-0000-4000-8000-000000000001','AAAAAAAAAAAAAAAAAAAAAA'
+    '10000000-0000-4000-8000-000000000001','BBBBBBBBBBBBBBBBBBBBBB'
   );
-  if v_request->>'device_link_approval_public_key' <> repeat('D',43) then
+  if v_request->>'device_link_approval_public_key' is distinct from repeat('E',43) then
     raise exception 'request endpoint did not return the bound secondary approval key';
   end if;
 
