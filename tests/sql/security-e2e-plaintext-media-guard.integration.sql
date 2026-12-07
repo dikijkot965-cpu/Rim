@@ -9,6 +9,47 @@ begin
 end
 $roles$;
 
+create schema if not exists auth;
+create schema if not exists storage;
+grant usage on schema private, auth, storage to authenticated;
+
+create or replace function auth.uid()
+returns uuid
+language sql
+stable
+as $
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+$;
+grant execute on function auth.uid() to authenticated;
+
+create or replace function storage.foldername(p_name text)
+returns text[]
+language sql
+immutable
+as $
+  select case
+    when coalesce(array_length(parts, 1), 0) > 1 then parts[1:array_length(parts, 1) - 1]
+    else array[]::text[]
+  end
+  from (select string_to_array(coalesce(p_name, ''), '/') as parts) s;
+$;
+grant execute on function storage.foldername(text) to authenticated;
+
+create table storage.objects (
+  id bigint generated always as identity primary key,
+  bucket_id text not null,
+  name text not null
+);
+alter table storage.objects enable row level security;
+grant select, update on storage.objects to authenticated;
+create policy test_chat_files_select_own_folder
+on storage.objects for select to authenticated
+using (bucket_id = 'chat-files' and (storage.foldername(name))[1] = (auth.uid())::text);
+create policy chat_files_update_own_folder
+on storage.objects for update to authenticated
+using (bucket_id = 'chat-files' and (storage.foldername(name))[1] = (auth.uid())::text)
+with check (bucket_id = 'chat-files' and (storage.foldername(name))[1] = (auth.uid())::text);
+
 create table public.conversations (
   id uuid primary key,
   type text not null,
@@ -316,6 +357,42 @@ begin
   if not rejected then raise exception 'voice metadata move into E2E scope was not rejected'; end if;
 end
 $voice$;
+
+-- Simulate Supabase upsert's UPDATE path. Existing E2E objects must not be
+-- overwritten, and a personal object must not be renamed into an E2E folder.
+insert into storage.objects(bucket_id,name) values
+('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png'),
+('chat-files','50000000-0000-4000-8000-000000000001/personal/personal.png');
+
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+do $storage_update$
+declare
+  affected integer;
+  rejected boolean := false;
+begin
+  update storage.objects
+     set name = name || '.overwritten'
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'UPDATE policy allowed overwriting an existing E2E media object';
+  end if;
+
+  begin
+    update storage.objects
+       set name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/moved.png'
+     where name = '50000000-0000-4000-8000-000000000001/personal/personal.png';
+    raise exception 'UPDATE policy allowed moving personal media into an E2E folder' using errcode='Z0001';
+  exception when insufficient_privilege then
+    rejected := true;
+  end;
+  if not rejected then
+    raise exception 'UPDATE WITH CHECK did not reject a move into an E2E folder';
+  end if;
+end
+$storage_update$;
+reset role;
 
 do $acl$
 begin
