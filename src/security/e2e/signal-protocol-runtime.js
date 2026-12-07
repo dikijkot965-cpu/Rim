@@ -442,7 +442,10 @@ export class RimSignalProtocolRuntime {
         identity: { userId },
         deviceId,
         adapters,
-        ...(groupStore ? { groups: { store: groupStore } } : {}),
+        // RIM currently delivers private-group messages by pairwise Signal fan-out.
+        // Do not activate the SDK's group-session manager unless the relay exposes
+        // its complete groupServer contract; a store alone is not sufficient.
+        ...(groupStore && relay?.groupServer ? { groups: { store: groupStore } } : {}),
         protocol: { postQuantum: 'required', braid: 'required' },
         hooks: {
           onMessageDecrypted: async message => {
