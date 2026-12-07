@@ -165,7 +165,7 @@ const optionalRpcFallbacks = new Map([
     source: 'supabase/functions/rim-e2e-device-link/index.ts',
     marker: 'action==="set_primary_key"',
     stagedMigration: 'supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql'
-  },
+  }],
   ['rim_e2e_cancel_direct_invitation', {
     source: 'src/infrastructure/supabase/e2e-scope-repository.js',
     marker: 'async cancelDirectInvitation',
@@ -175,8 +175,8 @@ const optionalRpcFallbacks = new Map([
     source: 'src/infrastructure/supabase/e2e-scope-repository.js',
     marker: 'async declineDirectInvitation',
     stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
-  }],]
-]);
+  }]
+]);;
 const rpcReferences = new Map();
  const literalRpcPattern = /\.rpc\s*\(\s*(['"])([a-z_][a-z0-9_]*)\1/gi;
 for (const file of rpcSourceFiles) {
