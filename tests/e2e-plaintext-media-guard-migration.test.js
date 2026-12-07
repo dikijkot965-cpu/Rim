@@ -22,6 +22,14 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_guard_encrypted_message_write/);
   assert.match(migration, /rim_guard_e2e_plaintext_attachment/);
   assert.match(migration, /rim_guard_e2e_plaintext_voice/);
+  assert.match(migration, /rim_guard_e2e_plaintext_message_reaction/);
+  assert.match(migration, /rim_guard_e2e_plaintext_chat_poll/);
+  assert.match(migration, /v_e2e_message_reactions/);
+  assert.match(migration, /v_e2e_chat_polls/);
+  assert.match(fixture, /E2E message accepted plaintext reaction/);
+  assert.match(fixture, /E2E conversation accepted plaintext poll/);
+  assert.match(fixture, /E2E poll accepted plaintext option/);
+  assert.match(fixture, /E2E poll accepted plaintext vote/);
   assert.match(migration, /image_path is not null/);
   assert.match(migration, /sticker_id is not null/);
   assert.match(migration, /e2e_required_plaintext_media_or_metadata_rejected/);
@@ -30,8 +38,6 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /new\.image_path is not null/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_write/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_wallpapers/);
-  assert.match(migration, /e2e_channel_has_plaintext_wallpaper/);
-  assert.match(fixture, /channel with an existing plaintext wallpaper activated E2E/);
   assert.match(migration, /e2e_channel_has_plaintext_wallpaper/);
   assert.match(fixture, /channel with an existing plaintext wallpaper activated E2E/);
   assert.match(migration, /if coalesce\(parts\[2\], ''\) = 'channels' then/);
