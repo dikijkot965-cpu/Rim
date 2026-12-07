@@ -1,5 +1,5 @@
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
-const DEVICE_LINK_STATES = new Set(['pending', 'approved', 'redeemed', 'expired', 'revoked']);
+const DEVICE_LINK_STATES = new Set(['pending', 'approved', 'redeemed', 'expired', 'cancelled']);
 
 function requireString(value, name, maxLength) {
   if (typeof value !== 'string' || value.length === 0 || value.length > maxLength) {
