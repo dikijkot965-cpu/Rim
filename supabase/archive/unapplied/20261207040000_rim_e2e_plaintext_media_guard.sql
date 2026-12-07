@@ -13,6 +13,11 @@ declare
   v_e2e_voice bigint;
   v_pending_channel_posts bigint;
   v_invalid_required_channel_posts bigint;
+  v_e2e_channel_polls bigint;
+  v_e2e_channel_poll_votes bigint;
+  v_e2e_channel_reactions bigint;
+  v_e2e_channel_comments bigint;
+  v_e2e_channel_scheduled_posts bigint;
   v_e2e_wallpapers bigint;
 begin
   select count(*) into v_pending_messages
@@ -64,6 +69,34 @@ begin
       or p.image_path is not null
     );
 
+  select count(*) into v_e2e_channel_polls
+  from public.channel_polls p
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_channel_poll_votes
+  from public.channel_poll_votes v
+  join public.channel_polls p on p.id = v.poll_id
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_channel_reactions
+  from public.channel_reactions r
+  join public.channel_posts p on p.id = r.post_id
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_channel_comments
+  from public.channel_post_comments r
+  join public.channel_posts p on p.id = r.post_id
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_channel_scheduled_posts
+  from public.channel_scheduled_posts s
+  join public.channels c on c.id = s.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
   select count(*) into v_e2e_wallpapers
   from public.channel_wallpapers w
   join public.channels c on c.id = w.channel_id
@@ -75,17 +108,27 @@ begin
      or v_e2e_voice > 0
      or v_pending_channel_posts > 0
      or v_invalid_required_channel_posts > 0
+     or v_e2e_channel_polls > 0
+     or v_e2e_channel_poll_votes > 0
+     or v_e2e_channel_reactions > 0
+     or v_e2e_channel_comments > 0
+     or v_e2e_channel_scheduled_posts > 0
      or v_e2e_wallpapers > 0 then
     raise exception 'e2e_plaintext_media_preflight_failed'
       using errcode = '23514',
         detail = pg_catalog.format(
-          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, wallpapers=%s',
+          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, channel_polls=%s, poll_votes=%s, reactions=%s, comments=%s, scheduled_posts=%s, wallpapers=%s',
           v_pending_messages,
           v_invalid_required_messages,
           v_e2e_attachments,
           v_e2e_voice,
           v_pending_channel_posts,
           v_invalid_required_channel_posts,
+          v_e2e_channel_polls,
+          v_e2e_channel_poll_votes,
+          v_e2e_channel_reactions,
+          v_e2e_channel_comments,
+          v_e2e_channel_scheduled_posts,
           v_e2e_wallpapers
         );
   end if;
