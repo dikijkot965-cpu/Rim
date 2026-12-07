@@ -133,3 +133,14 @@ test('concurrent tabs converge on one device approval key instead of overwriting
   assert.equal(a.publicKey, b.publicKey);
   assert.equal(store.records.size, 1);
 });
+
+test('secondary device may persist its own key but cannot approve another device link', async () => {
+  const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'secondary-user', store: makeStore(), cryptoRef });
+  await vault.getOrCreate();
+  assert.equal(await vault.bindDeviceId(2), 2);
+  await assert.rejects(() => vault.signApproval({
+    userId: 'secondary-user', address: encode(new Uint8Array(16)), deviceId: 3,
+    expiresAt: Date.now() + 600000, linkToken: 'token', envelope: 'ciphertext',
+    newDeviceApprovalPublicKey: encode(new Uint8Array(32))
+  }), /Only the locally bound primary device/);
+});
