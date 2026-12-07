@@ -11,6 +11,8 @@ import { PrivacySettingsService } from '../application/privacy-settings-service.
 import { ProfileController } from '../application/profile-controller.js';
 import { RecoveryCodesService } from '../application/recovery-codes-service.js';
 import { DeviceLockService } from '../application/device-lock-service.js';
+import { RimE2EDeviceLinkTransferVault } from '../security/e2e/device-link-transfer-vault.js';
+import { wipeDeviceLinkReceiverKeys } from '../security/e2e/device-link-transfer-crypto.js';
 
 /**
  * @param {object} deps
@@ -18,6 +20,7 @@ import { DeviceLockService } from '../application/device-lock-service.js';
 export function bindSettingsSurface({
   client,
   getUser,
+  e2eRuntime = null,
   notify,
   logger,
   container,
@@ -63,6 +66,88 @@ export function bindSettingsSurface({
   const deviceLock = new DeviceLockService({ client, documentRef: doc, windowRef: win, notify });
   deviceLock.start();
   win.rimOpenDeviceLockSettings = () => deviceLock.openSettings();
+  win.rimOpenE2EDeviceLinkSettings = () => {
+    if (!e2eRuntime?.requirePrimaryDeviceLinkProof) {
+      win.showModal?.(`<h2 class="modal-title">E2E-устройства RIM</h2><div class="rim-recovery-explainer"><b>Привязка дополнительных устройств пока закрыта.</b><p>Серверная миграция с проверкой ключей устройств ещё не включена. До её применения RIM не будет создавать вторичные слоты или ослаблять проверку идентичности.</p></div><button class="primary-btn" style="width:100%" onclick="closeModal()">Понятно</button>`);
+      return false;
+    }
+    win.showModal?.(`<h2 class="modal-title">Защищённые E2E-устройства</h2>
+      <div class="rim-recovery-explainer"><p>Привязка переносит только закрытую Signal-идентичность в зашифрованном гибридном конверте. Сервер получает публичные ключи и шифротекст, но не открытые ключи аккаунта.</p><p><b>Новое устройство:</b> создайте запрос, передайте короткий код основному устройству, затем завершите привязку после подтверждения.</p><p><b>Основное устройство:</b> вставьте код нового устройства и подтвердите запрос.</p></div>
+      <button class="primary-btn" style="width:100%" onclick="rimBeginE2EDeviceLink()">Создать запрос на этом устройстве</button>
+      <label class="field-label" style="margin-top:12px">Код запроса другого устройства</label>
+      <input class="field" id="rimE2EDeviceLinkAddress" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Вставьте 22-символьный код">
+      <button class="action-btn" style="width:100%;margin-top:8px" onclick="rimApproveE2EDeviceLink()">Подтвердить на основном устройстве</button>
+      <button class="action-btn" style="width:100%;margin-top:8px" onclick="rimRedeemE2EDeviceLink()">Завершить на новом устройстве</button>`);
+    return true;
+  };
+
+  const createTransferVault = userId => new RimE2EDeviceLinkTransferVault({
+    userId,
+    indexedDBRef: win.indexedDB,
+    cryptoRef: win.crypto
+  });
+
+  win.rimBeginE2EDeviceLink = async () => {
+    try {
+      const userId = String(getUser?.()?.id || '');
+      if (!userId) throw new Error('Сначала войдите в RIM.');
+      const transferVault = createTransferVault(userId);
+      const coordinator = e2eRuntime.createDeviceLinkTransferCoordinator({ transferVault, storage: null });
+      const request = await coordinator.begin();
+      await e2eRuntime.openLinkedDeviceStore(request.deviceId);
+      const safeAddress = escapeHtml(request.address);
+      win.showModal?.(`<h2 class="modal-title">Запрос E2E-привязки создан</h2><div class="rim-recovery-explainer"><p>Передайте этот код основному устройству RIM. Код одноразовый и действует около 10 минут.</p><p><b>Устройство №${request.deviceId}</b></p><div class="rim-recovery-phrase" id="rimE2EDeviceLinkCode">${safeAddress}</div><button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimCopyE2EDeviceLinkCode()">Скопировать код</button><p>После подтверждения вернитесь сюда и нажмите «Завершить привязку».</p></div><button class="action-btn" style="width:100%" onclick="closeModal()">Закрыть</button>`);
+      return request;
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось создать запрос привязки E2E-устройства.');
+      return null;
+    }
+  };
+
+  win.rimCopyE2EDeviceLinkCode = async () => {
+    const value = doc.getElementById('rimE2EDeviceLinkCode')?.textContent || '';
+    if (!value) return;
+    try {
+      await win.navigator?.clipboard?.writeText?.(value);
+      notify?.('Код E2E-привязки скопирован.');
+    } catch {
+      notify?.('Не удалось скопировать код. Выделите его и скопируйте вручную.');
+    }
+  };
+
+  win.rimApproveE2EDeviceLink = async () => {
+    try {
+      const address = String(doc.getElementById('rimE2EDeviceLinkAddress')?.value || '').trim();
+      if (!address) throw new Error('Введите код запроса нового устройства.');
+      await e2eRuntime.initialize();
+      const coordinator = e2eRuntime.createDeviceLinkTransferCoordinator({ storage: e2eRuntime.storage });
+      await coordinator.approve({ address });
+      notify?.('Запрос E2E-устройства подтверждён. На новом устройстве завершите привязку.');
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось подтвердить E2E-устройство.');
+    }
+  };
+
+  win.rimRedeemE2EDeviceLink = async () => {
+    try {
+      const userId = String(getUser?.()?.id || '');
+      const address = String(doc.getElementById('rimE2EDeviceLinkAddress')?.value || '').trim();
+      if (!userId || !address) throw new Error('Войдите в RIM и введите код запроса.');
+      const transferVault = createTransferVault(userId);
+      const receiver = await transferVault.get(address);
+      if (!receiver?.deviceId) throw new Error('На этом устройстве нет сохранённых ключей для такого запроса.');
+      const deviceId = receiver.deviceId;
+      wipeDeviceLinkReceiverKeys(receiver);
+      const storage = await e2eRuntime.openLinkedDeviceStore(deviceId);
+      const coordinator = e2eRuntime.createDeviceLinkTransferCoordinator({ transferVault, storage });
+      await coordinator.redeem({ address });
+      await e2eRuntime.initialize();
+      await e2eRuntime.startIncoming();
+      notify?.('Вторичное E2E-устройство зарегистрировано. Новые сообщения будут защищены Signal Protocol.');
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось завершить E2E-привязку.');
+    }
+  };
   container?.value?.('deviceLock', deviceLock);
   lifecycle?.add?.(() => deviceLock.dispose());
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
