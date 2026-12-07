@@ -1,5 +1,15 @@
-import { x25519 } from '@noble/curves/ed25519.js';
-import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
+let curvesPromise = null;
+let kemPromise = null;
+
+async function loadCurves() {
+  curvesPromise ||= import('@noble/curves/ed25519.js');
+  return curvesPromise;
+}
+
+async function loadKem() {
+  kemPromise ||= import('@noble/post-quantum/ml-kem.js');
+  return kemPromise;
+}
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -88,8 +98,10 @@ async function deriveEnvelopeKey({ cryptoRef, dhSecret, kemSecret, salt, context
 }
 
 /** Generate the X25519 + ML-KEM-768 receiver key material for one link request. */
-export function generateDeviceLinkReceiverKeys(cryptoRef = globalThis.crypto) {
+export async function generateDeviceLinkReceiverKeys(cryptoRef = globalThis.crypto) {
   if (!cryptoRef?.getRandomValues) throw new Error('Secure random generation is required for device linking.');
+  const { x25519 } = await loadCurves();
+  const { ml_kem768 } = await loadKem();
   const x25519PrivateKey = cryptoRef.getRandomValues(new Uint8Array(LENGTHS.x25519));
   const kemSeed = cryptoRef.getRandomValues(new Uint8Array(64));
   try {
@@ -127,6 +139,8 @@ export async function sealDeviceLinkEnvelope(payload, {
 }) {
   if (!cryptoRef?.subtle || !cryptoRef?.getRandomValues) throw new Error('Web Crypto is required for device linking.');
   const context = validateContext(contextInput);
+  const { x25519 } = await loadCurves();
+  const { ml_kem768 } = await loadKem();
   requireBytes(recipientX25519PublicKey, LENGTHS.x25519, 'Recipient X25519 public key');
   requireBytes(recipientKemPublicKey, LENGTHS.kemPublic, 'Recipient ML-KEM-768 public key');
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new TypeError('Device-link payload must be an object.');
@@ -180,6 +194,8 @@ export async function openDeviceLinkEnvelope(envelopeText, {
 }) {
   if (!cryptoRef?.subtle) throw new Error('Web Crypto is required for device linking.');
   const context = validateContext(contextInput);
+  const { x25519 } = await loadCurves();
+  const { ml_kem768 } = await loadKem();
   requireBytes(receiverKeys?.x25519PrivateKey, LENGTHS.x25519, 'Receiver X25519 private key');
   requireBytes(receiverKeys?.kemSecretKey, LENGTHS.kemSecret, 'Receiver ML-KEM-768 secret key');
   if (typeof envelopeText !== 'string' || envelopeText.length > 400000) {
