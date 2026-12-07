@@ -282,12 +282,14 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
 
+  if p_link_token_hash is null or length(p_link_token_hash) <> 64 then
+    raise exception 'invalid_device_link_token' using errcode = '22023';
+  end if;
+
   select * into v_link
   from public.rim_e2e_device_link_requests
   where user_id = p_user_id
     and device_id = p_requested_device_id
-    and state = 'approved'
-    and expires_at > now()
     and link_token_hash = p_link_token_hash
   for update;
 
@@ -297,6 +299,28 @@ begin
   if v_link.device_link_approval_public_key is null then
     raise exception 'linked_device_approval_key_missing' using errcode = '22023';
   end if;
+
+  -- A lost HTTP response can cause the new device to repeat redemption.
+  -- Return the same slot only when the original redeemed request and its
+  -- exact device key still match. Never reactivate a disabled or revoked slot.
+  if v_link.state = 'redeemed' then
+    if exists (
+      select 1 from public.rim_e2e_relay_devices
+      where user_id = p_user_id
+        and device_id = p_requested_device_id
+        and device_link_approval_public_key = v_link.device_link_approval_public_key
+        and status = 'active'
+        and enabled = true
+    ) then
+      return p_requested_device_id;
+    end if;
+    raise exception 'device_slot_already_used' using errcode = '23505';
+  end if;
+
+  if v_link.state <> 'approved' or v_link.expires_at <= now() then
+    raise exception 'secondary_device_requires_link_approval' using errcode = '42501';
+  end if;
+
   if exists (
     select 1 from public.rim_e2e_relay_devices
     where user_id = p_user_id and device_id = p_requested_device_id
