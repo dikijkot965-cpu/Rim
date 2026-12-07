@@ -42,13 +42,23 @@ function createStorage(identity) {
   };
 }
 
-function createRuntime({ storage, identity, deviceLinkClient }) {
+function createApprovalKeyStore() {
+  const records = new Map();
+  return {
+    records,
+    get: async userId => records.get(userId) ?? null,
+    put: async record => { records.set(record.userId, record); }
+  };
+}
+
+function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore }) {
   return new RimSignalProtocolRuntime({
     getUser: () => ({ id: 'user-primary-proof' }),
     environment: { isSecureContext: true, indexedDB: {}, crypto: cryptoRef },
     relayFactory: async () => createRelay(),
     getDeviceLinkClient: () => deviceLinkClient,
     requirePrimaryDeviceLinkProof: true,
+    deviceLinkApprovalKeyStore: approvalKeyStore,
     importSdk: async () => ({ createSignalProtocolClient: async () => ({}) }),
     importWebSqliteStore: async () => ({ webSqliteStore: async () => storage })
   });
@@ -73,7 +83,8 @@ test('runtime enrolls a device-local primary key using the existing Signal accou
       return { deviceId: 1, publicKey };
     }
   };
-  const runtime = createRuntime({ storage, identity, deviceLinkClient });
+  const approvalKeyStore = createApprovalKeyStore();
+  const runtime = createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore });
   await runtime.initialize();
   assert.ok(enrolled?.publicKey);
   assert.equal(runtime.deviceLinkApprovalVault !== null, true);
@@ -89,7 +100,8 @@ test('runtime refuses to start when local approval key differs from the server p
     getPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: encode(new Uint8Array(32).fill(7)) }),
     setPrimaryApprovalKey: async () => { throw new Error('must not replace an existing key'); }
   };
-  const runtime = createRuntime({ storage, identity, deviceLinkClient });
+  const approvalKeyStore = createApprovalKeyStore();
+  const runtime = createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore });
   await assert.rejects(() => runtime.initialize(), /does not own the primary E2E device key|не владеет ключом основного E2E-устройства/);
   assert.equal(runtime.client, null);
   assert.equal(runtime.storage, null);
