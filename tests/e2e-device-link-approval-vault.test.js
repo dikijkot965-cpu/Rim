@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { keys } from '@open-e2ee/signal-protocol-sdk';
 import {
   RimE2EDeviceLinkApprovalVault,
   createDeviceLinkApprovalChallenge,
@@ -94,4 +95,21 @@ test('approval challenge binds the new device public key as well as the encrypte
     ...base, newDeviceApprovalPublicKey: encode(new Uint8Array(32).fill(1))
   });
   assert.notDeepEqual(first, second);
+});
+
+test('identity proof helper accepts the exact Ed25519 private-key representation used by Signal SDK 14.7', async () => {
+  const identity = await keys.generateIdentityKeyPair();
+  const challenge = createPrimaryApprovalKeyEnrollmentChallenge(
+    'user-sdk-14-7',
+    encode(cryptoRef.getRandomValues(new Uint8Array(32)))
+  );
+  const signature = decode(await signSignalIdentityChallenge(identity.signingKey.privateKey, challenge, cryptoRef));
+  const publicKey = await cryptoRef.subtle.importKey(
+    'raw',
+    decode(identity.signingKey.publicKey),
+    { name: 'Ed25519' },
+    false,
+    ['verify']
+  );
+  assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, signature, challenge), true);
 });
