@@ -339,6 +339,7 @@ export class RimSignalProtocolRuntime {
     this.storage = storage;
     this.relay = relay;
     this.userId = userId;
+    this.deviceLinkApprovalVault = approvalVault;
     this.deviceId = requestedDeviceId;
     this.protocolReady = false;
     this.state = relay ? 'client-ready-relay-unverified' : 'local-client-ready';
