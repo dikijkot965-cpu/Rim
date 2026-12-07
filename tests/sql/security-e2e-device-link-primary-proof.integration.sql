@@ -187,7 +187,7 @@ do $revoked_retry$
 begin
   begin
     perform public.rim_e2e_relay_register_linked_device(
-      '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
+      '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64),repeat('E',43)
     );
     raise exception 'idempotent retry reactivated a revoked device slot';
   exception when others then
