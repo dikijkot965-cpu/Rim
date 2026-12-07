@@ -273,6 +273,33 @@ test('ChannelFeedController blocks plaintext reactions in E2E-required private c
   assert.match(notices.join(' '), /требуется E2E/i);
 });
 
+test('pending private E2E channel hides plaintext media, polls, reactions and comments', async () => {
+  const documentRef = createDocument();
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: async () => Ok(createShell({
+        channel: { is_public: false, e2e_mode: 'pending', owner_id: 'u1' },
+        membership: { role: 'admin' },
+        role: 'admin',
+        posts: [{ id: 'pending-post', author_id: 'u1', body: 'Legacy post', created_at: '2026-01-01T00:00:00Z' }]
+      })),
+      getEnrichment: async () => Ok({ reactions: [{ post_id: 'pending-post', user_id: 'u1', emoji: '👍' }], votes: [], profileById: {} })
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.match(html, /Завершить настройку E2E/);
+  assert.doesNotMatch(html, /data-rim-cf-action="choose-media"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="create-poll"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="react"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="comments"/);
+  controller.dispose();
+});
+
 test('private E2E channel subscribes to decrypted local messages and renders them', async () => {
   const documentRef = createDocument();
   const listeners = new Map();
