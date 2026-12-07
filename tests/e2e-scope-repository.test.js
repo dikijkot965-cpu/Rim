@@ -117,6 +117,19 @@ test('ineligible public scopes allow plaintext only when database mode is explic
   }
 });
 
+test('ordinary direct chats require an explicit false secret flag before plaintext is allowed', async () => {
+  const client = {
+    from() {
+      const response = { data: { id: 'ambiguous-direct', type: 'direct', is_secret: null, e2e_mode: 'off' }, error: null };
+      const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
+      return query;
+    }
+  };
+  const result = await new E2EScopeRepository(client).getScope({ type: 'direct', id: 'ambiguous-direct' }, 'user-a');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /не удалось подтвердить тип личной переписки/i);
+});
+
 test('ordinary direct chats reject pending, required and unknown E2E states', async () => {
   for (const mode of ['pending', 'required', null]) {
     const client = {
