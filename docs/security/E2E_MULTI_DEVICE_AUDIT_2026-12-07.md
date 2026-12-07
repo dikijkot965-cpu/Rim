@@ -12,9 +12,9 @@ The already-applied Iteration 167 migration and `rim-e2e-device-link` Edge Funct
 
 - A new device requests a secondary slot in the 2–5 range.
 - The server allocates an unused slot while holding a per-account advisory transaction lock.
-- Link initiation currently requires any active, enabled, registered device and an account identity; it does not require device ID 1.
-- Approval currently verifies the account-level `identity.ed25519PublicKey`, not a per-device authentication key. The device registry has no per-device approval public key, and the approval RPC does not receive or enforce an approving device ID.
-- Consequently, the current code does **not** prove that the approval came from device 1. If a linked device holds the account identity private key, it can produce the same class of signature. Treat primary-only approval as an unimplemented security requirement.
+- The already-applied Iteration 167 implementation required any active registered device and verified approval using the account-level `identity.ed25519PublicKey`; it did not prove that device 1 approved the request.
+- PR #57 adds a staged forward migration and updated Edge Function that require an active registered device 1 with a distinct per-device approval key, verify the V2 approval challenge against that key, and re-check the exact key in the SQL approval RPC.
+- Until that migration and Edge Function are deployed together, production retains the Iteration 167 account-level behavior. The primary-proof feature flag remains off by default.
 - The new device redeems an approved request using the link-token hash.
 - Redemption is one-time, expiry-bounded, and cannot overwrite an existing device slot.
 - Revoked slots are tombstones; a revoked slot is not silently reactivated.
@@ -29,7 +29,7 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
 4. **No end-to-end secondary-device lifecycle tests.** A new regression test now proves that the current runtime does not silently select server slot 2 as a local identity. Relay tests exercise selecting slot 2 in isolation, not a completed trusted-link bootstrap.
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
-6. **Primary approval is not device-bound.** The server verifies an account-level Ed25519 key rather than a device-1-specific key. Add a non-exportable per-device approval key, persist only its public key on the matching device row, require an active registered device 1 for begin/approve, and copy the new device's own public key into its row during redemption. Existing accounts with multiple devices and no device-bound key must use an explicit recovery/enrollment path; do not silently let any device claim device 1.
+6. **Primary approval is device-bound in the staged PR, not yet deployed.** PR #57 adds a non-exportable per-device approval key, primary-only enrollment, V2 approval proofs, new-device proof on redemption, and SQL rechecks. The migration is staged and not applied. Existing accounts with any secondary row and no device-bound primary key must use an explicit recovery path; do not silently let any device claim device 1.
 7. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
 
 ## SDK compatibility gate and transport mismatch
@@ -62,7 +62,7 @@ The SDK 14 custom adapter signs device challenges with a protocol-version argume
 
 ## Safety / deployment
 
-This audit is read-only. No production data, schema, Edge Function, migration ledger, or deployed runtime was changed. Iteration 167 is already applied; do not reapply its recovered SQL file. Any future server change must be a new forward migration and pass PostgreSQL integration tests before deployment.
+This audit and PR #57's implementation are review-only. No production data, schema, Edge Function, migration ledger, or deployed runtime was changed. Iteration 167 is already applied; do not reapply its recovered SQL file. PR #57's new primary-proof migration is staged under `supabase/archive/unapplied/` and must be reviewed and integration-tested before deployment.
 
 ## Current status
 
