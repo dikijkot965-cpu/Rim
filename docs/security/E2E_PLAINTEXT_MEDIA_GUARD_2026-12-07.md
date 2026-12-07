@@ -31,7 +31,9 @@ This means the new guards address a live authorization gap, while the queried pr
 - Fails closed for secret direct chats in an invalid E2E mode, unknown E2E modes, malformed channel paths, missing conversation rows, and folder-only conversation paths.
 - Preserves ordinary-chat media settings and personal Storage namespaces.
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
-- Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`.
+- Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`, taking a SHARE lock on the parent message before checking its conversation.
+- Replaces the `chat_files_update_own_folder` policy so both `USING` and `WITH CHECK` call the E2E-aware helper; this blocks upsert overwrite and moves from personal folders into E2E folders.
+- Adds channel-content triggers for posts, polls, poll votes, reactions, comments, scheduled posts and wallpapers. Only encrypted text-only posts are permitted in private E2E channels; public channels cannot be E2E-enabled.
 - Extends the existing channel-post plaintext guard to reject `image_path` in E2E-required private channels, including updates that point to previously uploaded personal files.
 - Covers the `user_id/channels/channel_id/file` wallpaper path and blocks plaintext wallpaper metadata for pending/required E2E channels.
 - Uses `FOR SHARE` on the parent message before validating attachment metadata, serializing attachment creation against message conversation moves.
@@ -51,6 +53,8 @@ The PostgreSQL 17 integration fixture uses an isolated database and tests:
 - encrypted text-only message acceptance;
 - plaintext message, image path, sticker metadata and E2E attachment/voice metadata rejection;
 - updates that attempt to move attachments or voice metadata into an E2E scope;
+- Storage UPDATE/UPSERT overwrite and personal-to-E2E path moves;
+- E2E channel post, poll, poll-vote, reaction, comment, scheduled-post and wallpaper INSERT/UPDATE attempts;
 - E2E channel-post INSERT/UPDATE attempts to attach an existing plaintext object;
 - pending and unknown-mode private channel writes fail closed; public channels cannot be E2E-enabled;
 - NULL, empty, repeated-separator and trailing-empty Storage paths;
