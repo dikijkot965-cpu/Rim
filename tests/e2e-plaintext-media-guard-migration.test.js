@@ -33,7 +33,7 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(fixture, /conversation with plaintext reaction activated E2E/);
   assert.match(fixture, /conversation with plaintext poll activated E2E/);
   assert.match(migration, /rim_guard_e2e_plaintext_chat_poll/);
-  assert.match(migration, /v_e2e_message_reactions/);
+  assert.match(migration, /v_required_message_reactions/);
   assert.match(migration, /v_e2e_chat_polls/);
   assert.match(fixture, /E2E message accepted plaintext reaction/);
   assert.match(fixture, /E2E conversation accepted plaintext poll/);
