@@ -25,6 +25,9 @@ test('primary approval key enrollment is restricted to a single active registere
   assert.match(sql, /device_id = 1/);
   assert.match(sql, /v_count <> 1/);
   assert.match(sql, /primary_device_key_enrollment_requires_single_device/);
+  const countBlock = sql.slice(sql.indexOf('select count(*) into v_count'), sql.indexOf('if v_count <> 1'));
+  assert.match(countBlock, /where user_id = p_user_id;/);
+  assert.doesNotMatch(countBlock, /status|enabled|registered/);
   assert.match(sql, /primary_device_approval_key_already_bound/);
   assert.match(sql, /drop function if exists public\.rim_e2e_relay_approve_device_link\(uuid,text,text,text,text\)/);
   assert.match(sql, /p_approval_device_id smallint/);
@@ -42,6 +45,14 @@ test('secondary device approval key is bound at begin and copied on redemption',
   assert.match(sql, /primary_device_approval_key_required/);
 });
 
+test('secondary device redemption is idempotent but never reactivates revoked slots', () => {
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /if v_link\.state = 'redeemed' then/);
+  assert.match(sql, /device_link_approval_public_key = v_link\.device_link_approval_public_key/);
+  assert.match(sql, /status = 'active'[\s\S]*enabled = true/);
+  assert.match(sql, /raise exception 'device_slot_already_used'/);
+});
+
 test('new device approval proof is stored and returned by the server request endpoint', () => {
   const edge = read('supabase/functions/rim-e2e-device-link/index.ts');
   assert.match(edge, /deviceLinkApprovalPublicKey/);
@@ -55,9 +66,27 @@ test('device approval private keys are non-exportable and never serialized', () 
   assert.match(vault, /generateKey\(\{ name: 'Ed25519' \}, false/);
   assert.match(vault, /privateKey\.extractable !== false/);
   assert.doesNotMatch(vault, /privateKeyPkcs8/);
-  assert.match(vault, /indexedDbPut/);
   assert.match(vault, /indexedDbAdd/);
-  assert.match(vault, /store\.add\(record\)/);
+  assert.match(vault, /indexedDbBind/);
+  assert.match(vault, /store\.bind\(this\.userId, slot\)/);
+});
+
+test('new device proves possession of its own approval key before redemption', () => {
+  const edge = read('supabase/functions/rim-e2e-device-link/index.ts');
+  const start = edge.indexOf('if(action==="register")');
+  const end = edge.indexOf('return json({error:"unsupported_action"}', start);
+  const register = edge.slice(start, end);
+  assert.match(edge, /RIM-E2E-DEVICE-LINK-REDEEM-V1/);
+  assert.match(register, /rim_e2e_relay_get_device_link_request/);
+  assert.match(register, /crypto\.subtle\.verify/);
+  assert.match(register, /device_link_redeem_signature_invalid/);
+  assert.match(register, /p_new_device_approval_public_key/);
+
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /drop function if exists public\.rim_e2e_relay_register_linked_device\(uuid,smallint,text,text,text\)/);
+  assert.match(sql, /p_new_device_approval_public_key text/);
+  assert.match(sql, /v_link\.device_link_approval_public_key is distinct from p_new_device_approval_public_key/);
+  assert.match(sql, /v_row\.state <> 'redeemed'/);
 });
 
 test('runtime primary-proof enforcement is feature-gated and fails closed on key mismatch', () => {
@@ -67,4 +96,18 @@ test('runtime primary-proof enforcement is feature-gated and fails closed on key
   assert.match(runtime, /This local store does not own the primary E2E device key|Это локальное хранилище не владеет ключом основного E2E-устройства/);
   assert.match(app, /e2eDeviceLinkPrimaryProofEnabled === true/);
   assert.match(app, /getDeviceLinkClient: \(\) => container\.get\('e2eDeviceLinkClient'\)/);
+});
+
+test('pending link requests reserve distinct slots and expiry values are integral milliseconds', () => {
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
+  assert.match(sql, /floor\(extract\(epoch from v_row\.expires_at\)\*1000\)::bigint/);
+  assert.match(sql, /floor\(extract\(epoch from now\(\)\+interval '10 minutes'\)\*1000\)::bigint/);
+});
+
+test('client refuses expired or seconds-based device-link expiry values', () => {
+  const client = read('src/security/e2e/supabase-e2e-device-link-client.js');
+  assert.match(client, /Number\.isSafeInteger\(timestamp\)/);
+  assert.match(client, /timestamp <= now/);
+  assert.match(client, /maxFutureMs = 15 \* 60 \* 1000/);
 });
