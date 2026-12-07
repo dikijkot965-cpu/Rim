@@ -196,6 +196,35 @@ export async function createDeviceLinkApprovalChallenge({
   ].join('\n'));
 }
 
+export async function createDeviceLinkRedeemChallenge({
+  userId, address, deviceId, expiresAt, linkToken, envelope,
+  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto
+}) {
+  if (typeof userId !== 'string' || !userId || typeof address !== 'string' || !address ||
+      typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope ||
+      typeof newDeviceApprovalPublicKey !== 'string' || fromBase64(newDeviceApprovalPublicKey).length !== 32) {
+    throw new TypeError('RIM device-link redemption context is incomplete.');
+  }
+  const slot = requireDeviceId(deviceId);
+  if (slot === 1) throw new TypeError('A device-link redemption target must be a secondary device slot.');
+  if (!Number.isFinite(Number(expiresAt)) || Number(expiresAt) <= 0) {
+    throw new TypeError('RIM device-link redemption expiry is invalid.');
+  }
+  const tokenHash = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(linkToken)));
+  const envelopeHash = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(envelope)));
+  const toHex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return encoder.encode([
+    'RIM-E2E-DEVICE-LINK-REDEEM-V1',
+    userId,
+    address,
+    String(slot),
+    String(Number(expiresAt)),
+    toHex(tokenHash),
+    toHex(envelopeHash),
+    newDeviceApprovalPublicKey
+  ].join('\n'));
+}
+
 /**
  * Non-exportable per-device Ed25519 key. IndexedDB persists the CryptoKey
  * object itself; the private key is never serialized into application data.
@@ -297,6 +326,19 @@ export class RimE2EDeviceLinkApprovalVault {
       throw new Error('Only the locally bound primary device can sign a RIM device-link approval.');
     }
     const challenge = await createDeviceLinkApprovalChallenge({ ...input, cryptoRef: this.crypto });
+    return this.sign(challenge);
+  }
+
+  async signRedeem(input) {
+    const record = await this.#getRecord();
+    const slot = requireDeviceId(input?.deviceId);
+    if (!record || record.publicKey !== input?.newDeviceApprovalPublicKey) {
+      throw new Error('The local device approval key does not match the linked-device request.');
+    }
+    if (record.deviceId !== null && record.deviceId !== slot) {
+      throw new Error('The local device approval key is already bound to another device slot.');
+    }
+    const challenge = await createDeviceLinkRedeemChallenge({ ...input, cryptoRef: this.crypto });
     return this.sign(challenge);
   }
 
