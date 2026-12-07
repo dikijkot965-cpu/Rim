@@ -15,6 +15,7 @@ export function toRimE2ETimelineMessage(message, currentUserId) {
     conversation_id: conversationId,
     sender_id: senderId,
     body: String(message.body ?? ''),
+    ...(message.media ? { _rimE2EMedia: message.media } : {}),
     created_at: date.toISOString(),
     reply_to_message_id: message.replyTo ? String(message.replyTo) : null,
     _rimE2E: true,
