@@ -595,6 +595,43 @@ end
 $storage_update$;
 reset role;
 
+-- Simulate Supabase upsert's UPDATE path. Existing E2E objects must not be
+-- overwritten, and a personal object must not be renamed into an E2E folder.
+insert into storage.objects(bucket_id,name) values
+('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png'),
+('chat-files','50000000-0000-4000-8000-000000000001/personal/personal.png');
+
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+do $storage_update$
+declare
+  affected integer;
+  rejected boolean := false;
+begin
+  update storage.objects
+     set name = name || '.overwritten'
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'UPDATE policy allowed overwriting an existing E2E media object';
+  end if;
+
+  begin
+    update storage.objects
+       set name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/moved.png'
+     where name = '50000000-0000-4000-8000-000000000001/personal/personal.png';
+    raise exception 'UPDATE policy allowed moving personal media into an E2E folder' using errcode='Z0001';
+  exception when insufficient_privilege then
+    rejected := true;
+  end;
+  if not rejected then
+    raise exception 'UPDATE WITH CHECK did not reject a move into an E2E folder';
+  end if;
+end
+$storage_update$;
+reset role;
+
+
 do $acl$
 begin
   if not has_function_privilege('authenticated','private.rim_chat_media_upload_allowed(text)','EXECUTE') then
@@ -608,7 +645,8 @@ begin
   end if;
   if has_function_privilege('authenticated','private.rim_guard_e2e_plaintext_attachment()','EXECUTE')
      or has_function_privilege('authenticated','private.rim_guard_e2e_plaintext_voice()','EXECUTE')
-     or has_function_privilege('authenticated','private.rim_guard_encrypted_message_write()','EXECUTE') then
+     or has_function_privilege('authenticated','private.rim_guard_encrypted_message_write()','EXECUTE')
+     or has_function_privilege('authenticated','private.rim_guard_e2e_channel_plaintext_write()','EXECUTE') then
     raise exception 'internal E2E media trigger function is exposed';
   end if;
 end
