@@ -164,9 +164,14 @@ export class RimSignalProtocolRuntime {
           throw fallbackError;
         }
       }
-      const groupStore = this.groupStoreFactory
-        ? await this.groupStoreFactory({ userId, storage })
-        : new RimSignalGroupStateStore(storage);
+      let groupStore;
+      try {
+        groupStore = (this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage }) : null)
+          || new RimSignalGroupStateStore(storage);
+      } catch (error) {
+        try { await storage?.close?.(); } catch { /* preserve the group-store error */ }
+        throw error;
+      }
       this.preopenedDeviceStore = { userId, deviceId: slot, storage, storageBackend, groupStore };
       return storage;
     })();
@@ -360,12 +365,11 @@ export class RimSignalProtocolRuntime {
         }
       }
     }
-    groupStore ||= this.groupStoreFactory
-      ? await this.groupStoreFactory({ userId, storage, sdk })
-      : new RimSignalGroupStateStore(storage);
     let relay = null;
     let client = null;
     try {
+      groupStore ||= (this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage, sdk }) : null)
+        || new RimSignalGroupStateStore(storage);
       let deviceId = requestedDeviceId;
       if (this.relayFactory) {
         relay = await this.relayFactory({ userId, storage, sdk, deviceId });
