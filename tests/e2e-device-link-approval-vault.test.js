@@ -155,3 +155,14 @@ test('approval challenge cannot target the primary device slot', async () => {
     cryptoRef
   }), /secondary device slot/);
 });
+
+test('concurrent tabs cannot bind one local key to conflicting device slots', async () => {
+  const store = makeStore();
+  const first = new RimE2EDeviceLinkApprovalVault({ userId: 'binding-race', store, cryptoRef });
+  const second = new RimE2EDeviceLinkApprovalVault({ userId: 'binding-race', store, cryptoRef });
+  await Promise.all([first.getOrCreate(), second.getOrCreate()]);
+  const results = await Promise.allSettled([first.bindDeviceId(1), second.bindDeviceId(2)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(result => result.status === 'rejected').length, 1);
+  assert.ok([1, 2].includes(store.records.get('binding-race').deviceId));
+});
