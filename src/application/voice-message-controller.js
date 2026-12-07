@@ -259,6 +259,9 @@ export class VoiceMessageController {
 
     const userId = String(user.id);
     const conversationId = String(conversation.id);
+    if (!['direct', 'group'].includes(conversation.type)) {
+      return Err(new Error('Не удалось подтвердить тип переписки. Голосовое сообщение не отправлено; файл не загружен.'));
+    }
     if (expectedContext && (String(expectedContext.userId) !== userId || String(expectedContext.conversationId) !== conversationId)) {
       return Err(new Error('Запись принадлежит другой переписке. Она не будет отправлена в текущий чат.'));
     }
