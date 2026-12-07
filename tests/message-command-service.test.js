@@ -27,6 +27,7 @@ function fixture(overrides = {}) {
     canSend: async () => state.allow,
     e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
     e2eRuntime: overrides.e2eRuntime || null,
+    e2eEncryptedMediaStorageEnabled: overrides.e2eEncryptedMediaStorageEnabled === true,
     notify: value => state.notices.push(value),
     reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
   });
@@ -97,6 +98,24 @@ test('image send uploads a MIME-derived safe extension and inserts matching path
   assert.equal(state.reloads, 1);
 });
 
+test('E2E image send fails closed before Storage upload until the server policy is enabled', async () => {
+  const e2eScopeRepository = {
+    async getScope() {
+      return Ok({ enabled: true, memberUserIds: ['user-2'], readiness: { ready: true, transportReady: true, missingUserIds: [] } });
+    }
+  };
+  const e2eRuntime = { isTransportReady: () => true, async sendGroup() { throw new Error('must not send'); } };
+  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  const result = await service.sendImage({
+    type: 'image/png', size: 3, name: 'secret.png',
+    async arrayBuffer() { return new Uint8Array([1, 2, 3]).buffer; }
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Storage RLS-защиты/i);
+  assert.equal(state.uploads.length, 0);
+  assert.equal(state.inserted.length, 0);
+});
+
 test('E2E image send uploads ciphertext and delivers its key only inside the Signal payload', async () => {
   const original = new Uint8Array([11, 22, 33, 44, 55, 66]);
   let sentOptions = null;
@@ -128,7 +147,7 @@ test('E2E image send uploads ciphertext and delivers its key only inside the Sig
       });
     }
   };
-  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository, e2eEncryptedMediaStorageEnabled: true });
   state.conversation.is_private = true;
   const file = {
     type: 'image/png', size: original.length, name: 'secret.png',
@@ -168,7 +187,7 @@ test('failed E2E media delivery removes only its newly uploaded ciphertext objec
       });
     }
   };
-  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository, e2eEncryptedMediaStorageEnabled: true });
   const result = await service.sendImage({
     type: 'image/jpeg', size: 3, name: 'image.jpg',
     async arrayBuffer() { return new Uint8Array([1, 2, 3]).buffer; }
