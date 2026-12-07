@@ -43,3 +43,9 @@ This closes the primary-approval authorization gap. It does **not** complete the
 - revocation/session re-establishment and full two-device offline/online integration remain future work.
 
 No production data or schema was changed in this branch. The SQL migration is staged under `supabase/archive/unapplied` and has not been applied.
+
+## Signal SDK 14.7.0 compatibility assessment
+
+The SDK contains managed-Relay APIs for `joinHostedSignalProtocolRelayAccount` and `linkHostedSignalProtocolRelayDevice`, including its own device-authentication proofs and envelope protocol. They are not a drop-in transport for RIM's Supabase Edge Function: the hosted connection resolver accepts only the SDK's compiled managed Relay profiles and their `/signal/v1/connection/<locator>` discovery documents. The optional managed-device-link adapter replaces only the active-side link transport; the new-device join still uses the managed Relay provisioning and redeem endpoints. Pointing these APIs at an arbitrary Supabase Function URL would fail the managed-origin trust check and would not provide the join transport.
+
+RIM therefore keeps its custom Supabase relay boundary and implements the per-device authorization invariant there. The managed SDK flow remains a possible future option only if RIM adopts the complete hosted Relay wire contract or the SDK exposes a supported custom join adapter.
