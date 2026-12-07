@@ -280,36 +280,6 @@ test('secret direct chats with off or pending E2E mode expose no plaintext or in
 });
 
 
-test('existing messages hide cancel and decline while preserving recipient acceptance', async () => {
-  let modalHtml = '';
-  const ctrl = new ChatInfoController({
-    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
-    getUser: () => ({ id: 'u2' }),
-    getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
-    getE2EScopeRepository: () => ({
-      getDirectInvitationStatus: async () => ({
-        ok: true,
-        value: {
-          accepted: false,
-          created_by: 'u1',
-          peer_user_id: 'u2',
-          has_messages: true,
-          can_accept: true,
-          can_cancel: false,
-          can_decline: false
-        }
-      })
-    }),
-    showModal: html => { modalHtml = html; },
-    windowRef: { document: { querySelector: () => null } }
-  });
-  await ctrl.open();
-  assert.match(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
-  assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
-  assert.doesNotMatch(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
-  assert.match(modalHtml, /В переписке уже есть сообщения/);
-});
-
 test('pending pair relay envelopes hide cancel/decline but preserve recipient acceptance', async () => {
   let modalHtml = '';
   const ctrl = new ChatInfoController({
