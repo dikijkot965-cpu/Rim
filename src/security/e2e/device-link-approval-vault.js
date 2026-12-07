@@ -179,8 +179,10 @@ export async function createDeviceLinkApprovalChallenge({
   }
   const slot = requireDeviceId(deviceId);
   if (slot === 1) throw new TypeError('A device-link approval target must be a secondary device slot.');
-  if (!Number.isFinite(Number(expiresAt)) || Number(expiresAt) <= 0) {
-    throw new TypeError('RIM device-link approval expiry is invalid.');
+  const expiry = Number(expiresAt);
+  const now = Date.now();
+  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 * 1000) {
+    throw new TypeError('RIM device-link approval expiry is invalid or expired.');
   }
   const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(envelope)));
   const envelopeHash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -207,8 +209,10 @@ export async function createDeviceLinkRedeemChallenge({
   }
   const slot = requireDeviceId(deviceId);
   if (slot === 1) throw new TypeError('A device-link redemption target must be a secondary device slot.');
-  if (!Number.isFinite(Number(expiresAt)) || Number(expiresAt) <= 0) {
-    throw new TypeError('RIM device-link redemption expiry is invalid.');
+  const expiry = Number(expiresAt);
+  const now = Date.now();
+  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 * 1000) {
+    throw new TypeError('RIM device-link redemption expiry is invalid or expired.');
   }
   const tokenHash = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(linkToken)));
   const envelopeHash = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(envelope)));
