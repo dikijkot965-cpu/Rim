@@ -101,7 +101,11 @@ export class MessageCommandService {
     if (!input) return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
     try {
       const result = await this.e2eScopeRepository.getScope(input, user?.id);
-      return result?.ok ? result : Err(result?.error || new Error('Не удалось проверить режим E2E.'));
+      if (!result?.ok) return Err(result?.error || new Error('Не удалось проверить режим E2E.'));
+      if (typeof result.value?.enabled !== 'boolean') {
+        return Err(new Error('Не удалось подтвердить режим E2E; открытый текст не отправлен.'));
+      }
+      return result;
     } catch (error) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
     }
