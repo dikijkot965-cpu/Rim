@@ -88,3 +88,24 @@ test('device-link errors are surfaced without logging request secrets', async ()
   const { client } = clientWith(async () => ({ data: null, error: { message: 'link request expired' } }));
   await assert.rejects(() => client.register({ deviceId: 2, linkToken: secret }), /link request expired/);
 });
+
+test('device-link adapter rejects invalid expiry values and invalid server states', async () => {
+  const invalidExpiry = clientWith(async () => ({
+    data: { result: { deviceId: 2, expiresAt: 'not-a-time' } }, error: null
+  })).client;
+  await assert.rejects(() => invalidExpiry.begin({
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184)
+  }), /invalid expiry timestamp/);
+  const invalidState = clientWith(async () => ({
+    data: { result: { deviceId: 2, state: 'plaintext', envelope: null, expiresAt: 1790000000 } }, error: null
+  })).client;
+  await assert.rejects(() => invalidState.getStatus(b64(16)), /unknown request state/);
+});
+
+test('device-link adapter is wired into the private application composition container', async () => {
+  const fs = await import('node:fs');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /new SupabaseE2EDeviceLinkClient\(\{ client: legacy\.db \}\)/);
+  assert.match(app, /\.value\('e2eDeviceLinkClient', e2eDeviceLinkClient\)/);
+  assert.doesNotMatch(app, /window\.rimE2EDeviceLink/);
+});
