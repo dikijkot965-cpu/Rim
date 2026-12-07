@@ -324,7 +324,7 @@ async function handleAction(actor: Actor, body: any) {
     if (!message || message.sender_id === bot.bot_user_id) return { ignored: true, reason: "not_user_message" };
     const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
     const isDirectRin = install?.state === "active" && install.conversation_id === id;
-    if (!isDirectRin && !/\b(?:рин|rin)\b/iu.test(String(message.body || ""))) return { ignored: true, reason: "no_trigger" };
+    if (!isDirectRin && !/(?:^|[^\p{L}\p{N}_])(?:рин|rin)(?=$|[^\p{L}\p{N}_])/iu.test(String(message.body || ""))) return { ignored: true, reason: "no_trigger" };
     const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
     const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
     if (!ids.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
