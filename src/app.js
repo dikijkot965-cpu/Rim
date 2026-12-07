@@ -8,6 +8,7 @@ import { MessageRepository } from './infrastructure/supabase/message-repository.
 import { E2EScopeRepository } from './infrastructure/supabase/e2e-scope-repository.js';
 import { RimSignalProtocolRuntime } from './security/e2e/signal-protocol-runtime.js';
 import { SupabaseSignalProtocolRelay } from './security/e2e/supabase-signal-relay.js';
+import { SupabaseE2EDeviceLinkClient } from './security/e2e/supabase-e2e-device-link-client.js';
 import { RimE2ELocalMessageStore } from './security/e2e/local-message-store.js';
 import { bindE2ELiveLab } from './security/e2e/e2e-live-lab.js';
 import { E2EDiagnosticsReporter } from './security/e2e/e2e-diagnostics-reporter.js';
@@ -82,6 +83,8 @@ const e2eScopeRepository = container.get('e2eScopeRepository');
 // enables offline prekey delivery; challenge/ACK verifies peer identity separately.
 const e2eMessageStore = new RimE2ELocalMessageStore({ getUser: legacy.getUser });
 const e2eDiagnostics = new E2EDiagnosticsReporter({ client: legacy.db, getUser: legacy.getUser, logger });
+// Keep the trusted-device transport lazy so unauthenticated startup needs no Functions API.
+container.factory('e2eDeviceLinkClient', () => new SupabaseE2EDeviceLinkClient({ client: legacy.db }));
 container.value('e2eDiagnostics', e2eDiagnostics);
 const emitE2EMessage = (eventName, message) => {
   events.emit(eventName, message);
@@ -93,6 +96,8 @@ const e2eSignalRuntime = new RimSignalProtocolRuntime({
   messageStore: e2eMessageStore,
   diagnostics: e2eDiagnostics,
   relayFactory: ({ userId }) => new SupabaseSignalProtocolRelay({ client: legacy.db, userId, logger }),
+  getDeviceLinkClient: () => container.get('e2eDeviceLinkClient'),
+  requirePrimaryDeviceLinkProof: globalThis.__RIM_CONFIG__?.e2eDeviceLinkPrimaryProofEnabled === true,
   onDecryptedMessage: async (envelope, context = {}) => {
     const message = await e2eMessageStore.acceptIncoming(envelope, { expectedUserId: context.userId });
     if (message && String(legacy.getUser?.()?.id || '') === String(context.userId || '')) emitE2EMessage('received', message);
