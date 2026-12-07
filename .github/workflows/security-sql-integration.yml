@@ -72,7 +72,7 @@ jobs:
           if output="$(psql --host 127.0.0.1 --username postgres --dbname rim_e2e_media_preflight_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-e2e-media-preflight-rejects-legacy.sql 2>&1)"; then
-            echo "Expected E2E media preflight to reject legacy pending messages"
+            echo "Expected E2E media preflight to reject invalid required-scope plaintext"
             exit 1
           fi
           printf '%s\n' "$output"
