@@ -39,6 +39,7 @@ The migration starts with a read-only preflight that aborts if legacy messages, 
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
 - Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`, taking a SHARE lock on the parent message before checking its conversation.
 - Adds server-side guards for `message_reactions`, `chat_polls`, `chat_poll_options` and `chat_poll_votes`; ordinary chats remain supported while E2E scopes reject plaintext reactions and polls.
+- Adds a conversation activation guard that refuses to enable E2E while plaintext messages, attachments, voice, reactions or polls remain.
 - Replaces the `chat_files_update_own_folder` policy so both `USING` and `WITH CHECK` call the E2E-aware helper; this blocks upsert overwrite and moves from personal folders into E2E folders.
 - Adds channel-content triggers for posts, polls, poll votes, reactions, comments, scheduled posts and wallpapers. Only encrypted text-only posts are permitted in private E2E channels; public channels cannot be E2E-enabled.
 - Extends the existing channel-post plaintext guard to reject `image_path` in E2E-required private channels, including updates that point to previously uploaded personal files.
