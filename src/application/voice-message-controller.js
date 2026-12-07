@@ -262,8 +262,9 @@ export class VoiceMessageController {
     const path = `${userId}/${conversationId}/e2e/${messageId}.bin`;
     try {
       if (!this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup ||
+          typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady() ||
           !this.client?.storage?.from) {
-        throw new Error('Защищённая отправка голосовых пока недоступна.');
+        throw new Error('Защищённая отправка голосовых пока недоступна: Signal Relay не готов.');
       }
       let protectedScope = scope;
       let readiness = protectedScope?.readiness;
