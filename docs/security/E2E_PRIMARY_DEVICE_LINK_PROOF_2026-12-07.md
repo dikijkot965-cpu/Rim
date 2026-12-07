@@ -15,7 +15,9 @@ This did not establish the promised invariant that only the primary device can a
 - Change approval to verify a signature against device 1's per-device approval public key, not the shared account identity key.
 - Bind the approval challenge to the account, request address, target slot, expiry, one-time token, ciphertext hash, and new device approval public key.
 - Version the SQL approval RPC signature and drop the legacy account-identity approval signature. Old Edge Function code therefore cannot continue approving through the old RPC after this migration.
-- Make local key creation atomic across tabs so concurrent starts converge on one key rather than overwriting each other.
+- Make local key creation and slot binding atomic across tabs so concurrent starts converge on one key rather than overwriting or moving it.
+- Reserve pending/approved unexpired device slots so parallel begin requests cannot allocate the same slot; reject reuse of a primary, registered, or active pending device approval key.
+- Return integer Unix-millisecond expiry values and reject seconds-based, expired, or unreasonable deadlines before signing or redeeming.
 - Add a feature-gated runtime enrollment/check. The feature is off by default and must only be enabled after the Edge Function and SQL migration are deployed.
 - Add unit, static security, runtime enrollment, and PostgreSQL integration tests.
 
