@@ -147,6 +147,8 @@
       "src/security/e2e/scope-policy.js",
       "src/security/e2e/signal-protocol-runtime.js",
       "src/security/e2e/supabase-signal-relay.js",
+      "src/security/e2e/supabase-e2e-device-link-client.js",
+      "src/security/e2e/device-link-approval-vault.js",
       "src/security/e2e/e2e-live-lab.js",
       "src/security/e2e/e2e-diagnostics-reporter.js"
     ]
