@@ -34,6 +34,12 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /e2e_scope_pending_message_rejected/);
   assert.match(migration, /e2e_scope_mode_unknown/);
   assert.match(fixture, /pending E2E channel accepted a plaintext post/);
+  assert.match(fixture, /E2E channel accepted a plaintext poll/);
+  assert.match(fixture, /E2E channel accepted a plaintext poll vote/);
+  assert.match(fixture, /E2E channel accepted a plaintext reaction/);
+  assert.match(fixture, /E2E channel accepted a plaintext comment/);
+  assert.match(fixture, /E2E channel accepted a plaintext scheduled post/);
+  assert.match(fixture, /E2E channel accepted a plaintext wallpaper/);
   assert.match(migration, /for share;/i);
   assert.match(fixture, /E2E channel post accepted a pre-existing plaintext media path/);
   assert.match(fixture, /NULL Storage object name must fail closed/);
@@ -43,6 +49,8 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(fixture, /attachment metadata was allowed in E2E scope/);
   assert.match(fixture, /voice metadata was allowed in E2E scope/);
   assert.match(fixture, /folder without a filename must fail closed/);
+  assert.match(fixture, /UPDATE policy allowed overwriting an existing E2E media object/);
+  assert.match(fixture, /UPDATE WITH CHECK did not reject a move into an E2E folder/);
   assert.match(workflow, /rim_e2e_media_guard_test/);
   assert.match(workflow, /security-e2e-plaintext-media-guard\.integration\.sql/);
 });
