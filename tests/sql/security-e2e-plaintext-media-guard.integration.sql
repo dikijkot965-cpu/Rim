@@ -818,6 +818,33 @@ begin
 end
 $voice$;
 
+-- A conversation member other than the uploader must be able to fetch
+-- the opaque ciphertext, while a non-member must not see the object.
+insert into storage.objects(bucket_id,name)
+values ('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin');
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $member_media_read$
+declare visible_count integer;
+begin
+  select count(*) into visible_count from storage.objects
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin';
+  if visible_count <> 1 then raise exception 'conversation member cannot read encrypted E2E media'; end if;
+end
+$member_media_read$;
+reset role;
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000003',false);
+set role authenticated;
+do $nonmember_media_read$
+declare visible_count integer;
+begin
+  select count(*) into visible_count from storage.objects
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin';
+  if visible_count <> 0 then raise exception 'non-member can read encrypted E2E media'; end if;
+end
+$nonmember_media_read$;
+reset role;
+
 -- Simulate Supabase upsert's UPDATE path. Existing E2E objects must not be
 -- overwritten, and a personal object must not be renamed into an E2E folder.
 insert into storage.objects(bucket_id,name) values
