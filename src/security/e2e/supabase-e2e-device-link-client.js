@@ -92,15 +92,18 @@ export class SupabaseE2EDeviceLinkClient {
   }
 
   async getRequest(address) {
-    const result = await this.#invoke('request', {
-      address: requireBase64Url(address, 'address', 16, 64)
-    });
+    const requestedAddress = requireBase64Url(address, 'address', 16, 64);
+    const result = await this.#invoke('request', { address: requestedAddress });
+    const returnedAddress = requireBase64Url(result.address, 'request address', 16, 64);
+    if (returnedAddress !== requestedAddress) {
+      throw new Error('RIM device-link server returned a different request address.');
+    }
     const deviceId = requireDeviceId(result.deviceId);
     const state = String(result.state || '');
     if (!DEVICE_LINK_STATES.has(state)) throw new Error('RIM device-link server returned an unknown request state.');
     return Object.freeze({
       deviceId,
-      address: requireBase64Url(result.address, 'request address', 16, 64),
+      address: returnedAddress,
       x25519PublicKey: requireBase64Url(result.x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(result.kemPublicKey, 'KEM public key', 1184, 2048),
       expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp'),
