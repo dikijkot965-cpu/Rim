@@ -504,6 +504,18 @@ begin
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/image.png') is distinct from false then
     raise exception 'E2E image upload bypassed storage guard';
   end if;
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'rim_e2e_chat_files_conversation_member_read'
+      and cmd = 'SELECT'
+      and coalesce(qual, '') like '%app_is_conversation_member%'
+      and coalesce(qual, '') like '%e2e%'
+  ) then
+    raise exception 'E2E encrypted media member-read policy is missing or incomplete';
+  end if;
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/media-1.bin') is distinct from true then
     raise exception 'encrypted E2E blob upload should be allowed in the dedicated namespace';
   end if;
