@@ -18,6 +18,20 @@ test('E2E local records map to the RIM timeline without losing local-only marker
   assert.equal(row.created_at, new Date(1700000000000).toISOString());
 });
 
+test('E2E timeline adapter carries encrypted media metadata to the local renderer', () => {
+  const media = {
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-2',
+    path: 'user-a/conversation-2/e2e/media-2.bin',
+    key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
+    mimeType: 'image/webp', size: 2048
+  };
+  const row = toRimE2ETimelineMessage({
+    messageId: 'user-a:media-2', conversationId: 'conversation-2', body: '',
+    senderId: 'user-a', timestamp: 1700000000000, direction: 'outgoing', media
+  }, 'user-a');
+  assert.deepEqual(row._rimE2EMedia, media);
+});
+
 test('E2E merge sorts mixed history and deduplicates by stable message ID', () => {
   const merged = mergeRimE2ETimelineMessages([
     { id: 'plain-2', created_at: '2024-01-02T00:00:00.000Z', body: 'normal' },
