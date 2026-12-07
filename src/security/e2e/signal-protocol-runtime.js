@@ -30,7 +30,7 @@ export function inspectSignalRelayContract(relay) {
 }
 
 export class RimSignalProtocolRuntime {
-  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
+  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
     importSdk = () => import('@open-e2ee/signal-protocol-sdk'),
     importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
     importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'), environment = globalThis } = {}) {
@@ -38,6 +38,7 @@ export class RimSignalProtocolRuntime {
     this.relayFactory = relayFactory;
     this.getDeviceLinkClient = getDeviceLinkClient;
     this.requirePrimaryDeviceLinkProof = requirePrimaryDeviceLinkProof === true;
+    this.deviceLinkApprovalKeyStore = deviceLinkApprovalKeyStore;
     this.deviceLinkApprovalVault = null;
     this.onDecryptedMessage = onDecryptedMessage;
     this.onOutgoingMessage = onOutgoingMessage;
@@ -117,7 +118,12 @@ export class RimSignalProtocolRuntime {
     if (!client || typeof client.getPrimaryApprovalKey !== 'function' || typeof client.setPrimaryApprovalKey !== 'function') {
       throw new Error('Защищённая привязка E2E-устройств не настроена в клиенте RIM.');
     }
-    const vault = new RimE2EDeviceLinkApprovalVault({ storage, cryptoRef: this.environment.crypto });
+    const vault = new RimE2EDeviceLinkApprovalVault({
+      userId,
+      indexedDBRef: this.environment.indexedDB,
+      cryptoRef: this.environment.crypto,
+      store: this.deviceLinkApprovalKeyStore
+    });
     const local = await vault.getOrCreate();
     this.#assertActiveAccount(userId, 'создание локального ключа подтверждения устройства', generation);
     if (local.deviceId !== null && local.deviceId !== 1) {
