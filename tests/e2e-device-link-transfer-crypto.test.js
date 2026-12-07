@@ -98,6 +98,7 @@ test('transfer vault stores wrapped receiver secrets under account-and-request b
       if (records.has(record.id)) throw new Error('duplicate');
       records.set(record.id, record);
     },
+    put: async record => { records.set(record.id, record); },
     delete: async id => { records.delete(id); }
   };
   const binding = context();
