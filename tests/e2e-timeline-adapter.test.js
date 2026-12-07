@@ -20,7 +20,7 @@ test('E2E local records map to the RIM timeline without losing local-only marker
 
 test('E2E timeline adapter carries encrypted media metadata to the local renderer', () => {
   const media = {
-    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-2',
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-2', senderId: 'user-a',
     path: 'user-a/conversation-2/e2e/media-2.bin',
     key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
     mimeType: 'image/webp', size: 2048
