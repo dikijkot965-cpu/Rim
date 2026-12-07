@@ -268,3 +268,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - The 69 authenticated-executable public SECURITY DEFINER functions all referenced `auth.uid()` and had a pinned search_path in the live catalog check. This does not replace function-by-function authorization review.
 - The private E2E activation-context table remains RLS-disabled, with no direct SELECT grants for anon/authenticated. Its access path is through owner-controlled SECURITY DEFINER functions. This is still a defense-in-depth issue and is not silently changed in production.
 - Older Telegram, E2E scope, group-creation, security and quality branches were inspected. The identified code/tests are already present on main or are older/weaker than main; old migration snapshots were not merged.
+
+
+## E2E device-link canonical encoding — 2026-12-07
+
+- PR #71 merged as `7844f4d58f3f587529daadebbce24a5a8a9a1a57`.
+- Browser client and authenticated Edge Function now reject non-canonical Base64URL encodings by decode/re-encode comparison. The SDK identity-key decoder remains separate to preserve its existing representation.
+- The staged primary-device proof migration adds canonical-encoding CHECK constraints to primary-device and pending secondary-device approval public keys.
+- Regression tests cover alternate strings that decode to identical bytes, including the stored primary and pending secondary approval keys.
+- PR CI passed: 1,166/1,166 unit/regression tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks and PostgreSQL security integration.
+- The updated primary-device proof migration was replayed against the live PostgreSQL 17 schema in an explicit transaction and rolled back. No production schema, rows, Edge Functions or migration ledger were changed; the migration remains staged and the feature flag remains off.
