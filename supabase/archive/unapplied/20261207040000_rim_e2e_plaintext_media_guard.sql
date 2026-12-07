@@ -482,6 +482,61 @@ for each row execute function private.rim_guard_e2e_channel_plaintext_activation
 revoke all on function private.rim_guard_e2e_channel_plaintext_activation()
   from public, anon, authenticated;
 
+create or replace function private.rim_guard_e2e_channel_plaintext_activation()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if new.is_public is false
+     and new.e2e_mode = 'required'
+     and coalesce(old.e2e_mode, 'off') <> 'required' then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.id::text, 0)
+    );
+
+    if exists (
+      select 1 from public.channel_posts p
+      where p.channel_id = new.id
+        and (
+          p.encryption_version is distinct from 1
+          or p.encrypted_payload is null
+          or coalesce(p.body, '') <> ''
+          or p.image_path is not null
+        )
+    ) or exists (
+      select 1 from public.channel_polls p where p.channel_id = new.id
+    ) or exists (
+      select 1 from public.channel_post_comments c where c.channel_id = new.id
+    ) or exists (
+      select 1 from public.channel_scheduled_posts s
+      where s.channel_id = new.id and s.status = 'scheduled'
+    ) then
+      raise exception 'e2e_channel_has_legacy_plaintext_content'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.channel_wallpapers w where w.channel_id = new.id
+    ) then
+      raise exception 'e2e_channel_has_plaintext_wallpaper'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_activation on public.channels;
+create trigger rim_guard_e2e_channel_plaintext_activation
+before update of e2e_mode on public.channels
+for each row execute function private.rim_guard_e2e_channel_plaintext_activation();
+
+revoke all on function private.rim_guard_e2e_channel_plaintext_activation()
+  from public, anon, authenticated;
+
 create or replace function private.rim_guard_encrypted_message_write()
 returns trigger
 language plpgsql
