@@ -103,7 +103,7 @@ test('approval and redemption send only signatures, ciphertext and one-time toke
   }), 2);
   assert.equal('privateKey' in calls[0].body, false);
   assert.equal('privateKey' in calls[1].body, false);
-  assert.equal(calls[1].body.newDeviceProof, b64(64, 'F'));
+  assert.equal(calls[2].body.newDeviceProof, b64(64, 'F'));
 });
 
 test('begin, approve and register can be bound to the local device approval vault', async () => {
@@ -200,6 +200,6 @@ test('register refuses expired approval requests before signing a redemption pro
   await assert.rejects(() => client.register({
     userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: TEST_NOW - 1000,
     envelope: 'ciphertext', linkToken: 'token', approvalVault
-  }), /invalid or expired redemption expiry/);
+  }), /invalid or expired expiry timestamp/);
   assert.equal(signed, false);
 });
