@@ -2,10 +2,8 @@
 
 ## Status
 
-Implementation is staged in PR #50 and is **not deployed**. The SQL migration lives under
-`supabase/archive/unapplied/` until the integration suite validates it and the production
-migration ledger can be reconciled after deployment. Do not run `supabase db push` for this
-change.
+Implementation was merged into `main` by PR #59. The generated browser bundle was published, and CI passed 1,144/1,144 unit/regression tests, 2/2 Signal relay tests, browser smoke, build checks, and the PostgreSQL 17 invitation integration suite. The SQL migration remains staged under
+`supabase/archive/unapplied/` and has **not** been applied to production. The recipient acceptance RPC already exists in production; cancel/decline controls remain hidden until the staged migration is deployed. Do not run `supabase db push` for this change.
 
 ## Production finding
 
