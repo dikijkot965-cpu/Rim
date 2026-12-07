@@ -15,31 +15,61 @@ export class E2EScopeRepository {
     try { scope = normalizeE2EScope(scopeInput); }
     catch (error) { return Err(error); }
     if (!userId) return Err(new Error('Для проверки E2E требуется авторизация.'));
-    if (!scope.eligible) return Ok({ scope, enabled: false, readiness: { ready: false, reason: scope.reason } });
+    const table = scope.type === 'private_channel'
+      ? 'channels'
+      : ['direct', 'group'].includes(scope.type) ? 'conversations' : null;
+    if (!table) return Err(new Error(scope.reason || 'Тип переписки не поддерживает безопасную проверку E2E.'));
 
-    const table = scope.type === 'private_channel' ? 'channels' : 'conversations';
     const fields = scope.type === 'private_channel'
       ? 'id,is_public,e2e_mode,e2e_epoch'
       : 'id,type,is_private,is_secret,e2e_mode,e2e_epoch';
     const result = await this.client.from(table).select(fields).eq('id', scope.id).maybeSingle();
     if (result.error) {
-      // Before the E2E foundation migration exists, the database cannot mark
-      // a conversation as required. Preserve legacy messaging only for the
-      // precise missing-column/schema-cache error; all other lookup failures
-      // fail closed in the caller.
+      // A missing E2E column means the E2E foundation is not installed. That
+      // can preserve legacy mode for ordinary conversations, but it must not
+      // downgrade an existing secret direct chat to plaintext.
       const code = String(result.error.code || '');
       const message = String(result.error.message || '');
       if ((code === '42703' || code === 'PGRST204') && /e2e_mode/i.test(message)) {
+        if (scope.type === 'direct') {
+          const legacyDirect = await this.client.from('conversations')
+            .select('id,is_secret').eq('id', scope.id).maybeSingle();
+          if (legacyDirect.error) return Err(legacyDirect.error);
+          if (!legacyDirect.data) return Err(new Error('Переписка не найдена или недоступна.'));
+          if (legacyDirect.data.is_secret !== false) {
+            return Err(new Error('Не удалось подтвердить, что личный чат обычный: E2E-схема недоступна, отправка остановлена.'));
+          }
+        }
         return Ok({ scope, enabled: false, schemaUnavailable: true, readiness: { ready: false, reason: 'E2E-схема ещё не установлена.' } });
       }
       return Err(result.error);
     }
     if (!result.data) return Err(new Error('Переписка не найдена или недоступна.'));
-    if (scope.type === 'direct' && result.data.is_secret !== true) {
-      return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: 'E2E доступно только для отдельного секретного личного чата.' } });
-    }
 
     const mode = result.data.e2e_mode;
+    // Ineligible scopes may use plaintext only when the database explicitly
+    // confirms "off". A corrupted pending/required state is a quarantine
+    // condition, not permission to fall through to a legacy write.
+    if (!scope.eligible) {
+      if (mode === 'off') {
+        return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: scope.reason } });
+      }
+      return Err(new Error('Режим E2E конфликтует с типом или приватностью переписки. Открытый текст не отправлен.'));
+    }
+
+    // Ordinary direct chats are plaintext-compatible only when the server
+    // explicitly marks E2E off. "pending", "required" and unknown states are
+    // inconsistent with an ordinary direct chat and must fail closed.
+    if (scope.type === 'direct' && result.data.is_secret !== true) {
+      if (result.data.is_secret !== false) {
+        return Err(new Error('Не удалось подтвердить тип личной переписки. Открытый текст не отправлен.'));
+      }
+      if (mode === 'off') {
+        return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: 'E2E доступно только для отдельного секретного личного чата.' } });
+      }
+      return Err(new Error('Обычный личный чат имеет несовместимое состояние E2E. Открытый текст не отправлен.'));
+    }
+
     // A secret direct conversation must never fall back to plaintext, even if
     // its mode was corrupted or partially migrated to off/pending.
     if (scope.type === 'direct' && result.data.is_secret === true && mode !== 'required') {
