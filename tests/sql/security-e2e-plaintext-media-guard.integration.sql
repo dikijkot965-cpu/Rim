@@ -23,6 +23,15 @@ create table public.channels (
   e2e_mode text default 'off'
 );
 
+create table public.channel_posts (
+  id uuid primary key,
+  channel_id uuid not null references public.channels(id),
+  body text not null default '',
+  image_path text,
+  encryption_version smallint,
+  encrypted_payload jsonb
+);
+
 create table public.rim_imperial_conversation_controls (
   conversation_id uuid primary key references public.conversations(id) on delete cascade,
   images_enabled boolean,
@@ -69,6 +78,11 @@ create table public.chat_voice_messages (
 
 \echo 'Apply staged E2E plaintext media guard'
 \i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_posts on public.channel_posts;
+create trigger rim_guard_e2e_channel_plaintext_posts
+before insert or update on public.channel_posts
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
 
 insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000001','direct',true,false,'off'),
@@ -152,6 +166,18 @@ begin
   end if;
   if private.rim_chat_media_upload_allowed('channels/not-a-uuid/image.png') is distinct from false then
     raise exception 'malformed channel path must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed(null) is distinct from false then
+    raise exception 'NULL Storage object name must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed('') is distinct from false then
+    raise exception 'empty Storage object name must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a//'||e2e_id||'/file.png') is distinct from false then
+    raise exception 'empty path segment must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/'||e2e_id||'/') is distinct from false then
+    raise exception 'trailing empty filename must fail closed';
   end if;
   if private.rim_chat_media_upload_allowed('user-a/30000000-0000-4000-8000-000000000099/image.png') is distinct from false then
     raise exception 'unknown conversation path must fail closed';
@@ -287,5 +313,36 @@ begin
   end if;
 end
 $acl$;
+
+insert into public.channel_posts(id,channel_id,body,image_path,encryption_version,encrypted_payload)
+values
+('80000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','ordinary post','user-a/personal/existing.png',null,null),
+('80000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','',null,1,'{"ciphertext":"opaque"}');
+
+do $channel_post_media$
+declare
+  rejected boolean := false;
+begin
+  begin
+    insert into public.channel_posts(id,channel_id,body,image_path,encryption_version,encrypted_payload)
+    values ('80000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','', 'user-a/personal/existing.png',1,'{"ciphertext":"opaque"}');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'E2E channel post accepted a pre-existing plaintext media path';
+  end if;
+
+  rejected := false;
+  begin
+    update public.channel_posts
+    set image_path='user-a/personal/existing.png'
+    where id='80000000-0000-4000-8000-000000000002';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'E2E channel post image_path update was not rejected';
+  end if;
+end
+$channel_post_media$;
 
 \echo 'E2E plaintext media guard integration assertions passed'
