@@ -182,6 +182,7 @@ insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000004',false,'broken'),
 ('20000000-0000-4000-8000-000000000005',true,'required');
 ('20000000-0000-4000-8000-000000000007',false,'off');
+('20000000-0000-4000-8000-000000000007',false,'off');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
 values ('10000000-0000-4000-8000-000000000001',true,true);
@@ -214,6 +215,8 @@ values ('83000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-00000000
 
 insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000002','user-a/personal/wallpaper.png','50000000-0000-4000-8000-000000000001');
+insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
+values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
 insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
 
@@ -423,6 +426,15 @@ begin
   if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel) is distinct from false then
     raise exception 'channel wallpaper folder without a filename must fail closed';
   end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel || '/wallpaper.png') is distinct from false then
+    raise exception 'E2E channel wallpaper path bypassed Storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png') is distinct from true then
+    raise exception 'ordinary channel wallpaper path should remain available';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel) is distinct from false then
+    raise exception 'channel wallpaper folder without a filename must fail closed';
+  end if;
   if private.rim_chat_media_upload_allowed('user-a/30000000-0000-4000-8000-000000000099/image.png') is distinct from false then
     raise exception 'unknown conversation path must fail closed';
   end if;
@@ -617,41 +629,7 @@ end
 $storage_update$;
 reset role;
 
--- Simulate Supabase upsert's UPDATE path. Existing E2E objects must not be
--- overwritten, and a personal object must not be renamed into an E2E folder.
-insert into storage.objects(bucket_id,name) values
-('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png'),
-('chat-files','50000000-0000-4000-8000-000000000001/personal/personal.png');
 
-select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000001',false);
-set role authenticated;
-do $storage_update$
-declare
-  affected integer;
-  rejected boolean := false;
-begin
-  update storage.objects
-     set name = name || '.overwritten'
-   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png';
-  get diagnostics affected = row_count;
-  if affected <> 0 then
-    raise exception 'UPDATE policy allowed overwriting an existing E2E media object';
-  end if;
-
-  begin
-    update storage.objects
-       set name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/moved.png'
-     where name = '50000000-0000-4000-8000-000000000001/personal/personal.png';
-    raise exception 'UPDATE policy allowed moving personal media into an E2E folder' using errcode='Z0001';
-  exception when insufficient_privilege then
-    rejected := true;
-  end;
-  if not rejected then
-    raise exception 'UPDATE WITH CHECK did not reject a move into an E2E folder';
-  end if;
-end
-$storage_update$;
-reset role;
 
 
 do $acl$
@@ -673,6 +651,43 @@ begin
   end if;
 end
 $acl$;
+
+do $channel_wallpaper_guard$
+declare
+  rejected boolean := false;
+begin
+  begin
+    insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
+    values ('20000000-0000-4000-8000-000000000001','user-a/personal/existing.png','50000000-0000-4000-8000-000000000001');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'E2E channel accepted plaintext wallpaper metadata';
+  end if;
+
+  rejected := false;
+  begin
+    update public.channel_wallpapers
+    set channel_id='20000000-0000-4000-8000-000000000001',
+        wallpaper_path='user-a/personal/existing.png'
+    where channel_id='20000000-0000-4000-8000-000000000007';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'channel wallpaper could be moved into E2E scope';
+  end if;
+
+  rejected := false;
+  begin
+    update public.channels set e2e_mode='required'
+    where id='20000000-0000-4000-8000-000000000007';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'channel with an existing plaintext wallpaper activated E2E';
+  end if;
+end
+$channel_wallpaper_guard$;
 
 do $channel_wallpaper_guard$
 declare
