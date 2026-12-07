@@ -135,7 +135,7 @@
         event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'conversation_id=eq.' + id
       }, payload => {
         const row = payload?.new || {};
-        if (!row.id || row.sender_id === state.botUserId || row.sender_id === user()?.id) return;
+        if (!row.id || row.sender_id === state.botUserId) return;
         if (state.triggerBusy.has(row.id)) return;
         state.triggerBusy.add(row.id);
         void invoke('trigger_chat', { conversation_id: id, message_id: row.id })
