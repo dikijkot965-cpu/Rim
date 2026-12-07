@@ -126,6 +126,11 @@ begin
  for update;
  if not found then raise exception 'primary_device_not_registered' using errcode='42501'; end if;
  if v_primary_key is null then raise exception 'primary_device_approval_key_required' using errcode='42501'; end if;
+ if p_device_link_approval_public_key = v_primary_key
+   or exists(select 1 from public.rim_e2e_relay_devices d where d.user_id=p_user_id and d.device_link_approval_public_key=p_device_link_approval_public_key)
+   or exists(select 1 from public.rim_e2e_device_link_requests r where r.user_id=p_user_id and r.device_link_approval_public_key=p_device_link_approval_public_key and r.state in ('pending','approved') and r.expires_at>now()) then
+   raise exception 'new_device_approval_key_must_be_unique' using errcode='23505';
+ end if;
 
  if not exists(select 1 from public.rim_e2e_relay_identities i where i.user_id=p_user_id and i.identity_type='aci') then
   raise exception 'identity_not_found' using errcode='P0002';
@@ -134,6 +139,7 @@ begin
  select slot::smallint into v_device
  from generate_series(2,5) as slots(slot)
  where not exists(select 1 from public.rim_e2e_relay_devices d where d.user_id=p_user_id and d.device_id=slots.slot)
+   and not exists(select 1 from public.rim_e2e_device_link_requests r where r.user_id=p_user_id and r.device_id=slots.slot and r.state in ('pending','approved') and r.expires_at>now())
  order by slot limit 1;
  if v_device is null then raise exception 'device_limit_reached' using errcode='54000'; end if;
 
