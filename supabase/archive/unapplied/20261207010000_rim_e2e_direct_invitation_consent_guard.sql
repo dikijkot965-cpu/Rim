@@ -353,7 +353,7 @@ grant execute on function public.rim_e2e_decline_direct_invitation(uuid) to auth
 
 drop trigger if exists rim_guard_secret_direct_invitation_message on public.chat_messages;
 create trigger rim_guard_secret_direct_invitation_message
-before insert or update of conversation_id on public.chat_messages
+before insert or update of body, encryption_version, encrypted_payload, conversation_id on public.chat_messages
 for each row execute function private.rim_guard_secret_direct_invitation_message();
 
 
