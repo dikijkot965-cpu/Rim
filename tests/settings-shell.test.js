@@ -19,4 +19,5 @@ test('open paints theme language privacy and blocks controls', () => {
   assert.match(pages[0], /id="rimOnline"/);
   assert.match(pages[0], /data-rim-settings-action="blocks"/);
   assert.match(pages[0], /data-rim-settings-action="save-privacy"/);
+  assert.match(pages[0], /data-rim-settings-action="e2e-devices"/);
 });
