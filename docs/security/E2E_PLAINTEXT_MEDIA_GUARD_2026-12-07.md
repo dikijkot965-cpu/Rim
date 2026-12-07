@@ -19,13 +19,13 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E voice metadata rows existed.
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
 - 0 E2E channel reactions, polls, poll votes, comments, or scheduled posts existed.
-- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. These rows block production deployment until manually reconciled.
+- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. One plaintext message reaction also existed in a pending group. There were 0 E2E chat polls or poll votes. These rows block production deployment until manually reconciled.
 
 The pending groups contain legacy plaintext metadata. The staged preflight intentionally blocks deployment until those rows are explicitly reconciled; no data is deleted or rewritten by this migration. Recheck these counts immediately before any deployment; they are not a permanent invariant.
 
 ## Staged fix
 
-The migration starts with a read-only preflight that aborts if legacy messages, attachments, voice rows, channel posts, or wallpapers violate the E2E media invariants. It does not delete data. At the current production snapshot, the preflight will intentionally fail because 27 messages remain in two pending E2E groups (18 with plaintext metadata). Those conversations must be reconciled before deployment.
+The migration starts with a read-only preflight that aborts if legacy messages, reactions, polls, attachments, voice rows, channel posts, or wallpapers violate the E2E media invariants. It does not delete data. At the current production snapshot, the preflight will intentionally fail because 27 messages remain in two pending E2E groups (18 with plaintext metadata). Those conversations must be reconciled before deployment.
 
 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
@@ -38,6 +38,7 @@ The migration starts with a read-only preflight that aborts if legacy messages, 
 - Preserves ordinary-chat media settings and personal Storage namespaces.
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
 - Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`, taking a SHARE lock on the parent message before checking its conversation.
+- Adds server-side guards for `message_reactions`, `chat_polls`, `chat_poll_options` and `chat_poll_votes`; ordinary chats remain supported while E2E scopes reject plaintext reactions and polls.
 - Replaces the `chat_files_update_own_folder` policy so both `USING` and `WITH CHECK` call the E2E-aware helper; this blocks upsert overwrite and moves from personal folders into E2E folders.
 - Adds channel-content triggers for posts, polls, poll votes, reactions, comments, scheduled posts and wallpapers. Only encrypted text-only posts are permitted in private E2E channels; public channels cannot be E2E-enabled.
 - Extends the existing channel-post plaintext guard to reject `image_path` in E2E-required private channels, including updates that point to previously uploaded personal files.
