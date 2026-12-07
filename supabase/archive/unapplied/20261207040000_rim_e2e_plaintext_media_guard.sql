@@ -197,6 +197,7 @@ set search_path = ''
 as $function$
 declare
   v_mode text;
+  v_is_secret boolean := false;
 begin
   if p_scope_id is null then
     return false;
