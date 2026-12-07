@@ -333,7 +333,10 @@ export class VoiceMessageController {
         this.notify('Голосовое принято защищённой доставкой, но аккаунт или переписка изменились. Не отправляй его повторно.');
         return Ok({ id: stableId, conversation_id: conversationId, sender_id: userId, body: '', created_at: new Date().toISOString(), _rimE2E: true, _rimEncrypted: true, _rimLocalOnly: true, _rimE2EMedia: media });
       }
-      await this.reloadMessages();
+      try { await this.reloadMessages(); } catch (error) {
+        this.logger?.warn?.('voice.e2e.reload.failed', { message: error?.message });
+        this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
+      }
       try { this.moveChatToTop?.(conversationId, new Date().toISOString(), 'Голосовое сообщение'); } catch (error) {
         this.logger?.warn?.('voice.e2e.moveChatToTop.failed', { message: error?.message });
       }
