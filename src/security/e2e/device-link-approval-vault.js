@@ -170,7 +170,7 @@ export function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
 
 export async function createDeviceLinkApprovalChallenge({
   userId, address, deviceId, expiresAt, linkToken, envelope,
-  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto
+  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto, allowExpiredForRetry = false
 }) {
   if (typeof userId !== 'string' || !userId || typeof address !== 'string' || !address ||
       typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope ||
@@ -211,7 +211,8 @@ export async function createDeviceLinkRedeemChallenge({
   if (slot === 1) throw new TypeError('A device-link redemption target must be a secondary device slot.');
   const expiry = Number(expiresAt);
   const now = Date.now();
-  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 * 1000) {
+  if (!Number.isSafeInteger(expiry) || expiry <= 0
+    || (!allowExpiredForRetry && expiry <= now) || expiry > now + 15 * 60 * 1000) {
     throw new TypeError('RIM device-link redemption expiry is invalid or expired.');
   }
   const tokenHash = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(linkToken)));
@@ -342,7 +343,7 @@ export class RimE2EDeviceLinkApprovalVault {
     if (record.deviceId !== null && record.deviceId !== slot) {
       throw new Error('The local device approval key is already bound to another device slot.');
     }
-    const challenge = await createDeviceLinkRedeemChallenge({ ...input, cryptoRef: this.crypto });
+    const challenge = await createDeviceLinkRedeemChallenge({ ...input, cryptoRef: this.crypto, allowExpiredForRetry: input.allowExpiredForRetry === true });
     return this.sign(challenge);
   }
 
