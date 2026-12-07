@@ -141,6 +141,7 @@ test('two independent RIM devices transfer the Signal account identity through t
     approvalVault: secondaryVault,
     transferVault,
     storage: secondaryStorage,
+    groupStore: secondaryGroupStore,
     cryptoRef: webcrypto
   });
   const linked = await secondaryRedeemer.redeem({ address: started.address });
