@@ -14,6 +14,7 @@ Evidence collected:
 - Enumerated all 73 currently existing remote branch refs.
 - Compared all 72 non-main branch heads against the audited main HEAD using GitHub's commit comparison endpoint.
 - Enumerated all 68 repository pull requests; none was open at the audit snapshot. Merged and unmerged closed PRs were distinguished.
+- Enumerated all 20 existing Git tags and inspected the 10 most recent GitHub releases; the latest release is `v4.1.8-iteration.210`.
 - Enumerated 1,128 commits reachable through the repository's default-branch commit listing (100 per page; final non-empty page contained 28 entries). Recent and relevant merge/feature commits were inspected in detail; this is not a claim that every historical commit diff was manually reviewed.
 - Inspected the repository tree (1,413 entries; 135 source modules, 297 test files, 156 tracked SQL migrations, 8 GitHub workflow files).
 - Inspected package scripts, README, module map, current-status/handoff documents, E2E scope and message services, selected security migrations, and high-risk branch/PR diffs.
@@ -132,6 +133,10 @@ security/rpc-null-scope-audit-20261206
 - Closed unmerged PRs #4/#5 and old Iteration 175 branches are stale.
 
 No open PR was found in the 68-PR inventory at this snapshot.
+
+## Tags and releases
+
+The repository exposes 20 current tags, from `v4.1.8-iteration.183` through `v4.1.8-iteration.210` (not every iteration has a tag). The 10 most recent GitHub releases were inspected; the latest published release is `v4.1.8-iteration.210`, with ZIP and SHA-256 sidecar assets. The main build workflow has published a newer generated browser bundle, but this audit did not create a new application release version.
 
 ## Build and test verification
 
