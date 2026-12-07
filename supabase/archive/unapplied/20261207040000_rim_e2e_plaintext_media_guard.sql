@@ -162,31 +162,84 @@ set search_path = pg_catalog, public, private
 as $function$
 declare
   v_channel_id uuid;
+  v_old_channel_id uuid;
+  v_lock_channel_id uuid;
   v_is_public boolean;
   v_e2e_mode text;
+  v_old_e2e_mode text;
 begin
   if tg_table_name = 'channel_poll_votes' then
-    select p.channel_id into v_channel_id from public.channel_polls p where p.id = new.poll_id;
-  elsif tg_table_name = 'channel_reactions' then
-    select p.channel_id into v_channel_id from public.channel_posts p where p.id = new.post_id;
+    select p.channel_id into v_channel_id
+    from public.channel_polls p where p.id = new.poll_id;
+  elsif tg_table_name in ('channel_reactions', 'channel_post_comments') then
+    select p.channel_id into v_channel_id
+    from public.channel_posts p where p.id = new.post_id;
   else
     v_channel_id := new.channel_id;
   end if;
+
   if v_channel_id is null then
     raise exception 'e2e_channel_plaintext_parent_not_found' using errcode = '23503';
   end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_channel_id::text, 0));
-  select c.is_public, c.e2e_mode into v_is_public, v_e2e_mode
-  from public.channels c where c.id = v_channel_id;
+
+  if tg_table_name = 'channel_post_comments'
+     and new.channel_id is distinct from v_channel_id then
+    raise exception 'channel_comment_parent_mismatch' using errcode = '23514';
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if tg_table_name = 'channel_poll_votes' then
+      select p.channel_id into v_old_channel_id
+      from public.channel_polls p where p.id = old.poll_id;
+    elsif tg_table_name in ('channel_reactions', 'channel_post_comments') then
+      select p.channel_id into v_old_channel_id
+      from public.channel_posts p where p.id = old.post_id;
+    else
+      v_old_channel_id := old.channel_id;
+    end if;
+  end if;
+
+  -- Lock old/new channel rows in stable order. This serializes content writes
+  -- with E2E mode changes and avoids opposite-direction move deadlocks.
+  for v_lock_channel_id in
+    select distinct ids.id
+    from unnest(array[v_channel_id, v_old_channel_id]) as ids(id)
+    where ids.id is not null
+    order by ids.id
+  loop
+    perform 1 from public.channels c where c.id = v_lock_channel_id for share;
+    if not found then
+      raise exception 'e2e_channel_not_found' using errcode = '23503';
+    end if;
+  end loop;
+
+  if v_old_channel_id is not null and v_old_channel_id is distinct from v_channel_id then
+    select coalesce(c.e2e_mode, 'off') into v_old_e2e_mode
+    from public.channels c where c.id = v_old_channel_id;
+    if not found then
+      raise exception 'e2e_channel_not_found' using errcode = '23503';
+    end if;
+    if v_old_e2e_mode <> 'off' then
+      raise exception 'e2e_channel_scope_move_rejected' using errcode = '23514';
+    end if;
+  end if;
+
+  select coalesce(c.is_public, false), coalesce(c.e2e_mode, 'off')
+    into v_is_public, v_e2e_mode
+  from public.channels c
+  where c.id = v_channel_id;
+
   if not found then
     raise exception 'e2e_channel_not_found' using errcode = '23503';
   end if;
+
   if v_e2e_mode = 'pending' then
     raise exception 'e2e_scope_pending_message_rejected' using errcode = '23514';
   elsif v_e2e_mode = 'required' then
-    if v_is_public is true then
+    if v_is_public then
       raise exception 'public_channels_cannot_use_e2e' using errcode = '23514';
     end if;
+
     if tg_table_name = 'channel_posts' then
       if new.encryption_version is distinct from 1
          or new.encrypted_payload is null
@@ -200,6 +253,7 @@ begin
   elsif v_e2e_mode <> 'off' then
     raise exception 'e2e_scope_mode_unknown' using errcode = '23514';
   end if;
+
   return new;
 end;
 $function$;
@@ -303,6 +357,47 @@ begin
 end;
 $function$;
 
+-- Every channel-side plaintext write path is guarded. Only encrypted text-only
+-- channel posts are supported while E2E is required; polls/reactions/comments,
+-- scheduled posts and wallpapers remain disabled until their payloads are E2E.
+drop trigger if exists rim_guard_e2e_channel_plaintext_posts on public.channel_posts;
+create trigger rim_guard_e2e_channel_plaintext_posts
+before insert or update on public.channel_posts
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_polls on public.channel_polls;
+create trigger rim_guard_e2e_channel_plaintext_polls
+before insert or update on public.channel_polls
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_poll_votes on public.channel_poll_votes;
+create trigger rim_guard_e2e_channel_plaintext_poll_votes
+before insert or update on public.channel_poll_votes
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_reactions on public.channel_reactions;
+create trigger rim_guard_e2e_channel_plaintext_reactions
+before insert or update on public.channel_reactions
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_comments on public.channel_post_comments;
+create trigger rim_guard_e2e_channel_plaintext_comments
+before insert or update on public.channel_post_comments
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_scheduled_posts on public.channel_scheduled_posts;
+create trigger rim_guard_e2e_channel_plaintext_scheduled_posts
+before insert or update on public.channel_scheduled_posts
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+drop trigger if exists rim_guard_e2e_channel_plaintext_wallpapers on public.channel_wallpapers;
+create trigger rim_guard_e2e_channel_plaintext_wallpapers
+before insert or update on public.channel_wallpapers
+for each row execute function private.rim_guard_e2e_channel_plaintext_write();
+
+revoke all on function private.rim_guard_e2e_channel_plaintext_write()
+  from public, anon, authenticated;
+
 drop trigger if exists rim_guard_encrypted_message_write on public.chat_messages;
 create trigger rim_guard_encrypted_message_write
 before insert or update of
@@ -336,3 +431,20 @@ grant execute on function private.rim_chat_media_upload_allowed(text) to authent
 revoke all on function private.rim_guard_encrypted_message_write() from public, anon, authenticated;
 revoke all on function private.rim_guard_e2e_plaintext_attachment() from public, anon, authenticated;
 revoke all on function private.rim_guard_e2e_plaintext_voice() from public, anon, authenticated;
+
+-- Supabase upsert can take the UPDATE path when an object already exists.
+drop policy if exists chat_files_update_own_folder on storage.objects;
+create policy chat_files_update_own_folder
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'chat-files'
+  and (storage.foldername(name))[1] = (auth.uid())::text
+  and private.rim_chat_media_upload_allowed(name)
+)
+with check (
+  bucket_id = 'chat-files'
+  and (storage.foldername(name))[1] = (auth.uid())::text
+  and private.rim_chat_media_upload_allowed(name)
+);
