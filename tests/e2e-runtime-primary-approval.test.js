@@ -55,7 +55,16 @@ function createApprovalKeyStore() {
       }
       records.set(record.userId, record);
     },
-    put: async record => { records.set(record.userId, record); }
+    bind: async (userId, deviceId) => {
+      const current = records.get(userId);
+      if (!current) throw new Error('missing device key');
+      if (current.deviceId !== null && current.deviceId !== deviceId) {
+        throw new Error('already bound to another device slot');
+      }
+      const next = { ...current, deviceId };
+      records.set(userId, next);
+      return next;
+    }
   };
 }
 
