@@ -46,11 +46,19 @@ The joining device opens the envelope locally, verifies every request binding, i
 - Receiver secrets are wiped from the active JS buffers after envelope open; persisted wrapped secrets are deleted after successful redemption.
 - A failed redemption leaves the wrapped transfer record available for a retry; it does not silently create a fresh Signal identity.
 
+## Message and media delivery model
+
+- Direct text, group text, images, and voice recordings use Signal-encrypted payloads.
+- Group delivery currently uses pairwise Signal fan-out: one encrypted envelope per participant. It is E2E, but it is not yet a single shared sender-key ciphertext using the SDK group-message API.
+- Image and voice bytes are encrypted with per-file AES-256-GCM keys. The key and authenticated descriptor are carried inside the Signal payload; Storage holds only opaque ciphertext.
+- The timeline decrypts media locally after an authenticated download. The server does not receive a plaintext media path or content key in a chat-message row.
+- Existing message history and old media are not copied to a newly linked device. Historical plaintext is not retroactively encrypted.
+
 ## Server deployment boundary
 
 The deployable migration set now includes the direct-invitation consent guard (`20261207010000`), group privacy invariant (`20261207020000`), primary-device proof (`20261207030000`), and plaintext-media quarantine (`20261207040000`). These migrations add server-side consent, privacy, device approval, and plaintext-write guards. They have **not** been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migrations and matching Edge Functions are reviewed, deployed, and verified against the production schema.
 
-No production schema, data, functions, or migration ledger were changed by this implementation branch. E2E image attachments now encrypt file bytes with AES-256-GCM before upload; only an opaque `.bin` object is stored, while its key and MIME descriptor travel inside the Signal payload and are decrypted locally. Legacy plaintext attachments, voice messages, polls, and other unsupported media remain blocked; existing historical media is not retroactively encrypted.
+No production schema, data, functions, or migration ledger were changed by this implementation branch. E2E image and voice attachments now encrypt file bytes with AES-256-GCM before upload; only opaque `.bin` objects are stored, while their keys, MIME types, hashes and (for audio) duration travel inside the Signal payload and are decrypted locally. Legacy plaintext attachments, documents, polls, and unsupported media remain blocked; existing historical media is not retroactively encrypted.
 
 ## Required release verification
 
