@@ -37,8 +37,8 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /if coalesce\(parts\[2\], ''\) = 'channels' then/);
   assert.match(fixture, /E2E channel accepted a plaintext wallpaper/);
   const updatePolicy = migration.split('drop policy if exists chat_files_update_own_folder')[1] ?? '';
-  assert.match(updatePolicy, /using[\\s\\S]*rim_chat_media_upload_allowed\\(name\\)/i);
-  assert.match(updatePolicy, /with check[\\s\\S]*rim_chat_media_upload_allowed\\(name\\)/i);
+  assert.match(updatePolicy, /using[\s\S]*rim_chat_media_upload_allowed\(name\)/i);
+  assert.match(updatePolicy, /with check[\s\S]*rim_chat_media_upload_allowed\(name\)/i);
   assert.match(migration, /for share/i);
   assert.match(migration, /if p_name is null or btrim\(p_name\) = '' then/i);
   assert.match(migration, /e2e_scope_pending_message_rejected/);
