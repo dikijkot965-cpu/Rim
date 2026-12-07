@@ -19,7 +19,7 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E voice metadata rows existed.
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
 - 0 E2E channel reactions, polls, poll votes, comments, or scheduled posts existed.
-- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. One plaintext message reaction also existed in a pending group. There were 0 E2E chat polls or poll votes. These rows block production deployment until manually reconciled.
+- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. One plaintext message reaction also existed in a pending group. There were 0 E2E chat polls or poll votes. These rows must remain quarantined until explicitly reconciled.
 
 The latest live read-only revalidation found that all 27 rows are legacy plaintext records: none has an encryption version or encrypted payload, 26 have a non-empty body, 17 have forwarding metadata, and one has a sticker reference. There is one plaintext message reaction. Each group currently has exactly one member and one active registered device; both are private, pending, non-secret groups. These records are not encrypted and must never be represented as such.
 
