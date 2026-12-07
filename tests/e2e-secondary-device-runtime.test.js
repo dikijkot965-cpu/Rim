@@ -52,6 +52,10 @@ function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = true, 
     environment: browserEnv(),
     requirePrimaryDeviceLinkProof: true,
     deviceLinkApprovalVaultFactory: () => vault,
+    getDeviceLinkClient: () => ({
+      getPrimaryApprovalKey: async () => ({ publicKey: PUBLIC_KEY }),
+      setPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: PUBLIC_KEY })
+    }),
     relayFactory: async ({ deviceId: requested }) => {
       calls.push(['relayFactoryDeviceId', requested]);
       return relay;
