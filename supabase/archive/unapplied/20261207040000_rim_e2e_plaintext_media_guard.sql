@@ -166,46 +166,40 @@ declare
   v_e2e_mode text;
 begin
   if tg_table_name = 'channel_poll_votes' then
-    select p.channel_id into v_channel_id
-    from public.channel_polls p
-    where p.id = new.poll_id;
+    select p.channel_id into v_channel_id from public.channel_polls p where p.id = new.poll_id;
   elsif tg_table_name = 'channel_reactions' then
-    select p.channel_id into v_channel_id
-    from public.channel_posts p
-    where p.id = new.post_id;
+    select p.channel_id into v_channel_id from public.channel_posts p where p.id = new.post_id;
   else
     v_channel_id := new.channel_id;
   end if;
-
   if v_channel_id is null then
-    raise exception 'e2e_channel_plaintext_parent_not_found'
-      using errcode = '23503';
+    raise exception 'e2e_channel_plaintext_parent_not_found' using errcode = '23503';
   end if;
-
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_channel_id::text, 0)
-  );
-
-  select c.is_public, c.e2e_mode
-    into v_is_public, v_e2e_mode
-  from public.channels c
-  where c.id = v_channel_id;
-
-  if v_is_public is false and v_e2e_mode = 'required' then
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_channel_id::text, 0));
+  select c.is_public, c.e2e_mode into v_is_public, v_e2e_mode
+  from public.channels c where c.id = v_channel_id;
+  if not found then
+    raise exception 'e2e_channel_not_found' using errcode = '23503';
+  end if;
+  if v_e2e_mode = 'pending' then
+    raise exception 'e2e_scope_pending_message_rejected' using errcode = '23514';
+  elsif v_e2e_mode = 'required' then
+    if v_is_public is true then
+      raise exception 'public_channels_cannot_use_e2e' using errcode = '23514';
+    end if;
     if tg_table_name = 'channel_posts' then
       if new.encryption_version is distinct from 1
          or new.encrypted_payload is null
          or coalesce(new.body, '') <> ''
          or new.image_path is not null then
-        raise exception 'e2e_required_plaintext_channel_post_rejected'
-          using errcode = '23514';
+        raise exception 'e2e_required_plaintext_channel_post_rejected' using errcode = '23514';
       end if;
     else
-      raise exception 'e2e_required_plaintext_channel_write_rejected'
-        using errcode = '23514';
+      raise exception 'e2e_required_plaintext_channel_write_rejected' using errcode = '23514';
     end if;
+  elsif v_e2e_mode <> 'off' then
+    raise exception 'e2e_scope_mode_unknown' using errcode = '23514';
   end if;
-
   return new;
 end;
 $function$;
