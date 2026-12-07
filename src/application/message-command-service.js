@@ -330,8 +330,9 @@ export class MessageCommandService {
     const conversationId = String(conversation?.id || '');
     if (!userId || !conversationId || !contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились. E2E-вложение не отправлено.'));
     if (Number(file?.size) > MAX_IMAGE_BYTES - 16) return Err(new Error('Для E2E-изображений лимит немного ниже из-за тега аутентификации AES-GCM.'));
-    if (!this.storage?.from || !this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup) {
-      return Err(new Error('Защищённая отправка вложений пока недоступна.'));
+    if (!this.storage?.from || !this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup ||
+        typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady()) {
+      return Err(new Error('Защищённая отправка вложений пока недоступна: Signal Relay не готов.'));
     }
     let readiness = protectedScope?.readiness;
     if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds) &&
