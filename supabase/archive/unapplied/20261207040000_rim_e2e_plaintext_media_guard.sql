@@ -879,7 +879,6 @@ create trigger rim_guard_e2e_channel_plaintext_wallpapers
 before insert or update on public.channel_wallpapers
 for each row execute function private.rim_guard_e2e_channel_plaintext_write();
 
-  from public, anon, authenticated;
 
 drop trigger if exists rim_guard_encrypted_message_write on public.chat_messages;
 create trigger rim_guard_encrypted_message_write
@@ -934,22 +933,16 @@ with check (
 );
 
 
-  from public, anon, authenticated;
-
-
-
-  from public, anon, authenticated;
 
 
 
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
+
+
+
 
 
 
@@ -967,7 +960,6 @@ with check (
 
 
 
-  from public, anon, authenticated;
 
 
 
@@ -1131,22 +1123,16 @@ begin
 end;
 $function$;
 
-  from public, anon, authenticated;
-
-
-
-  from public, anon, authenticated;
 
 
 
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
+
+
+
 
 
 
@@ -1164,7 +1150,6 @@ $function$;
 
 
 
-  from public, anon, authenticated;
 
 
 
@@ -1174,22 +1159,16 @@ $function$;
 -- Supabase upsert can take the UPDATE path when an object already exists.
 
 
-  from public, anon, authenticated;
-
-
-
-  from public, anon, authenticated;
 
 
 
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
 
-  from public, anon, authenticated;
+
+
+
 
 
 
@@ -1207,7 +1186,6 @@ $function$;
 
 
 
-  from public, anon, authenticated;
 
 
 
