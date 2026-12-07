@@ -20,7 +20,7 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
 - 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. These rows block production deployment until manually reconciled.
 
-This means the new guards address a live authorization gap, while the queried production rows did not show existing E2E media metadata requiring cleanup. Recheck these counts immediately before any deployment; they are not a permanent invariant.
+The pending groups contain legacy plaintext metadata. The staged preflight intentionally blocks deployment until those rows are explicitly reconciled; no data is deleted or rewritten by this migration. Recheck these counts immediately before any deployment; they are not a permanent invariant.
 
 ## Staged fix
 
@@ -30,6 +30,7 @@ The migration starts with a read-only preflight that aborts if legacy messages, 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
 
 - Makes the Storage policy helper inspect the target conversation/channel before allowing any upload extension.
+- Applies the same E2E helper to the `chat_files_update_own_folder` policy's `USING` and `WITH CHECK` expressions, closing the Storage upsert/overwrite path as well as fresh INSERT uploads.
 - Takes a row-level SHARE lock on the target scope so a concurrent transition into E2E cannot race an upload authorization.
 - Blocks all plaintext media in `pending` and `required` scopes, including audio, documents, images and video.
 - Fails closed for secret direct chats in an invalid E2E mode, unknown E2E modes, malformed channel paths, missing conversation rows, and folder-only conversation paths.
@@ -39,7 +40,7 @@ The migration starts with a read-only preflight that aborts if legacy messages, 
 - Replaces the `chat_files_update_own_folder` policy so both `USING` and `WITH CHECK` call the E2E-aware helper; this blocks upsert overwrite and moves from personal folders into E2E folders.
 - Adds channel-content triggers for posts, polls, poll votes, reactions, comments, scheduled posts and wallpapers. Only encrypted text-only posts are permitted in private E2E channels; public channels cannot be E2E-enabled.
 - Extends the existing channel-post plaintext guard to reject `image_path` in E2E-required private channels, including updates that point to previously uploaded personal files.
-- Covers the `user_id/channels/channel_id/file` wallpaper path and blocks plaintext wallpaper metadata for pending/required E2E channels.
+- Covers both `channels/channel_id/user_id/file` and `user_id/channels/channel_id/file` Storage paths, and blocks plaintext wallpaper metadata for pending/required E2E channels.
 - Uses `FOR SHARE` on the parent message before validating attachment metadata, serializing attachment creation against message conversation moves.
 - Rejects NULL/empty Storage names and empty path components instead of treating malformed paths as personal namespaces.
 - Leaves historical attachments untouched; this migration does not delete files or retroactively claim that legacy media was encrypted.
@@ -53,7 +54,8 @@ The Storage policy helper is VOLATILE because it takes a row-level SHARE lock on
 The PostgreSQL 17 integration fixture uses an isolated database and tests:
 - normal conversation and channel media compatibility;
 - E2E-required, pending, secret-misconfigured and unknown-mode upload rejection;
-- image, video, audio, document and folder-only Storage paths;
+- image, video, audio, document, NULL/empty, repeated-separator, trailing-empty and folder-only Storage paths;
+- Storage UPDATE/UPSERT attempts to overwrite an existing E2E object or move a personal object into an E2E folder;
 - encrypted text-only message acceptance;
 - plaintext message, image path, sticker metadata and E2E attachment/voice metadata rejection;
 - updates that attempt to move attachments or voice metadata into an E2E scope;
