@@ -4,6 +4,7 @@ import { keys } from '@open-e2ee/signal-protocol-sdk';
 import {
   RimE2EDeviceLinkApprovalVault,
   createDeviceLinkApprovalChallenge,
+  createDeviceLinkRedeemChallenge,
   createPrimaryApprovalKeyEnrollmentChallenge,
   signSignalIdentityChallenge
 } from '../src/security/e2e/device-link-approval-vault.js';
@@ -32,11 +33,20 @@ function makeStore() {
       }
       records.set(record.userId, record);
     },
-    put: async record => { records.set(record.userId, record); }
+    bind: async (userId, deviceId) => {
+      const current = records.get(userId);
+      if (!current) throw new Error('missing device key');
+      if (current.deviceId !== null && current.deviceId !== deviceId) {
+        throw new Error('already bound to another device slot');
+      }
+      const next = { ...current, deviceId };
+      records.set(userId, next);
+      return next;
+    }
   };
 }
 
-test('approval vault stores a stable non-exportable device-local Ed25519 CryptoKey in IndexedDB', async () => {
+test('approval vault stores a stable non-exportable device-local Ed25519 CryptoKey', async () => {
   const storage = makeStore();
   const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: storage, cryptoRef });
   const first = await vault.getOrCreate();
@@ -68,7 +78,7 @@ test('only a locally bound primary device can sign a link approval', async () =>
     userId: 'user-1',
     address: encode(cryptoRef.getRandomValues(new Uint8Array(16))),
     deviceId: 2,
-    expiresAt: 1790000000000,
+    expiresAt: Date.now() + 10 * 60 * 1000,
     linkToken: 'one-time-token',
     envelope: 'opaque-encrypted-envelope',
     newDeviceApprovalPublicKey: encode(cryptoRef.getRandomValues(new Uint8Array(32)))
@@ -98,7 +108,7 @@ test('Signal identity signature can authorize one-time primary approval-key enro
 test('approval challenge binds the new device public key as well as the encrypted envelope', async () => {
   const base = {
     userId: 'user-1', address: encode(new Uint8Array(16)), deviceId: 3,
-    expiresAt: 1790000000000, linkToken: 'token', envelope: 'ciphertext',
+    expiresAt: Date.now() + 10 * 60 * 1000, linkToken: 'token', envelope: 'ciphertext',
     newDeviceApprovalPublicKey: encode(new Uint8Array(32)), cryptoRef
   };
   const first = await createDeviceLinkApprovalChallenge(base);
@@ -125,11 +135,75 @@ test('identity proof helper accepts the exact Ed25519 private-key representation
   assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, signature, challenge), true);
 });
 
-test('concurrent tabs converge on one device approval key instead of overwriting it', async () => {
+test('approval keys are isolated by account inside the same browser store', async () => {
   const store = makeStore();
-  const first = new RimE2EDeviceLinkApprovalVault({ userId: 'same-user', store, cryptoRef });
-  const second = new RimE2EDeviceLinkApprovalVault({ userId: 'same-user', store, cryptoRef });
+  const first = new RimE2EDeviceLinkApprovalVault({ userId: 'account-one', store, cryptoRef });
+  const second = new RimE2EDeviceLinkApprovalVault({ userId: 'account-two', store, cryptoRef });
   const [a, b] = await Promise.all([first.getOrCreate(), second.getOrCreate()]);
-  assert.equal(a.publicKey, b.publicKey);
-  assert.equal(store.records.size, 1);
+  assert.notEqual(a.publicKey, b.publicKey);
+  assert.equal(store.records.size, 2);
+});
+
+test('approval challenge cannot target the primary device slot', async () => {
+  await assert.rejects(() => createDeviceLinkApprovalChallenge({
+    userId: 'vault-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 1,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    linkToken: 'token',
+    envelope: 'ciphertext',
+    newDeviceApprovalPublicKey: encode(new Uint8Array(32)),
+    cryptoRef
+  }), /secondary device slot/);
+});
+
+test('concurrent tabs cannot bind one local key to conflicting device slots', async () => {
+  const store = makeStore();
+  const first = new RimE2EDeviceLinkApprovalVault({ userId: 'binding-race', store, cryptoRef });
+  const second = new RimE2EDeviceLinkApprovalVault({ userId: 'binding-race', store, cryptoRef });
+  await Promise.all([first.getOrCreate(), second.getOrCreate()]);
+  const results = await Promise.allSettled([first.bindDeviceId(1), second.bindDeviceId(2)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(result => result.status === 'rejected').length, 1);
+  assert.ok([1, 2].includes(store.records.get('binding-race').deviceId));
+});
+
+test('new device must prove possession of its local approval key before redemption', async () => {
+  const store = makeStore();
+  const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'redeem-user', store, cryptoRef });
+  const local = await vault.getOrCreate();
+  const input = {
+    userId: 'redeem-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 2,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    linkToken: 'one-time-link-token',
+    envelope: 'opaque-device-link-envelope',
+    newDeviceApprovalPublicKey: local.publicKey
+  };
+  const signature = await vault.signRedeem(input);
+  const publicKey = await cryptoRef.subtle.importKey('raw', decode(local.publicKey), { name: 'Ed25519' }, false, ['verify']);
+  const challenge = await createDeviceLinkRedeemChallenge({ ...input, cryptoRef });
+  assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, decode(signature), challenge), true);
+  await assert.rejects(() => vault.signRedeem({
+    ...input, newDeviceApprovalPublicKey: encode(new Uint8Array(32).fill(9))
+  }), /does not match/);
+});
+
+test('approval and redemption vaults refuse expired challenge deadlines', async () => {
+  const expired = Date.now() - 1;
+  const input = {
+    userId: 'expired-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 2,
+    expiresAt: expired,
+    linkToken: 'one-time-token',
+    envelope: 'opaque-ciphertext',
+    newDeviceApprovalPublicKey: encode(new Uint8Array(32)),
+    cryptoRef
+  };
+  await assert.rejects(() => createDeviceLinkApprovalChallenge(input), /expiry is invalid or expired/);
+  await assert.rejects(() => createDeviceLinkRedeemChallenge(input), /expiry is invalid or expired/);
+  const retryChallenge = await createDeviceLinkRedeemChallenge({ ...input, allowExpiredForRetry: true });
+  assert.ok(retryChallenge instanceof Uint8Array);
 });

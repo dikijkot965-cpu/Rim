@@ -260,6 +260,7 @@ export class SupabaseSignalProtocolRelay {
   }
 
   async getDevices(userId) { return this.#invoke('get_devices', { userId: String(userId) }); }
+  async getDeviceDirectory(userId) { return this.#invoke('get_device_directory', { userId: String(userId) }); }
   async getActiveDevices(userId) { return this.#invoke('get_active_devices', { userId: String(userId) }); }
 
   async registerDevice(userId, device) {

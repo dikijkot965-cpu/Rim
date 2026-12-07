@@ -160,6 +160,11 @@ const optionalRpcFallbacks = new Map([
     source: 'src/application/own-presence-controller.js',
     marker: '#legacyHeartbeatFallback',
     stagedMigration: 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'
+  }],
+  ['rim_e2e_relay_set_primary_device_link_key', {
+    source: 'supabase/functions/rim-e2e-device-link/index.ts',
+    marker: 'action==="set_primary_key"',
+    stagedMigration: 'supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql'
   }]
 ]);
 const rpcReferences = new Map();

@@ -610,3 +610,40 @@ test('Signal transport readiness requires the current account, a production rela
   runtime.relay = { isProductionRelay: false };
   assert.equal(runtime.isTransportReady(), false);
 });
+
+
+test('Signal Protocol runtime refuses implicit primary recreation while secondary devices remain active', async () => {
+  const calls = [];
+  const relay = Object.assign(Object.fromEntries([
+    'send','subscribe','subscribeRelayConnectionState','markDelivered','removeDevice','provisionIdentityKey',
+    'rotateIdentityKey','getIdentityKey','uploadPreKeys','fetchPreKeyBundle','getPreKeyCount',
+    'getPreKeyInventory','clearStaleKemPreKeys','publishPlannedPreKeys','getActiveDevices',
+    'getEcSignedPreKeyMetadata','getKemLastResortPreKeyMetadata'
+  ].map(name => [name, async () => true])), {
+    getDevices: async () => [{ deviceId: 2, registered: true }],
+    registerDevice: async (_userId, device) => { calls.push({ registered: device.deviceId }); return 1; },
+    setCurrentDevice: (_userId, deviceId) => { calls.push({ selected: deviceId }); return deviceId; },
+    relayConnectionState: { state: 'stopped', since: Date.now() }
+  });
+  const runtime = new RimSignalProtocolRuntime({
+    getUser: () => ({ id: 'linked-account' }),
+    environment: browserEnv(),
+    relayFactory: async () => relay,
+    importSdk: async () => ({
+      createSignalProtocolClient: async options => {
+        calls.push({ sdkDeviceId: options.deviceId });
+        return {};
+      }
+    }),
+    importWebSqliteStore: async () => ({
+      webSqliteStore: async () => ({ hasIdentityKey: async () => true, close: async () => {} })
+    })
+  });
+  await assert.rejects(
+    () => runtime.initialize(),
+    /основное устройство недоступно.*автоматическая регистрация основного устройства запрещена/
+  );
+  assert.deepEqual(calls, []);
+  assert.equal(runtime.client, null);
+  await runtime.dispose();
+});

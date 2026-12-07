@@ -173,6 +173,23 @@ Deno.serve(async (req) => {
       return json({ result: true });
     }
 
+    if (action === "get_device_directory") {
+      const userId = asString(body.userId, "user_id", 64);
+      if (userId !== actor) return json({ error: "owner_mismatch" }, 403);
+      const { data, error } = await db.from("rim_e2e_relay_devices")
+        .select("device_id,status,registered,enabled,created_at,linked_at")
+        .eq("user_id", userId).order("device_id");
+      if (error) throw new Error("device_directory_lookup_failed");
+      return json({ result: (data || []).map(row => ({
+        deviceId: row.device_id,
+        status: row.status,
+        registered: row.registered,
+        enabled: row.enabled,
+        createdAt: row.created_at ? new Date(row.created_at).getTime() : null,
+        linkedAt: row.linked_at ? new Date(row.linked_at).getTime() : null
+      })) });
+    }
+
     if (action === "get_devices" || action === "get_active_devices") {
       const userId = asString(body.userId, "user_id", 64);
       if (userId !== actor) {

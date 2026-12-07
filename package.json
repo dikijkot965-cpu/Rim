@@ -19,7 +19,8 @@
     "deploy:worker": "npm run build:cloudflare && npm run deploy:wrangler",
     "deploy:wrangler": "npx --yes wrangler@4.165.0 deploy",
     "test:e2e:required": "node scripts/run-e2e.mjs --required",
-    "check:inline-scripts": "node scripts/check-inline-scripts.mjs"
+    "check:inline-scripts": "node scripts/check-inline-scripts.mjs",
+    "check:e2e-device-link-sdk": "node scripts/check-e2e-device-link-sdk.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
