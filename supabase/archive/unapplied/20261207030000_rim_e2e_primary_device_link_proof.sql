@@ -171,7 +171,7 @@ begin
 
   return jsonb_build_object(
     'device_id',v_device,
-    'expires_at',floor(extract(epoch from now()+interval '10 minutes')*1000)::bigint
+    'expires_at',floor(floor(extract(epoch from now()+interval '10 minutes')*1000)::bigint)::bigint
   );
 end;
 $function$;
@@ -400,7 +400,7 @@ begin
     'device_link_approval_public_key',v_row.device_link_approval_public_key,
     'envelope',v_row.envelope,
     'state',v_row.state,
-    'expires_at',floor(extract(epoch from v_row.expires_at)*1000)::bigint
+    'expires_at',floor(floor(extract(epoch from v_row.expires_at)*1000)::bigint)::bigint
   );
 end;
 $function$;
