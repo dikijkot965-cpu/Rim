@@ -66,7 +66,7 @@ create table public.rim_e2e_device_link_requests (
 );
 
 \echo 'Applying device-bound primary approval migration'
-\i supabase/migrations/20261207030000_rim_e2e_primary_device_link_proof.sql
+\i supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql
 
 select set_config('request.jwt.claim.role','service_role',false);
 
