@@ -1,4 +1,5 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
+import { RimSignalGroupStateStore } from './signal-group-state-store.js';
 import {
   RimE2EDeviceLinkApprovalVault,
   createPrimaryApprovalKeyEnrollmentChallenge,
@@ -31,7 +32,7 @@ export function inspectSignalRelayContract(relay) {
 }
 
 export class RimSignalProtocolRuntime {
-  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
+  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, groupStoreFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
     importSdk = () => import('@open-e2ee/signal-protocol-sdk'),
     importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
     importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'), environment = globalThis } = {}) {
@@ -41,6 +42,8 @@ export class RimSignalProtocolRuntime {
     this.requirePrimaryDeviceLinkProof = requirePrimaryDeviceLinkProof === true;
     this.deviceLinkApprovalKeyStore = deviceLinkApprovalKeyStore;
     this.deviceLinkApprovalVaultFactory = deviceLinkApprovalVaultFactory;
+    this.groupStoreFactory = groupStoreFactory;
+    this.groupStore = null;
     this.deviceLinkApprovalVault = null;
     this.onDecryptedMessage = onDecryptedMessage;
     this.onOutgoingMessage = onOutgoingMessage;
@@ -84,7 +87,7 @@ export class RimSignalProtocolRuntime {
     return this.deviceLinkApprovalVault;
   }
 
-  createDeviceLinkTransferCoordinator({ transferVault = null, storage = this.storage, groupStore = null } = {}) {
+  createDeviceLinkTransferCoordinator({ transferVault = null, storage = this.storage, groupStore = this.groupStore || this.preopenedDeviceStore?.groupStore || null } = {}) {
     const userId = String(this.getUser?.()?.id || '');
     if (!userId) throw new Error('Для E2E-привязки требуется авторизация в RIM.');
     const deviceLinkClient = this.getDeviceLinkClient?.();
@@ -161,7 +164,10 @@ export class RimSignalProtocolRuntime {
           throw fallbackError;
         }
       }
-      this.preopenedDeviceStore = { userId, deviceId: slot, storage, storageBackend };
+      const groupStore = this.groupStoreFactory
+        ? await this.groupStoreFactory({ userId, storage })
+        : new RimSignalGroupStateStore(storage);
+      this.preopenedDeviceStore = { userId, deviceId: slot, storage, storageBackend, groupStore };
       return storage;
     })();
     this.preopeningDeviceStore = { userId, deviceId: slot, task };
@@ -312,10 +318,12 @@ export class RimSignalProtocolRuntime {
     // Both backends are namespaced by a hash of the account ID so signing into
     // a second account cannot reuse the first account's local identity/session DB.
     let storage;
+    let groupStore = null;
     let storageBackend = 'web-sqlite-opfs';
     if (this.preopenedDeviceStore) {
       storage = this.preopenedDeviceStore.storage;
       storageBackend = this.preopenedDeviceStore.storageBackend;
+      groupStore = this.preopenedDeviceStore.groupStore;
       this.preopenedDeviceStore = null;
     } else {
       try {
@@ -352,6 +360,9 @@ export class RimSignalProtocolRuntime {
         }
       }
     }
+    groupStore ||= this.groupStoreFactory
+      ? await this.groupStoreFactory({ userId, storage, sdk })
+      : new RimSignalGroupStateStore(storage);
     let relay = null;
     let client = null;
     try {
@@ -421,6 +432,7 @@ export class RimSignalProtocolRuntime {
         identity: { userId },
         deviceId,
         adapters,
+        groups: { store: groupStore },
         protocol: { postQuantum: 'required', braid: 'required' },
         hooks: {
           onMessageDecrypted: async message => {
@@ -447,6 +459,7 @@ export class RimSignalProtocolRuntime {
 
     this.client = client;
     this.storage = storage;
+    this.groupStore = groupStore;
     this.relay = relay;
     this.userId = userId;
     this.deviceLinkApprovalVault = approvalVault;
@@ -820,6 +833,7 @@ export class RimSignalProtocolRuntime {
       this.pendingPeerVerifications.clear();
       this.client = null;
       this.storage = null;
+      this.groupStore = null;
       this.deviceLinkApprovalVault = null;
       this.relay = null;
       this.incomingClient = null;
