@@ -89,6 +89,49 @@ test('ordinary direct chats remain outside the E2E path even if scope metadata i
   assert.equal(rpcCalls, 0);
 });
 
+test('ineligible public scopes allow plaintext only when database mode is explicitly off', async () => {
+  const cases = [
+    { table: 'conversations', input: { type: 'group', id: 'public-group', is_private: false }, row: { id: 'public-group', type: 'group', is_private: false } },
+    { table: 'channels', input: { type: 'private_channel', id: 'public-channel', is_public: true }, row: { id: 'public-channel', is_public: true } }
+  ];
+  for (const item of cases) {
+    for (const mode of ['off', 'pending', 'required']) {
+      const client = {
+        from(table) {
+          assert.equal(table, item.table);
+          const response = { data: { ...item.row, e2e_mode: mode }, error: null };
+          const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
+          return query;
+        }
+      };
+      const repository = new E2EScopeRepository(client);
+      const result = await repository.getScope(item.input, 'user-a');
+      if (mode === 'off') {
+        assert.equal(result.ok, true);
+        assert.equal(result.value.enabled, false);
+      } else {
+        assert.equal(result.ok, false, `${item.input.type} with ${mode} must not fall through to plaintext`);
+        assert.match(result.error.message, /конфликтует с типом или приватностью/i);
+      }
+    }
+  }
+});
+
+test('ordinary direct chats reject pending, required and unknown E2E states', async () => {
+  for (const mode of ['pending', 'required', null]) {
+    const client = {
+      from() {
+        const response = { data: { id: 'ordinary-direct', type: 'direct', is_secret: false, e2e_mode: mode }, error: null };
+        const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
+        return query;
+      }
+    };
+    const result = await new E2EScopeRepository(client).getScope({ type: 'direct', id: 'ordinary-direct' }, 'user-a');
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /несовместимое состояние E2E/i);
+  }
+});
+
 test('plaintext is permitted only for off scopes; pending private groups are quarantined without relay lookup', async () => {
   for (const mode of ['off', 'pending']) {
     let rpcCalls = 0;
@@ -126,9 +169,16 @@ test('pending private channels are marked E2E-enforced and block plaintext opera
   assert.equal(result.value.pendingActivation, true);
 });
 
-test('missing E2E foundation column is treated as legacy-off only for the exact schema error', async () => {
+test('missing E2E foundation column preserves legacy mode only for a confirmed ordinary direct chat', async () => {
   const client = { from() {
-    const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({ data: null, error: { code: '42703', message: 'column conversations.e2e_mode does not exist' } }) };
+    let fields = '';
+    const query = {
+      select(value) { fields = value; return query; },
+      eq() { return query; },
+      maybeSingle: async () => fields.includes('e2e_mode')
+        ? ({ data: null, error: { code: '42703', message: 'column conversations.e2e_mode does not exist' } })
+        : ({ data: { id: 'direct-1', is_secret: false }, error: null })
+    };
     return query;
   } };
   const repository = new E2EScopeRepository(client, { protocolReady: false });
@@ -136,6 +186,23 @@ test('missing E2E foundation column is treated as legacy-off only for the exact 
   assert.equal(result.ok, true);
   assert.equal(result.value.enabled, false);
   assert.equal(result.value.schemaUnavailable, true);
+});
+
+test('missing E2E foundation column never downgrades a secret direct chat to plaintext', async () => {
+  const client = { from() {
+    let fields = '';
+    const query = {
+      select(value) { fields = value; return query; },
+      eq() { return query; },
+      maybeSingle: async () => fields.includes('e2e_mode')
+        ? ({ data: null, error: { code: '42703', message: 'column conversations.e2e_mode does not exist' } })
+        : ({ data: { id: 'secret-direct', is_secret: true }, error: null })
+    };
+    return query;
+  } };
+  const result = await new E2EScopeRepository(client).getScope({ type: 'direct', id: 'secret-direct' }, 'user-a');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /E2E-схема недоступна/i);
 });
 
 
