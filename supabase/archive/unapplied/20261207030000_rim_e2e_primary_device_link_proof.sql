@@ -258,12 +258,15 @@ revoke all on function public.rim_e2e_relay_approve_device_link(uuid,text,text,t
 grant execute on function public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)
   to service_role;
 
-create or replace function public.rim_e2e_relay_register_linked_device(
+drop function if exists public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text);
+
+create function public.rim_e2e_relay_register_linked_device(
   p_user_id uuid,
   p_requested_device_id smallint,
   p_device_type text,
   p_encrypted_device_name text,
-  p_link_token_hash text
+  p_link_token_hash text,
+  p_new_device_approval_public_key text
 ) returns smallint
 language plpgsql
 security definer
@@ -275,9 +278,130 @@ begin
   if coalesce(auth.role(),'') <> 'service_role' then
     raise exception 'service_role_required' using errcode = '42501';
   end if;
-  if p_user_id is null or p_device_type is null
-     or p_device_type not in ('mobile','desktop','tablet','web') then
-    raise exception 'invalid_device_type' using errcode = '22023';
+  if p_user_id is null
+     or p_requested_device_id is null or p_requested_device_id < 2 or p_requested_device_id > 5
+     or p_device_type is null or p_device_type not in ('mobile','desktop','tablet','web')
+     or p_new_device_approval_public_key is null
+     or p_new_device_approval_public_key !~ '^[A-Za-z0-9_-]{43}
+
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+
+  if p_link_token_hash is null or length(p_link_token_hash) <> 64 then
+    raise exception 'invalid_device_link_token' using errcode = '22023';
+  end if;
+
+  select * into v_link
+  from public.rim_e2e_device_link_requests
+  where user_id = p_user_id
+    and device_id = p_requested_device_id
+    and link_token_hash = p_link_token_hash
+  for update;
+
+  if not found then
+    raise exception 'secondary_device_requires_link_approval' using errcode = '42501';
+  end if;
+  if v_link.device_link_approval_public_key is null then
+    raise exception 'linked_device_approval_key_missing' using errcode = '22023';
+  end if;
+  if v_link.device_link_approval_public_key is distinct from p_new_device_approval_public_key then
+    raise exception 'linked_device_approval_key_mismatch' using errcode = '42501';
+  end if;
+
+  -- A lost HTTP response can cause the new device to repeat redemption.
+  -- Return the same slot only when the original redeemed request and its
+  -- exact device key still match. Never reactivate a disabled or revoked slot.
+  if v_link.state = 'redeemed' then
+    if exists (
+      select 1 from public.rim_e2e_relay_devices
+      where user_id = p_user_id
+        and device_id = p_requested_device_id
+        and device_link_approval_public_key = v_link.device_link_approval_public_key
+        and status = 'active'
+        and enabled = true
+    ) then
+      return p_requested_device_id;
+    end if;
+    raise exception 'device_slot_already_used' using errcode = '23505';
+  end if;
+
+  if v_link.state <> 'approved' or v_link.expires_at <= now() then
+    raise exception 'secondary_device_requires_link_approval' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.rim_e2e_relay_devices
+    where user_id = p_user_id and device_id = p_requested_device_id
+  ) then
+    raise exception 'device_slot_already_used' using errcode = '23505';
+  end if;
+
+  insert into public.rim_e2e_relay_devices(
+    user_id,device_id,device_type,encrypted_device_name,status,enabled,linked_at,
+    registered,device_link_approval_public_key
+  ) values (
+    p_user_id,p_requested_device_id,p_device_type,p_encrypted_device_name,'active',true,now(),
+    false,v_link.device_link_approval_public_key
+  );
+
+  update public.rim_e2e_device_link_requests
+  set state = 'redeemed', redeemed_at = now()
+  where id = v_link.id;
+
+  return p_requested_device_id;
+end;
+$function$;
+
+revoke all on function public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text,text)
+  from public, anon, authenticated;
+grant execute on function public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text,text)
+  to service_role;
+
+create or replace function public.rim_e2e_relay_get_device_link_request(
+  p_user_id uuid,
+  p_address text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_row public.rim_e2e_device_link_requests%rowtype;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'service_role_required' using errcode = '42501';
+  end if;
+
+  select * into v_row
+  from public.rim_e2e_device_link_requests
+  where user_id = p_user_id and address = p_address;
+
+  if p_user_id is null or p_address is null or not found then
+    raise exception 'device_link_request_not_found' using errcode = 'P0002';
+  end if;
+  if v_row.state <> 'redeemed'
+     and (v_row.expires_at <= now() or v_row.state not in ('pending','approved')) then
+    raise exception 'device_link_request_not_found' using errcode = 'P0002';
+  end if;
+
+  return jsonb_build_object(
+    'device_id',v_row.device_id,
+    'address',v_row.address,
+    'x25519_public_key',v_row.x25519_public_key,
+    'kem_public_key',v_row.kem_public_key,
+    'device_link_approval_public_key',v_row.device_link_approval_public_key,
+    'envelope',v_row.envelope,
+    'state',v_row.state,
+    'expires_at',extract(epoch from v_row.expires_at)*1000
+  );
+end;
+$function$;
+
+revoke all on function public.rim_e2e_relay_get_device_link_request(uuid,text)
+  from public, anon, authenticated;
+grant execute on function public.rim_e2e_relay_get_device_link_request(uuid,text)
+  to service_role;
+ then
+    raise exception 'invalid_linked_device_registration' using errcode = '22023';
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
