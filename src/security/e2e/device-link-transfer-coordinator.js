@@ -1,3 +1,4 @@
+import { ed25519, x25519 } from '@noble/curves/ed25519.js';
 import {
   openDeviceLinkEnvelope,
   sealDeviceLinkEnvelope,
@@ -21,13 +22,43 @@ function fromBase64Url(value, expectedLength, label) {
   return bytes;
 }
 
+function decodeIdentityKey(value, label) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(value)) {
+    throw new Error(`${label} is not valid Base64 key material.`);
+  }
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/g, '');
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+  let bytes;
+  try {
+    const binary = atob(padded);
+    bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  } catch { throw new Error(`${label} is not valid Base64 key material.`); }
+  if (bytes.length !== 32) throw new Error(`${label} must contain exactly 32 bytes.`);
+  const standard = btoa(String.fromCharCode(...bytes));
+  const url = standard.replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  if (value !== standard && value !== url) throw new Error(`${label} has a non-canonical Base64 encoding.`);
+  return bytes;
+}
+
 function validateIdentity(identity, label) {
-  for (const part of ['dhKey','signingKey']) {
-    const pair = identity?.[part];
-    if (!pair || typeof pair.publicKey !== 'string' || !pair.publicKey ||
-        typeof pair.privateKey !== 'string' || !pair.privateKey) {
-      throw new Error(`${label} is missing its ${part} key pair.`);
+  const dhPublic = decodeIdentityKey(identity?.dhKey?.publicKey, `${label} DH public key`);
+  const dhPrivate = decodeIdentityKey(identity?.dhKey?.privateKey, `${label} DH private key`);
+  const signingPublic = decodeIdentityKey(identity?.signingKey?.publicKey, `${label} signing public key`);
+  const signingPrivate = decodeIdentityKey(identity?.signingKey?.privateKey, `${label} signing private key`);
+  try {
+    const expectedDh = x25519.getPublicKey(dhPrivate);
+    const expectedSigning = ed25519.getPublicKey(signingPrivate);
+    if (expectedDh.some((byte, index) => byte !== dhPublic[index])) {
+      throw new Error(`${label} DH public/private key pair does not match.`);
     }
+    if (expectedSigning.some((byte, index) => byte !== signingPublic[index])) {
+      throw new Error(`${label} signing public/private key pair does not match.`);
+    }
+  } finally {
+    dhPrivate.fill(0);
+    signingPrivate.fill(0);
+    dhPublic.fill(0);
+    signingPublic.fill(0);
   }
   return identity;
 }
