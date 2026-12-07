@@ -329,6 +329,7 @@ export class MessageCommandService {
     const userId = String(user?.id || '');
     const conversationId = String(conversation?.id || '');
     if (!userId || !conversationId || !contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились. E2E-вложение не отправлено.'));
+    if (Number(file?.size) > MAX_IMAGE_BYTES - 16) return Err(new Error('Для E2E-изображений лимит немного ниже из-за тега аутентификации AES-GCM.'));
     if (!this.storage?.from || !this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup) {
       return Err(new Error('Защищённая отправка вложений пока недоступна.'));
     }
@@ -372,7 +373,7 @@ export class MessageCommandService {
       const encrypted = await encryptE2EMedia(plaintextBytes, {
         ...context,
         mimeType: file.type,
-        maxBytes: MAX_IMAGE_BYTES
+        maxBytes: MAX_IMAGE_BYTES - 16
       });
       plaintextBytes.fill(0);
       plaintextBytes = null;
