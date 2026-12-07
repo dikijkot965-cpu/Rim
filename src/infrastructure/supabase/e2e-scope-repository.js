@@ -39,10 +39,14 @@ export class E2EScopeRepository {
       return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: 'E2E доступно только для отдельного секретного личного чата.' } });
     }
 
-    // `off` and `pending` scopes still use the existing message path. Avoid
-    // querying device registries/RPCs until a trusted deployment marks the
-    // scope `required`; this also keeps pre-Relay deployments compatible.
     const mode = result.data.e2e_mode;
+    // A secret direct conversation must never fall back to plaintext, even if
+    // its mode was corrupted or partially migrated to off/pending.
+    if (scope.type === 'direct' && result.data.is_secret === true && mode !== 'required') {
+      return Err(new Error('Секретный личный чат должен оставаться в режиме обязательного E2E. Отправка остановлена для предотвращения plaintext fallback.'));
+    }
+
+    // Non-secret groups/channels in off or pending mode retain the legacy path.
     if (mode === 'off' || mode === 'pending') {
       return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: mode === 'pending' ? 'E2E ожидает активации; сообщения пока не заявляются как защищённые.' : null } });
     }
@@ -56,6 +60,33 @@ export class E2EScopeRepository {
 
     const members = await this.client.from(membershipTable).select('user_id').eq(membershipKey, scope.id);
     if (members.error) return Err(members.error);
+
+    let invitationStatus = null;
+    if (scope.type === 'direct') {
+      const invitation = await this.getDirectInvitationStatus(scope.id);
+      if (!invitation.ok) return invitation;
+      invitationStatus = invitation.value;
+      if (invitationStatus.accepted !== true) {
+        const peerUserId = invitationStatus.peer_user_id
+          || (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId))
+          || null;
+        return Ok({
+          scope: { ...scope, ...result.data },
+          enabled: true,
+          pendingSecretRequest: true,
+          invitationStatus,
+          peerUserId,
+          memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))],
+          readiness: Object.freeze({
+            ready: false,
+            transportReady: false,
+            identityVerified: false,
+            reason: 'Секретное приглашение ещё не принято собеседником. Передача сообщений заблокирована.'
+          })
+        });
+      }
+    }
+
     const devices = await this.client.rpc('rim_e2e_get_scope_device_readiness', {
       p_scope_type: scope.type,
       p_scope_id: scope.id
@@ -79,7 +110,55 @@ export class E2EScopeRepository {
       && this.isTransportReady(readinessScope) === true;
     const readiness = Object.freeze({ ...baseReadiness, transportReady, identityVerified: protocolReady });
     const peerUserId = scope.type === 'direct' ? (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId)) || null : null;
-    return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
+    return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, invitationStatus, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
+  }
+
+  async getDirectInvitationStatus(conversationId) {
+    if (!conversationId) return Err(new Error('Не указан секретный диалог.'));
+    try {
+      const result = await this.client.rpc('rim_e2e_get_direct_invitation_status', {
+        p_conversation_id: conversationId
+      });
+      return result.error ? Err(result.error) : Ok(result.data || {});
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  async acceptDirectInvitation(conversationId) {
+    if (!conversationId) return Err(new Error('Не указан секретный диалог.'));
+    try {
+      const result = await this.client.rpc('rim_e2e_accept_direct_invitation', {
+        p_conversation_id: conversationId
+      });
+      return result.error ? Err(result.error) : Ok(result.data || {});
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  async cancelDirectInvitation(conversationId) {
+    if (!conversationId) return Err(new Error('Не указан секретный диалог.'));
+    try {
+      const result = await this.client.rpc('rim_e2e_cancel_direct_invitation', {
+        p_conversation_id: conversationId
+      });
+      return result.error ? Err(result.error) : Ok(result.data === true);
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  async declineDirectInvitation(conversationId) {
+    if (!conversationId) return Err(new Error('Не указан секретный диалог.'));
+    try {
+      const result = await this.client.rpc('rim_e2e_decline_direct_invitation', {
+        p_conversation_id: conversationId
+      });
+      return result.error ? Err(result.error) : Ok(result.data === true);
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
   }
 
   isProtocolReady(scope) {

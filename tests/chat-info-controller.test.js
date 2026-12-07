@@ -172,3 +172,140 @@ test('member display names are escaped in both labels and avatar glyphs', async 
   assert.doesNotMatch(modalHtml, /<img src=x onerror=alert\(1\)>/);
   assert.match(modalHtml, /rim-info-avatar[^>]*>&lt;/);
 });
+
+
+test('secret direct invitation exposes accept and decline actions only to the recipient', async () => {
+  let modalHtml = '';
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+    getUser: () => ({ id: 'u2' }),
+    getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
+    getE2EScopeRepository: () => ({
+      getDirectInvitationStatus: async () => ({ ok: true, value: { accepted: false, created_by: 'u1', peer_user_id: 'u2', can_decline: true } })
+    }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  const result = await ctrl.open();
+  assert.equal(result.ok, true);
+  assert.match(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
+  assert.match(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
+  assert.match(modalHtml, /Ожидается согласие собеседника/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="verify-e2e"/);
+});
+
+test('secret direct invitation exposes cancellation only to its creator', async () => {
+  let modalHtml = '';
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
+    getE2EScopeRepository: () => ({
+      getDirectInvitationStatus: async () => ({ ok: true, value: { accepted: false, created_by: 'u1', peer_user_id: 'u2', can_cancel: true } })
+    }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  await ctrl.open();
+  assert.match(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
+});
+
+test('secret direct invitation status lookup failure hides all state-changing actions', async () => {
+  let modalHtml = '';
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+    getUser: () => ({ id: 'u2' }),
+    getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
+    getE2EScopeRepository: () => ({
+      getDirectInvitationStatus: async () => ({ ok: false, error: new Error('RPC unavailable') })
+    }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  await ctrl.open();
+  assert.match(modalHtml, /Проверка приглашения недоступна|Не удалось проверить согласие/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="verify-e2e"/);
+});
+
+
+test('cancel and decline controls stay hidden until the server advertises deployed capabilities', async () => {
+  const makeController = async (userId, htmlRef) => {
+    const ctrl = new ChatInfoController({
+      client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+      getUser: () => ({ id: userId }),
+      getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
+      getE2EScopeRepository: () => ({
+        getDirectInvitationStatus: async () => ({ ok: true, value: { accepted: false, created_by: 'u1', peer_user_id: 'u2' } })
+      }),
+      showModal: html => { htmlRef.value = html; },
+      windowRef: { document: { querySelector: () => null } }
+    });
+    await ctrl.open();
+  };
+  const creator = { value: '' };
+  const recipient = { value: '' };
+  await makeController('u1', creator);
+  await makeController('u2', recipient);
+  assert.doesNotMatch(creator.value, /data-rim-info-action="cancel-secret-invitation"/);
+  assert.match(recipient.value, /data-rim-info-action="accept-secret-invitation"/);
+  assert.doesNotMatch(recipient.value, /data-rim-info-action="decline-secret-invitation"/);
+});
+
+
+test('secret direct chats with off or pending E2E mode expose no plaintext or invitation actions', async () => {
+  for (const mode of ['off', 'pending']) {
+    let modalHtml = '';
+    const ctrl = new ChatInfoController({
+      client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+      getUser: () => ({ id: 'u2' }),
+      getActiveConversation: () => ({ id: 'secret-corrupt', type: 'direct', is_secret: true, e2e_mode: mode }),
+      getE2EScopeRepository: () => ({
+        getDirectInvitationStatus: async () => { throw new Error('Status lookup must not run for an invalid E2E mode'); }
+      }),
+      showModal: html => { modalHtml = html; },
+      windowRef: { document: { querySelector: () => null } }
+    });
+    await ctrl.open();
+    assert.match(modalHtml, /Состояние секретной переписки не подтверждено/);
+    assert.doesNotMatch(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
+    assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
+    assert.doesNotMatch(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
+    assert.doesNotMatch(modalHtml, /data-rim-info-action="verify-e2e"/);
+  }
+});
+
+
+test('pending pair relay envelopes hide cancel/decline but preserve recipient acceptance', async () => {
+  let modalHtml = '';
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+    getUser: () => ({ id: 'u2' }),
+    getActiveConversation: () => ({ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
+    getE2EScopeRepository: () => ({
+      getDirectInvitationStatus: async () => ({
+        ok: true,
+        value: {
+          accepted: false,
+          created_by: 'u1',
+          peer_user_id: 'u2',
+          has_unexpired_pair_relay_envelopes: true,
+          can_accept: true,
+          can_cancel: false,
+          can_decline: false
+        }
+      })
+    }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  await ctrl.open();
+  assert.match(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
+  assert.doesNotMatch(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
+  assert.match(modalHtml, /в E2E-ретрансляторе ещё сохраняются неистёкшие конверты/);
+});

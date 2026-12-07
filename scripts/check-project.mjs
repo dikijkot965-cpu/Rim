@@ -152,14 +152,24 @@ const rpcSourceFiles = [
   ...walk(path.join(root, 'assets', 'js')),
   ...walkTypeScript(path.join(root, 'supabase', 'functions'))
 ];
-// A single optional RPC remains in the source while its forward migration is
-// intentionally staged under archive/unapplied. Its caller must retain a tested
-// owner-scoped fallback until the migration is reconciled and deployed.
+// Staged optional RPCs are intentionally excluded from the applied migration
+// inventory until their SQL integration suites pass and they are deployed.
+// Each caller must retain an explicit tested fallback or fail-closed behavior.
 const optionalRpcFallbacks = new Map([
   ['rim_touch_own_presence', {
     source: 'src/application/own-presence-controller.js',
     marker: '#legacyHeartbeatFallback',
     stagedMigration: 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'
+  }],
+  ['rim_e2e_cancel_direct_invitation', {
+    source: 'src/infrastructure/supabase/e2e-scope-repository.js',
+    marker: 'async cancelDirectInvitation',
+    stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
+  }],
+  ['rim_e2e_decline_direct_invitation', {
+    source: 'src/infrastructure/supabase/e2e-scope-repository.js',
+    marker: 'async declineDirectInvitation',
+    stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
   }]
 ]);
 const rpcReferences = new Map();

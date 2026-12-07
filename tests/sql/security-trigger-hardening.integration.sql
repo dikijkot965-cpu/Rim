@@ -3,6 +3,9 @@
 create schema auth;
 create schema private;
 
+create role anon nologin;
+create role authenticated nologin;
+
 create or replace function auth.uid()
 returns uuid
 language sql
@@ -14,6 +17,7 @@ $$;
 create table public.channels (
   id uuid primary key,
   owner_id uuid not null,
+  is_public boolean not null default false,
   e2e_mode text not null default 'off'
 );
 
@@ -28,12 +32,55 @@ create table public.conversations (
   id uuid primary key,
   type text not null,
   is_private boolean not null,
-  e2e_mode text not null default 'off'
+  is_secret boolean not null default false,
+  created_by uuid,
+  e2e_mode text not null default 'off',
+  e2e_epoch bigint not null default 0,
+  e2e_protocol text
+);
+
+create table public.conversation_members (
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null,
+  role text not null default 'member',
+  primary key (conversation_id, user_id)
+);
+
+create table public.chat_messages (
+  id uuid primary key,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id uuid not null,
+  body text not null default '',
+  encryption_version smallint,
+  encrypted_payload jsonb
+);
+
+create table public.rim_e2e_relay_devices (
+  user_id uuid not null,
+  status text not null,
+  enabled boolean not null default true,
+  registered boolean not null default true,
+  protocol_profile text not null
+);
+
+create table public.rim_e2e_relay_envelopes (
+  id bigint generated always as identity primary key,
+  sender_user_id uuid not null,
+  target_user_id uuid not null,
+  expires_at timestamptz not null default (now() + interval '1 day'),
+  delivered_at timestamptz
+);
+
+create table public.rim_e2e_relay_prekey_fetch_limits (
+  id bigint generated always as identity primary key,
+  requester_user_id uuid not null,
+  target_user_id uuid not null
 );
 
 -- Minimal isolated table contracts needed to compile and execute the staged
 -- NULL-validation RPC replacements below.
 create table auth.users (id uuid primary key);
+create table public.profiles (id uuid primary key);
 create table public.app_user_roles (
   user_id uuid primary key,
   role text not null,
@@ -79,6 +126,323 @@ create table public.rim_bot_runtime_state (
   updated_at timestamptz
 );
 
+\echo 'Applying production direct-invitation RPC contract'
+\i supabase/migrations/20261128133411_rim_iteration_185_direct_e2e_invitation_and_peer_identity.sql
+
+\echo 'Applying staged secret direct invitation consent guards'
+\i supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql
+
+create trigger rim_e2e_relay_envelopes_scope_guard
+before insert on public.rim_e2e_relay_envelopes
+for each row execute function public.rim_e2e_assert_shared_scope_membership();
+create trigger rim_e2e_relay_prekey_scope_guard
+before insert on public.rim_e2e_relay_prekey_fetch_limits
+for each row execute function public.rim_e2e_assert_shared_scope_membership();
+
+-- Direct secret invitation consent: no message, prekey, envelope, or device
+-- readiness is permitted before the recipient records acceptance.
+insert into auth.users(id) values
+('21000000-0000-4000-8000-000000000001'),
+('21000000-0000-4000-8000-000000000002'),
+('21000000-0000-4000-8000-000000000003'),
+('21000000-0000-4000-8000-000000000004'),
+('21000000-0000-4000-8000-000000000005'),
+('21000000-0000-4000-8000-000000000006'),
+('21000000-0000-4000-8000-000000000007'),
+('21000000-0000-4000-8000-000000000008'),
+('21000000-0000-4000-8000-000000000009'),
+('21000000-0000-4000-8000-000000000010');
+
+insert into public.conversations(id,type,is_private,is_secret,created_by,e2e_mode,e2e_epoch,e2e_protocol)
+values
+('31000000-0000-4000-8000-000000000001','direct',true,true,'21000000-0000-4000-8000-000000000001','required',1,'OPEN-E2EE-SP1'),
+('31000000-0000-4000-8000-000000000002','direct',true,true,'21000000-0000-4000-8000-000000000003','required',1,'OPEN-E2EE-SP1'),
+('31000000-0000-4000-8000-000000000003','direct',true,true,'21000000-0000-4000-8000-000000000005','required',1,'OPEN-E2EE-SP1'),
+('31000000-0000-4000-8000-000000000004','direct',true,true,'21000000-0000-4000-8000-000000000007','pending',1,'OPEN-E2EE-SP1'),
+('31000000-0000-4000-8000-000000000005','direct',true,true,'21000000-0000-4000-8000-000000000007','off',1,'OPEN-E2EE-SP1'),
+('31000000-0000-4000-8000-000000000006','direct',true,true,'21000000-0000-4000-8000-000000000009','required',1,'OPEN-E2EE-SP1');
+
+insert into public.conversation_members(conversation_id,user_id,role) values
+('31000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000001','member'),
+('31000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000002','member'),
+('31000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000003','member'),
+('31000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000004','member'),
+('31000000-0000-4000-8000-000000000003','21000000-0000-4000-8000-000000000005','member'),
+('31000000-0000-4000-8000-000000000003','21000000-0000-4000-8000-000000000006','member'),
+('31000000-0000-4000-8000-000000000004','21000000-0000-4000-8000-000000000007','member'),
+('31000000-0000-4000-8000-000000000004','21000000-0000-4000-8000-000000000008','member'),
+('31000000-0000-4000-8000-000000000005','21000000-0000-4000-8000-000000000007','member'),
+('31000000-0000-4000-8000-000000000005','21000000-0000-4000-8000-000000000008','member'),
+('31000000-0000-4000-8000-000000000006','21000000-0000-4000-8000-000000000009','member'),
+('31000000-0000-4000-8000-000000000006','21000000-0000-4000-8000-000000000010','member');
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
+
+do $pending_invitation$
+declare
+  v_message text;
+  v_status jsonb;
+begin
+  perform set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000001',false);
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000001');
+  if v_status->>'can_cancel' <> 'true'
+     or v_status->>'can_decline' <> 'false'
+     or v_status->>'can_accept' <> 'false' then
+    raise exception 'creator invitation capabilities are incorrect';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000001');
+  if v_status->>'can_accept' <> 'true'
+     or v_status->>'can_decline' <> 'true'
+     or v_status->>'can_cancel' <> 'false' then
+    raise exception 'recipient invitation capabilities are incorrect';
+  end if;
+
+  if public.rim_e2e_users_share_scope(
+    '21000000-0000-4000-8000-000000000001',
+    '21000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'pending secret invitation was treated as a shared E2E scope';
+  end if;
+
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body)
+    values ('41000000-0000-4000-8000-000000000001',
+      '31000000-0000-4000-8000-000000000001',
+      '21000000-0000-4000-8000-000000000002','pending');
+    raise exception 'pending secret invitation accepted a chat message' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secret_direct_invitation_pending' then raise; end if;
+  end;
+
+  begin
+    insert into public.rim_e2e_relay_envelopes(sender_user_id,target_user_id)
+    values ('21000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000001');
+    raise exception 'pending secret invitation accepted an E2E envelope' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'shared_e2e_enabled_scope_required' then raise; end if;
+  end;
+
+  begin
+    insert into public.rim_e2e_relay_prekey_fetch_limits(requester_user_id,target_user_id)
+    values ('21000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000001');
+    raise exception 'pending secret invitation accepted a prekey fetch' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'shared_e2e_enabled_scope_required' then raise; end if;
+  end;
+
+  begin
+    perform 1 from public.rim_e2e_get_scope_device_readiness(
+      'direct','31000000-0000-4000-8000-000000000001'
+    );
+    raise exception 'pending secret invitation exposed device readiness' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_pending' then raise; end if;
+  end;
+end
+$pending_invitation$;
+
+-- Secret direct conversations with off/pending E2E modes are corrupt
+-- states, not legacy plaintext chats. They must fail closed as well.
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000008',false);
+do $invalid_secret_mode$
+declare
+  v_message text;
+begin
+  if public.rim_e2e_users_share_scope(
+    '21000000-0000-4000-8000-000000000007',
+    '21000000-0000-4000-8000-000000000008'
+  ) then
+    raise exception 'misconfigured secret direct chat was treated as an E2E scope';
+  end if;
+
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body)
+    values ('41000000-0000-4000-8000-000000000003',
+      '31000000-0000-4000-8000-000000000004',
+      '21000000-0000-4000-8000-000000000008','pending mode');
+    raise exception 'secret direct chat with pending mode accepted a message' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secret_direct_e2e_mode_invalid' then raise; end if;
+  end;
+
+  begin
+    perform 1 from public.rim_e2e_get_scope_device_readiness(
+      'direct','31000000-0000-4000-8000-000000000004'
+    );
+    raise exception 'secret direct chat with pending mode exposed readiness' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secret_direct_e2e_mode_invalid' then raise; end if;
+  end;
+
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body)
+    values ('41000000-0000-4000-8000-000000000004',
+      '31000000-0000-4000-8000-000000000005',
+      '21000000-0000-4000-8000-000000000008','off mode');
+    raise exception 'secret direct chat with off mode accepted a message' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secret_direct_e2e_mode_invalid' then raise; end if;
+  end;
+end
+$invalid_secret_mode$;
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
+
+-- Existing pair-scoped relay envelopes have no conversation_id. Do not
+-- delete or orphan them during invitation cancellation/decline. The controls
+-- remain disabled until all such envelopes expire.
+alter table public.rim_e2e_relay_envelopes disable trigger rim_e2e_relay_envelopes_scope_guard;
+insert into public.rim_e2e_relay_envelopes(sender_user_id,target_user_id,expires_at)
+values ('21000000-0000-4000-8000-000000000009',
+        '21000000-0000-4000-8000-000000000010',
+        now() + interval '1 day');
+alter table public.rim_e2e_relay_envelopes enable trigger rim_e2e_relay_envelopes_scope_guard;
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000009',false);
+do $relay_envelope_blocks_cancel$
+declare
+  v_status jsonb;
+  v_message text;
+begin
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000006');
+  if v_status->>'has_unexpired_pair_relay_envelopes' <> 'true'
+     or v_status->>'can_cancel' <> 'false' then
+    raise exception 'creator was offered cancellation while pair relay envelopes remain';
+  end if;
+  begin
+    perform public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000006');
+    raise exception 'creator cancelled invitation with non-expired relay envelopes' using errcode='Z0001';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_has_relay_envelopes' then raise; end if;
+  end;
+end
+$relay_envelope_blocks_cancel$;
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000010',false);
+do $relay_envelope_blocks_decline$
+declare
+  v_status jsonb;
+  v_message text;
+begin
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000006');
+  if v_status->>'can_accept' <> 'true'
+     or v_status->>'can_decline' <> 'false' then
+    raise exception 'recipient invitation capabilities ignored queued relay envelopes';
+  end if;
+  begin
+    perform public.rim_e2e_decline_direct_invitation('31000000-0000-4000-8000-000000000006');
+    raise exception 'recipient declined invitation with non-expired relay envelopes' using errcode='Z0001';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_has_relay_envelopes' then raise; end if;
+  end;
+end
+$relay_envelope_blocks_decline$;
+
+update public.rim_e2e_relay_envelopes
+set expires_at = now() - interval '1 second'
+where sender_user_id = '21000000-0000-4000-8000-000000000009'
+  and target_user_id = '21000000-0000-4000-8000-000000000010';
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000009',false);
+select public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000006');
+
+do $relay_expiry_allows_cleanup$
+begin
+  if exists (select 1 from public.conversations where id='31000000-0000-4000-8000-000000000006') then
+    raise exception 'expired relay envelopes continued to block invitation cancellation';
+  end if;
+end
+$relay_expiry_allows_cleanup$;
+
+-- Only the recipient can accept; acceptance unlocks the message, relay,
+-- prekey, and readiness paths without weakening E2E requirements.
+select public.rim_e2e_accept_direct_invitation('31000000-0000-4000-8000-000000000001');
+
+do $accepted_invitation$
+declare
+  v_status jsonb;
+  v_device_count integer;
+begin
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000001');
+  if v_status->>'accepted' <> 'true' then
+    raise exception 'recipient acceptance was not persisted';
+  end if;
+  if v_status->>'can_accept' <> 'false'
+     or v_status->>'can_cancel' <> 'false'
+     or v_status->>'can_decline' <> 'false' then
+    raise exception 'accepted invitation still exposes pending actions';
+  end if;
+  if not public.rim_e2e_users_share_scope(
+    '21000000-0000-4000-8000-000000000001',
+    '21000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'accepted secret direct chat was not recognized as a shared scope';
+  end if;
+  select count(*) into v_device_count
+  from public.rim_e2e_get_scope_device_readiness('direct','31000000-0000-4000-8000-000000000001');
+  if v_device_count <> 2 then
+    raise exception 'accepted direct chat device readiness did not return both members';
+  end if;
+end
+$accepted_invitation$;
+
+insert into public.chat_messages(id,conversation_id,sender_id,body)
+values ('41000000-0000-4000-8000-000000000002',
+  '31000000-0000-4000-8000-000000000001',
+  '21000000-0000-4000-8000-000000000002','accepted');
+insert into public.rim_e2e_relay_envelopes(sender_user_id,target_user_id)
+values ('21000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000001');
+insert into public.rim_e2e_relay_prekey_fetch_limits(requester_user_id,target_user_id)
+values ('21000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000001');
+
+-- A creator may cancel only a still-pending invitation. The recipient may
+-- decline only their own still-pending invitation. Both operations cascade
+-- away an empty pending conversation; neither downgrades it to plaintext.
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000003',false);
+select public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000002');
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000006',false);
+select public.rim_e2e_decline_direct_invitation('31000000-0000-4000-8000-000000000003');
+
+do $invitation_cleanup$
+begin
+  if exists (select 1 from public.conversations where id in (
+    '31000000-0000-4000-8000-000000000002',
+    '31000000-0000-4000-8000-000000000003'
+  )) then
+    raise exception 'cancel or decline did not remove the pending invitation';
+  end if;
+  if not exists (select 1 from public.conversations where id='31000000-0000-4000-8000-000000000001') then
+    raise exception 'accepted secret conversation was unexpectedly deleted';
+  end if;
+end
+$invitation_cleanup$;
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000001',false);
+do $accepted_cannot_cancel$
+declare
+  v_message text;
+begin
+  begin
+    perform public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000001');
+    raise exception 'accepted invitation was unexpectedly cancellable' using errcode='Z0001';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_already_accepted' then raise; end if;
+  end;
+end
+$accepted_cannot_cancel$;
+
 \echo 'Applying staged NULL-safe RPC replacements'
 \i supabase/archive/unapplied/20261206_rpc_null_input_validation_followup.sql
 \i supabase/archive/unapplied/20261206235000_rim_rpc_null_action_validation.sql
@@ -94,7 +458,6 @@ execute function private.rim_guard_e2e_channel_member_add();
 
 -- Reproduce the production channel_members UPDATE policy contract and execute
 -- the manager path as a real non-owner database role.
-create role authenticated nologin;
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select, update on public.channel_members to authenticated;
