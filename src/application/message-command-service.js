@@ -15,7 +15,7 @@ const IMAGE_EXTENSIONS = MESSAGE_IMAGE_EXTENSIONS;
 
 /** Application boundary for message mutations. The legacy renderer remains responsible for presentation. */
 export class MessageCommandService {
-  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, notify = () => {}, reload = async () => {}, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }) {
+  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }) {
     this.repository = repository;
     this.storage = storage;
     this.getUser = getUser;
@@ -27,6 +27,7 @@ export class MessageCommandService {
     this.canSend = canSend;
     this.e2eScopeRepository = e2eScopeRepository;
     this.e2eRuntime = e2eRuntime;
+    this.e2eEncryptedMediaStorageEnabled = e2eEncryptedMediaStorageEnabled === true;
     this.notify = notify;
     this.reload = reload;
     this.applyLocal = applyLocal;
@@ -329,6 +330,7 @@ export class MessageCommandService {
     const userId = String(user?.id || '');
     const conversationId = String(conversation?.id || '');
     if (!userId || !conversationId || !contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились. E2E-вложение не отправлено.'));
+    if (!this.e2eEncryptedMediaStorageEnabled) return Err(new Error('E2E-медиа временно отключено до развёртывания Storage RLS-защиты. Файл не загружен.'));
     if (Number(file?.size) > MAX_IMAGE_BYTES - 16) return Err(new Error('Для E2E-изображений лимит немного ниже из-за тега аутентификации AES-GCM.'));
     const isDirect = conversation.type === 'direct';
     if (!this.storage?.from || (isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
