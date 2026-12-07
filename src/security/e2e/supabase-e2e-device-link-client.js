@@ -20,9 +20,10 @@ function requireBase64Url(value, name, expectedBytes, maxLength = 4096) {
   return normalized;
 }
 
-function requireTimestamp(value, name, now, maxFutureMs = 15 * 60 * 1000) {
+function requireTimestamp(value, name, now, { allowExpired = false, maxFutureMs = 15 * 60 * 1000 } = {}) {
   const timestamp = Number(value);
-  if (!Number.isSafeInteger(timestamp) || timestamp <= now || timestamp > now + maxFutureMs) {
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0
+    || (!allowExpired && timestamp <= now) || timestamp > now + maxFutureMs) {
     throw new Error(`RIM device-link server returned an invalid or expired ${name}.`);
   }
   return timestamp;
@@ -130,7 +131,7 @@ export class SupabaseE2EDeviceLinkClient {
       x25519PublicKey: requireBase64Url(result.x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(result.kemPublicKey, 'KEM public key', 1184, 2048),
       deviceLinkApprovalPublicKey: requireBase64Url(result.deviceLinkApprovalPublicKey, 'new device approval public key', 32, 64),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock()),
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock(), { allowExpired: state === 'redeemed' }),
       state
     });
   }
@@ -145,7 +146,7 @@ export class SupabaseE2EDeviceLinkClient {
       deviceId: requireDeviceId(result.deviceId),
       state,
       envelope: result.envelope == null ? null : requireString(result.envelope, 'encrypted envelope', 400000),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock())
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock(), { allowExpired: state === 'redeemed' })
     });
   }
 
@@ -184,11 +185,18 @@ export class SupabaseE2EDeviceLinkClient {
     const slot = requireDeviceId(deviceId);
     const accountId = requireString(userId, 'user ID', 128);
     const requestAddress = requireBase64Url(address, 'address', 16, 32);
-    const expiry = requireTimestamp(expiresAt, 'redemption expiry', this.clock());
     const ciphertext = requireString(envelope, 'device-link envelope', 400000);
     const type = requireString(deviceType, 'device type', 32);
     if (encryptedDeviceName !== null) requireString(encryptedDeviceName, 'encrypted device name', 2048);
     const token = requireString(linkToken, 'link token', 256);
+    const status = await this.getStatus(requestAddress);
+    if (status.deviceId !== slot || !['approved', 'redeemed'].includes(status.state)
+      || status.envelope !== ciphertext) {
+      throw new Error('RIM device-link request state or ciphertext does not match the redemption attempt.');
+    }
+    const allowExpiredForRetry = status.state === 'redeemed';
+    const expiry = requireTimestamp(expiresAt, 'redemption expiry', this.clock(), { allowExpired: allowExpiredForRetry });
+    if (status.expiresAt !== expiry) throw new Error('RIM device-link expiry does not match the server request.');
     const local = await approvalVault.getOrCreate();
     const newDeviceProof = await approvalVault.signRedeem({
       userId: accountId,
@@ -197,7 +205,8 @@ export class SupabaseE2EDeviceLinkClient {
       expiresAt: expiry,
       linkToken: token,
       envelope: ciphertext,
-      newDeviceApprovalPublicKey: local.publicKey
+      newDeviceApprovalPublicKey: local.publicKey,
+      allowExpiredForRetry
     });
     const result = await this.#invoke('register', {
       address: requestAddress,
