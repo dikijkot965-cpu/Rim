@@ -147,6 +147,13 @@ begin
     select 1 from public.rim_e2e_relay_devices d
     where d.user_id = p_user_id and d.device_id = slots.slot
   )
+  and not exists (
+    select 1 from public.rim_e2e_device_link_requests r
+    where r.user_id = p_user_id
+      and r.device_id = slots.slot
+      and r.state in ('pending','approved')
+      and r.expires_at > now()
+  )
   order by slot
   limit 1;
 
@@ -164,7 +171,7 @@ begin
 
   return jsonb_build_object(
     'device_id',v_device,
-    'expires_at',extract(epoch from now()+interval '10 minutes')*1000
+    'expires_at',floor(extract(epoch from now()+interval '10 minutes')*1000)::bigint
   );
 end;
 $function$;
@@ -393,7 +400,7 @@ begin
     'device_link_approval_public_key',v_row.device_link_approval_public_key,
     'envelope',v_row.envelope,
     'state',v_row.state,
-    'expires_at',extract(epoch from v_row.expires_at)*1000
+    'expires_at',floor(extract(epoch from v_row.expires_at)*1000)::bigint
   );
 end;
 $function$;
