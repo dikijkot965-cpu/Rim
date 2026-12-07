@@ -83,8 +83,10 @@ const e2eScopeRepository = container.get('e2eScopeRepository');
 // enables offline prekey delivery; challenge/ACK verifies peer identity separately.
 const e2eMessageStore = new RimE2ELocalMessageStore({ getUser: legacy.getUser });
 const e2eDiagnostics = new E2EDiagnosticsReporter({ client: legacy.db, getUser: legacy.getUser, logger });
-const e2eDeviceLinkClient = new SupabaseE2EDeviceLinkClient({ client: legacy.db });
-container.value('e2eDiagnostics', e2eDiagnostics).value('e2eDeviceLinkClient', e2eDeviceLinkClient);
+container.value('e2eDiagnostics', e2eDiagnostics);
+// Instantiate only when a trusted-device flow requests it; unauthenticated boot and
+// test harnesses do not need the Supabase Functions transport.
+container.factory('e2eDeviceLinkClient', () => new SupabaseE2EDeviceLinkClient({ client: legacy.db }));
 const emitE2EMessage = (eventName, message) => {
   events.emit(eventName, message);
   try { window.dispatchEvent(new CustomEvent('rim:e2e-message', { detail: { eventName, message } })); } catch { /* non-browser test runtime */ }
