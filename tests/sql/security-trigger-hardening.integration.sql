@@ -457,6 +457,14 @@ begin
     raise exception 'status advertised cancellation for an invitation with existing messages';
   end if;
   begin
+    update public.chat_messages set body='mutated while pending'
+    where id='41000000-0000-4000-8000-000000000002';
+    raise exception 'pending invitation allowed an existing message to be edited' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secret_direct_invitation_pending' then raise; end if;
+  end;
+  begin
     perform public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000001');
     raise exception 'creator cancelled invitation containing existing messages' using errcode='Z0001';
   exception when sqlstate '55000' then
