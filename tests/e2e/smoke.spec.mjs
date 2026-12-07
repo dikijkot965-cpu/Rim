@@ -23,4 +23,48 @@ test.describe('RIM shell smoke', () => {
     const ready = await page.evaluate(() => document.body.dataset.rimReady);
     expect(ready).toBe('true');
   });
+
+  test('device approval vault persists a non-exportable CryptoKey in IndexedDB', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+    const result = await page.evaluate(async () => {
+      const { RimE2EDeviceLinkApprovalVault } = await import('/src/security/e2e/device-link-approval-vault.js');
+      const userId = 'playwright-device-approval-account';
+      const first = new RimE2EDeviceLinkApprovalVault({ userId });
+      const second = new RimE2EDeviceLinkApprovalVault({ userId });
+      const [a, b] = await Promise.all([first.getOrCreate(), second.getOrCreate()]);
+      const bound = await Promise.allSettled([first.bindDeviceId(1), second.bindDeviceId(2)]);
+      const open = indexedDB.open('rim-e2e-device-approval-v1', 1);
+      const db = await new Promise((resolve, reject) => {
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      const tx = db.transaction('device-keys', 'readonly');
+      const stored = await new Promise((resolve, reject) => {
+        const request = tx.objectStore('device-keys').get(userId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+      return {
+        samePublicKey: a.publicKey === b.publicKey,
+        privateKeyExtractable: stored.privateKey.extractable,
+        privateKeyType: stored.privateKey.type,
+        boundSuccesses: bound.filter(item => item.status === 'fulfilled').length,
+        boundFailures: bound.filter(item => item.status === 'rejected').length,
+        storedDeviceId: stored.deviceId
+      };
+    });
+    expect(result.samePublicKey).toBeTruthy();
+    expect(result.privateKeyExtractable).toBe(false);
+    expect(result.privateKeyType).toBe('private');
+    expect(result.boundSuccesses).toBe(1);
+    expect(result.boundFailures).toBe(1);
+    expect([1, 2]).toContain(result.storedDeviceId);
+  });
+  });
 });
