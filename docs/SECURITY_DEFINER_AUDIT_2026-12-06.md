@@ -196,12 +196,13 @@ Read-only catalog checks performed:
 
 Completed verification:
 
-- **PostgreSQL 17 isolated integration fixture passed** on commit `5483784` (GitHub Actions SQL integration run 25 on push and run 26 on the PR). The fixture applied all four staged SQL files against a disposable PostgreSQL 17 database.
-- The fixture executed the five NULL-validation RPC paths (`app_respond_friend_request`, `rim_channel_moderate_member`, `rim_admin_update_user_role`, `rim_channel_set_member_role`, `rim_bot_request_runtime`) and verified that the invalid calls fail before creating or changing application rows.
-- The fixture exercised the channel-membership trigger, including an authenticated database role using an `auth.uid()` claim stub and an RLS policy matching the production manager branch. It proved a normal manager role update is allowed while reassignment of the membership `user_id` is rejected. It also tested the existing channel-ID immutability and E2E member-add gate.
+- **PostgreSQL 17 isolated integration fixture passed** on the final PR head `e62f443aa31ac6eab825313c72a0d14aa184a2fa` (GitHub Actions run **47738402860**, workflow `RIM security SQL integration`). The fixture applied all four staged SQL files against a disposable PostgreSQL 17 database.
+- The fixture executed the five NULL-validation RPC paths (`app_respond_friend_request`, `rim_channel_moderate_member`, `rim_admin_update_user_role`, `rim_channel_set_member_role`, `rim_bot_request_runtime`) and verified that invalid calls fail before creating or changing application rows.
+- The fixture exercised the channel-membership trigger, including an authenticated database role using an `auth.uid()` claim stub and an RLS policy matching the production manager branch. It proved a normal manager role update is allowed while reassignment of the membership `user_id` is rejected. It also tested the existing `channel_id` immutability and E2E member-add gate.
 - Invite-path tests proved that a pending E2E channel invite is rejected without consuming the invite code, while a regular non-E2E invite still creates one membership and consumes one use.
 - Group privacy tests proved that pending/required E2E groups cannot become public, cannot change type while active, and cannot be downgraded to `off` in the same statement that makes them public. A private downgrade to `off` remains permitted.
-- **Full application CI passed** on commit `5483784` (run 1090): dependency install, Signal SDK/browser-store verification, browser and Cloudflare builds, browser smoke tests, architecture/syntax checks, complete unit/regression suite, Signal relay integration tests, and packaging.
+- **Full application CI passed** on the same final PR head (GitHub Actions run **47738402879**, workflow `RIM build and verification`). This run completed the dependency install, Signal SDK/browser-store verification, browser and Cloudflare builds, browser smoke tests, architecture/syntax checks, full unit/regression suite, Signal relay integration, and packaging.
+- The PR branch remains one commit ahead of `main`, with no merge-base divergence. The two successful workflow runs above are attached to the final squashed commit, not an earlier intermediate commit.
 
 Remaining limitations:
 
