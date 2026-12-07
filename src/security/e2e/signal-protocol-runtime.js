@@ -263,10 +263,12 @@ export class RimSignalProtocolRuntime {
         if (!Array.isArray(deviceRows)) {
           throw new Error('RIM relay returned an invalid device directory; automatic primary registration is blocked.');
         }
-        const isActive = device => (device.status == null || device.status === 'active')
-          && device.enabled !== false && device.registered !== false;
-        const primary = deviceRows.find(device => Number(device.deviceId) === 1 && isActive(device));
-        const selected = deviceRows.find(device => Number(device.deviceId) === requestedDeviceId && isActive(device));
+        const isEnabled = device => (device.status == null || device.status === 'active') && device.enabled !== false;
+        const isRegistered = device => device.registered !== false;
+        const primary = deviceRows.find(device => Number(device.deviceId) === 1 && isEnabled(device) && isRegistered(device));
+        // A just-redeemed linked slot is intentionally unregistered until the
+        // imported identity has been provisioned by the SDK on first sync.
+        const selected = deviceRows.find(device => Number(device.deviceId) === requestedDeviceId && isEnabled(device));
         const hasLocalIdentity = typeof storage.hasIdentityKey === 'function' ? await storage.hasIdentityKey('aci') : false;
         this.#assertActiveAccount(userId, 'проверка локальной идентичности', generation);
 
@@ -346,6 +348,23 @@ export class RimSignalProtocolRuntime {
     return client;
   }
 
+  async #verifySecondaryDeviceRegistration(userId, generation) {
+    if (!this.requirePrimaryDeviceLinkProof || this.deviceId <= 1) return;
+    if (typeof this.relay?.getDeviceDirectory !== 'function') {
+      throw new Error('Невозможно проверить регистрацию вторичного E2E-устройства: серверный каталог недоступен.');
+    }
+    const rows = await this.relay.getDeviceDirectory(userId);
+    this.#assertActiveAccount(userId, 'проверка регистрации вторичного устройства', generation);
+    const device = Array.isArray(rows) ? rows.find(row => Number(row.deviceId) === this.deviceId) : null;
+    if (!device || device.status !== 'active' || device.enabled !== true || device.registered !== true) {
+      throw new Error('Вторичное E2E-устройство не завершило регистрацию ключей и prekeys на сервере.');
+    }
+    const local = await this.deviceLinkApprovalVault?.getOrCreate?.();
+    if (!local || local.deviceId !== this.deviceId || local.publicKey !== device.deviceLinkApprovalPublicKey) {
+      throw new Error('После синхронизации ключ подтверждения устройства не совпадает с серверной записью.');
+    }
+  }
+
   startIncoming() {
     // A call made during teardown must join the teardown boundary and then
     // retry against the new runtime generation, never join a stale start.
@@ -378,6 +397,7 @@ export class RimSignalProtocolRuntime {
     if (typeof client.syncToServer === 'function') await client.syncToServer();
     this.#assertActiveAccount(userId, 'синхронизация входящих сообщений', generation);
     if (this.client !== client) throw new Error('E2E-клиент был закрыт во время запуска входящей доставки.');
+    await this.#verifySecondaryDeviceRegistration(userId, generation);
     await client.startRelaySubscription();
     try {
       this.#assertActiveAccount(userId, 'подключение входящей подписки', generation);
