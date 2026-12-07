@@ -105,7 +105,7 @@ export function bindMessageTimelineSurface({
       if (result?.error || !result?.data) throw result?.error || new Error('Зашифрованный файл не найден в хранилище.');
       const encryptedBytes = new Uint8Array(await result.data.arrayBuffer());
       const decrypted = await decryptE2EMedia(encryptedBytes, media, {
-        userId, conversationId, messageId: media.messageId
+        userId: String(media.senderId || ''), conversationId, messageId: media.messageId
       });
       const blob = new Blob([decrypted.bytes], { type: decrypted.mimeType });
       objectUrl = win.URL.createObjectURL(blob);
