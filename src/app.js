@@ -55,6 +55,8 @@ const chatInfoController = new ChatInfoController({
   client: legacy.db,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
+  getConversationList: () => conversationList,
+  getE2EScopeRepository: () => container.get('e2eScopeRepository'),
   notify: legacy.notify,
   showModal: html => window.showModal?.(html),
   windowRef: window,
@@ -110,7 +112,7 @@ const e2eSignalRuntime = new RimSignalProtocolRuntime({
         ? { type: 'group', id: conversationId, is_private: true }
         : { type: 'private_channel', id: conversationId, is_public: false };
     const scope = await container.get('e2eScopeRepository').getScope(scopeInput, localUserId);
-    if (!scope.ok || scope.value?.scope?.e2e_mode !== 'required') return false;
+    if (!scope.ok || scope.value?.scope?.e2e_mode !== 'required' || scope.value?.pendingSecretRequest) return false;
     if (scopeType === 'direct' && scope.value?.scope?.is_secret !== true) return false;
     if (scopeType === 'group' && scope.value?.scope?.is_private !== true) return false;
     if (scopeType === 'private_channel' && scope.value?.scope?.is_public !== false) return false;
@@ -196,6 +198,7 @@ window.rimVerifyE2E = async () => {
   try {
     const scope = await container.get('e2eScopeRepository').getScope({ type: 'direct', id: conversation.id, is_secret: true }, user.id);
     if (!scope.ok) throw scope.error;
+    if (scope.value.pendingSecretRequest) throw new Error('Сначала примите приглашение в секретный чат. Проверка Signal-обмена до согласия недоступна.');
     if (!scope.value.peerUserId) throw new Error('Не найден второй участник секретного чата.');
     if (!Array.isArray(scope.value.memberUserIds) || scope.value.memberUserIds.length !== 2) throw new Error('Не удалось подтвердить полный состав участников секретного чата.');
     const result = await e2eSignalRuntime.verifyScopeExchange({ type: 'direct', id: conversation.id }, scope.value.memberUserIds);

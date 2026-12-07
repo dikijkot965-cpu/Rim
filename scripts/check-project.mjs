@@ -176,7 +176,7 @@ const optionalRpcFallbacks = new Map([
     marker: 'async declineDirectInvitation',
     stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
   }]
-]);
+]);;
 const rpcReferences = new Map();
  const literalRpcPattern = /\.rpc\s*\(\s*(['"])([a-z_][a-z0-9_]*)\1/gi;
 for (const file of rpcSourceFiles) {
