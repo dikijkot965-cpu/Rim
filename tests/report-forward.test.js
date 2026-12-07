@@ -39,9 +39,6 @@ test('forward inserts into target conversation', async () => {
         if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 'c2', type: 'direct' }, error: null }) };
         if (table === 'chat_message_attachments') return { select() { return this; }, eq: async () => ({ data: [], error: null }), insert: async () => ({ error: null }) };
         return {
-          maybeSingle: async () => table === 'conversations'
-            ? ({ data: { id: 'c2', type: 'direct', is_private: false }, error: null })
-            : ({ data: { conversation_id: 'c2' }, error: null }),
           select() { return this; },
           eq() { return this; },
           maybeSingle: async () => ({ data: { conversation_id: 'c2' }, error: null }),
