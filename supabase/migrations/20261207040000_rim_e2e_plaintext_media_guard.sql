@@ -250,7 +250,6 @@ declare
   v_channel_id uuid;
   v_conversation_id uuid;
   v_mode text;
-  v_is_secret boolean := false;
 begin
   if p_name is null or btrim(p_name) = '' then
     return false;
