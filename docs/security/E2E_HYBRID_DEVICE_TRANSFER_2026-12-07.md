@@ -50,7 +50,7 @@ The joining device opens the envelope locally, verifies every request binding, i
 
 The deployable migration set now includes the direct-invitation consent guard (`20261207010000`), group privacy invariant (`20261207020000`), primary-device proof (`20261207030000`), and plaintext-media quarantine (`20261207040000`). These migrations add server-side consent, privacy, device approval, and plaintext-write guards. They have **not** been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migrations and matching Edge Functions are reviewed, deployed, and verified against the production schema.
 
-No production schema, data, functions, or migration ledger were changed by this implementation branch. Legacy attachments, voice messages, polls, and other unsupported media remain blocked in E2E-required scopes; this branch does not claim that existing media is encrypted.
+No production schema, data, functions, or migration ledger were changed by this implementation branch. E2E image attachments now encrypt file bytes with AES-256-GCM before upload; only an opaque `.bin` object is stored, while its key and MIME descriptor travel inside the Signal payload and are decrypted locally. Legacy plaintext attachments, voice messages, polls, and other unsupported media remain blocked; existing historical media is not retroactively encrypted.
 
 ## Required release verification
 
