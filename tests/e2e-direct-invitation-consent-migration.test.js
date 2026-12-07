@@ -6,7 +6,7 @@ const migration = await readFile(new URL('../supabase/archive/unapplied/20261207
 
 test('secret direct message inserts are rejected until recipient consent exists', () => {
   assert.match(migration, /create or replace function private\.rim_guard_secret_direct_invitation_message/i);
-  assert.match(migration, /before insert or update of conversation_id on public\.chat_messages/i);
+  assert.match(migration, /before insert or update of body, encryption_version, encrypted_payload, conversation_id on public.chat_messages/i);
   assert.match(migration, /rim_e2e_direct_invitation_acceptances/i);
   assert.match(migration, /'can_accept'/i);
   assert.match(migration, /'can_cancel'/i);
