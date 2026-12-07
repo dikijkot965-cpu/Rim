@@ -5,7 +5,7 @@ on:
     paths:
       - 'supabase/archive/unapplied/20261206_*.sql'
       - 'supabase/archive/unapplied/20261206235000_*.sql'
-      - 'supabase/archive/unapplied/20261207_*.sql'
+      - 'supabase/archive/unapplied/20261207*.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
   push:
@@ -14,7 +14,7 @@ on:
     paths:
       - 'supabase/archive/unapplied/20261206_*.sql'
       - 'supabase/archive/unapplied/20261206235000_*.sql'
-      - 'supabase/archive/unapplied/20261207_*.sql'
+      - 'supabase/archive/unapplied/20261207*.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
 
@@ -54,3 +54,11 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_security_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-trigger-hardening.integration.sql
+
+      - name: Exercise device-bound primary E2E link approval
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_security_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-e2e-device-link-primary-proof.integration.sql
