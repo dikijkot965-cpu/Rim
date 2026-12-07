@@ -1,0 +1,291 @@
+import {
+  openDeviceLinkEnvelope,
+  sealDeviceLinkEnvelope,
+  wipeDeviceLinkReceiverKeys
+} from './device-link-transfer-crypto.js';
+
+const encoder = new TextEncoder();
+
+function toBase64Url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(value, expectedLength, label) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw new TypeError(`${label} is malformed.`);
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (bytes.length !== expectedLength || toBase64Url(bytes) !== value) throw new TypeError(`${label} has a non-canonical encoding.`);
+  return bytes;
+}
+
+function validateIdentity(identity, label) {
+  for (const part of ['dhKey','signingKey']) {
+    const pair = identity?.[part];
+    if (!pair || typeof pair.publicKey !== 'string' || !pair.publicKey ||
+        typeof pair.privateKey !== 'string' || !pair.privateKey) {
+      throw new Error(`${label} is missing its ${part} key pair.`);
+    }
+  }
+  return identity;
+}
+
+async function identityFingerprint(identity, cryptoRef) {
+  const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(JSON.stringify(identity))));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function exportGroups(groupStore) {
+  if (!groupStore) return [];
+  if (typeof groupStore.listGroupReceiveRecords !== 'function' || typeof groupStore.getMasterKey !== 'function') {
+    throw new TypeError('The configured Signal group store does not expose its public master-key contract.');
+  }
+  const groups = [];
+  for (const groupId of await groupStore.listGroupReceiveRecords()) {
+    const masterKey = await groupStore.getMasterKey(groupId);
+    if (masterKey === null) continue;
+    if (typeof groupId !== 'string' || !groupId || groupId.length > 256 ||
+        !(masterKey instanceof Uint8Array) || masterKey.length !== 32) {
+      throw new Error('A local Signal group master-key record is malformed.');
+    }
+    groups.push({ groupId, masterKey: toBase64Url(masterKey) });
+  }
+  groups.sort((a, b) => a.groupId.localeCompare(b.groupId));
+  return groups;
+}
+
+async function importGroups(groups, groupStore) {
+  if (!Array.isArray(groups) || groups.length > 1000) throw new Error('Transferred Signal group list is invalid.');
+  if (groups.length && (!groupStore || typeof groupStore.storeMasterKey !== 'function')) {
+    throw new Error('The linked device cannot import the account group keys with its current group-store adapter.');
+  }
+  const seen = new Set();
+  for (const group of groups) {
+    if (!group || typeof group.groupId !== 'string' || !group.groupId || group.groupId.length > 256 || seen.has(group.groupId)) {
+      throw new Error('Transferred Signal group identifiers are invalid or duplicated.');
+    }
+    seen.add(group.groupId);
+    const masterKey = fromBase64Url(group.masterKey, 32, 'Transferred group master key');
+    await groupStore.storeMasterKey(group.groupId, masterKey);
+    masterKey.fill(0);
+  }
+}
+
+function validatePayload(payload, expected) {
+  if (!payload || payload.version !== 1 || payload.userId !== expected.userId ||
+      Number(payload.deviceId) !== expected.deviceId || payload.address !== expected.address ||
+      Number(payload.expiresAt) !== expected.expiresAt ||
+      typeof payload.linkToken !== 'string' || payload.linkToken.length < 32 || payload.linkToken.length > 256) {
+    throw new Error('Decrypted device-link payload does not match the server-assigned request.');
+  }
+  validateIdentity(payload.identity?.aci, 'Transferred ACI identity');
+  if (payload.identity.pni != null) validateIdentity(payload.identity.pni, 'Transferred PNI identity');
+  if (!Array.isArray(payload.groups)) throw new Error('Transferred group-key collection is invalid.');
+  return payload;
+}
+
+/**
+ * Coordinates the full RIM-native device-link transaction. The Relay stores
+ * only public receiver keys and an opaque hybrid ciphertext; account identity
+ * private keys and group master keys remain inside the X25519 + ML-KEM sealed
+ * envelope until the new device opens it locally.
+ */
+export class RimE2EDeviceLinkTransferCoordinator {
+  constructor({
+    userId,
+    deviceLinkClient,
+    approvalVault,
+    transferVault,
+    storage,
+    groupStore = null,
+    cryptoRef = globalThis.crypto,
+    clock = () => Date.now()
+  } = {}) {
+    if (typeof userId !== 'string' || !userId) throw new TypeError('A signed-in RIM account is required for device linking.');
+    for (const [name, value] of Object.entries({ deviceLinkClient, approvalVault, transferVault, storage })) {
+      if (!value) throw new TypeError(`${name} is required for device linking.`);
+    }
+    if (!cryptoRef?.subtle || !cryptoRef?.getRandomValues) throw new Error('Web Crypto is required for device linking.');
+    this.userId = userId;
+    this.deviceLinkClient = deviceLinkClient;
+    this.approvalVault = approvalVault;
+    this.transferVault = transferVault;
+    this.storage = storage;
+    this.groupStore = groupStore;
+    this.crypto = cryptoRef;
+    this.clock = clock;
+  }
+
+  async begin() {
+    const approval = await this.approvalVault.getOrCreate();
+    if (approval.deviceId !== null) throw new Error('This local approval key is already bound to a device; a new linked-device key is required.');
+    const address = toBase64Url(this.crypto.getRandomValues(new Uint8Array(16)));
+    const receiver = await this.transferVault.create(address);
+    try {
+      const request = await this.deviceLinkClient.begin({
+        address,
+        x25519PublicKey: receiver.x25519PublicKey,
+        kemPublicKey: receiver.kemPublicKey,
+        deviceLinkApprovalPublicKey: approval.publicKey,
+        approvalVault: this.approvalVault
+      });
+      await this.transferVault.bindRequest(address, {
+        deviceId: request.deviceId,
+        expiresAt: request.expiresAt,
+        deviceLinkApprovalPublicKey: approval.publicKey
+      });
+      return Object.freeze({ address, deviceId: request.deviceId, expiresAt: request.expiresAt });
+    } catch (error) {
+      await this.transferVault.delete(address).catch(() => {});
+      throw error;
+    }
+  }
+
+  async approve({ address }) {
+    const primary = await this.approvalVault.getOrCreate();
+    if (primary.deviceId !== 1) throw new Error('Only the locally bound primary E2E device can approve a link.');
+    const request = await this.deviceLinkClient.getRequest(address);
+    if (request.state !== 'pending' || Number(request.expiresAt) <= this.clock()) {
+      throw new Error('The secondary-device request is not pending or has expired.');
+    }
+    const aci = validateIdentity(await this.storage.getIdentityKey('aci'), 'Primary ACI identity');
+    const pni = await this.storage.getIdentityKey('pni');
+    if (pni) validateIdentity(pni, 'Primary PNI identity');
+    const linkToken = toBase64Url(this.crypto.getRandomValues(new Uint8Array(32)));
+    const payload = {
+      version: 1,
+      userId: this.userId,
+      deviceId: Number(request.deviceId),
+      address: request.address,
+      expiresAt: Number(request.expiresAt),
+      linkToken,
+      identity: { aci, ...(pni ? { pni } : {}) },
+      groups: await exportGroups(this.groupStore),
+      createdAt: this.clock()
+    };
+    const context = {
+      userId: this.userId,
+      deviceId: Number(request.deviceId),
+      address: request.address,
+      expiresAt: Number(request.expiresAt),
+      newDeviceApprovalPublicKey: request.deviceLinkApprovalPublicKey
+    };
+    const envelope = await sealDeviceLinkEnvelope(payload, {
+      recipientX25519PublicKey: fromBase64Url(request.x25519PublicKey, 32, 'New-device X25519 public key'),
+      recipientKemPublicKey: fromBase64Url(request.kemPublicKey, 1184, 'New-device ML-KEM public key'),
+      context,
+      cryptoRef: this.crypto
+    });
+    return this.deviceLinkClient.approveWithPrimaryVault({
+      userId: this.userId,
+      address: request.address,
+      envelope,
+      linkToken,
+      deviceId: Number(request.deviceId),
+      expiresAt: Number(request.expiresAt),
+      newDeviceApprovalPublicKey: request.deviceLinkApprovalPublicKey,
+      approvalVault: this.approvalVault
+    });
+  }
+
+  async redeem({ address }) {
+    const receiver = await this.transferVault.get(address);
+    if (!receiver || !receiver.deviceId || !receiver.expiresAt || !receiver.deviceLinkApprovalPublicKey) {
+      throw new Error('This browser has no persisted private keys for the requested device-link session.');
+    }
+    const approval = await this.approvalVault.getOrCreate();
+    if (approval.deviceId !== null && Number(approval.deviceId) !== receiver.deviceId) {
+      throw new Error('The local approval key is already bound to another device slot.');
+    }
+    if (approval.publicKey !== receiver.deviceLinkApprovalPublicKey) {
+      throw new Error('The local approval key does not match the pending transfer request.');
+    }
+    const status = await this.deviceLinkClient.getStatus(address);
+    if (status.deviceId !== receiver.deviceId || !['approved','redeemed'].includes(status.state) ||
+        typeof status.envelope !== 'string' || status.expiresAt !== receiver.expiresAt) {
+      throw new Error('The server-side device-link status does not match the local request.');
+    }
+    if (status.state !== 'redeemed' && status.expiresAt <= this.clock()) {
+      throw new Error('The approved device-link request has expired.');
+    }
+    const context = {
+      userId: this.userId,
+      deviceId: receiver.deviceId,
+      address,
+      expiresAt: receiver.expiresAt,
+      newDeviceApprovalPublicKey: approval.publicKey
+    };
+    let payload;
+    try {
+      payload = validatePayload(await openDeviceLinkEnvelope(status.envelope, {
+        receiverKeys: receiver,
+        context,
+        cryptoRef: this.crypto
+      }), {
+        userId: this.userId,
+        deviceId: receiver.deviceId,
+        address,
+        expiresAt: receiver.expiresAt
+      });
+    } finally {
+      wipeDeviceLinkReceiverKeys(receiver);
+    }
+
+    const fingerprint = await identityFingerprint(payload.identity.aci, this.crypto);
+    const markerKey = `rim-e2e-device-link-import:v1:${address}`;
+    const priorMarker = await this.storage.getMetadata(markerKey);
+    const existingIdentity = await this.storage.getIdentityKey('aci');
+    if (existingIdentity) {
+      if (!priorMarker) throw new Error('The secondary Signal store is not empty and has no matching transfer marker.');
+      let marker;
+      try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
+      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint) {
+        throw new Error('The existing local Signal identity does not match this device-link transfer.');
+      }
+    } else if (priorMarker) {
+      let marker;
+      try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
+      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint) {
+        throw new Error('The pending local import marker belongs to another device-link transaction.');
+      }
+    } else {
+      await this.storage.setMetadata(markerKey, JSON.stringify({
+        version: 1, phase: 'importing', userId: this.userId,
+        deviceId: receiver.deviceId, fingerprint, address
+      }));
+    }
+
+    const localIdentity = await this.storage.getIdentityKey('aci');
+    if (!localIdentity) await this.storage.storeIdentityKey(payload.identity.aci, 'aci');
+    if (payload.identity.pni) {
+      const localPni = await this.storage.getIdentityKey('pni');
+      if (!localPni) await this.storage.storeIdentityKey(payload.identity.pni, 'pni');
+    }
+    await importGroups(payload.groups, this.groupStore);
+    await this.storage.setMetadata(markerKey, JSON.stringify({
+      version: 1, phase: 'imported', userId: this.userId,
+      deviceId: receiver.deviceId, fingerprint, address
+    }));
+
+    const registeredDeviceId = await this.deviceLinkClient.register({
+      userId: this.userId,
+      address,
+      deviceId: receiver.deviceId,
+      expiresAt: receiver.expiresAt,
+      envelope: status.envelope,
+      linkToken: payload.linkToken,
+      approvalVault: this.approvalVault
+    });
+    if (Number(registeredDeviceId) !== receiver.deviceId) {
+      throw new Error('The server registered a different E2E device slot than the approved request.');
+    }
+    await this.storage.setMetadata(markerKey, JSON.stringify({
+      version: 1, phase: 'registered', userId: this.userId,
+      deviceId: receiver.deviceId, fingerprint, address
+    }));
+    await this.transferVault.delete(address);
+    return Object.freeze({ deviceId: receiver.deviceId, state: 'registered' });
+  }
+}
