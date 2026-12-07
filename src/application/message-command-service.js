@@ -344,6 +344,7 @@ export class MessageCommandService {
         const refreshed = await this.inspectE2EScope(conversation, user);
         if (!refreshed.ok) return Err(refreshed.error);
         protectedScope = refreshed.value;
+        if (!protectedScope?.enabled) return Err(new Error('E2E-режим изменился во время подготовки вложения.'));
         readiness = protectedScope.readiness;
       } catch (error) {
         return Err(new Error(`Не удалось подготовить Signal для E2E-вложения: ${error?.message || error}`));
