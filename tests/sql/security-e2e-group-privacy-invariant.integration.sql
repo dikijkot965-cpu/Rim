@@ -9,7 +9,7 @@ create table public.conversations (
 );
 
 \echo 'Apply staged E2E group privacy invariant'
-\i supabase/migrations/20261207020000_rim_e2e_group_privacy_invariant.sql
+\i supabase/archive/unapplied/20261207_e2e_group_privacy_invariant.sql
 
 do $privacy_invariant$
 declare
