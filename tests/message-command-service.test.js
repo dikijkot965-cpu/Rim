@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { decryptE2EMedia } from '../src/security/e2e/media-crypto.js';
+globalThis.crypto ||= webcrypto;
 import { MessageCommandService } from '../src/application/message-command-service.js';
 import { Ok, Err } from '../src/core/result.js';
 
@@ -23,6 +26,7 @@ function fixture(overrides = {}) {
     getReplyTarget: () => state.reply, getTopicId: () => state.topic, getMessages: () => state.messages,
     canSend: async () => state.allow,
     e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
+    e2eRuntime: overrides.e2eRuntime || null,
     notify: value => state.notices.push(value),
     reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
   });
@@ -91,6 +95,87 @@ test('image send uploads a MIME-derived safe extension and inserts matching path
   assert.equal(state.uploads[0].options.upsert, false);
   assert.equal(state.cleared, 1);
   assert.equal(state.reloads, 1);
+});
+
+test('E2E image send uploads ciphertext and delivers its key only inside the Signal payload', async () => {
+  const original = new Uint8Array([11, 22, 33, 44, 55, 66]);
+  let sentOptions = null;
+  const e2eRuntime = {
+    isTransportReady: () => true,
+    async sendGroup(_members, body, options) {
+      assert.equal(body, '');
+      sentOptions = options;
+      return {
+        messageId: `user-1:${options.clientMessageId}`,
+        localPersisted: true,
+        localMessage: {
+          messageId: `user-1:${options.clientMessageId}`,
+          timestamp: Date.now(),
+          media: options.media,
+          body: ''
+        },
+        failedRecipientCount: 0
+      };
+    },
+    async getLocalConversation() { return []; }
+  };
+  const e2eScopeRepository = {
+    async getScope() {
+      return Ok({
+        enabled: true,
+        memberUserIds: ['user-2', 'user-3'],
+        readiness: { ready: true, transportReady: true, missingUserIds: [] }
+      });
+    }
+  };
+  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  const file = {
+    type: 'image/png', size: original.length, name: 'secret.png',
+    async arrayBuffer() { return original.slice().buffer; }
+  };
+  const result = await service.sendImage(file);
+  assert.equal(result.ok, true);
+  assert.equal(state.inserted.length, 0);
+  assert.equal(state.uploads.length, 1);
+  assert.match(state.uploads[0].path, /^user-1\/conversation-1\/e2e\/[A-Za-z0-9_-]+\.bin$/);
+  assert.equal(state.uploads[0].options.contentType, 'application/octet-stream');
+  assert.equal(state.uploads[0].options.upsert, false);
+  assert.equal(sentOptions.media.path, state.uploads[0].path);
+  assert.equal(sentOptions.media.messageId, sentOptions.clientMessageId);
+  const ciphertext = new Uint8Array(await state.uploads[0].file.arrayBuffer());
+  assert.notDeepEqual(ciphertext, original);
+  const decrypted = await decryptE2EMedia(ciphertext, sentOptions.media, {
+    userId: 'user-1', conversationId: 'conversation-1',
+    messageId: sentOptions.clientMessageId, cryptoRef: webcrypto
+  });
+  assert.deepEqual(decrypted.bytes, original);
+  assert.equal(result.value._rimE2EMedia.path, state.uploads[0].path);
+  assert.equal(state.removals.length, 0);
+});
+
+test('failed E2E media delivery removes only its newly uploaded ciphertext object', async () => {
+  const e2eRuntime = {
+    isTransportReady: () => true,
+    async sendGroup() { throw new Error('Signal send rejected'); }
+  };
+  const e2eScopeRepository = {
+    async getScope() {
+      return Ok({
+        enabled: true,
+        memberUserIds: ['user-2'],
+        readiness: { ready: true, transportReady: true, missingUserIds: [] }
+      });
+    }
+  };
+  const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  const result = await service.sendImage({
+    type: 'image/jpeg', size: 3, name: 'image.jpg',
+    async arrayBuffer() { return new Uint8Array([1, 2, 3]).buffer; }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(state.uploads.length, 1);
+  assert.deepEqual(state.removals, [[state.uploads[0].path]]);
+  assert.equal(state.inserted.length, 0);
 });
 
 test('failed image message insert attempts to remove only the newly uploaded object', async () => {
