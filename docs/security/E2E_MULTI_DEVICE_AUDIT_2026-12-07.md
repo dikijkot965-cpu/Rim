@@ -26,24 +26,36 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 1. **Primary slot hardcoded.** The active runtime selects slot 1 regardless of which trusted secondary device is local.
 2. **Client link adapter added; cryptographic orchestration still missing.** `SupabaseE2EDeviceLinkClient` now wraps the separate `rim-e2e-device-link` begin/request/status/approve/register actions, validates server responses and public-key sizes, rejects primary-slot registration, and is registered privately in the composition container. It intentionally accepts already-produced public keys, encrypted envelopes, tokens and signatures; it does not generate, export or store private key material. The SDK-backed creation and verification of those cryptographic artifacts is still not wired.
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
-4. **No secondary-device lifecycle tests.** Current runtime tests cover primary registration and primary restore; relay tests exercise selecting slot 2 in isolation, not end-to-end linked-device bootstrap.
+4. **No end-to-end secondary-device lifecycle tests.** A new regression test now proves that the current runtime does not silently select server slot 2 as a local identity. Relay tests exercise selecting slot 2 in isolation, not a completed trusted-link bootstrap.
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
 6. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
 
-## SDK compatibility gate
+## SDK compatibility gate and transport mismatch
 
-The repository currently pins `@open-e2ee/signal-protocol-sdk` to **14.7.0**. Current OpenE2EE documentation marks the complete device-lifecycle pages as applying to 15.0.0, while the upgrade notes state that managed device-link APIs were introduced in earlier 13.x/14.x releases and that current API names were added in 14.2.0. Before wiring `joinHostedSignalProtocolRelayAccount` / `approveHostedSignalProtocolRelayDeviceLink`, verify their exact exports and callback contracts against the installed 14.7.0 package artifacts. Do not upgrade the SDK as part of this PR: 15.0.0 is a major version change and requires a separate persisted-store, relay-protocol and migration compatibility audit.
+The repository pins `@open-e2ee/signal-protocol-sdk` to **14.7.0**. A new CI compatibility check imports the actual locked package and verifies that it exports `createHostedSignalProtocolClient`, `joinHostedSignalProtocolRelayAccount`, `approveHostedSignalProtocolRelayDeviceLink`, `linkHostedSignalProtocolRelayDevice`, `listHostedSignalProtocolRelayDevices`, and `removeHostedSignalProtocolRelayDevice`. That check passed in CI.
+
+The APIs are not interchangeable:
+
+- `joinHostedSignalProtocolRelayAccount` is the SDK's two-device join flow. It requires an empty local store, opens the SDK provisioning channel, and calls `hosted.onLinkCode`; the join options do not expose the same custom `hosted.adapter` hook as the one-process link API.
+- `approveHostedSignalProtocolRelayDeviceLink` runs on the primary SDK client and waits for the new device to redeem the link.
+- `linkHostedSignalProtocolRelayDevice` is a one-process link. Its target store must already contain the same account ACI identity as the primary store. Its `hosted.adapter.linkDevice()` receives public identity, registration/prekey material, and two SDK-owned challenge signers; it receives no private keys.
+- The existing RIM Edge Function's `begin/request/status/approve/register` contract is a separate protocol. The new `SupabaseE2EDeviceLinkClient` is a validated wrapper for those actions, not an implementation of the SDK's `HostedSignalProtocolRelayManagedDeviceLinkAdapter` and not a complete two-device SDK join transport.
+
+Therefore the client adapter is useful groundwork but must not be presented as a working link flow. A safe completion requires choosing one of two designs: implement the full versioned SDK provisioning transport (including its provisioning channel) on RIM infrastructure, or implement a separately reviewed secure identity-transfer path and a custom one-process `linkDevice` adapter. Simply passing the current Edge Function into the SDK link API would be protocol-incompatible.
+
+The SDK 14 custom adapter signs device challenges with a protocol-version argument; SDK 15 removes that argument and changes the proof label. Do not upgrade the SDK as part of this PR. A 15.0.0 upgrade requires a separate persisted-store, relay-protocol, proof-verification, and migration compatibility audit.
 
 ## Required implementation sequence
 
-1. Add a dedicated typed client adapter for `rim-e2e-device-link`; validate action inputs/outputs and never expose link tokens or private material in logs.
-2. Implement the new-device request flow and primary-device approval UI. Bind approval to the exact challenge returned by the server; do not weaken the server signature verification.
-3. Complete redemption on the new device, then provision/import its Signal SDK identity through the SDK's supported device-link mechanism. Do not copy raw private keys through ordinary application storage or logs.
-4. Resolve the local registered device ID from the completed trusted-link result; validate it against the authenticated account's active-device list before SDK initialization.
-5. Namespace local Signal storage by both account and device slot (or a stable, non-secret local device identifier) and prove account/device isolation. Preserve the current database; do not silently reset it.
-6. Subscribe to exactly that device mailbox and bind prekey fetch, upload, ACK, and removal operations to the same slot.
-7. Implement revocation handling and peer device-list refresh.
-8. Add multi-device integration tests: primary + secondary online, secondary offline then reconnects, simultaneous devices, cross-account isolation, revoked slot, expired/duplicate link redemption, stale local DB, and one-time prekey concurrency.
+1. Select the transport design above and write an explicit wire-contract mapping between SDK 14.7.0 and RIM's Edge Function/SQL. Do not mix the two protocols.
+2. Implement and test the cryptographic provisioning/identity-transfer mechanism. Private identity keys must remain inside device-local SDK stores; the relay may receive only the SDK-authorized public material, proofs, and ciphertext envelope.
+3. Implement the primary-device confirmation flow and new-device account confirmation. Reject mismatched accounts before registration.
+4. Persist a durable, resumable link state and one-time operation identifiers; prove crash/retry behavior and ensure a partially completed link cannot claim another device's slot.
+5. Resolve the device ID only from the completed server-authorized link result; validate it against the authenticated account's active-device list before constructing the Signal SDK client.
+6. Namespace local Signal storage by account and device slot (or a stable, non-secret local device identifier), and prove account/device isolation. Preserve existing databases; do not silently reset them.
+7. Subscribe to exactly that device mailbox and bind prekey fetch, upload, ACK, removal, and device-list refresh to the same slot.
+8. Implement revocation handling, peer device-list refresh, and session/key lifecycle behavior.
+9. Add integration tests: primary + secondary online, secondary offline/reconnect, simultaneous devices, cross-account isolation, revoked slot, expired/duplicate link redemption, stale local DB, and one-time prekey concurrency.
 
 ## Safety / deployment
 
@@ -52,7 +64,9 @@ This audit is read-only. No production data, schema, Edge Function, migration le
 ## Current status
 
 - Server-side trusted-link foundation: present.
-- Authenticated client adapter: implemented and covered by unit tests; available only through the internal composition container.
-- SDK-backed cryptographic envelope creation, primary-device signature generation, secondary-device key import, and runtime slot selection: not implemented.
+- Authenticated RIM Edge Function client adapter: implemented, unit-tested, and available lazily through the internal composition container; it is not yet connected to an SDK-compatible link coordinator.
+- Locked SDK 14.7.0 managed multi-device exports: verified in CI.
+- SDK-compatible provisioning transport or secure identity-transfer path: not implemented.
+- SDK-backed cryptographic envelope creation, primary-device signature generation, secondary-device identity import, and runtime slot selection: not implemented.
 - Active browser runtime still initializes device ID 1.
 - Complete end-to-end multi-device lifecycle: not verified; treat as unsupported.
