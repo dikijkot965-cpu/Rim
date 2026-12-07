@@ -97,14 +97,14 @@ export class RimE2EDeviceLinkTransferCoordinator {
     userId,
     deviceLinkClient,
     approvalVault,
-    transferVault,
-    storage,
+    transferVault = null,
+    storage = null,
     groupStore = null,
     cryptoRef = globalThis.crypto,
     clock = () => Date.now()
   } = {}) {
     if (typeof userId !== 'string' || !userId) throw new TypeError('A signed-in RIM account is required for device linking.');
-    for (const [name, value] of Object.entries({ deviceLinkClient, approvalVault, transferVault, storage })) {
+    for (const [name, value] of Object.entries({ deviceLinkClient, approvalVault })) {
       if (!value) throw new TypeError(`${name} is required for device linking.`);
     }
     if (!cryptoRef?.subtle || !cryptoRef?.getRandomValues) throw new Error('Web Crypto is required for device linking.');
@@ -119,6 +119,7 @@ export class RimE2EDeviceLinkTransferCoordinator {
   }
 
   async begin() {
+    if (!this.transferVault) throw new Error('A local transfer vault is required to begin a secondary-device request.');
     const approval = await this.approvalVault.getOrCreate();
     if (approval.deviceId !== null) throw new Error('This local approval key is already bound to a device; a new linked-device key is required.');
     const address = toBase64Url(this.crypto.getRandomValues(new Uint8Array(16)));
@@ -144,6 +145,7 @@ export class RimE2EDeviceLinkTransferCoordinator {
   }
 
   async approve({ address }) {
+    if (!this.storage || typeof this.storage.getIdentityKey !== 'function') throw new Error('The primary Signal store is required to approve a device link.');
     const primary = await this.approvalVault.getOrCreate();
     if (primary.deviceId !== 1) throw new Error('Only the locally bound primary E2E device can approve a link.');
     const request = await this.deviceLinkClient.getRequest(address);
@@ -191,6 +193,7 @@ export class RimE2EDeviceLinkTransferCoordinator {
   }
 
   async redeem({ address }) {
+    if (!this.storage || !this.transferVault) throw new Error('The secondary Signal store and transfer vault are required to redeem a device link.');
     const receiver = await this.transferVault.get(address);
     if (!receiver || !receiver.deviceId || !receiver.expiresAt || !receiver.deviceLinkApprovalPublicKey) {
       throw new Error('This browser has no persisted private keys for the requested device-link session.');
