@@ -4,7 +4,7 @@ import { SupabaseE2EDeviceLinkClient } from '../src/security/e2e/supabase-e2e-de
 
 const TEST_NOW = 1_790_000_000_000;
 const TEST_EXPIRY = TEST_NOW + 10 * 60 * 1000;
-const b64 = (length, char = 'A') => char.repeat(Math.ceil(length * 4 / 3)).slice(0, Math.ceil(length * 4 / 3));
+const b64 = (length, char = 'A') => Buffer.from(new Uint8Array(length).fill(char.charCodeAt(0))).toString('base64url');
 function clientWith(invoke) {
   const calls = [];
   const client = new SupabaseE2EDeviceLinkClient({
@@ -29,6 +29,35 @@ test('device-link client reads and binds the primary device approval key', async
   }), { deviceId: 1, publicKey: b64(32, 'B') });
   assert.deepEqual(calls.map(call => call.body.action), ['get_primary_key', 'set_primary_key']);
   assert.equal('userId' in calls[1].body, false);
+});
+
+test('device-link client rejects non-canonical base64url aliases even when they decode to the same bytes', async () => {
+  const canonicalKey = b64(32);
+  const aliasedKey = canonicalKey.slice(0, -1) + 'B';
+  assert.notEqual(canonicalKey, aliasedKey);
+  assert.deepEqual(
+    Buffer.from(canonicalKey, 'base64url'),
+    Buffer.from(aliasedKey, 'base64url')
+  );
+
+  const aliasedPrimary = clientWith(async () => ({
+    data: { result: { deviceId: 1, publicKey: aliasedKey } }, error: null
+  })).client;
+  await assert.rejects(() => aliasedPrimary.getPrimaryApprovalKey(), /public key encoding/);
+
+  const beginClient = clientWith(async () => ({
+    data: { result: { deviceId: 2, expiresAt: TEST_EXPIRY } }, error: null
+  })).client;
+  const args = {
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: canonicalKey
+  };
+  await assert.rejects(() => beginClient.begin({
+    ...args, address: args.address.slice(0, -1) + 'B'
+  }), /address encoding/);
+  await assert.rejects(() => beginClient.begin({
+    ...args, deviceLinkApprovalPublicKey: aliasedKey
+  }), /new device approval public key encoding/);
 });
 
 test('device-link client rejects malformed primary approval keys and wrong slots', async () => {
