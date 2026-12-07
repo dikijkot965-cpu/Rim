@@ -279,6 +279,7 @@ export class VoiceMessageController {
         const refreshed = await this.e2eScopeRepository.getScope(scopeInput, user.id);
         if (!refreshed.ok) throw refreshed.error || new Error('Не удалось обновить состояние E2E-группы.');
         protectedScope = refreshed.value;
+        if (!protectedScope?.enabled) throw new Error('E2E-режим изменился во время подготовки голосового сообщения.');
         readiness = protectedScope?.readiness;
       }
       if (!readiness?.ready && !readiness?.transportReady) {
@@ -409,7 +410,7 @@ export class VoiceMessageController {
           return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
         }
         if (scope.value.enabled) {
-          return this.sendE2EVoice(blob, durationSeconds, {
+          return await this.sendE2EVoice(blob, durationSeconds, {
             user, conversation, contextIsCurrent, abortForContextChange, scope: scope.value
           });
         }
