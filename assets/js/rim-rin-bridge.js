@@ -37,6 +37,7 @@
   }
   function getToolsBody() {
     if (typeof window.rimOpenTools === 'function') window.rimOpenTools();
+    else if (typeof window.openTools === 'function') window.openTools();
     const section = document.getElementById('toolsSection');
     if (!section) return null;
     let body = section.querySelector('.rim-section-body');
@@ -85,6 +86,7 @@
   window.addEventListener('message', event => {
     if (event.origin !== RIN_ORIGIN || event.source !== state.frame?.contentWindow) return;
     if (event.data?.type === 'RIN_AUTH_REQUEST') void sendSessionToFrame();
+    if (event.data?.type === 'RIN_REFRESH_SUBSCRIPTIONS') void refreshSubscriptions();
     if (event.data?.type === 'RIN_CLOSE') {
       if (typeof window.rimOpenTools === 'function') window.rimOpenTools();
     }
