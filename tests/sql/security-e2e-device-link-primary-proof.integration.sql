@@ -99,6 +99,25 @@ begin
 end
 $primary_enrollment$;
 
+do $canonical_alias_rejection$
+begin
+  -- Different Base64URL strings with non-zero unused bits decode to the same bytes.
+  if decode(translate(repeat('A',42)||'B','-_','+/')||'=', 'base64')
+     <> decode(translate(repeat('A',43),'-_','+/')||'=', 'base64') then
+    raise exception 'test vectors are not equivalent byte strings';
+  end if;
+
+  begin
+    update public.rim_e2e_relay_devices
+    set device_link_approval_public_key=repeat('A',42)||'B'
+    where user_id='10000000-0000-4000-8000-000000000001' and device_id=1;
+    raise exception 'non-canonical primary approval key was accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$canonical_alias_rejection$;
+
 do $begin_link$
 declare
   v_result jsonb;
@@ -115,11 +134,20 @@ begin
     raise exception 'secondary slot allocator did not choose slot 2';
   end if;
 
+  begin
+    update public.rim_e2e_device_link_requests
+    set device_link_approval_public_key=repeat('E',42)||'F'
+    where user_id='10000000-0000-4000-8000-000000000001' and address=repeat('B',22);
+    raise exception 'non-canonical secondary approval key was accepted';
+  exception when check_violation then
+    null;
+  end;
+
   -- A second pending request must reserve a different slot even though no
   -- device row has been redeemed yet.
   v_result := public.rim_e2e_relay_begin_device_link(
     '10000000-0000-4000-8000-000000000001',
-    repeat('C',22),repeat('F',43),repeat('G',1579),repeat('H',43)
+    repeat('C',22),repeat('F',43),repeat('G',1579),repeat('I',43)
   );
   if v_result->>'device_id' <> '3' then
     raise exception 'parallel pending request reused an already reserved slot';
