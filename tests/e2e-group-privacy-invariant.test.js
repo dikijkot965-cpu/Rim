@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migrationPath = new URL(
-  '../supabase/archive/unapplied/20261207_e2e_group_privacy_invariant.sql',
+  '../supabase/migrations/20261207020000_rim_e2e_group_privacy_invariant.sql',
   import.meta.url
 );
 const fixturePath = new URL(
