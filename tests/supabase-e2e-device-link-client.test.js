@@ -34,10 +34,10 @@ test('begin validates public-key encodings and returns only a secondary slot', a
   assert.equal(calls[0].body.action, 'begin');
   assert.equal('userId' in calls[0].body, false);
   await assert.rejects(() => client.begin({
-    address: 'not base64!', x25519PublicKey: b64(32), kemPublicKey: b64(1184)
+    address: 'not base64!', x25519PublicKey: b64(32), kemPublicKey: b64(1184), deviceLinkApprovalPublicKey: b64(32)
   }), /address encoding/);
   await assert.rejects(() => client.begin({
-    address: b64(16), x25519PublicKey: b64(31), kemPublicKey: b64(1184)
+    address: b64(16), x25519PublicKey: b64(31), kemPublicKey: b64(1184), deviceLinkApprovalPublicKey: b64(32)
   }), /X25519 public key length/);
 });
 
