@@ -2,6 +2,7 @@ const DB_NAME_PREFIX = 'rim-e2e-content-';
 const DB_VERSION = 1;
 const KEY_STORE = 'keys';
 const MESSAGE_STORE = 'messages';
+const SAFE_E2E_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'audio/webm', 'audio/ogg', 'audio/mp4', 'application/pdf']);
 const CONTENT_KEY_ID = 'content-key-v1';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
