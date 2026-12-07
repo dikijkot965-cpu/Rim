@@ -135,7 +135,6 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
   const service = new ForwardMessageService({
     client,
     e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => ([{
       id: 'm1',
