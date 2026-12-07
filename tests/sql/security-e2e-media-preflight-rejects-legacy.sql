@@ -42,6 +42,30 @@ create table public.channel_wallpapers (
   channel_id uuid primary key,
   wallpaper_path text not null
 );
+create table public.channel_polls (
+  id uuid primary key,
+  channel_id uuid not null,
+  question text not null
+);
+create table public.channel_poll_votes (
+  poll_id uuid not null,
+  user_id uuid not null
+);
+create table public.channel_reactions (
+  post_id uuid not null,
+  user_id uuid not null
+);
+create table public.channel_post_comments (
+  id uuid primary key,
+  post_id uuid not null,
+  channel_id uuid not null,
+  body text not null
+);
+create table public.channel_scheduled_posts (
+  id uuid primary key,
+  channel_id uuid not null,
+  body text not null
+);
 
 insert into public.conversations(id,e2e_mode)
 values ('91000000-0000-4000-8000-000000000001','pending');
@@ -52,6 +76,21 @@ values (
   'legacy pending plaintext',
   'legacy-sticker'
 );
+
+insert into public.channels(id,e2e_mode)
+values ('93000000-0000-4000-8000-000000000001','required');
+insert into public.channel_posts(id,channel_id,body,encryption_version,encrypted_payload,image_path)
+values ('94000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}',null);
+insert into public.channel_polls(id,channel_id,question)
+values ('95000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','legacy poll');
+insert into public.channel_poll_votes(poll_id,user_id)
+values ('95000000-0000-4000-8000-000000000001','96000000-0000-4000-8000-000000000001');
+insert into public.channel_reactions(post_id,user_id)
+values ('94000000-0000-4000-8000-000000000001','96000000-0000-4000-8000-000000000001');
+insert into public.channel_post_comments(id,post_id,channel_id,body)
+values ('97000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','legacy comment');
+insert into public.channel_scheduled_posts(id,channel_id,body)
+values ('98000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','legacy scheduled post');
 
 \echo 'The next migration include must fail with e2e_plaintext_media_preflight_failed'
 \i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
