@@ -198,7 +198,31 @@ create table public.chat_poll_votes (
   primary key (poll_id, user_id)
 );
 
-\echo 'Apply staged E2E plaintext media guard'
+-- Legacy pending history is deliberately present before guard installation.
+-- The migration must retain it, quarantine future writes, and refuse activation.
+insert into public.conversations(id,type,is_private,is_secret,e2e_mode)
+values ('10000000-0000-4000-8000-000000000009','group',true,false,'pending');
+insert into public.chat_messages(
+  id,conversation_id,sender_id,body,sticker_id,
+  forwarded_from_user_id,forwarded_from_message_id
+) values (
+  '40000000-0000-4000-8000-000000000099',
+  '10000000-0000-4000-8000-000000000009',
+  '50000000-0000-4000-8000-000000000001',
+  'legacy pending history',
+  'legacy-sticker',
+  '50000000-0000-4000-8000-000000000002',
+  '40000000-0000-4000-8000-000000000098'
+);
+insert into public.message_reactions(id,message_id,user_id,emoji)
+values (
+  '70000000-0000-4000-8000-000000000099',
+  '40000000-0000-4000-8000-000000000099',
+  '50000000-0000-4000-8000-000000000001',
+  '🔥'
+);
+
+\echo 'Apply staged E2E plaintext media guard with historical pending rows present'
 \i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
 
 insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
@@ -210,6 +234,71 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000006','direct',true,false,'broken'),
 ('10000000-0000-4000-8000-000000000007','group',true,false,'off'),
 ('10000000-0000-4000-8000-000000000008','group',true,false,'off');
+
+do $pending_history_quarantine$
+declare
+  rejected boolean := false;
+begin
+  if not exists (
+    select 1 from public.chat_messages
+    where id='40000000-0000-4000-8000-000000000099'
+      and conversation_id='10000000-0000-4000-8000-000000000009'
+      and body='legacy pending history'
+      and sticker_id='legacy-sticker'
+      and forwarded_from_user_id='50000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'legacy pending message was not retained unchanged';
+  end if;
+
+  if not exists (
+    select 1 from public.message_reactions
+    where id='70000000-0000-4000-8000-000000000099'
+      and message_id='40000000-0000-4000-8000-000000000099'
+      and emoji='🔥'
+  ) then
+    raise exception 'legacy pending reaction was not retained unchanged';
+  end if;
+
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body)
+    values (
+      '40000000-0000-4000-8000-000000000097',
+      '10000000-0000-4000-8000-000000000009',
+      '50000000-0000-4000-8000-000000000001',
+      'new pending plaintext'
+    );
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'pending scope accepted a new plaintext message after guard install';
+  end if;
+
+  rejected := false;
+  begin
+    insert into public.message_reactions(id,message_id,user_id,emoji)
+    values (
+      '70000000-0000-4000-8000-000000000097',
+      '40000000-0000-4000-8000-000000000099',
+      '50000000-0000-4000-8000-000000000001',
+      '👍'
+    );
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'pending scope accepted a new plaintext reaction after guard install';
+  end if;
+
+  rejected := false;
+  begin
+    update public.conversations set e2e_mode='required'
+    where id='10000000-0000-4000-8000-000000000009';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'pending scope with legacy history was promoted to required E2E';
+  end if;
+end
+$pending_history_quarantine$;
 
 insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000001',false,'required'),

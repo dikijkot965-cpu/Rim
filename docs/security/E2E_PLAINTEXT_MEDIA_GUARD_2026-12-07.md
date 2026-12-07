@@ -19,13 +19,17 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E voice metadata rows existed.
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
 - 0 E2E channel reactions, polls, poll votes, comments, or scheduled posts existed.
-- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. One plaintext message reaction also existed in a pending group. There were 0 E2E chat polls or poll votes. These rows block production deployment until manually reconciled.
+- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. One plaintext message reaction also existed in a pending group. There were 0 E2E chat polls or poll votes. These rows must remain quarantined until explicitly reconciled.
 
-The pending groups contain legacy plaintext metadata. The staged preflight intentionally blocks deployment until those rows are explicitly reconciled; no data is deleted or rewritten by this migration. Recheck these counts immediately before any deployment; they are not a permanent invariant.
+The latest live read-only revalidation found that all 27 rows are legacy plaintext records: none has an encryption version or encrypted payload, 26 have a non-empty body, 17 have forwarding metadata, and one has a sticker reference. There is one plaintext message reaction. Each group currently has exactly one member and one active registered device; both are private, pending, non-secret groups. These records are not encrypted and must never be represented as such.
+
+The revised staged preflight treats historical messages and reactions in pending scopes as retained legacy history rather than a reason to postpone installing server-side quarantine. It emits an inventory notice and does not mutate these rows. The migration still fails on invalid plaintext rows in `required` scopes and on unsupported E2E attachments, voice, polls, pending channel posts and other side-table content.
+
+This does **not** reconcile or encrypt the old history. New plaintext messages/reactions remain blocked in pending scopes, and the activation guard refuses promotion to `required` while legacy messages or reactions remain. The active group-member guard also refuses adding new members while the group is pending. Recheck all counts immediately before deployment; they are not permanent invariants.
 
 ## Staged fix
 
-The migration starts with a read-only preflight that aborts if legacy messages, reactions, polls, attachments, voice rows, channel posts, or wallpapers violate the E2E media invariants. It does not delete data. At the current production snapshot, the preflight will intentionally fail because 27 messages remain in two pending E2E groups (18 with plaintext metadata). Those conversations must be reconciled before deployment.
+The migration starts with a read-only preflight. Historical messages and reactions in pending scopes are reported and retained unchanged so the server-side quarantine can be installed without a destructive cleanup. The preflight still aborts on invalid plaintext in required scopes and on unsupported E2E side-table records. The activation guard continues to reject promotion of a pending conversation containing legacy messages, attachments, voice, reactions or polls.
 
 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
@@ -39,7 +43,7 @@ The migration starts with a read-only preflight that aborts if legacy messages, 
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
 - Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`, taking a SHARE lock on the parent message before checking its conversation.
 - Adds server-side guards for `message_reactions`, `chat_polls`, `chat_poll_options` and `chat_poll_votes`; ordinary chats remain supported while E2E scopes reject plaintext reactions and polls.
-- Adds a conversation activation guard that refuses to enable E2E while plaintext messages, attachments, voice, reactions or polls remain.
+- Adds a conversation activation guard that refuses to enable E2E while plaintext messages, attachments, voice, reactions or polls remain. Existing pending plaintext history therefore remains quarantined and cannot be relabelled as encrypted.
 - Client-side scope handling now treats `pending` as an enforced quarantine state: direct/group plaintext sends, offline outbox writes, attachments, reactions and channel plaintext controls are blocked. Missing scope verification or an unknown outbox conversation type also fails closed.
 - Rejects inconsistent E2E metadata on ineligible/public scopes instead of treating it as plaintext-off; a missing E2E schema can preserve legacy mode only after confirming `is_secret=false` on a direct conversation; null/unknown secret flags fail closed.
 - Replaces the `chat_files_update_own_folder` policy so both `USING` and `WITH CHECK` call the E2E-aware helper; this blocks upsert overwrite and moves from personal folders into E2E folders.
@@ -56,12 +60,16 @@ The Storage policy helper is VOLATILE because it takes a row-level SHARE lock on
 
 ## Verification
 
-The PostgreSQL 17 integration fixture uses an isolated database and tests:
+The PostgreSQL 17 integration fixtures use isolated databases and test:
 - normal conversation and channel media compatibility;
 - E2E-required, pending, secret-misconfigured and unknown-mode upload rejection;
 - image, video, audio, document, NULL/empty, repeated-separator, trailing-empty and folder-only Storage paths;
 - Storage UPDATE/UPSERT attempts to overwrite an existing E2E object or move a personal object into an E2E folder;
 - encrypted text-only message acceptance;
+- migration installation with a pre-existing pending plaintext message/reaction, proving both rows remain unchanged;
+- rejection of new pending-scope plaintext messages and reactions after installation;
+- rejection of pending-to-required activation while legacy history remains;
+- rejection of invalid required-scope plaintext by the preflight;
 - plaintext message, image path, sticker metadata and E2E attachment/voice metadata rejection;
 - updates that attempt to move attachments or voice metadata into an E2E scope;
 - Storage UPDATE/UPSERT overwrite and personal-to-E2E path moves;
@@ -73,4 +81,8 @@ The PostgreSQL 17 integration fixture uses an isolated database and tests:
 
 ## Deployment safety
 
-This change is staged in `supabase/archive/unapplied/`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. Do not run `supabase db push` for this staged migration without a separate approved deployment and post-deployment verification.
+This change is staged in `supabase/archive/unapplied/`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The revised quarantine path is designed to preserve pending legacy history while blocking new plaintext writes; it does not make existing rows encrypted.
+
+A separate staged privacy trigger is required because the live `rim_group_update_settings` RPC can currently change `is_private` without checking the pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The staged `20261207_e2e_group_privacy_invariant.sql` blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is now part of the security SQL workflow.
+
+Neither staged migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.

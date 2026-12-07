@@ -1,17 +1,21 @@
 -- Staged security hardening: plaintext attachments, voice and Storage objects
 -- are not supported in E2E-required or pending scopes. Do not apply until the
 -- PostgreSQL 17 integration suite and production schema review are approved.
-
--- Fail closed if legacy plaintext rows already exist in a pending/required E2E
--- scope. This intentionally prevents deployment until the operator reconciles
--- those rows; the migration never deletes or silently reclassifies user data.
+--
+-- Historical messages/reactions in pending scopes are retained unchanged.
+-- Installing the quarantine guards must not require deleting or relabelling
+-- those rows. They remain plaintext history, cannot receive new plaintext
+-- writes, and cannot be promoted to required E2E until explicitly reconciled.
+-- Invalid required-scope rows and unsupported plaintext side tables still
+-- fail the preflight.
 do $e2e_plaintext_media_preflight$
 declare
   v_pending_messages bigint;
+  v_pending_message_reactions bigint;
   v_invalid_required_messages bigint;
   v_e2e_attachments bigint;
   v_e2e_voice bigint;
-  v_e2e_message_reactions bigint;
+  v_required_message_reactions bigint;
   v_e2e_chat_polls bigint;
   v_e2e_chat_poll_options bigint;
   v_e2e_chat_poll_votes bigint;
@@ -26,6 +30,12 @@ declare
 begin
   select count(*) into v_pending_messages
   from public.chat_messages m
+  join public.conversations c on c.id = m.conversation_id
+  where c.e2e_mode = 'pending';
+
+  select count(*) into v_pending_message_reactions
+  from public.message_reactions r
+  join public.chat_messages m on m.id = r.message_id
   join public.conversations c on c.id = m.conversation_id
   where c.e2e_mode = 'pending';
 
@@ -57,11 +67,11 @@ begin
   join public.conversations c on c.id = v.conversation_id
   where c.e2e_mode in ('pending', 'required');
 
-  select count(*) into v_e2e_message_reactions
+  select count(*) into v_required_message_reactions
   from public.message_reactions r
   join public.chat_messages m on m.id = r.message_id
   join public.conversations c on c.id = m.conversation_id
-  where c.e2e_mode in ('pending', 'required');
+  where c.e2e_mode = 'required';
 
   select count(*) into v_e2e_chat_polls
   from public.chat_polls p
@@ -129,11 +139,15 @@ begin
   join public.channels c on c.id = w.channel_id
   where c.e2e_mode in ('pending', 'required');
 
-  if v_pending_messages > 0
-     or v_invalid_required_messages > 0
+  raise notice
+    'e2e_pending_history_quarantined: pending_messages=%, pending_message_reactions=%; rows are retained unchanged and activation remains blocked until reconciliation',
+    v_pending_messages,
+    v_pending_message_reactions;
+
+  if v_invalid_required_messages > 0
      or v_e2e_attachments > 0
      or v_e2e_voice > 0
-     or v_e2e_message_reactions > 0
+     or v_required_message_reactions > 0
      or v_e2e_chat_polls > 0
      or v_e2e_chat_poll_options > 0
      or v_e2e_chat_poll_votes > 0
@@ -148,12 +162,13 @@ begin
     raise exception 'e2e_plaintext_media_preflight_failed'
       using errcode = '23514',
         detail = pg_catalog.format(
-          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, message_reactions=%s, chat_polls=%s, chat_poll_options=%s, chat_poll_votes=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, channel_polls=%s, poll_votes=%s, reactions=%s, comments=%s, scheduled_posts=%s, wallpapers=%s',
+          'pending_messages=%s, pending_message_reactions=%s, invalid_required_messages=%s, attachments=%s, voice=%s, required_message_reactions=%s, chat_polls=%s, chat_poll_options=%s, chat_poll_votes=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, channel_polls=%s, poll_votes=%s, reactions=%s, comments=%s, scheduled_posts=%s, wallpapers=%s',
           v_pending_messages,
+          v_pending_message_reactions,
           v_invalid_required_messages,
           v_e2e_attachments,
           v_e2e_voice,
-          v_e2e_message_reactions,
+          v_required_message_reactions,
           v_e2e_chat_polls,
           v_e2e_chat_poll_options,
           v_e2e_chat_poll_votes,
