@@ -151,6 +151,7 @@ test('E2E voice fails closed before Storage upload until the server policy is en
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Storage RLS-защиты/i);
   assert.equal(uploads, 0);
+  assert.equal(controller.sending, false);
   controller.dispose();
 });
 
