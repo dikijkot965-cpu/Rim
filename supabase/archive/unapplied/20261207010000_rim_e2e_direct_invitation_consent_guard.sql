@@ -16,6 +16,7 @@ declare
   v_peer uuid;
   v_accepted_at timestamptz;
   v_has_unexpired_pair_relay_envelopes boolean := false;
+  v_has_messages boolean := false;
 begin
   if v_actor is null then
     raise exception 'authentication_required' using errcode = '28000';
@@ -70,6 +71,11 @@ begin
       )
   ) into v_has_unexpired_pair_relay_envelopes;
 
+  select exists (
+    select 1 from public.chat_messages m
+    where m.conversation_id = p_conversation_id
+  ) into v_has_messages;
+
   return jsonb_build_object(
     'conversation_id', p_conversation_id,
     'created_by', v_creator,
@@ -77,9 +83,10 @@ begin
     'accepted', v_accepted_at is not null,
     'accepted_at', v_accepted_at,
     'has_unexpired_pair_relay_envelopes', v_has_unexpired_pair_relay_envelopes,
+    'has_messages', v_has_messages,
     'can_accept', v_actor = v_peer and v_accepted_at is null,
-    'can_cancel', v_actor = v_creator and v_accepted_at is null and not v_has_unexpired_pair_relay_envelopes,
-    'can_decline', v_actor = v_peer and v_accepted_at is null and not v_has_unexpired_pair_relay_envelopes
+    'can_cancel', v_actor = v_creator and v_accepted_at is null and not v_has_unexpired_pair_relay_envelopes and not v_has_messages,
+    'can_decline', v_actor = v_peer and v_accepted_at is null and not v_has_unexpired_pair_relay_envelopes and not v_has_messages
   );
 end;
 $function$;
