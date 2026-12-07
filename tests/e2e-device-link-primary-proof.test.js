@@ -50,6 +50,14 @@ test('new device approval proof is stored and returned by the server request end
   assert.match(edge, /get_primary_key/);
 });
 
+test('device approval private keys are non-exportable and never serialized', () => {
+  const vault = read('src/security/e2e/device-link-approval-vault.js');
+  assert.match(vault, /generateKey\(\{ name: 'Ed25519' \}, false/);
+  assert.match(vault, /privateKey\.extractable !== false/);
+  assert.doesNotMatch(vault, /privateKeyPkcs8/);
+  assert.match(vault, /indexedDbPut/);
+});
+
 test('runtime primary-proof enforcement is feature-gated and fails closed on key mismatch', () => {
   const runtime = read('src/security/e2e/signal-protocol-runtime.js');
   const app = read('src/app.js');
