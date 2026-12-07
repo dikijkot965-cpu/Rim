@@ -5,7 +5,7 @@ import { Ok, Err } from '../src/core/result.js';
 
 function fixture(overrides = {}) {
   const state = {
-    user: { id: 'user-1' }, conversation: { id: 'conversation-1', type: 'group' },
+    user: { id: 'user-1' }, conversation: { id: 'conversation-1', type: 'group', is_private: false },
     reply: { id: 'reply-1' }, topic: 'topic-1', messages: [{ id: 'm1', conversation_id: 'conversation-1', body: 'original' }], inserted: [], updated: [], removed: [],
     reloads: 0, cleared: 0, notices: [], uploads: [], removals: [], allow: true
   };
@@ -21,7 +21,9 @@ function fixture(overrides = {}) {
   const service = new MessageCommandService({
     repository, storage, getUser: () => state.user, getConversation: () => state.conversation,
     getReplyTarget: () => state.reply, getTopicId: () => state.topic, getMessages: () => state.messages,
-    canSend: async () => state.allow, notify: value => state.notices.push(value),
+    canSend: async () => state.allow,
+    e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
+    notify: value => state.notices.push(value),
     reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
   });
   return { service, state };
@@ -145,6 +147,55 @@ test('E2E-required direct scope blocks legacy plaintext insertion while protocol
   const result = await service.sendText('секретное сообщение');
   assert.equal(result.ok, false);
   assert.match(result.error.message, /E2E-протокол ещё не готов/);
+  assert.equal(state.inserted.length, 0);
+});
+
+test('pending private group blocks plaintext sends, attachments and offline queueing', async () => {
+  const { service, state } = fixture();
+  state.conversation = { id: 'pending-group', type: 'group', is_private: true };
+  service.e2eScopeRepository = {
+    async getScope() {
+      return Ok({
+        enabled: true,
+        pendingActivation: true,
+        readiness: { ready: false, transportReady: false, reason: 'E2E setup pending; plaintext sending is blocked.' }
+      });
+    }
+  };
+
+  const textResult = await service.sendText('do not store as plaintext');
+  assert.equal(textResult.ok, false);
+  assert.match(textResult.error.message, /plaintext sending is blocked/i);
+  assert.equal(state.inserted.length, 0);
+
+  const imageResult = await service.sendImage({ type: 'image/png', size: 100, name: 'pending.png' });
+  assert.equal(imageResult.ok, false);
+  assert.equal(state.uploads.length, 0);
+
+  const queueResult = await service.canQueuePlaintextOutbox();
+  assert.equal(queueResult.ok, false);
+  assert.match(queueResult.error.message, /E2E/i);
+});
+
+test('missing E2E scope repository blocks direct and group plaintext sends', async () => {
+  const { service, state } = fixture();
+  state.conversation = { id: 'direct-no-scope', type: 'direct' };
+  service.e2eScopeRepository = null;
+  const result = await service.sendText('must not fall through');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /проверка режима переписки недоступна/i);
+  assert.equal(state.inserted.length, 0);
+});
+
+test('outbox retry with unknown conversation type fails closed', async () => {
+  const { service, state } = fixture();
+  const result = await service.sendText('queued message', {
+    fromOutbox: true,
+    conversationId: 'unknown-conversation',
+    expectedUserId: 'user-1'
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /тип переписки/i);
   assert.equal(state.inserted.length, 0);
 });
 
