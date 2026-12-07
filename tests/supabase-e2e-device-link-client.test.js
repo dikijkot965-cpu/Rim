@@ -106,6 +106,6 @@ test('device-link adapter is wired into the private application composition cont
   const fs = await import('node:fs');
   const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /container\.factory\('e2eDeviceLinkClient', \(\) => new SupabaseE2EDeviceLinkClient\(\{ client: legacy\.db \}\)\)/);
-  assert.match(app, /protected flows/);
+  assert.match(app, /trusted-device flow requests it/);
   assert.doesNotMatch(app, /window\.rimE2EDeviceLink/);
 });
