@@ -24,7 +24,7 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 ## Client integration gaps
 
 1. **Primary slot hardcoded.** The active runtime selects slot 1 regardless of which trusted secondary device is local.
-2. **No client link adapter.** `SupabaseSignalRelay` wraps `rim-e2e-relay`, but does not expose the separate `rim-e2e-device-link` begin/request/approve/redeem lifecycle.
+2. **Client link adapter added; cryptographic orchestration still missing.** `SupabaseE2EDeviceLinkClient` now wraps the separate `rim-e2e-device-link` begin/request/status/approve/register actions, validates server responses and public-key sizes, rejects primary-slot registration, and is registered privately in the composition container. It intentionally accepts already-produced public keys, encrypted envelopes, tokens and signatures; it does not generate, export or store private key material. The SDK-backed creation and verification of those cryptographic artifacts is still not wired.
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
 4. **No secondary-device lifecycle tests.** Current runtime tests cover primary registration and primary restore; relay tests exercise selecting slot 2 in isolation, not end-to-end linked-device bootstrap.
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
@@ -48,5 +48,7 @@ This audit is read-only. No production data, schema, Edge Function, migration le
 ## Current status
 
 - Server-side trusted-link foundation: present.
-- Active browser runtime selecting a secondary slot: not implemented.
+- Authenticated client adapter: implemented and covered by unit tests; available only through the internal composition container.
+- SDK-backed cryptographic envelope creation, primary-device signature generation, secondary-device key import, and runtime slot selection: not implemented.
+- Active browser runtime still initializes device ID 1.
 - Complete end-to-end multi-device lifecycle: not verified; treat as unsupported.
