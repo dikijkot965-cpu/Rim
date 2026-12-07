@@ -33,7 +33,7 @@ function makeRelay(directory, calls) {
   return relay;
 }
 
-function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = false, enabled = true, hasIdentity = true } = {}) {
+function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, localPublicKey = PUBLIC_KEY, registered = false, enabled = true, hasIdentity = true } = {}) {
   const calls = [];
   let clientConfig = null;
   let storeOptions = null;
@@ -44,7 +44,7 @@ function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = false,
   }];
   const relay = makeRelay(directory, calls);
   const vault = {
-    getOrCreate: async () => ({ deviceId, publicKey }),
+    getOrCreate: async () => ({ deviceId, publicKey: localPublicKey }),
     bindDeviceId: async slot => { calls.push(['bindDeviceId', slot]); return slot; }
   };
   const runtime = new RimSignalProtocolRuntime({
@@ -101,7 +101,7 @@ test('runtime activates an already linked secondary device with its own store an
 });
 
 test('runtime refuses a secondary slot when its local approval key differs from the server directory', async () => {
-  const harness = makeRuntime({ publicKey: 'different-server-key' });
+  const harness = makeRuntime({ publicKey: 'different-server-key', localPublicKey: PUBLIC_KEY });
   await assert.rejects(() => harness.runtime.initialize(), /не совпадает с ключом зарегистрированного/);
   assert.equal(harness.clientConfig, null);
   assert.equal(harness.closed, true);
@@ -133,7 +133,7 @@ test('runtime refuses to create a fresh identity in a linked slot without import
 });
 
 test('runtime keeps the legacy primary database name and primary device selection', async () => {
-  const harness = makeRuntime({ deviceId: 1 });
+  const harness = makeRuntime({ deviceId: 1, registered: true });
   try {
     await harness.runtime.initialize();
     assert.equal(harness.clientConfig.deviceId, 1);
@@ -150,7 +150,7 @@ test('runtime reuses the encrypted secondary store opened for identity import', 
     assert.equal(store, harness.runtime.preopenedDeviceStore.storage);
     await harness.runtime.initialize();
     assert.equal(harness.runtime.storage, store);
-    assert.match(harness.storeOptions.name, /-d2\\.db$/);
+    assert.match(harness.storeOptions.name, /-d2\.db$/);
   } finally {
     await harness.runtime.dispose();
   }
