@@ -17,7 +17,7 @@ Evidence collected:
 - Enumerated 1,128 commits reachable through the repository's default-branch commit listing (100 per page; final non-empty page contained 28 entries). Recent and relevant merge/feature commits were inspected in detail; this is not a claim that every historical commit diff was manually reviewed.
 - Inspected the repository tree (1,413 entries; 135 source modules, 297 test files, 156 tracked SQL migrations, 8 GitHub workflow files).
 - Inspected package scripts, README, module map, current-status/handoff documents, E2E scope and message services, selected security migrations, and high-risk branch/PR diffs.
-- Inspected the latest main build job and its logs.
+- Inspected the latest main build job and its logs, plus the successful PostgreSQL security integration run for the E2E media guard.
 
 The GitHub connection exposes remote repository state. It does not expose a developer's private/local branches or unpushed working tree. Deleted branch refs cannot be enumerated as current refs; relevant closed PR heads remain visible where GitHub retained them.
 
@@ -155,6 +155,8 @@ Log-confirmed test results:
 - Unit/regression: **1,164 passed, 0 failed, 0 skipped**.
 - Signal relay integration: **2 passed, 0 failed, 0 skipped**.
 - Required browser smoke step: **success**.
+
+The dedicated PostgreSQL security integration workflow [47839837897](https://github.com/dikijkot965-cpu/Rim/actions/runs/47839837897) also passed. It exercised staged trigger SQL, E2E plaintext media/Storage guards, the legacy-pending-message preflight rejection, and primary-device approval invariants in an isolated PostgreSQL test environment. This is integration-fixture evidence, not production migration deployment.
 
 These results do not establish physical Android acceptance, a production two-account E2E session, full secondary-device lifecycle correctness, or a 10,000-user load capacity.
 
