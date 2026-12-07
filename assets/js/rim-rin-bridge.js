@@ -40,6 +40,9 @@
     else if (typeof window.openTools === 'function') window.openTools();
     const section = document.getElementById('toolsSection');
     if (!section) return null;
+    ['chatsSection','feedSection','channelsSection','musicSection','moreSection'].forEach(id => { const node = document.getElementById(id); if (node) { node.classList.add('hidden'); node.style.display = 'none'; } });
+    section.classList.remove('hidden');
+    section.style.display = 'flex';
     let body = section.querySelector('.rim-section-body');
     if (!body) {
       body = document.createElement('div');
@@ -82,6 +85,17 @@
     const { data, error } = await client.auth.getSession();
     if (error || !data?.session?.access_token) return;
     state.frame.contentWindow.postMessage({ type: 'RIN_AUTH', access_token: data.session.access_token }, RIN_ORIGIN);
+  }
+
+  async function sendPopupAuth() {
+    if (new URLSearchParams(window.location.search).get('rin_popup') !== '1' || !window.opener) return;
+    const client = db();
+    if (!client?.auth) return;
+    const { data, error } = await client.auth.getSession();
+    const accessToken = data?.session?.access_token;
+    if (error || !accessToken) return;
+    try { window.opener.postMessage({ type: 'RIN_AUTH', access_token: accessToken }, RIN_ORIGIN); window.setTimeout(() => window.close(), 250); }
+    catch (error) { console.warn('[RIN] popup auth handoff failed:', error); }
   }
   window.addEventListener('message', event => {
     if (event.origin !== RIN_ORIGIN || event.source !== state.frame?.contentWindow) return;
@@ -147,14 +161,14 @@
   const client = db();
   if (client?.auth) {
     client.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); }, 800);
+      if (event === 'SIGNED_IN' && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); }, 800);
       if (event === 'SIGNED_OUT') {
         for (const channel of state.subscriptions.values()) { try { void client.removeChannel(channel); } catch {} }
         state.subscriptions.clear(); state.conversationId = null; state.botUserId = null;
       }
     });
     client.auth.getSession().then(({ data, error }) => {
-      if (!error && data?.session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); }, 2500);
+      if (!error && data?.session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); }, 2500);
     }).catch(error => console.warn('[RIN] session bootstrap:', error));
   }
   setTimeout(patchOpenConversation, 1500);
