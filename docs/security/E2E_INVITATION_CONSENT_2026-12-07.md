@@ -29,11 +29,12 @@ Treat recipient consent, cryptographic transport readiness, and identity verific
 separate states.
 
 A production read-only check also found one pending secret direct conversation with 11
-pair-scoped relay envelopes, five of them undelivered, despite zero chat-message rows.
-Because relay envelopes do not contain a conversation identifier, deleting them by user
-pair could erase ciphertext belonging to another conversation. The implementation therefore
-blocks cancellation and decline while any unexpired envelope remains for that pair; the
-recipient can still accept the invitation.
+pair-scoped relay envelopes, five of them undelivered, despite zero chat-message rows. At the
+audit snapshot, their expiry window ranged from 2026-12-28 19:11:58 UTC to
+2027-01-03 14:45:44 UTC. Because relay envelopes do not contain a conversation identifier,
+deleting them by user pair could erase ciphertext belonging to another conversation. The
+implementation therefore blocks cancellation and decline while any unexpired envelope
+remains for that pair; the recipient can still accept the invitation.
 
 - Consent is authoritative only when the recipient's row exists in
   `rim_e2e_direct_invitation_acceptances`.
