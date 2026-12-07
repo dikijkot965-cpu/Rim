@@ -161,8 +161,9 @@
   const client = db();
   if (client?.auth) {
     client.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); }, 800);
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void sendSessionToFrame(); }, 800);
       if (event === 'SIGNED_OUT') {
+        try { state.frame?.contentWindow?.postMessage({ type: 'RIN_SIGNED_OUT' }, RIN_ORIGIN); } catch {}
         for (const channel of state.subscriptions.values()) { try { void client.removeChannel(channel); } catch {} }
         state.subscriptions.clear(); state.conversationId = null; state.botUserId = null;
       }
