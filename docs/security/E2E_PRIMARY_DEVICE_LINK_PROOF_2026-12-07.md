@@ -10,7 +10,7 @@ This did not establish the promised invariant that only the primary device can a
 
 - Add `device_link_approval_public_key` to the relay device directory and pending link requests.
 - Add an explicit primary-key enrollment RPC. Enrollment requires active registered device 1 and exactly one active registered device for the account. The first enrollment is signed by the existing Signal account identity, which is still local to the sole primary device before linking.
-- Store the approval private key in the encrypted Signal SDK local-store metadata. The relay receives only the Ed25519 public key.
+- Store the approval private key as a non-exportable Ed25519 CryptoKey in IndexedDB, scoped to the account and local browser. The private key is never serialized into application data; the relay receives only the Ed25519 public key.
 - Include the new device's own approval public key in its link request. On redemption, the server copies that key to the new device row but leaves `registered=false` until Signal identity/prekey provisioning completes.
 - Change approval to verify a signature against device 1's per-device approval public key, not the shared account identity key.
 - Bind the approval challenge to the account, request address, target slot, expiry, one-time token, ciphertext hash, and new device approval public key.
