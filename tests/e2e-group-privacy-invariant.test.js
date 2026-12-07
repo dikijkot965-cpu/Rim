@@ -37,7 +37,11 @@ test('same-statement E2E downgrade cannot be combined with public visibility or 
 });
 
 test('privacy invariant runs for inserts and every relevant update column', async () => {
-  const sql = await readFile(migrationPath, 'utf8');
+  const [sql, fixture, workflow] = await Promise.all([
+    readFile(migrationPath, 'utf8'),
+    readFile(fixturePath, 'utf8'),
+    readFile(workflowPath, 'utf8')
+  ]);
   assert.match(sql, /before insert or update of type, is_private, e2e_mode\s+on public\.conversations/i);
   assert.match(sql, /create or replace function private\.rim_guard_e2e_group_privacy/i);
   assert.match(fixture, /public pending E2E group creation was allowed/);
