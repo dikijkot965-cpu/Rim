@@ -11,7 +11,7 @@ function dec(v:string):Uint8Array{const x=v.replaceAll("-","+").replaceAll("_","
 async function hash(v:string):Promise<string>{const b=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(v)));return [...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function redeemChallenge(userId:string,address:string,deviceId:number,expiresAt:number,token:string,envelope:string,publicKey:string):Promise<Uint8Array>{
  const tokenHash=await hash(token),envelopeHash=await hash(envelope);
- return encoder.encode(["RIM-E2E-DEVICE-LINK-REDEEM-V1",userId,address,String(deviceId),String(expiresAt),tokenHash,envelopeHash,publicKey].join("\\n"));
+ return encoder.encode(["RIM-E2E-DEVICE-LINK-REDEEM-V1",userId,address,String(deviceId),String(expiresAt),tokenHash,envelopeHash,publicKey].join("\n"));
 }
 async function user(req:Request){const jwt=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!jwt)throw new Error("unauthorized");const {data,error}=await db.auth.getUser(jwt);if(error||!data.user)throw new Error("unauthorized");return data.user}
 function status(m:string){if(m==="unauthorized")return 401;if(m==="owner_mismatch"||m.includes("signature_invalid")||m==="secondary_device_requires_link_approval"||m==="primary_device_approval_key_required"||m==="primary_device_not_active"||m==="primary_device_key_enrollment_requires_single_device"||m==="primary_device_approval_key_mismatch")return 403;if(m.includes("not_found")||m.includes("expired")||m==="identity_not_found")return 404;if(m==="device_limit_reached"||m==="primary_device_approval_key_already_bound")return 409;return 400}
