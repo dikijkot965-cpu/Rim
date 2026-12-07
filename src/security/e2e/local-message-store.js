@@ -28,6 +28,19 @@ function fromBase64(value) {
   const binary = atob(value);
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
+function validE2EMediaDescriptor(media, { senderId, conversationId, messageId }) {
+  if (!media || media.version !== 1 || media.algorithm !== 'AES-256-GCM' ||
+      media.messageId !== messageId || typeof media.path !== 'string' || media.path.length > 512 ||
+      !media.path.startsWith(`${senderId}/${conversationId}/e2e/`) ||
+      !media.path.endsWith(`/${messageId}.bin`) ||
+      typeof media.mimeType !== 'string' || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(media.mimeType) ||
+      !Number.isSafeInteger(Number(media.size)) || Number(media.size) < 1 || Number(media.size) > 10 * 1024 * 1024 ||
+      typeof media.key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.key) ||
+      typeof media.iv !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(media.iv) ||
+      typeof media.sha256 !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.sha256)) return false;
+  return true;
+}
+
 function aad(conversationId, messageId) {
   return encoder.encode(`RIM-E2E-LOCAL-CONTENT-v1|${conversationId}|${messageId}`);
 }
@@ -245,16 +258,21 @@ export class RimE2ELocalMessageStore {
       }
     }
 
-    if (!content || content.type !== 'rim.chat.text.v1' || !content.conversationId || typeof content.body !== 'string') return null;
+    const isText = content?.type === 'rim.chat.text.v1';
+    const isMedia = content?.type === 'rim.chat.media.v1';
+    if ((!isText && !isMedia) || !content.conversationId || typeof content.body !== 'string' || !senderId) return null;
     const logicalMessageId = typeof content.messageId === 'string' ? content.messageId.trim() : '';
-    const stableMessageId = logicalMessageId && senderId && logicalMessageId.length <= 90
-      ? `${senderId}:${logicalMessageId}`
-      : String(envelope?.messageId || '');
-    if (!stableMessageId || stableMessageId.length > 128) return null;
+    if (!logicalMessageId || logicalMessageId.length > 90) return null;
+    if (isMedia && !validE2EMediaDescriptor(content.media, {
+      senderId, conversationId: String(content.conversationId), messageId: logicalMessageId
+    })) return null;
+    const stableMessageId = `${senderId}:${logicalMessageId}`;
+    if (stableMessageId.length > 128) return null;
     return this.put({
       messageId: stableMessageId,
       conversationId: content.conversationId,
       body: content.body,
+      ...(isMedia ? { media: content.media } : {}),
       senderId,
       recipientId: content.recipientId || '',
       replyTo: content.replyTo || null,
