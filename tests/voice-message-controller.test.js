@@ -96,8 +96,9 @@ test('send uploads blob and inserts message + attachment rows', async () => {
   const reloads = [];
   const controller = new VoiceMessageController({
     client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
-    getActiveConversation: () => ({ id: 'c1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
     notify: () => {},
     reloadMessages: async () => reloads.push('reload'),
     documentRef: { getElementById() { return null; } }
@@ -110,6 +111,23 @@ test('send uploads blob and inserts message + attachment rows', async () => {
   assert.ok(calls.some(call => call[0] === 'insert' && call[1] === 'chat_message_attachments'));
   assert.ok(calls.some(call => call[0] === 'insert' && call[1] === 'chat_voice_messages'));
   assert.deepEqual(reloads, ['reload']);
+  controller.dispose();
+});
+
+test('voice send blocks unknown conversation types before upload', async () => {
+  let uploads = 0;
+  const controller = new VoiceMessageController({
+    client: { storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; } }) } },
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'unknown-conversation' }),
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 2);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /тип переписки/i);
+  assert.equal(uploads, 0);
   controller.dispose();
 });
 
