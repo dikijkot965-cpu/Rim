@@ -66,9 +66,14 @@ async function indexedDbGet(indexedDBRef, userId) {
   try {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const done = transactionDone(tx);
-    const record = await requestResult(tx.objectStore(STORE_NAME).get(userId));
-    await done;
-    return record ?? null;
+    try {
+      const record = await requestResult(tx.objectStore(STORE_NAME).get(userId));
+      await done;
+      return record ?? null;
+    } catch (error) {
+      try { await done; } catch { /* transaction may abort after a request error */ }
+      throw error;
+    }
   } finally {
     db.close();
   }
