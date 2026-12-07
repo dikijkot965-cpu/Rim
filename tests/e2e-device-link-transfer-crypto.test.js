@@ -135,6 +135,7 @@ test('transfer vault cannot read another account or overwrite an existing reques
       if (records.has(record.id)) throw new Error('duplicate');
       records.set(record.id, record);
     },
+    put: async record => { records.set(record.id, record); },
     delete: async id => { records.delete(id); }
   };
   const binding = context();
