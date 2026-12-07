@@ -511,7 +511,8 @@ begin
       and tablename = 'objects'
       and policyname = 'rim_e2e_chat_files_conversation_member_read'
       and cmd = 'SELECT'
-      and coalesce(qual, '') like '%app_is_conversation_member%'
+      and coalesce(qual, '') like '%conversation_members%'
+      and coalesce(qual, '') like '%auth.uid%'
       and coalesce(qual, '') like '%e2e%'
   ) then
     raise exception 'E2E encrypted media member-read policy is missing or incomplete';
