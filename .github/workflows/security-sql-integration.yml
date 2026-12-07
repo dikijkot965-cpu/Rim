@@ -64,6 +64,20 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-e2e-plaintext-media-guard.integration.sql
 
+      - name: Verify production E2E media preflight rejects legacy pending messages
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_e2e_media_preflight_test
+          if output="$(psql --host 127.0.0.1 --username postgres --dbname rim_e2e_media_preflight_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-e2e-media-preflight-rejects-legacy.sql 2>&1)"; then
+            echo "Expected E2E media preflight to reject legacy pending messages"
+            exit 1
+          fi
+          printf '%s\n' "$output"
+          grep -q 'e2e_plaintext_media_preflight_failed' <<< "$output"
+
       - name: Exercise device-bound primary E2E link approval
         env:
           PGPASSWORD: postgres
