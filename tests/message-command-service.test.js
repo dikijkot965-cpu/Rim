@@ -129,6 +129,7 @@ test('E2E image send uploads ciphertext and delivers its key only inside the Sig
     }
   };
   const { service, state } = fixture({ e2eRuntime, e2eScopeRepository });
+  state.conversation.is_private = true;
   const file = {
     type: 'image/png', size: original.length, name: 'secret.png',
     async arrayBuffer() { return original.slice().buffer; }
