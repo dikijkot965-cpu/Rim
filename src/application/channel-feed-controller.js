@@ -783,6 +783,10 @@ export class ChannelFeedController {
       this.notify?.('Канал не открыт.');
       return;
     }
+    if (typeof channel.is_public !== 'boolean') {
+      this.notify?.('Не удалось подтвердить тип канала. Публикация остановлена.');
+      return;
+    }
     const isCurrentContext = () => {
       const activeUser = this.getUser?.();
       const activeChannel = this.channel || this.window?.currentChannel;
@@ -820,6 +824,10 @@ export class ChannelFeedController {
       if (!scopeResult?.ok) {
         this.logger?.warn?.('channels.publish.e2e_scope_lookup_failed', { channelId: String(channel.id), message: String(scopeResult?.error?.message || 'unknown') });
         this.notify?.('Не удалось проверить режим защиты канала. Публикация остановлена.');
+        return;
+      }
+      if (typeof scopeResult.value?.enabled !== 'boolean') {
+        this.notify?.('Не удалось подтвердить режим защиты канала. Публикация остановлена.');
         return;
       }
       if (scopeResult.value?.enabled) {
