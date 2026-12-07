@@ -293,6 +293,8 @@ test('pending private E2E channel hides plaintext media, polls, reactions and co
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.match(html, /Завершить настройку E2E/);
+  assert.match(html, /id="rimChannelPostBody"[^>]*disabled/);
+  assert.match(html, /data-rim-cf-action="publish"[^>]*disabled/);
   assert.doesNotMatch(html, /data-rim-cf-action="choose-media"/);
   assert.doesNotMatch(html, /data-rim-cf-action="create-poll"/);
   assert.doesNotMatch(html, /data-rim-cf-action="react"/);
