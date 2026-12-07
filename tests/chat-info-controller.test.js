@@ -225,7 +225,7 @@ test('secret direct invitation status lookup failure hides all state-changing ac
     windowRef: { document: { querySelector: () => null } }
   });
   await ctrl.open();
-  assert.match(modalHtml, /Проверка приглашения недоступна|Не удалось проверить согласие/);
+  assert.match(modalHtml, /Состояние секретной переписки не подтверждено/);
   assert.doesNotMatch(modalHtml, /data-rim-info-action="accept-secret-invitation"/);
   assert.doesNotMatch(modalHtml, /data-rim-info-action="cancel-secret-invitation"/);
   assert.doesNotMatch(modalHtml, /data-rim-info-action="decline-secret-invitation"/);
