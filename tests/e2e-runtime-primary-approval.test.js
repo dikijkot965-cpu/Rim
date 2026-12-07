@@ -47,6 +47,14 @@ function createApprovalKeyStore() {
   return {
     records,
     get: async userId => records.get(userId) ?? null,
+    add: async record => {
+      if (records.has(record.userId)) {
+        const error = new Error('duplicate device key');
+        error.name = 'ConstraintError';
+        throw error;
+      }
+      records.set(record.userId, record);
+    },
     put: async record => { records.set(record.userId, record); }
   };
 }
