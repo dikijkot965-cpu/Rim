@@ -121,7 +121,9 @@ begin
     repeat('B',22),
     'opaque-ciphertext',
     repeat('f',64),
-    repeat('g',86)
+    repeat('g',86),
+    1,
+    repeat('A',43)
   );
 
   if public.rim_e2e_relay_register_linked_device(
