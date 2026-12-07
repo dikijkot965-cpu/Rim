@@ -152,6 +152,9 @@ begin
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/image.png') is distinct from false then
     raise exception 'E2E image upload bypassed storage guard';
   end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id) is distinct from false then
+    raise exception 'folder without a filename must fail closed';
+  end if;
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/voice.ogg') is distinct from false then
     raise exception 'E2E audio upload bypassed storage guard';
   end if;
