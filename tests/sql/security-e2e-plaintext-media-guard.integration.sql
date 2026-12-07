@@ -180,8 +180,7 @@ insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000002',false,'off'),
 ('20000000-0000-4000-8000-000000000003',false,'pending'),
 ('20000000-0000-4000-8000-000000000004',false,'broken'),
-('20000000-0000-4000-8000-000000000005',true,'required');
-('20000000-0000-4000-8000-000000000007',false,'off');
+('20000000-0000-4000-8000-000000000005',true,'required'),
 ('20000000-0000-4000-8000-000000000007',false,'off');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
