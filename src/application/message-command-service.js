@@ -92,18 +92,31 @@ export class MessageCommandService {
   }
 
   async inspectE2EScope(conversation, user) {
-    if (!this.e2eScopeRepository) return Ok({ enabled: false, scope: null });
+    if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+      return Err(new Error('Защищённая проверка режима переписки недоступна; открытый текст не отправлен.'));
+    }
     let input;
     try { input = this.e2eScopeInput(conversation); }
     catch (error) { return Err(error); }
-    if (!input) return Ok({ enabled: false, scope: input });
-    const result = await this.e2eScopeRepository.getScope(input, user?.id);
-    return result.ok ? result : Err(result.error || new Error('Не удалось проверить режим E2E.'));
+    if (!input) return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
+    try {
+      const result = await this.e2eScopeRepository.getScope(input, user?.id);
+      if (!result?.ok) return Err(result?.error || new Error('Не удалось проверить режим E2E.'));
+      if (typeof result.value?.enabled !== 'boolean') {
+        return Err(new Error('Не удалось подтвердить режим E2E; открытый текст не отправлен.'));
+      }
+      if (result.value.pendingActivation === true && result.value.enabled !== true) {
+        return Err(new Error('Состояние ожидания E2E противоречиво; открытый текст не отправлен.'));
+      }
+      return result;
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
+    }
   }
 
   async canQueuePlaintextOutbox(conversation = this.getConversation?.(), user = this.getUser?.()) {
     if (!conversation?.id || !user?.id) return Err(new Error('Нельзя сохранить сообщение в очереди без текущего аккаунта и переписки.'));
-    if (!['direct', 'group'].includes(conversation.type)) return Ok(true);
+    if (!['direct', 'group'].includes(conversation.type)) return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не сохранён в очереди.'));
     // Outbox v2 stores plaintext in localStorage. It must never be used for a
     // scope that requires E2E, nor when scope lookup/privacy cannot be verified.
     if (!this.e2eScopeRepository) return Err(new Error('Защищённая проверка режима переписки недоступна; открытый текст не сохранён в очереди.'));
@@ -114,7 +127,7 @@ export class MessageCommandService {
   }
 
   async assertLegacyPayloadAllowed(conversation, user) {
-    if (!['direct', 'group'].includes(conversation?.type)) return Ok(true);
+    if (!['direct', 'group'].includes(conversation?.type)) return Err(new Error('Не удалось подтвердить тип переписки; вложение не отправлено.'));
     const scopeResult = await this.inspectE2EScope(conversation, user);
     if (!scopeResult.ok) return Err(scopeResult.error);
     if (scopeResult.value?.enabled) return Err(new Error(scopeResult.value.readiness?.reason || 'Эта переписка требует E2E. Вложение не отправлено открытым способом.'));
@@ -179,13 +192,15 @@ export class MessageCommandService {
         const policy = this.assertSendPolicy(conversationId);
         if (!policy.ok) return policy;
       }
-      // E2E-required direct chats and private groups never fall through to
-      // the legacy plaintext `chat_messages.body` insert. The protected path
-      // verifies every participant and persists only in the encrypted local timeline.
+      // Every direct/group send must verify the server-side scope before
+      // choosing plaintext. Unknown types and missing scope dependencies fail closed.
       const currentConversation = fromOutbox
         ? { id: conversationId, type: options.conversationType || 'unknown', ...(typeof options.conversationIsPrivate === 'boolean' ? { is_private: options.conversationIsPrivate } : {}) }
         : conversationSnapshot;
-      if (['direct', 'group'].includes(currentConversation?.type) && this.e2eScopeRepository) {
+      if (!['direct', 'group'].includes(currentConversation?.type)) {
+        return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
+      }
+      {
         const scopeResult = await this.inspectE2EScope(currentConversation, user);
         if (!scopeResult.ok) return Err(scopeResult.error || new Error('Не удалось проверить режим E2E этой переписки.'));
         if (scopeResult.value?.enabled) {

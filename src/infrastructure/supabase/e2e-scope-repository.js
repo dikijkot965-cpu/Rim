@@ -46,9 +46,23 @@ export class E2EScopeRepository {
       return Err(new Error('Секретный личный чат должен оставаться в режиме обязательного E2E. Отправка остановлена для предотвращения plaintext fallback.'));
     }
 
-    // Non-secret groups/channels in off or pending mode retain the legacy path.
-    if (mode === 'off' || mode === 'pending') {
-      return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: mode === 'pending' ? 'E2E ожидает активации; сообщения пока не заявляются как защищённые.' : null } });
+    // Plaintext is allowed only when the scope is explicitly off. Pending is
+    // a quarantine state: setup is incomplete, so legacy text/media paths must
+    // stop rather than silently extending the plaintext history.
+    if (mode === 'pending') {
+      return Ok({
+        scope: { ...scope, ...result.data },
+        enabled: true,
+        pendingActivation: true,
+        readiness: Object.freeze({
+          ready: false,
+          transportReady: false,
+          reason: 'Настройка E2E ещё не завершена. Отправка открытого текста и вложений заблокирована.'
+        })
+      });
+    }
+    if (mode === 'off') {
+      return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: null } });
     }
     if (mode !== 'required') return Err(new Error('Неизвестный режим E2E переписки. Отправка остановлена для предотвращения plaintext fallback.')); 
 

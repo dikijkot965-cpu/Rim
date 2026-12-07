@@ -89,7 +89,7 @@ test('ordinary direct chats remain outside the E2E path even if scope metadata i
   assert.equal(rpcCalls, 0);
 });
 
-test('non-secret private group readiness does not call relay registry RPC for off or pending scopes', async () => {
+test('plaintext is permitted only for off scopes; pending private groups are quarantined without relay lookup', async () => {
   for (const mode of ['off', 'pending']) {
     let rpcCalls = 0;
     const client = {
@@ -103,9 +103,27 @@ test('non-secret private group readiness does not call relay registry RPC for of
     const repository = new E2EScopeRepository(client, { protocolReady: false });
     const result = await repository.getScope({ type: 'group', id: 'group-1', is_private: true }, 'user-a');
     assert.equal(result.ok, true);
-    assert.equal(result.value.enabled, false);
+    assert.equal(result.value.enabled, mode === 'pending');
+    assert.equal(Boolean(result.value.pendingActivation), mode === 'pending');
+    if (mode === 'pending') assert.match(result.value.readiness.reason, /заблокирована/i);
     assert.equal(rpcCalls, 0);
   }
+});
+
+test('pending private channels are marked E2E-enforced and block plaintext operations', async () => {
+  const client = {
+    rpc: async () => { throw new Error('device readiness must not be queried for pending scopes'); },
+    from() {
+      const response = { data: { id: 'channel-1', is_public: false, e2e_mode: 'pending', e2e_epoch: 0 }, error: null };
+      const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
+      return query;
+    }
+  };
+  const repository = new E2EScopeRepository(client);
+  const result = await repository.getScope({ type: 'private_channel', id: 'channel-1', is_public: false }, 'user-a');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.enabled, true);
+  assert.equal(result.value.pendingActivation, true);
 });
 
 test('missing E2E foundation column is treated as legacy-off only for the exact schema error', async () => {

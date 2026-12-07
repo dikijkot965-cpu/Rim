@@ -21,6 +21,7 @@ test('submitFromDom requires details and username', async () => {
 
 test('forward rejects missing source message', async () => {
   const service = new ForwardMessageService({
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     client: {},
     getUser: () => ({ id: 'u1' }),
     getMessages: () => []
@@ -34,6 +35,9 @@ test('forward inserts into target conversation', async () => {
   const service = new ForwardMessageService({
     client: {
       from(table) {
+        if (table === 'conversation_members') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { conversation_id: 'c2' }, error: null }) };
+        if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 'c2', type: 'direct' }, error: null }) };
+        if (table === 'chat_message_attachments') return { select() { return this; }, eq: async () => ({ data: [], error: null }), insert: async () => ({ error: null }) };
         return {
           select() { return this; },
           eq() { return this; },
@@ -46,6 +50,7 @@ test('forward inserts into target conversation', async () => {
       },
       storage: { from() { return { copy: async () => ({ error: null }) }; } }
     },
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'm1', body: 'hello', sender_id: 'u2' }],
     getActiveConversation: () => ({ id: 'c1' }),

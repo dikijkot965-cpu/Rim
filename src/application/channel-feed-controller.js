@@ -223,12 +223,12 @@ export class ChannelFeedController {
 
   #renderShell({ channel, posts, avatarUrl, joined, manager, canPost, memberCount = 0, managerCount = 0 }) {
     const id = escapeHtml(channel.id);
-    const e2eActive = channel.e2e_mode === 'required';
+    const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
     const avatar = avatarUrl
       ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="eager">`
       : '<span>⚜</span>';
     const e2eButton = channel.is_public === false && manager
-      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : 'Включить E2E'}</button>`
+      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : channel.e2e_mode === 'pending' ? 'Завершить настройку E2E' : 'Включить E2E'}</button>`
       : '';
     const joinHtml = joined
       ? `<button class="rim-cf-follow-btn is-following" type="button" data-rim-cf-action="leave" data-channel-id="${id}">Вы подписаны</button>`
@@ -257,10 +257,10 @@ export class ChannelFeedController {
   #renderEnrichedFeed(state) {
     const { channel, posts = [], polls = [], reactions = [], votes = [], profileById = {}, userId, joined, manager, canPost, hasMorePosts = false, pinnedPosts = [], memberCount = 0, managerCount = 0, avatarUrl = '', profileDetails = {}, assets = { media: [], links: [] } } = state;
     const id = escapeHtml(channel.id);
-    const e2eActive = channel.e2e_mode === 'required';
+    const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
     const avatar = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="eager">` : '<span>⚜</span>';
     const e2eButton = channel.is_public === false && manager
-      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : 'Включить E2E'}</button>`
+      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : channel.e2e_mode === 'pending' ? 'Завершить настройку E2E' : 'Включить E2E'}</button>`
       : '';
     const joinHtml = joined
       ? `<button class="rim-cf-follow-btn is-following" type="button" data-rim-cf-action="leave" data-channel-id="${id}">Вы подписаны</button>`
@@ -281,7 +281,7 @@ export class ChannelFeedController {
     const reactionsByPost=new Map(); for(const row of reactions){const key=String(row.post_id);if(!reactionsByPost.has(key))reactionsByPost.set(key,[]);reactionsByPost.get(key).push(row)}
     const postsHtml=posts.map(post=>{
       const rx=reactionsByPost.get(String(post.id))||[];const author=profileById[String(post.author_id)]||{};const authorLabel=escapeHtml(author.display_name||author.username||channel.title);
-      const e2ePost = channel.e2e_mode === 'required' || post._rimE2E === true;
+      const e2ePost = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending' || post._rimE2E === true;
       const reactionButtons=e2ePost ? '' : REACTION_EMOJI.map(emoji=>{const count=rx.filter(row=>row.emoji===emoji).length;const mine=rx.some(row=>row.emoji===emoji&&String(row.user_id)===String(userId));return `<button class="rim-cf-reaction ${mine?'active':''}" type="button" data-rim-cf-action="react" data-post-id="${escapeHtml(post.id)}" data-emoji="${emoji}">${emoji}<span>${count||''}</span></button>`}).join('');
       const commentForm=e2ePost?'<div class="rim-update-muted">Комментарии для E2E-публикаций недоступны.</div>':joined||channel.is_public?`<form class="rim-cf-comment-form" data-post-id="${escapeHtml(post.id)}"><input id="rimChannelComment-${escapeHtml(post.id)}" class="field" maxlength="2000" placeholder="Написать комментарий…"><button class="primary-btn" type="submit">Отправить</button></form>`:'<div class="rim-update-muted">Подпишитесь на канал, чтобы комментировать.</div>';
       return `<article class="rim-cf-post ${post.is_pinned?'is-pinned':''}" data-rim-post-id="${escapeHtml(post.id)}">${post.is_pinned?'<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>':''}<div class="rim-cf-post-author"><div class="rim-cf-post-channel-avatar">${avatar}</div><div><b>${escapeHtml(channel.title)}</b><small>${authorLabel!==escapeHtml(channel.title)?' · '+authorLabel:''} · ${formatWhen(post.created_at)}</small></div>${e2ePost?'':'<button class="rim-cf-post-menu" type="button" data-rim-cf-action="share-post" data-post-id="'+escapeHtml(post.id)+'" aria-label="Поделиться публикацией">↗</button>'}</div>${post.image_url?`<img class="rim-cf-post-image" src="${escapeHtml(post.image_url)}" alt="Медиа публикации" loading="lazy">`:''}<div class="rim-cf-post-body">${escapeHtml(post.body||'')}</div><div class="rim-cf-post-footer"><div class="rim-cf-reactions">${reactionButtons}</div>${manager&&!e2ePost?`<span class="rim-cf-post-admin-actions"><button class="rim-cf-pin-action" type="button" data-rim-cf-action="pin" data-post-id="${escapeHtml(post.id)}">${post.is_pinned?'Открепить':'📌'}</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="edit-post" data-post-id="${escapeHtml(post.id)}">Изменить</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="delete-post" data-post-id="${escapeHtml(post.id)}">Удалить</button></span>`:''}</div>${e2ePost?'':'<button type="button" class="rim-cf-comment-toggle" aria-expanded="false" data-rim-cf-action="comments" data-post-id="'+escapeHtml(post.id)+'">Комментарии</button>'}<div class="rim-cf-comments"><div class="rim-update-muted">Откройте комментарии, чтобы загрузить их.</div>${commentForm}</div></article>`;
@@ -289,7 +289,8 @@ export class ChannelFeedController {
     const profileDetailsHtml = `<section class="rim-cf-info-card"><h3>Информация</h3><p>${escapeHtml(channel.description||'Описание канала пока не добавлено.')}</p>${channel.username?`<div class="rim-cf-link-row"><span>Публичная ссылка</span><b>@${escapeHtml(channel.username)}</b><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml('@'+channel.username)}">Копировать</button></div>`:''}<div class="rim-cf-info-stats"><div><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>Подписчики</span></div><div><b>${Number(managerCount).toLocaleString('ru-RU')}</b><span>Администраторы</span></div><div><b>${Number(posts.length).toLocaleString('ru-RU')}</b><span>В ленте</span></div></div>${channel.discussion_conversation_id?'<button class="rim-cf-wide-action" type="button" data-rim-cf-action="discussion">Открыть обсуждение</button>':''}</section>`;
     const managerPanel = manager ? `<section class="rim-cf-admin-panel"><div class="rim-cf-admin-title"><div><span>УПРАВЛЕНИЕ КАНАЛОМ</span><h3>Панель администратора</h3></div><button type="button" class="rim-cf-settings-round" data-rim-cf-action="settings">⚙</button></div><div class="rim-cf-admin-grid"><button type="button" data-rim-cf-action="tab" data-tab="about"><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>Подписчики</span></button><button type="button" data-rim-cf-action="tab" data-tab="admins"><b>${Number(managerCount).toLocaleString('ru-RU')}</b><span>Администраторы</span></button><button type="button" data-rim-cf-action="tab" data-tab="requests"><b>${profileDetails.pendingCount==null?'—':Number(profileDetails.pendingCount).toLocaleString('ru-RU')}</b><span>Заявки</span></button><button type="button" data-rim-cf-action="tab" data-tab="scheduled"><b>${profileDetails.scheduledCount==null?'—':Number(profileDetails.scheduledCount).toLocaleString('ru-RU')}</b><span>Отложенные</span></button></div><div class="rim-cf-admin-actions"><button type="button" data-rim-cf-action="new-post">＋ Новая публикация</button><button type="button" data-rim-cf-action="invite">↗ Пригласить</button>${e2eActive?'':'<button type="button" data-rim-cf-action="create-poll">▤ Создать опрос</button>'}<button type="button" data-rim-cf-action="settings">Настройки канала</button></div></section>` : '';
     let content = '';
-    const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="Что нового у канала?"></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish">Опубликовать</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">Можно прикрепить одно изображение до 10 МБ.</div></section>` : '';
+    const e2ePending = channel.e2e_mode === 'pending';
+    const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="${e2ePending ? 'Завершите настройку E2E, чтобы публиковать сообщения.' : 'Что нового у канала?'}" ${e2ePending ? 'disabled' : ''}></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish" ${e2ePending ? 'disabled' : ''}>${e2ePending ? 'Ожидает настройки E2E' : 'Опубликовать'}</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">${e2ePending ? 'Вложения заблокированы до завершения настройки E2E.' : 'Можно прикрепить одно изображение до 10 МБ.'}</div></section>` : '';
     if (active === 'posts') content = `${composerHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div>${postsHtml}${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}`;
     else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>`<button type="button" class="rim-cf-media-tile" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(item.id)}"><img src="${escapeHtml(item.media_url||'')}" alt="Медиа канала" loading="lazy"><span>${formatWhen(item.created_at)}</span></button>`).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
@@ -782,6 +783,10 @@ export class ChannelFeedController {
       this.notify?.('Канал не открыт.');
       return;
     }
+    if (typeof channel.is_public !== 'boolean') {
+      this.notify?.('Не удалось подтвердить тип канала. Публикация остановлена.');
+      return;
+    }
     const isCurrentContext = () => {
       const activeUser = this.getUser?.();
       const activeChannel = this.channel || this.window?.currentChannel;
@@ -821,7 +826,11 @@ export class ChannelFeedController {
         this.notify?.('Не удалось проверить режим защиты канала. Публикация остановлена.');
         return;
       }
-      if (scopeResult.value?.enabled) {
+      if (typeof scopeResult.value?.enabled !== 'boolean') {
+        this.notify?.('Не удалось подтвердить режим защиты канала. Публикация остановлена.');
+        return;
+      }
+      if (scopeResult.value.enabled || scopeResult.value.pendingActivation === true) {
         if (mediaFile) { this.notify?.('Для E2E-канала пока поддерживается только текстовая публикация. Медиа не загружено.'); return; }
         let protectedScope = scopeResult.value;
         if (!protectedScope.readiness?.transportReady && Array.isArray(protectedScope.readiness?.missingUserIds)

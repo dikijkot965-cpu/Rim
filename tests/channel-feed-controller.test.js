@@ -27,7 +27,7 @@ function createShell(overrides = {}) {
   };
 }
 
-function createDocument() {
+function createDocument({ persistentQueries = false } = {}) {
   const bodyChildren = [];
   const body = {
     appendChild(node) { bodyChildren.push(node); },
@@ -36,6 +36,7 @@ function createDocument() {
   const doc = {
     body,
     createElement(tag) {
+      const queryNodes = new Map();
       const el = {
         tagName: tag.toUpperCase(),
         id: '',
@@ -43,16 +44,15 @@ function createDocument() {
         isConnected: true,
         classList: { contains() { return false; }, toggle() { return true; } },
         querySelector(selector) {
-          if (selector === '.rim-cf-scroll') {
-            return {
-              innerHTML: '',
-              isConnected: true
-            };
+          if (!persistentQueries) {
+            if (selector === '.rim-cf-scroll') return { innerHTML: '', isConnected: true };
+            if (selector === '.rim-cf-feed-state') return { textContent: '' };
+            return null;
           }
-          if (selector === '.rim-cf-feed-state') {
-            return { textContent: '' };
+          if (!queryNodes.has(selector)) {
+            queryNodes.set(selector, selector === '.rim-cf-scroll' ? { innerHTML: '', isConnected: true } : { textContent: '' });
           }
-          return null;
+          return queryNodes.get(selector);
         },
         addEventListener() {},
         removeEventListener() {},
@@ -271,6 +271,42 @@ test('ChannelFeedController blocks plaintext reactions in E2E-required private c
   await controller.reactToPost('post-1', '👍');
   assert.equal(upserts, 0);
   assert.match(notices.join(' '), /требуется E2E/i);
+});
+
+test('private channel publishing requires a verified visibility and E2E scope result', () => {
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /typeof channel\.is_public !== 'boolean'/);
+  assert.match(source, /typeof scopeResult\.value\?\.enabled !== 'boolean'/);
+});
+
+test('pending private E2E channel hides plaintext media, polls, reactions and comments', async () => {
+  const documentRef = createDocument({ persistentQueries: true });
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: async () => Ok(createShell({
+        channel: { is_public: false, e2e_mode: 'pending', owner_id: 'u1' },
+        membership: { role: 'admin' },
+        role: 'admin',
+        posts: [{ id: 'pending-post', author_id: 'u1', body: 'Legacy post', created_at: '2026-01-01T00:00:00Z' }]
+      })),
+      getEnrichment: async () => Ok({ reactions: [{ post_id: 'pending-post', user_id: 'u1', emoji: '👍' }], votes: [], profileById: {} })
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+  await controller.open('ch1');
+  await new Promise(resolve => setImmediate(resolve));
+  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  assert.match(html, /Завершить настройку E2E/);
+  assert.match(html, /id="rimChannelPostBody"[^>]*disabled/);
+  assert.match(html, /data-rim-cf-action="publish"[^>]*disabled/);
+  assert.doesNotMatch(html, /data-rim-cf-action="choose-media"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="create-poll"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="react"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="comments"/);
+  controller.dispose();
 });
 
 test('private E2E channel subscribes to decrypted local messages and renders them', async () => {

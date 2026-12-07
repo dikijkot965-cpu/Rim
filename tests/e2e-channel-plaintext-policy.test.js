@@ -26,12 +26,24 @@ test('private channel with E2E off permits existing plaintext feature', async ()
   assert.equal(h.state.calls[0].scope.type, 'private_channel');
 });
 
+test('pending private channel blocks plaintext operations before E2E activation completes', async () => {
+  const h = harness({ result: { ok: true, value: { enabled: true, pendingActivation: true } } });
+  assert.equal(await h.gate('create-poll'), false);
+  assert.match(h.state.notices.at(-1), /требуется E2E/i);
+});
+
 test('private E2E-required channel blocks plaintext polls, votes and comments', async () => {
   for (const operation of ['comment', 'create-poll', 'poll-vote']) {
     const h = harness({ result: { ok: true, value: { enabled: true } } });
     assert.equal(await h.gate(operation), false);
     assert.match(h.state.notices.at(-1), /требуется E2E/i);
   }
+});
+
+test('malformed scope result fails closed instead of permitting plaintext', async () => {
+  const h = harness({ result: { ok: true, value: {} } });
+  assert.equal(await h.gate('comment'), false);
+  assert.match(h.state.notices.at(-1), /подтвердить режим защиты канала/i);
 });
 
 test('scope lookup errors and thrown failures fail closed', async () => {

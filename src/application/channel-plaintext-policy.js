@@ -44,7 +44,9 @@ export function createChannelPlaintextGate({
       });
       return reject('Не удалось проверить режим защиты канала. Операция остановлена.');
     }
-    if (result.value?.enabled) return reject('В этом канале требуется E2E. Операция с открытыми данными недоступна.');
+    if (typeof result.value?.enabled !== 'boolean') return reject('Не удалось подтвердить режим защиты канала. Операция остановлена.');
+    if (result.value.pendingActivation === true && result.value.enabled !== true) return reject('Состояние ожидания E2E противоречиво. Операция остановлена.');
+    if (result.value.enabled || result.value.pendingActivation === true) return reject('В этом канале требуется E2E. Операция с открытыми данными недоступна.');
     return true;
   };
 }
