@@ -39,16 +39,17 @@ test.describe('RIM shell smoke', () => {
         open.onerror = () => reject(open.error);
       });
       const tx = db.transaction('device-keys', 'readonly');
+      const done = new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
       const stored = await new Promise((resolve, reject) => {
         const request = tx.objectStore('device-keys').get(userId);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
+      await done;
       db.close();
       return {
         samePublicKey: a.publicKey === b.publicKey,
@@ -65,6 +66,5 @@ test.describe('RIM shell smoke', () => {
     expect(result.boundSuccesses).toBe(1);
     expect(result.boundFailures).toBe(1);
     expect([1, 2]).toContain(result.storedDeviceId);
-  });
   });
 });
