@@ -105,6 +105,9 @@ export class MessageCommandService {
       if (typeof result.value?.enabled !== 'boolean') {
         return Err(new Error('Не удалось подтвердить режим E2E; открытый текст не отправлен.'));
       }
+      if (result.value.pendingActivation === true && result.value.enabled !== true) {
+        return Err(new Error('Состояние ожидания E2E противоречиво; открытый текст не отправлен.'));
+      }
       return result;
     } catch (error) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
