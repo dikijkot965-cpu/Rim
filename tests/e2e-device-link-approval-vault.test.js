@@ -78,7 +78,7 @@ test('only a locally bound primary device can sign a link approval', async () =>
     userId: 'user-1',
     address: encode(cryptoRef.getRandomValues(new Uint8Array(16))),
     deviceId: 2,
-    expiresAt: 1790000000000,
+    expiresAt: Date.now() + 10 * 60 * 1000,
     linkToken: 'one-time-token',
     envelope: 'opaque-encrypted-envelope',
     newDeviceApprovalPublicKey: encode(cryptoRef.getRandomValues(new Uint8Array(32)))
@@ -108,7 +108,7 @@ test('Signal identity signature can authorize one-time primary approval-key enro
 test('approval challenge binds the new device public key as well as the encrypted envelope', async () => {
   const base = {
     userId: 'user-1', address: encode(new Uint8Array(16)), deviceId: 3,
-    expiresAt: 1790000000000, linkToken: 'token', envelope: 'ciphertext',
+    expiresAt: Date.now() + 10 * 60 * 1000, linkToken: 'token', envelope: 'ciphertext',
     newDeviceApprovalPublicKey: encode(new Uint8Array(32)), cryptoRef
   };
   const first = await createDeviceLinkApprovalChallenge(base);
@@ -149,7 +149,7 @@ test('approval challenge cannot target the primary device slot', async () => {
     userId: 'vault-user',
     address: encode(new Uint8Array(16)),
     deviceId: 1,
-    expiresAt: 1790000000000,
+    expiresAt: Date.now() + 10 * 60 * 1000,
     linkToken: 'token',
     envelope: 'ciphertext',
     newDeviceApprovalPublicKey: encode(new Uint8Array(32)),
@@ -176,7 +176,7 @@ test('new device must prove possession of its local approval key before redempti
     userId: 'redeem-user',
     address: encode(new Uint8Array(16)),
     deviceId: 2,
-    expiresAt: 1790000000000,
+    expiresAt: Date.now() + 10 * 60 * 1000,
     linkToken: 'one-time-link-token',
     envelope: 'opaque-device-link-envelope',
     newDeviceApprovalPublicKey: local.publicKey
@@ -188,4 +188,20 @@ test('new device must prove possession of its local approval key before redempti
   await assert.rejects(() => vault.signRedeem({
     ...input, newDeviceApprovalPublicKey: encode(new Uint8Array(32).fill(9))
   }), /does not match/);
+});
+
+test('approval and redemption vaults refuse expired challenge deadlines', async () => {
+  const expired = Date.now() - 1;
+  const input = {
+    userId: 'expired-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 2,
+    expiresAt: expired,
+    linkToken: 'one-time-token',
+    envelope: 'opaque-ciphertext',
+    newDeviceApprovalPublicKey: encode(new Uint8Array(32)),
+    cryptoRef
+  };
+  await assert.rejects(() => createDeviceLinkApprovalChallenge(input), /expiry is invalid or expired/);
+  await assert.rejects(() => createDeviceLinkRedeemChallenge(input), /expiry is invalid or expired/);
 });
