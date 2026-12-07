@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SupabaseE2EDeviceLinkClient } from '../src/security/e2e/supabase-e2e-device-link-client.js';
 
+const TEST_NOW = 1_790_000_000_000;
+const TEST_EXPIRY = TEST_NOW + 10 * 60 * 1000;
 const b64 = (length, char = 'A') => char.repeat(Math.ceil(length * 4 / 3)).slice(0, Math.ceil(length * 4 / 3));
 function clientWith(invoke) {
   const calls = [];
   const client = new SupabaseE2EDeviceLinkClient({
+    clock: () => TEST_NOW,
     client: { functions: { invoke: async (name, options) => {
       calls.push({ name, body: options.body });
       return invoke(name, options);
@@ -44,7 +47,7 @@ test('device-link client rejects malformed primary approval keys and wrong slots
 
 test('begin requires and transports the new device approval public key', async () => {
   const { client, calls } = clientWith(async () => ({
-    data: { result: { deviceId: 3, expiresAt: 1790000000000 } }, error: null
+    data: { result: { deviceId: 3, expiresAt: TEST_EXPIRY } }, error: null
   }));
   const result = await client.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
@@ -63,7 +66,7 @@ test('request returns a validated new-device approval key bound to the requested
   const { client } = clientWith(async () => ({
     data: { result: {
       deviceId: 2, address, x25519PublicKey: b64(32), kemPublicKey: b64(1184),
-      deviceLinkApprovalPublicKey: b64(32, 'E'), expiresAt: 1790000000000, state: 'pending'
+      deviceLinkApprovalPublicKey: b64(32, 'E'), expiresAt: TEST_EXPIRY, state: 'pending'
     } }, error: null
   }));
   const request = await client.getRequest(address);
@@ -71,7 +74,7 @@ test('request returns a validated new-device approval key bound to the requested
   const mismatched = clientWith(async () => ({
     data: { result: {
       deviceId: 2, address: b64(16, 'B'), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
-      deviceLinkApprovalPublicKey: b64(32), expiresAt: 1790000000000, state: 'pending'
+      deviceLinkApprovalPublicKey: b64(32), expiresAt: TEST_EXPIRY, state: 'pending'
     } }, error: null
   })).client;
   await assert.rejects(() => mismatched.getRequest(address), /different request address/);
@@ -93,7 +96,7 @@ test('approval and redemption send only signatures, ciphertext and one-time toke
   };
   await assert.rejects(() => client.register({ deviceId: 2, linkToken: 'one-time-token' }), /approval vault is required/);
   assert.equal(await client.register({
-    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: 1790000000000,
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: TEST_EXPIRY,
     envelope: 'opaque-ciphertext', linkToken: 'one-time-token', approvalVault
   }), 2);
   assert.equal('privateKey' in calls[0].body, false);
@@ -115,7 +118,7 @@ test('begin, approve and register can be bound to the local device approval vaul
   const { client } = clientWith(async (_name, { body }) => ({
     data: { result: body.action === 'approve'
       ? { approved: true, deviceId: 2 }
-      : body.action === 'register' ? 2 : { deviceId: 2, expiresAt: 1790000000000 } }, error: null
+      : body.action === 'register' ? 2 : { deviceId: 2, expiresAt: TEST_EXPIRY } }, error: null
   }));
   await client.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
@@ -123,23 +126,37 @@ test('begin, approve and register can be bound to the local device approval vaul
   });
   const approved = await client.approveWithPrimaryVault({
     userId: 'user-1', address: b64(16), envelope: 'ciphertext', linkToken: 'token',
-    deviceId: 2, expiresAt: 1790000000000, newDeviceApprovalPublicKey: publicKey, approvalVault
+    deviceId: 2, expiresAt: TEST_EXPIRY, newDeviceApprovalPublicKey: publicKey, approvalVault
   });
   assert.equal(approved.approved, true);
   assert.equal(calls[0].signed.newDeviceApprovalPublicKey, publicKey);
   assert.equal(await client.register({
-    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: 1790000000000,
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: TEST_EXPIRY,
     envelope: 'ciphertext', linkToken: 'token', approvalVault
   }), 2);
   assert.equal(bound, 2);
 });
 
 test('begin refuses an approval key already bound to a local device slot', async () => {
-  const { client } = clientWith(async () => ({ data: { result: { deviceId: 2, expiresAt: 1790000000000 } }, error: null }));
+  const { client } = clientWith(async () => ({ data: { result: { deviceId: 2, expiresAt: TEST_EXPIRY } }, error: null }));
   await assert.rejects(() => client.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
     deviceLinkApprovalPublicKey: b64(32), approvalVault: {
       getOrCreate: async () => ({ publicKey: b64(32), deviceId: 1 })
     }
   }), /already bound/);
+});
+
+test('device-link client rejects Unix seconds, expired deadlines and unreasonable TTLs', async () => {
+  const make = expiresAt => clientWith(async () => ({
+    data: { result: { deviceId: 2, expiresAt } }, error: null
+  })).client;
+  const args = {
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: b64(32)
+  };
+  await assert.rejects(() => make(Math.floor(TEST_EXPIRY / 1000)).begin(args), /invalid or expired expiry timestamp/);
+  await assert.rejects(() => make(TEST_NOW).begin(args), /invalid or expired expiry timestamp/);
+  await assert.rejects(() => make(TEST_NOW + 60 * 60 * 1000).begin(args), /invalid or expired expiry timestamp/);
+  assert.equal((await make(TEST_EXPIRY).begin(args)).expiresAt, TEST_EXPIRY);
 });
