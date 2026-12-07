@@ -134,6 +134,20 @@ begin
     raise exception 'primary_device_approval_key_required' using errcode = '42501';
   end if;
 
+  if exists (
+    select 1 from public.rim_e2e_relay_devices d
+    where d.user_id = p_user_id
+      and d.device_link_approval_public_key = p_device_link_approval_public_key
+  ) or exists (
+    select 1 from public.rim_e2e_device_link_requests r
+    where r.user_id = p_user_id
+      and r.device_link_approval_public_key = p_device_link_approval_public_key
+      and r.state in ('pending','approved')
+      and r.expires_at > now()
+  ) then
+    raise exception 'device_link_approval_key_reused' using errcode = '23505';
+  end if;
+
   if not exists (
     select 1 from public.rim_e2e_relay_identities i
     where i.user_id = p_user_id and i.identity_type = 'aci'
