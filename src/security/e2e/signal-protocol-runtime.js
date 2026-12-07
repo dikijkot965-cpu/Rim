@@ -1,3 +1,4 @@
+import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
 import {
   RimE2EDeviceLinkApprovalVault,
   createPrimaryApprovalKeyEnrollmentChallenge,
@@ -71,6 +72,32 @@ export class RimSignalProtocolRuntime {
     this.verifiedScopes = new Set();
     this.state = 'stopped';
     this.protocolReady = false;
+  }
+
+  getDeviceLinkApprovalVault() {
+    const userId = String(this.getUser?.()?.id || '');
+    if (!userId) throw new Error('Для E2E-привязки требуется авторизация в RIM.');
+    if (!this.requirePrimaryDeviceLinkProof) throw new Error('Защищённая привязка вторичных устройств выключена до применения серверной миграции.');
+    if (!this.deviceLinkApprovalVault || this.deviceLinkApprovalVault.userId !== userId) {
+      this.deviceLinkApprovalVault = this.#createDeviceLinkApprovalVault(userId);
+    }
+    return this.deviceLinkApprovalVault;
+  }
+
+  createDeviceLinkTransferCoordinator({ transferVault = null, storage = this.storage, groupStore = null } = {}) {
+    const userId = String(this.getUser?.()?.id || '');
+    if (!userId) throw new Error('Для E2E-привязки требуется авторизация в RIM.');
+    const deviceLinkClient = this.getDeviceLinkClient?.();
+    if (!deviceLinkClient) throw new Error('Supabase E2E device-link client is unavailable.');
+    return new RimE2EDeviceLinkTransferCoordinator({
+      userId,
+      deviceLinkClient,
+      approvalVault: this.getDeviceLinkApprovalVault(),
+      transferVault,
+      storage,
+      groupStore,
+      cryptoRef: this.environment.crypto
+    });
   }
 
   async openLinkedDeviceStore(deviceId) {
