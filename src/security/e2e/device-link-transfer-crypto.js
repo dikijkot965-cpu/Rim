@@ -104,18 +104,21 @@ export async function generateDeviceLinkReceiverKeys(cryptoRef = globalThis.cryp
   const { ml_kem768 } = await loadKem();
   const x25519PrivateKey = cryptoRef.getRandomValues(new Uint8Array(LENGTHS.x25519));
   const kemSeed = cryptoRef.getRandomValues(new Uint8Array(64));
+  let kemSecretKey = null;
+  let kemKeyPair = null;
   try {
-    const kem = ml_kem768.keygen(kemSeed);
-    return Object.freeze({
-      x25519PrivateKey,
-      x25519PublicKey: x25519.getPublicKey(x25519PrivateKey),
-      kemPublicKey: new Uint8Array(kem.publicKey),
-      kemSecretKey: new Uint8Array(kem.secretKey)
-    });
+    kemKeyPair = ml_kem768.keygen(kemSeed);
+    kemSecretKey = new Uint8Array(kemKeyPair.secretKey);
+    const x25519PublicKey = x25519.getPublicKey(x25519PrivateKey);
+    const kemPublicKey = new Uint8Array(kemKeyPair.publicKey);
+    kemKeyPair.secretKey.fill(0);
+    return Object.freeze({ x25519PrivateKey, x25519PublicKey, kemPublicKey, kemSecretKey });
   } catch (error) {
     x25519PrivateKey.fill(0);
+    kemSecretKey?.fill?.(0);
     throw error;
   } finally {
+    kemKeyPair?.secretKey?.fill?.(0);
     kemSeed.fill(0);
   }
 }
@@ -158,6 +161,7 @@ export async function sealDeviceLinkEnvelope(payload, {
     const encapsulated = ml_kem768.encapsulate(recipientKemPublicKey, kemRandomness);
     const kemCiphertext = new Uint8Array(encapsulated.cipherText);
     kemSecret = new Uint8Array(encapsulated.sharedSecret);
+    encapsulated.sharedSecret.fill(0);
     const key = await deriveEnvelopeKey({ cryptoRef, dhSecret, kemSecret, salt, context });
     plaintext = encoder.encode(JSON.stringify(payload));
     if (plaintext.length > 262144) throw new RangeError('Device-link payload exceeds the encrypted transfer limit.');
