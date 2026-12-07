@@ -23,11 +23,11 @@ The active Supabase project was inspected without changing its schema. At the au
 
 The latest live read-only revalidation found that all 27 rows are legacy plaintext records: none has an encryption version or encrypted payload, 26 have a non-empty body, 17 have forwarding metadata, and one has a sticker reference. There is one plaintext message reaction. Each group currently has exactly one member and one active registered device; both are private, pending, non-secret groups. These records are not encrypted and must never be represented as such.
 
-The revised staged preflight treats historical messages and reactions in pending scopes as retained legacy history rather than a reason to postpone installing server-side quarantine. It emits an inventory notice and does not mutate these rows. The migration still fails on invalid plaintext rows in `required` scopes and on unsupported E2E attachments, voice, polls, pending channel posts and other side-table content.
+The revised preflight treats historical messages and reactions in pending scopes as retained legacy history rather than a reason to postpone installing server-side quarantine. It emits an inventory notice and does not mutate these rows. The migration still fails on invalid plaintext rows in `required` scopes and on unsupported E2E attachments, voice, polls, pending channel posts and other side-table content.
 
 This does **not** reconcile or encrypt the old history. New plaintext messages/reactions remain blocked in pending scopes, and the activation guard refuses promotion to `required` while legacy messages or reactions remain. The active group-member guard also refuses adding new members while the group is pending. Recheck all counts immediately before deployment; they are not permanent invariants.
 
-## Staged fix
+## Migration fix
 
 The migration starts with a read-only preflight. Historical messages and reactions in pending scopes are reported and retained unchanged so the server-side quarantine can be installed without a destructive cleanup. The preflight still aborts on invalid plaintext in required scopes and on unsupported E2E side-table records. The activation guard continues to reject promotion of a pending conversation containing legacy messages, attachments, voice, reactions or polls.
 
@@ -81,10 +81,10 @@ The PostgreSQL 17 integration fixtures use isolated databases and test:
 
 ## Deployment safety
 
-This change is staged in `supabase/archive/unapplied/`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The revised quarantine path is designed to preserve pending legacy history while blocking new plaintext writes; it does not make existing rows encrypted.
+This change is now included in `supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The revised quarantine path is designed to preserve pending legacy history while blocking new plaintext writes; it does not make existing rows encrypted.
 
-A separate staged privacy trigger is required because the live `rim_group_update_settings` RPC can currently change `is_private` without checking the pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The staged `20261207_e2e_group_privacy_invariant.sql` blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is now part of the security SQL workflow.
+A separate privacy migration `supabase/migrations/20261207020000_rim_e2e_group_privacy_invariant.sql` is included because the live `rim_group_update_settings` RPC can change `is_private` without checking pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The migration blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is part of the security SQL workflow.
 
-Both staged SQL files were replayed together inside an explicit `BEGIN`/`ROLLBACK` transaction against the live production schema. The complete DDL/function/trigger/policy replay succeeded; the transaction was rolled back. A follow-up catalog query confirmed the production migration count remains 156, the pending E2E snapshot remains 2 groups / 27 messages / 1 reaction, and no staged guard trigger persisted. This is schema-compatibility evidence, not deployment evidence.
+The two SQL migrations were replayed together inside an explicit `BEGIN`/`ROLLBACK` transaction against the live production schema. The complete DDL/function/trigger/policy replay succeeded; the transaction was rolled back. A follow-up catalog query confirmed the production migration count remains 156, the pending E2E snapshot remains 2 groups / 27 messages / 1 reaction, and no staged guard trigger persisted. This is schema-compatibility evidence, not deployment evidence.
 
-Neither staged migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.
+Neither migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.
