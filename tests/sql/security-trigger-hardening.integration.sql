@@ -130,7 +130,7 @@ create table public.rim_bot_runtime_state (
 \i supabase/migrations/20261128133411_rim_iteration_185_direct_e2e_invitation_and_peer_identity.sql
 
 \echo 'Applying staged secret direct invitation consent guards'
-\i supabase/migrations/20261207010000_rim_e2e_direct_invitation_consent_guard.sql
+\i supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql
 
 create trigger rim_e2e_relay_envelopes_scope_guard
 before insert on public.rim_e2e_relay_envelopes
