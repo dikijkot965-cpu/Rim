@@ -261,7 +261,8 @@ export class VoiceMessageController {
     if (!messageId) return Err(new Error('Безопасный генератор идентификаторов недоступен.'));
     const path = `${userId}/${conversationId}/e2e/${messageId}.bin`;
     try {
-      if (!this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup ||
+      const isDirect = conversation.type === 'direct';
+      if ((isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
           typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady() ||
           !this.client?.storage?.from) {
         throw new Error('Защищённая отправка голосовых пока недоступна: Signal Relay не готов.');
@@ -289,7 +290,6 @@ export class VoiceMessageController {
       if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
         throw new Error('Signal Relay отключён. Голосовое не отправлено.');
       }
-      const isDirect = conversation.type === 'direct';
       if (isDirect && !protectedScope?.peerUserId) throw new Error('Не найден защищённый маршрут к собеседнику.');
       if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope?.memberUserIds))) {
         throw new Error('Не подтверждён состав защищённой группы.');
