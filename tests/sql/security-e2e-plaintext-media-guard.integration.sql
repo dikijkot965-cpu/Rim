@@ -850,6 +850,7 @@ reset role;
 -- overwritten, and a personal object must not be renamed into an E2E folder.
 insert into storage.objects(bucket_id,name) values
 ('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png'),
+('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/existing.bin'),
 ('chat-files','50000000-0000-4000-8000-000000000001/personal/personal.png');
 
 select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000001',false);
@@ -865,6 +866,14 @@ begin
   get diagnostics affected = row_count;
   if affected <> 0 then
     raise exception 'UPDATE policy allowed overwriting an existing E2E media object';
+  end if;
+
+  update storage.objects
+     set name = name || '.overwritten'
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/existing.bin';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'UPDATE policy allowed overwriting immutable encrypted E2E media';
   end if;
 
   begin
