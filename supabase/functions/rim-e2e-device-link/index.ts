@@ -34,7 +34,7 @@ Deno.serve(async req=>{
    if(ie||!ir?.identity)throw new Error("identity_not_found");
    const identity=obj(ir.identity),identityPublic=dec(str(identity.ed25519PublicKey,"identity_public_key",64));
    if(identityPublic.length!==32)throw new Error("invalid_identity_public_key");
-   const challenge=encoder.encode(["RIM-E2E-PRIMARY-DEVICE-APPROVAL-KEY-ENROLLMENT-V1",actor,publicKey].join("\\n"));
+   const challenge=encoder.encode(["RIM-E2E-PRIMARY-DEVICE-APPROVAL-KEY-ENROLLMENT-V1",actor,publicKey].join("\n"));
    const identityKey=await crypto.subtle.importKey("raw",identityPublic,{name:"Ed25519"},false,["verify"]);
    if(!await crypto.subtle.verify({name:"Ed25519"},identityKey,proofBytes,challenge))return json({error:"primary_device_key_enrollment_signature_invalid"},403);
    const {data,error}=await db.rpc("rim_e2e_relay_set_primary_device_link_key",{p_user_id:actor,p_public_key:publicKey,p_identity_proof:identityProof});
