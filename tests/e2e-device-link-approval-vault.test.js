@@ -166,3 +166,25 @@ test('concurrent tabs cannot bind one local key to conflicting device slots', as
   assert.equal(results.filter(result => result.status === 'rejected').length, 1);
   assert.ok([1, 2].includes(store.records.get('binding-race').deviceId));
 });
+
+test('new device must prove possession of its local approval key before redemption', async () => {
+  const store = makeStore();
+  const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'redeem-user', store, cryptoRef });
+  const local = await vault.getOrCreate();
+  const input = {
+    userId: 'redeem-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 2,
+    expiresAt: 1790000000000,
+    linkToken: 'one-time-link-token',
+    envelope: 'opaque-device-link-envelope',
+    newDeviceApprovalPublicKey: local.publicKey
+  };
+  const signature = await vault.signRedeem(input);
+  const publicKey = await cryptoRef.subtle.importKey('raw', decode(local.publicKey), { name: 'Ed25519' }, false, ['verify']);
+  const challenge = await createDeviceLinkRedeemChallenge({ ...input, cryptoRef });
+  assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, decode(signature), challenge), true);
+  await assert.rejects(() => vault.signRedeem({
+    ...input, newDeviceApprovalPublicKey: encode(new Uint8Array(32).fill(9))
+  }), /does not match/);
+});
