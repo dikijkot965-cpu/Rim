@@ -111,3 +111,9 @@ test('client refuses expired or seconds-based device-link expiry values', () => 
   assert.match(client, /timestamp <= now/);
   assert.match(client, /maxFutureMs = 15 \* 60 \* 1000/);
 });
+
+test('pending slot allocator rejects duplicate device approval keys', () => {
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /device_link_approval_key_reused/);
+  assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
+});
