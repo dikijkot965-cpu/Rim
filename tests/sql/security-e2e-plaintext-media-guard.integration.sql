@@ -504,6 +504,18 @@ begin
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/image.png') is distinct from false then
     raise exception 'E2E image upload bypassed storage guard';
   end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/media-1.bin') is distinct from true then
+    raise exception 'encrypted E2E blob upload should be allowed in the dedicated namespace';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/media-1.png') is distinct from false then
+    raise exception 'plaintext image extension bypassed the encrypted E2E namespace';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || pending_id || '/e2e/media-2.bin') is distinct from false then
+    raise exception 'pending E2E scope must not accept encrypted media uploads';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/nested/media-1.bin') is distinct from false then
+    raise exception 'nested E2E media path must fail closed';
+  end if;
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/voice.ogg') is distinct from false then
     raise exception 'E2E audio upload bypassed storage guard';
   end if;
