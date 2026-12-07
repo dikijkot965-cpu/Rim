@@ -16,6 +16,9 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
           maybeSingle: async () => ({ data: { conversation_id: 't1' }, error: null })
         };
       }
+      if (table === 'conversations') {
+        return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 't1', type: 'direct' }, error: null }) };
+      }
       if (table === 'chat_messages') {
         return {
           insert(payload) {
@@ -80,6 +83,7 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
         maybeSingle: async () => ({ data: { conversation_id: 't1' }, error: null })
       };
     }
+    if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 't1', type: 'direct' }, error: null }) };
     if (table === 'conversations') {
       return {
         select() { return this; },
@@ -130,6 +134,7 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
 
   const service = new ForwardMessageService({
     client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => ([{
