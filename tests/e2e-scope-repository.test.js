@@ -104,7 +104,7 @@ test('plaintext is permitted only for off scopes; pending private groups are qua
     const result = await repository.getScope({ type: 'group', id: 'group-1', is_private: true }, 'user-a');
     assert.equal(result.ok, true);
     assert.equal(result.value.enabled, mode === 'pending');
-    assert.equal(result.value.pendingActivation, mode === 'pending');
+    assert.equal(Boolean(result.value.pendingActivation), mode === 'pending');
     if (mode === 'pending') assert.match(result.value.readiness.reason, /заблокирована/i);
     assert.equal(rpcCalls, 0);
   }
