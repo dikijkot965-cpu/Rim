@@ -780,6 +780,7 @@ export class RimSignalProtocolRuntime {
     // prevent the stale operation from subscribing if it eventually resumes.
     this.incomingStarting = null;
     const task = (async () => {
+      try { await this.preopeningDeviceStore?.task; } catch { /* an invalidated pre-open must not block teardown */ }
       await this.stop();
       try { await this.client?.close?.(); } catch { /* SDK versions may not expose close */ }
       try { await this.storage?.close?.(); } catch { /* best effort */ }
