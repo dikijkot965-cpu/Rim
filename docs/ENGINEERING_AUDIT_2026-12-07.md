@@ -316,3 +316,19 @@ PR #71 fixes this at three boundaries:
 The unit regression uses byte-equivalent aliases; the PostgreSQL integration test proves that both primary-device and pending-secondary approval-key columns reject those aliases. PR CI passed with 1,166/1,166 unit/regression tests, 2/2 Signal relay tests, browser smoke tests, architecture/syntax checks and the PostgreSQL security integration workflow. The modified migration also replayed successfully against the current production schema inside a transaction that was rolled back.
 
 Merge: PR #71, commit `7844f4d58f3f587529daadebbce24a5a8a9a1a57`. This is a repository fix only. The primary-device proof migration remains in `supabase/archive/unapplied/`; it has not been deployed, and the feature flag remains disabled. No production data or schema was changed.
+
+## Addendum — RIM-native secondary-device runtime and encrypted media (PR #73)
+
+The implementation branch now contains a RIM-native device-transfer coordinator rather than attempting to call the SDK hosted-provisioning API through the incompatible custom RIM Edge Function. The transfer uses an ephemeral X25519 + ML-KEM-768 envelope, AES-256-GCM authenticated context, primary-device Ed25519 approval, a non-exportable local wrapping key, expiry-bound receiver records, and strict account/device-slot validation. Signal identity key pairs are checked for public/private consistency before import. The SDK remains pinned to 14.7.0; the SDK hosted provisioning protocol is not being impersonated.
+
+The branch also adds:
+- device-scoped Signal group-state persistence and transfer of private-group master-key material;
+- Signal media payload support in the local encrypted message store;
+- AES-256-GCM image and voice encryption before Storage upload, with the content key and descriptor carried only inside Signal messages;
+- a dedicated opaque .bin Storage namespace, a member-scoped read policy, and rejection of legacy plaintext media paths in E2E-required scopes;
+- local download/decryption UI with authenticated sender/conversation/message binding and in-memory plaintext-buffer wiping.
+
+Group text/media delivery remains pairwise Signal fan-out, not a single Sender Key group ciphertext. Historical chat/media history is not transferred to newly linked devices. Document attachments, polls, private-channel media, and other unsupported payload paths remain fail-closed. The branch does not establish production two-device readiness, Android acceptance, or load capacity.
+
+The four E2E SQL migrations in PR #73 are not applied to production. The primary-device proof feature flag remains off. No production database mutation or Edge Function deployment is included in this branch; deployment requires a separately reviewed migration/Edge rollout and controlled two-device acceptance.
+
