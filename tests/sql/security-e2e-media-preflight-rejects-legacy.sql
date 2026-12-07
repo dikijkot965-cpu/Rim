@@ -88,12 +88,12 @@ create table public.channel_scheduled_posts (
 );
 
 insert into public.conversations(id,e2e_mode)
-values ('91000000-0000-4000-8000-000000000001','pending');
+values ('91000000-0000-4000-8000-000000000001','required');
 insert into public.chat_messages(id,conversation_id,body,sticker_id)
 values (
   '92000000-0000-4000-8000-000000000001',
   '91000000-0000-4000-8000-000000000001',
-  'legacy pending plaintext',
+  'legacy required plaintext',
   'legacy-sticker'
 );
 
@@ -121,7 +121,7 @@ values ('97000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-00000000
 insert into public.channel_scheduled_posts(id,channel_id,body)
 values ('98000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','legacy scheduled post');
 
-\echo 'The next migration include must fail with e2e_plaintext_media_preflight_failed'
+\echo 'The next migration include must fail with invalid_required_messages=1'
 \i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
-\echo 'ERROR: migration preflight unexpectedly allowed legacy pending E2E data'
+\echo 'ERROR: migration preflight unexpectedly allowed invalid required-scope plaintext'
 \quit 1
