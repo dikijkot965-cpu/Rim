@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SupabaseE2EDeviceLinkClient } from '../src/security/e2e/supabase-e2e-device-link-client.js';
 
+const NOW = 1_790_000_000_000;
+const EXPIRY = NOW + 10 * 60 * 1000;
 const b64 = (length, char = 'A') => char.repeat(Math.ceil(length * 4 / 3)).slice(0, Math.ceil(length * 4 / 3));
 
-function clientWith(invoke) {
+function clientWith(invoke, clock = () => NOW) {
   const calls = [];
   const client = new SupabaseE2EDeviceLinkClient({
+    clock,
     client: { functions: { invoke: async (name, options) => {
       calls.push({ name, body: options.body });
       return invoke(name, options);
@@ -21,12 +24,12 @@ test('device-link adapter requires authenticated Supabase Functions transport', 
 
 test('begin validates public-key encodings and returns only a secondary slot', async () => {
   const { client, calls } = clientWith(async () => ({
-    data: { result: { deviceId: 3, expiresAt: 1790000000 } }, error: null
+    data: { result: { deviceId: 3, expiresAt: EXPIRY } }, error: null
   }));
   const result = await client.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184)
   });
-  assert.deepEqual(result, { deviceId: 3, expiresAt: 1790000000 });
+  assert.deepEqual(result, { deviceId: 3, expiresAt: EXPIRY });
   assert.equal(calls[0].name, 'rim-e2e-device-link');
   assert.equal(calls[0].body.action, 'begin');
   assert.equal('userId' in calls[0].body, false);
@@ -42,8 +45,8 @@ test('request and status validate server state, slot and public material', async
   let action = 'request';
   const { client } = clientWith(async (_name, { body }) => ({
     data: { result: body.action === 'request'
-      ? { deviceId: 2, address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184), expiresAt: 1790000000, state: 'pending' }
-      : { deviceId: 2, state: 'approved', envelope: 'ciphertext-only', expiresAt: 1790000000 }
+      ? { deviceId: 2, address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184), expiresAt: EXPIRY, state: 'pending' }
+      : { deviceId: 2, state: 'approved', envelope: 'ciphertext-only', expiresAt: EXPIRY }
     }, error: null
   }));
   const request = await client.getRequest(b64(16));
@@ -95,9 +98,9 @@ test('device-link adapter rejects invalid expiry values and invalid server state
   })).client;
   await assert.rejects(() => invalidExpiry.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184)
-  }), /invalid expiry timestamp/);
+  }), /invalid or expired expiry timestamp/);
   const invalidState = clientWith(async () => ({
-    data: { result: { deviceId: 2, state: 'plaintext', envelope: null, expiresAt: 1790000000 } }, error: null
+    data: { result: { deviceId: 2, state: 'plaintext', envelope: null, expiresAt: EXPIRY } }, error: null
   })).client;
   await assert.rejects(() => invalidState.getStatus(b64(16)), /unknown request state/);
 });
@@ -114,8 +117,19 @@ test('device-link request response must match the requested device address', asy
   const { client } = clientWith(async () => ({
     data: { result: {
       deviceId: 2, address: b64(16, 'B'), x25519PublicKey: b64(32),
-      kemPublicKey: b64(1184), expiresAt: 1790000000, state: 'pending'
+      kemPublicKey: b64(1184), expiresAt: EXPIRY, state: 'pending'
     } }, error: null
   }));
   await assert.rejects(() => client.getRequest(b64(16)), /different request address/);
+});
+
+test('device-link expiry is Unix milliseconds, must be future, and is bounded to the server TTL', async () => {
+  const make = expiresAt => clientWith(async () => ({
+    data: { result: { deviceId: 2, expiresAt } }, error: null
+  })).client;
+  const args = { address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184) };
+  await assert.rejects(() => make(Math.floor(EXPIRY / 1000)).begin(args), /invalid or expired expiry timestamp/);
+  await assert.rejects(() => make(NOW).begin(args), /invalid or expired expiry timestamp/);
+  await assert.rejects(() => make(NOW + 60 * 60 * 1000).begin(args), /invalid or expired expiry timestamp/);
+  assert.equal((await make(EXPIRY).begin(args)).expiresAt, EXPIRY);
 });
