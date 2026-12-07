@@ -17,6 +17,7 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E channel posts had a plaintext `image_path`.
 - 0 E2E conversation attachment rows existed.
 - 0 E2E voice metadata rows existed.
+- 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
 
 This means the new guards address a live authorization gap, while the queried production rows did not show existing E2E media metadata requiring cleanup. Recheck these counts immediately before any deployment; they are not a permanent invariant.
 
@@ -32,6 +33,7 @@ This means the new guards address a live authorization gap, while the queried pr
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
 - Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`.
 - Extends the existing channel-post plaintext guard to reject `image_path` in E2E-required private channels, including updates that point to previously uploaded personal files.
+- Covers the `user_id/channels/channel_id/file` wallpaper path and blocks plaintext wallpaper metadata for pending/required E2E channels.
 - Uses `FOR SHARE` on the parent message before validating attachment metadata, serializing attachment creation against message conversation moves.
 - Rejects NULL/empty Storage names and empty path components instead of treating malformed paths as personal namespaces.
 - Leaves historical attachments untouched; this migration does not delete files or retroactively claim that legacy media was encrypted.
