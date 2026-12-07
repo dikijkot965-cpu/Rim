@@ -32,6 +32,13 @@ create table public.channel_posts (
   encrypted_payload jsonb
 );
 
+create table public.channel_wallpapers (
+  channel_id uuid primary key references public.channels(id),
+  wallpaper_path text not null,
+  updated_by uuid,
+  updated_at timestamptz not null default now()
+);
+
 create table public.rim_imperial_conversation_controls (
   conversation_id uuid primary key references public.conversations(id) on delete cascade,
   images_enabled boolean,
@@ -98,12 +105,15 @@ insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000003',false,'pending'),
 ('20000000-0000-4000-8000-000000000004',false,'broken'),
 ('20000000-0000-4000-8000-000000000005',true,'required');
+('20000000-0000-4000-8000-000000000007',false,'off');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
 values ('10000000-0000-4000-8000-000000000001',true,true);
 
 insert into public.rim_imperial_channel_controls(channel_id,images_enabled,videos_enabled)
 values ('20000000-0000-4000-8000-000000000002',false,true);
+insert into public.rim_imperial_channel_controls(channel_id,images_enabled,videos_enabled)
+values ('20000000-0000-4000-8000-000000000007',true,true);
 
 do $storage$
 declare
@@ -172,6 +182,15 @@ begin
   end if;
   if private.rim_chat_media_upload_allowed('channels/' || e2e_channel || '/image.png') is distinct from false then
     raise exception 'E2E channel upload bypassed storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel || '/wallpaper.png') is distinct from false then
+    raise exception 'E2E channel wallpaper upload bypassed Storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png') is distinct from true then
+    raise exception 'ordinary channel wallpaper upload should remain available';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/channels/' || e2e_channel) is distinct from false then
+    raise exception 'channel wallpaper folder without filename must fail closed';
   end if;
   if private.rim_chat_media_upload_allowed('channels/20000000-0000-4000-8000-000000000003/user-a/image.png') is distinct from false then
     raise exception 'pending E2E channel upload bypassed storage guard';
@@ -382,5 +401,37 @@ begin
   if not rejected then raise exception 'channel with unknown E2E mode accepted a plaintext post'; end if;
 end
 $channel_post_media$;
+
+insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
+values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
+
+do $channel_wallpaper_media$
+declare
+  rejected boolean := false;
+begin
+  begin
+    insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
+    values ('20000000-0000-4000-8000-000000000001','user-a/channels/20000000-0000-4000-8000-000000000001/wallpaper.png','50000000-0000-4000-8000-000000000001');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'E2E channel accepted plaintext wallpaper metadata';
+  end if;
+
+  rejected := false;
+  begin
+    update public.channel_wallpapers
+    set channel_id='20000000-0000-4000-8000-000000000001',
+        wallpaper_path='user-a/channels/20000000-0000-4000-8000-000000000001/wallpaper.png'
+    where channel_id='20000000-0000-4000-8000-000000000007';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'channel wallpaper could be moved into E2E scope';
+  end if;
+end
+$channel_wallpaper_media$;
+
+
 
 \echo 'E2E plaintext media guard integration assertions passed'
