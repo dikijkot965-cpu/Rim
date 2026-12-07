@@ -85,7 +85,7 @@ begin
 end
 $primary_rebind$;
 
-\echo 'Begin binds the secondary approval public key to the pending request'
+\echo 'Begin binds the secondary approval public key and reserves unique pending slots'
 select public.rim_e2e_relay_begin_device_link(
   '10000000-0000-4000-8000-000000000001',
   'AAAAAAAAAAAAAAAAAAAAAA',
@@ -93,6 +93,18 @@ select public.rim_e2e_relay_begin_device_link(
   repeat('C',1580),
   repeat('D',43)
 );
+do $slot_reservation$
+declare v_result jsonb;
+begin
+  v_result := public.rim_e2e_relay_begin_device_link(
+    '10000000-0000-4000-8000-000000000001','BBBBBBBBBBBBBBBBBBBBBB',
+    repeat('B',43),repeat('C',1580),repeat('E',43)
+  );
+  if (v_result->>'device_id')::integer <> 3 then
+    raise exception 'parallel pending device link did not reserve a distinct slot';
+  end if;
+end
+$slot_reservation$;
 
 do $begin_without_primary_key$
 begin
