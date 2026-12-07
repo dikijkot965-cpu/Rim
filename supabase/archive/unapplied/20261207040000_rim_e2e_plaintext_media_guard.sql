@@ -934,14 +934,6 @@ with check (
   and private.rim_chat_media_upload_allowed(name)
 );
 
-    and exists (
-      select 1
-      from public.conversations c
-      where c.id::text = (storage.foldername(objects.name) || storage.filename(objects.name))[2]
-        and public.app_is_conversation_member(c.id)
-    )
-  );
-
 create or replace function private.rim_chat_media_upload_allowed(p_name text)
 returns boolean
 language plpgsql
@@ -2310,14 +2302,6 @@ with check (
   and (storage.foldername(name))[1] = (auth.uid())::text
   and private.rim_chat_media_upload_allowed(name)
 );
-
-    and exists (
-      select 1
-      from public.conversations c
-      where c.id::text = (storage.foldername(objects.name) || storage.filename(objects.name))[2]
-        and public.app_is_conversation_member(c.id)
-    )
-  );
 
 create or replace function private.rim_chat_media_upload_allowed(p_name text)
 returns boolean
