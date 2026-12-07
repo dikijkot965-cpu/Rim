@@ -171,7 +171,7 @@ export class RimSignalGroupStateStore {
 
   async storeGroupState(groupId, state) {
     await this.#update(groupId, record => {
-      const next = { ...record, state: JSON.parse(JSON.stringify(state)) };
+      const next = { ...record, state: decodeRecord(encodeRecord(state)) };
       delete next.unverified;
       return next;
     });
@@ -188,7 +188,7 @@ export class RimSignalGroupStateStore {
   async getGroupState(groupId) {
     this.#validateGroupId(groupId);
     const record = await this.#withLock(groupId, () => this.#load(groupId));
-    return record?.state ? JSON.parse(JSON.stringify(record.state)) : null;
+    return record?.state ? decodeRecord(encodeRecord(record.state)) : null;
   }
 
   async getSenderKeyRotationBarrier(groupId) {
