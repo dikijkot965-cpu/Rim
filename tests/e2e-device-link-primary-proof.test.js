@@ -117,3 +117,12 @@ test('pending slot allocator rejects duplicate device approval keys', () => {
   assert.match(sql, /device_link_approval_key_reused/);
   assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
 });
+
+test('idempotent redemption retry requires server-confirmed redeemed state', () => {
+  const client = read('src/security/e2e/supabase-e2e-device-link-client.js');
+  const vault = read('src/security/e2e/device-link-approval-vault.js');
+  assert.match(client, /const status = await this\.getStatus\(requestAddress\)/);
+  assert.match(client, /allowExpiredForRetry = status\.state === 'redeemed'/);
+  assert.match(vault, /allowExpiredForRetry = false/);
+  assert.match(vault, /input\.allowExpiredForRetry === true/);
+});
