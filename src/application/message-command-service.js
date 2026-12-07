@@ -330,7 +330,8 @@ export class MessageCommandService {
     const conversationId = String(conversation?.id || '');
     if (!userId || !conversationId || !contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились. E2E-вложение не отправлено.'));
     if (Number(file?.size) > MAX_IMAGE_BYTES - 16) return Err(new Error('Для E2E-изображений лимит немного ниже из-за тега аутентификации AES-GCM.'));
-    if (!this.storage?.from || !this.e2eRuntime?.sendDirect || !this.e2eRuntime?.sendGroup ||
+    const isDirect = conversation.type === 'direct';
+    if (!this.storage?.from || (isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
         typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady()) {
       return Err(new Error('Защищённая отправка вложений пока недоступна: Signal Relay не готов.'));
     }
@@ -357,7 +358,6 @@ export class MessageCommandService {
     if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
       return Err(new Error('Signal Relay отключён. Вложение не отправлено.'));
     }
-    const isDirect = conversation.type === 'direct';
     if (isDirect && !protectedScope?.peerUserId) return Err(new Error('Не найден защищённый маршрут к собеседнику.'));
     if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope?.memberUserIds))) {
       return Err(new Error('Не подтверждён состав защищённой группы.'));
