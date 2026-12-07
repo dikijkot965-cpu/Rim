@@ -191,6 +191,20 @@ The Advisor's `rls_enabled_no_policy` finding was cross-checked against actual t
 
 **Assessment:** the 53 Advisor notices are not evidence of an exposed-table vulnerability in the current privilege state. For the 52 public tables, RLS plus no API-role table privileges produces a default-deny boundary. Do not add permissive policies just to silence the informational lint. The single `rim_zladen_filter_settings` service-role grant exception should be checked against its intended Edge Function/service access path before changing anything.
 
+## Zlyden filter table access-path review (2026-12-07)
+
+The follow-up catalog review resolved the apparent `service_role` privilege exception for `public.rim_zladen_filter_settings`:
+
+- The table has RLS enabled, no policies, and no direct table privileges for `anon`, `authenticated`, or `service_role`. Only the owning `postgres` role has direct table privileges.
+- The table is referenced by exactly two application functions in the private schema: `private.rim_zladen_filter_commands()` and `private.rim_zladen_filter_content()`. Both are trigger functions, owned by `postgres`, marked `SECURITY DEFINER`, and pinned to `search_path = 'pg_catalog', 'public', 'private'`. EXECUTE is granted only to `postgres`; they are not exposed as callable RPCs to API roles.
+- `rim_zladen_filter_commands` is attached as an AFTER INSERT trigger on `chat_messages`. It writes settings only after checking the active bot, group type/E2E state, and sender's group owner/admin or configured rank. The INSERT policy on `chat_messages` requires `sender_id = auth.uid()` and conversation membership for `authenticated`.
+- `rim_zladen_filter_content` is attached as a BEFORE INSERT trigger. It reads settings under the table owner's privileges and rejects matching non-admin group messages. It skips non-group and pending/required E2E conversations.
+- The table has a primary key on `conversation_id`, a cascading FK to `conversations`, and a CHECK limiting `blocked_terms` to 50 entries.
+
+**Assessment:** the missing `service_role` grant is intentional trigger-only encapsulation, not an incomplete Edge Function grant. Direct API access remains denied, while the owning SECURITY DEFINER trigger functions provide the required internal access. No grant or RLS policy change is recommended.
+
+**Residual verification gap:** catalog inspection does not replace an end-to-end test with real Supabase JWTs. Add integration coverage for authorized `/filter` configuration, unauthorized member attempts, blocked-content rejection, admin bypass, and E2E-group exclusion before changing this subsystem.
+
 ## Supabase Security Advisor snapshot
 
 - `authenticated_security_definer_function_executable`: WARN, count **69**. This is the same intentional RPC inventory above, not proof that all 69 are exploitable.
