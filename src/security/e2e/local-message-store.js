@@ -221,6 +221,17 @@ export class RimE2ELocalMessageStore {
       replyTo: message.replyTo ? String(message.replyTo) : null,
       timestamp: Number.isFinite(message.timestamp) ? Number(message.timestamp) : Date.now(),
     };
+    if (message.media !== undefined) {
+      const logicalMessageId = messageId.startsWith(`${content.senderId}:`)
+        ? messageId.slice(content.senderId.length + 1)
+        : String(message.media?.messageId || '');
+      if (!validE2EMediaDescriptor(message.media, {
+        senderId: content.senderId, conversationId, messageId: logicalMessageId
+      })) {
+        throw new Error('E2E local media descriptor failed authentication-context validation.');
+      }
+      content.media = { ...message.media };
+    }
     const iv = this.crypto.getRandomValues(new Uint8Array(12));
     const key = await this.#getContentKey(userId);
     if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился перед шифрованием локальной E2E-истории.');
