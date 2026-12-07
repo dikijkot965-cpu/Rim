@@ -1,4 +1,9 @@
-import { ed25519, x25519 } from '@noble/curves/ed25519.js';
+let curvesPromise = null;
+
+async function loadCurves() {
+  curvesPromise ||= import('@noble/curves/ed25519.js');
+  return curvesPromise;
+}
 import {
   openDeviceLinkEnvelope,
   sealDeviceLinkEnvelope,
@@ -40,7 +45,8 @@ function decodeIdentityKey(value, label) {
   return bytes;
 }
 
-function validateIdentity(identity, label) {
+async function validateIdentity(identity, label) {
+  const { ed25519, x25519 } = await loadCurves();
   const dhPublic = decodeIdentityKey(identity?.dhKey?.publicKey, `${label} DH public key`);
   const dhPrivate = decodeIdentityKey(identity?.dhKey?.privateKey, `${label} DH private key`);
   const signingPublic = decodeIdentityKey(identity?.signingKey?.publicKey, `${label} signing public key`);
@@ -132,8 +138,8 @@ function validatePayload(payload, expected) {
       typeof payload.linkToken !== 'string' || payload.linkToken.length < 32 || payload.linkToken.length > 256) {
     throw new Error('Decrypted device-link payload does not match the server-assigned request.');
   }
-  validateIdentity(payload.identity?.aci, 'Transferred ACI identity');
-  if (payload.identity.pni != null) validateIdentity(payload.identity.pni, 'Transferred PNI identity');
+  await validateIdentity(payload.identity?.aci, 'Transferred ACI identity');
+  if (payload.identity.pni != null) await validateIdentity(payload.identity.pni, 'Transferred PNI identity');
   if (!Array.isArray(payload.groups)) throw new Error('Transferred group-key collection is invalid.');
   return payload;
 }
@@ -204,9 +210,9 @@ export class RimE2EDeviceLinkTransferCoordinator {
     if (request.state !== 'pending' || Number(request.expiresAt) <= this.clock()) {
       throw new Error('The secondary-device request is not pending or has expired.');
     }
-    const aci = validateIdentity(await this.storage.getIdentityKey('aci'), 'Primary ACI identity');
+    const aci = await validateIdentity(await this.storage.getIdentityKey('aci'), 'Primary ACI identity');
     const pni = await this.storage.getIdentityKey('pni');
-    if (pni) validateIdentity(pni, 'Primary PNI identity');
+    if (pni) await validateIdentity(pni, 'Primary PNI identity');
     const linkToken = toBase64Url(this.crypto.getRandomValues(new Uint8Array(32)));
     const payload = {
       version: 1,
@@ -274,7 +280,7 @@ export class RimE2EDeviceLinkTransferCoordinator {
         expiresAt: receiver.expiresAt,
         newDeviceApprovalPublicKey: approval.publicKey
       };
-      const payload = validatePayload(await openDeviceLinkEnvelope(status.envelope, {
+      const payload = await validatePayload(await openDeviceLinkEnvelope(status.envelope, {
         receiverKeys: receiver,
         context,
         cryptoRef: this.crypto
