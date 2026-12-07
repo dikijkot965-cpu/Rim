@@ -32,8 +32,17 @@ function validateIdentity(identity, label) {
   return identity;
 }
 
+function stableSerialize(value) {
+  if (value instanceof Uint8Array) return `{"$bytes":"${toBase64Url(value)}"}`;
+  if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableSerialize(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 async function identityFingerprint(identity, cryptoRef) {
-  const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(JSON.stringify(identity))));
+  const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(stableSerialize(identity))));
   return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -68,8 +77,15 @@ async function importGroups(groups, groupStore) {
     }
     seen.add(group.groupId);
     const masterKey = fromBase64Url(group.masterKey, 32, 'Transferred group master key');
-    await groupStore.storeMasterKey(group.groupId, masterKey);
+    const existing = await groupStore.getMasterKey?.(group.groupId);
+    if (existing && (existing.length !== masterKey.length || existing.some((byte, index) => byte !== masterKey[index]))) {
+      masterKey.fill(0);
+      existing.fill?.(0);
+      throw new Error('A local Signal group key conflicts with the approved account transfer.');
+    }
+    if (!existing) await groupStore.storeMasterKey(group.groupId, masterKey);
     masterKey.fill(0);
+    existing?.fill?.(0);
   }
 }
 
@@ -263,9 +279,14 @@ export class RimE2EDeviceLinkTransferCoordinator {
 
     const localIdentity = await this.storage.getIdentityKey('aci');
     if (!localIdentity) await this.storage.storeIdentityKey(payload.identity.aci, 'aci');
+    const localPni = await this.storage.getIdentityKey('pni');
     if (payload.identity.pni) {
-      const localPni = await this.storage.getIdentityKey('pni');
+      if (localPni && await identityFingerprint(localPni, this.crypto) !== await identityFingerprint(payload.identity.pni, this.crypto)) {
+        throw new Error('The existing local PNI identity conflicts with the approved device transfer.');
+      }
       if (!localPni) await this.storage.storeIdentityKey(payload.identity.pni, 'pni');
+    } else if (localPni) {
+      throw new Error('The new device contains an unexpected PNI identity not present in the approved transfer.');
     }
     await importGroups(payload.groups, this.groupStore);
     await this.storage.setMetadata(markerKey, JSON.stringify({
