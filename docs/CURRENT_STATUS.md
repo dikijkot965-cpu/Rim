@@ -1,5 +1,13 @@
 # RIM current status
 
+## E2E runtime and encrypted media implementation — PR #73
+
+PR #73 is an implementation branch, not a production deployment. It extends the RIM-native secondary-device transfer flow and adds authenticated AES-256-GCM media encryption for images and voice recordings. Media keys and descriptors travel inside Signal-encrypted messages; Storage contains opaque ciphertext under the dedicated E2E object namespace. Direct and group text continue to use Signal. Group delivery remains pairwise fan-out, not native Sender Key group messaging.
+
+The branch also adds per-device Signal group-state persistence, account/device-bound transfer-vault checks, expiry cleanup, strict media descriptor/path validation, and member-scoped reads for encrypted Storage objects. The new SQL migrations are part of the deployable migration set in this branch but have not been applied to production. The production schema remains at its previously verified migration count until a separately reviewed deployment. The feature flag stays off.
+
+Remaining release gates: finish CI on the final PR head; deploy the reviewed SQL and Edge Function changes in order; verify two independent Android/browser devices across restart, offline/reconnect and revocation; verify media access after membership changes; and perform a production two-account acceptance. Historical message/media history is not transferred, old plaintext history is not retroactively encrypted, and unsupported document/poll/channel-media paths remain fail-closed.
+
 ## Latest engineering update — 2026-12-07
 
 - Audited main HEAD: `30ff7a481c9359bdc352af36ec8942163a1edab7`; source verification commit: `f74b9d05042dc1482e2bd6248098fab23ccb58a1`. Application release remains `4.1.8-iteration.210`.
