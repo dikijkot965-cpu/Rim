@@ -33,13 +33,13 @@ function makeRelay(directory, calls) {
   return relay;
 }
 
-function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = true, hasIdentity = true } = {}) {
+function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = false, enabled = true, hasIdentity = true } = {}) {
   const calls = [];
   let clientConfig = null;
   let storeOptions = null;
   let closed = false;
   const directory = [{
-    deviceId, status: 'active', enabled: true, registered,
+    deviceId, status: 'active', enabled, registered,
     deviceLinkApprovalPublicKey: publicKey
   }];
   const relay = makeRelay(directory, calls);
@@ -63,7 +63,12 @@ function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, registered = true, 
     importSdk: async () => ({
       createSignalProtocolClient: async config => {
         clientConfig = config;
-        return {};
+        return {
+          syncToServer: async () => { calls.push(['syncToServer', config.deviceId]); directory[0].registered = true; },
+          startRelaySubscription: async () => { calls.push(['startRelaySubscription']); },
+          stopRelaySubscription: async () => {},
+          stop: async () => {}
+        };
       }
     }),
     importWebSqliteStore: async () => ({
@@ -102,10 +107,23 @@ test('runtime refuses a secondary slot when its local approval key differs from 
   assert.equal(harness.closed, true);
 });
 
-test('runtime refuses a secondary slot whose server registration is not active and complete', async () => {
-  const harness = makeRuntime({ registered: false });
+test('runtime refuses a secondary slot whose server record is disabled', async () => {
+  const harness = makeRuntime({ enabled: false });
   await assert.rejects(() => harness.runtime.initialize(), /отсутствует в активном серверном каталоге/);
   assert.equal(harness.clientConfig, null);
+});
+
+test('runtime completes a newly redeemed secondary slot only after SDK sync provisions its identity and prekeys', async () => {
+  const harness = makeRuntime();
+  try {
+    const result = await harness.runtime.startIncoming();
+    assert.equal(result.protocolReady, false);
+    assert.ok(harness.calls.some(call => call[0] === 'syncToServer' && call[1] === 2));
+    assert.ok(harness.calls.some(call => call[0] === 'startRelaySubscription'));
+    assert.equal(harness.runtime.deviceId, 2);
+  } finally {
+    await harness.runtime.dispose();
+  }
 });
 
 test('runtime refuses to create a fresh identity in a linked slot without imported account identity', async () => {
