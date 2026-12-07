@@ -109,3 +109,13 @@ test('device-link adapter is wired into the private application composition cont
   assert.match(app, /trusted-device flow requests it/);
   assert.doesNotMatch(app, /window\.rimE2EDeviceLink/);
 });
+
+test('device-link request response must match the requested device address', async () => {
+  const { client } = clientWith(async () => ({
+    data: { result: {
+      deviceId: 2, address: b64(16, 'B'), x25519PublicKey: b64(32),
+      kemPublicKey: b64(1184), expiresAt: 1790000000, state: 'pending'
+    } }, error: null
+  }));
+  await assert.rejects(() => client.getRequest(b64(16)), /different request address/);
+});
