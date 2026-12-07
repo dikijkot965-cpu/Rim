@@ -129,7 +129,7 @@ begin
     'opaque-ciphertext',
     repeat('f',64),
     repeat('g',86),
-    1,
+    1::smallint,
     repeat('A',43)
   );
 
