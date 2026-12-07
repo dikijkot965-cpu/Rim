@@ -136,23 +136,6 @@ async function indexedDbBind(indexedDBRef, userId, deviceId) {
   }
 }
 
-async function indexedDbPut(indexedDBRef, record) {
-  const opening = indexedDBRef.open(DB_NAME, 1);
-  opening.onupgradeneeded = () => {
-    const db = opening.result;
-    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'userId' });
-  };
-  const db = await requestResult(opening);
-  try {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const done = transactionDone(tx);
-    tx.objectStore(STORE_NAME).put(record);
-    await done;
-  } finally {
-    db.close();
-  }
-}
-
 /** The Signal account identity signs only the one-time enrollment of the primary device key. */
 export async function signSignalIdentityChallenge(privateKeyBase64, challenge, cryptoRef = globalThis.crypto) {
   if (!cryptoRef?.subtle || typeof privateKeyBase64 !== 'string' || !(challenge instanceof Uint8Array)) {
