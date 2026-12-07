@@ -59,6 +59,7 @@ jobs:
           node --input-type=module -e "import('@open-e2ee/signal-protocol-sdk').then(m => { if (typeof m.createSignalProtocolClient !== 'function') process.exit(2); console.log('Signal SDK entrypoint OK'); })"
           test -f node_modules/@open-e2ee/signal-protocol-sdk/dist/local/store/web-sqlite/index.js
           test -f node_modules/@open-e2ee/signal-protocol-sdk/dist/local/store/web/index.js
+          npm run check:e2e-device-link-sdk
       - name: Build browser and Cloudflare assets
         run: npm run build:cloudflare
       - name: Install pinned Playwright browser-test tooling
