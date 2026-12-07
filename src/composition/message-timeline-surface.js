@@ -91,8 +91,9 @@ export function bindMessageTimelineSurface({
     const media = message?._rimE2EMedia;
     const userId = String(getUser?.()?.id || '');
     const conversationId = String(message?.conversation_id || '');
-    if (!media || !userId || !conversationId || !storageClient?.from) {
-      notify?.('Защищённое вложение недоступно в текущем контексте.');
+    if (!media || !userId || !conversationId || !storageClient?.from ||
+        media.path !== `${media.senderId}/${conversationId}/e2e/${media.messageId}.bin`) {
+      notify?.('Защищённое вложение недоступно или его адрес не прошёл проверку.');
       return;
     }
     e2eMediaInFlight.add(messageId);
