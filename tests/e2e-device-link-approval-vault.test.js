@@ -124,3 +124,12 @@ test('identity proof helper accepts the exact Ed25519 private-key representation
   );
   assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, signature, challenge), true);
 });
+
+test('approval keys are isolated by account inside the same browser store', async () => {
+  const store = makeStore();
+  const first = new RimE2EDeviceLinkApprovalVault({ userId: 'account-one', store, cryptoRef });
+  const second = new RimE2EDeviceLinkApprovalVault({ userId: 'account-two', store, cryptoRef });
+  const [a, b] = await Promise.all([first.getOrCreate(), second.getOrCreate()]);
+  assert.notEqual(a.publicKey, b.publicKey);
+  assert.equal(store.records.size, 2);
+});
