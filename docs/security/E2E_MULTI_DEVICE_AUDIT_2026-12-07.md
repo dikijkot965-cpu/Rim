@@ -23,7 +23,7 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 
 ## Client integration gaps
 
-1. **Primary slot hardcoded.** The active runtime selects slot 1 regardless of which trusted secondary device is local.
+1. **Primary slot hardcoded, now fail-closed around missing primary.** The active runtime still selects slot 1. It now refuses to implicitly recreate device 1 when the server reports active secondary devices but no primary; account recovery must be an explicit flow.
 2. **Client link adapter added; cryptographic orchestration still missing.** `SupabaseE2EDeviceLinkClient` now wraps the separate `rim-e2e-device-link` begin/request/status/approve/register actions, validates server responses and public-key sizes, rejects primary-slot registration, and is registered privately in the composition container. It intentionally accepts already-produced public keys, encrypted envelopes, tokens and signatures; it does not generate, export or store private key material. The SDK-backed creation and verification of those cryptographic artifacts is still not wired.
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
 4. **No end-to-end secondary-device lifecycle tests.** A new regression test now proves that the current runtime does not silently select server slot 2 as a local identity. Relay tests exercise selecting slot 2 in isolation, not a completed trusted-link bootstrap.
@@ -68,5 +68,5 @@ This audit is read-only. No production data, schema, Edge Function, migration le
 - Locked SDK 14.7.0 managed multi-device exports: verified in CI.
 - SDK-compatible provisioning transport or secure identity-transfer path: not implemented.
 - SDK-backed cryptographic envelope creation, primary-device signature generation, secondary-device identity import, and runtime slot selection: not implemented.
-- Active browser runtime still initializes device ID 1.
+- Active browser runtime still initializes device ID 1 and refuses implicit primary recreation when only secondary devices remain.
 - Complete end-to-end multi-device lifecycle: not verified; treat as unsupported.
