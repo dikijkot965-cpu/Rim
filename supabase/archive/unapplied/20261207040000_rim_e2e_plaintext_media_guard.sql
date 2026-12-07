@@ -11,6 +11,10 @@ declare
   v_invalid_required_messages bigint;
   v_e2e_attachments bigint;
   v_e2e_voice bigint;
+  v_e2e_message_reactions bigint;
+  v_e2e_chat_polls bigint;
+  v_e2e_chat_poll_options bigint;
+  v_e2e_chat_poll_votes bigint;
   v_pending_channel_posts bigint;
   v_invalid_required_channel_posts bigint;
   v_e2e_channel_polls bigint;
@@ -51,6 +55,29 @@ begin
   select count(*) into v_e2e_voice
   from public.chat_voice_messages v
   join public.conversations c on c.id = v.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_message_reactions
+  from public.message_reactions r
+  join public.chat_messages m on m.id = r.message_id
+  join public.conversations c on c.id = m.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_chat_polls
+  from public.chat_polls p
+  join public.conversations c on c.id = p.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_chat_poll_options
+  from public.chat_poll_options o
+  join public.chat_polls p on p.id = o.poll_id
+  join public.conversations c on c.id = p.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_chat_poll_votes
+  from public.chat_poll_votes v
+  join public.chat_polls p on p.id = v.poll_id
+  join public.conversations c on c.id = p.conversation_id
   where c.e2e_mode in ('pending', 'required');
 
   select count(*) into v_pending_channel_posts
@@ -106,6 +133,10 @@ begin
      or v_invalid_required_messages > 0
      or v_e2e_attachments > 0
      or v_e2e_voice > 0
+     or v_e2e_message_reactions > 0
+     or v_e2e_chat_polls > 0
+     or v_e2e_chat_poll_options > 0
+     or v_e2e_chat_poll_votes > 0
      or v_pending_channel_posts > 0
      or v_invalid_required_channel_posts > 0
      or v_e2e_channel_polls > 0
@@ -117,11 +148,15 @@ begin
     raise exception 'e2e_plaintext_media_preflight_failed'
       using errcode = '23514',
         detail = pg_catalog.format(
-          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, channel_polls=%s, poll_votes=%s, reactions=%s, comments=%s, scheduled_posts=%s, wallpapers=%s',
+          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, message_reactions=%s, chat_polls=%s, chat_poll_options=%s, chat_poll_votes=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, channel_polls=%s, poll_votes=%s, reactions=%s, comments=%s, scheduled_posts=%s, wallpapers=%s',
           v_pending_messages,
           v_invalid_required_messages,
           v_e2e_attachments,
           v_e2e_voice,
+          v_e2e_message_reactions,
+          v_e2e_chat_polls,
+          v_e2e_chat_poll_options,
+          v_e2e_chat_poll_votes,
           v_pending_channel_posts,
           v_invalid_required_channel_posts,
           v_e2e_channel_polls,
@@ -595,6 +630,98 @@ begin
   return new;
 end;
 $function$;
+
+create or replace function private.rim_guard_e2e_plaintext_message_reaction()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_conversation_id uuid;
+begin
+  select m.conversation_id into v_conversation_id
+  from public.chat_messages m
+  where m.id = new.message_id
+  for share;
+
+  if not found then
+    raise exception 'e2e_message_reaction_parent_not_found' using errcode = '23503';
+  end if;
+
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
+    raise exception 'e2e_plaintext_message_reaction_rejected' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.rim_guard_e2e_plaintext_message_reaction()
+  from public, anon, authenticated;
+
+create or replace function private.rim_guard_e2e_plaintext_chat_poll()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', new.conversation_id) then
+    raise exception 'e2e_plaintext_chat_poll_rejected' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.rim_guard_e2e_plaintext_chat_poll()
+  from public, anon, authenticated;
+
+create or replace function private.rim_guard_e2e_plaintext_chat_poll_child()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_conversation_id uuid;
+begin
+  select p.conversation_id into v_conversation_id
+  from public.chat_polls p
+  where p.id = new.poll_id
+  for share;
+
+  if not found then
+    raise exception 'e2e_chat_poll_parent_not_found' using errcode = '23503';
+  end if;
+
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
+    raise exception 'e2e_plaintext_chat_poll_child_rejected' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.rim_guard_e2e_plaintext_chat_poll_child()
+  from public, anon, authenticated;
+
+drop trigger if exists rim_guard_e2e_plaintext_message_reactions on public.message_reactions;
+create trigger rim_guard_e2e_plaintext_message_reactions
+before insert or update on public.message_reactions
+for each row execute function private.rim_guard_e2e_plaintext_message_reaction();
+
+drop trigger if exists rim_guard_e2e_plaintext_chat_polls on public.chat_polls;
+create trigger rim_guard_e2e_plaintext_chat_polls
+before insert or update on public.chat_polls
+for each row execute function private.rim_guard_e2e_plaintext_chat_poll();
+
+drop trigger if exists rim_guard_e2e_plaintext_chat_poll_options on public.chat_poll_options;
+create trigger rim_guard_e2e_plaintext_chat_poll_options
+before insert or update on public.chat_poll_options
+for each row execute function private.rim_guard_e2e_plaintext_chat_poll_child();
+
+drop trigger if exists rim_guard_e2e_plaintext_chat_poll_votes on public.chat_poll_votes;
+create trigger rim_guard_e2e_plaintext_chat_poll_votes
+before insert or update on public.chat_poll_votes
+for each row execute function private.rim_guard_e2e_plaintext_chat_poll_child();
 
 create or replace function private.rim_guard_e2e_plaintext_attachment()
 returns trigger
