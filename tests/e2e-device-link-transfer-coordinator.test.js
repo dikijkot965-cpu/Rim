@@ -46,6 +46,15 @@ test('two independent RIM devices transfer the Signal account identity through t
   };
   const primaryStorage = fakeStore(primaryIdentity);
   const secondaryStorage = fakeStore();
+  const groupMasterKey = new Uint8Array(32).fill(77);
+  const importedGroupKeys = new Map();
+  const primaryGroupStore = {
+    listGroupReceiveRecords: async () => ['private-group-a'],
+    getMasterKey: async groupId => groupId === 'private-group-a' ? new Uint8Array(groupMasterKey) : null
+  };
+  const secondaryGroupStore = {
+    storeMasterKey: async (groupId, key) => { importedGroupKeys.set(groupId, new Uint8Array(key)); }
+  };
   const records = new Map();
   const transferStore = {
     get: async id => records.get(id) ?? null,
@@ -104,6 +113,7 @@ test('two independent RIM devices transfer the Signal account identity through t
     approvalVault: secondaryVault,
     transferVault,
     storage: null,
+    groupStore: secondaryGroupStore,
     cryptoRef: webcrypto
   });
   const started = await secondary.begin();
@@ -115,6 +125,7 @@ test('two independent RIM devices transfer the Signal account identity through t
     deviceLinkClient: client,
     approvalVault: primaryVault,
     storage: primaryStorage,
+    groupStore: primaryGroupStore,
     cryptoRef: webcrypto
   });
   await primary.approve({ address: started.address });
@@ -124,6 +135,7 @@ test('two independent RIM devices transfer the Signal account identity through t
   const linked = await secondary.redeem({ address: started.address });
   assert.deepEqual(linked, { deviceId: 2, state: 'registered' });
   assert.deepEqual(secondaryStorage.aci, primaryIdentity);
+  assert.deepEqual(importedGroupKeys.get('private-group-a'), groupMasterKey);
   assert.equal(secondaryVault.currentDeviceId, 2);
   assert.equal(state, 'redeemed');
   assert.equal(await transferVault.get(started.address), null);
