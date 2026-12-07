@@ -1,0 +1,424 @@
+\set ON_ERROR_STOP on
+
+create schema auth;
+create schema private;
+
+create or replace function auth.uid()
+returns uuid
+language sql
+stable
+as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+
+create table public.channels (
+  id uuid primary key,
+  owner_id uuid not null,
+  e2e_mode text not null default 'off'
+);
+
+create table public.channel_members (
+  channel_id uuid not null references public.channels(id) on delete cascade,
+  user_id uuid not null,
+  role text not null check (role in ('subscriber', 'editor', 'admin')),
+  primary key (channel_id, user_id)
+);
+
+create table public.conversations (
+  id uuid primary key,
+  type text not null,
+  is_private boolean not null,
+  e2e_mode text not null default 'off'
+);
+
+-- Minimal isolated table contracts needed to compile and execute the staged
+-- NULL-validation RPC replacements below.
+create table auth.users (id uuid primary key);
+create table public.app_user_roles (
+  user_id uuid primary key,
+  role text not null,
+  permissions jsonb not null default '{}'::jsonb
+);
+create table public.friend_requests (
+  id uuid primary key,
+  sender_id uuid not null,
+  receiver_id uuid not null,
+  status text not null,
+  updated_at timestamptz
+);
+create table public.user_friends (user_id uuid not null, friend_id uuid not null);
+create table public.channel_member_moderation (
+  channel_id uuid not null,
+  user_id uuid not null,
+  action text not null,
+  reason text,
+  expires_at timestamptz,
+  created_by uuid,
+  created_at timestamptz default now(),
+  updated_at timestamptz
+);
+create table public.channel_invite_links (
+  id uuid primary key,
+  channel_id uuid not null,
+  invite_code text not null,
+  revoked boolean not null default false,
+  expires_at timestamptz,
+  max_uses integer,
+  uses_count integer not null default 0
+);
+create table public.rim_bots (
+  id uuid primary key,
+  owner_id uuid not null,
+  is_active boolean not null default true
+);
+create table public.rim_bot_runtime_state (
+  bot_id uuid primary key,
+  owner_id uuid not null,
+  desired_state text not null,
+  actual_state text not null,
+  updated_at timestamptz
+);
+
+\echo 'Applying staged NULL-safe RPC replacements'
+\i supabase/archive/unapplied/20261206_rpc_null_input_validation_followup.sql
+\i supabase/archive/unapplied/20261206235000_rim_rpc_null_action_validation.sql
+
+\echo 'Applying staged channel-membership identity guard'
+\i supabase/archive/unapplied/20261207_channel_membership_identity_guard.sql
+
+create trigger rim_guard_e2e_channel_member_add
+before insert or update of channel_id, user_id
+on public.channel_members
+for each row
+execute function private.rim_guard_e2e_channel_member_add();
+
+-- Reproduce the production channel_members UPDATE policy contract and execute
+-- the manager path as a real non-owner database role.
+create role authenticated nologin;
+grant usage on schema public, auth to authenticated;
+grant execute on function auth.uid() to authenticated;
+grant select, update on public.channel_members to authenticated;
+create or replace function public.app_can_manage_channel(target_channel uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $manager_fn$
+  select exists (
+    select 1 from public.channels c
+    where c.id = target_channel and c.owner_id = auth.uid()
+  )
+$manager_fn$;
+grant execute on function public.app_can_manage_channel(uuid) to authenticated;
+alter table public.channel_members enable row level security;
+create policy app_channel_members_read
+on public.channel_members
+for select
+to authenticated
+using (
+  user_id = (select auth.uid())
+  or public.app_can_manage_channel(channel_id)
+);
+
+create policy app_channel_members_update
+on public.channel_members
+for update
+to authenticated
+using (
+  user_id = (select auth.uid())
+  or public.app_can_manage_channel(channel_id)
+)
+with check (
+  (user_id = (select auth.uid()) and role = 'subscriber')
+  or public.app_can_manage_channel(channel_id)
+);
+
+\echo 'Applying staged E2E group privacy invariant'
+\i supabase/archive/unapplied/20261207_e2e_group_privacy_invariant.sql
+
+insert into public.channels(id, owner_id, e2e_mode) values
+('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','off'),
+('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','off'),
+('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','pending');
+
+insert into public.channel_members(channel_id,user_id,role) values
+('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000010','subscriber');
+
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+-- Prove the manager branch of the synthetic production-equivalent RLS policy
+-- allows an ordinary role update before testing the identity trigger.
+update public.channel_members
+   set role='editor'
+ where channel_id='10000000-0000-4000-8000-000000000001'
+   and user_id='20000000-0000-4000-8000-000000000010';
+update public.channel_members
+   set role='subscriber'
+ where channel_id='10000000-0000-4000-8000-000000000001'
+   and user_id='20000000-0000-4000-8000-000000000010';
+
+do $manager_update$
+begin
+  begin
+    update public.channel_members
+       set user_id='20000000-0000-4000-8000-000000000013'
+     where channel_id='10000000-0000-4000-8000-000000000001'
+       and user_id='20000000-0000-4000-8000-000000000010';
+    raise exception 'manager reassigned membership identity despite trigger' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    null;
+  end;
+end
+$manager_update$;
+reset role;
+
+do $channel_identity$
+begin
+  begin
+    update public.channel_members
+       set channel_id='10000000-0000-4000-8000-000000000002'
+     where channel_id='10000000-0000-4000-8000-000000000001'
+       and user_id='20000000-0000-4000-8000-000000000010';
+    raise exception 'channel_id reassignment unexpectedly succeeded';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  begin
+    update public.channel_members
+       set user_id='20000000-0000-4000-8000-000000000011'
+     where channel_id='10000000-0000-4000-8000-000000000001'
+       and user_id='20000000-0000-4000-8000-000000000010';
+    raise exception 'user_id reassignment unexpectedly succeeded';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  if not exists (
+    select 1 from public.channel_members
+    where channel_id='10000000-0000-4000-8000-000000000001'
+      and user_id='20000000-0000-4000-8000-000000000010'
+  ) then
+    raise exception 'membership row changed despite immutable identity guard';
+  end if;
+end
+$channel_identity$;
+
+-- The E2E channel owner may bootstrap the first membership; later additions
+-- must use the device-verification path.
+insert into public.channel_members(channel_id,user_id,role)
+values ('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','admin');
+
+do $e2e_member_test$
+begin
+  begin
+    insert into public.channel_members(channel_id,user_id,role)
+    values ('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000012','subscriber');
+    raise exception 'unverified E2E member insertion unexpectedly succeeded';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  if exists (
+    select 1 from public.channel_members
+    where channel_id='10000000-0000-4000-8000-000000000003'
+      and user_id='20000000-0000-4000-8000-000000000012'
+  ) then
+    raise exception 'unverified E2E member row was persisted';
+  end if;
+end
+$e2e_member_test$;
+
+-- The invitation RPC itself must reject a pending E2E channel before
+-- consuming the bearer code or inserting a membership row.
+insert into public.channel_invite_links(
+  id,channel_id,invite_code,revoked,max_uses,uses_count
+) values (
+  '60000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000003',
+  'pending-e2e-invite',false,5,0
+);
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000014',false);
+do $invite_test$
+begin
+  begin
+    perform public.rim_channel_join_invite('pending-e2e-invite');
+    raise exception 'pending E2E invite unexpectedly succeeded' using errcode='Z0001';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  if (select uses_count from public.channel_invite_links
+      where invite_code='pending-e2e-invite') <> 0
+     or exists (
+       select 1 from public.channel_members
+       where channel_id='10000000-0000-4000-8000-000000000003'
+         and user_id='20000000-0000-4000-8000-000000000014'
+     ) then
+    raise exception 'pending E2E invite consumed or created membership';
+  end if;
+end
+$invite_test$;
+
+-- A regular non-E2E invite remains functional and is consumed exactly once.
+insert into public.channel_invite_links(
+  id,channel_id,invite_code,revoked,max_uses,uses_count
+) values (
+  '60000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  'regular-invite',false,1,0
+);
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000015',false);
+do $regular_invite$
+begin
+  perform public.rim_channel_join_invite('regular-invite');
+  if (select uses_count from public.channel_invite_links
+      where invite_code='regular-invite') <> 1
+     or not exists (
+       select 1 from public.channel_members
+       where channel_id='10000000-0000-4000-8000-000000000001'
+         and user_id='20000000-0000-4000-8000-000000000015'
+     ) then
+    raise exception 'regular invite did not create exactly one membership';
+  end if;
+end
+$regular_invite$;
+
+insert into public.conversations(id,type,is_private,e2e_mode)
+values ('30000000-0000-4000-8000-000000000001','group',true,'pending');
+
+do $$
+begin
+  begin
+    update public.conversations set is_private=false
+    where id='30000000-0000-4000-8000-000000000001';
+    raise exception 'pending E2E group became public';
+  exception when sqlstate '23514' then
+    null;
+  end;
+
+  begin
+    update public.conversations
+       set e2e_mode='off', is_private=false
+     where id='30000000-0000-4000-8000-000000000001';
+    raise exception 'same-statement E2E downgrade and publication succeeded';
+  exception when sqlstate '23514' then
+    null;
+  end;
+
+  begin
+    update public.conversations
+       set type='direct', is_private=true
+     where id='30000000-0000-4000-8000-000000000001';
+    raise exception 'active E2E group changed type';
+  exception when sqlstate '23514' then
+    null;
+  end;
+
+  update public.conversations
+     set e2e_mode='off'
+   where id='30000000-0000-4000-8000-000000000001';
+
+  if not exists (
+    select 1 from public.conversations
+    where id='30000000-0000-4000-8000-000000000001'
+      and type='group' and is_private is true and e2e_mode='off'
+  ) then
+    raise exception 'private E2E downgrade to off did not persist';
+  end if;
+end
+$$;
+
+insert into public.conversations(id,type,is_private,e2e_mode)
+values ('30000000-0000-4000-8000-000000000002','group',false,'off');
+
+do $$
+begin
+  begin
+    insert into public.conversations(id,type,is_private,e2e_mode)
+    values ('30000000-0000-4000-8000-000000000003','group',false,'required');
+    raise exception 'new public required-E2E group unexpectedly inserted';
+  exception when sqlstate '23514' then
+    null;
+  end;
+end
+$$;
+
+
+-- Exercise the actual PL/pgSQL NULL guards, not just their source text.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000099',false);
+insert into public.app_user_roles(user_id,role)
+values ('20000000-0000-4000-8000-000000000099','superadmin');
+
+do $rpc_test$
+declare
+  v_message text;
+begin
+  begin
+    perform public.rim_admin_update_user_role(
+      '20000000-0000-4000-8000-000000000098', null
+    );
+    raise exception 'admin NULL role unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'Недопустимая роль' then raise; end if;
+  end;
+
+  begin
+    perform public.rim_channel_set_member_role(
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000098',
+      null
+    );
+    raise exception 'channel NULL role unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'Недопустимая роль' then raise; end if;
+  end;
+
+  begin
+    perform public.rim_bot_request_runtime(
+      '40000000-0000-4000-8000-000000000001', null
+    );
+    raise exception 'bot NULL desired state unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate '22023' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'invalid_state' then raise; end if;
+  end;
+
+  begin
+    perform public.app_respond_friend_request(
+      '50000000-0000-4000-8000-000000000001', null
+    );
+    raise exception 'friend request NULL action unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'Недопустимое действие' then raise; end if;
+  end;
+
+  begin
+    perform public.rim_channel_moderate_member(
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000098',
+      null,
+      null,
+      null
+    );
+    raise exception 'channel moderation NULL action unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'Неизвестное действие модерации' then raise; end if;
+  end;
+
+  if (select count(*) from public.friend_requests) <> 0
+     or (select count(*) from public.user_friends) <> 0
+     or (select count(*) from public.channel_member_moderation) <> 0
+     or (select count(*) from public.rim_bot_runtime_state) <> 0
+     or (select count(*) from public.app_user_roles) <> 1 then
+    raise exception 'NULL RPC calls unexpectedly mutated application rows';
+  end if;
+end
+$rpc_test$;
+
+\echo 'PostgreSQL trigger integration assertions passed'

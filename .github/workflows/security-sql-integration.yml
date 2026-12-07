@@ -1,0 +1,56 @@
+name: RIM security SQL integration
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/archive/unapplied/20261206_*.sql'
+      - 'supabase/archive/unapplied/20261206235000_*.sql'
+      - 'supabase/archive/unapplied/20261207_*.sql'
+      - 'tests/sql/**'
+      - '.github/workflows/security-sql-integration.yml'
+  push:
+    branches:
+      - 'hardening/**'
+    paths:
+      - 'supabase/archive/unapplied/20261206_*.sql'
+      - 'supabase/archive/unapplied/20261206235000_*.sql'
+      - 'supabase/archive/unapplied/20261207_*.sql'
+      - 'tests/sql/**'
+      - '.github/workflows/security-sql-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-trigger-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rim_security_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rim_security_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Apply staged trigger SQL and exercise security invariants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_security_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-trigger-hardening.integration.sql
