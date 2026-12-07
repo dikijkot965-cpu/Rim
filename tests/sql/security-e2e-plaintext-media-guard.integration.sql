@@ -171,7 +171,9 @@ insert into public.chat_messages(id,conversation_id,sender_id,body)
 values ('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','ordinary message');
 
 insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload)
-values ('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}');
+values
+('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}'),
+('40000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"secret-opaque"}');
 
 do $messages$
 declare
@@ -240,6 +242,22 @@ begin
   exception when check_violation then rejected := true;
   end;
   if not rejected then raise exception 'encrypted message with plaintext forward metadata was not rejected'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload,forwarded_hide_sender)
+    values ('40000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}',true);
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'encrypted message with plaintext forward privacy flag was not rejected'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body)
+    values ('40000000-0000-4000-8000-000000000013','10000000-0000-4000-8000-000000000006','50000000-0000-4000-8000-000000000001','unknown mode plaintext');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'unknown E2E mode message was not rejected'; end if;
 
   rejected := false;
   begin
