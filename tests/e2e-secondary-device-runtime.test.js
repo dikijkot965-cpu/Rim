@@ -142,3 +142,16 @@ test('runtime keeps the legacy primary database name and primary device selectio
     await harness.runtime.dispose();
   }
 });
+
+test('runtime reuses the encrypted secondary store opened for identity import', async () => {
+  const harness = makeRuntime();
+  try {
+    const store = await harness.runtime.openLinkedDeviceStore(2);
+    assert.equal(store, harness.runtime.preopenedDeviceStore.storage);
+    await harness.runtime.initialize();
+    assert.equal(harness.runtime.storage, store);
+    assert.match(harness.storeOptions.name, /-d2\\.db$/);
+  } finally {
+    await harness.runtime.dispose();
+  }
+});
