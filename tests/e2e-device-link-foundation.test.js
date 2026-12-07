@@ -35,7 +35,7 @@ test('trusted E2E device-link Edge Function verifies primary approval and restri
 
 test('Signal relay enforces the selected device mailbox and requester slot', () => {
   const relay = read('src/security/e2e/supabase-signal-relay.js');
-  assert.match(relay, /device < 1 \|\| normalized > 5/);
+  assert.match(relay, /device < 1 \|\|normalized < 1 \\|\\| normalized > 5/);
   assert.match(relay, /target_device_id=eq\.\$\{device\}/);
   assert.match(relay, /requesterDeviceId: this\._lastDeviceId/);
   assert.match(relay, /setCurrentDevice\(userId, deviceId\)/);
