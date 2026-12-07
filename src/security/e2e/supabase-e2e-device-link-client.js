@@ -20,10 +20,10 @@ function requireBase64Url(value, name, expectedBytes, maxLength = 4096) {
   return normalized;
 }
 
-function requireTimestamp(value, name) {
+function requireTimestamp(value, name, now, maxFutureMs = 15 * 60 * 1000) {
   const timestamp = Number(value);
-  if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    throw new Error(`RIM device-link server returned an invalid ${name}.`);
+  if (!Number.isSafeInteger(timestamp) || timestamp <= now || timestamp > now + maxFutureMs) {
+    throw new Error(`RIM device-link server returned an invalid or expired ${name}.`);
   }
   return timestamp;
 }
@@ -54,11 +54,13 @@ function normalizeResult(data, action) {
  * key material, link tokens, or decrypted envelope contents.
  */
 export class SupabaseE2EDeviceLinkClient {
-  constructor({ client }) {
+  constructor({ client, clock = () => Date.now() }) {
     if (typeof client?.functions?.invoke !== 'function') {
       throw new TypeError('An authenticated Supabase Functions client is required for E2E device linking.');
     }
+    if (typeof clock !== 'function') throw new TypeError('A device-link clock function is required.');
     this.client = client;
+    this.clock = clock;
   }
 
   async #invoke(action, payload) {
@@ -87,7 +89,7 @@ export class SupabaseE2EDeviceLinkClient {
     });
     return Object.freeze({
       deviceId: requireDeviceId(result.deviceId),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock())
     });
   }
 
@@ -106,7 +108,7 @@ export class SupabaseE2EDeviceLinkClient {
       address: returnedAddress,
       x25519PublicKey: requireBase64Url(result.x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(result.kemPublicKey, 'KEM public key', 1184, 2048),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp'),
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock()),
       state
     });
   }
@@ -121,7 +123,7 @@ export class SupabaseE2EDeviceLinkClient {
       deviceId: requireDeviceId(result.deviceId),
       state,
       envelope: result.envelope == null ? null : requireString(result.envelope, 'encrypted envelope', 400000),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock())
     });
   }
 
