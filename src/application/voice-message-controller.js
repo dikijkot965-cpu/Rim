@@ -296,7 +296,7 @@ export class VoiceMessageController {
           this.sending = false;
           return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
         }
-        if (scope.value.enabled) {
+        if (scope.value.enabled || scope.value.pendingActivation === true) {
           this.sending = false;
           return Err(new Error('Эта переписка требует E2E. Голосовые сообщения пока не поддерживают защищённую отправку; файл не загружен.'));
         }
