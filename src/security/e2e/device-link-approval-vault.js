@@ -190,7 +190,7 @@ export class RimE2EDeviceLinkApprovalVault {
     if (record?.userId !== this.userId || typeof record.publicKey !== 'string'
       || record.privateKey?.type !== 'private' || record.privateKey.extractable !== false
       || !record.privateKey.usages?.includes?.('sign')
-      || record.deviceId !== null && record.deviceId !== 1) {
+      || record.deviceId !== null && (!Number.isInteger(record.deviceId) || record.deviceId < 1 || record.deviceId > 5)) {
       throw new Error('Stored device approval key is invalid or belongs to another device.');
     }
     return Object.freeze({ userId: this.userId, deviceId: record.deviceId ?? null, publicKey: record.publicKey });
@@ -198,14 +198,14 @@ export class RimE2EDeviceLinkApprovalVault {
 
   async bindDeviceId(deviceId) {
     const slot = Number(deviceId);
-    if (slot !== 1) throw new Error('Approval key is already bound to another device slot; only primary slot 1 is permitted.');
+    if (!Number.isInteger(slot) || slot < 1 || slot > 5) throw new Error('Device approval key slot must be an integer from 1 to 5.');
     await this.getOrCreate();
     const record = await this.store.get(this.userId);
     if (!record) throw new Error('Primary device approval key is missing.');
-    if (record.deviceId != null && record.deviceId !== 1) throw new Error('Approval key is already bound to another device slot.');
-    if (record.deviceId !== 1) await indexedDbPutOrStore(this.store, { ...record, deviceId: 1 });
+    if (record.deviceId != null && record.deviceId !== slot) throw new Error('Approval key is already bound to another device slot.');
+    if (record.deviceId !== slot) await indexedDbPutOrStore(this.store, { ...record, deviceId: slot });
     this.recordPromise = null;
-    return 1;
+    return slot;
   }
 
   async signApproval(input) {
