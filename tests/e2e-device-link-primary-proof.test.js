@@ -126,3 +126,14 @@ test('idempotent redemption retry requires server-confirmed redeemed state', () 
   assert.match(vault, /allowExpiredForRetry = false/);
   assert.match(vault, /input\.allowExpiredForRetry === true/);
 });
+
+test('primary-proof runtime requires the complete self-only device directory', () => {
+  const runtime = read('src/security/e2e/signal-protocol-runtime.js');
+  const relay = read('src/security/e2e/supabase-signal-relay.js');
+  const edge = read('supabase/functions/rim-e2e-relay/index.ts');
+  assert.match(runtime, /getDeviceDirectory\(userId\)/);
+  assert.match(runtime, /complete device directory/);
+  assert.match(relay, /getDeviceDirectory\(userId\)/);
+  assert.match(edge, /action === "get_device_directory"/);
+  assert.match(edge, /select\("device_id,status,registered,enabled,created_at,linked_at"\)/);
+});
