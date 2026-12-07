@@ -4,6 +4,7 @@ import { keys } from '@open-e2ee/signal-protocol-sdk';
 import {
   RimE2EDeviceLinkApprovalVault,
   createDeviceLinkApprovalChallenge,
+  createDeviceLinkRedeemChallenge,
   createPrimaryApprovalKeyEnrollmentChallenge,
   signSignalIdentityChallenge
 } from '../src/security/e2e/device-link-approval-vault.js';
@@ -45,7 +46,7 @@ function makeStore() {
   };
 }
 
-test('approval vault stores a stable non-exportable device-local Ed25519 CryptoKey in IndexedDB', async () => {
+test('approval vault stores a stable non-exportable device-local Ed25519 CryptoKey', async () => {
   const storage = makeStore();
   const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: storage, cryptoRef });
   const first = await vault.getOrCreate();
