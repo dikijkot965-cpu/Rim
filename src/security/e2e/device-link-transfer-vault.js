@@ -153,7 +153,7 @@ export class RimE2EDeviceLinkTransferVault {
   async create(address) {
     const id = this.#id(address);
     if (await this.#get(id)) throw new Error('A transfer request already exists for this device-link address.');
-    const keys = generateDeviceLinkReceiverKeys(this.crypto);
+    const keys = await generateDeviceLinkReceiverKeys(this.crypto);
     let plaintext = null;
     try {
       const wrappingKey = await this.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt']);
