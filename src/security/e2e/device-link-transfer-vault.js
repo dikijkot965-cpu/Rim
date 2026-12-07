@@ -182,7 +182,7 @@ export class RimE2EDeviceLinkTransferVault {
         kemPublicKey: toBase64Url(keys.kemPublicKey)
       });
     } finally {
-      plaintext.fill(0);
+      plaintext?.fill?.(0);
       wipeDeviceLinkReceiverKeys(keys);
     }
   }
