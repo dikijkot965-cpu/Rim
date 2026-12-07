@@ -319,22 +319,27 @@ async function handleAction(actor: Actor, body: any) {
     const bot = await ensureBot();
     const { data: conversation } = await db.from("conversations").select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
+    const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
+    const isDirectRin = install?.state === "active" && install.conversation_id === id;
+    if (!isDirectRin) {
+      const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
+      const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
+      if (!ids.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
+      const { data: consents } = await db.from("rim_rin_chat_consents")
+        .select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
+      const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x]));
+      const ready = ids.length > 0 && ids.every((uid: string) => {
+        const c: any = consentMap.get(uid);
+        return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
+      });
+      if (!ready) return { ignored: true, reason: "all_members_must_consent" };
+    }
+    // Do not fetch message bodies or conversation history until every participant has consented.
     const { data: message } = await db.from("chat_messages").select("id,sender_id,body,created_at")
       .eq("id", messageId).eq("conversation_id", id).maybeSingle();
     if (!message || message.sender_id === bot.bot_user_id) return { ignored: true, reason: "not_user_message" };
-    const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
-    const isDirectRin = install?.state === "active" && install.conversation_id === id;
-    if (!isDirectRin && !/(?:^|[^\p{L}\p{N}_])(?:рин|rin)(?=$|[^\p{L}\p{N}_])/iu.test(String(message.body || ""))) return { ignored: true, reason: "no_trigger" };
-    const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
-    const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
-    if (!ids.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
-    if (!isDirectRin) {
-      const { data: consents } = await db.from("rim_rin_chat_consents").select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
-      const map = new Map((consents || []).map((x: any) => [x.user_id, x]));
-      const ready = ids.length > 0 && ids.every((uid: string) => {
-        const c: any = map.get(uid); return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
-      });
-      if (!ready) return { ignored: true, reason: "all_members_must_consent" };
+    if (!isDirectRin && !/(?:^|[^\\p{L}\\p{N}_])(?:рин|rin)(?=$|[^\\p{L}\\p{N}_])/iu.test(String(message.body || ""))) {
+      return { ignored: true, reason: "no_trigger" };
     }
     const { data: context } = await db.from("chat_messages").select("sender_id,body,created_at")
       .eq("conversation_id", id).order("created_at", { ascending: false }).limit(18);
