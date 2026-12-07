@@ -139,6 +139,20 @@ create trigger rim_e2e_relay_prekey_scope_guard
 before insert on public.rim_e2e_relay_prekey_fetch_limits
 for each row execute function public.rim_e2e_assert_shared_scope_membership();
 
+do $invitation_rpc_privileges$
+begin
+  if has_function_privilege('authenticated', 'public.rim_e2e_users_share_scope(uuid,uuid)', 'EXECUTE') then
+    raise exception 'internal scope-sharing helper was exposed to authenticated';
+  end if;
+  if has_function_privilege('authenticated', 'public.rim_e2e_assert_shared_scope_membership()', 'EXECUTE') then
+    raise exception 'relay trigger function was exposed to authenticated';
+  end if;
+  if not has_function_privilege('authenticated', 'public.rim_e2e_get_scope_device_readiness(text,uuid)', 'EXECUTE') then
+    raise exception 'authenticated cannot query accepted E2E device readiness';
+  end if;
+end
+$invitation_rpc_privileges$;
+
 -- Direct secret invitation consent: no message, prekey, envelope, or device
 -- readiness is permitted before the recipient records acceptance.
 insert into auth.users(id) values
