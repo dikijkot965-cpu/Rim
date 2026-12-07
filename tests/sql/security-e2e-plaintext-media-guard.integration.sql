@@ -223,7 +223,7 @@ values (
 );
 
 \echo 'Apply staged E2E plaintext media guard with historical pending rows present'
-\i supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql
+\i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
 
 insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000001','direct',true,false,'off'),
