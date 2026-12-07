@@ -50,7 +50,7 @@ begin
   if auth.role() <> 'service_role' then
     raise exception 'service_role_required' using errcode='42501';
   end if;
-  if p_user_id is null
+  if p_user_id is null or p_public_key is null or p_identity_proof is null
      or p_public_key !~ '^[A-Za-z0-9_-]{43}$'
      or p_identity_proof !~ '^[A-Za-z0-9_-]{86}$' then
     raise exception 'invalid_primary_device_approval_key' using errcode='22023';
@@ -92,7 +92,9 @@ grant execute on function public.rim_e2e_relay_set_primary_device_link_key(uuid,
   to service_role;
 
 -- New-device begin is permitted only when device 1 is active, enabled,
--- registered, and has a device-specific approval key.
+-- registered, and has a device-specific approval key. Remove the old four-argument
+-- overload so an outdated Edge Function cannot create unbound requests.
+drop function if exists public.rim_e2e_relay_begin_device_link(uuid,text,text,text);
 create or replace function public.rim_e2e_relay_begin_device_link(
  p_user_id uuid,p_address text,p_x25519_public_key text,p_kem_public_key text,
  p_device_link_approval_public_key text
@@ -107,7 +109,8 @@ declare
   v_expires timestamptz := now()+interval '10 minutes';
 begin
  if auth.role()<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
- if p_user_id is null
+ if p_user_id is null or p_address is null or p_x25519_public_key is null
+   or p_kem_public_key is null or p_device_link_approval_public_key is null
    or p_address !~ '^[A-Za-z0-9_-]{22}$'
    or length(p_x25519_public_key)>64
    or length(p_kem_public_key)>2048
@@ -165,6 +168,10 @@ declare
  v_primary_key text;
 begin
  if auth.role()<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+ if p_user_id is null or p_address is null or p_envelope is null or p_link_token_hash is null
+    or p_approval_signature is null or p_approval_device_id is null or p_approval_device_public_key is null then
+   raise exception 'invalid_device_link_approval' using errcode='22023';
+ end if;
  if p_approval_device_id <> 1 then raise exception 'primary_device_approval_required' using errcode='42501'; end if;
  if p_approval_device_public_key !~ '^[A-Za-z0-9_-]{43}$' then
    raise exception 'invalid_primary_device_approval_key' using errcode='22023';
@@ -220,6 +227,9 @@ as $$
 declare v_link public.rim_e2e_device_link_requests%rowtype;
 begin
  if auth.role()<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+ if p_user_id is null or p_requested_device_id is null or p_device_type is null or p_link_token_hash is null then
+   raise exception 'invalid_linked_device_registration' using errcode='22023';
+ end if;
  if p_device_type not in ('mobile','desktop','tablet','web') then raise exception 'invalid_device_type' using errcode='22023'; end if;
  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text,0));
  select * into v_link from public.rim_e2e_device_link_requests
@@ -256,6 +266,7 @@ as $$
 declare v_row public.rim_e2e_device_link_requests%rowtype;
 begin
  if auth.role()<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+ if p_user_id is null or p_address is null then raise exception 'invalid_device_link_lookup' using errcode='22023'; end if;
  select * into v_row from public.rim_e2e_device_link_requests
  where user_id=p_user_id and address=p_address;
  if not found or v_row.expires_at<=now() or v_row.state not in ('pending','approved') then
