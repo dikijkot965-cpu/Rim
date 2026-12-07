@@ -69,13 +69,12 @@ declare
   v_conversation_id uuid;
 begin
   parts := string_to_array(coalesce(p_name, ''), '/');
-  if coalesce(array_length(parts, 1), 0) < 3 then
-    return true;
-  end if;
-
-  ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
 
   if coalesce(parts[1], '') = 'channels' then
+    if coalesce(array_length(parts, 1), 0) < 3 then
+      return false;
+    end if;
+
     begin
       v_channel_id := parts[2]::uuid;
     exception when others then
@@ -86,6 +85,7 @@ begin
       return false;
     end if;
 
+    ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
     if ext in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic') then
       select coalesce(c.images_enabled, true)
         into allow_images
@@ -103,6 +103,10 @@ begin
     return true;
   end if;
 
+  if coalesce(array_length(parts, 1), 0) < 2 then
+    return true;
+  end if;
+
   begin
     v_conversation_id := parts[2]::uuid;
   exception when others then
@@ -110,10 +114,16 @@ begin
     return true;
   end;
 
+  -- A conversation folder is never itself a valid file object.
+  if coalesce(array_length(parts, 1), 0) < 3 then
+    return false;
+  end if;
+
   if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
     return false;
   end if;
 
+  ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
   if ext in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic') then
     select coalesce(c.images_enabled, true)
       into allow_images
