@@ -365,6 +365,8 @@ begin
 end
 $relay_expiry_allows_cleanup$;
 
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
+
 -- Only the recipient can accept; acceptance unlocks the message, relay,
 -- prekey, and readiness paths without weakening E2E requirements.
 select public.rim_e2e_accept_direct_invitation('31000000-0000-4000-8000-000000000001');
