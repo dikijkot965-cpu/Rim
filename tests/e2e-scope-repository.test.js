@@ -89,19 +89,19 @@ test('ordinary direct chats remain outside the E2E path even if scope metadata i
   assert.equal(rpcCalls, 0);
 });
 
-test('E2E scope readiness does not call relay registry RPC for off or pending scopes', async () => {
+test('non-secret private group readiness does not call relay registry RPC for off or pending scopes', async () => {
   for (const mode of ['off', 'pending']) {
     let rpcCalls = 0;
     const client = {
       rpc: async () => { rpcCalls++; return { data: [], error: null }; },
       from() {
-        const response = { data: { id: 'direct-1', type: 'direct', is_secret: true, e2e_mode: mode, e2e_epoch: 0 }, error: null };
+        const response = { data: { id: 'group-1', type: 'group', is_private: true, e2e_mode: mode, e2e_epoch: 0 }, error: null };
         const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => response };
         return query;
       }
     };
     const repository = new E2EScopeRepository(client, { protocolReady: false });
-    const result = await repository.getScope({ type: 'direct', id: 'direct-1' }, 'user-a');
+    const result = await repository.getScope({ type: 'group', id: 'group-1', is_private: true }, 'user-a');
     assert.equal(result.ok, true);
     assert.equal(result.value.enabled, false);
     assert.equal(rpcCalls, 0);
@@ -129,7 +129,7 @@ test('unknown E2E mode is not silently treated as plaintext-off', async () => {
   const repository = new E2EScopeRepository(client, { protocolReady: false });
   const result = await repository.getScope({ type: 'direct', id: 'direct-1' }, 'user-a');
   assert.equal(result.ok, false);
-  assert.match(result.error.message, /Неизвестный режим E2E/);
+  assert.match(result.error.message, /обязательного E2E/);
 });
 
 test('private group and channel requests activate only after a verified scope exchange', async () => {
