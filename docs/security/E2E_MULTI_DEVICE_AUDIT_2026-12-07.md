@@ -30,6 +30,10 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
 6. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
 
+## SDK compatibility gate
+
+The repository currently pins `@open-e2ee/signal-protocol-sdk` to **14.7.0**. Current OpenE2EE documentation marks the complete device-lifecycle pages as applying to 15.0.0, while the upgrade notes state that managed device-link APIs were introduced in earlier 13.x/14.x releases and that current API names were added in 14.2.0. Before wiring `joinHostedSignalProtocolRelayAccount` / `approveHostedSignalProtocolRelayDeviceLink`, verify their exact exports and callback contracts against the installed 14.7.0 package artifacts. Do not upgrade the SDK as part of this PR: 15.0.0 is a major version change and requires a separate persisted-store, relay-protocol and migration compatibility audit.
+
 ## Required implementation sequence
 
 1. Add a dedicated typed client adapter for `rim-e2e-device-link`; validate action inputs/outputs and never expose link tokens or private material in logs.
