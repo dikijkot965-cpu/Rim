@@ -204,4 +204,6 @@ test('approval and redemption vaults refuse expired challenge deadlines', async 
   };
   await assert.rejects(() => createDeviceLinkApprovalChallenge(input), /expiry is invalid or expired/);
   await assert.rejects(() => createDeviceLinkRedeemChallenge(input), /expiry is invalid or expired/);
+  const retryChallenge = await createDeviceLinkRedeemChallenge({ ...input, allowExpiredForRetry: true });
+  assert.ok(retryChallenge instanceof Uint8Array);
 });
