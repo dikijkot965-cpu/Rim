@@ -292,7 +292,7 @@ test('E2E local message store persists authenticated media descriptors only insi
   const media = {
     version: 1,
     algorithm: 'AES-256-GCM',
-    messageId: 'media-message-1',
+    messageId: 'media-message-1', senderId: 'user-b',
     path: 'user-b/conversation-media/e2e/media-message-1.bin',
     key: 'A'.repeat(43),
     iv: 'A'.repeat(16),
@@ -326,7 +326,7 @@ test('E2E local message store persists authenticated media descriptors only insi
 test('E2E local message store rejects media descriptors with cross-account paths or malformed keys', async () => {
   const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
   const base = {
-    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-message-2',
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-message-2', senderId: 'user-b',
     path: 'user-b/conversation-media/e2e/media-message-2.bin',
     key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
     mimeType: 'image/jpeg', size: 100
