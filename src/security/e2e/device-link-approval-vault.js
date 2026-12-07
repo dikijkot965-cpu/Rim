@@ -94,7 +94,7 @@ class IndexedDBApprovalKeyStore {
   }
 }
 
-export async function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
+export function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
   if (typeof userId !== 'string' || !userId || typeof publicKey !== 'string' || !publicKey) {
     throw new TypeError('Primary approval-key enrollment requires an account and public key.');
   }
@@ -189,7 +189,7 @@ export class RimE2EDeviceLinkApprovalVault {
   #validateRecord(record) {
     if (record?.userId !== this.userId || typeof record.publicKey !== 'string'
       || record.privateKey?.type !== 'private' || record.privateKey.extractable !== false
-      || !Array.isArray(record.privateKey.usages) && !record.privateKey.usages?.includes?.('sign')
+      || !record.privateKey.usages?.includes?.('sign')
       || record.deviceId !== null && record.deviceId !== 1) {
       throw new Error('Stored device approval key is invalid or belongs to another device.');
     }
@@ -198,7 +198,7 @@ export class RimE2EDeviceLinkApprovalVault {
 
   async bindDeviceId(deviceId) {
     const slot = Number(deviceId);
-    if (slot !== 1) throw new Error('The approval key can only be bound to primary device slot 1.');
+    if (slot !== 1) throw new Error('Approval key is already bound to another device slot; only primary slot 1 is permitted.');
     await this.getOrCreate();
     const record = await this.store.get(this.userId);
     if (!record) throw new Error('Primary device approval key is missing.');
