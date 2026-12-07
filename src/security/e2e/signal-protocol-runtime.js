@@ -222,17 +222,32 @@ export class RimSignalProtocolRuntime {
         relay = await this.relayFactory({ userId, storage, sdk });
         const contract = inspectSignalRelayContract(relay);
         if (!contract.valid) throw new Error(`E2E relay не реализует обязательный контракт SDK: ${contract.missing.join(', ')}.`);
-        const devices = await relay.getDevices(userId);
+        let deviceRows;
+        if (this.requirePrimaryDeviceLinkProof) {
+          if (typeof relay.getDeviceDirectory !== 'function') {
+            throw new Error('Primary-device proof requires the complete device directory; the deployed relay Edge Function is outdated.');
+          }
+          deviceRows = await relay.getDeviceDirectory(userId);
+        } else {
+          deviceRows = await relay.getDevices(userId);
+        }
         this.#assertActiveAccount(userId, 'проверка зарегистрированных устройств', generation);
-        const registeredDevices = Array.isArray(devices) ? devices : [];
-        const primary = registeredDevices.find(device => Number(device.deviceId) === 1);
+        if (!Array.isArray(deviceRows)) {
+          throw new Error('RIM relay returned an invalid device directory; automatic primary registration is blocked.');
+        }
+        const primary = deviceRows.find(device =>
+          Number(device.deviceId) === 1
+          && (device.status == null || device.status === 'active')
+          && device.enabled !== false
+          && device.registered !== false
+        );
         const hasLocalIdentity = typeof storage.hasIdentityKey === 'function' ? await storage.hasIdentityKey('aci') : false;
         this.#assertActiveAccount(userId, 'проверка локальной идентичности', generation);
         if (primary && !hasLocalIdentity) {
           throw new Error('У аккаунта уже есть основное E2E-устройство. Для нового браузера сначала нужна защищённая процедура привязки или переноса ключей; перезаписывать устройство нельзя.');
         }
-        if (!primary && registeredDevices.length > 0) {
-          throw new Error('У аккаунта есть активные вторичные E2E-устройства, но основное устройство недоступно; автоматическая регистрация основного устройства запрещена. Требуется явная процедура восстановления.');
+        if (!primary && deviceRows.length > 0) {
+          throw new Error('У аккаунта остались записи E2E-устройств, но основное устройство недоступно; автоматическая регистрация основного устройства запрещена. Требуется явная процедура восстановления.');
         }
         if (!primary) {
           const allocated = await relay.registerDevice(userId, { deviceId: 1, deviceType: 'web' });
