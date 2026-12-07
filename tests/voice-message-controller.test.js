@@ -134,6 +134,26 @@ test('voice send blocks unknown conversation types before upload', async () => {
   controller.dispose();
 });
 
+test('E2E voice fails closed before Storage upload until the server policy is enabled', async () => {
+  let uploads = 0;
+  const controller = new VoiceMessageController({
+    client: { storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; } }) } },
+    e2eRuntime: { isTransportReady: () => true, async sendDirect() { throw new Error('must not send'); } },
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: {
+      enabled: true, peerUserId: 'u2', readiness: { ready: true, transportReady: true, missingUserIds: [] }
+    } }) },
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 2);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Storage RLS-защиты/i);
+  assert.equal(uploads, 0);
+  controller.dispose();
+});
+
 test('E2E voice sends only encrypted storage bytes and Signal-protected media metadata', async () => {
   const calls = [];
   let sentOptions = null;
@@ -165,6 +185,7 @@ test('E2E voice sends only encrypted storage bytes and Signal-protected media me
   const controller = new VoiceMessageController({
     client,
     e2eRuntime,
+    e2eEncryptedMediaStorageEnabled: true,
     e2eScopeRepository: {
       getScope: async () => ({
         ok: true,
