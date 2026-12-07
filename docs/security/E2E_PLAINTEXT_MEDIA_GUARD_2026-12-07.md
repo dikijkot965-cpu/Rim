@@ -17,6 +17,7 @@ At the read-only production snapshot, three required secret direct conversations
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
 
 - Makes the Storage policy helper inspect the target conversation/channel before allowing any upload extension.
+- Applies the same helper to the `chat_files_update_own_folder` policy's `USING` and `WITH CHECK` expressions, closing the existing-object upsert/overwrite path as well as fresh INSERT uploads.
 - Takes a row-level SHARE lock on the target scope so a concurrent transition into E2E cannot race an upload authorization.
 - Blocks all plaintext media in `pending` and `required` scopes, including audio, documents, images and video.
 - Fails closed for secret direct chats in an invalid E2E mode, unknown E2E modes, malformed channel paths, missing conversation rows, and folder-only conversation paths.
@@ -35,6 +36,7 @@ The PostgreSQL 17 integration fixture uses an isolated database and tests:
 - normal conversation and channel media compatibility;
 - E2E-required, pending, secret-misconfigured and unknown-mode upload rejection;
 - image, video, audio, document and folder-only Storage paths;
+- Storage UPDATE policy behavior for overwriting an existing E2E object and moving a personal object into an E2E folder;
 - encrypted text-only message acceptance;
 - plaintext message, image path, sticker metadata and E2E attachment/voice metadata rejection;
 - updates that attempt to move attachments or voice metadata into an E2E scope;
