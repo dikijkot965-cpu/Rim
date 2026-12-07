@@ -288,7 +288,7 @@ begin
     registered,device_link_approval_public_key
   ) values (
     p_user_id,p_requested_device_id,p_device_type,p_encrypted_device_name,'active',true,now(),
-    true,v_link.device_link_approval_public_key
+    false,v_link.device_link_approval_public_key
   );
 
   update public.rim_e2e_device_link_requests
