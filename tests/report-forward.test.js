@@ -21,6 +21,7 @@ test('submitFromDom requires details and username', async () => {
 
 test('forward rejects missing source message', async () => {
   const service = new ForwardMessageService({
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     client: {},
     getUser: () => ({ id: 'u1' }),
     getMessages: () => []
@@ -34,6 +35,8 @@ test('forward inserts into target conversation', async () => {
   const service = new ForwardMessageService({
     client: {
       from(table) {
+        if (table === 'conversation_members') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { conversation_id: 'c2' }, error: null }) };
+        if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 'c2', type: 'direct' }, error: null }) };
         return {
           maybeSingle: async () => table === 'conversations'
             ? ({ data: { id: 'c2', type: 'direct', is_private: false }, error: null })
