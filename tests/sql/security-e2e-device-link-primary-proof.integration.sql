@@ -156,7 +156,9 @@ insert into public.rim_e2e_relay_devices(user_id,device_id,device_type,status,en
 values
  ('10000000-0000-4000-8000-000000000002',1,'web','active',true,true),
  ('10000000-0000-4000-8000-000000000002',2,'web','active',true,true),
- ('10000000-0000-4000-8000-000000000003',1,'web','active',true,true);
+ ('10000000-0000-4000-8000-000000000003',1,'web','active',true,true),
+ ('10000000-0000-4000-8000-000000000004',1,'web','active',true,true),
+ ('10000000-0000-4000-8000-000000000004',2,'web','revoked',false,false);
 
 do $fail_closed$
 begin
@@ -178,6 +180,16 @@ begin
     raise exception 'device link began without primary approval key';
   exception when others then
     if sqlerrm <> 'primary_device_approval_key_required' then raise; end if;
+  end;
+
+  begin
+    perform public.rim_e2e_relay_set_primary_device_link_key(
+      '10000000-0000-4000-8000-000000000004',
+      repeat('M',43)
+    );
+    raise exception 'account with a revoked secondary slot claimed a new primary key';
+  exception when others then
+    if sqlerrm <> 'primary_device_key_enrollment_requires_single_device' then raise; end if;
   end;
 end
 $fail_closed$;
