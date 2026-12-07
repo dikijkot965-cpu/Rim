@@ -377,7 +377,7 @@ export class MessageCommandService {
       });
       plaintextBytes.fill(0);
       plaintextBytes = null;
-      const media = { ...encrypted.descriptor, messageId, path };
+      const media = { ...encrypted.descriptor, messageId, senderId: userId, path };
       ciphertextBlob = new Blob([encrypted.ciphertext], { type: 'application/octet-stream' });
       encrypted.ciphertext.fill(0);
       this.notify('Загружаю зашифрованное изображение…');
