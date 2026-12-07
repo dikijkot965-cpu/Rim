@@ -45,6 +45,14 @@ test('secondary device approval key is bound at begin and copied on redemption',
   assert.match(sql, /primary_device_approval_key_required/);
 });
 
+test('secondary device redemption is idempotent but never reactivates revoked slots', () => {
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /if v_link\.state = 'redeemed' then/);
+  assert.match(sql, /device_link_approval_public_key = v_link\.device_link_approval_public_key/);
+  assert.match(sql, /status = 'active'[\s\S]*enabled = true/);
+  assert.match(sql, /raise exception 'device_slot_already_used'/);
+});
+
 test('new device approval proof is stored and returned by the server request endpoint', () => {
   const edge = read('supabase/functions/rim-e2e-device-link/index.ts');
   assert.match(edge, /deviceLinkApprovalPublicKey/);
