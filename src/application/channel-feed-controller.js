@@ -830,7 +830,7 @@ export class ChannelFeedController {
         this.notify?.('Не удалось подтвердить режим защиты канала. Публикация остановлена.');
         return;
       }
-      if (scopeResult.value?.enabled) {
+      if (scopeResult.value.enabled || scopeResult.value.pendingActivation === true) {
         if (mediaFile) { this.notify?.('Для E2E-канала пока поддерживается только текстовая публикация. Медиа не загружено.'); return; }
         let protectedScope = scopeResult.value;
         if (!protectedScope.readiness?.transportReady && Array.isArray(protectedScope.readiness?.missingUserIds)
