@@ -94,7 +94,7 @@ test('ChannelFeedController opens shell then enrichment without inline ID handle
   const result = await controller.open('ch1');
   assert.ok(result);
   assert.equal(documentRef.getElementById('rimChannelFull')?.id, 'rimChannelFull');
-  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.match(html, /Новости &lt;x&gt;/);
   assert.match(html, /data-rim-cf-action="close"/);
   assert.doesNotMatch(html, /onclick="rimLeaveChannel/);
@@ -297,6 +297,7 @@ test('pending private E2E channel hides plaintext media, polls, reactions and co
     notify: () => {}
   });
   await controller.open('ch1');
+  await new Promise(resolve => setImmediate(resolve));
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.match(html, /Завершить настройку E2E/);
   assert.match(html, /id="rimChannelPostBody"[^>]*disabled/);
