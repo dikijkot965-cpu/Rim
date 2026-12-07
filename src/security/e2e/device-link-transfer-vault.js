@@ -205,6 +205,10 @@ export class RimE2EDeviceLinkTransferVault {
       throw new Error('Stored device-link slot is invalid.');
     }
     if (expiresAt !== null && !Number.isSafeInteger(expiresAt)) throw new Error('Stored device-link expiry is invalid.');
+    if (expiresAt !== null && expiresAt <= Date.now()) {
+      await this.#delete(id);
+      return null;
+    }
     if (record.deviceLinkApprovalPublicKey) fromBase64Url(record.deviceLinkApprovalPublicKey, 32, 'Stored device approval public key');
     const ciphertext = fromBase64Url(record.ciphertext, DEVICE_LINK_HYBRID_LENGTHS.x25519 + DEVICE_LINK_HYBRID_LENGTHS.kemSecret + 16, 'Wrapped transfer secrets');
     const aad = encoder.encode(`RIM-E2E-DEVICE-LINK-VAULT-V1|${id}`);
