@@ -76,3 +76,21 @@ test('message DOM lookup handles absent roots and normalizes numeric IDs', () =>
   const numeric = { dataset: { id: '42' } };
   assert.equal(findElementByDataValue({ querySelectorAll: () => [numeric] }, '[data-id]', 'id', 42), numeric);
 });
+
+test('E2E media renders a delegated decrypt action without exposing its key in HTML', () => {
+  const media = {
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-1',
+    path: 'user-a/conversation-1/e2e/media-1.bin',
+    key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
+    mimeType: 'image/png', size: 100
+  };
+  const html = buildMessageArticleHtml({
+    id: 'user-a:media-1', sender_id: 'user-a', body: '',
+    created_at: '2026-01-01T12:00:00Z', _rimE2E: true,
+    _rimLocalOnly: true, _rimEncrypted: true, _rimE2EMedia: media
+  }, { currentUserId: 'user-a', profiles: {}, messages: [] });
+  assert.match(html, /data-rim-e2e-media-id="user-a:media-1"/);
+  assert.match(html, /Открыть защищённое изображение/);
+  assert.doesNotMatch(html, /A{43}/);
+  assert.doesNotMatch(html, /media-1\.bin/);
+});
