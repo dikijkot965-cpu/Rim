@@ -162,7 +162,7 @@ test('E2E local message store accepts only the RIM encrypted text envelope forma
   const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
   const accepted = await store.acceptIncoming({
     messageId: 'message-2', senderId: 'user-b', timestamp: 456,
-    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, conversationId: 'conversation-2', body: 'Привет', recipientId: 'user-a', timestamp: 456 }),
+    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: 'message-2', conversationId: 'conversation-2', body: 'Привет', recipientId: 'user-a', timestamp: 456 }),
   });
   assert.equal(accepted.body, 'Привет');
   assert.equal(accepted.direction, 'incoming');
@@ -257,7 +257,7 @@ test('incoming E2E envelope is rejected when its SDK account no longer matches t
   const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, getUser: () => ({ id: currentUser }) });
   await assert.rejects(() => store.acceptIncoming({
     messageId: 'old-account-message', senderId: 'peer',
-    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, conversationId: 'chat', body: 'Alice content' })
+    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: 'old-account-message', conversationId: 'chat', body: 'Alice content' })
   }, { expectedUserId: 'alice' }), /не совпадает с владельцем E2E-сообщения/);
   assert.equal(indexedDBRef.dbs.size, 0);
 });
