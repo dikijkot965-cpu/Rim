@@ -73,6 +73,16 @@ async function indexedAdd(indexedDBRef, record) {
   } finally { db.close(); }
 }
 
+async function indexedPut(indexedDBRef, record) {
+  const db = await openVault(indexedDBRef);
+  try {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const done = transactionDone(tx);
+    await requestResult(tx.objectStore(STORE_NAME).put(record));
+    await done;
+  } finally { db.close(); }
+}
+
 async function indexedDelete(indexedDBRef, id) {
   const db = await openVault(indexedDBRef);
   try {
@@ -93,7 +103,7 @@ export class RimE2EDeviceLinkTransferVault {
   constructor({ userId, indexedDBRef = globalThis.indexedDB, cryptoRef = globalThis.crypto, store = null } = {}) {
     if (typeof userId !== 'string' || !userId || userId.length > 128) throw new TypeError('A RIM account ID is required for the transfer vault.');
     if (!store && typeof indexedDBRef?.open !== 'function') throw new Error('IndexedDB CryptoKey persistence is required for device linking.');
-    if (store && ['get','add','delete'].some(name => typeof store[name] !== 'function')) {
+    if (store && ['get','add','put','delete'].some(name => typeof store[name] !== 'function')) {
       throw new TypeError('Transfer vault store must implement get, add and delete.');
     }
     if (!cryptoRef?.subtle || !cryptoRef?.getRandomValues) throw new Error('Web Crypto is required for the transfer vault.');
@@ -116,8 +126,28 @@ export class RimE2EDeviceLinkTransferVault {
     return this.store ? this.store.add(record) : indexedAdd(this.indexedDB, record);
   }
 
+  async #put(record) {
+    return this.store ? this.store.put(record) : indexedPut(this.indexedDB, record);
+  }
+
   async #delete(id) {
     return this.store ? this.store.delete(id) : indexedDelete(this.indexedDB, id);
+  }
+
+  async bindRequest(address, { deviceId, expiresAt, deviceLinkApprovalPublicKey }) {
+    const id = this.#id(address);
+    const record = await this.#get(id);
+    if (!record) throw new Error('Transfer receiver keys must exist before binding the server request.');
+    if (!Number.isInteger(Number(deviceId)) || Number(deviceId) < 2 || Number(deviceId) > 5 ||
+        !Number.isSafeInteger(Number(expiresAt)) || Number(expiresAt) <= Date.now()) {
+      throw new TypeError('Server-assigned device-link slot or expiry is invalid.');
+    }
+    fromBase64Url(deviceLinkApprovalPublicKey, 32, 'New-device approval public key');
+    if (record.deviceId != null && Number(record.deviceId) !== Number(deviceId)) {
+      throw new Error('Transfer receiver keys are already bound to another device slot.');
+    }
+    await this.#put({ ...record, deviceId: Number(deviceId), expiresAt: Number(expiresAt), deviceLinkApprovalPublicKey });
+    return Object.freeze({ deviceId: Number(deviceId), expiresAt: Number(expiresAt) });
   }
 
   async create(address) {
@@ -141,7 +171,10 @@ export class RimE2EDeviceLinkTransferVault {
         ciphertext: toBase64Url(ciphertext),
         x25519PublicKey: toBase64Url(keys.x25519PublicKey),
         kemPublicKey: toBase64Url(keys.kemPublicKey),
-        createdAt: Date.now()
+        createdAt: Date.now(),
+        deviceId: null,
+        expiresAt: null,
+        deviceLinkApprovalPublicKey: null
       });
       return Object.freeze({
         x25519PublicKey: toBase64Url(keys.x25519PublicKey),
@@ -173,7 +206,10 @@ export class RimE2EDeviceLinkTransferVault {
         x25519PrivateKey: plaintext.slice(0, xLength),
         x25519PublicKey: fromBase64Url(record.x25519PublicKey, xLength, 'Stored X25519 public key'),
         kemSecretKey: plaintext.slice(xLength),
-        kemPublicKey: fromBase64Url(record.kemPublicKey, DEVICE_LINK_HYBRID_LENGTHS.kemPublic, 'Stored ML-KEM public key')
+        kemPublicKey: fromBase64Url(record.kemPublicKey, DEVICE_LINK_HYBRID_LENGTHS.kemPublic, 'Stored ML-KEM public key'),
+        deviceId: record.deviceId == null ? null : Number(record.deviceId),
+        expiresAt: record.expiresAt == null ? null : Number(record.expiresAt),
+        deviceLinkApprovalPublicKey: record.deviceLinkApprovalPublicKey || null
       };
     } finally {
       plaintext.fill(0);
