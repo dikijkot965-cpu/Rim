@@ -96,6 +96,46 @@ async function indexedDbAdd(indexedDBRef, record) {
   }
 }
 
+async function indexedDbBind(indexedDBRef, userId, deviceId) {
+  const opening = indexedDBRef.open(DB_NAME, 1);
+  opening.onupgradeneeded = () => {
+    const db = opening.result;
+    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'userId' });
+  };
+  const db = await requestResult(opening);
+  try {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const done = transactionDone(tx);
+    let next = null;
+    let failure = null;
+    const request = tx.objectStore(STORE_NAME).get(userId);
+    request.onsuccess = () => {
+      try {
+        if (!request.result) throw new Error('RIM device-link approval key has not been created.');
+        const current = validateRecord(request.result, userId);
+        if (current.deviceId !== null && current.deviceId !== deviceId) {
+          throw new Error('RIM device-link approval key is already bound to another device slot.');
+        }
+        next = { ...current, deviceId };
+        tx.objectStore(STORE_NAME).put(next);
+      } catch (error) {
+        failure = error;
+        tx.abort();
+      }
+    };
+    request.onerror = () => { failure = request.error || new Error('IndexedDB approval key lookup failed.'); };
+    try {
+      await done;
+    } catch (error) {
+      throw failure || error;
+    }
+    if (!next) throw new Error('RIM device-link approval key binding did not complete.');
+    return next;
+  } finally {
+    db.close();
+  }
+}
+
 async function indexedDbPut(indexedDBRef, record) {
   const opening = indexedDBRef.open(DB_NAME, 1);
   opening.onupgradeneeded = () => {
@@ -178,8 +218,8 @@ export class RimE2EDeviceLinkApprovalVault {
     if (!store && typeof indexedDBRef?.open !== 'function') {
       throw new Error('IndexedDB CryptoKey persistence is required for device-link approval.');
     }
-    if (store && (typeof store.get !== 'function' || typeof store.add !== 'function' || typeof store.put !== 'function')) {
-      throw new TypeError('Device approval key store must implement atomic get, add and put operations.');
+    if (store && (typeof store.get !== 'function' || typeof store.add !== 'function' || typeof store.bind !== 'function')) {
+      throw new TypeError('Device approval key store must implement atomic get, add and bind operations.');
     }
     if (!cryptoRef?.subtle) throw new Error('Web Crypto Ed25519 support is required for device-link approval.');
     this.userId = userId;
@@ -199,12 +239,6 @@ export class RimE2EDeviceLinkApprovalVault {
     await this.#assertKeyPair(record);
     this.record = record;
     return record;
-  }
-
-  async #putRecord(record) {
-    if (this.store) await this.store.put(record);
-    else await indexedDbPut(this.indexedDB, record);
-    this.record = record;
   }
 
   async #assertKeyPair(record) {
@@ -251,10 +285,11 @@ export class RimE2EDeviceLinkApprovalVault {
     const slot = requireDeviceId(deviceId);
     const record = await this.#getRecord();
     if (!record) throw new Error('RIM device-link approval key has not been created.');
-    if (record.deviceId !== null && record.deviceId !== slot) {
-      throw new Error('RIM device-link approval key is already bound to another device slot.');
-    }
-    if (record.deviceId !== slot) await this.#putRecord({ ...record, deviceId: slot });
+    const next = this.store
+      ? await this.store.bind(this.userId, slot)
+      : await indexedDbBind(this.indexedDB, this.userId, slot);
+    this.record = validateRecord(next, this.userId);
+    await this.#assertKeyPair(this.record);
     return slot;
   }
 
