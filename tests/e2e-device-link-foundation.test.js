@@ -26,7 +26,7 @@ test('trusted E2E device-link Edge Function verifies primary approval and restri
   assert.match(edge, /rim_e2e_relay_begin_device_link/);
   assert.match(edge, /rim_e2e_relay_get_device_link_request/);
   assert.match(edge, /crypto\.subtle\.verify/);
-  assert.match(edge, /DEVICE-LINK-APPROVAL-V1/);
+  assert.match(edge, /DEVICE-LINK-APPROVAL-V2/);
   assert.match(edge, /rim_e2e_relay_approve_device_link/);
   assert.match(edge, /deviceId<2\|\|deviceId>5/);
   assert.match(edge, /rim_e2e_relay_register_linked_device/);
