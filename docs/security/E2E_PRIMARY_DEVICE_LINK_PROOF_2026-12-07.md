@@ -6,7 +6,7 @@ The Iteration 167 link endpoint allocated a secondary slot under an account lock
 
 This did not establish the promised invariant that only the primary device can authorize a new device.
 
-## Changes in this branch
+## Implementation merged to main (PR #58)
 
 - Add `device_link_approval_public_key` to the relay device directory and pending link requests.
 - Add an explicit primary-key enrollment RPC. Enrollment requires active registered device 1 and exactly one active registered device for the account. The first enrollment is signed by the existing Signal account identity, which is still local to the sole primary device before linking.
@@ -44,7 +44,7 @@ This closes the primary-approval authorization gap. It does **not** complete the
 - secondary-device runtime initialization and per-device local Signal storage selection are still pending;
 - revocation/session re-establishment and full two-device offline/online integration remain future work.
 
-No production data or schema was changed in this branch. The SQL migration is staged under `supabase/archive/unapplied` and has not been applied.
+PR #58 merged this implementation into `main`. The generated browser bundle was published with the feature flag disabled. No production database data/schema or Supabase Edge Function was changed. The SQL migration remains staged under `supabase/archive/unapplied` and has not been applied.
 
 ## Signal SDK 14.7.0 compatibility assessment
 
