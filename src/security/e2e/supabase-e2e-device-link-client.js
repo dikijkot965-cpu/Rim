@@ -20,6 +20,14 @@ function requireBase64Url(value, name, expectedBytes, maxLength = 4096) {
   return normalized;
 }
 
+function requireTimestamp(value, name) {
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) {
+    throw new Error(`RIM device-link server returned an invalid ${name}.`);
+  }
+  return timestamp;
+}
+
 function requireDeviceId(value) {
   const deviceId = Number(value);
   if (!Number.isInteger(deviceId) || deviceId < 2 || deviceId > 5) {
@@ -79,7 +87,7 @@ export class SupabaseE2EDeviceLinkClient {
     });
     return Object.freeze({
       deviceId: requireDeviceId(result.deviceId),
-      expiresAt: Number(result.expiresAt)
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
     });
   }
 
