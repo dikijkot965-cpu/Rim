@@ -39,7 +39,7 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_guard_e2e_channel_plaintext_write/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_wallpapers/);
   assert.match(migration, /e2e_channel_has_plaintext_wallpaper/);
-  assert.equal((migration.match(/create or replace function private\\.rim_guard_e2e_channel_plaintext_activation/g) ?? []).length, 1);
+  assert.equal(migration.split('create or replace function private.rim_guard_e2e_channel_plaintext_activation').length - 1, 1);
   assert.match(fixture, /channel with an existing plaintext wallpaper activated E2E/);
   assert.match(migration, /if coalesce\(parts\[2\], ''\) = 'channels' then/);
   assert.match(fixture, /E2E channel accepted a plaintext wallpaper/);
