@@ -924,11 +924,19 @@ to authenticated
 using (
   bucket_id = 'chat-files'
   and (storage.foldername(name))[1] = (auth.uid())::text
+  and not (
+    cardinality(string_to_array(name, '/')) = 4
+    and (string_to_array(name, '/'))[3] = 'e2e'
+  )
   and private.rim_chat_media_upload_allowed(name)
 )
 with check (
   bucket_id = 'chat-files'
   and (storage.foldername(name))[1] = (auth.uid())::text
+  and not (
+    cardinality(string_to_array(name, '/')) = 4
+    and (string_to_array(name, '/'))[3] = 'e2e'
+  )
   and private.rim_chat_media_upload_allowed(name)
 );
 
