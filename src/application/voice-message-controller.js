@@ -10,6 +10,7 @@ export class VoiceMessageController {
     client,
     e2eScopeRepository = null,
     e2eRuntime = null,
+    e2eEncryptedMediaStorageEnabled = false,
     getUser,
     getActiveConversation,
     notify = () => {},
@@ -23,6 +24,7 @@ export class VoiceMessageController {
     this.client = client;
     this.e2eScopeRepository = e2eScopeRepository;
     this.e2eRuntime = e2eRuntime;
+    this.e2eEncryptedMediaStorageEnabled = e2eEncryptedMediaStorageEnabled === true;
     this.getUser = getUser;
     this.getActiveConversation = getActiveConversation;
     this.notify = notify;
@@ -252,6 +254,7 @@ export class VoiceMessageController {
   }
 
   async sendE2EVoice(blob, durationSeconds, { user, conversation, contextIsCurrent, abortForContextChange, scope }) {
+    if (!this.e2eEncryptedMediaStorageEnabled) return Err(new Error('E2E-голосовые временно отключены до развёртывания Storage RLS-защиты. Файл не загружен.'));
     const userId = String(user?.id || '');
     const conversationId = String(conversation?.id || '');
     let uploaded = false;
