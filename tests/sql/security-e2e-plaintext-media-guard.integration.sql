@@ -216,8 +216,6 @@ insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000002','user-a/personal/wallpaper.png','50000000-0000-4000-8000-000000000001');
 insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
-insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
-values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
 
 do $channel_writes$
 declare
