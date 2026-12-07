@@ -209,6 +209,7 @@ export class ChatInfoController {
       && String(secretInvitation?.created_by || '') === currentUserId;
     const isSecretInvitationRecipient = isSecretInvitationPending && !isSecretInvitationCreator;
     const hasUnexpiredPairRelayEnvelopes = secretInvitation?.has_unexpired_pair_relay_envelopes === true;
+    const hasInvitationMessages = secretInvitation?.has_messages === true;
     const canCancelSecretInvitation = isSecretInvitationCreator && secretInvitation?.can_cancel === true;
     const canDeclineSecretInvitation = isSecretInvitationRecipient && secretInvitation?.can_decline === true;
     const e2eAction = secretInvitationError
@@ -227,7 +228,7 @@ export class ChatInfoController {
     const e2eInfo = secretInvitationError
       ? `<div class="rim-info-e2e-note"><b>⚠ Состояние секретной переписки не подтверждено</b><br>Передача сообщений заблокирована до восстановления обязательного E2E и проверки согласия.</div>`
       : isSecretInvitationPending
-        ? `<div class="rim-info-e2e-note"><b>🔒 Ожидается согласие собеседника</b><br>Секретная переписка не принимает сообщения до принятия приглашения.${hasUnexpiredPairRelayEnvelopes ? '<br>Отмена и отклонение временно недоступны: в E2E-ретрансляторе ещё сохраняются неистёкшие конверты для этой пары. Принятие приглашения доступно.' : ''}</div>`
+        ? `<div class="rim-info-e2e-note"><b>🔒 Ожидается согласие собеседника</b><br>Секретная переписка не принимает сообщения до принятия приглашения.${hasUnexpiredPairRelayEnvelopes ? '<br>Отмена и отклонение временно недоступны: в E2E-ретрансляторе ещё сохраняются неистёкшие конверты для этой пары. Принятие приглашения доступно.' : ''}${hasInvitationMessages ? '<br>В переписке уже есть сообщения. Отмена и отклонение недоступны; принять приглашение можно.' : ''}</div>`
         : conversation.e2e_mode === 'required'
           ? `<div class="rim-info-e2e-note"><b>🔒 E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Проверка личности ключей — отдельная дополнительная процедура.</div>`
           : '';
