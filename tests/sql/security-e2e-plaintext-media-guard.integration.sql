@@ -164,6 +164,40 @@ create table public.chat_voice_messages (
   duration_seconds integer
 );
 
+create table public.message_reactions (
+  id uuid primary key,
+  message_id uuid not null references public.chat_messages(id) on delete cascade,
+  user_id uuid not null,
+  emoji text not null,
+  created_at timestamptz not null default now()
+);
+
+create table public.chat_polls (
+  id uuid primary key,
+  conversation_id uuid not null references public.conversations(id),
+  creator_id uuid not null,
+  question text not null,
+  multiple_choice boolean not null default false,
+  anonymous boolean not null default false,
+  closes_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table public.chat_poll_options (
+  id uuid primary key,
+  poll_id uuid not null references public.chat_polls(id) on delete cascade,
+  option_text text not null,
+  sort_order integer not null
+);
+
+create table public.chat_poll_votes (
+  poll_id uuid not null references public.chat_polls(id) on delete cascade,
+  option_id uuid not null references public.chat_poll_options(id) on delete cascade,
+  user_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (poll_id, user_id)
+);
+
 \echo 'Apply staged E2E plaintext media guard'
 \i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
 
@@ -181,7 +215,7 @@ insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000003',false,'pending'),
 ('20000000-0000-4000-8000-000000000004',false,'broken'),
 ('20000000-0000-4000-8000-000000000005',true,'required'),
-('20000000-0000-4000-8000-000000000007',false,'off');
+('20000000-0000-4000-8000-000000000007',false,'off'),
 ('20000000-0000-4000-8000-000000000008',false,'off');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
@@ -455,6 +489,63 @@ insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_ve
 values
 ('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}'),
 ('40000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"secret-opaque"}');
+insert into public.message_reactions(id,message_id,user_id,emoji)
+values ('70000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','👍');
+
+insert into public.chat_polls(id,conversation_id,creator_id,question,multiple_choice,anonymous)
+values ('71000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','Ordinary poll?',false,false);
+insert into public.chat_poll_options(id,poll_id,option_text,sort_order)
+values ('72000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','Yes',1);
+insert into public.chat_poll_votes(poll_id,option_id,user_id)
+values ('71000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
+
+alter table public.chat_polls disable trigger rim_guard_e2e_plaintext_chat_polls;
+insert into public.chat_polls(id,conversation_id,creator_id,question,multiple_choice,anonymous)
+values ('71000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','Legacy E2E poll?',false,false);
+alter table public.chat_polls enable trigger rim_guard_e2e_plaintext_chat_polls;
+
+alter table public.chat_poll_options disable trigger rim_guard_e2e_plaintext_chat_poll_options;
+insert into public.chat_poll_options(id,poll_id,option_text,sort_order)
+values ('72000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002','Legacy option',1);
+alter table public.chat_poll_options enable trigger rim_guard_e2e_plaintext_chat_poll_options;
+
+do $message_reaction_and_poll_guard$
+declare
+  rejected boolean := false;
+begin
+  begin
+    insert into public.message_reactions(id,message_id,user_id,emoji)
+    values ('70000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','🔥');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'E2E message accepted plaintext reaction'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_polls(id,conversation_id,creator_id,question,multiple_choice,anonymous)
+    values ('71000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','E2E poll?',false,false);
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'E2E conversation accepted plaintext poll'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_poll_options(id,poll_id,option_text,sort_order)
+    values ('72000000-0000-4000-8000-000000000003','71000000-0000-4000-8000-000000000002','Injected option',2);
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'E2E poll accepted plaintext option'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_poll_votes(poll_id,option_id,user_id)
+    values ('71000000-0000-4000-8000-000000000002','72000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'E2E poll accepted plaintext vote'; end if;
+end
+$message_reaction_and_poll_guard$;
+
 
 do $messages$
 declare
