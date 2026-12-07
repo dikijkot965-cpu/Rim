@@ -25,6 +25,7 @@ function createRelay() {
   return Object.assign(Object.fromEntries(methods.map(name => [name, async () => true])), {
     relayConnectionState: { state: 'stopped', since: Date.now() },
     getDevices: async () => [{ deviceId: 1, registered: true }],
+    getDeviceDirectory: async () => [{ deviceId: 1, status: 'active', enabled: true, registered: true }],
     registerDevice: async () => 1,
     setCurrentDevice: (_userId, deviceId) => deviceId
   });
@@ -68,11 +69,11 @@ function createApprovalKeyStore() {
   };
 }
 
-function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore }) {
+function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore, relay = createRelay() }) {
   return new RimSignalProtocolRuntime({
     getUser: () => ({ id: 'user-primary-proof' }),
     environment: { isSecureContext: true, indexedDB: {}, crypto: cryptoRef },
-    relayFactory: async () => createRelay(),
+    relayFactory: async () => relay,
     getDeviceLinkClient: () => deviceLinkClient,
     requirePrimaryDeviceLinkProof: true,
     deviceLinkApprovalKeyStore: approvalKeyStore,
@@ -122,5 +123,33 @@ test('runtime refuses to start when local approval key differs from the server p
   await assert.rejects(() => runtime.initialize(), /does not own the primary E2E device key|не владеет ключом основного E2E-устройства/);
   assert.equal(runtime.client, null);
   assert.equal(runtime.storage, null);
+  assert.equal(runtime.deviceLinkApprovalVault, null);
+});
+
+test('runtime refuses primary recreation when revoked or unregistered secondary rows remain', async () => {
+  const identity = await keys.generateIdentityKeyPair();
+  const storage = createStorage(identity);
+  const relay = createRelay();
+  let registrations = 0;
+  relay.getDeviceDirectory = async () => [
+    { deviceId: 2, status: 'revoked', enabled: false, registered: false }
+  ];
+  relay.registerDevice = async () => { registrations += 1; return 1; };
+  const runtime = createRuntime({
+    storage,
+    identity,
+    deviceLinkClient: {
+      getPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: null }),
+      setPrimaryApprovalKey: async () => { throw new Error('must not enroll a replacement primary'); }
+    },
+    approvalKeyStore: createApprovalKeyStore(),
+    relay
+  });
+  await assert.rejects(
+    () => runtime.initialize(),
+    /основное устройство недоступно.*автоматическая регистрация основного устройства запрещена/
+  );
+  assert.equal(registrations, 0);
+  assert.equal(runtime.client, null);
   assert.equal(runtime.deviceLinkApprovalVault, null);
 });
