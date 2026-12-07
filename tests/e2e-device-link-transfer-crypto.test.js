@@ -26,7 +26,7 @@ function context(deviceId = 2) {
 }
 
 test('hybrid device-link envelope round-trips with X25519 and ML-KEM-768', async () => {
-  const receiver = generateDeviceLinkReceiverKeys(webcrypto);
+  const receiver = await generateDeviceLinkReceiverKeys(webcrypto);
   const binding = context();
   const payload = {
     version: 1,
@@ -74,7 +74,7 @@ test('hybrid envelope authentication binds the account, slot, expiry and approva
       cryptoRef: webcrypto
     }));
     await assert.rejects(() => openDeviceLinkEnvelope(envelope, {
-      receiverKeys: generateDeviceLinkReceiverKeys(webcrypto),
+      receiverKeys: await generateDeviceLinkReceiverKeys(webcrypto),
       context: binding,
       cryptoRef: webcrypto
     }));
