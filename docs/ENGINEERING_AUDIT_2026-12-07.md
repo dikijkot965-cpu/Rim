@@ -190,6 +190,20 @@ The 15 staged files at the snapshot include:
 
 The production ledger is internally reconciled, but this does not prove the live schema is identical to all local definitions.
 
+### Live Supabase read-only revalidation
+
+The connected production project `Императорский Мессенджер` is `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.003. A fresh read-only MCP check during this audit confirmed:
+- Production migration history: 156 entries, latest `20261206085934`; comparing the live versions with the checked-in ledger produced **156 exact matches, zero missing sources and zero repository-only versions**.
+- No production migration or data mutation was performed.
+- Active Edge Function `rim-e2e-device-link` is version 1 and still uses the V1 account-identity approval challenge; it has no primary-key enrollment action or V2 device-bound approval proof.
+- Active Edge Function `rim-e2e-relay` is version 2 and does not contain the V2 primary-device proof contract.
+- Production schema lacks `device_link_approval_public_key` on both `rim_e2e_relay_devices` and `rim_e2e_device_link_requests`; the primary-device proof migration is therefore definitely not applied.
+- There are currently 2 active, enabled, registered relay devices. This makes the not-yet-deployed primary-device proof a material production security gap, not merely a future feature item.
+- Current pending E2E group snapshot: 2 groups, 27 messages, 26 with non-empty plaintext body, 1 sticker reference, 17 with forward metadata, and 1 reaction. Counts overlap and must not be summed as unique messages. The server-side preflight remains blocked.
+- Current secret direct invitation snapshot: 4 required-E2E direct conversations without acceptance rows, and 0 messages in those unaccepted conversations. There are 11 unexpired pair-scoped relay envelopes matching those participants, 5 still undelivered. Keep cancel/decline blocked until the envelopes can be safely reconciled.
+- Supabase's table advisor marks `private.rim_e2e_activation_context` as a **critical RLS-disabled finding**. Catalog inspection confirms RLS is off and there are no policies. A separate privilege check found no `anon` schema usage or table privileges, and no `authenticated` table privileges (although `authenticated` has schema USAGE). This reduces direct Data API exposure at this snapshot, but does not remove the defense-in-depth gap. Do not auto-enable RLS: first review every SECURITY DEFINER path and the intended transaction-local access pattern, then add a narrowly scoped policy or keep direct grants revoked.
+- Current Supabase advisors: leaked-password protection disabled (1); authenticated-executable SECURITY DEFINER functions (69); multiple permissive policy warnings (14); unindexed foreign keys (96); RLS-enabled tables with no policies (53); unused indexes (136). These require semantic and query-plan review, not bulk automated changes.
+
 ## P0/P1 security findings and deployment blockers
 
 ### 1. E2E plaintext media guard — staged, blocked by legacy data
@@ -206,8 +220,8 @@ The migration's read-only preflight intentionally aborts while these records rem
 ### 2. Pending secret direct invitations
 
 PR #59 is merged. Production snapshot:
-- three secret direct invitations without acceptance rows and without chat messages;
-- one pending invitation had 11 pair-scoped relay envelopes, five undelivered.
+- four secret direct invitations without acceptance rows and without chat messages (fresh live snapshot; the earlier audit snapshot had three);
+- 11 unexpired pair-scoped relay envelopes match the involved participants, five undelivered.
 
 Because those envelopes are pair-scoped and do not identify a conversation, cancellation/decline must not delete a conversation while unexpired envelopes may still belong to it. The direct-invitation migration remains staged. Recheck current state before deployment.
 
@@ -227,14 +241,15 @@ Do not describe RIM E2E as multi-device-ready. Do not enable the feature flag be
 
 ### 4. Other production security follow-ups
 
-The prior read-only production snapshot recorded:
+The fresh Supabase advisor snapshot reports:
 - leaked-password protection disabled;
 - 69 authenticated-executable SECURITY DEFINER functions requiring semantic authorization review;
 - 14 multiple-permissive-policy warnings;
 - 96 unindexed foreign-key warnings;
-- six owner-managed anonymous default-ACL entries that the migration executor could not change.
+- 53 RLS-enabled tables without policies (some may be intentionally inaccessible);
+- 136 unused-index warnings requiring workload-aware review.
 
-A previous audit also flagged RLS disabled on `private.rim_e2e_activation_context`, despite no direct anon/authenticated SELECT grant. Revalidate the current catalog and review SECURITY DEFINER call paths. These are audit findings, not proof that every item remains unchanged today.
+The advisor also flags `private.rim_e2e_activation_context` as critical because RLS is disabled. The current catalog confirms no `anon` schema/table privileges and no `authenticated` table privileges, but the table has no policies and remains a defense-in-depth issue. Do not apply the advisor's one-line RLS remediation blindly: the table is used by activation transaction context, so its legitimate server-side access path must be reviewed first. Six owner-managed anonymous default-ACL entries were recorded in the previous production audit and should be rechecked separately.
 
 ## Architecture and product state
 
