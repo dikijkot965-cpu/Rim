@@ -21,6 +21,7 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_guard_e2e_plaintext_voice/);
   assert.match(migration, /image_path is not null/);
   assert.match(migration, /sticker_id is not null/);
+  assert.match(migration, /forwarded_hide_sender/);
   assert.match(migration, /e2e_required_plaintext_media_or_metadata_rejected/);
   assert.match(migration, /e2e_plaintext_attachment_rejected/);
   assert.match(migration, /e2e_plaintext_voice_rejected/);
