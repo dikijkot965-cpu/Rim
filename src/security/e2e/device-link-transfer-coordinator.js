@@ -247,34 +247,34 @@ export class RimE2EDeviceLinkTransferCoordinator {
   async redeem({ address }) {
     if (!this.storage || !this.transferVault) throw new Error('The secondary Signal store and transfer vault are required to redeem a device link.');
     const receiver = await this.transferVault.get(address);
-    if (!receiver || !receiver.deviceId || !receiver.expiresAt || !receiver.deviceLinkApprovalPublicKey) {
-      throw new Error('This browser has no persisted private keys for the requested device-link session.');
-    }
-    const approval = await this.approvalVault.getOrCreate();
-    if (approval.deviceId !== null && Number(approval.deviceId) !== receiver.deviceId) {
-      throw new Error('The local approval key is already bound to another device slot.');
-    }
-    if (approval.publicKey !== receiver.deviceLinkApprovalPublicKey) {
-      throw new Error('The local approval key does not match the pending transfer request.');
-    }
-    const status = await this.deviceLinkClient.getStatus(address);
-    if (status.deviceId !== receiver.deviceId || !['approved','redeemed'].includes(status.state) ||
-        typeof status.envelope !== 'string' || status.expiresAt !== receiver.expiresAt) {
-      throw new Error('The server-side device-link status does not match the local request.');
-    }
-    if (status.state !== 'redeemed' && status.expiresAt <= this.clock()) {
-      throw new Error('The approved device-link request has expired.');
-    }
-    const context = {
-      userId: this.userId,
-      deviceId: receiver.deviceId,
-      address,
-      expiresAt: receiver.expiresAt,
-      newDeviceApprovalPublicKey: approval.publicKey
-    };
-    let payload;
+    if (!receiver) throw new Error('This browser has no persisted private keys for the requested device-link session.');
     try {
-      payload = validatePayload(await openDeviceLinkEnvelope(status.envelope, {
+      if (!receiver.deviceId || !receiver.expiresAt || !receiver.deviceLinkApprovalPublicKey) {
+        throw new Error('The persisted device-link request metadata is incomplete.');
+      }
+      const approval = await this.approvalVault.getOrCreate();
+      if (approval.deviceId !== null && Number(approval.deviceId) !== receiver.deviceId) {
+        throw new Error('The local approval key is already bound to another device slot.');
+      }
+      if (approval.publicKey !== receiver.deviceLinkApprovalPublicKey) {
+        throw new Error('The local approval key does not match the pending transfer request.');
+      }
+      const status = await this.deviceLinkClient.getStatus(address);
+      if (status.deviceId !== receiver.deviceId || !['approved','redeemed'].includes(status.state) ||
+          typeof status.envelope !== 'string' || status.expiresAt !== receiver.expiresAt) {
+        throw new Error('The server-side device-link status does not match the local request.');
+      }
+      if (status.state !== 'redeemed' && status.expiresAt <= this.clock()) {
+        throw new Error('The approved device-link request has expired.');
+      }
+      const context = {
+        userId: this.userId,
+        deviceId: receiver.deviceId,
+        address,
+        expiresAt: receiver.expiresAt,
+        newDeviceApprovalPublicKey: approval.publicKey
+      };
+      const payload = validatePayload(await openDeviceLinkEnvelope(status.envelope, {
         receiverKeys: receiver,
         context,
         cryptoRef: this.crypto
@@ -284,69 +284,69 @@ export class RimE2EDeviceLinkTransferCoordinator {
         address,
         expiresAt: receiver.expiresAt
       });
+
+      const fingerprint = await identityFingerprint(payload.identity.aci, this.crypto);
+      const markerKey = `rim-e2e-device-link-import:v1:${address}`;
+      const priorMarker = await this.storage.getMetadata(markerKey);
+      const existingIdentity = await this.storage.getIdentityKey('aci');
+      if (existingIdentity) {
+        if (!priorMarker) throw new Error('The secondary Signal store is not empty and has no matching transfer marker.');
+        let marker;
+        try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
+        if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint ||
+            await identityFingerprint(existingIdentity, this.crypto) !== fingerprint) {
+          throw new Error('The existing local Signal identity does not match this device-link transfer.');
+        }
+      } else if (priorMarker) {
+        let marker;
+        try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
+        if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint) {
+          throw new Error('The pending local import marker belongs to another device-link transaction.');
+        }
+      } else {
+        await this.storage.setMetadata(markerKey, JSON.stringify({
+          version: 1, phase: 'importing', userId: this.userId,
+          deviceId: receiver.deviceId, fingerprint, address
+        }));
+      }
+
+      const localIdentity = await this.storage.getIdentityKey('aci');
+      if (!localIdentity) await this.storage.storeIdentityKey(payload.identity.aci, 'aci');
+      const localPni = await this.storage.getIdentityKey('pni');
+      if (payload.identity.pni) {
+        if (localPni && await identityFingerprint(localPni, this.crypto) !== await identityFingerprint(payload.identity.pni, this.crypto)) {
+          throw new Error('The existing local PNI identity conflicts with the approved device transfer.');
+        }
+        if (!localPni) await this.storage.storeIdentityKey(payload.identity.pni, 'pni');
+      } else if (localPni) {
+        throw new Error('The new device contains an unexpected PNI identity not present in the approved transfer.');
+      }
+      await importGroups(payload.groups, this.groupStore);
+      await this.storage.setMetadata(markerKey, JSON.stringify({
+        version: 1, phase: 'imported', userId: this.userId,
+        deviceId: receiver.deviceId, fingerprint, address
+      }));
+
+      const registeredDeviceId = await this.deviceLinkClient.register({
+        userId: this.userId,
+        address,
+        deviceId: receiver.deviceId,
+        expiresAt: receiver.expiresAt,
+        envelope: status.envelope,
+        linkToken: payload.linkToken,
+        approvalVault: this.approvalVault
+      });
+      if (Number(registeredDeviceId) !== receiver.deviceId) {
+        throw new Error('The server registered a different E2E device slot than the approved request.');
+      }
+      await this.storage.setMetadata(markerKey, JSON.stringify({
+        version: 1, phase: 'registered', userId: this.userId,
+        deviceId: receiver.deviceId, fingerprint, address
+      }));
+      await this.transferVault.delete(address);
+      return Object.freeze({ deviceId: receiver.deviceId, state: 'registered' });
     } finally {
       wipeDeviceLinkReceiverKeys(receiver);
     }
-
-    const fingerprint = await identityFingerprint(payload.identity.aci, this.crypto);
-    const markerKey = `rim-e2e-device-link-import:v1:${address}`;
-    const priorMarker = await this.storage.getMetadata(markerKey);
-    const existingIdentity = await this.storage.getIdentityKey('aci');
-    if (existingIdentity) {
-      if (!priorMarker) throw new Error('The secondary Signal store is not empty and has no matching transfer marker.');
-      let marker;
-      try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
-      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint ||
-          await identityFingerprint(existingIdentity, this.crypto) !== fingerprint) {
-        throw new Error('The existing local Signal identity does not match this device-link transfer.');
-      }
-    } else if (priorMarker) {
-      let marker;
-      try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
-      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint) {
-        throw new Error('The pending local import marker belongs to another device-link transaction.');
-      }
-    } else {
-      await this.storage.setMetadata(markerKey, JSON.stringify({
-        version: 1, phase: 'importing', userId: this.userId,
-        deviceId: receiver.deviceId, fingerprint, address
-      }));
-    }
-
-    const localIdentity = await this.storage.getIdentityKey('aci');
-    if (!localIdentity) await this.storage.storeIdentityKey(payload.identity.aci, 'aci');
-    const localPni = await this.storage.getIdentityKey('pni');
-    if (payload.identity.pni) {
-      if (localPni && await identityFingerprint(localPni, this.crypto) !== await identityFingerprint(payload.identity.pni, this.crypto)) {
-        throw new Error('The existing local PNI identity conflicts with the approved device transfer.');
-      }
-      if (!localPni) await this.storage.storeIdentityKey(payload.identity.pni, 'pni');
-    } else if (localPni) {
-      throw new Error('The new device contains an unexpected PNI identity not present in the approved transfer.');
-    }
-    await importGroups(payload.groups, this.groupStore);
-    await this.storage.setMetadata(markerKey, JSON.stringify({
-      version: 1, phase: 'imported', userId: this.userId,
-      deviceId: receiver.deviceId, fingerprint, address
-    }));
-
-    const registeredDeviceId = await this.deviceLinkClient.register({
-      userId: this.userId,
-      address,
-      deviceId: receiver.deviceId,
-      expiresAt: receiver.expiresAt,
-      envelope: status.envelope,
-      linkToken: payload.linkToken,
-      approvalVault: this.approvalVault
-    });
-    if (Number(registeredDeviceId) !== receiver.deviceId) {
-      throw new Error('The server registered a different E2E device slot than the approved request.');
-    }
-    await this.storage.setMetadata(markerKey, JSON.stringify({
-      version: 1, phase: 'registered', userId: this.userId,
-      deviceId: receiver.deviceId, fingerprint, address
-    }));
-    await this.transferVault.delete(address);
-    return Object.freeze({ deviceId: receiver.deviceId, state: 'registered' });
   }
 }
