@@ -10,7 +10,7 @@ function str(v:unknown,n:string,max=400000):string{if(typeof v!=="string"||!v||v
 function dec(v:string):Uint8Array{const x=v.replaceAll("-","+").replaceAll("_","/");const p=x+"=".repeat((4-x.length%4)%4);const b=atob(p);return Uint8Array.from(b,c=>c.charCodeAt(0))}
 async function hash(v:string):Promise<string>{const b=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(v)));return [...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function user(req:Request){const jwt=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!jwt)throw new Error("unauthorized");const {data,error}=await db.auth.getUser(jwt);if(error||!data.user)throw new Error("unauthorized");return data.user}
-function status(m:string){if(m==="unauthorized")return 401;if(m==="owner_mismatch"||m.includes("signature_invalid")||m==="secondary_device_requires_link_approval")return 403;if(m.includes("not_found")||m.includes("expired")||m==="identity_not_found")return 404;if(m==="device_limit_reached")return 409;return 400}
+function status(m:string){if(m==="unauthorized")return 401;if(m==="owner_mismatch"||m.includes("signature_invalid")||m==="secondary_device_requires_link_approval"||m.includes("primary_device_approval_key")||m==="primary_device_approval_required")return 403;if(m.includes("not_found")||m.includes("expired")||m==="identity_not_found")return 404;if(m==="device_limit_reached")return 409;return 400}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
@@ -60,14 +60,22 @@ Deno.serve(async req=>{
    const address=str(body.address,"address",32),envelope=str(body.envelope,"envelope",400000),token=str(body.linkToken,"link_token",256),signature=str(body.signature,"signature",128);
    const {data:rd,error:re}=await db.rpc("rim_e2e_relay_get_device_link_request",{p_user_id:actor,p_address:address});if(re)throw new Error(re.message||"device_link_request_not_found");
    const request=obj(rd);if(String(request.state)!=="pending")throw new Error("device_link_request_expired");
-   const {data:ir,error:ie}=await db.from("rim_e2e_relay_identities").select("identity").eq("user_id",actor).eq("identity_type","aci").maybeSingle();
-   if(ie||!ir?.identity)throw new Error("identity_not_found");
-   const identity=obj(ir.identity),pub=dec(str(identity.ed25519PublicKey,"identity_public_key",64));if(pub.length!==32)throw new Error("invalid_identity_public_key");
+   const newDeviceApprovalKey=str(request.device_link_approval_public_key,"new_device_approval_public_key",64);
+   if(dec(newDeviceApprovalKey).length!==32)throw new Error("invalid_new_device_approval_key");
+   const {data:primary,error:primaryError}=await db.from("rim_e2e_relay_devices")
+     .select("device_id,device_link_approval_public_key")
+     .eq("user_id",actor).eq("device_id",1).eq("status","active").eq("enabled",true).eq("registered",true).maybeSingle();
+   if(primaryError||!primary?.device_link_approval_public_key)throw new Error("primary_device_approval_key_required");
+   const primaryPublicKey=str(primary.device_link_approval_public_key,"primary_device_approval_public_key",64);
+   const pub=dec(primaryPublicKey);if(pub.length!==32)throw new Error("invalid_primary_device_approval_key");
    const expires=Number(request.expires_at),envHash=await hash(envelope);
-   const challenge=encoder.encode(["RIM-E2E-DEVICE-LINK-APPROVAL-V1",actor,address,String(Number(request.device_id)),String(expires),token,envHash].join("\n"));
+   const challenge=encoder.encode(["RIM-E2E-DEVICE-LINK-APPROVAL-V2",actor,address,String(Number(request.device_id)),String(expires),token,envHash,newDeviceApprovalKey].join("\n"));
    const key=await crypto.subtle.importKey("raw",pub,{name:"Ed25519"},false,["verify"]);
    if(!await crypto.subtle.verify({name:"Ed25519"},key,dec(signature),challenge))return json({error:"device_link_primary_signature_invalid"},403);
-   const {data,error}=await db.rpc("rim_e2e_relay_approve_device_link",{p_user_id:actor,p_address:address,p_envelope:envelope,p_link_token_hash:await hash(token),p_approval_signature:signature});
+   const {data,error}=await db.rpc("rim_e2e_relay_approve_device_link",{
+     p_user_id:actor,p_address:address,p_envelope:envelope,p_link_token_hash:await hash(token),
+     p_approval_signature:signature,p_approval_device_id:1,p_approval_device_public_key:primaryPublicKey
+   });
    if(error)throw new Error(error.message||"device_link_approval_failed");
    return json({result:{approved:true,deviceId:Number(data.device_id)}});
   }
