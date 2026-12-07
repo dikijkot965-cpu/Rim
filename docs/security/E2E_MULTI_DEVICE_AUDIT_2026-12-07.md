@@ -13,8 +13,8 @@ The already-applied Iteration 167 migration and `rim-e2e-device-link` Edge Funct
 - A new device requests a secondary slot in the 2–5 range.
 - The server allocates an unused slot while holding a per-account advisory transaction lock.
 - The already-applied Iteration 167 implementation required any active registered device and verified approval using the account-level `identity.ed25519PublicKey`; it did not prove that device 1 approved the request.
-- PR #57 adds a staged forward migration and updated Edge Function that require an active registered device 1 with a distinct per-device approval key, verify the V2 approval challenge against that key, and re-check the exact key in the SQL approval RPC.
-- Until that migration and Edge Function are deployed together, production retains the Iteration 167 account-level behavior. The primary-proof feature flag remains off by default.
+- PR #58 merged the primary-device proof implementation into `main`: it adds a staged forward migration and updated Edge Functions that require an active registered device 1 with a distinct per-device approval key, verify the V2 approval challenge against that key, and re-check the exact key in the SQL approval RPC.
+- The browser bundle is deployed from `main`, but the updated `rim-e2e-device-link` / `rim-e2e-relay` Edge Functions and SQL migration have **not** been deployed to Supabase. Production therefore retains the Iteration 167 account-level behavior. The primary-proof feature flag remains off by default.
 - The new device redeems an approved request using the link-token hash.
 - Redemption is one-time, expiry-bounded, and cannot overwrite an existing device slot.
 - Revoked slots are tombstones; a revoked slot is not silently reactivated.
@@ -29,7 +29,7 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
 4. **No end-to-end secondary-device lifecycle tests.** A new regression test now proves that the current runtime does not silently select server slot 2 as a local identity. Relay tests exercise selecting slot 2 in isolation, not a completed trusted-link bootstrap.
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
-6. **Primary approval is device-bound in the staged PR, not yet deployed.** PR #57 adds a non-exportable per-device approval key, primary-only enrollment, V2 approval proofs, new-device proof on redemption, and SQL rechecks. The migration is staged and not applied. Existing accounts with any secondary row and no device-bound primary key must use an explicit recovery path; do not silently let any device claim device 1.
+6. **Primary approval implementation is merged but not deployed server-side.** PR #58 adds a non-exportable per-device approval key, primary-only enrollment, V2 approval proofs, new-device proof on redemption, and SQL rechecks. The migration is staged and not applied, and the Edge Functions remain at their production versions. Existing accounts with any secondary row and no device-bound primary key must use an explicit recovery path; do not silently let any device claim device 1.
 7. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
 
 ## SDK compatibility gate and transport mismatch
@@ -49,7 +49,7 @@ The SDK 14 custom adapter signs device challenges with a protocol-version argume
 
 ## Required implementation sequence
 
-1. Fix primary-device authorization first: create per-device approval keys, bind them to device rows, and make begin/approve fail closed unless device 1 is active, registered, and proves possession of its own key. Add an explicit one-time enrollment path for existing single-device accounts and recovery for accounts with multiple devices.
+1. Deploy the already-merged primary-device authorization implementation in the safe order: deploy both updated Edge Functions, apply the staged migration, verify a controlled single-device account and a multi-device recovery case, then enable the feature flag only for the intended release.
 2. Select the transport design above and write an explicit wire-contract mapping between SDK 14.7.0 and RIM's Edge Function/SQL. Do not mix the two protocols.
 3. Implement and test the cryptographic provisioning/identity-transfer mechanism. Private identity keys must remain inside device-local SDK stores; the relay may receive only the SDK-authorized public material, proofs, and ciphertext envelope.
 4. Implement the primary-device confirmation flow and new-device account confirmation. Reject mismatched accounts before registration.
@@ -62,15 +62,15 @@ The SDK 14 custom adapter signs device challenges with a protocol-version argume
 
 ## Safety / deployment
 
-This audit and PR #57's implementation are review-only. No production data, schema, Edge Function, migration ledger, or deployed runtime was changed. Iteration 167 is already applied; do not reapply its recovered SQL file. PR #57's new primary-proof migration is staged under `supabase/archive/unapplied/` and must be reviewed and integration-tested before deployment.
+PR #58's implementation is merged into `main`; the generated browser bundle has been published. The updated Supabase Edge Functions and the new primary-proof SQL migration have not been deployed. No production database rows, schema, Edge Function, or migration ledger were changed by this work. Iteration 167 is already applied; do not reapply its recovered SQL file. The new primary-proof migration remains staged under `supabase/archive/unapplied/`.
 
 ## Current status
 
 - Server-side slot allocation and one-time redemption: present.
-- Server-side primary-only approval proof: missing; current account-level signature is not device-specific.
+- Server-side primary-only approval proof: implemented in `main`, but not yet deployed to production; production still uses the older account-level signature until the staged migration and both Edge Functions are deployed.
 - Authenticated RIM Edge Function client adapter: implemented, unit-tested, and available lazily through the internal composition container; it is not yet connected to an SDK-compatible link coordinator.
 - Locked SDK 14.7.0 managed multi-device exports: verified in CI.
 - SDK-compatible provisioning transport or secure identity-transfer path: not implemented.
 - SDK-backed cryptographic envelope creation, primary-device signature generation, secondary-device identity import, and runtime slot selection: not implemented.
 - Active browser runtime still initializes device ID 1 and refuses implicit primary recreation when only secondary devices remain.
-- Complete end-to-end multi-device lifecycle: not verified; treat as unsupported.
+- Mainline verification after PR #58 and PR #59: 1,144/1,144 unit/regression tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks, build and packaging passed; PostgreSQL 17 primary-device and direct-invitation integration suites passed. The browser bundle was published. Complete end-to-end multi-device lifecycle: not verified; treat as unsupported.
