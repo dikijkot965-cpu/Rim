@@ -10,6 +10,16 @@ The client already blocks unsupported media in E2E-required conversations. That 
 
 The bucket is private and existing read policies still require a member-visible message/attachment relationship. This audit does not claim that every unauthorized upload was publicly readable. The finding is that plaintext media objects and metadata could be created inside E2E scopes despite the client prohibition.
 
+## Read-only production snapshot
+
+The active Supabase project was inspected without changing its schema. At the audit snapshot:
+- 3 pending secret direct invitations existed, with no chat messages in those conversations.
+- 0 E2E channel posts had a plaintext `image_path`.
+- 0 E2E conversation attachment rows existed.
+- 0 E2E voice metadata rows existed.
+
+This means the new guards address a live authorization gap, while the queried production rows did not show existing E2E media metadata requiring cleanup. Recheck these counts immediately before any deployment; they are not a permanent invariant.
+
 ## Staged fix
 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
