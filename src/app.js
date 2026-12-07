@@ -84,6 +84,7 @@ const e2eScopeRepository = container.get('e2eScopeRepository');
 const e2eMessageStore = new RimE2ELocalMessageStore({ getUser: legacy.getUser });
 const e2eDiagnostics = new E2EDiagnosticsReporter({ client: legacy.db, getUser: legacy.getUser, logger });
 container.value('e2eDiagnostics', e2eDiagnostics);
+// Instantiate only when a trusted-device flow requests it.
 container.factory('e2eDeviceLinkClient', () => new SupabaseE2EDeviceLinkClient({ client: legacy.db }));
 const e2eDeviceLinkPrimaryProofEnabled = window.__RIM_FEATURES?.e2eDeviceLinkPrimaryProofEnabled === true;
 const emitE2EMessage = (eventName, message) => {
