@@ -133,3 +133,16 @@ test('approval keys are isolated by account inside the same browser store', asyn
   assert.notEqual(a.publicKey, b.publicKey);
   assert.equal(store.records.size, 2);
 });
+
+test('approval challenge cannot target the primary device slot', async () => {
+  await assert.rejects(() => createDeviceLinkApprovalChallenge({
+    userId: 'vault-user',
+    address: encode(new Uint8Array(16)),
+    deviceId: 1,
+    expiresAt: 1790000000000,
+    linkToken: 'token',
+    envelope: 'ciphertext',
+    newDeviceApprovalPublicKey: encode(new Uint8Array(32)),
+    cryptoRef
+  }), /secondary device slot/);
+});
