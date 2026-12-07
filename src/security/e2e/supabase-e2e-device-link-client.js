@@ -178,6 +178,9 @@ export class SupabaseE2EDeviceLinkClient {
     userId, address, deviceId, expiresAt, envelope, deviceType = 'web',
     encryptedDeviceName = null, linkToken, approvalVault
   }) {
+    if (typeof approvalVault?.signRedeem !== 'function' || typeof approvalVault?.getOrCreate !== 'function') {
+      throw new TypeError('A local device approval vault is required to redeem a linked device.');
+    }
     const slot = requireDeviceId(deviceId);
     const accountId = requireString(userId, 'user ID', 128);
     const requestAddress = requireBase64Url(address, 'address', 16, 32);
@@ -186,9 +189,6 @@ export class SupabaseE2EDeviceLinkClient {
     const type = requireString(deviceType, 'device type', 32);
     if (encryptedDeviceName !== null) requireString(encryptedDeviceName, 'encrypted device name', 2048);
     const token = requireString(linkToken, 'link token', 256);
-    if (typeof approvalVault?.signRedeem !== 'function' || typeof approvalVault?.getOrCreate !== 'function') {
-      throw new TypeError('A local device approval vault is required to redeem a linked device.');
-    }
     const local = await approvalVault.getOrCreate();
     const newDeviceProof = await approvalVault.signRedeem({
       userId: accountId,
