@@ -118,6 +118,39 @@ begin
     return true;
   end if;
 
+  if coalesce(parts[2], '') = 'channels' then
+    if coalesce(array_length(parts, 1), 0) < 4 then
+      return false;
+    end if;
+
+    begin
+      v_channel_id := parts[3]::uuid;
+    exception when others then
+      return false;
+    end;
+
+    if not private.rim_chat_plaintext_media_scope_allowed('channel', v_channel_id) then
+      return false;
+    end if;
+
+    ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
+    if ext in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic') then
+      select coalesce(c.images_enabled, true)
+        into allow_images
+      from public.rim_imperial_channel_controls c
+      where c.channel_id = v_channel_id;
+      return coalesce(allow_images, true);
+    elsif ext in ('mp4', 'webm', 'mov', 'm4v', '3gp', 'ogv') then
+      select coalesce(c.videos_enabled, true)
+        into allow_videos
+      from public.rim_imperial_channel_controls c
+      where c.channel_id = v_channel_id;
+      return coalesce(allow_videos, true);
+    end if;
+
+    return true;
+  end if;
+
   begin
     v_conversation_id := parts[2]::uuid;
   exception when others then
@@ -419,6 +452,42 @@ drop trigger if exists rim_guard_e2e_plaintext_attachment on public.chat_message
 create trigger rim_guard_e2e_plaintext_attachment
 before insert or update on public.chat_message_attachments
 for each row execute function private.rim_guard_e2e_plaintext_attachment();
+
+create or replace function private.rim_guard_e2e_plaintext_channel_wallpaper()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_mode text;
+begin
+  select c.e2e_mode
+    into v_mode
+  from public.channels c
+  where c.id = new.channel_id
+  for share;
+
+  if not found then
+    raise exception 'e2e_channel_not_found' using errcode = '23503';
+  end if;
+
+  if v_mode is distinct from 'off' then
+    raise exception 'e2e_plaintext_channel_wallpaper_rejected'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists rim_guard_e2e_plaintext_channel_wallpaper on public.channel_wallpapers;
+create trigger rim_guard_e2e_plaintext_channel_wallpaper
+before insert or update on public.channel_wallpapers
+for each row execute function private.rim_guard_e2e_plaintext_channel_wallpaper();
+
+revoke all on function private.rim_guard_e2e_plaintext_channel_wallpaper()
+  from public, anon, authenticated;
 
 drop trigger if exists rim_guard_e2e_plaintext_voice on public.chat_voice_messages;
 create trigger rim_guard_e2e_plaintext_voice
