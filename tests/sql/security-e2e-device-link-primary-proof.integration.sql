@@ -139,6 +139,14 @@ begin
     raise exception 'linked device redemption returned the wrong slot';
   end if;
 
+  -- The exact same token and redeemed request must return the same slot after
+  -- a lost HTTP response, rather than failing on the second attempt.
+  if public.rim_e2e_relay_register_linked_device(
+    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
+  ) <> 2 then
+    raise exception 'idempotent linked device retry returned the wrong slot';
+  end if;
+
   if not exists (
     select 1 from public.rim_e2e_relay_devices
     where user_id='10000000-0000-4000-8000-000000000001'
@@ -151,6 +159,23 @@ begin
   end if;
 end
 $begin_link$;
+
+update public.rim_e2e_relay_devices
+set status='revoked',enabled=false
+where user_id='10000000-0000-4000-8000-000000000001' and device_id=2;
+
+do $revoked_retry$
+begin
+  begin
+    perform public.rim_e2e_relay_register_linked_device(
+      '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
+    );
+    raise exception 'idempotent retry reactivated a revoked device slot';
+  exception when others then
+    if sqlerrm <> 'device_slot_already_used' then raise; end if;
+  end;
+end
+$revoked_retry$;
 
 insert into public.rim_e2e_relay_devices(user_id,device_id,device_type,status,enabled,registered)
 values
