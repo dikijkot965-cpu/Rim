@@ -254,7 +254,10 @@ export class VoiceMessageController {
   }
 
   async sendE2EVoice(blob, durationSeconds, { user, conversation, contextIsCurrent, abortForContextChange, scope }) {
-    if (!this.e2eEncryptedMediaStorageEnabled) return Err(new Error('E2E-голосовые временно отключены до развёртывания Storage RLS-защиты. Файл не загружен.'));
+    if (!this.e2eEncryptedMediaStorageEnabled) {
+      this.sending = false;
+      return Err(new Error('E2E-голосовые временно отключены до развёртывания Storage RLS-защиты. Файл не загружен.'));
+    }
     const userId = String(user?.id || '');
     const conversationId = String(conversation?.id || '');
     let uploaded = false;
