@@ -10,6 +10,8 @@ The client already blocks unsupported media in E2E-required conversations. That 
 
 The bucket is private and existing read policies still require a member-visible message/attachment relationship. This audit does not claim that every unauthorized upload was publicly readable. The finding is that plaintext media objects and metadata could be created inside E2E scopes despite the client prohibition.
 
+At the read-only production snapshot, three required secret direct conversations had no legacy image/sticker/forward metadata, attachment rows or voice rows. Two pending non-secret E2E groups existed; one contained one legacy sticker reference and 17 legacy forward-metadata rows, but no image-path, attachment or voice rows. No `chat-files` Storage objects were found under conversation-ID paths for the pending/required scopes. The staged migration preserves this historical message data and does not delete or rewrite it.
+
 ## Staged fix
 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
