@@ -14,7 +14,21 @@ alter table public.rim_e2e_relay_devices
   add constraint rim_e2e_relay_devices_link_approval_key_check
   check (
     device_link_approval_public_key is null
-    or device_link_approval_public_key ~ '^[A-Za-z0-9_-]{43}$'
+    or case
+      when device_link_approval_public_key ~ '^[A-Za-z0-9_-]{43}$' then
+        translate(
+          rtrim(
+            encode(
+              decode(translate(device_link_approval_public_key, '-_', '+/') || '=', 'base64'),
+              'base64'
+            ),
+            '='
+          ),
+          '+/',
+          '-_'
+        ) = device_link_approval_public_key
+      else false
+    end
   );
 
 alter table public.rim_e2e_device_link_requests
@@ -23,7 +37,21 @@ alter table public.rim_e2e_device_link_requests
   add constraint rim_e2e_device_link_requests_approval_key_check
   check (
     device_link_approval_public_key is null
-    or device_link_approval_public_key ~ '^[A-Za-z0-9_-]{43}$'
+    or case
+      when device_link_approval_public_key ~ '^[A-Za-z0-9_-]{43}$' then
+        translate(
+          rtrim(
+            encode(
+              decode(translate(device_link_approval_public_key, '-_', '+/') || '=', 'base64'),
+              'base64'
+            ),
+            '='
+          ),
+          '+/',
+          '-_'
+        ) = device_link_approval_public_key
+      else false
+    end
   );
 
 create or replace function public.rim_e2e_relay_set_primary_device_link_key(

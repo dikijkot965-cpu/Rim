@@ -89,6 +89,24 @@ test('new device proves possession of its own approval key before redemption', (
   assert.match(sql, /v_row\.state <> 'redeemed'/);
 });
 
+test('device-link Edge Function rejects non-canonical base64url values before cryptographic verification', () => {
+  const edge = read('supabase/functions/rim-e2e-device-link/index.ts');
+  for (const fragment of [
+    'function decUrl(v:string):Uint8Array',
+    'encUrl(bytes)!==v',
+    'decUrl(publicKey)',
+    'decUrl(identityProof)',
+    'decUrl(address)',
+    'decUrl(approval)',
+    'decUrl(signature)',
+    'decUrl(proof)'
+  ]) assert.ok(edge.includes(fragment), `missing strict decoder use: ${fragment}`);
+
+  const migration = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.ok(migration.includes("decode(translate(device_link_approval_public_key, '-_', '+/') || '=', 'base64')"));
+  assert.ok(migration.includes("rtrim("));
+});
+
 test('runtime primary-proof enforcement is feature-gated and fails closed on key mismatch', () => {
   const runtime = read('src/security/e2e/signal-protocol-runtime.js');
   const app = read('src/app.js');
