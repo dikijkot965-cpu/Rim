@@ -72,9 +72,13 @@ export function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
   ].join('\n'));
 }
 
-export async function createDeviceLinkApprovalChallenge({ userId, address, deviceId, expiresAt, linkToken, envelope, cryptoRef = globalThis.crypto }) {
+export async function createDeviceLinkApprovalChallenge({
+  userId, address, deviceId, expiresAt, linkToken, envelope,
+  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto
+}) {
   if (typeof userId !== 'string' || !userId || typeof address !== 'string' || !address ||
-      typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope) {
+      typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope ||
+      typeof newDeviceApprovalPublicKey !== 'string' || fromBase64(newDeviceApprovalPublicKey).length !== 32) {
     throw new TypeError('RIM device-link approval context is incomplete.');
   }
   const slot = requireDeviceId(deviceId);
@@ -90,7 +94,8 @@ export async function createDeviceLinkApprovalChallenge({ userId, address, devic
     String(slot),
     String(Number(expiresAt)),
     linkToken,
-    envelopeHash
+    envelopeHash,
+    newDeviceApprovalPublicKey
   ].join('\n'));
 }
 
