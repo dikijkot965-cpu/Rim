@@ -21,8 +21,8 @@ This did not establish the promised invariant that only the primary device can a
 
 ## Existing-account behavior
 
-- An account with only active registered device 1 can enroll its per-device approval key using the existing Signal account identity proof.
-- If multiple active registered devices exist but no primary device approval key is stored, enrollment is rejected. The system must use an explicit recovery process; it must not let an arbitrary linked device claim device 1.
+- An account with exactly one device row (active, registered device 1) can enroll its per-device approval key using the existing Signal account identity proof.
+- If any secondary device row exists but no primary device approval key is stored, enrollment is rejected, even if that row is disabled, revoked, or not yet registered. The system must use an explicit recovery process; it must not let an arbitrary linked device claim device 1.
 - If the local key is missing or does not match the server's device-1 key, the runtime fails closed instead of silently creating a replacement.
 
 ## Deployment sequence
