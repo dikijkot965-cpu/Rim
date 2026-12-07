@@ -108,6 +108,7 @@ export function bindMessageTimelineSurface({
         userId: String(media.senderId || ''), conversationId, messageId: media.messageId
       });
       const blob = new Blob([decrypted.bytes], { type: decrypted.mimeType });
+      decrypted.bytes.fill(0);
       objectUrl = win.URL.createObjectURL(blob);
       const extension = ({
         'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
