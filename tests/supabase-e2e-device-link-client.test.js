@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SupabaseE2EDeviceLinkClient } from '../src/security/e2e/supabase-e2e-device-link-client.js';
+
+const b64 = (length, char = 'A') => char.repeat(Math.ceil(length * 4 / 3)).slice(0, Math.ceil(length * 4 / 3));
+function clientWith(invoke) {
+  const calls = [];
+  const client = new SupabaseE2EDeviceLinkClient({
+    client: { functions: { invoke: async (name, options) => {
+      calls.push({ name, body: options.body });
+      return invoke(name, options);
+    } } }
+  });
+  return { client, calls };
+}
+
+test('device-link client reads and binds the primary device approval key', async () => {
+  const { client, calls } = clientWith(async (_name, { body }) => ({
+    data: { result: body.action === 'get_primary_key'
+      ? { deviceId: 1, publicKey: null }
+      : { deviceId: 1, publicKey: b64(32, 'B') } }, error: null
+  }));
+  assert.deepEqual(await client.getPrimaryApprovalKey(), { deviceId: 1, publicKey: null });
+  assert.deepEqual(await client.setPrimaryApprovalKey({
+    publicKey: b64(32, 'B'), identityProof: b64(64, 'C')
+  }), { deviceId: 1, publicKey: b64(32, 'B') });
+  assert.deepEqual(calls.map(call => call.body.action), ['get_primary_key', 'set_primary_key']);
+  assert.equal('userId' in calls[1].body, false);
+});
+
+test('device-link client rejects malformed primary approval keys and wrong slots', async () => {
+  const { client } = clientWith(async () => ({
+    data: { result: { deviceId: 2, publicKey: b64(32) } }, error: null
+  }));
+  await assert.rejects(() => client.getPrimaryApprovalKey(), /invalid primary device ID/);
+  const malformed = clientWith(async () => ({
+    data: { result: { deviceId: 1, publicKey: 'not-a-key' } }, error: null
+  })).client;
+  await assert.rejects(() => malformed.getPrimaryApprovalKey(), /public key encoding/);
+  await assert.rejects(() => malformed.setPrimaryApprovalKey({
+    publicKey: b64(32), identityProof: b64(63)
+  }), /identity proof length/);
+});
+
+test('begin requires and transports the new device approval public key', async () => {
+  const { client, calls } = clientWith(async () => ({
+    data: { result: { deviceId: 3, expiresAt: 1790000000000 } }, error: null
+  }));
+  const result = await client.begin({
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: b64(32, 'D')
+  });
+  assert.equal(result.deviceId, 3);
+  assert.equal(calls[0].body.deviceLinkApprovalPublicKey, b64(32, 'D'));
+  await assert.rejects(() => client.begin({
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: b64(31)
+  }), /new device approval public key length/);
+});
+
+test('request returns a validated new-device approval key bound to the requested address', async () => {
+  const address = b64(16);
+  const { client } = clientWith(async () => ({
+    data: { result: {
+      deviceId: 2, address, x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+      deviceLinkApprovalPublicKey: b64(32, 'E'), expiresAt: 1790000000000, state: 'pending'
+    } }, error: null
+  }));
+  const request = await client.getRequest(address);
+  assert.equal(request.deviceLinkApprovalPublicKey, b64(32, 'E'));
+  const mismatched = clientWith(async () => ({
+    data: { result: {
+      deviceId: 2, address: b64(16, 'B'), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+      deviceLinkApprovalPublicKey: b64(32), expiresAt: 1790000000000, state: 'pending'
+    } }, error: null
+  })).client;
+  await assert.rejects(() => mismatched.getRequest(address), /different request address/);
+});
+
+test('approval and redemption send only signatures, ciphertext and one-time tokens', async () => {
+  const { client, calls } = clientWith(async (_name, { body }) => ({
+    data: { result: body.action === 'approve'
+      ? { approved: true, deviceId: 2 }
+      : 2 }, error: null
+  }));
+  assert.deepEqual(await client.approve({
+    address: b64(16), envelope: 'opaque-ciphertext', linkToken: 'one-time-token', signature: b64(64)
+  }), { approved: true, deviceId: 2 });
+  assert.equal(await client.register({ deviceId: 2, linkToken: 'one-time-token' }), 2);
+  assert.equal('privateKey' in calls[0].body, false);
+  assert.equal('privateKey' in calls[1].body, false);
+});
