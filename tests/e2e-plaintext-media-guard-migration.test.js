@@ -14,6 +14,10 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   ]);
 
   assert.match(migration, /rim_chat_plaintext_media_scope_allowed/);
+  assert.match(migration, /e2e_plaintext_media_preflight_failed/);
+  assert.match(migration, /v_pending_messages/);
+  assert.match(fixture, /E2E channel accepted plaintext wallpaper metadata/);
+  assert.match(workflow, /security-e2e-media-preflight-rejects-legacy\.sql/);
   assert.match(migration, /rim_chat_media_upload_allowed\(p_name text\)[\s\S]*?volatile/i);
   assert.match(migration, /for share/i);
   assert.match(migration, /rim_guard_encrypted_message_write/);
