@@ -208,6 +208,8 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000004','direct',true,true,'required'),
 ('10000000-0000-4000-8000-000000000005','direct',true,true,'off'),
 ('10000000-0000-4000-8000-000000000006','direct',true,false,'broken');
+('10000000-0000-4000-8000-000000000007','group',true,false,'off'),
+('10000000-0000-4000-8000-000000000008','group',true,false,'off');
 
 insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000001',false,'required'),
@@ -488,12 +490,17 @@ values ('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-00000000
 insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload)
 values
 ('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}'),
-('40000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"secret-opaque"}');
+('40000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"secret-opaque"}'),
+('40000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"activation-reaction-test"}');
 insert into public.message_reactions(id,message_id,user_id,emoji)
 values ('70000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','👍');
+insert into public.message_reactions(id,message_id,user_id,emoji)
+values ('70000000-0000-4000-8000-000000000007','40000000-0000-4000-8000-000000000007','50000000-0000-4000-8000-000000000001','🔥');
 
 insert into public.chat_polls(id,conversation_id,creator_id,question,multiple_choice,anonymous)
 values ('71000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','Ordinary poll?',false,false);
+insert into public.chat_polls(id,conversation_id,creator_id,question,multiple_choice,anonymous)
+values ('71000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','50000000-0000-4000-8000-000000000001','Activation poll?',false,false);
 insert into public.chat_poll_options(id,poll_id,option_text,sort_order)
 values ('72000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','Yes',1);
 insert into public.chat_poll_votes(poll_id,option_id,user_id)
@@ -831,5 +838,30 @@ begin
   end if;
 end
 $channel_wallpaper_guard$;
+
+do $conversation_activation_guard$
+declare
+  rejected boolean := false;
+begin
+  begin
+    update public.conversations set e2e_mode='required'
+    where id='10000000-0000-4000-8000-000000000007';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'conversation with plaintext reaction activated E2E';
+  end if;
+
+  rejected := false;
+  begin
+    update public.conversations set e2e_mode='required'
+    where id='10000000-0000-4000-8000-000000000008';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'conversation with plaintext poll activated E2E';
+  end if;
+end
+$conversation_activation_guard$;
 
 \echo 'E2E plaintext media guard integration assertions passed'
