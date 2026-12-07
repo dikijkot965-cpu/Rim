@@ -84,7 +84,9 @@ test('approval and redemption send only signatures, ciphertext and one-time toke
   const { client, calls } = clientWith(async (_name, { body }) => ({
     data: { result: body.action === 'approve'
       ? { approved: true, deviceId: 2 }
-      : 2 }, error: null
+      : body.action === 'status'
+        ? { deviceId: 2, state: 'approved', envelope: 'opaque-ciphertext', expiresAt: TEST_EXPIRY }
+        : 2 }, error: null
   }));
   assert.deepEqual(await client.approve({
     address: b64(16), envelope: 'opaque-ciphertext', linkToken: 'one-time-token', signature: b64(64)
@@ -118,7 +120,10 @@ test('begin, approve and register can be bound to the local device approval vaul
   const { client } = clientWith(async (_name, { body }) => ({
     data: { result: body.action === 'approve'
       ? { approved: true, deviceId: 2 }
-      : body.action === 'register' ? 2 : { deviceId: 2, expiresAt: TEST_EXPIRY } }, error: null
+      : body.action === 'register' ? 2
+        : body.action === 'status'
+          ? { deviceId: 2, state: 'approved', envelope: 'ciphertext', expiresAt: TEST_EXPIRY }
+          : { deviceId: 2, expiresAt: TEST_EXPIRY } }, error: null
   }));
   await client.begin({
     address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
@@ -159,4 +164,42 @@ test('device-link client rejects Unix seconds, expired deadlines and unreasonabl
   await assert.rejects(() => make(TEST_NOW).begin(args), /invalid or expired expiry timestamp/);
   await assert.rejects(() => make(TEST_NOW + 60 * 60 * 1000).begin(args), /invalid or expired expiry timestamp/);
   assert.equal((await make(TEST_EXPIRY).begin(args)).expiresAt, TEST_EXPIRY);
+});
+
+test('register permits an expired deadline only after server-confirmed redemption', async () => {
+  const expired = TEST_NOW - 1000;
+  let signedRetry = false;
+  const approvalVault = {
+    getOrCreate: async () => ({ publicKey: b64(32, 'E'), deviceId: 2 }),
+    signRedeem: async input => { signedRetry = input.allowExpiredForRetry === true; return b64(64, 'F'); },
+    bindDeviceId: async slot => slot
+  };
+  const { client, calls } = clientWith(async (_name, { body }) => ({
+    data: { result: body.action === 'status'
+      ? { deviceId: 2, state: 'redeemed', envelope: 'ciphertext', expiresAt: expired }
+      : 2 }, error: null
+  }));
+  assert.equal(await client.register({
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: expired,
+    envelope: 'ciphertext', linkToken: 'token', approvalVault
+  }), 2);
+  assert.equal(signedRetry, true);
+  assert.equal(calls[1].body.newDeviceProof, b64(64, 'F'));
+});
+
+test('register refuses expired approval requests before signing a redemption proof', async () => {
+  let signed = false;
+  const approvalVault = {
+    getOrCreate: async () => ({ publicKey: b64(32, 'E'), deviceId: null }),
+    signRedeem: async () => { signed = true; return b64(64, 'F'); },
+    bindDeviceId: async slot => slot
+  };
+  const { client } = clientWith(async () => ({
+    data: { result: { deviceId: 2, state: 'approved', envelope: 'ciphertext', expiresAt: TEST_NOW - 1000 } }, error: null
+  }));
+  await assert.rejects(() => client.register({
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: TEST_NOW - 1000,
+    envelope: 'ciphertext', linkToken: 'token', approvalVault
+  }), /invalid or expired redemption expiry/);
+  assert.equal(signed, false);
 });
