@@ -15,7 +15,7 @@ const encoder = new TextEncoder();
 function toBase64Url(bytes) {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
 function fromBase64Url(value, expectedLength, label) {
@@ -40,7 +40,7 @@ function decodeIdentityKey(value, label) {
   } catch { throw new Error(`${label} is not valid Base64 key material.`); }
   if (bytes.length !== 32) throw new Error(`${label} must contain exactly 32 bytes.`);
   const standard = btoa(String.fromCharCode(...bytes));
-  const url = standard.replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  const url = standard.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   if (value !== standard && value !== url) throw new Error(`${label} has a non-canonical Base64 encoding.`);
   return bytes;
 }
