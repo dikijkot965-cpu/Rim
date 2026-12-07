@@ -36,8 +36,8 @@ export class E2EScopeRepository {
             .select('id,is_secret').eq('id', scope.id).maybeSingle();
           if (legacyDirect.error) return Err(legacyDirect.error);
           if (!legacyDirect.data) return Err(new Error('Переписка не найдена или недоступна.'));
-          if (legacyDirect.data.is_secret === true) {
-            return Err(new Error('Секретный личный чат не может использовать plaintext: E2E-схема недоступна, отправка остановлена.'));
+          if (legacyDirect.data.is_secret !== false) {
+            return Err(new Error('Не удалось подтвердить, что личный чат обычный: E2E-схема недоступна, отправка остановлена.'));
           }
         }
         return Ok({ scope, enabled: false, schemaUnavailable: true, readiness: { ready: false, reason: 'E2E-схема ещё не установлена.' } });
@@ -61,6 +61,9 @@ export class E2EScopeRepository {
     // explicitly marks E2E off. "pending", "required" and unknown states are
     // inconsistent with an ordinary direct chat and must fail closed.
     if (scope.type === 'direct' && result.data.is_secret !== true) {
+      if (result.data.is_secret !== false) {
+        return Err(new Error('Не удалось подтвердить тип личной переписки. Открытый текст не отправлен.'));
+      }
       if (mode === 'off') {
         return Ok({ scope: { ...scope, ...result.data }, enabled: false, readiness: { ready: false, reason: 'E2E доступно только для отдельного секретного личного чата.' } });
       }
