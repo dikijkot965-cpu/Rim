@@ -86,9 +86,19 @@ test('approval and redemption send only signatures, ciphertext and one-time toke
   assert.deepEqual(await client.approve({
     address: b64(16), envelope: 'opaque-ciphertext', linkToken: 'one-time-token', signature: b64(64)
   }), { approved: true, deviceId: 2 });
-  assert.equal(await client.register({ deviceId: 2, linkToken: 'one-time-token' }), 2);
+  const approvalVault = {
+    getOrCreate: async () => ({ publicKey: b64(32, 'E'), deviceId: null }),
+    signRedeem: async () => b64(64, 'F'),
+    bindDeviceId: async slot => slot
+  };
+  await assert.rejects(() => client.register({ deviceId: 2, linkToken: 'one-time-token' }), /approval vault is required/);
+  assert.equal(await client.register({
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: 1790000000000,
+    envelope: 'opaque-ciphertext', linkToken: 'one-time-token', approvalVault
+  }), 2);
   assert.equal('privateKey' in calls[0].body, false);
   assert.equal('privateKey' in calls[1].body, false);
+  assert.equal(calls[1].body.newDeviceProof, b64(64, 'F'));
 });
 
 test('begin, approve and register can be bound to the local device approval vault', async () => {
@@ -99,6 +109,7 @@ test('begin, approve and register can be bound to the local device approval vaul
   const approvalVault = {
     getOrCreate: async () => ({ publicKey, deviceId: null }),
     signApproval: async input => { calls.push({ signed: input }); return signature; },
+    signRedeem: async input => { calls.push({ redeem: input }); return signature; },
     bindDeviceId: async deviceId => { bound = deviceId; return deviceId; }
   };
   const { client } = clientWith(async (_name, { body }) => ({
@@ -116,7 +127,10 @@ test('begin, approve and register can be bound to the local device approval vaul
   });
   assert.equal(approved.approved, true);
   assert.equal(calls[0].signed.newDeviceApprovalPublicKey, publicKey);
-  assert.equal(await client.register({ deviceId: 2, linkToken: 'token', approvalVault }), 2);
+  assert.equal(await client.register({
+    userId: 'user-1', address: b64(16), deviceId: 2, expiresAt: 1790000000000,
+    envelope: 'ciphertext', linkToken: 'token', approvalVault
+  }), 2);
   assert.equal(bound, 2);
 });
 
