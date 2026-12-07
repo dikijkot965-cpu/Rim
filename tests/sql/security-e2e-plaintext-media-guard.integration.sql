@@ -63,6 +63,7 @@ create table public.conversation_members (
   user_id uuid not null,
   primary key (conversation_id, user_id)
 );
+grant select on public.conversation_members to authenticated;
 
 create table public.channels (
   id uuid primary key,
