@@ -612,7 +612,7 @@ test('Signal transport readiness requires the current account, a production rela
 });
 
 
-test('Signal Protocol runtime never selects a secondary slot without a completed trusted link', async () => {
+test('Signal Protocol runtime refuses implicit primary recreation while secondary devices remain active', async () => {
   const calls = [];
   const relay = Object.assign(Object.fromEntries([
     'send','subscribe','subscribeRelayConnectionState','markDelivered','removeDevice','provisionIdentityKey',
@@ -639,15 +639,11 @@ test('Signal Protocol runtime never selects a secondary slot without a completed
       webSqliteStore: async () => ({ hasIdentityKey: async () => true, close: async () => {} })
     })
   });
-  try {
-    await runtime.initialize();
-    assert.deepEqual(calls, [
-      { registered: 1 },
-      { selected: 1 },
-      { sdkDeviceId: 1 }
-    ]);
-    assert.equal(runtime.deviceId, 1);
-  } finally {
-    await runtime.dispose();
-  }
+  await assert.rejects(
+    () => runtime.initialize(),
+    /основное устройство недоступно.*автоматическая регистрация основного устройства запрещена/
+  );
+  assert.deepEqual(calls, []);
+  assert.equal(runtime.client, null);
+  await runtime.dispose();
 });
