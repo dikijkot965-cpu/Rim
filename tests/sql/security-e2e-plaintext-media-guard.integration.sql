@@ -94,7 +94,10 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 
 insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000001',false,'required'),
-('20000000-0000-4000-8000-000000000002',false,'off');
+('20000000-0000-4000-8000-000000000002',false,'off'),
+('20000000-0000-4000-8000-000000000003',false,'pending'),
+('20000000-0000-4000-8000-000000000004',false,'broken'),
+('20000000-0000-4000-8000-000000000005',true,'required');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
 values ('10000000-0000-4000-8000-000000000001',true,true);
@@ -130,6 +133,15 @@ begin
   if private.rim_chat_plaintext_media_scope_allowed('channel', e2e_channel) is distinct from false then
     raise exception 'E2E private channel must block plaintext media';
   end if;
+  if private.rim_chat_plaintext_media_scope_allowed('channel','20000000-0000-4000-8000-000000000003') is distinct from false then
+    raise exception 'pending channel must block plaintext media';
+  end if;
+  if private.rim_chat_plaintext_media_scope_allowed('channel','20000000-0000-4000-8000-000000000004') is distinct from false then
+    raise exception 'unknown channel E2E mode must fail closed';
+  end if;
+  if private.rim_chat_plaintext_media_scope_allowed('channel','20000000-0000-4000-8000-000000000005') is distinct from false then
+    raise exception 'public channel with invalid E2E mode must fail closed';
+  end if;
 
   if private.rim_chat_media_upload_allowed('user-a/' || normal_id || '/image.png') is distinct from true then
     raise exception 'ordinary conversation image upload should remain available';
@@ -157,6 +169,15 @@ begin
   end if;
   if private.rim_chat_media_upload_allowed('channels/' || e2e_channel || '/image.png') is distinct from false then
     raise exception 'E2E channel upload bypassed storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('channels/20000000-0000-4000-8000-000000000003/user-a/image.png') is distinct from false then
+    raise exception 'pending E2E channel upload bypassed storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('channels/20000000-0000-4000-8000-000000000004/user-a/image.png') is distinct from false then
+    raise exception 'unknown-mode channel upload bypassed storage guard';
+  end if;
+  if private.rim_chat_media_upload_allowed('channels/20000000-0000-4000-8000-000000000005/user-a/image.png') is distinct from false then
+    raise exception 'public channel with invalid E2E mode allowed media';
   end if;
   if private.rim_chat_media_upload_allowed('channels/' || off_channel || '/image.png') is distinct from false then
     raise exception 'channel image moderation toggle was not preserved';
@@ -342,6 +363,20 @@ begin
   if not rejected then
     raise exception 'E2E channel post image_path update was not rejected';
   end if;
+  rejected := false;
+  begin
+    insert into public.channel_posts(id,channel_id,body,image_path,encryption_version,encrypted_payload)
+    values ('80000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','pending plaintext',null,null,null);
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'pending E2E channel accepted a plaintext post'; end if;
+  rejected := false;
+  begin
+    insert into public.channel_posts(id,channel_id,body,image_path,encryption_version,encrypted_payload)
+    values ('80000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000004','unknown mode',null,null,null);
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'channel with unknown E2E mode accepted a plaintext post'; end if;
 end
 $channel_post_media$;
 
