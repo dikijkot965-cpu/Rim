@@ -38,7 +38,7 @@ function fromBase64Url(value, length, label) {
   } catch {
     throw new TypeError(`${label} is not valid Base64URL.`);
   }
-  if (bytes.length !== length || toBase64Url(bytes) !== value) {
+  if ((length !== undefined && bytes.length !== length) || toBase64Url(bytes) !== value) {
     throw new TypeError(`${label} has an invalid or non-canonical encoding.`);
   }
   return bytes;
