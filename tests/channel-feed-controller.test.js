@@ -306,6 +306,8 @@ test('pending private E2E channel hides plaintext media, polls, reactions and co
   assert.doesNotMatch(html, /data-rim-cf-action="create-poll"/);
   assert.doesNotMatch(html, /data-rim-cf-action="react"/);
   assert.doesNotMatch(html, /data-rim-cf-action="comments"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="new-post"/);
+  assert.doesNotMatch(html, /data-tab="scheduled"/);
   controller.dispose();
 });
 
