@@ -1,0 +1,64 @@
+# RIM hybrid E2E device transfer — 2026-12-07
+
+## Scope
+
+This implementation adds the RIM-native provisioning path for a second browser/device while retaining the pinned `@open-e2ee/signal-protocol-sdk@14.7.0` runtime and RIM's existing Supabase relay.
+
+The transfer provisions the account's Signal identity and private-group master keys. It does not export pairwise session state or old local message history. Existing message history remains on the original device; the linked device establishes its own fresh sessions and receives future messages after its prekeys are synchronized.
+
+## Cryptographic envelope
+
+A joining device generates:
+- an ephemeral X25519 receiver key pair;
+- an ML-KEM-768 key pair;
+- a separate Ed25519 device-approval key managed by the existing approval vault.
+
+The X25519 and ML-KEM private keys are wrapped together by a non-exportable AES-GCM CryptoKey before persistence in IndexedDB. The raw receiver secrets are not stored as ordinary IndexedDB fields. The wrapping record is bound by authenticated additional data to the account ID and request address.
+
+The primary device:
+1. reads the server's pending request;
+2. verifies its account, slot, expiry, and approval public key;
+3. exports the ACI/PNI identity key pairs and available private-group master keys from its local Signal stores;
+4. generates a random one-time link token;
+5. seals the payload using X25519 + ML-KEM-768, HKDF-SHA-256, and AES-256-GCM;
+6. signs the approval through the primary-device approval vault.
+
+The envelope's authenticated context binds the account ID, server-assigned secondary slot, request address, expiry, and joining device's approval public key. The one-time link token and all transferred private key material are inside the ciphertext. The Relay receives public encapsulation values, the opaque envelope, and proof material; it does not receive the plaintext Signal identity or group keys.
+
+The joining device opens the envelope locally, verifies every request binding, imports the identity and group master keys into its own device-specific encrypted store, and submits the redemption proof. The server slot remains unregistered until the Signal SDK synchronizes the imported identity and publishes device-specific prekeys.
+
+## Local storage and activation
+
+- Device 1 retains its historical database name for compatibility.
+- Slots 2–5 use independent per-account OPFS/SQLite databases, with the SDK's encrypted IndexedDB fallback only when OPFS is unavailable.
+- The runtime refuses to start a secondary slot without an imported ACI identity.
+- The runtime verifies that the local approval public key equals the server-bound key for that slot.
+- A newly redeemed active slot may be temporarily unregistered while the SDK performs its first sync. Incoming delivery is not started until the server directory confirms that the slot is active, enabled, registered, and still bound to the same approval key.
+- Group state uses the pinned SDK v14.7 metadata contract. The transfer imports group master keys; the linked device fetches the current encrypted group state from the server rather than receiving a copy of the primary device's cached state.
+
+## Failure and retry behavior
+
+- Wrong account, slot, address, expiry, approval key, or receiver private key causes envelope authentication or payload validation to fail.
+- A revoked/disabled slot is refused before client creation.
+- A non-empty secondary store without a matching import marker is never overwritten.
+- An interrupted import is resumable only when the existing local identity matches the transaction fingerprint.
+- Conflicting PNI or group keys cause a hard failure rather than an overwrite.
+- Receiver secrets are wiped from the active JS buffers after envelope open; persisted wrapped secrets are deleted after successful redemption.
+- A failed redemption leaves the wrapped transfer record available for a retry; it does not silently create a fresh Signal identity.
+
+## Server deployment boundary
+
+The migration `20261207030000_rim_e2e_primary_device_link_proof.sql` remains staged under `supabase/archive/unapplied/`. It adds the server-side approval-key columns and constraints required by the self-only device directory. It has not been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migration is promoted, reviewed, deployed, and verified against the production schema.
+
+No production schema, data, functions, or migration ledger were changed by this implementation branch.
+
+## Required release verification
+
+Before enabling the feature:
+1. pass the full Node unit/regression suite and the pinned-SDK architecture check;
+2. pass browser smoke tests using two isolated browser profiles;
+3. test primary approval, secondary redemption, first SDK sync, direct-message fan-out, private-group state fetch, restart persistence, and device revocation;
+4. verify the new device cannot read the primary device's historical local message store;
+5. deploy the migration before deploying/enabling the feature flag.
+
+Do not describe multi-device support as production-enabled until these checks pass.
