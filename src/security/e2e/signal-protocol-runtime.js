@@ -61,6 +61,8 @@ export class RimSignalProtocolRuntime {
     this.incomingStarting = null;
     this.incomingClient = null;
     this.disposing = null;
+    this.preopenedDeviceStore = null;
+    this.preopeningDeviceStore = null;
     // Invalidates any in-flight initialization/startup when the runtime is
     // explicitly disposed, even if the authenticated account did not change.
     this.lifecycleGeneration = 0;
@@ -71,10 +73,80 @@ export class RimSignalProtocolRuntime {
     this.protocolReady = false;
   }
 
+  async openLinkedDeviceStore(deviceId) {
+    const userId = String(this.getUser?.()?.id || '');
+    const slot = Number(deviceId);
+    if (!userId) throw new Error('Для привязки E2E-устройства требуется авторизация в РИМ.');
+    if (!this.requirePrimaryDeviceLinkProof) throw new Error('Защищённая привязка вторичных устройств выключена до применения серверной миграции.');
+    if (!Number.isInteger(slot) || slot < 2 || slot > 5) throw new TypeError('Номер вторичного E2E-устройства должен находиться в диапазоне 2–5.');
+    if (this.client || this.initializing) throw new Error('Нельзя открыть хранилище привязки после запуска Signal runtime.');
+    if (this.preopenedDeviceStore) {
+      if (this.preopenedDeviceStore.userId !== userId || this.preopenedDeviceStore.deviceId !== slot) {
+        throw new Error('Для этого аккаунта уже открыто хранилище другого E2E-устройства.');
+      }
+      return this.preopenedDeviceStore.storage;
+    }
+    if (this.preopeningDeviceStore) {
+      if (this.preopeningDeviceStore.userId !== userId || this.preopeningDeviceStore.deviceId !== slot) {
+        throw new Error('Параллельно открывается хранилище другого E2E-устройства.');
+      }
+      return this.preopeningDeviceStore.task;
+    }
+    const generation = this.lifecycleGeneration;
+    const task = (async () => {
+      if (!this.environment.isSecureContext || !this.environment.indexedDB || !this.environment.crypto?.subtle) {
+        throw new Error('Для E2E нужны HTTPS, IndexedDB и Web Crypto в браузере.');
+      }
+      const webSqlite = await this.importWebSqliteStore();
+      this.#assertActiveAccount(userId, 'загрузка хранилища привязки устройства', generation);
+      if (typeof webSqlite.webSqliteStore !== 'function') throw new Error('OPFS SQLite store недоступен в установленной версии Signal SDK.');
+      const digest = await this.environment.crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
+      const suffix = Array.from(new Uint8Array(digest).slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
+      const name = `rim-signal-${suffix}-d${slot}.db`;
+      let storage;
+      let storageBackend = 'web-sqlite-opfs';
+      try {
+        storage = await webSqlite.webSqliteStore({
+          name,
+          encryptionAtRest: true,
+          workerUrl: new URL('./e2e/sqlite-worker.js', import.meta.url),
+          wasmUrl: new URL('./e2e/sqlite3.wasm', import.meta.url)
+        });
+        this.#assertActiveAccount(userId, 'открытие OPFS-хранилища привязки устройства', generation);
+      } catch (error) {
+        const code = error?.code || error?.cause?.code || '';
+        if (code !== 'OPFS_UNAVAILABLE') {
+          try { await storage?.close?.(); } catch { /* preserve the original error */ }
+          throw error;
+        }
+        try {
+          const webStore = await this.importWebStore();
+          this.#assertActiveAccount(userId, 'загрузка IndexedDB-хранилища привязки устройства', generation);
+          if (typeof webStore.IndexedDbSignalProtocolStore !== 'function') throw new Error('IndexedDB fallback is unavailable in the installed Signal SDK.');
+          storage = new webStore.IndexedDbSignalProtocolStore();
+          storage.dbName = name;
+          storage.storeIdentity = name;
+          await storage.initialize();
+          this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища привязки устройства', generation);
+          storageBackend = 'indexeddb-record-cipher-fallback';
+        } catch (fallbackError) {
+          try { await storage?.close?.(); } catch { /* preserve the original error */ }
+          throw fallbackError;
+        }
+      }
+      this.preopenedDeviceStore = { userId, deviceId: slot, storage, storageBackend };
+      return storage;
+    })();
+    this.preopeningDeviceStore = { userId, deviceId: slot, task };
+    try { return await task; }
+    finally { if (this.preopeningDeviceStore?.task === task) this.preopeningDeviceStore = null; }
+  }
+
   async initialize() {
     // A caller must never open a new SDK client while a previous client's
     // stop/close sequence is still running.
     if (this.disposing) await this.disposing.catch(() => {});
+    if (this.preopeningDeviceStore) await this.preopeningDeviceStore.task;
     if (this.initializing) {
       const pending = this.initializing;
       await pending.catch(() => {});
@@ -192,7 +264,12 @@ export class RimSignalProtocolRuntime {
           throw new Error('Локальное хранилище содержит недопустимый номер E2E-устройства.');
         }
         requestedDeviceId = boundDeviceId;
+      } else if (this.preopenedDeviceStore?.userId === userId) {
+        requestedDeviceId = this.preopenedDeviceStore.deviceId;
       }
+    }
+    if (this.preopenedDeviceStore && (this.preopenedDeviceStore.userId !== userId || this.preopenedDeviceStore.deviceId !== requestedDeviceId)) {
+      throw new Error('Предварительно открытое хранилище не соответствует аккаунту или слоту привязываемого E2E-устройства.');
     }
 
     const accountDigest = await this.environment.crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
@@ -209,37 +286,43 @@ export class RimSignalProtocolRuntime {
     // a second account cannot reuse the first account's local identity/session DB.
     let storage;
     let storageBackend = 'web-sqlite-opfs';
-    try {
-      storage = await webSqlite.webSqliteStore({
-        name: storageName,
-        encryptionAtRest: true,
-        // These same-origin assets are emitted by scripts/build-cloudflare.mjs.
-        // The SDK's worker and Wasm are not discovered automatically by the main app bundle.
-        workerUrl: new URL('./e2e/sqlite-worker.js', import.meta.url),
-        wasmUrl: new URL('./e2e/sqlite3.wasm', import.meta.url)
-      });
-      this.#assertActiveAccount(userId, 'открытие OPFS-хранилища', generation);
-    } catch (error) {
-      const code = error?.code || error?.cause?.code || '';
-      if (code !== 'OPFS_UNAVAILABLE') {
-        try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
-        throw error;
-      }
+    if (this.preopenedDeviceStore) {
+      storage = this.preopenedDeviceStore.storage;
+      storageBackend = this.preopenedDeviceStore.storageBackend;
+      this.preopenedDeviceStore = null;
+    } else {
       try {
-        const webStore = await this.importWebStore();
-        this.#assertActiveAccount(userId, 'загрузка IndexedDB-хранилища', generation);
-        if (typeof webStore.IndexedDbSignalProtocolStore !== 'function') {
-          throw new Error('IndexedDB fallback is unavailable in the installed Signal Protocol SDK.');
+        storage = await webSqlite.webSqliteStore({
+          name: storageName,
+          encryptionAtRest: true,
+          // These same-origin assets are emitted by scripts/build-cloudflare.mjs.
+          // The SDK's worker and Wasm are not discovered automatically by the main app bundle.
+          workerUrl: new URL('./e2e/sqlite-worker.js', import.meta.url),
+          wasmUrl: new URL('./e2e/sqlite3.wasm', import.meta.url)
+        });
+        this.#assertActiveAccount(userId, 'открытие OPFS-хранилища', generation);
+      } catch (error) {
+        const code = error?.code || error?.cause?.code || '';
+        if (code !== 'OPFS_UNAVAILABLE') {
+          try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
+          throw error;
         }
-        storage = new webStore.IndexedDbSignalProtocolStore();
-        storage.dbName = storageName;
-        storage.storeIdentity = storageName;
-        await storage.initialize();
-        this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища', generation);
-        storageBackend = 'indexeddb-record-cipher-fallback';
-      } catch (fallbackError) {
-        try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
-        throw fallbackError;
+        try {
+          const webStore = await this.importWebStore();
+          this.#assertActiveAccount(userId, 'загрузка IndexedDB-хранилища', generation);
+          if (typeof webStore.IndexedDbSignalProtocolStore !== 'function') {
+            throw new Error('IndexedDB fallback is unavailable in the installed Signal Protocol SDK.');
+          }
+          storage = new webStore.IndexedDbSignalProtocolStore();
+          storage.dbName = storageName;
+          storage.storeIdentity = storageName;
+          await storage.initialize();
+          this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища', generation);
+          storageBackend = 'indexeddb-record-cipher-fallback';
+        } catch (fallbackError) {
+          try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
+          throw fallbackError;
+        }
       }
     }
     let relay = null;
@@ -700,6 +783,9 @@ export class RimSignalProtocolRuntime {
       await this.stop();
       try { await this.client?.close?.(); } catch { /* SDK versions may not expose close */ }
       try { await this.storage?.close?.(); } catch { /* best effort */ }
+      try { await this.preopenedDeviceStore?.storage?.close?.(); } catch { /* best effort */ }
+      this.preopenedDeviceStore = null;
+      this.preopeningDeviceStore = null;
       try { this.relayStateUnsubscribe?.(); } catch { /* best effort */ }
       this.relayStateUnsubscribe = null;
       for (const pending of this.pendingPeerVerifications.values()) { clearTimeout(pending.timer); pending.reject?.(new Error('E2E runtime закрыт до завершения проверки устройства.')); }
