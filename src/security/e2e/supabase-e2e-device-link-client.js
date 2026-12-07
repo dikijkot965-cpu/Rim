@@ -92,12 +92,19 @@ export class SupabaseE2EDeviceLinkClient {
     return Object.freeze({ deviceId: 1, publicKey: key });
   }
 
-  async begin({ address, x25519PublicKey, kemPublicKey, deviceLinkApprovalPublicKey }) {
+  async begin({ address, x25519PublicKey, kemPublicKey, deviceLinkApprovalPublicKey, approvalVault = null }) {
+    const approvalKey = requireBase64Url(deviceLinkApprovalPublicKey, 'new device approval public key', 32, 64);
+    if (approvalVault) {
+      const local = await approvalVault.getOrCreate();
+      if (local.deviceId !== null || local.publicKey !== approvalKey) {
+        throw new Error('Local device approval key is already bound or does not match the link request.');
+      }
+    }
     const result = await this.#invoke('begin', {
       address: requireBase64Url(address, 'address', 16, 64),
       x25519PublicKey: requireBase64Url(x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(kemPublicKey, 'KEM public key', 1184, 2048),
-      deviceLinkApprovalPublicKey: requireBase64Url(deviceLinkApprovalPublicKey, 'new device approval public key', 32, 64)
+      deviceLinkApprovalPublicKey: approvalKey
     });
     return Object.freeze({
       deviceId: requireDeviceId(result.deviceId),
@@ -140,6 +147,19 @@ export class SupabaseE2EDeviceLinkClient {
     });
   }
 
+  async approveWithPrimaryVault({
+    userId, address, envelope, linkToken, deviceId, expiresAt,
+    newDeviceApprovalPublicKey, approvalVault
+  }) {
+    if (typeof approvalVault?.signApproval !== 'function') {
+      throw new TypeError('A local primary-device approval vault is required.');
+    }
+    const signature = await approvalVault.signApproval({
+      userId, address, envelope, linkToken, deviceId, expiresAt, newDeviceApprovalPublicKey
+    });
+    return this.approve({ address, envelope, linkToken, signature });
+  }
+
   async approve({ address, envelope, linkToken, signature }) {
     const result = await this.#invoke('approve', {
       address: requireBase64Url(address, 'address', 16, 64),
@@ -151,7 +171,7 @@ export class SupabaseE2EDeviceLinkClient {
     return Object.freeze({ approved: true, deviceId: requireDeviceId(result.deviceId) });
   }
 
-  async register({ deviceId, deviceType = 'web', encryptedDeviceName = null, linkToken }) {
+  async register({ deviceId, deviceType = 'web', encryptedDeviceName = null, linkToken, approvalVault = null }) {
     const slot = requireDeviceId(deviceId);
     const type = requireString(deviceType, 'device type', 32);
     if (encryptedDeviceName !== null) requireString(encryptedDeviceName, 'encrypted device name', 2048);
@@ -166,6 +186,7 @@ export class SupabaseE2EDeviceLinkClient {
     });
     const registeredSlot = requireDeviceId(result);
     if (registeredSlot !== slot) throw new Error('RIM device-link server registered a different device slot.');
+    if (approvalVault) await approvalVault.bindDeviceId(slot);
     return registeredSlot;
   }
 }
