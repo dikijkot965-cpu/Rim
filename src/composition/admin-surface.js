@@ -75,6 +75,8 @@ export function bindAdminSurface({
     else if (action === 'save-ad') void win.rimSaveAd?.();
     else if (action === 'load-stats') void win.rimLoadStats?.();
     else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
+    else if (action === 'rin-limits-load') void win.rimAdminLoadRinLimits?.();
+    else if (action === 'rin-limits-save') void win.rimAdminSaveRinLimits?.();
     else if (action === 'users-search') void win.rimAdminUsersMode?.('search');
     else if (action === 'users-load') void win.rimLoadAdminUsers?.();
     else if (action === 'users-hide') void win.rimAdminUsersMode?.('hidden');
@@ -383,6 +385,46 @@ export function bindAdminSurface({
     return result;
   };
 
+
+
+  win.rimAdminLoadRinLimits = async () => {
+    const out = doc.getElementById('rimRinLimitsStatus');
+    if (out) out.textContent = 'Загрузка лимитов РИН…';
+    const { data, error } = await client.functions.invoke('rim-rin', { body: { action: 'admin_get_policy' } });
+    if (error || data?.error) {
+      if (out) out.textContent = error?.message || data?.error || 'Не удалось загрузить лимиты.';
+      return { ok: false, error: error || data?.error };
+    }
+    const policy = data?.result?.policy || data?.policy;
+    if (!policy) { if (out) out.textContent = 'Сервер не вернул настройки лимитов.'; return { ok: false }; }
+    const browser = doc.getElementById('rimRinBrowserLimit');
+    const server = doc.getElementById('rimRinServerLimit');
+    if (browser) browser.value = String(policy.browser_daily_limit);
+    if (server) server.value = String(policy.server_daily_limit);
+    if (out) out.textContent = 'Лимиты загружены. Последнее изменение: ' + new Date(policy.updated_at).toLocaleString('ru-RU');
+    return { ok: true, value: policy };
+  };
+
+  win.rimAdminSaveRinLimits = async () => {
+    const browser = Number(doc.getElementById('rimRinBrowserLimit')?.value);
+    const server = Number(doc.getElementById('rimRinServerLimit')?.value);
+    const out = doc.getElementById('rimRinLimitsStatus');
+    if (!Number.isInteger(browser) || browser < 1 || browser > 1000 || !Number.isInteger(server) || server < 1 || server > 1000) {
+      if (out) out.textContent = 'Укажите целые значения от 1 до 1000.';
+      return { ok: false };
+    }
+    const { data, error } = await client.functions.invoke('rim-rin', {
+      body: { action: 'admin_update_policy', browser_daily_limit: browser, server_daily_limit: server }
+    });
+    if (error || data?.error) {
+      if (out) out.textContent = error?.message || data?.error || 'Не удалось сохранить лимиты.';
+      return { ok: false, error: error || data?.error };
+    }
+    const policy = data?.result?.policy || data?.policy;
+    if (out) out.textContent = 'Сохранено: браузер — ' + policy.browser_daily_limit + ', сервер — ' + policy.server_daily_limit + ' генераций в сутки.';
+    notify?.('Лимиты генераций РИН обновлены.');
+    return { ok: true, value: policy };
+  };
 
   win.rimAdmin = async () => {
     await imperialSession.loadRole?.();
