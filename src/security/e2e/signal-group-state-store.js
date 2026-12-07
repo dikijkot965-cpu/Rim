@@ -61,6 +61,7 @@ export class RimSignalGroupStateStore {
     }
     this.storage = storage;
     this.locks = new Map();
+    this.indexLock = Promise.resolve();
     this.migrated = new Set();
     this.indexed = new Set();
   }
@@ -94,14 +95,23 @@ export class RimSignalGroupStateStore {
   }
 
   async #changeIndex(apply) {
-    const ids = await this.#index();
-    const next = apply(ids);
-    if (!Array.isArray(next) || !next.every(id => typeof id === 'string')) {
-      throw new Error('Signal group-state index update is invalid.');
+    const previous = this.indexLock;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    this.indexLock = previous.then(() => gate);
+    await previous;
+    try {
+      const ids = await this.#index();
+      const next = apply(ids);
+      if (!Array.isArray(next) || !next.every(id => typeof id === 'string')) {
+        throw new Error('Signal group-state index update is invalid.');
+      }
+      await this.storage.setMetadata(INDEX_KEY, JSON.stringify([...new Set(next)].sort()));
+      this.indexed.clear();
+      for (const id of next) this.indexed.add(id);
+    } finally {
+      release();
     }
-    await this.storage.setMetadata(INDEX_KEY, JSON.stringify([...new Set(next)].sort()));
-    this.indexed.clear();
-    for (const id of next) this.indexed.add(id);
   }
 
   async #write(groupId, record) {
