@@ -34,7 +34,7 @@ The joining device opens the envelope locally, verifies every request binding, i
 - The runtime refuses to start a secondary slot without an imported ACI identity.
 - The runtime verifies that the local approval public key equals the server-bound key for that slot.
 - A newly redeemed active slot may be temporarily unregistered while the SDK performs its first sync. Incoming delivery is not started until the server directory confirms that the slot is active, enabled, registered, and still bound to the same approval key.
-- Group state uses the pinned SDK v14.7 metadata contract. The transfer imports group master keys; the linked device fetches the current encrypted group state from the server rather than receiving a copy of the primary device's cached state.
+- The local group-state adapter preserves master-key and receive-record metadata in the pinned SDK v14.7 format. RIM's current relay does not expose the SDK's complete `groupServer` capability, so the SDK group-session manager is intentionally not enabled. Group delivery remains pairwise Signal fan-out; transferred group master keys are preserved locally but are not yet used for a shared Sender Key session. The linked device establishes fresh pairwise sessions for group members.
 
 ## Failure and retry behavior
 
