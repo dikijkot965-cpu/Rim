@@ -31,7 +31,8 @@ function requireDeviceId(value) {
 function normalizeResult(data, action) {
   if (data?.error) throw new Error(String(data.error));
   const result = data?.result;
-  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+  if (result === undefined || result === null
+    || (action !== 'register' && (typeof result !== 'object' || Array.isArray(result)))) {
     throw new Error(`RIM device-link ${action} returned an invalid response.`);
   }
   return result;
