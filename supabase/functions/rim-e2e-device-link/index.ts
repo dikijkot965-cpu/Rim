@@ -65,7 +65,7 @@ Deno.serve(async req=>{
    const challenge=encoder.encode(["RIM-E2E-DEVICE-LINK-APPROVAL-V2",actor,address,String(Number(request.device_id)),String(expires),token,envHash,String(request.device_link_approval_public_key)].join("\n"));
    const key=await crypto.subtle.importKey("raw",primaryPub,{name:"Ed25519"},false,["verify"]);
    if(!await crypto.subtle.verify({name:"Ed25519"},key,dec(signature),challenge))return json({error:"device_link_primary_signature_invalid"},403);
-   const {data,error}=await db.rpc("rim_e2e_relay_approve_device_link",{p_user_id:actor,p_address:address,p_envelope:envelope,p_link_token_hash:await hash(token),p_approval_signature:signature});
+   const {data,error}=await db.rpc("rim_e2e_relay_approve_device_link",{p_user_id:actor,p_address:address,p_envelope:envelope,p_link_token_hash:await hash(token),p_approval_signature:signature,p_approval_device_id:1,p_approval_device_public_key:String(primary.device_link_approval_public_key)});
    if(error)throw new Error(error.message||"device_link_approval_failed");
    return json({result:{approved:true,deviceId:Number(data.device_id)}});
   }
