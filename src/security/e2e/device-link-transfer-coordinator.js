@@ -131,7 +131,7 @@ async function importGroups(groups, groupStore) {
   }
 }
 
-function validatePayload(payload, expected) {
+async function validatePayload(payload, expected) {
   if (!payload || payload.version !== 1 || payload.userId !== expected.userId ||
       Number(payload.deviceId) !== expected.deviceId || payload.address !== expected.address ||
       Number(payload.expiresAt) !== expected.expiresAt ||
