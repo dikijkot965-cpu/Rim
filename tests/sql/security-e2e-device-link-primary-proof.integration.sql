@@ -9,6 +9,13 @@ as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
 
 do $roles$
 begin
+  create role anon nologin;
+exception when duplicate_object then null;
+end
+$roles$;
+
+do $roles$
+begin
   create role authenticated nologin;
 exception when duplicate_object then null;
 end
@@ -41,7 +48,7 @@ create table public.rim_e2e_relay_identities (
 );
 
 create table public.rim_e2e_device_link_requests (
-  id uuid primary key,
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
   device_id smallint not null,
   address text not null,
