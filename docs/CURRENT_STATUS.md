@@ -1,12 +1,14 @@
 # RIM current status
 
-## E2E runtime and encrypted media implementation — PR #73
+## E2E runtime and encrypted media implementation — merged to main
 
-PR #73 is an implementation branch, not a production deployment. It extends the RIM-native secondary-device transfer flow and adds authenticated AES-256-GCM media encryption for images and voice recordings. Media keys and descriptors travel inside Signal-encrypted messages; Storage contains opaque ciphertext under the dedicated E2E object namespace. Direct and group text continue to use Signal. Group delivery remains pairwise fan-out, not native Sender Key group messaging.
+PR #73 was squash-merged into `main` as commit `1d79fd2d3c776c3ac50dc5a5f682a7d425507e2d`. Main CI passed 1,192/1,192 unit/regression tests and 2/2 Signal Relay integration tests; the Pages deployment completed successfully.
 
-The branch also adds per-device Signal group-state persistence, account/device-bound transfer-vault checks, expiry cleanup, strict media descriptor/path validation, and member-scoped reads for encrypted Storage objects. The new SQL migration snapshots remain under `supabase/archive/unapplied/`; they are not part of the deployable migration set and have not been applied to production. The production schema remains at its previously verified migration count until a separately reviewed deployment. The feature flag stays off.
+The merged implementation extends RIM-native secondary-device transfer and authenticated AES-256-GCM encryption for images and voice recordings. Media keys and descriptors travel inside Signal-encrypted messages; Storage contains opaque ciphertext under the dedicated E2E object namespace. Direct and group text use Signal. Group delivery remains pairwise fan-out, not native Sender Key group messaging. The local group-state adapter preserves the SDK v14.7 metadata contract, but the SDK group-session manager remains disabled until RIM's relay implements the complete `groupServer` capability.
 
-Remaining release gates: finish CI on the final PR head; deploy the reviewed SQL and Edge Function changes in order; verify two independent Android/browser devices across restart, offline/reconnect and revocation; verify media access after membership changes; and perform a production two-account acceptance. Historical message/media history is not transferred, old plaintext history is not retroactively encrypted, and unsupported document/poll/channel-media paths remain fail-closed.
+The implementation also adds account/device-bound transfer-vault checks, expiry cleanup, strict media descriptor/path validation, and member-scoped reads for encrypted Storage objects. SQL migration snapshots remain under `supabase/archive/unapplied/`; they are not part of the deployable migration set and have not been applied to production. The production schema is unchanged and the feature flag remains off.
+
+Remaining production gates: reconcile and review the staged SQL against the production migration ledger; deploy SQL and matching Edge Functions in order; complete real two-device Android/browser acceptance across restart, offline/reconnect and revocation; verify media access after membership changes; and perform a production two-account acceptance. Historical message/media history is not transferred, old plaintext history is not retroactively encrypted, and unsupported document/poll/channel-media paths remain fail-closed.
 
 ## Latest engineering update — 2026-12-07
 
