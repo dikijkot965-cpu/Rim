@@ -8,6 +8,7 @@ import { MessageRepository } from './infrastructure/supabase/message-repository.
 import { E2EScopeRepository } from './infrastructure/supabase/e2e-scope-repository.js';
 import { RimSignalProtocolRuntime } from './security/e2e/signal-protocol-runtime.js';
 import { SupabaseSignalProtocolRelay } from './security/e2e/supabase-signal-relay.js';
+import { SupabaseE2EDeviceLinkClient } from './security/e2e/supabase-e2e-device-link-client.js';
 import { RimE2ELocalMessageStore } from './security/e2e/local-message-store.js';
 import { bindE2ELiveLab } from './security/e2e/e2e-live-lab.js';
 import { E2EDiagnosticsReporter } from './security/e2e/e2e-diagnostics-reporter.js';
@@ -83,6 +84,9 @@ const e2eScopeRepository = container.get('e2eScopeRepository');
 const e2eMessageStore = new RimE2ELocalMessageStore({ getUser: legacy.getUser });
 const e2eDiagnostics = new E2EDiagnosticsReporter({ client: legacy.db, getUser: legacy.getUser, logger });
 container.value('e2eDiagnostics', e2eDiagnostics);
+// Instantiate only when a trusted-device flow requests it; unauthenticated boot and
+// test harnesses do not need the Supabase Functions transport.
+container.factory('e2eDeviceLinkClient', () => new SupabaseE2EDeviceLinkClient({ client: legacy.db }));
 const emitE2EMessage = (eventName, message) => {
   events.emit(eventName, message);
   try { window.dispatchEvent(new CustomEvent('rim:e2e-message', { detail: { eventName, message } })); } catch { /* non-browser test runtime */ }
