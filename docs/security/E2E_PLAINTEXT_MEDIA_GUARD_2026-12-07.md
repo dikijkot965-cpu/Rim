@@ -85,4 +85,6 @@ This change is staged in `supabase/archive/unapplied/`. It has not been applied 
 
 A separate staged privacy trigger is required because the live `rim_group_update_settings` RPC can currently change `is_private` without checking the pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The staged `20261207_e2e_group_privacy_invariant.sql` blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is now part of the security SQL workflow.
 
+Both staged SQL files were replayed together inside an explicit `BEGIN`/`ROLLBACK` transaction against the live production schema. The complete DDL/function/trigger/policy replay succeeded; the transaction was rolled back. A follow-up catalog query confirmed the production migration count remains 156, the pending E2E snapshot remains 2 groups / 27 messages / 1 reaction, and no staged guard trigger persisted. This is schema-compatibility evidence, not deployment evidence.
+
 Neither staged migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.
