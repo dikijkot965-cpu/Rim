@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migrationUrl = new URL('../supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql', import.meta.url);
+const migrationUrl = new URL('../supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql', import.meta.url);
 const fixtureUrl = new URL('./sql/security-e2e-plaintext-media-guard.integration.sql', import.meta.url);
 const workflowUrl = new URL('../.github/workflows/security-sql-integration.yml', import.meta.url);
 
