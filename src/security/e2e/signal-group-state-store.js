@@ -189,7 +189,7 @@ export class RimSignalGroupStateStore {
 
   async storeGroupStateWithSenderKeyRotationBarrier(groupId, state) {
     await this.#update(groupId, record => {
-      const next = { ...record, state: JSON.parse(JSON.stringify(state)), senderKeyRotationBarrier: state.revision };
+      const next = { ...record, state: decodeRecord(encodeRecord(state)), senderKeyRotationBarrier: state.revision };
       delete next.unverified;
       return next;
     });
