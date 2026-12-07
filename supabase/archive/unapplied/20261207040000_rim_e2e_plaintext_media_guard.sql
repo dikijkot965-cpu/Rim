@@ -1,0 +1,344 @@
+-- Staged security hardening: plaintext attachments, voice and Storage objects
+-- are not supported in E2E-required or pending scopes. Do not apply until the
+-- PostgreSQL 17 integration suite and production schema review are approved.
+
+create or replace function private.rim_chat_plaintext_media_scope_allowed(
+  p_scope_type text,
+  p_scope_id uuid
+)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $function$
+declare
+  v_mode text;
+  v_is_secret boolean := false;
+begin
+  if p_scope_id is null then
+    return false;
+  end if;
+
+  if p_scope_type = 'conversation' then
+    select coalesce(c.e2e_mode, 'off'), coalesce(c.is_secret, false)
+      into v_mode, v_is_secret
+    from public.conversations c
+    where c.id = p_scope_id
+    for share;
+
+    if not found then
+      return false;
+    end if;
+
+    return v_mode = 'off' and not v_is_secret;
+  elsif p_scope_type = 'channel' then
+    select coalesce(c.e2e_mode, 'off')
+      into v_mode
+    from public.channels c
+    where c.id = p_scope_id
+    for share;
+
+    if not found then
+      return false;
+    end if;
+
+    return v_mode = 'off';
+  end if;
+
+  return false;
+end;
+$function$;
+
+-- Storage RLS calls this function for every upload into chat-files. Make it
+-- VOLATILE because the helper takes a row-level SHARE lock; this serializes an
+-- upload with a concurrent transition of the conversation/channel into E2E.
+create or replace function private.rim_chat_media_upload_allowed(p_name text)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $function$
+declare
+  parts text[];
+  ext text;
+  allow_images boolean := true;
+  allow_videos boolean := true;
+  v_channel_id uuid;
+  v_conversation_id uuid;
+begin
+  if p_name is null or btrim(p_name) = '' then
+    return false;
+  end if;
+
+  parts := string_to_array(p_name, '/');
+  if exists (
+    select 1
+    from unnest(parts) as path_parts(segment)
+    where segment = ''
+  ) then
+    return false;
+  end if;
+
+  if coalesce(array_length(parts, 1), 0) < 2 then
+    return false;
+  end if;
+
+  if coalesce(parts[1], '') = 'channels' then
+    if coalesce(array_length(parts, 1), 0) < 3 then
+      return false;
+    end if;
+
+    begin
+      v_channel_id := parts[2]::uuid;
+    exception when others then
+      return false;
+    end;
+
+    if not private.rim_chat_plaintext_media_scope_allowed('channel', v_channel_id) then
+      return false;
+    end if;
+
+    ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
+    if ext in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic') then
+      select coalesce(c.images_enabled, true)
+        into allow_images
+      from public.rim_imperial_channel_controls c
+      where c.channel_id = v_channel_id;
+      return coalesce(allow_images, true);
+    elsif ext in ('mp4', 'webm', 'mov', 'm4v', '3gp', 'ogv') then
+      select coalesce(c.videos_enabled, true)
+        into allow_videos
+      from public.rim_imperial_channel_controls c
+      where c.channel_id = v_channel_id;
+      return coalesce(allow_videos, true);
+    end if;
+
+    return true;
+  end if;
+
+  begin
+    v_conversation_id := parts[2]::uuid;
+  exception when others then
+    -- Non-UUID second folders are personal namespaces, not conversation paths.
+    return true;
+  end;
+
+  -- A conversation folder is never itself a valid file object.
+  if coalesce(array_length(parts, 1), 0) < 3 then
+    return false;
+  end if;
+
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
+    return false;
+  end if;
+
+  ext := lower(reverse(split_part(reverse(coalesce(parts[array_length(parts, 1)], '')), '.', 1)));
+  if ext in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic') then
+    select coalesce(c.images_enabled, true)
+      into allow_images
+    from public.rim_imperial_conversation_controls c
+    where c.conversation_id = v_conversation_id;
+    return coalesce(allow_images, true);
+  elsif ext in ('mp4', 'webm', 'mov', 'm4v', '3gp', 'ogv') then
+    select coalesce(c.videos_enabled, true)
+      into allow_videos
+    from public.rim_imperial_conversation_controls c
+    where c.conversation_id = v_conversation_id;
+    return coalesce(allow_videos, true);
+  end if;
+
+  -- Audio, documents and every other legacy media type are also plaintext.
+  return true;
+end;
+$function$;
+
+create or replace function private.rim_guard_e2e_channel_plaintext_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_channel_id uuid;
+  v_is_public boolean;
+  v_e2e_mode text;
+begin
+  if tg_table_name = 'channel_poll_votes' then
+    select p.channel_id into v_channel_id
+    from public.channel_polls p
+    where p.id = new.poll_id;
+  elsif tg_table_name = 'channel_reactions' then
+    select p.channel_id into v_channel_id
+    from public.channel_posts p
+    where p.id = new.post_id;
+  else
+    v_channel_id := new.channel_id;
+  end if;
+
+  if v_channel_id is null then
+    raise exception 'e2e_channel_plaintext_parent_not_found'
+      using errcode = '23503';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_channel_id::text, 0)
+  );
+
+  select c.is_public, c.e2e_mode
+    into v_is_public, v_e2e_mode
+  from public.channels c
+  where c.id = v_channel_id;
+
+  if v_is_public is false and v_e2e_mode = 'required' then
+    if tg_table_name = 'channel_posts' then
+      if new.encryption_version is distinct from 1
+         or new.encrypted_payload is null
+         or coalesce(new.body, '') <> ''
+         or new.image_path is not null then
+        raise exception 'e2e_required_plaintext_channel_post_rejected'
+          using errcode = '23514';
+      end if;
+    else
+      raise exception 'e2e_required_plaintext_channel_write_rejected'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.rim_guard_e2e_channel_plaintext_write()
+  from public, anon, authenticated;
+
+create or replace function private.rim_guard_encrypted_message_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_mode text;
+  v_is_secret boolean := false;
+begin
+  select coalesce(c.e2e_mode, 'off'), coalesce(c.is_secret, false)
+    into v_mode, v_is_secret
+  from public.conversations c
+  where c.id = new.conversation_id
+  for share;
+
+  if not found then
+    raise exception 'conversation_not_found' using errcode = '23503';
+  end if;
+
+  if v_is_secret and v_mode <> 'required' then
+    raise exception 'secret_direct_e2e_mode_invalid' using errcode = '23514';
+  end if;
+
+  if v_mode = 'pending' then
+    raise exception 'e2e_scope_pending_message_rejected' using errcode = '23514';
+  elsif v_mode = 'required' then
+    if new.encryption_version is distinct from 1
+       or new.encrypted_payload is null
+       or coalesce(new.body, '') <> '' then
+      raise exception 'e2e_required_plaintext_message_rejected' using errcode = '23514';
+    end if;
+
+    if new.image_path is not null
+       or new.sticker_id is not null
+       or new.topic_id is not null
+       or new.reply_to_message_id is not null
+       or new.forwarded_from_user_id is not null
+       or new.forwarded_from_message_id is not null
+       or coalesce(new.forwarded_hide_sender, false)
+       or exists (
+         select 1
+         from public.chat_message_attachments a
+         where a.message_id = new.id
+       ) then
+      raise exception 'e2e_required_plaintext_media_or_metadata_rejected' using errcode = '23514';
+    end if;
+  elsif v_mode <> 'off' then
+    raise exception 'e2e_scope_mode_unknown' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+create or replace function private.rim_guard_e2e_plaintext_attachment()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_conversation_id uuid;
+begin
+  select m.conversation_id
+    into v_conversation_id
+  from public.chat_messages m
+  where m.id = new.message_id
+  for share;
+
+  if not found then
+    raise exception 'attachment_message_not_found' using errcode = '23503';
+  end if;
+
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
+    raise exception 'e2e_plaintext_attachment_rejected' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+create or replace function private.rim_guard_e2e_plaintext_voice()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if not private.rim_chat_plaintext_media_scope_allowed('conversation', new.conversation_id) then
+    raise exception 'e2e_plaintext_voice_rejected' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists rim_guard_encrypted_message_write on public.chat_messages;
+create trigger rim_guard_encrypted_message_write
+before insert or update of
+  body,
+  encryption_version,
+  encrypted_payload,
+  conversation_id,
+  image_path,
+  sticker_id,
+  topic_id,
+  reply_to_message_id,
+  forwarded_from_user_id,
+  forwarded_from_message_id,
+  forwarded_hide_sender
+on public.chat_messages
+for each row execute function private.rim_guard_encrypted_message_write();
+
+drop trigger if exists rim_guard_e2e_plaintext_attachment on public.chat_message_attachments;
+create trigger rim_guard_e2e_plaintext_attachment
+before insert or update on public.chat_message_attachments
+for each row execute function private.rim_guard_e2e_plaintext_attachment();
+
+drop trigger if exists rim_guard_e2e_plaintext_voice on public.chat_voice_messages;
+create trigger rim_guard_e2e_plaintext_voice
+before insert or update on public.chat_voice_messages
+for each row execute function private.rim_guard_e2e_plaintext_voice();
+
+revoke all on function private.rim_chat_plaintext_media_scope_allowed(text, uuid) from public, anon, authenticated;
+revoke all on function private.rim_chat_media_upload_allowed(text) from public, anon;
+grant execute on function private.rim_chat_media_upload_allowed(text) to authenticated;
+revoke all on function private.rim_guard_encrypted_message_write() from public, anon, authenticated;
+revoke all on function private.rim_guard_e2e_plaintext_attachment() from public, anon, authenticated;
+revoke all on function private.rim_guard_e2e_plaintext_voice() from public, anon, authenticated;
