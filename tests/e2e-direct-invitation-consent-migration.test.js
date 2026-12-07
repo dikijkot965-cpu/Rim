@@ -14,6 +14,7 @@ test('secret direct message inserts are rejected until recipient consent exists'
   assert.match(migration, /has_unexpired_pair_relay_envelopes/i);
   assert.match(migration, /v_has_messages boolean/i);
   assert.match(migration, /'has_messages', v_has_messages/i);
+  assert.match(migration, /creator_member\.user_id = v_creator/i);
   assert.match(migration, /can_cancel', v_actor = v_creator.*and not v_has_messages/i);
   assert.match(migration, /can_decline', v_actor = v_peer.*and not v_has_messages/i);
   assert.match(migration, /direct_e2e_invitation_has_relay_envelopes/i);
