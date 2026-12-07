@@ -27,7 +27,7 @@ function createShell(overrides = {}) {
   };
 }
 
-function createDocument() {
+function createDocument({ persistentQueries = false } = {}) {
   const bodyChildren = [];
   const body = {
     appendChild(node) { bodyChildren.push(node); },
@@ -44,11 +44,13 @@ function createDocument() {
         isConnected: true,
         classList: { contains() { return false; }, toggle() { return true; } },
         querySelector(selector) {
-          if (!['.rim-cf-scroll', '.rim-cf-feed-state'].includes(selector)) return null;
+          if (!persistentQueries) {
+            if (selector === '.rim-cf-scroll') return { innerHTML: '', isConnected: true };
+            if (selector === '.rim-cf-feed-state') return { textContent: '' };
+            return null;
+          }
           if (!queryNodes.has(selector)) {
-            queryNodes.set(selector, selector === '.rim-cf-scroll'
-              ? { innerHTML: '', isConnected: true }
-              : { textContent: '' });
+            queryNodes.set(selector, selector === '.rim-cf-scroll' ? { innerHTML: '', isConnected: true } : { textContent: '' });
           }
           return queryNodes.get(selector);
         },
@@ -278,7 +280,7 @@ test('private channel publishing requires a verified visibility and E2E scope re
 });
 
 test('pending private E2E channel hides plaintext media, polls, reactions and comments', async () => {
-  const documentRef = createDocument();
+  const documentRef = createDocument({ persistentQueries: true });
   const controller = new ChannelFeedController({
     repository: {
       getShell: async () => Ok(createShell({
