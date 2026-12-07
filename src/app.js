@@ -635,6 +635,7 @@ lifecycle.add(() => unsubscribeTimelineAuth?.());
 const chatRuntime = bindChatRuntimeSurface({
   client: legacy.db,
   e2eScopeRepository,
+  e2eRuntime: e2eSignalRuntime,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,
