@@ -453,6 +453,10 @@ begin
     ) or exists (
       select 1 from public.channel_polls p where p.channel_id = new.id
     ) or exists (
+      select 1 from public.channel_reactions r
+      join public.channel_posts p on p.id = r.post_id
+      where p.channel_id = new.id
+    ) or exists (
       select 1 from public.channel_post_comments c where c.channel_id = new.id
     ) or exists (
       select 1 from public.channel_scheduled_posts s
