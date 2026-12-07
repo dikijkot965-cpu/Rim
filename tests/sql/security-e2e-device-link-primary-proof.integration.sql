@@ -115,6 +115,16 @@ begin
     raise exception 'secondary slot allocator did not choose slot 2';
   end if;
 
+  -- A second pending request must reserve a different slot even though no
+  -- device row has been redeemed yet.
+  v_result := public.rim_e2e_relay_begin_device_link(
+    '10000000-0000-4000-8000-000000000001',
+    repeat('C',22),repeat('F',43),repeat('G',1579),repeat('H',43)
+  );
+  if v_result->>'device_id' <> '3' then
+    raise exception 'parallel pending request reused an already reserved slot';
+  end if;
+
   v_request := public.rim_e2e_relay_get_device_link_request(
     '10000000-0000-4000-8000-000000000001',
     repeat('B',22)
