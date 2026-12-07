@@ -25,3 +25,61 @@ test('forward target selection uses escaped data attributes and delegated dispat
   clickHandler({ target: { closest: selector => selector === '[data-rim-forward-action]' ? { dataset: { rimForwardAction: 'choose', messageId, conversationId } } : null } });
   assert.deepEqual(forwarded, { message: messageId, conversation: conversationId });
 });
+
+function forwardHarness({ e2eScopeRepository = null } = {}) {
+  let insertCalls = 0;
+  const target = { id: 'target-group', type: 'group', is_private: true };
+  const client = {
+    from(table) {
+      const query = {
+        select() { return query; },
+        eq() { return query; },
+        maybeSingle: async () => table === 'conversation_members'
+          ? { data: { conversation_id: target.id }, error: null }
+          : { data: target, error: null },
+        insert() {
+          if (table === 'chat_messages') insertCalls++;
+          return { select() { return { single: async () => ({ data: { id: 'forwarded-1', conversation_id: target.id }, error: null }) }; } };
+        }
+      };
+      return query;
+    }
+  };
+  const service = new ForwardMessageService({
+    client,
+    e2eScopeRepository,
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'source-1', sender_id: 'u1', body: 'ordinary source message' }],
+    getActiveConversation: () => ({ id: 'source-conversation', type: 'direct' }),
+    notify: () => {}
+  });
+  return { service, getInsertCalls: () => insertCalls };
+}
+
+test('forward fails closed when E2E scope verification is unavailable', async () => {
+  const { service, getInsertCalls } = forwardHarness();
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /проверить E2E целевой переписки/i);
+  assert.equal(getInsertCalls(), 0);
+});
+
+test('forward refuses pending E2E target before plaintext insert', async () => {
+  const { service, getInsertCalls } = forwardHarness({
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true, pendingActivation: true } }) }
+  });
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /требует E2E/i);
+  assert.equal(getInsertCalls(), 0);
+});
+
+test('forward refuses malformed E2E scope result before plaintext insert', async () => {
+  const { service, getInsertCalls } = forwardHarness({
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: {} }) }
+  });
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /подтвердить режим E2E/i);
+  assert.equal(getInsertCalls(), 0);
+});
