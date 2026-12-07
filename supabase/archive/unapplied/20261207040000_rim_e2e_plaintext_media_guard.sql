@@ -273,3 +273,21 @@ grant execute on function private.rim_chat_media_upload_allowed(text) to authent
 revoke all on function private.rim_guard_encrypted_message_write() from public, anon, authenticated;
 revoke all on function private.rim_guard_e2e_plaintext_attachment() from public, anon, authenticated;
 revoke all on function private.rim_guard_e2e_plaintext_voice() from public, anon, authenticated;
+
+-- Supabase upsert can take the UPDATE path when an object already exists.
+-- Keep the same E2E media boundary on both USING and WITH CHECK.
+drop policy if exists chat_files_update_own_folder on storage.objects;
+create policy chat_files_update_own_folder
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'chat-files'
+  and (storage.foldername(name))[1] = (auth.uid())::text
+  and private.rim_chat_media_upload_allowed(name)
+)
+with check (
+  bucket_id = 'chat-files'
+  and (storage.foldername(name))[1] = (auth.uid())::text
+  and private.rim_chat_media_upload_allowed(name)
+);
