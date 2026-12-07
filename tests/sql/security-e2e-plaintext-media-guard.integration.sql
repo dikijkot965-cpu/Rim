@@ -219,6 +219,30 @@ begin
 
   rejected := false;
   begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload,topic_id)
+    values ('40000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}','80000000-0000-4000-8000-000000000001');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'encrypted message with plaintext topic metadata was not rejected'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload,reply_to_message_id)
+    values ('40000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}','80000000-0000-4000-8000-000000000002');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'encrypted message with plaintext reply metadata was not rejected'; end if;
+
+  rejected := false;
+  begin
+    insert into public.chat_messages(id,conversation_id,sender_id,body,encryption_version,encrypted_payload,forwarded_from_user_id,forwarded_from_message_id)
+    values ('40000000-0000-4000-8000-000000000010','10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"opaque"}','50000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000003');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'encrypted message with plaintext forward metadata was not rejected'; end if;
+
+  rejected := false;
+  begin
     update public.chat_messages set image_path='user-a/file.png'
     where id='40000000-0000-4000-8000-000000000002';
   exception when check_violation then rejected := true;
