@@ -8,7 +8,7 @@ const encoder=new TextEncoder();
 function obj(v:unknown):Record<string,unknown>{if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("invalid_object");return v as Record<string,unknown>}
 function str(v:unknown,n:string,max=400000):string{if(typeof v!=="string"||!v||v.length>max)throw new Error("invalid_"+n);return v}
 function dec(v:string):Uint8Array{const x=v.replaceAll("-","+").replaceAll("_","/");const p=x+"=".repeat((4-x.length%4)%4);const b=atob(p);return Uint8Array.from(b,c=>c.charCodeAt(0))}
-function encUrl(v:Uint8Array):string{let b="";for(const x of v)b+=String.fromCharCode(x);return btoa(b).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")}
+function encUrl(v:Uint8Array):string{let b="";for(const x of v)b+=String.fromCharCode(x);return btoa(b).replaceAll("+","-").replaceAll("/","_").replace(/=+$/g,"")}
 function decUrl(v:string):Uint8Array{if(!/^[A-Za-z0-9_-]+$/.test(v))throw new Error("invalid_base64url");const bytes=dec(v);if(encUrl(bytes)!==v)throw new Error("invalid_base64url");return bytes}
 async function hash(v:string):Promise<string>{const b=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(v)));return [...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function redeemChallenge(userId:string,address:string,deviceId:number,expiresAt:number,token:string,envelope:string,publicKey:string):Promise<Uint8Array>{
