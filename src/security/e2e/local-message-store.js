@@ -29,10 +29,12 @@ function fromBase64(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 function validE2EMediaDescriptor(media, { senderId, conversationId, messageId }) {
-  if (!media || media.version !== 1 || media.algorithm !== 'AES-256-GCM' ||
+  const safeSegment = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+  if (!safeSegment(senderId) || !safeSegment(conversationId) || !/^[A-Za-z0-9_-]{1,90}$/.test(messageId) ||
+      !media || media.version !== 1 || media.algorithm !== 'AES-256-GCM' ||
       media.messageId !== messageId || typeof media.path !== 'string' || media.path.length > 512 ||
       !media.path.startsWith(`${senderId}/${conversationId}/e2e/`) ||
-      !media.path.endsWith(`/${messageId}.bin`) ||
+      !media.path.endsWith(`${messageId}.bin`) ||
       typeof media.mimeType !== 'string' || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(media.mimeType) ||
       !Number.isSafeInteger(Number(media.size)) || Number(media.size) < 1 || Number(media.size) > 10 * 1024 * 1024 ||
       typeof media.key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.key) ||
