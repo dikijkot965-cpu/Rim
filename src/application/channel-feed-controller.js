@@ -257,10 +257,10 @@ export class ChannelFeedController {
   #renderEnrichedFeed(state) {
     const { channel, posts = [], polls = [], reactions = [], votes = [], profileById = {}, userId, joined, manager, canPost, hasMorePosts = false, pinnedPosts = [], memberCount = 0, managerCount = 0, avatarUrl = '', profileDetails = {}, assets = { media: [], links: [] } } = state;
     const id = escapeHtml(channel.id);
-    const e2eActive = channel.e2e_mode === 'required';
+    const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
     const avatar = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="eager">` : '<span>⚜</span>';
     const e2eButton = channel.is_public === false && manager
-      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : 'Включить E2E'}</button>`
+      ? `<button class="rim-cf-hero-secondary" type="button" data-rim-cf-action="e2e-setup">🔒 ${channel.e2e_mode === 'required' ? 'Проверить E2E' : channel.e2e_mode === 'pending' ? 'Завершить настройку E2E' : 'Включить E2E'}</button>`
       : '';
     const joinHtml = joined
       ? `<button class="rim-cf-follow-btn is-following" type="button" data-rim-cf-action="leave" data-channel-id="${id}">Вы подписаны</button>`
