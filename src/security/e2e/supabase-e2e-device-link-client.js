@@ -103,7 +103,7 @@ export class SupabaseE2EDeviceLinkClient {
       address: requireBase64Url(result.address, 'request address', 16, 64),
       x25519PublicKey: requireBase64Url(result.x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(result.kemPublicKey, 'KEM public key', 1184, 2048),
-      expiresAt: Number(result.expiresAt),
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp'),
       state
     });
   }
@@ -118,7 +118,7 @@ export class SupabaseE2EDeviceLinkClient {
       deviceId: requireDeviceId(result.deviceId),
       state,
       envelope: result.envelope == null ? null : requireString(result.envelope, 'encrypted envelope', 400000),
-      expiresAt: Number(result.expiresAt)
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
     });
   }
 
