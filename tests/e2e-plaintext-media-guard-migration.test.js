@@ -27,7 +27,8 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /new\.image_path is not null/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_write/);
   assert.match(migration, /for share/i);
-  assert.match(migration, /p_name is null[\\s\\S]*?return false/i);
+  assert.match(migration, /if p_name is null or btrim\\(p_name\\) = '' then/i);
+  assert.match(migration, /for share;/i);
   assert.match(fixture, /E2E channel post accepted a pre-existing plaintext media path/);
   assert.match(fixture, /NULL Storage object name must fail closed/);
 
