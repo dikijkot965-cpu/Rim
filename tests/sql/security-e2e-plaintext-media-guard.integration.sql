@@ -182,6 +182,7 @@ insert into public.channels(id,is_public,e2e_mode) values
 ('20000000-0000-4000-8000-000000000004',false,'broken'),
 ('20000000-0000-4000-8000-000000000005',true,'required'),
 ('20000000-0000-4000-8000-000000000007',false,'off');
+('20000000-0000-4000-8000-000000000008',false,'off');
 
 insert into public.rim_imperial_conversation_controls(conversation_id,images_enabled,videos_enabled)
 values ('10000000-0000-4000-8000-000000000001',true,true);
@@ -196,6 +197,8 @@ values ('80000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-00000000
 
 insert into public.channel_posts(id,channel_id,author_id,body,encryption_version,encrypted_payload)
 values ('80000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"channel-opaque"}');
+insert into public.channel_posts(id,channel_id,author_id,body,encryption_version,encrypted_payload)
+values ('80000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000008','50000000-0000-4000-8000-000000000001','',1,'{"ciphertext":"channel-opaque-reaction-test"}');
 
 insert into public.channel_polls(id,channel_id,question,options,created_by)
 values ('81000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','ordinary poll',array['a','b'],'50000000-0000-4000-8000-000000000001');
@@ -216,6 +219,11 @@ insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000002','user-a/personal/wallpaper.png','50000000-0000-4000-8000-000000000001');
 insert into public.channel_wallpapers(channel_id,wallpaper_path,updated_by)
 values ('20000000-0000-4000-8000-000000000007','user-a/channels/20000000-0000-4000-8000-000000000007/wallpaper.png','50000000-0000-4000-8000-000000000001');
+alter table public.channel_reactions disable trigger rim_guard_e2e_channel_plaintext_reactions;
+insert into public.channel_reactions(post_id,user_id,emoji)
+values ('80000000-0000-4000-8000-000000000008','50000000-0000-4000-8000-000000000001','👍');
+alter table public.channel_reactions enable trigger rim_guard_e2e_channel_plaintext_reactions;
+
 
 do $channel_writes$
 declare
@@ -682,6 +690,16 @@ begin
   end;
   if not rejected then
     raise exception 'channel with an existing plaintext wallpaper activated E2E';
+  end if;
+
+  rejected := false;
+  begin
+    update public.channels set e2e_mode='required'
+    where id='20000000-0000-4000-8000-000000000008';
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then
+    raise exception 'channel with existing plaintext reactions activated E2E';
   end if;
 end
 $channel_wallpaper_guard$;
