@@ -94,9 +94,11 @@ export function bindSettingsSurface({
       const transferVault = createTransferVault(userId);
       const coordinator = e2eRuntime.createDeviceLinkTransferCoordinator({ transferVault, storage: null });
       const request = await coordinator.begin();
-      await e2eRuntime.openLinkedDeviceStore(request.deviceId);
+      let storeReady = true;
+      try { await e2eRuntime.openLinkedDeviceStore(request.deviceId); }
+      catch { storeReady = false; }
       const safeAddress = escapeHtml(request.address);
-      win.showModal?.(`<h2 class="modal-title">Запрос E2E-привязки создан</h2><div class="rim-recovery-explainer"><p>Передайте этот код основному устройству RIM. Код одноразовый и действует около 10 минут.</p><p><b>Устройство №${request.deviceId}</b></p><div class="rim-recovery-phrase" id="rimE2EDeviceLinkCode">${safeAddress}</div><button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimCopyE2EDeviceLinkCode()">Скопировать код</button><p>После подтверждения вернитесь сюда и нажмите «Завершить привязку».</p></div><button class="action-btn" style="width:100%" onclick="closeModal()">Закрыть</button>`);
+      win.showModal?.(`<h2 class="modal-title">Запрос E2E-привязки создан</h2><div class="rim-recovery-explainer"><p>Передайте этот код основному устройству RIM. Код одноразовый и действует около 10 минут.</p><p><b>Устройство №${request.deviceId}</b></p><div class="rim-recovery-phrase" id="rimE2EDeviceLinkCode">${safeAddress}</div><button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimCopyE2EDeviceLinkCode()">Скопировать код</button><label class="field-label" style="margin-top:10px">Код для завершения привязки</label><input class="field" id="rimE2EDeviceLinkAddress" value="${safeAddress}" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="action-btn" style="width:100%;margin-top:8px" onclick="rimRedeemE2EDeviceLink()">Завершить привязку после подтверждения</button><p>${storeReady ? 'После подтверждения нажмите «Завершить привязку».' : 'Локальное хранилище не открылось. Код сохранён; повторите завершение после устранения ошибки хранилища.'}</p></div><button class="action-btn" style="width:100%" onclick="closeModal()">Закрыть</button>`);
       return request;
     } catch (error) {
       notify?.(error?.message || 'Не удалось создать запрос привязки E2E-устройства.');
