@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import { ed25519, x25519 } from '@noble/curves/ed25519.js';
 import { RimE2EDeviceLinkTransferCoordinator } from '../src/security/e2e/device-link-transfer-coordinator.js';
 import { RimE2EDeviceLinkTransferVault } from '../src/security/e2e/device-link-transfer-vault.js';
 
@@ -40,9 +41,11 @@ test('two independent RIM devices transfer the Signal account identity through t
   const secondaryApprovalKey = encode(webcrypto.getRandomValues(new Uint8Array(32)));
   const primaryVault = fakeApprovalVault(1, primaryApprovalKey);
   const secondaryVault = fakeApprovalVault(null, secondaryApprovalKey);
+  const dhPrivateKey = webcrypto.getRandomValues(new Uint8Array(32));
+  const signingPrivateKey = webcrypto.getRandomValues(new Uint8Array(32));
   const primaryIdentity = {
-    dhKey: { publicKey: 'aci-dh-public-key', privateKey: 'aci-dh-private-key' },
-    signingKey: { publicKey: 'aci-sign-public-key', privateKey: 'aci-sign-private-key' }
+    dhKey: { publicKey: encode(x25519.getPublicKey(dhPrivateKey)), privateKey: encode(dhPrivateKey) },
+    signingKey: { publicKey: encode(ed25519.getPublicKey(signingPrivateKey)), privateKey: encode(signingPrivateKey) }
   };
   const primaryStorage = fakeStore(primaryIdentity);
   const secondaryStorage = fakeStore();
