@@ -205,6 +205,22 @@ The follow-up catalog review resolved the apparent `service_role` privilege exce
 
 **Residual verification gap:** catalog inspection does not replace an end-to-end test with real Supabase JWTs. Add integration coverage for authorized `/filter` configuration, unauthorized member attempts, blocked-content rejection, admin bypass, and E2E-group exclusion before changing this subsystem.
 
+## E2E pending-mode and bot-trigger consistency review (2026-12-07)
+
+The live RPC definitions establish that `pending` is **not an encrypted state**. `rim_e2e_request_scope_enable` moves a group from `off` to `pending` and explicitly returns the note: "Pending only. E2E remains inactive until a trusted deployment enables the complete encrypted message path." Activation later changes `pending` to `required`.
+
+The `chat_messages` trigger inventory shows mixed handling while a group is pending:
+
+- `rim_zladen_filter_content`, `rim_zladen_filter_commands`, `rim_zladen_handle_social_games`, and `rim_zladen_help_detail` explicitly skip both `pending` and `required`.
+- `rim_zladen_before_message_controls`, `rim_zladen_handle_clan_commands`, `rim_zladen_handle_command_controls`, `rim_zladen_handle_games_economy_triggers`, `rim_zladen_handle_menu_message`, and `rim_zladen_handle_message` skip `required`, but not `pending`; they may continue parsing commands and performing bot actions before activation.
+- `rim_zladen_enforce_group_mute` and `rim_zladen_track_member_message` do not inspect message text. They enforce metadata-based mute state and update per-member message counters, respectively.
+
+The chat INSERT RLS policy requires `sender_id = auth.uid()` and conversation membership, so the trigger inputs are tied to the authenticated sender for normal API inserts. The trigger functions run as the table owner and have broad internal access; their E2E gating is therefore an important application-level privacy boundary.
+
+**Assessment:** this is a consistency and user-expectation risk, not proof that E2E ciphertext is decrypted or that a required-mode group leaks plaintext. While `pending` is explicitly inactive, several bot handlers still process plaintext commands and can write bot replies or perform group actions. The product must not label pending as encrypted. Before changing behavior, decide whether pending groups should behave as ordinary plaintext groups until activation, or whether all content-reading bot handlers should be disabled as soon as the request enters pending. If the latter is intended, apply one shared E2E-state guard across every message-content trigger and add regression tests covering each handler family.
+
+No production trigger or E2E setting was changed during this review.
+
 ## Supabase Security Advisor snapshot
 
 - `authenticated_security_definer_function_executable`: WARN, count **69**. This is the same intentional RPC inventory above, not proof that all 69 are exploitable.
