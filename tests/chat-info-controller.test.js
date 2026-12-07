@@ -64,6 +64,22 @@ test('open rejects when no active conversation', async () => {
   assert.equal(result.ok, false);
 });
 
+test('pending E2E group explains that plaintext sending is blocked', async () => {
+  let modalHtml = '';
+  const ctrl = new ChatInfoController({
+    client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'pending-group', type: 'group', is_private: true, e2e_mode: 'pending' }),
+    showModal: html => { modalHtml = html; },
+    windowRef: { document: { querySelector: () => null } }
+  });
+  const result = await ctrl.open();
+  assert.equal(result.ok, true);
+  assert.match(modalHtml, /Настройка E2E не завершена/);
+  assert.match(modalHtml, /Отправка открытого текста и вложений заблокирована/);
+  assert.match(modalHtml, /Завершить настройку E2E/);
+});
+
 test('open renders members modal', async () => {
   let modalHtml = '';
   const ctrl = new ChatInfoController({
