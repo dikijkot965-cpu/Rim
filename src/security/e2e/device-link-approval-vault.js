@@ -102,7 +102,7 @@ export function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
     'RIM-E2E-PRIMARY-DEVICE-APPROVAL-KEY-ENROLLMENT-V1',
     userId,
     publicKey
-  ].join('\\n'));
+  ].join('\n'));
 }
 
 export async function createDeviceLinkApprovalChallenge({
@@ -123,7 +123,7 @@ export async function createDeviceLinkApprovalChallenge({
     String(linkToken),
     hashHex,
     String(newDeviceApprovalPublicKey)
-  ].join('\\n'));
+  ].join('\n'));
 }
 
 export async function signSignalIdentityChallenge(privateKey, challenge, cryptoRef = globalThis.crypto) {
