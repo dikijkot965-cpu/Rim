@@ -92,13 +92,19 @@ export class MessageCommandService {
   }
 
   async inspectE2EScope(conversation, user) {
-    if (!this.e2eScopeRepository) return Err(new Error('Защищённая проверка режима переписки недоступна; открытый текст не отправлен.'));
+    if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+      return Err(new Error('Защищённая проверка режима переписки недоступна; открытый текст не отправлен.'));
+    }
     let input;
     try { input = this.e2eScopeInput(conversation); }
     catch (error) { return Err(error); }
     if (!input) return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
-    const result = await this.e2eScopeRepository.getScope(input, user?.id);
-    return result.ok ? result : Err(result.error || new Error('Не удалось проверить режим E2E.'));
+    try {
+      const result = await this.e2eScopeRepository.getScope(input, user?.id);
+      return result?.ok ? result : Err(result?.error || new Error('Не удалось проверить режим E2E.'));
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
+    }
   }
 
   async canQueuePlaintextOutbox(conversation = this.getConversation?.(), user = this.getUser?.()) {
