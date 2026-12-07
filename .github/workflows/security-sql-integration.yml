@@ -55,6 +55,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-trigger-hardening.integration.sql
 
+      - name: Exercise E2E plaintext media and Storage guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_e2e_media_guard_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_e2e_media_guard_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-e2e-plaintext-media-guard.integration.sql
+
       - name: Exercise device-bound primary E2E link approval
         env:
           PGPASSWORD: postgres
