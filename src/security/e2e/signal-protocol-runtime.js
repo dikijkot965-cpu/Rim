@@ -684,7 +684,7 @@ export class RimSignalProtocolRuntime {
     return ['direct', 'group', 'private_channel'].includes(type) && Boolean(id) && this.verifiedScopes.has(`${type}:${id}`);
   }
 
-  async sendDirect(recipientUserId, plaintext, { conversationId, replyTo = null, clientMessageId = null, timestamp = null } = {}) {
+  async sendDirect(recipientUserId, plaintext, { conversationId, replyTo = null, clientMessageId = null, timestamp = null, media = null } = {}) {
     const client = await this.initialize();
     const senderUserId = String(this.getUser?.()?.id || '');
     if (!senderUserId || senderUserId !== this.userId) throw new Error('Аккаунт изменился перед E2E-отправкой. Отправка остановлена.');
@@ -694,7 +694,7 @@ export class RimSignalProtocolRuntime {
     const content = String(plaintext ?? '');
     if (!recipient || recipient === this.userId) throw new Error('Укажи корректного собеседника.');
     if (!conversation || conversation.length > 128) throw new Error('Для E2E требуется корректный ID диалога РИМа.');
-    if (!content || content.length > 10000) throw new Error('Сообщение должно содержать от 1 до 10000 символов.');
+    if ((!content && !media) || content.length > 10000) throw new Error('E2E-сообщение должно содержать текст или зашифрованное вложение.');
     timestamp = timestamp == null ? Math.max(Date.now(), this.lastSentTimestamp + 1) : Number(timestamp);
     if (!Number.isSafeInteger(timestamp) || timestamp < Date.now() - 86400000 || timestamp > Date.now() + 300000) throw new Error('Некорректная временная метка E2E-сообщения.');
     this.lastSentTimestamp = Math.max(this.lastSentTimestamp, timestamp);
@@ -704,15 +704,17 @@ export class RimSignalProtocolRuntime {
     if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
     const localMessageId = `${senderUserId}:${operationId}`;
     const payload = JSON.stringify({
-      type: 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation,
-      recipientId: recipient, body: content, replyTo: replyTo ? String(replyTo) : null, timestamp,
+      type: media ? 'rim.chat.media.v1' : 'rim.chat.text.v1',
+      version: 1, messageId: operationId, conversationId: conversation,
+      recipientId: recipient, body: content, ...(media ? { media } : {}),
+      replyTo: replyTo ? String(replyTo) : null, timestamp,
     });
     const result = await client.send(recipient, payload, { clientMessageId: operationId, timestamp });
     try { await this.relay.touchScope?.('direct', conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     void this.diagnostics?.record?.('message_send', { status: 'success', conversationId: conversation, deviceId: this.deviceId, metadata: { transport: 'signal_sdk' } });
     const localMessage = {
       messageId: localMessageId, conversationId: conversation,
-      body: content, senderId: this.userId, recipientId: recipient,
+      body: content, ...(media ? { media } : {}), senderId: this.userId, recipientId: recipient,
       replyTo: replyTo ? String(replyTo) : null, direction: 'outgoing',
       timestamp: Number(result.clientTimestamp || timestamp),
     };
@@ -740,7 +742,7 @@ export class RimSignalProtocolRuntime {
     return { ...result, messageId: localMessageId, ...(result?.messageId ? { transportMessageId: String(result.messageId) } : {}), localMessage, localPersisted };
   }
 
-  async sendGroup(memberUserIds, plaintext, { conversationId, scopeType = 'group', replyTo = null, clientMessageId = null, timestamp = null } = {}) {
+  async sendGroup(memberUserIds, plaintext, { conversationId, scopeType = 'group', replyTo = null, clientMessageId = null, timestamp = null, media = null } = {}) {
     const client = await this.initialize();
     const senderUserId = String(this.getUser?.()?.id || '');
     if (!senderUserId || senderUserId !== this.userId) throw new Error('Аккаунт изменился перед E2E-отправкой группы.');
@@ -749,7 +751,7 @@ export class RimSignalProtocolRuntime {
     const conversation = String(conversationId || '');
     const content = String(plaintext ?? '');
     if (!conversation || conversation.length > 128) throw new Error('Для E2E требуется корректный ID группы.');
-    if (!content || content.length > 10000) throw new Error('Сообщение должно содержать от 1 до 10000 символов.');
+    if ((!content && !media) || content.length > 10000) throw new Error('E2E-сообщение должно содержать текст или зашифрованное вложение.');
     const recipients = [...new Set((Array.isArray(memberUserIds) ? memberUserIds : []).map(value => String(value || '').trim()).filter(value => value && value !== senderUserId))];
     if (!recipients.length || recipients.length > 200) throw new Error('Для E2E-группы нужны от 1 до 200 других участников.');
     timestamp = timestamp == null ? Math.max(Date.now(), this.lastSentTimestamp + 1) : Number(timestamp);
@@ -773,7 +775,7 @@ export class RimSignalProtocolRuntime {
       deliveries.push(...await Promise.allSettled(batch.map(async (recipient, batchIndex) => {
         const recipientIndex = offset + batchIndex;
         const sendTimestamp = timestamp + recipientIndex;
-        const payload = JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation, recipientId: recipients.join(','), body: content, replyTo: replyTo ? String(replyTo) : null, timestamp });
+        const payload = JSON.stringify({ type: media ? 'rim.chat.media.v1' : 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation, recipientId: recipients.join(','), body: content, ...(media ? { media } : {}), replyTo: replyTo ? String(replyTo) : null, timestamp });
         const result = await client.send(recipient, payload, { clientMessageId: `${operationId}:${recipient}`, timestamp: sendTimestamp });
         return { recipient, messageId: String(result.messageId || ''), result };
       })));
@@ -783,7 +785,7 @@ export class RimSignalProtocolRuntime {
     if (!accepted.length) throw new Error(`Не удалось доставить E2E-сообщение ни одному участнику: ${failed[0]?.error || 'relay_error'}`);
     try { await this.relay.touchScope?.(scopeType, conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     const localMessage = {
-      messageId: localMessageId, conversationId: conversation, body: content,
+      messageId: localMessageId, conversationId: conversation, body: content, ...(media ? { media } : {}),
       senderId: senderUserId, recipientId: recipients.join(','), replyTo: replyTo ? String(replyTo) : null,
       direction: 'outgoing', timestamp
     };
