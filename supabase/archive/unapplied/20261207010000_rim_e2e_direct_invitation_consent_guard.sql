@@ -47,7 +47,12 @@ begin
   limit 1;
 
   if v_peer is null
-     or (select count(*) from public.conversation_members m where m.conversation_id = p_conversation_id) <> 2 then
+     or (select count(*) from public.conversation_members m where m.conversation_id = p_conversation_id) <> 2
+     or not exists (
+       select 1 from public.conversation_members creator_member
+       where creator_member.conversation_id = p_conversation_id
+         and creator_member.user_id = v_creator
+     ) then
     raise exception 'secret_direct_membership_invalid' using errcode = '22023';
   end if;
 
