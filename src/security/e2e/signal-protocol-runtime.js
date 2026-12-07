@@ -30,7 +30,7 @@ export function inspectSignalRelayContract(relay) {
 }
 
 export class RimSignalProtocolRuntime {
-  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
+  constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
     importSdk = () => import('@open-e2ee/signal-protocol-sdk'),
     importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
     importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'), environment = globalThis } = {}) {
@@ -39,6 +39,7 @@ export class RimSignalProtocolRuntime {
     this.getDeviceLinkClient = getDeviceLinkClient;
     this.requirePrimaryDeviceLinkProof = requirePrimaryDeviceLinkProof === true;
     this.deviceLinkApprovalKeyStore = deviceLinkApprovalKeyStore;
+    this.deviceLinkApprovalVaultFactory = deviceLinkApprovalVaultFactory;
     this.deviceLinkApprovalVault = null;
     this.onDecryptedMessage = onDecryptedMessage;
     this.onOutgoingMessage = onOutgoingMessage;
@@ -113,18 +114,25 @@ export class RimSignalProtocolRuntime {
     }
   }
 
-  async #ensurePrimaryDeviceLinkApprovalKey(userId, storage, generation) {
-    const client = this.getDeviceLinkClient?.();
-    if (!client || typeof client.getPrimaryApprovalKey !== 'function' || typeof client.setPrimaryApprovalKey !== 'function') {
-      throw new Error('Защищённая привязка E2E-устройств не настроена в клиенте RIM.');
+  #createDeviceLinkApprovalVault(userId) {
+    if (typeof this.deviceLinkApprovalVaultFactory === 'function') {
+      return this.deviceLinkApprovalVaultFactory({ userId, indexedDBRef: this.environment.indexedDB, cryptoRef: this.environment.crypto, store: this.deviceLinkApprovalKeyStore });
     }
-    const vault = new RimE2EDeviceLinkApprovalVault({
+    return new RimE2EDeviceLinkApprovalVault({
       userId,
       indexedDBRef: this.environment.indexedDB,
       cryptoRef: this.environment.crypto,
       store: this.deviceLinkApprovalKeyStore
     });
-    const local = await vault.getOrCreate();
+  }
+
+  async #ensurePrimaryDeviceLinkApprovalKey(userId, storage, generation, vault = null, local = null) {
+    const client = this.getDeviceLinkClient?.();
+    if (!client || typeof client.getPrimaryApprovalKey !== 'function' || typeof client.setPrimaryApprovalKey !== 'function') {
+      throw new Error('Защищённая привязка E2E-устройств не настроена в клиенте RIM.');
+    }
+    vault ||= this.#createDeviceLinkApprovalVault(userId);
+    local ||= await vault.getOrCreate();
     this.#assertActiveAccount(userId, 'создание локального ключа подтверждения устройства', generation);
     if (local.deviceId !== null && local.deviceId !== 1) {
       throw new Error('Локальный ключ подтверждения уже привязан к вторичному устройству и не может стать ключом основного устройства.');
@@ -171,9 +179,29 @@ export class RimSignalProtocolRuntime {
     if (typeof sdk.createSignalProtocolClient !== 'function' || typeof webSqlite.webSqliteStore !== 'function') {
       throw new Error('Установленная версия Signal Protocol SDK не содержит ожидаемого browser API.');
     }
+    let approvalVault = null;
+    let approvalRecord = null;
+    let requestedDeviceId = 1;
+    if (this.requirePrimaryDeviceLinkProof) {
+      approvalVault = this.#createDeviceLinkApprovalVault(userId);
+      approvalRecord = await approvalVault.getOrCreate();
+      this.#assertActiveAccount(userId, 'чтение локальной привязки E2E-устройства', generation);
+      if (approvalRecord.deviceId !== null) {
+        const boundDeviceId = Number(approvalRecord.deviceId);
+        if (!Number.isInteger(boundDeviceId) || boundDeviceId < 1 || boundDeviceId > 5) {
+          throw new Error('Локальное хранилище содержит недопустимый номер E2E-устройства.');
+        }
+        requestedDeviceId = boundDeviceId;
+      }
+    }
+
     const accountDigest = await this.environment.crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
     const accountSuffix = Array.from(new Uint8Array(accountDigest).slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
-    const storageName = `rim-signal-${accountSuffix}.db`;
+    // Each linked device must own an independent ratchet/session database.
+    // Device 1 keeps its historical database name to preserve existing state.
+    const storageName = requestedDeviceId === 1
+      ? `rim-signal-${accountSuffix}.db`
+      : `rim-signal-${accountSuffix}-d${requestedDeviceId}.db`;
 
     // Prefer the encrypted SQLite database in OPFS. Fall back only when OPFS
     // itself is unavailable; do not hide Wasm/CSP or transient lock failures.
@@ -217,9 +245,9 @@ export class RimSignalProtocolRuntime {
     let relay = null;
     let client = null;
     try {
-      let deviceId = 1;
+      let deviceId = requestedDeviceId;
       if (this.relayFactory) {
-        relay = await this.relayFactory({ userId, storage, sdk });
+        relay = await this.relayFactory({ userId, storage, sdk, deviceId });
         const contract = inspectSignalRelayContract(relay);
         if (!contract.valid) throw new Error(`E2E relay не реализует обязательный контракт SDK: ${contract.missing.join(', ')}.`);
         let deviceRows;
@@ -235,26 +263,41 @@ export class RimSignalProtocolRuntime {
         if (!Array.isArray(deviceRows)) {
           throw new Error('RIM relay returned an invalid device directory; automatic primary registration is blocked.');
         }
-        const primary = deviceRows.find(device =>
-          Number(device.deviceId) === 1
-          && (device.status == null || device.status === 'active')
-          && device.enabled !== false
-          && device.registered !== false
-        );
+        const isActive = device => (device.status == null || device.status === 'active')
+          && device.enabled !== false && device.registered !== false;
+        const primary = deviceRows.find(device => Number(device.deviceId) === 1 && isActive(device));
+        const selected = deviceRows.find(device => Number(device.deviceId) === requestedDeviceId && isActive(device));
         const hasLocalIdentity = typeof storage.hasIdentityKey === 'function' ? await storage.hasIdentityKey('aci') : false;
         this.#assertActiveAccount(userId, 'проверка локальной идентичности', generation);
-        if (primary && !hasLocalIdentity) {
-          throw new Error('У аккаунта уже есть основное E2E-устройство. Для нового браузера сначала нужна защищённая процедура привязки или переноса ключей; перезаписывать устройство нельзя.');
+
+        if (requestedDeviceId > 1) {
+          if (!this.requirePrimaryDeviceLinkProof || !approvalRecord || approvalRecord.deviceId !== requestedDeviceId) {
+            throw new Error('Вторичное E2E-устройство требует локального ключа, привязанного к серверному слоту.');
+          }
+          if (!selected) {
+            throw new Error('Привязанное E2E-устройство отсутствует в активном серверном каталоге. Повторная регистрация слота запрещена.');
+          }
+          if (selected.deviceLinkApprovalPublicKey !== approvalRecord.publicKey) {
+            throw new Error('Локальный ключ подтверждения не совпадает с ключом зарегистрированного E2E-устройства.');
+          }
+          if (!hasLocalIdentity) {
+            throw new Error('Локальное хранилище вторичного устройства не содержит перенесённую Signal-идентичность. Создание новой идентичности в занятом слоте запрещено.');
+          }
+          deviceId = requestedDeviceId;
+        } else {
+          if (primary && !hasLocalIdentity) {
+            throw new Error('У аккаунта уже есть основное E2E-устройство. Для нового браузера сначала нужна защищённая процедура привязки или переноса ключей; перезаписывать устройство нельзя.');
+          }
+          if (!primary && deviceRows.length > 0) {
+            throw new Error('У аккаунта остались записи E2E-устройств, но основное устройство недоступно; автоматическая регистрация основного устройства запрещена. Требуется явная процедура восстановления.');
+          }
+          if (!primary) {
+            const allocated = await relay.registerDevice(userId, { deviceId: 1, deviceType: 'web' });
+            this.#assertActiveAccount(userId, 'регистрация устройства', generation);
+            if (Number(allocated) !== 1) throw new Error('Relay не подтвердил регистрацию основного устройства RIM.');
+          }
+          deviceId = 1;
         }
-        if (!primary && deviceRows.length > 0) {
-          throw new Error('У аккаунта остались записи E2E-устройств, но основное устройство недоступно; автоматическая регистрация основного устройства запрещена. Требуется явная процедура восстановления.');
-        }
-        if (!primary) {
-          const allocated = await relay.registerDevice(userId, { deviceId: 1, deviceType: 'web' });
-          this.#assertActiveAccount(userId, 'регистрация устройства', generation);
-          if (Number(allocated) !== 1) throw new Error('Relay не подтвердил регистрацию основного устройства RIM.');
-        }
-        deviceId = 1;
         relay.setCurrentDevice(userId, deviceId);
         this.#assertActiveAccount(userId, 'выбор активного E2E-устройства', generation);
       }
@@ -279,8 +322,8 @@ export class RimSignalProtocolRuntime {
         }
       });
       this.#assertActiveAccount(userId, 'завершение создания криптографического клиента', generation);
-      if (this.requirePrimaryDeviceLinkProof) {
-        await this.#ensurePrimaryDeviceLinkApprovalKey(userId, storage, generation);
+      if (this.requirePrimaryDeviceLinkProof && deviceId === 1) {
+        await this.#ensurePrimaryDeviceLinkApprovalKey(userId, storage, generation, approvalVault, approvalRecord);
       }
     } catch (error) {
       try { await client?.stop?.(); } catch { /* preserve the initialization error */ }
@@ -294,7 +337,7 @@ export class RimSignalProtocolRuntime {
     this.storage = storage;
     this.relay = relay;
     this.userId = userId;
-    this.deviceId = 1;
+    this.deviceId = requestedDeviceId;
     this.protocolReady = false;
     this.state = relay ? 'client-ready-relay-unverified' : 'local-client-ready';
     this.logger?.info?.('e2e.signal_sdk.initialized', {
