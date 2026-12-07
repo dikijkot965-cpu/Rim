@@ -27,6 +27,12 @@ The revised preflight treats historical messages and reactions in pending scopes
 
 This does **not** reconcile or encrypt the old history. New plaintext messages/reactions remain blocked in pending scopes, and the activation guard refuses promotion to `required` while legacy messages or reactions remain. The active group-member guard also refuses adding new members while the group is pending. Recheck all counts immediately before deployment; they are not permanent invariants.
 
+## Encrypted media transport
+
+The client now encrypts supported images and voice recordings with per-file AES-256-GCM keys before Storage upload. The content key, sender binding, message ID, MIME type, size, digest, and audio duration (when applicable) are carried inside the Signal-encrypted message. The server stores only an opaque `.bin` object under the dedicated `user/conversation/e2e/` path. Conversation members can read that ciphertext through the E2E-specific Storage policy; the timeline downloads and decrypts it locally.
+
+The guard continues to reject legacy plaintext image, voice, document, and attachment paths in pending/required E2E scopes. Unsupported media types remain fail-closed.
+
 ## Migration fix
 
 The migration starts with a read-only preflight. Historical messages and reactions in pending scopes are reported and retained unchanged so the server-side quarantine can be installed without a destructive cleanup. The preflight still aborts on invalid plaintext in required scopes and on unsupported E2E side-table records. The activation guard continues to reject promotion of a pending conversation containing legacy messages, attachments, voice, reactions or polls.
