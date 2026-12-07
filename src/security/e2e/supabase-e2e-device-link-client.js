@@ -171,12 +171,36 @@ export class SupabaseE2EDeviceLinkClient {
     return Object.freeze({ approved: true, deviceId: requireDeviceId(result.deviceId) });
   }
 
-  async register({ deviceId, deviceType = 'web', encryptedDeviceName = null, linkToken, approvalVault = null }) {
+  async register({
+    userId, address, deviceId, expiresAt, envelope, deviceType = 'web',
+    encryptedDeviceName = null, linkToken, approvalVault
+  }) {
     const slot = requireDeviceId(deviceId);
+    const accountId = requireString(userId, 'user ID', 128);
+    const requestAddress = requireBase64Url(address, 'address', 16, 32);
+    const expiry = Number(expiresAt);
+    if (!Number.isFinite(expiry) || expiry <= 0) throw new TypeError('Invalid device-link expiry.');
+    const ciphertext = requireString(envelope, 'device-link envelope', 400000);
     const type = requireString(deviceType, 'device type', 32);
     if (encryptedDeviceName !== null) requireString(encryptedDeviceName, 'encrypted device name', 2048);
     const token = requireString(linkToken, 'link token', 256);
+    if (typeof approvalVault?.signRedeem !== 'function' || typeof approvalVault?.getOrCreate !== 'function') {
+      throw new TypeError('A local device approval vault is required to redeem a linked device.');
+    }
+    const local = await approvalVault.getOrCreate();
+    const newDeviceProof = await approvalVault.signRedeem({
+      userId: accountId,
+      address: requestAddress,
+      deviceId: slot,
+      expiresAt: expiry,
+      linkToken: token,
+      envelope: ciphertext,
+      newDeviceApprovalPublicKey: local.publicKey
+    });
     const result = await this.#invoke('register', {
+      address: requestAddress,
+      deviceId: slot,
+      newDeviceProof,
       device: {
         deviceId: slot,
         deviceType: type,
@@ -186,7 +210,7 @@ export class SupabaseE2EDeviceLinkClient {
     });
     const registeredSlot = requireDeviceId(result);
     if (registeredSlot !== slot) throw new Error('RIM device-link server registered a different device slot.');
-    if (approvalVault) await approvalVault.bindDeviceId(slot);
+    await approvalVault.bindDeviceId(slot);
     return registeredSlot;
   }
 }
