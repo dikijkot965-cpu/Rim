@@ -576,6 +576,91 @@ begin
 end;
 $function$;
 
+create or replace function private.rim_guard_e2e_conversation_plaintext_activation()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if new.e2e_mode = 'required'
+     and old.e2e_mode is distinct from 'required' then
+    if old.e2e_mode = 'pending'
+       and exists (
+         select 1 from public.chat_messages m
+         where m.conversation_id = new.id
+       ) then
+      raise exception 'e2e_pending_conversation_has_legacy_messages'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.chat_messages m
+      where m.conversation_id = new.id
+        and (
+          coalesce(m.body, '') <> ''
+          or m.encryption_version is distinct from 1
+          or m.encrypted_payload is null
+          or m.image_path is not null
+          or m.sticker_id is not null
+          or m.topic_id is not null
+          or m.reply_to_message_id is not null
+          or m.forwarded_from_user_id is not null
+          or m.forwarded_from_message_id is not null
+          or coalesce(m.forwarded_hide_sender, false)
+        )
+    ) then
+      raise exception 'e2e_conversation_has_legacy_plaintext_messages'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.chat_message_attachments a
+      join public.chat_messages m on m.id = a.message_id
+      where m.conversation_id = new.id
+    ) then
+      raise exception 'e2e_conversation_has_plaintext_attachments'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.chat_voice_messages v
+      where v.conversation_id = new.id
+    ) then
+      raise exception 'e2e_conversation_has_plaintext_voice'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.message_reactions r
+      join public.chat_messages m on m.id = r.message_id
+      where m.conversation_id = new.id
+    ) then
+      raise exception 'e2e_conversation_has_plaintext_reactions'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.chat_polls p
+      where p.conversation_id = new.id
+    ) then
+      raise exception 'e2e_conversation_has_plaintext_polls'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists rim_guard_e2e_conversation_plaintext_activation on public.conversations;
+create trigger rim_guard_e2e_conversation_plaintext_activation
+before update of e2e_mode on public.conversations
+for each row execute function private.rim_guard_e2e_conversation_plaintext_activation();
+
+revoke all on function private.rim_guard_e2e_conversation_plaintext_activation()
+  from public, anon, authenticated;
+
 create or replace function private.rim_guard_e2e_plaintext_message_reaction()
 returns trigger
 language plpgsql
