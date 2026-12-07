@@ -197,7 +197,6 @@ set search_path = ''
 as $function$
 declare
   v_mode text;
-  v_is_secret boolean := false;
 begin
   if p_scope_id is null then
     return false;
@@ -350,17 +349,17 @@ begin
 
   if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
     -- Only opaque .bin objects in the dedicated e2e/ namespace are allowed
-    -- for a required secret conversation. The descriptor and content key are
+    -- for a conversation whose E2E mode is required. The descriptor and content key are
     -- transported inside the Signal-authenticated message.
     if coalesce(array_length(parts, 1), 0) = 4
        and coalesce(parts[3], '') = 'e2e'
        and coalesce(parts[4], '') ~ '^[A-Za-z0-9_-]{1,90}\.bin$' then
-      select coalesce(c.e2e_mode, 'off'), coalesce(c.is_secret, false)
-        into v_mode, v_is_secret
+      select coalesce(c.e2e_mode, 'off')
+        into v_mode
       from public.conversations c
       where c.id = v_conversation_id
       for share;
-      return found and v_mode = 'required' and v_is_secret;
+      return found and v_mode = 'required';
     end if;
     return false;
   end if;
