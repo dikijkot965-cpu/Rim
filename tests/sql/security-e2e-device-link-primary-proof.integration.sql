@@ -211,6 +211,14 @@ begin
   if not has_function_privilege('service_role','public.rim_e2e_relay_set_primary_device_link_key(uuid,text)','EXECUTE') then
     raise exception 'service_role cannot execute primary-key RPC';
   end if;
+  if has_function_privilege('authenticated','public.rim_e2e_relay_begin_device_link(uuid,text,text,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)','EXECUTE') then
+    raise exception 'authenticated unexpectedly has direct device-link RPC execution';
+  end if;
+  if not has_function_privilege('service_role','public.rim_e2e_relay_begin_device_link(uuid,text,text,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)','EXECUTE') then
+    raise exception 'service_role is missing device-link RPC execution';
+  end if;
 end
 $acl$;
 
