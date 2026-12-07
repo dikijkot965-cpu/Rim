@@ -135,7 +135,15 @@ test('two independent RIM devices transfer the Signal account identity through t
   assert.equal(state, 'approved');
   assert.ok(envelope);
 
-  const linked = await secondary.redeem({ address: started.address });
+  const secondaryRedeemer = new RimE2EDeviceLinkTransferCoordinator({
+    userId: 'account-1',
+    deviceLinkClient: client,
+    approvalVault: secondaryVault,
+    transferVault,
+    storage: secondaryStorage,
+    cryptoRef: webcrypto
+  });
+  const linked = await secondaryRedeemer.redeem({ address: started.address });
   assert.deepEqual(linked, { deviceId: 2, state: 'registered' });
   assert.deepEqual(secondaryStorage.aci, primaryIdentity);
   assert.deepEqual(importedGroupKeys.get('private-group-a'), groupMasterKey);
