@@ -79,7 +79,7 @@ test('message DOM lookup handles absent roots and normalizes numeric IDs', () =>
 
 test('E2E media renders a delegated decrypt action without exposing its key in HTML', () => {
   const media = {
-    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-1',
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-1', senderId: 'user-a',
     path: 'user-a/conversation-1/e2e/media-1.bin',
     key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
     mimeType: 'image/png', size: 100
