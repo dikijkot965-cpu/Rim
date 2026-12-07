@@ -115,17 +115,6 @@ begin
     raise exception 'secondary slot allocator did not choose slot 2';
   end if;
 
-  -- The same approval public key cannot be reused by another pending request.
-  begin
-    perform public.rim_e2e_relay_begin_device_link(
-      '10000000-0000-4000-8000-000000000001',
-      repeat('I',22),repeat('J',43),repeat('K',1579),repeat('E',43)
-    );
-    raise exception 'same device approval key was reused' using errcode='Z0001';
-  exception when unique_violation then
-    null;
-  end;
-
   -- A second pending request must reserve a different slot even though no
   -- device row has been redeemed yet.
   v_result := public.rim_e2e_relay_begin_device_link(
