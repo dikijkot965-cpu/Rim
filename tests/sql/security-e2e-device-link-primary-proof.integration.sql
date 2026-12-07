@@ -134,7 +134,7 @@ begin
   );
 
   if public.rim_e2e_relay_register_linked_device(
-    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
+    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64),repeat('E',43)
   ) <> 2 then
     raise exception 'linked device redemption returned the wrong slot';
   end if;
@@ -142,10 +142,19 @@ begin
   -- The exact same token and redeemed request must return the same slot after
   -- a lost HTTP response, rather than failing on the second attempt.
   if public.rim_e2e_relay_register_linked_device(
-    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
+    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64),repeat('E',43)
   ) <> 2 then
     raise exception 'idempotent linked device retry returned the wrong slot';
   end if;
+
+  begin
+    perform public.rim_e2e_relay_register_linked_device(
+      '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64),repeat('X',43)
+    );
+    raise exception 'wrong new-device public key was accepted for redemption';
+  exception when others then
+    if sqlerrm <> 'linked_device_approval_key_mismatch' then raise; end if;
+  end;
 
   if not exists (
     select 1 from public.rim_e2e_relay_devices
@@ -229,6 +238,12 @@ begin
   end if;
   if to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)') is null then
     raise exception 'versioned primary-device approval RPC is missing';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)') is not null then
+    raise exception 'legacy registration RPC remains callable';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text,text)') is null then
+    raise exception 'new-device proof registration RPC is missing';
   end if;
   if has_function_privilege('authenticated','public.rim_e2e_relay_set_primary_device_link_key(uuid,text)','EXECUTE') then
     raise exception 'authenticated unexpectedly has direct primary-key RPC execution';
