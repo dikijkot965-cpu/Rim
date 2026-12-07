@@ -40,6 +40,12 @@ test('private E2E-required channel blocks plaintext polls, votes and comments', 
   }
 });
 
+test('malformed scope result fails closed instead of permitting plaintext', async () => {
+  const h = harness({ result: { ok: true, value: {} } });
+  assert.equal(await h.gate('comment'), false);
+  assert.match(h.state.notices.at(-1), /подтвердить режим защиты канала/i);
+});
+
 test('scope lookup errors and thrown failures fail closed', async () => {
   const failed = harness({ result: { ok: false, error: new Error('offline') } });
   assert.equal(await failed.gate('comment'), false);
