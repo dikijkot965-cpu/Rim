@@ -618,6 +618,7 @@ export class RimSignalProtocolRuntime {
       this.pendingPeerVerifications.clear();
       this.client = null;
       this.storage = null;
+      this.deviceLinkApprovalVault = null;
       this.relay = null;
       this.incomingClient = null;
       this.userId = null;
