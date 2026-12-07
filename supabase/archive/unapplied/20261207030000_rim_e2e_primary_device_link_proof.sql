@@ -414,7 +414,7 @@ begin
     'device_link_approval_public_key',v_row.device_link_approval_public_key,
     'envelope',v_row.envelope,
     'state',v_row.state,
-    'expires_at',floor(floor(extract(epoch from v_row.expires_at)*1000)::bigint)::bigint
+    'expires_at',floor(extract(epoch from v_row.expires_at)*1000)::bigint
   );
 end;
 $function$;
