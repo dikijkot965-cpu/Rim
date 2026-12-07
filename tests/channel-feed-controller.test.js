@@ -36,6 +36,7 @@ function createDocument() {
   const doc = {
     body,
     createElement(tag) {
+      const queryNodes = new Map();
       const el = {
         tagName: tag.toUpperCase(),
         id: '',
@@ -43,16 +44,13 @@ function createDocument() {
         isConnected: true,
         classList: { contains() { return false; }, toggle() { return true; } },
         querySelector(selector) {
-          if (selector === '.rim-cf-scroll') {
-            return {
-              innerHTML: '',
-              isConnected: true
-            };
+          if (!['.rim-cf-scroll', '.rim-cf-feed-state'].includes(selector)) return null;
+          if (!queryNodes.has(selector)) {
+            queryNodes.set(selector, selector === '.rim-cf-scroll'
+              ? { innerHTML: '', isConnected: true }
+              : { textContent: '' });
           }
-          if (selector === '.rim-cf-feed-state') {
-            return { textContent: '' };
-          }
-          return null;
+          return queryNodes.get(selector);
         },
         addEventListener() {},
         removeEventListener() {},
@@ -94,7 +92,7 @@ test('ChannelFeedController opens shell then enrichment without inline ID handle
   const result = await controller.open('ch1');
   assert.ok(result);
   assert.equal(documentRef.getElementById('rimChannelFull')?.id, 'rimChannelFull');
-  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
   assert.match(html, /Новости &lt;x&gt;/);
   assert.match(html, /data-rim-cf-action="close"/);
   assert.doesNotMatch(html, /onclick="rimLeaveChannel/);
