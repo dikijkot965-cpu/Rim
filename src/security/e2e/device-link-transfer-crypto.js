@@ -100,6 +100,9 @@ export function generateDeviceLinkReceiverKeys(cryptoRef = globalThis.crypto) {
       kemPublicKey: new Uint8Array(kem.publicKey),
       kemSecretKey: new Uint8Array(kem.secretKey)
     });
+  } catch (error) {
+    x25519PrivateKey.fill(0);
+    throw error;
   } finally {
     kemSeed.fill(0);
   }
