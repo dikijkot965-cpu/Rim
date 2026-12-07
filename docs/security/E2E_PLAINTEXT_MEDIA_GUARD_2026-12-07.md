@@ -18,6 +18,7 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E conversation attachment rows existed.
 - 0 E2E voice metadata rows existed.
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
+- 0 E2E channel reactions, polls, poll votes, comments, or scheduled posts existed.
 - 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. These rows block production deployment until manually reconciled.
 
 The pending groups contain legacy plaintext metadata. The staged preflight intentionally blocks deployment until those rows are explicitly reconciled; no data is deleted or rewritten by this migration. Recheck these counts immediately before any deployment; they are not a permanent invariant.
