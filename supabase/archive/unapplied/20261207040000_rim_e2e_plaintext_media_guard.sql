@@ -242,13 +242,13 @@ create policy rim_e2e_chat_files_conversation_member_read on storage.objects
   for select to authenticated
   using (
     bucket_id = 'chat-files'
-    and coalesce(array_length(storage.foldername(objects.name) || storage.filename(objects.name), 1), 0) = 4
-    and (storage.foldername(objects.name) || storage.filename(objects.name))[3] = 'e2e'
-    and (storage.foldername(objects.name) || storage.filename(objects.name))[4] ~ '^[A-Za-z0-9_-]{1,90}[.]bin$'
+    and cardinality(string_to_array(objects.name, '/')) = 4
+    and (string_to_array(objects.name, '/'))[3] = 'e2e'
+    and (string_to_array(objects.name, '/'))[4] ~ '^[A-Za-z0-9_-]{1,90}[.]bin$'
     and exists (
       select 1
       from public.conversation_members cm
-      where cm.conversation_id = ((storage.foldername(objects.name) || storage.filename(objects.name))[2])::uuid
+      where cm.conversation_id = ((string_to_array(objects.name, '/'))[2])::uuid
         and cm.user_id = (select auth.uid())
     )
   );
