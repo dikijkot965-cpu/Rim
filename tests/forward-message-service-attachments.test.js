@@ -83,14 +83,7 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
         maybeSingle: async () => ({ data: { conversation_id: 't1' }, error: null })
       };
     }
-    if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 't1', type: 'direct' }, error: null }) };
-    if (table === 'conversations') {
-      return {
-        select() { return this; },
-        eq() { return this; },
-        maybeSingle: async () => ({ data: { id: 't1', type: 'direct', is_private: false }, error: null })
-      };
-    }
+    if (table === 'conversations') return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 't1', type: 'direct', is_private: false }, error: null }) };
     if (table === 'chat_messages') {
       return {
         insert(payload) {
