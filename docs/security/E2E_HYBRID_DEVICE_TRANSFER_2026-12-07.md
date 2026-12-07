@@ -48,7 +48,7 @@ The joining device opens the envelope locally, verifies every request binding, i
 
 ## Server deployment boundary
 
-The migration `20261207030000_rim_e2e_primary_device_link_proof.sql` remains staged under `supabase/archive/unapplied/`. It adds the server-side approval-key columns and constraints required by the self-only device directory. It has not been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migration is promoted, reviewed, deployed, and verified against the production schema.
+The migration `supabase/migrations/20261207030000_rim_e2e_primary_device_link_proof.sql` is now included in the deployable migration set. It adds the server-side approval-key columns and constraints required by the self-only device directory. It has **not** been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migration is reviewed, deployed, and verified against the production schema.
 
 No production schema, data, functions, or migration ledger were changed by this implementation branch.
 
