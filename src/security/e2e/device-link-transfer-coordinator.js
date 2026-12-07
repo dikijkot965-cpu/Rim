@@ -42,7 +42,12 @@ function stableSerialize(value) {
 }
 
 async function identityFingerprint(identity, cryptoRef) {
-  const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(stableSerialize(identity))));
+  validateIdentity(identity, 'Signal identity');
+  const canonical = {
+    dhKey: { publicKey: identity.dhKey.publicKey, privateKey: identity.dhKey.privateKey },
+    signingKey: { publicKey: identity.signingKey.publicKey, privateKey: identity.signingKey.privateKey }
+  };
+  const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', encoder.encode(stableSerialize(canonical))));
   return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
