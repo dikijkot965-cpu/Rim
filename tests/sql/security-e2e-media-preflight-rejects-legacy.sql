@@ -30,6 +30,26 @@ create table public.chat_voice_messages (
   id uuid primary key,
   conversation_id uuid not null
 );
+
+create table public.message_reactions (
+  id uuid primary key,
+  message_id uuid not null,
+  user_id uuid not null,
+  emoji text not null
+);
+create table public.chat_polls (
+  id uuid primary key,
+  conversation_id uuid not null
+);
+create table public.chat_poll_options (
+  id uuid primary key,
+  poll_id uuid not null
+);
+create table public.chat_poll_votes (
+  poll_id uuid not null,
+  option_id uuid not null,
+  user_id uuid not null
+);
 create table public.channel_posts (
   id uuid primary key,
   channel_id uuid not null,
