@@ -170,7 +170,7 @@ export function createPrimaryApprovalKeyEnrollmentChallenge(userId, publicKey) {
 
 export async function createDeviceLinkApprovalChallenge({
   userId, address, deviceId, expiresAt, linkToken, envelope,
-  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto, allowExpiredForRetry = false
+  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto
 }) {
   if (typeof userId !== 'string' || !userId || typeof address !== 'string' || !address ||
       typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope ||
@@ -200,7 +200,7 @@ export async function createDeviceLinkApprovalChallenge({
 
 export async function createDeviceLinkRedeemChallenge({
   userId, address, deviceId, expiresAt, linkToken, envelope,
-  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto
+  newDeviceApprovalPublicKey, cryptoRef = globalThis.crypto, allowExpiredForRetry = false
 }) {
   if (typeof userId !== 'string' || !userId || typeof address !== 'string' || !address ||
       typeof linkToken !== 'string' || !linkToken || typeof envelope !== 'string' || !envelope ||
