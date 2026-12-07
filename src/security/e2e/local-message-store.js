@@ -32,7 +32,7 @@ function validE2EMediaDescriptor(media, { senderId, conversationId, messageId })
   const safeSegment = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
   if (!safeSegment(senderId) || !safeSegment(conversationId) || !/^[A-Za-z0-9_-]{1,90}$/.test(messageId) ||
       !media || media.version !== 1 || media.algorithm !== 'AES-256-GCM' ||
-      media.messageId !== messageId || typeof media.path !== 'string' || media.path.length > 512 ||
+      media.messageId !== messageId || media.senderId !== senderId || typeof media.path !== 'string' || media.path.length > 512 ||
       media.path !== `${senderId}/${conversationId}/e2e/${messageId}.bin` ||
       typeof media.mimeType !== 'string' || !SAFE_E2E_MEDIA_TYPES.has(media.mimeType.toLowerCase()) ||
       !Number.isSafeInteger(Number(media.size)) || Number(media.size) < 1 || Number(media.size) > 10 * 1024 * 1024 ||
