@@ -26,6 +26,10 @@ test('primary approval key enrollment is restricted to a single active registere
   assert.match(sql, /v_count <> 1/);
   assert.match(sql, /primary_device_key_enrollment_requires_single_device/);
   assert.match(sql, /primary_device_approval_key_already_bound/);
+  assert.match(sql, /drop function if exists public\\.rim_e2e_relay_approve_device_link\\(uuid,text,text,text,text\\)/);
+  assert.match(sql, /p_approval_device_id smallint/);
+  assert.match(sql, /p_approval_device_public_key text/);
+  assert.match(sql, /v_primary_key <> p_approval_device_public_key/);
 });
 
 test('secondary device approval key is bound at begin and copied on redemption', () => {
