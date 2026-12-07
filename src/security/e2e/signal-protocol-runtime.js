@@ -164,10 +164,13 @@ export class RimSignalProtocolRuntime {
           throw fallbackError;
         }
       }
-      let groupStore;
+      let groupStore = null;
       try {
-        groupStore = (this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage }) : null)
-          || new RimSignalGroupStateStore(storage);
+        groupStore = this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage }) : null;
+        if (!groupStore && typeof storage.getMetadata === 'function' &&
+            typeof storage.setMetadata === 'function' && typeof storage.deleteMetadata === 'function') {
+          groupStore = new RimSignalGroupStateStore(storage);
+        }
       } catch (error) {
         try { await storage?.close?.(); } catch { /* preserve the group-store error */ }
         throw error;
@@ -368,8 +371,11 @@ export class RimSignalProtocolRuntime {
     let relay = null;
     let client = null;
     try {
-      groupStore ||= (this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage, sdk }) : null)
-        || new RimSignalGroupStateStore(storage);
+      groupStore ||= this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage, sdk }) : null;
+      if (!groupStore && typeof storage.getMetadata === 'function' &&
+          typeof storage.setMetadata === 'function' && typeof storage.deleteMetadata === 'function') {
+        groupStore = new RimSignalGroupStateStore(storage);
+      }
       let deviceId = requestedDeviceId;
       if (this.relayFactory) {
         relay = await this.relayFactory({ userId, storage, sdk, deviceId });
@@ -436,7 +442,7 @@ export class RimSignalProtocolRuntime {
         identity: { userId },
         deviceId,
         adapters,
-        groups: { store: groupStore },
+        ...(groupStore ? { groups: { store: groupStore } } : {}),
         protocol: { postQuantum: 'required', braid: 'required' },
         hooks: {
           onMessageDecrypted: async message => {
