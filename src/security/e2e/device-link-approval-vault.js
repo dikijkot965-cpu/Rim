@@ -82,6 +82,7 @@ export async function createDeviceLinkApprovalChallenge({
     throw new TypeError('RIM device-link approval context is incomplete.');
   }
   const slot = requireDeviceId(deviceId);
+  if (slot === 1) throw new TypeError('A device-link approval target must be a secondary device slot.');
   if (!Number.isFinite(Number(expiresAt)) || Number(expiresAt) <= 0) {
     throw new TypeError('RIM device-link approval expiry is invalid.');
   }
@@ -114,11 +115,25 @@ export class RimE2EDeviceLinkApprovalVault {
     this.record = null;
   }
 
+  async #assertKeyPair(record) {
+    const privateKey = await importPrivateKey(this.crypto, record.privateKeyPkcs8);
+    const publicKey = await this.crypto.subtle.importKey(
+      'raw', fromBase64(record.publicKey), { name: 'Ed25519' }, false, ['verify']
+    );
+    const challenge = encoder.encode('RIM-E2E-DEVICE-LINK-APPROVAL-KEY-VALIDATION-V1');
+    const signature = await this.crypto.subtle.sign({ name: 'Ed25519' }, privateKey, challenge);
+    if (!await this.crypto.subtle.verify({ name: 'Ed25519' }, publicKey, signature, challenge)) {
+      throw new Error('Stored RIM device-link approval key pair is inconsistent.');
+    }
+  }
+
   async #read() {
     if (this.record) return this.record;
     const stored = await this.storage.getMetadata(METADATA_KEY);
     if (stored == null) return null;
-    this.record = parseRecord(stored);
+    const record = parseRecord(stored);
+    await this.#assertKeyPair(record);
+    this.record = record;
     return this.record;
   }
 
