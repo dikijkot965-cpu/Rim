@@ -23,6 +23,7 @@ export function bindMessageCommandsSurface({
   messageRepository,
   e2eScopeRepository = null,
   e2eRuntime = null,
+  e2eEncryptedMediaStorageEnabled = false,
   storage,
   getUser,
   getConversation,
@@ -54,6 +55,7 @@ export function bindMessageCommandsSurface({
     getMessages,
     e2eScopeRepository,
     e2eRuntime,
+    e2eEncryptedMediaStorageEnabled,
     setMessages,
     applyLocal: async (message, conversationId) => {
       if (!message?.id) {
