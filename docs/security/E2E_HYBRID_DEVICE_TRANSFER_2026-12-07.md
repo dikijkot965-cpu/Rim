@@ -48,9 +48,9 @@ The joining device opens the envelope locally, verifies every request binding, i
 
 ## Server deployment boundary
 
-The migration `supabase/migrations/20261207030000_rim_e2e_primary_device_link_proof.sql` is now included in the deployable migration set. It adds the server-side approval-key columns and constraints required by the self-only device directory. It has **not** been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migration is reviewed, deployed, and verified against the production schema.
+The deployable migration set now includes the direct-invitation consent guard (`20261207010000`), group privacy invariant (`20261207020000`), primary-device proof (`20261207030000`), and plaintext-media quarantine (`20261207040000`). These migrations add server-side consent, privacy, device approval, and plaintext-write guards. They have **not** been applied to production. The `e2eDeviceLinkPrimaryProofEnabled` flag must remain false until the migrations and matching Edge Functions are reviewed, deployed, and verified against the production schema.
 
-No production schema, data, functions, or migration ledger were changed by this implementation branch.
+No production schema, data, functions, or migration ledger were changed by this implementation branch. Legacy attachments, voice messages, polls, and other unsupported media remain blocked in E2E-required scopes; this branch does not claim that existing media is encrypted.
 
 ## Required release verification
 
