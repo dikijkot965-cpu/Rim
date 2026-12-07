@@ -15,6 +15,7 @@ import { VoiceMessageController } from '../application/voice-message-controller.
 export function bindChatRuntimeSurface({
   client,
   e2eScopeRepository = null,
+  e2eRuntime = null,
   getUser,
   getActiveConversation,
   getMessages,
@@ -80,6 +81,7 @@ export function bindChatRuntimeSurface({
   const voiceMessages = new VoiceMessageController({
     client,
     e2eScopeRepository,
+    e2eRuntime,
     getUser,
     getActiveConversation,
     notify,

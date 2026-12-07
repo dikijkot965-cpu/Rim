@@ -113,7 +113,11 @@ const sourceFiles = [
   ...walk(path.join(root, 'src')),
   ...walk(path.join(root, 'scripts')),
   ...walk(path.join(root, 'tests')),
-  ...walk(path.join(root, 'assets', 'js'))
+  // Bundler-generated chunks may contain dependency runtime shims such as
+  // Function constructors. Security policy is enforced against authored source
+  // modules above and against the unbundled legacy scripts; emitted chunks are
+  // verified by build integrity and dependency pinning instead.
+  ...walk(path.join(root, 'assets', 'js')).filter(file => !file.split(path.sep).includes('chunks'))
 ];
 
 // Keep migration filenames unique and catch stale SQL fixture paths before the

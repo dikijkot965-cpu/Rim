@@ -58,6 +58,13 @@ create table public.conversations (
   e2e_mode text default 'off'
 );
 
+create table public.conversation_members (
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null,
+  primary key (conversation_id, user_id)
+);
+grant select on public.conversation_members to authenticated;
+
 create table public.channels (
   id uuid primary key,
   is_public boolean not null default false,
@@ -234,6 +241,8 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000006','direct',true,false,'broken'),
 ('10000000-0000-4000-8000-000000000007','group',true,false,'off'),
 ('10000000-0000-4000-8000-000000000008','group',true,false,'off');
+insert into public.conversation_members(conversation_id,user_id)
+values ('10000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
 
 do $pending_history_quarantine$
 declare
@@ -503,6 +512,31 @@ begin
   end if;
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/image.png') is distinct from false then
     raise exception 'E2E image upload bypassed storage guard';
+  end if;
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'rim_e2e_chat_files_conversation_member_read'
+      and cmd = 'SELECT'
+      and coalesce(qual, '') like '%conversation_members%'
+      and coalesce(qual, '') like '%auth.uid%'
+      and coalesce(qual, '') like '%e2e%'
+  ) then
+    raise exception 'E2E encrypted media member-read policy is missing or incomplete';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/media-1.bin') is distinct from true then
+    raise exception 'encrypted E2E blob upload should be allowed in the dedicated namespace';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/media-1.png') is distinct from false then
+    raise exception 'plaintext image extension bypassed the encrypted E2E namespace';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || pending_id || '/e2e/media-2.bin') is distinct from false then
+    raise exception 'pending E2E scope must not accept encrypted media uploads';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/e2e/nested/media-1.bin') is distinct from false then
+    raise exception 'nested E2E media path must fail closed';
   end if;
   if private.rim_chat_media_upload_allowed('user-a/' || e2e_id || '/voice.ogg') is distinct from false then
     raise exception 'E2E audio upload bypassed storage guard';
@@ -785,10 +819,38 @@ begin
 end
 $voice$;
 
+-- A conversation member other than the uploader must be able to fetch
+-- the opaque ciphertext, while a non-member must not see the object.
+insert into storage.objects(bucket_id,name)
+values ('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin');
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $member_media_read$
+declare visible_count integer;
+begin
+  select count(*) into visible_count from storage.objects
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin';
+  if visible_count <> 1 then raise exception 'conversation member cannot read encrypted E2E media'; end if;
+end
+$member_media_read$;
+reset role;
+select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000003',false);
+set role authenticated;
+do $nonmember_media_read$
+declare visible_count integer;
+begin
+  select count(*) into visible_count from storage.objects
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/media-1.bin';
+  if visible_count <> 0 then raise exception 'non-member can read encrypted E2E media'; end if;
+end
+$nonmember_media_read$;
+reset role;
+
 -- Simulate Supabase upsert's UPDATE path. Existing E2E objects must not be
 -- overwritten, and a personal object must not be renamed into an E2E folder.
 insert into storage.objects(bucket_id,name) values
 ('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/existing.png'),
+('chat-files','50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/existing.bin'),
 ('chat-files','50000000-0000-4000-8000-000000000001/personal/personal.png');
 
 select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000001',false);
@@ -804,6 +866,14 @@ begin
   get diagnostics affected = row_count;
   if affected <> 0 then
     raise exception 'UPDATE policy allowed overwriting an existing E2E media object';
+  end if;
+
+  update storage.objects
+     set name = name || '.overwritten'
+   where name = '50000000-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/e2e/existing.bin';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'UPDATE policy allowed overwriting immutable encrypted E2E media';
   end if;
 
   begin

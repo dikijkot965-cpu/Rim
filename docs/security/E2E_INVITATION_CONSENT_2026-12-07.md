@@ -2,8 +2,7 @@
 
 ## Status
 
-Implementation was merged into `main` by PR #59. The generated browser bundle was published, and CI passed 1,144/1,144 unit/regression tests, 2/2 Signal relay tests, browser smoke, build checks, and the PostgreSQL 17 invitation integration suite. The SQL migration remains staged under
-`supabase/archive/unapplied/` and has **not** been applied to production. The recipient acceptance RPC already exists in production; cancel/decline controls remain hidden until the staged migration is deployed. Do not run `supabase db push` for this change.
+Implementation was merged into `main` by PR #59. The generated browser bundle was published, and CI passed 1,144/1,144 unit/regression tests, 2/2 Signal relay tests, browser smoke, build checks, and the PostgreSQL 17 invitation integration suite. The SQL migration is now included in `supabase/migrations/` and has **not** been applied to production. The recipient acceptance RPC already exists in production; cancel/decline controls remain hidden until the migration is reviewed and deployed. Do not run `supabase db push` as part of this implementation branch.
 
 ## Production finding
 
@@ -64,7 +63,7 @@ scope is still E2E-required.
 The repository exposes status, accept, cancel, and decline methods. Chat info presents
 recipient acceptance immediately because the accept RPC is already deployed. Decline and
 creator cancellation are shown only when the status RPC advertises the corresponding server
-capability; these controls remain hidden until the staged migration is deployed. All
+capability; these controls remain hidden until the migration is deployed. All
 state-changing actions are hidden if invitation status cannot be verified. Signal identity
 verification and inbound envelope processing are also blocked while the invitation is pending.
 

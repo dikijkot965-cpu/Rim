@@ -30,7 +30,7 @@ This did not establish the promised invariant that only the primary device can a
 ## Deployment sequence
 
 1. Review and deploy the updated `rim-e2e-device-link` Edge Function. Until the SQL migration is applied, the new RPC calls fail closed.
-2. Apply the staged migration `20261207030000_rim_e2e_primary_device_link_proof.sql`.
+2. Apply `supabase/migrations/20261207030000_rim_e2e_primary_device_link_proof.sql`.
 3. Verify primary-key enrollment and device-link approval in a controlled test account.
 4. Only then set `__RIM_CONFIG__.e2eDeviceLinkPrimaryProofEnabled = true` for the intended release.
 5. Keep the feature disabled for accounts that require explicit recovery.
@@ -44,7 +44,7 @@ This closes the primary-approval authorization gap. It does **not** complete the
 - secondary-device runtime initialization and per-device local Signal storage selection are still pending;
 - revocation/session re-establishment and full two-device offline/online integration remain future work.
 
-PR #58 merged this implementation into `main`. The generated browser bundle was published with the feature flag disabled. No production database data/schema or Supabase Edge Function was changed. The SQL migration remains staged under `supabase/archive/unapplied` and has not been applied.
+PR #58 merged this implementation into `main`. The generated browser bundle was published with the feature flag disabled. No production database data/schema or Supabase Edge Function was changed. The SQL migration is included in `supabase/migrations/` and has not been applied to production.
 
 ## Signal SDK 14.7.0 compatibility assessment
 

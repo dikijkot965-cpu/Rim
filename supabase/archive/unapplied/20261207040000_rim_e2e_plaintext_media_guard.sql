@@ -236,6 +236,23 @@ $function$;
 -- Storage RLS calls this function for every upload into chat-files. Make it
 -- VOLATILE because the helper takes a row-level SHARE lock; this serializes an
 -- upload with a concurrent transition of the conversation/channel into E2E.
+
+drop policy if exists rim_e2e_chat_files_conversation_member_read on storage.objects;
+create policy rim_e2e_chat_files_conversation_member_read on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'chat-files'
+    and cardinality(string_to_array(objects.name, '/')) = 4
+    and (string_to_array(objects.name, '/'))[3] = 'e2e'
+    and (string_to_array(objects.name, '/'))[4] ~ '^[A-Za-z0-9_-]{1,90}[.]bin$'
+    and exists (
+      select 1
+      from public.conversation_members cm
+      where cm.conversation_id = ((string_to_array(objects.name, '/'))[2])::uuid
+        and cm.user_id = (select auth.uid())
+    )
+  );
+
 create or replace function private.rim_chat_media_upload_allowed(p_name text)
 returns boolean
 language plpgsql
@@ -250,6 +267,7 @@ declare
   allow_videos boolean := true;
   v_channel_id uuid;
   v_conversation_id uuid;
+  v_mode text;
 begin
   if p_name is null or btrim(p_name) = '' then
     return false;
@@ -347,6 +365,19 @@ begin
   end if;
 
   if not private.rim_chat_plaintext_media_scope_allowed('conversation', v_conversation_id) then
+    -- Only opaque .bin objects in the dedicated e2e/ namespace are allowed
+    -- for a conversation whose E2E mode is required. The descriptor and content key are
+    -- transported inside the Signal-authenticated message.
+    if coalesce(array_length(parts, 1), 0) = 4
+       and coalesce(parts[3], '') = 'e2e'
+       and coalesce(parts[4], '') ~ '^[A-Za-z0-9_-]{1,90}\.bin$' then
+      select coalesce(c.e2e_mode, 'off')
+        into v_mode
+      from public.conversations c
+      where c.id = v_conversation_id
+      for share;
+      return found and v_mode = 'required';
+    end if;
     return false;
   end if;
 
@@ -848,8 +879,6 @@ create trigger rim_guard_e2e_channel_plaintext_wallpapers
 before insert or update on public.channel_wallpapers
 for each row execute function private.rim_guard_e2e_channel_plaintext_write();
 
-revoke all on function private.rim_guard_e2e_channel_plaintext_write()
-  from public, anon, authenticated;
 
 drop trigger if exists rim_guard_encrypted_message_write on public.chat_messages;
 create trigger rim_guard_encrypted_message_write
@@ -895,10 +924,127 @@ to authenticated
 using (
   bucket_id = 'chat-files'
   and (storage.foldername(name))[1] = (auth.uid())::text
+  and not (
+    cardinality(string_to_array(name, '/')) = 4
+    and (string_to_array(name, '/'))[3] = 'e2e'
+  )
   and private.rim_chat_media_upload_allowed(name)
 )
 with check (
   bucket_id = 'chat-files'
   and (storage.foldername(name))[1] = (auth.uid())::text
+  and not (
+    cardinality(string_to_array(name, '/')) = 4
+    and (string_to_array(name, '/'))[3] = 'e2e'
+  )
   and private.rim_chat_media_upload_allowed(name)
 );
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Every channel-side plaintext write path is guarded. Only encrypted text-only
+-- channel posts are supported while E2E is required; polls/reactions/comments,
+-- scheduled posts and wallpapers remain disabled until their payloads are E2E.
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Supabase upsert can take the UPDATE path when an object already exists.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Every channel-side plaintext write path is guarded. Only encrypted text-only
+-- channel posts are supported while E2E is required; polls/reactions/comments,
+-- scheduled posts and wallpapers remain disabled until their payloads are E2E.
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Supabase upsert can take the UPDATE path when an object already exists.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Every channel-side plaintext write path is guarded. Only encrypted text-only
+-- channel posts are supported while E2E is required; polls/reactions/comments,
+-- scheduled posts and wallpapers remain disabled until their payloads are E2E.
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Supabase upsert can take the UPDATE path when an object already exists.

@@ -162,7 +162,7 @@ test('E2E local message store accepts only the RIM encrypted text envelope forma
   const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
   const accepted = await store.acceptIncoming({
     messageId: 'message-2', senderId: 'user-b', timestamp: 456,
-    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, conversationId: 'conversation-2', body: 'Привет', recipientId: 'user-a', timestamp: 456 }),
+    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: 'message-2', conversationId: 'conversation-2', body: 'Привет', recipientId: 'user-a', timestamp: 456 }),
   });
   assert.equal(accepted.body, 'Привет');
   assert.equal(accepted.direction, 'incoming');
@@ -257,7 +257,7 @@ test('incoming E2E envelope is rejected when its SDK account no longer matches t
   const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, getUser: () => ({ id: currentUser }) });
   await assert.rejects(() => store.acceptIncoming({
     messageId: 'old-account-message', senderId: 'peer',
-    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, conversationId: 'chat', body: 'Alice content' })
+    content: JSON.stringify({ type: 'rim.chat.text.v1', version: 1, messageId: 'old-account-message', conversationId: 'chat', body: 'Alice content' })
   }, { expectedUserId: 'alice' }), /не совпадает с владельцем E2E-сообщения/);
   assert.equal(indexedDBRef.dbs.size, 0);
 });
@@ -284,4 +284,63 @@ test('E2E local history read aborts rather than returning old-account plaintext 
   const racingStore = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef, getUser: () => ({ id: currentUser }) });
   // The second store uses the same account database/key; only the active identity changes during decryption.
   await assert.rejects(() => racingStore.getConversation('chat', { expectedUserId: 'alice' }), /Аккаунт изменился при расшифровке/);
+});
+
+test('E2E local message store persists authenticated media descriptors only inside encrypted local records', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'user-a' });
+  const media = {
+    version: 1,
+    algorithm: 'AES-256-GCM',
+    messageId: 'media-message-1', senderId: 'user-b',
+    path: 'user-b/conversation-media/e2e/media-message-1.bin',
+    key: 'A'.repeat(43),
+    iv: 'A'.repeat(16),
+    sha256: 'A'.repeat(43),
+    mimeType: 'image/png',
+    size: 1234
+  };
+  const accepted = await store.acceptIncoming({
+    messageId: 'transport-media-1',
+    senderId: 'user-b',
+    timestamp: 789,
+    content: JSON.stringify({
+      type: 'rim.chat.media.v1',
+      version: 1,
+      messageId: media.messageId,
+      conversationId: 'conversation-media',
+      recipientId: 'user-a',
+      body: '',
+      media,
+      timestamp: 789
+    })
+  });
+  assert.equal(accepted.messageId, 'user-b:media-message-1');
+  assert.deepEqual(accepted.media, media);
+  const raw = [...indexedDBRef.dbs.values()][0].stores.get('messages').rows.get('user-b:media-message-1');
+  assert.ok(raw.ciphertext);
+  assert.equal(JSON.stringify(raw).includes(media.key), false);
+  assert.deepEqual((await store.getConversation('conversation-media'))[0].media, media);
+});
+
+test('E2E local message store rejects media descriptors with cross-account paths or malformed keys', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
+  const base = {
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-message-2', senderId: 'user-b',
+    path: 'user-b/conversation-media/e2e/media-message-2.bin',
+    key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
+    mimeType: 'image/jpeg', size: 100
+  };
+  const payload = media => JSON.stringify({
+    type: 'rim.chat.media.v1', version: 1, messageId: base.messageId,
+    conversationId: 'conversation-media', body: '', media
+  });
+  assert.equal(await store.acceptIncoming({
+    messageId: 'bad-media-path', senderId: 'user-b',
+    content: payload({ ...base, path: 'user-c/conversation-media/e2e/media-message-2.bin' })
+  }), null);
+  assert.equal(await store.acceptIncoming({
+    messageId: 'bad-media-key', senderId: 'user-b',
+    content: payload({ ...base, key: 'not-a-valid-key' })
+  }), null);
 });

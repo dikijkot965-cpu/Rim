@@ -23,11 +23,17 @@ The active Supabase project was inspected without changing its schema. At the au
 
 The latest live read-only revalidation found that all 27 rows are legacy plaintext records: none has an encryption version or encrypted payload, 26 have a non-empty body, 17 have forwarding metadata, and one has a sticker reference. There is one plaintext message reaction. Each group currently has exactly one member and one active registered device; both are private, pending, non-secret groups. These records are not encrypted and must never be represented as such.
 
-The revised staged preflight treats historical messages and reactions in pending scopes as retained legacy history rather than a reason to postpone installing server-side quarantine. It emits an inventory notice and does not mutate these rows. The migration still fails on invalid plaintext rows in `required` scopes and on unsupported E2E attachments, voice, polls, pending channel posts and other side-table content.
+The revised preflight treats historical messages and reactions in pending scopes as retained legacy history rather than a reason to postpone installing server-side quarantine. It emits an inventory notice and does not mutate these rows. The migration still fails on invalid plaintext rows in `required` scopes and on unsupported E2E attachments, voice, polls, pending channel posts and other side-table content.
 
 This does **not** reconcile or encrypt the old history. New plaintext messages/reactions remain blocked in pending scopes, and the activation guard refuses promotion to `required` while legacy messages or reactions remain. The active group-member guard also refuses adding new members while the group is pending. Recheck all counts immediately before deployment; they are not permanent invariants.
 
-## Staged fix
+## Encrypted media transport
+
+The client now encrypts supported images and voice recordings with per-file AES-256-GCM keys before Storage upload. The content key, sender binding, message ID, MIME type, size, digest, and audio duration (when applicable) are carried inside the Signal-encrypted message. The server stores only an opaque `.bin` object under the dedicated `user/conversation/e2e/` path. Conversation members can read that ciphertext through the E2E-specific Storage policy; the timeline downloads and decrypts it locally.
+
+The guard continues to reject legacy plaintext image, voice, document, and attachment paths in pending/required E2E scopes. Unsupported media types remain fail-closed.
+
+## Migration fix
 
 The migration starts with a read-only preflight. Historical messages and reactions in pending scopes are reported and retained unchanged so the server-side quarantine can be installed without a destructive cleanup. The preflight still aborts on invalid plaintext in required scopes and on unsupported E2E side-table records. The activation guard continues to reject promotion of a pending conversation containing legacy messages, attachments, voice, reactions or polls.
 
@@ -37,7 +43,7 @@ The migration starts with a read-only preflight. Historical messages and reactio
 - Makes the Storage policy helper inspect the target conversation/channel before allowing any upload extension.
 - Applies the same E2E helper to the `chat_files_update_own_folder` policy's `USING` and `WITH CHECK` expressions, closing the Storage upsert/overwrite path as well as fresh INSERT uploads.
 - Takes a row-level SHARE lock on the target scope so a concurrent transition into E2E cannot race an upload authorization.
-- Blocks all plaintext media in `pending` and `required` scopes, including audio, documents, images and video.
+- Blocks legacy plaintext media in `pending` and `required` scopes, including audio, documents, images and video. A narrow exception permits only opaque `.bin` objects under `user/conversation/e2e/` when the conversation is already E2E-required; the descriptor and content key are carried inside the Signal message.
 - Fails closed for secret direct chats in an invalid E2E mode, unknown E2E modes, malformed channel paths, missing conversation rows, and folder-only conversation paths.
 - Preserves ordinary-chat media settings and personal Storage namespaces.
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
@@ -62,7 +68,7 @@ The Storage policy helper is VOLATILE because it takes a row-level SHARE lock on
 
 The PostgreSQL 17 integration fixtures use isolated databases and test:
 - normal conversation and channel media compatibility;
-- E2E-required, pending, secret-misconfigured and unknown-mode upload rejection;
+- E2E-required plaintext, pending, secret-misconfigured and unknown-mode upload rejection; and acceptance of the dedicated opaque E2E `.bin` namespace;
 - image, video, audio, document, NULL/empty, repeated-separator, trailing-empty and folder-only Storage paths;
 - Storage UPDATE/UPSERT attempts to overwrite an existing E2E object or move a personal object into an E2E folder;
 - encrypted text-only message acceptance;
@@ -81,10 +87,10 @@ The PostgreSQL 17 integration fixtures use isolated databases and test:
 
 ## Deployment safety
 
-This change is staged in `supabase/archive/unapplied/`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The revised quarantine path is designed to preserve pending legacy history while blocking new plaintext writes; it does not make existing rows encrypted.
+This change is now included in `supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The quarantine path preserves pending legacy history while blocking new plaintext writes; a dedicated `.bin` namespace is reserved for the new Signal-encrypted image pipeline. This does not make existing rows or files encrypted.
 
-A separate staged privacy trigger is required because the live `rim_group_update_settings` RPC can currently change `is_private` without checking the pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The staged `20261207_e2e_group_privacy_invariant.sql` blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is now part of the security SQL workflow.
+A separate privacy migration `supabase/migrations/20261207020000_rim_e2e_group_privacy_invariant.sql` is included because the live `rim_group_update_settings` RPC can change `is_private` without checking pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The migration blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is part of the security SQL workflow.
 
-Both staged SQL files were replayed together inside an explicit `BEGIN`/`ROLLBACK` transaction against the live production schema. The complete DDL/function/trigger/policy replay succeeded; the transaction was rolled back. A follow-up catalog query confirmed the production migration count remains 156, the pending E2E snapshot remains 2 groups / 27 messages / 1 reaction, and no staged guard trigger persisted. This is schema-compatibility evidence, not deployment evidence.
+The two SQL migrations were replayed together inside an explicit `BEGIN`/`ROLLBACK` transaction against the live production schema. The complete DDL/function/trigger/policy replay succeeded; the transaction was rolled back. A follow-up catalog query confirmed the production migration count remains 156, the pending E2E snapshot remains 2 groups / 27 messages / 1 reaction, and no staged guard trigger persisted. This is schema-compatibility evidence, not deployment evidence.
 
-Neither staged migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.
+Neither migration has been applied to production. Do not run `supabase db push` without a separate reviewed deployment, complete schema-equivalence preflight, and post-deployment verification.

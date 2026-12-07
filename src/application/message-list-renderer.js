@@ -52,6 +52,7 @@ export function buildMessageArticleHtml(message, {
     ${!mine ? `<div class="message-author">${author}</div>` : ''}
     ${reply ? `<div class="reply-preview">Ответ на: ${escapeHtml(reply.body || 'Вложение')}</div>` : ''}
     <div class="message-body">${body}</div>
+    ${message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || '').startsWith('image/') ? 'Открыть защищённое изображение' : (String(message._rimE2EMedia.mimeType || '').startsWith('audio/') ? 'Прослушать защищённое аудио' : 'Скачать защищённое вложение')}</button>` : ''}
     ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
     ${message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
     <div class="message-meta">

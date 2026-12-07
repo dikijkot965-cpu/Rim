@@ -1,4 +1,5 @@
 import { Err, Ok } from '../core/result.js';
+import { encryptE2EMedia } from '../security/e2e/media-crypto.js';
 import {
   MESSAGE_BODY_MAX_LENGTH,
   MESSAGE_IMAGE_MAX_BYTES,
@@ -324,6 +325,132 @@ export class MessageCommandService {
     });
   }
 
+  async sendE2EImageFile(file, { user, conversation, reply, topicId, contextIsCurrent, protectedScope }) {
+    const userId = String(user?.id || '');
+    const conversationId = String(conversation?.id || '');
+    if (!userId || !conversationId || !contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились. E2E-вложение не отправлено.'));
+    if (Number(file?.size) > MAX_IMAGE_BYTES - 16) return Err(new Error('Для E2E-изображений лимит немного ниже из-за тега аутентификации AES-GCM.'));
+    const isDirect = conversation.type === 'direct';
+    if (!this.storage?.from || (isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
+        typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady()) {
+      return Err(new Error('Защищённая отправка вложений пока недоступна: Signal Relay не готов.'));
+    }
+    let readiness = protectedScope?.readiness;
+    if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds) &&
+        readiness.missingUserIds.length === 0 && typeof this.e2eRuntime.startIncoming === 'function') {
+      try {
+        await this.e2eRuntime.startIncoming();
+        if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
+          throw new Error('Производственный Signal Relay пока не подключён.');
+        }
+        const refreshed = await this.inspectE2EScope(conversation, user);
+        if (!refreshed.ok) return Err(refreshed.error);
+        protectedScope = refreshed.value;
+        if (!protectedScope?.enabled) return Err(new Error('E2E-режим изменился во время подготовки вложения.'));
+        readiness = protectedScope.readiness;
+      } catch (error) {
+        return Err(new Error(`Не удалось подготовить Signal для E2E-вложения: ${error?.message || error}`));
+      }
+    }
+    if (!readiness?.ready && !readiness?.transportReady) {
+      return Err(new Error(readiness?.reason || 'Участники или Signal Relay пока не готовы к защищённой отправке.'));
+    }
+    if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
+      return Err(new Error('Signal Relay отключён. Вложение не отправлено.'));
+    }
+    if (isDirect && !protectedScope?.peerUserId) return Err(new Error('Не найден защищённый маршрут к собеседнику.'));
+    if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope?.memberUserIds))) {
+      return Err(new Error('Не подтверждён состав защищённой группы.'));
+    }
+    const messageId = globalThis.crypto?.randomUUID?.();
+    if (!messageId) return Err(new Error('Безопасный генератор идентификаторов недоступен.'));
+    const context = { userId, conversationId, messageId };
+    let plaintextBytes = null;
+    let ciphertextBlob = null;
+    let uploaded = false;
+    let accepted = false;
+    const path = `${userId}/${conversationId}/e2e/${messageId}.bin`;
+    try {
+      plaintextBytes = new Uint8Array(await file.arrayBuffer());
+      const encrypted = await encryptE2EMedia(plaintextBytes, {
+        ...context,
+        mimeType: file.type,
+        maxBytes: MAX_IMAGE_BYTES - 16
+      });
+      plaintextBytes.fill(0);
+      plaintextBytes = null;
+      const media = { ...encrypted.descriptor, messageId, senderId: userId, path };
+      ciphertextBlob = new Blob([encrypted.ciphertext], { type: 'application/octet-stream' });
+      encrypted.ciphertext.fill(0);
+      this.notify('Загружаю зашифрованное изображение…');
+      const upload = await this.storage.from('chat-files').upload(path, ciphertextBlob, {
+        contentType: 'application/octet-stream',
+        upsert: false
+      });
+      if (upload.error) throw upload.error;
+      uploaded = true;
+      if (!contextIsCurrent()) throw new Error('Аккаунт или переписка изменились во время загрузки. Вложение не отправлено.');
+      const encryptedOptions = {
+        conversationId,
+        replyTo: reply?.id || null,
+        clientMessageId: messageId,
+        media
+      };
+      const result = isDirect
+        ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, '', encryptedOptions)
+        : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, '', { ...encryptedOptions, scopeType: 'group' });
+      accepted = true;
+      const stableId = String(result?.messageId || result?.localMessage?.messageId || `${userId}:${messageId}`);
+      if (!stableId) throw new Error('Signal не вернул идентификатор E2E-вложения.');
+      if (!contextIsCurrent()) {
+        this.notify('E2E-вложение принято защищённой доставкой, но текущий аккаунт изменился. Не отправляй его повторно.');
+        return Ok({
+          id: stableId, conversation_id: conversationId, sender_id: userId, body: '',
+          created_at: new Date(Date.now()).toISOString(), _rimE2E: true, _rimLocalOnly: true,
+          _rimEncrypted: true, _rimE2EMedia: media, _rimAcceptedBeforeAccountSwitch: true
+        });
+      }
+      const localRows = await this.e2eRuntime.getLocalConversation(conversationId, { limit: 500 }).catch(() => []);
+      const local = (localRows || []).find(row => String(row.messageId) === stableId) || result.localMessage || null;
+      const sentMessage = {
+        id: stableId,
+        conversation_id: conversationId,
+        sender_id: userId,
+        body: '',
+        created_at: new Date(Number(local?.timestamp || Date.now())).toISOString(),
+        reply_to_message_id: local?.replyTo || reply?.id || null,
+        _rimE2E: true,
+        _rimLocalOnly: true,
+        _rimEncrypted: true,
+        _rimE2EMedia: local?.media || media
+      };
+      if (result?.localPersisted === false) {
+        this.notify('Вложение отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
+      }
+      const failed = Math.max(0, Number(result?.failedRecipientCount || 0) || 0);
+      if (!isDirect && failed > 0) {
+        this.notify(`E2E-вложение доставлено не всем участникам: ошибок — ${failed}. Не отправляй его повторно.`);
+      }
+      this.clearReplyIfUnchanged(conversationId, reply?.id);
+      this.noteSuccessfulSend(conversationId);
+      await this.refreshIfCurrent(conversationId, sentMessage);
+      return Ok(sentMessage);
+    } catch (error) {
+      if (uploaded && !accepted) {
+        try {
+          const cleanup = await this.storage.from('chat-files').remove([path]);
+          if (cleanup.error) this.logger?.warn?.('e2e.media.upload_cleanup_failed', { message: cleanup.error.message, path });
+        } catch (cleanupError) {
+          this.logger?.warn?.('e2e.media.upload_cleanup_failed', { message: cleanupError?.message || String(cleanupError), path });
+        }
+      }
+      return Err(error instanceof Error ? error : new Error(String(error || 'E2E media send failed.')));
+    } finally {
+      plaintextBytes?.fill?.(0);
+      ciphertextBlob = null;
+    }
+  }
+
   async sendImage(file) {
     if (!file) return Ok(null);
     if (!IMAGE_EXTENSIONS[file.type]) return Err(new Error('Поддерживаются JPG, PNG, WEBP и GIF.'));
@@ -339,6 +466,13 @@ export class MessageCommandService {
       const conversationId = String(conversation.id);
       const contextIsCurrent = () => String(this.getUser?.()?.id || '') === userId
         && String(this.getConversation?.()?.id || '') === conversationId;
+      const scopeResult = await this.inspectE2EScope(conversation, user);
+      if (!scopeResult.ok) return Err(scopeResult.error);
+      if (scopeResult.value?.enabled) {
+        return this.sendE2EImageFile(file, {
+          user, conversation, reply, topicId, contextIsCurrent, protectedScope: scopeResult.value
+        });
+      }
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
       if (!contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились во время проверки E2E. Фотография не отправлена.'));

@@ -289,6 +289,7 @@ bindChatAudience({
 const settingsSurface = bindSettingsSurface({
   client: legacy.db,
   getUser: legacy.getUser,
+  e2eRuntime: e2eSignalRuntime,
   notify: message => legacy.notify(message),
   logger,
   container,
@@ -571,6 +572,7 @@ const unsubscribeDirectoryAuth = bindAuthStateSubscription(legacy.db, event => {
 lifecycle.add(() => unsubscribeDirectoryAuth?.());
 const timelineSurface = bindMessageTimelineSurface({
   messageRepository,
+  storageClient: legacy.db.storage,
   loadLocalMessages: conversation => e2eSignalRuntime.getLocalConversation(conversation.id, { limit: 500 }),
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
@@ -633,6 +635,7 @@ lifecycle.add(() => unsubscribeTimelineAuth?.());
 const chatRuntime = bindChatRuntimeSurface({
   client: legacy.db,
   e2eScopeRepository,
+  e2eRuntime: e2eSignalRuntime,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { decryptE2EMedia } from '../src/security/e2e/media-crypto.js';
+globalThis.crypto ||= webcrypto;
 import { VoiceMessageController } from '../src/application/voice-message-controller.js';
 
 test('ensureButton creates recording control once', () => {
@@ -131,20 +134,75 @@ test('voice send blocks unknown conversation types before upload', async () => {
   controller.dispose();
 });
 
-test('voice send checks E2E scope before upload and blocks plaintext attachment path', async () => {
-  let uploads = 0;
+test('E2E voice sends only encrypted storage bytes and Signal-protected media metadata', async () => {
+  const calls = [];
+  let sentOptions = null;
+  const client = {
+    storage: {
+      from(bucket) {
+        return {
+          upload: async (path, blob, options) => {
+            calls.push(['upload', bucket, path, blob, options]);
+            return { error: null };
+          },
+          remove: async paths => { calls.push(['remove', paths]); return { error: null }; }
+        };
+      }
+    },
+    from(table) {
+      return { insert: payload => { calls.push(['insert', table, payload]); return Promise.resolve({ error: null }); } };
+    }
+  };
+  const e2eRuntime = {
+    isTransportReady: () => true,
+    async sendDirect(peerUserId, body, options) {
+      assert.equal(peerUserId, 'u2');
+      assert.equal(body, '');
+      sentOptions = options;
+      return { messageId: `u1:${options.clientMessageId}`, localPersisted: true, failedRecipientCount: 0 };
+    }
+  };
   const controller = new VoiceMessageController({
-    client: { storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; } }) } },
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true } }) },
+    client,
+    e2eRuntime,
+    e2eScopeRepository: {
+      getScope: async () => ({
+        ok: true,
+        value: {
+          enabled: true,
+          peerUserId: 'u2',
+          readiness: { ready: true, transportReady: true, missingUserIds: [] }
+        }
+      })
+    },
     getUser: () => ({ id: 'u1' }),
-    getActiveConversation: () => ({ id: 'direct-1', type: 'direct' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
     notify: () => {},
+    reloadMessages: async () => calls.push(['reload']),
     documentRef: { getElementById() { return null; } }
   });
-  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 2);
-  assert.equal(result.ok, false);
-  assert.match(result.error.message, /требует E2E/i);
-  assert.equal(uploads, 0);
+  const original = new Uint8Array([9, 8, 7, 6, 5, 4]);
+  const result = await controller.send(new Blob([original], { type: 'audio/webm;codecs=opus' }), 3);
+  assert.equal(result.ok, true);
+  const upload = calls.find(call => call[0] === 'upload');
+  assert.ok(upload);
+  assert.equal(upload[1], 'chat-files');
+  assert.match(upload[2], /^u1\/c1\/e2e\/[A-Za-z0-9_-]+\.bin$/);
+  assert.equal(upload[4].contentType, 'application/octet-stream');
+  assert.equal(upload[4].upsert, false);
+  assert.equal(upload[3].type, 'application/octet-stream');
+  assert.equal(sentOptions.media.mimeType, 'audio/webm');
+  assert.equal(sentOptions.media.senderId, 'u1');
+  assert.equal(sentOptions.media.durationSeconds, 3);
+  const ciphertext = new Uint8Array(await upload[3].arrayBuffer());
+  assert.notDeepEqual(ciphertext, original);
+  const decrypted = await decryptE2EMedia(ciphertext, sentOptions.media, {
+    userId: 'u1', conversationId: 'c1',
+    messageId: sentOptions.clientMessageId, cryptoRef: webcrypto
+  });
+  assert.deepEqual(decrypted.bytes, original);
+  assert.equal(calls.some(call => call[0] === 'insert' && ['chat_messages', 'chat_message_attachments', 'chat_voice_messages'].includes(call[1])), false);
+  assert.ok(calls.some(call => call[0] === 'reload'));
   controller.dispose();
 });
 

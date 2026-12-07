@@ -2,6 +2,7 @@ const DB_NAME_PREFIX = 'rim-e2e-content-';
 const DB_VERSION = 1;
 const KEY_STORE = 'keys';
 const MESSAGE_STORE = 'messages';
+const SAFE_E2E_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'audio/webm', 'audio/ogg', 'audio/mp4', 'application/pdf']);
 const CONTENT_KEY_ID = 'content-key-v1';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -28,6 +29,22 @@ function fromBase64(value) {
   const binary = atob(value);
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
+function validE2EMediaDescriptor(media, { senderId, conversationId, messageId }) {
+  const safeSegment = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+  if (!safeSegment(senderId) || !safeSegment(conversationId) || !/^[A-Za-z0-9_-]{1,90}$/.test(messageId) ||
+      !media || media.version !== 1 || media.algorithm !== 'AES-256-GCM' ||
+      media.messageId !== messageId || media.senderId !== senderId || typeof media.path !== 'string' || media.path.length > 512 ||
+      media.path !== `${senderId}/${conversationId}/e2e/${messageId}.bin` ||
+      typeof media.mimeType !== 'string' || !SAFE_E2E_MEDIA_TYPES.has(media.mimeType.toLowerCase()) ||
+      !Number.isSafeInteger(Number(media.size)) || Number(media.size) < 1 || Number(media.size) > 10 * 1024 * 1024 ||
+      typeof media.key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.key) ||
+      typeof media.iv !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(media.iv) ||
+      typeof media.sha256 !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(media.sha256)) return false;
+  if (media.mimeType.toLowerCase().startsWith('audio/') &&
+      (!Number.isSafeInteger(Number(media.durationSeconds)) || Number(media.durationSeconds) < 1 || Number(media.durationSeconds) > 3600)) return false;
+  return true;
+}
+
 function aad(conversationId, messageId) {
   return encoder.encode(`RIM-E2E-LOCAL-CONTENT-v1|${conversationId}|${messageId}`);
 }
@@ -204,6 +221,17 @@ export class RimE2ELocalMessageStore {
       replyTo: message.replyTo ? String(message.replyTo) : null,
       timestamp: Number.isFinite(message.timestamp) ? Number(message.timestamp) : Date.now(),
     };
+    if (message.media !== undefined) {
+      const logicalMessageId = messageId.startsWith(`${content.senderId}:`)
+        ? messageId.slice(content.senderId.length + 1)
+        : String(message.media?.messageId || '');
+      if (!validE2EMediaDescriptor(message.media, {
+        senderId: content.senderId, conversationId, messageId: logicalMessageId
+      })) {
+        throw new Error('E2E local media descriptor failed authentication-context validation.');
+      }
+      content.media = { ...message.media };
+    }
     const iv = this.crypto.getRandomValues(new Uint8Array(12));
     const key = await this.#getContentKey(userId);
     if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился перед шифрованием локальной E2E-истории.');
@@ -245,16 +273,21 @@ export class RimE2ELocalMessageStore {
       }
     }
 
-    if (!content || content.type !== 'rim.chat.text.v1' || !content.conversationId || typeof content.body !== 'string') return null;
+    const isText = content?.type === 'rim.chat.text.v1';
+    const isMedia = content?.type === 'rim.chat.media.v1';
+    if ((!isText && !isMedia) || !content.conversationId || typeof content.body !== 'string' || !senderId) return null;
     const logicalMessageId = typeof content.messageId === 'string' ? content.messageId.trim() : '';
-    const stableMessageId = logicalMessageId && senderId && logicalMessageId.length <= 90
-      ? `${senderId}:${logicalMessageId}`
-      : String(envelope?.messageId || '');
-    if (!stableMessageId || stableMessageId.length > 128) return null;
+    if (!logicalMessageId || logicalMessageId.length > 90) return null;
+    if (isMedia && !validE2EMediaDescriptor(content.media, {
+      senderId, conversationId: String(content.conversationId), messageId: logicalMessageId
+    })) return null;
+    const stableMessageId = `${senderId}:${logicalMessageId}`;
+    if (stableMessageId.length > 128) return null;
     return this.put({
       messageId: stableMessageId,
       conversationId: content.conversationId,
       body: content.body,
+      ...(isMedia ? { media: content.media } : {}),
       senderId,
       recipientId: content.recipientId || '',
       replyTo: content.replyTo || null,

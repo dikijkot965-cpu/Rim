@@ -153,5 +153,5 @@ test('primary-proof runtime requires the complete self-only device directory', (
   assert.match(runtime, /complete device directory/);
   assert.match(relay, /getDeviceDirectory\(userId\)/);
   assert.match(edge, /action === "get_device_directory"/);
-  assert.match(edge, /select\("device_id,status,registered,enabled,created_at,linked_at"\)/);
+  assert.match(edge, /select\("device_id,status,registered,enabled,created_at,linked_at,device_link_approval_public_key"\)/);
 });

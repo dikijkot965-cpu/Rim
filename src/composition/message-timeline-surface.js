@@ -6,12 +6,14 @@ import { MessageTimelineController } from '../application/message-timeline-contr
 import { ReplyTargetController } from '../application/reply-target-controller.js';
 import { MessageSearchController } from '../application/message-search-controller.js';
 import { OfflineMessageCache } from '../application/offline-message-cache.js';
+import { decryptE2EMedia } from '../security/e2e/media-crypto.js';
 
 /**
  * @param {object} deps
  */
 export function bindMessageTimelineSurface({
   messageRepository,
+  storageClient = null,
   getActiveConversation,
   loadLocalMessages = null,
   getUser = null,
@@ -78,6 +80,65 @@ export function bindMessageTimelineSurface({
     offlineCache
   });
   container?.value?.('timeline', timeline);
+
+  const e2eMediaInFlight = new Set();
+  messagesNode?.addEventListener?.('click', async event => {
+    const button = event.target?.closest?.('[data-rim-e2e-media-id]');
+    if (!button) return;
+    const messageId = String(button.getAttribute('data-rim-e2e-media-id') || '');
+    if (!messageId || e2eMediaInFlight.has(messageId)) return;
+    const message = (getMessages?.() || []).find(row => String(row.id) === messageId);
+    const media = message?._rimE2EMedia;
+    const userId = String(getUser?.()?.id || '');
+    const conversationId = String(message?.conversation_id || '');
+    if (!media || !userId || !conversationId || !storageClient?.from ||
+        media.path !== `${media.senderId}/${conversationId}/e2e/${media.messageId}.bin`) {
+      notify?.('Защищённое вложение недоступно или его адрес не прошёл проверку.');
+      return;
+    }
+    e2eMediaInFlight.add(messageId);
+    const previousText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Скачиваю и расшифровываю…';
+    let objectUrl = null;
+    try {
+      const result = await storageClient.from('chat-files').download(media.path);
+      if (result?.error || !result?.data) throw result?.error || new Error('Зашифрованный файл не найден в хранилище.');
+      const encryptedBytes = new Uint8Array(await result.data.arrayBuffer());
+      const decrypted = await decryptE2EMedia(encryptedBytes, media, {
+        userId: String(media.senderId || ''), conversationId, messageId: media.messageId
+      });
+      const blob = new Blob([decrypted.bytes], { type: decrypted.mimeType });
+      decrypted.bytes.fill(0);
+      objectUrl = win.URL.createObjectURL(blob);
+      const extension = ({
+        'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+        'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'application/pdf': 'pdf'
+      })[decrypted.mimeType] || 'bin';
+      if (decrypted.mimeType.startsWith('image/') && typeof win.showModal === 'function') {
+        win.showModal(`<h2 class="modal-title">Защищённое изображение</h2><img src="${escapeHtml(objectUrl)}" alt="Расшифрованное E2E-изображение" style="display:block;max-width:100%;max-height:70vh;margin:auto;object-fit:contain"><button class="action-btn" style="width:100%;margin-top:10px" onclick="closeModal()">Закрыть</button>`);
+      } else if (decrypted.mimeType.startsWith('audio/') && typeof win.showModal === 'function') {
+        win.showModal(`<h2 class="modal-title">Защищённое аудио</h2><audio controls src="${escapeHtml(objectUrl)}" style="width:100%"></audio><button class="action-btn" style="width:100%;margin-top:10px" onclick="closeModal()">Закрыть</button>`);
+      } else {
+        const link = doc.createElement('a');
+        link.href = objectUrl;
+        link.download = `RIM-E2E-${escapeHtml(String(media.messageId || messageId))}.${extension}`;
+        doc.body?.append?.(link);
+        link.click();
+        link.remove?.();
+      }
+      notify?.('Вложение расшифровано локально. Сервер хранит только зашифрованный файл.');
+      win.setTimeout?.(() => { if (objectUrl) win.URL.revokeObjectURL(objectUrl); }, 60_000);
+      objectUrl = null;
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось загрузить или расшифровать E2E-вложение.');
+    } finally {
+      if (objectUrl) win.URL.revokeObjectURL(objectUrl);
+      button.disabled = false;
+      button.textContent = previousText;
+      e2eMediaInFlight.delete(messageId);
+    }
+  });
 
   if (historyButton) {
     historyButton.addEventListener('click', async () => {
