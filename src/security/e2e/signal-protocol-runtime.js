@@ -147,8 +147,8 @@ export class RimSignalProtocolRuntime {
     }
 
     await vault.bindDeviceId(1);
-    this.deviceLinkApprovalVault = vault;
     this.#assertActiveAccount(userId, 'завершение проверки ключа основного устройства', generation);
+    this.deviceLinkApprovalVault = vault;
   }
 
   async #initialize(userId, generation) {
