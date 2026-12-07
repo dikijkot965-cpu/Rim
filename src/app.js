@@ -572,6 +572,7 @@ const unsubscribeDirectoryAuth = bindAuthStateSubscription(legacy.db, event => {
 lifecycle.add(() => unsubscribeDirectoryAuth?.());
 const timelineSurface = bindMessageTimelineSurface({
   messageRepository,
+  storageClient: legacy.db.storage,
   loadLocalMessages: conversation => e2eSignalRuntime.getLocalConversation(conversation.id, { limit: 500 }),
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
