@@ -35,6 +35,9 @@ test('forward inserts into target conversation', async () => {
     client: {
       from(table) {
         return {
+          maybeSingle: async () => table === 'conversations'
+            ? ({ data: { id: 'c2', type: 'direct', is_private: false }, error: null })
+            : ({ data: { conversation_id: 'c2' }, error: null }),
           select() { return this; },
           eq() { return this; },
           maybeSingle: async () => ({ data: { conversation_id: 'c2' }, error: null }),
@@ -46,6 +49,7 @@ test('forward inserts into target conversation', async () => {
       },
       storage: { from() { return { copy: async () => ({ error: null }) }; } }
     },
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'm1', body: 'hello', sender_id: 'u2' }],
     getActiveConversation: () => ({ id: 'c1' }),
