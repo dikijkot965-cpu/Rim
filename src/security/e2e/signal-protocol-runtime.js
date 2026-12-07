@@ -275,6 +275,9 @@ export class RimSignalProtocolRuntime {
     this.deviceLinkApprovalVault = vault;
     const localKey = await vault.getOrCreate();
     this.#assertActiveAccount(userId, 'получение локального ключа подтверждения', generation);
+    if (localKey.deviceId != null && localKey.deviceId !== 1) {
+      throw new Error('This local approval key is already bound to a secondary device slot and cannot become the primary key.');
+    }
     const remoteKey = await linkClient.getPrimaryApprovalKey();
     this.#assertActiveAccount(userId, 'проверка серверного ключа подтверждения', generation);
     if (Number(remoteKey?.deviceId) !== 1) {
