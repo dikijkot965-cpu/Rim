@@ -96,23 +96,23 @@ export class ForwardMessageService {
       if (me) return Err(me);
       if (!member) return Err(new Error('Нет доступа к выбранному чату.'));
 
-      if (this.e2eScopeRepository) {
-        const targetResult = await this.client.from('conversations')
-          .select('id,type,is_private').eq('id', conversationId).maybeSingle();
-        if (targetResult.error) return Err(targetResult.error);
-        if (!targetResult.data) return Err(new Error('Не удалось проверить режим целевой переписки.'));
-        const target = targetResult.data;
-        if (!['direct', 'group'].includes(target.type)) return Err(new Error('Тип целевой переписки не распознан; пересылка остановлена.'));
-        if (target.type === 'group' && typeof target.is_private !== 'boolean') return Err(new Error('Не удалось подтвердить приватность целевой группы; пересылка остановлена.'));
-        {
-          const scopeInput = target.type === 'direct'
-            ? { type: 'direct', id: target.id }
-            : { type: 'group', id: target.id, is_private: target.is_private };
-          const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
-          if (!scope.ok) return Err(scope.error || new Error('Не удалось проверить E2E целевой переписки.'));
-          if (scope.value?.enabled) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
-        }
+      if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+        return Err(new Error('Не удалось проверить E2E целевой переписки; пересылка остановлена.'));
       }
+      const targetResult = await this.client.from('conversations')
+        .select('id,type,is_private').eq('id', conversationId).maybeSingle();
+      if (targetResult.error) return Err(targetResult.error);
+      if (!targetResult.data) return Err(new Error('Не удалось проверить режим целевой переписки.'));
+      const target = targetResult.data;
+      if (!['direct', 'group'].includes(target.type)) return Err(new Error('Тип целевой переписки не распознан; пересылка остановлена.'));
+      if (target.type === 'group' && typeof target.is_private !== 'boolean') return Err(new Error('Не удалось подтвердить приватность целевой группы; пересылка остановлена.'));
+      const scopeInput = target.type === 'direct'
+        ? { type: 'direct', id: target.id }
+        : { type: 'group', id: target.id, is_private: target.is_private };
+      const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
+      if (!scope?.ok) return Err(scope?.error || new Error('Не удалось проверить E2E целевой переписки.'));
+      if (typeof scope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E целевой переписки; пересылка остановлена.'));
+      if (scope.value.enabled) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
 
       const payload = {
         conversation_id: conversationId,
