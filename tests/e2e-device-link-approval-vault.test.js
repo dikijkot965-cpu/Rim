@@ -19,29 +19,32 @@ const decode = value => {
   const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
   return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
 };
-function makeStorage() {
+function makeStore() {
   const records = new Map();
   return {
     records,
-    getMetadata: async key => records.get(key) ?? null,
-    setMetadata: async (key, value) => { records.set(key, value); }
+    get: async userId => records.get(userId) ?? null,
+    put: async record => { records.set(record.userId, record); }
   };
 }
 
 test('approval vault stores a stable device-local Ed25519 key in encrypted SDK metadata', async () => {
   const storage = makeStorage();
-  const vault = new RimE2EDeviceLinkApprovalVault({ storage, cryptoRef });
+  const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: storage, cryptoRef });
   const first = await vault.getOrCreate();
   const second = await vault.getOrCreate();
   assert.equal(first.publicKey, second.publicKey);
   assert.equal(first.deviceId, null);
   assert.equal(decode(first.publicKey).length, 32);
   assert.equal(storage.records.size, 1);
-  assert.equal(storage.records.values().next().value.includes('privateKeyPkcs8'), true);
+  const stored = storage.records.values().next().value;
+  assert.equal(stored.privateKey.extractable, false);
+  assert.equal(stored.privateKey.type, 'private');
+  assert.equal('privateKeyPkcs8' in stored, false);
 });
 
 test('approval key can bind once to a slot and cannot be moved to another device', async () => {
-  const vault = new RimE2EDeviceLinkApprovalVault({ storage: makeStorage(), cryptoRef });
+  const vault = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: makeStore(), cryptoRef });
   await vault.getOrCreate();
   assert.equal(await vault.bindDeviceId(1), 1);
   assert.equal(await vault.bindDeviceId(1), 1);
@@ -50,7 +53,7 @@ test('approval key can bind once to a slot and cannot be moved to another device
 
 test('only a locally bound primary device can sign a link approval', async () => {
   const primaryStorage = makeStorage();
-  const primary = new RimE2EDeviceLinkApprovalVault({ storage: primaryStorage, cryptoRef });
+  const primary = new RimE2EDeviceLinkApprovalVault({ userId: 'primary-user', store: primaryStorage, cryptoRef });
   const primaryKey = await primary.getOrCreate();
   await primary.bindDeviceId(1);
   const input = {
@@ -67,7 +70,7 @@ test('only a locally bound primary device can sign a link approval', async () =>
   const publicKey = await cryptoRef.subtle.importKey('raw', decode(primaryKey.publicKey), { name: 'Ed25519' }, false, ['verify']);
   assert.equal(await cryptoRef.subtle.verify({ name: 'Ed25519' }, publicKey, signature, challenge), true);
 
-  const secondary = new RimE2EDeviceLinkApprovalVault({ storage: makeStorage(), cryptoRef });
+  const secondary = new RimE2EDeviceLinkApprovalVault({ userId: 'vault-user', store: makeStore(), cryptoRef });
   await secondary.getOrCreate();
   await secondary.bindDeviceId(2);
   await assert.rejects(() => secondary.signApproval(input), /Only the locally bound primary device/);
