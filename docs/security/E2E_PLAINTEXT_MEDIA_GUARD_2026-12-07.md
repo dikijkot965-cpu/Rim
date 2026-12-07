@@ -37,7 +37,7 @@ The migration starts with a read-only preflight. Historical messages and reactio
 - Makes the Storage policy helper inspect the target conversation/channel before allowing any upload extension.
 - Applies the same E2E helper to the `chat_files_update_own_folder` policy's `USING` and `WITH CHECK` expressions, closing the Storage upsert/overwrite path as well as fresh INSERT uploads.
 - Takes a row-level SHARE lock on the target scope so a concurrent transition into E2E cannot race an upload authorization.
-- Blocks all plaintext media in `pending` and `required` scopes, including audio, documents, images and video.
+- Blocks legacy plaintext media in `pending` and `required` scopes, including audio, documents, images and video. A narrow exception permits only opaque `.bin` objects under `user/conversation/e2e/` when the conversation is already E2E-required; the descriptor and content key are carried inside the Signal message.
 - Fails closed for secret direct chats in an invalid E2E mode, unknown E2E modes, malformed channel paths, missing conversation rows, and folder-only conversation paths.
 - Preserves ordinary-chat media settings and personal Storage namespaces.
 - Extends the encrypted-message trigger to reject plaintext image/sticker/topic/reply/forward metadata and blocks all messages while an E2E scope is pending.
@@ -62,7 +62,7 @@ The Storage policy helper is VOLATILE because it takes a row-level SHARE lock on
 
 The PostgreSQL 17 integration fixtures use isolated databases and test:
 - normal conversation and channel media compatibility;
-- E2E-required, pending, secret-misconfigured and unknown-mode upload rejection;
+- E2E-required plaintext, pending, secret-misconfigured and unknown-mode upload rejection; and acceptance of the dedicated opaque E2E `.bin` namespace;
 - image, video, audio, document, NULL/empty, repeated-separator, trailing-empty and folder-only Storage paths;
 - Storage UPDATE/UPSERT attempts to overwrite an existing E2E object or move a personal object into an E2E folder;
 - encrypted text-only message acceptance;
@@ -81,7 +81,7 @@ The PostgreSQL 17 integration fixtures use isolated databases and test:
 
 ## Deployment safety
 
-This change is now included in `supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The revised quarantine path is designed to preserve pending legacy history while blocking new plaintext writes; it does not make existing rows encrypted.
+This change is now included in `supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql`. It has not been applied to production. No production rows, Storage objects, RLS policies, functions or triggers were modified by this work. The quarantine path preserves pending legacy history while blocking new plaintext writes; a dedicated `.bin` namespace is reserved for the new Signal-encrypted image pipeline. This does not make existing rows or files encrypted.
 
 A separate privacy migration `supabase/migrations/20261207020000_rim_e2e_group_privacy_invariant.sql` is included because the live `rim_group_update_settings` RPC can change `is_private` without checking pending/required E2E state. The active member-add guard prevents adding members to pending groups, but it does not prevent changing their visibility flag. The migration blocks public visibility and conversation-type changes while E2E remains pending/required. Its PostgreSQL integration fixture is part of the security SQL workflow.
 
