@@ -79,7 +79,7 @@ function stableSerialize(value) {
 }
 
 async function identityFingerprint(identity, cryptoRef) {
-  validateIdentity(identity, 'Signal identity');
+  await validateIdentity(identity, 'Signal identity');
   const canonical = {
     dhKey: { publicKey: identity.dhKey.publicKey, privateKey: identity.dhKey.privateKey },
     signingKey: { publicKey: identity.signingKey.publicKey, privateKey: identity.signingKey.privateKey }
