@@ -177,6 +177,16 @@ test('pending private group blocks plaintext sends, attachments and offline queu
   assert.match(queueResult.error.message, /E2E/i);
 });
 
+test('malformed E2E scope result blocks plaintext sends', async () => {
+  const { service, state } = fixture();
+  state.conversation = { id: 'direct-malformed-scope', type: 'direct' };
+  service.e2eScopeRepository = { async getScope() { return Ok({}); } };
+  const result = await service.sendText('must not fall through');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /не удалось подтвердить режим E2E/i);
+  assert.equal(state.inserted.length, 0);
+});
+
 test('missing E2E scope repository blocks direct and group plaintext sends', async () => {
   const { service, state } = fixture();
   state.conversation = { id: 'direct-no-scope', type: 'direct' };
