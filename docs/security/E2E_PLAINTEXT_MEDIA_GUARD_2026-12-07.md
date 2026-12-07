@@ -18,10 +18,14 @@ The active Supabase project was inspected without changing its schema. At the au
 - 0 E2E conversation attachment rows existed.
 - 0 E2E voice metadata rows existed.
 - 0 E2E channel wallpaper paths existed (2 channel wallpapers overall).
+- 2 pending private E2E groups contained 27 messages; 18 had plaintext sticker/forward metadata. These rows block production deployment until manually reconciled.
 
 This means the new guards address a live authorization gap, while the queried production rows did not show existing E2E media metadata requiring cleanup. Recheck these counts immediately before any deployment; they are not a permanent invariant.
 
 ## Staged fix
+
+The migration starts with a read-only preflight that aborts if legacy messages, attachments, voice rows, channel posts, or wallpapers violate the E2E media invariants. It does not delete data. At the current production snapshot, the preflight will intentionally fail because 27 messages remain in two pending E2E groups (18 with plaintext metadata). Those conversations must be reconciled before deployment.
+
 
 `20261207040000_rim_e2e_plaintext_media_guard.sql`:
 
