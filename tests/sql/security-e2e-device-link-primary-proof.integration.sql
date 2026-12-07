@@ -134,7 +134,7 @@ begin
   );
 
   if public.rim_e2e_relay_register_linked_device(
-    '10000000-0000-4000-8000-000000000001',2,'web',null,repeat('f',64)
+    '10000000-0000-4000-8000-000000000001',2::smallint,'web',null,repeat('f',64)
   ) <> 2 then
     raise exception 'linked device redemption returned the wrong slot';
   end if;
