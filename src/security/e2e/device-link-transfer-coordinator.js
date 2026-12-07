@@ -241,7 +241,8 @@ export class RimE2EDeviceLinkTransferCoordinator {
       if (!priorMarker) throw new Error('The secondary Signal store is not empty and has no matching transfer marker.');
       let marker;
       try { marker = JSON.parse(priorMarker); } catch { throw new Error('The local device-link import marker is malformed.'); }
-      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint) {
+      if (marker.userId !== this.userId || marker.deviceId !== receiver.deviceId || marker.fingerprint !== fingerprint ||
+          await identityFingerprint(existingIdentity, this.crypto) !== fingerprint) {
         throw new Error('The existing local Signal identity does not match this device-link transfer.');
       }
     } else if (priorMarker) {
