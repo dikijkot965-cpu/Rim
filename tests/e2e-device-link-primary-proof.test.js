@@ -66,7 +66,27 @@ test('device approval private keys are non-exportable and never serialized', () 
   assert.match(vault, /generateKey\(\{ name: 'Ed25519' \}, false/);
   assert.match(vault, /privateKey\.extractable !== false/);
   assert.doesNotMatch(vault, /privateKeyPkcs8/);
-  assert.match(vault, /indexedDbPut/);
+  assert.match(vault, /indexedDbAdd/);
+  assert.match(vault, /indexedDbBind/);
+  assert.match(vault, /store\.bind\(this\.userId, slot\)/);
+});
+
+test('new device proves possession of its own approval key before redemption', () => {
+  const edge = read('supabase/functions/rim-e2e-device-link/index.ts');
+  const start = edge.indexOf('if(action==="register")');
+  const end = edge.indexOf('return json({error:"unsupported_action"}', start);
+  const register = edge.slice(start, end);
+  assert.match(edge, /RIM-E2E-DEVICE-LINK-REDEEM-V1/);
+  assert.match(register, /rim_e2e_relay_get_device_link_request/);
+  assert.match(register, /crypto\.subtle\.verify/);
+  assert.match(register, /device_link_redeem_signature_invalid/);
+  assert.match(register, /p_new_device_approval_public_key/);
+
+  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  assert.match(sql, /drop function if exists public\.rim_e2e_relay_register_linked_device\(uuid,smallint,text,text,text\)/);
+  assert.match(sql, /p_new_device_approval_public_key text/);
+  assert.match(sql, /v_link\.device_link_approval_public_key is distinct from p_new_device_approval_public_key/);
+  assert.match(sql, /v_row\.state <> 'redeemed'/);
 });
 
 test('runtime primary-proof enforcement is feature-gated and fails closed on key mismatch', () => {
