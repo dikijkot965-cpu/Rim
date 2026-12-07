@@ -20,10 +20,10 @@ function requireBase64Url(value, name, expectedBytes, maxLength = 4096) {
   return normalized;
 }
 
-function requireTimestamp(value, name) {
+function requireTimestamp(value, name, now, maxFutureMs = 15 * 60 * 1000) {
   const timestamp = Number(value);
-  if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    throw new Error(`RIM device-link server returned an invalid ${name}.`);
+  if (!Number.isSafeInteger(timestamp) || timestamp <= now || timestamp > now + maxFutureMs) {
+    throw new Error(`RIM device-link server returned an invalid or expired ${name}.`);
   }
   return timestamp;
 }
@@ -48,11 +48,13 @@ function normalizeResult(data, action) {
 
 /** Authenticated client for the RIM-owned trusted secondary-device link protocol. */
 export class SupabaseE2EDeviceLinkClient {
-  constructor({ client }) {
+  constructor({ client, clock = () => Date.now() }) {
     if (typeof client?.functions?.invoke !== 'function') {
       throw new TypeError('An authenticated Supabase Functions client is required for E2E device linking.');
     }
+    if (typeof clock !== 'function') throw new TypeError('A device-link clock function is required.');
     this.client = client;
+    this.clock = clock;
   }
 
   async #invoke(action, payload = {}) {
@@ -108,7 +110,7 @@ export class SupabaseE2EDeviceLinkClient {
     });
     return Object.freeze({
       deviceId: requireDeviceId(result.deviceId),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock())
     });
   }
 
@@ -128,7 +130,7 @@ export class SupabaseE2EDeviceLinkClient {
       x25519PublicKey: requireBase64Url(result.x25519PublicKey, 'X25519 public key', 32, 64),
       kemPublicKey: requireBase64Url(result.kemPublicKey, 'KEM public key', 1184, 2048),
       deviceLinkApprovalPublicKey: requireBase64Url(result.deviceLinkApprovalPublicKey, 'new device approval public key', 32, 64),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp'),
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock()),
       state
     });
   }
@@ -143,7 +145,7 @@ export class SupabaseE2EDeviceLinkClient {
       deviceId: requireDeviceId(result.deviceId),
       state,
       envelope: result.envelope == null ? null : requireString(result.envelope, 'encrypted envelope', 400000),
-      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp')
+      expiresAt: requireTimestamp(result.expiresAt, 'expiry timestamp', this.clock())
     });
   }
 
@@ -154,8 +156,9 @@ export class SupabaseE2EDeviceLinkClient {
     if (typeof approvalVault?.signApproval !== 'function') {
       throw new TypeError('A local primary-device approval vault is required.');
     }
+    const validExpiry = requireTimestamp(expiresAt, 'approval expiry', this.clock());
     const signature = await approvalVault.signApproval({
-      userId, address, envelope, linkToken, deviceId, expiresAt, newDeviceApprovalPublicKey
+      userId, address, envelope, linkToken, deviceId, expiresAt: validExpiry, newDeviceApprovalPublicKey
     });
     return this.approve({ address, envelope, linkToken, signature });
   }
@@ -178,8 +181,7 @@ export class SupabaseE2EDeviceLinkClient {
     const slot = requireDeviceId(deviceId);
     const accountId = requireString(userId, 'user ID', 128);
     const requestAddress = requireBase64Url(address, 'address', 16, 32);
-    const expiry = Number(expiresAt);
-    if (!Number.isFinite(expiry) || expiry <= 0) throw new TypeError('Invalid device-link expiry.');
+    const expiry = requireTimestamp(expiresAt, 'redemption expiry', this.clock());
     const ciphertext = requireString(envelope, 'device-link envelope', 400000);
     const type = requireString(deviceType, 'device type', 32);
     if (encryptedDeviceName !== null) requireString(encryptedDeviceName, 'encrypted device name', 2048);
