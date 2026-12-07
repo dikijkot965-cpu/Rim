@@ -200,3 +200,41 @@ end
 $multi_device_enrollment$;
 
 \echo 'Primary approval SQL integration assertions passed'
+
+\echo 'Request metadata, NULL guards and least-privilege RPC ACLs are enforced'
+do $request_metadata_acl$
+declare v_request jsonb;
+begin
+  v_request := public.rim_e2e_relay_get_device_link_request(
+    '10000000-0000-4000-8000-000000000001','AAAAAAAAAAAAAAAAAAAAAA'
+  );
+  if v_request->>'device_link_approval_public_key' <> repeat('D',43) then
+    raise exception 'request endpoint did not return the bound secondary approval key';
+  end if;
+
+  if to_regprocedure('public.rim_e2e_relay_begin_device_link(uuid,text,text,text)') is not null
+     or to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)') is not null then
+    raise exception 'legacy device-link RPC overload remains callable';
+  end if;
+
+  if has_function_privilege('authenticated',
+       'public.rim_e2e_relay_set_primary_device_link_key(uuid,text,text)','EXECUTE')
+     or has_function_privilege('authenticated',
+       'public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)','EXECUTE')
+     or not has_function_privilege('service_role',
+       'public.rim_e2e_relay_set_primary_device_link_key(uuid,text,text)','EXECUTE') then
+    raise exception 'device-link primary proof RPC ACL is not least-privilege';
+  end if;
+
+  begin
+    perform public.rim_e2e_relay_begin_device_link(
+      '10000000-0000-4000-8000-000000000001',
+      'CCCCCCCCCCCCCCCCCCCCCC',repeat('B',43),repeat('C',1580),null
+    );
+    raise exception 'NULL secondary approval key unexpectedly accepted' using errcode='Z0001';
+  exception when sqlstate '22023' then
+    null;
+  end;
+end
+$request_metadata_acl$;
+
