@@ -112,7 +112,7 @@ export class ForwardMessageService {
       const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
       if (!scope?.ok) return Err(scope?.error || new Error('Не удалось проверить E2E целевой переписки.'));
       if (typeof scope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E целевой переписки; пересылка остановлена.'));
-      if (scope.value.enabled) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
+      if (scope.value.enabled || scope.value.pendingActivation === true) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
 
       const payload = {
         conversation_id: conversationId,
