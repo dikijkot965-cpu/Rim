@@ -59,7 +59,8 @@ test('hybrid device-link envelope round-trips with X25519 and ML-KEM-768', async
 });
 
 test('hybrid envelope authentication binds the account, slot, expiry and approval key', async () => {
-  const receiver = generateDeviceLinkReceiverKeys(webcrypto);
+  const receiver = await generateDeviceLinkReceiverKeys(webcrypto);
+  const wrongReceiver = await generateDeviceLinkReceiverKeys(webcrypto);
   const binding = context();
   const envelope = await sealDeviceLinkEnvelope({ secret: 'account identity' }, {
     recipientX25519PublicKey: receiver.x25519PublicKey,
@@ -74,17 +75,18 @@ test('hybrid envelope authentication binds the account, slot, expiry and approva
       cryptoRef: webcrypto
     }));
     await assert.rejects(() => openDeviceLinkEnvelope(envelope, {
-      receiverKeys: await generateDeviceLinkReceiverKeys(webcrypto),
+      receiverKeys: wrongReceiver,
       context: binding,
       cryptoRef: webcrypto
     }));
   } finally {
     wipeDeviceLinkReceiverKeys(receiver);
+    wipeDeviceLinkReceiverKeys(wrongReceiver);
   }
 });
 
-test('receiver private keys are mutable only in memory and are wiped explicitly', () => {
-  const receiver = generateDeviceLinkReceiverKeys(webcrypto);
+test('receiver private keys are mutable only in memory and are wiped explicitly', async () => {
+  const receiver = await generateDeviceLinkReceiverKeys(webcrypto);
   wipeDeviceLinkReceiverKeys(receiver);
   assert.ok(receiver.x25519PrivateKey.every(byte => byte === 0));
   assert.ok(receiver.kemSecretKey.every(byte => byte === 0));
