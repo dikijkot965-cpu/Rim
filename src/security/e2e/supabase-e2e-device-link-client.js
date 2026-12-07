@@ -8,12 +8,22 @@ function requireString(value, name, maxLength) {
   return value;
 }
 
+function encodeBase64Url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+}
+
 function requireBase64Url(value, name, expectedBytes, maxLength = 4096) {
   const normalized = requireString(value, name, maxLength);
   if (!BASE64URL.test(normalized)) throw new TypeError(`Invalid E2E device-link ${name} encoding.`);
   const padded = normalized.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - normalized.length % 4) % 4);
   let decoded;
   try { decoded = atob(padded); } catch { throw new TypeError(`Invalid E2E device-link ${name} encoding.`); }
+  const bytes = Uint8Array.from(decoded, character => character.charCodeAt(0));
+  if (encodeBase64Url(bytes) !== normalized) {
+    throw new TypeError(`Invalid E2E device-link ${name} encoding.`);
+  }
   if (expectedBytes !== null && decoded.length !== expectedBytes) {
     throw new TypeError(`Invalid E2E device-link ${name} length.`);
   }
@@ -158,10 +168,13 @@ export class SupabaseE2EDeviceLinkClient {
       throw new TypeError('A local primary-device approval vault is required.');
     }
     const validExpiry = requireTimestamp(expiresAt, 'approval expiry', this.clock());
+    const requestAddress = requireBase64Url(address, 'address', 16, 64);
+    const approvalPublicKey = requireBase64Url(newDeviceApprovalPublicKey, 'new device approval public key', 32, 64);
     const signature = await approvalVault.signApproval({
-      userId, address, envelope, linkToken, deviceId, expiresAt: validExpiry, newDeviceApprovalPublicKey
+      userId, address: requestAddress, envelope, linkToken, deviceId,
+      expiresAt: validExpiry, newDeviceApprovalPublicKey: approvalPublicKey
     });
-    return this.approve({ address, envelope, linkToken, signature });
+    return this.approve({ address: requestAddress, envelope, linkToken, signature });
   }
 
   async approve({ address, envelope, linkToken, signature }) {
@@ -198,6 +211,7 @@ export class SupabaseE2EDeviceLinkClient {
     const expiry = requireTimestamp(expiresAt, 'redemption expiry', this.clock(), { allowExpired: allowExpiredForRetry });
     if (status.expiresAt !== expiry) throw new Error('RIM device-link expiry does not match the server request.');
     const local = await approvalVault.getOrCreate();
+    const localPublicKey = requireBase64Url(local.publicKey, 'new device approval public key', 32, 64);
     const newDeviceProof = await approvalVault.signRedeem({
       userId: accountId,
       address: requestAddress,
@@ -205,7 +219,7 @@ export class SupabaseE2EDeviceLinkClient {
       expiresAt: expiry,
       linkToken: token,
       envelope: ciphertext,
-      newDeviceApprovalPublicKey: local.publicKey,
+      newDeviceApprovalPublicKey: localPublicKey,
       allowExpiredForRetry
     });
     const result = await this.#invoke('register', {
