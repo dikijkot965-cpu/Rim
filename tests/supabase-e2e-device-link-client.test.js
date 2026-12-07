@@ -5,6 +5,12 @@ import { SupabaseE2EDeviceLinkClient } from '../src/security/e2e/supabase-e2e-de
 const TEST_NOW = 1_790_000_000_000;
 const TEST_EXPIRY = TEST_NOW + 10 * 60 * 1000;
 const b64 = (length, char = 'A') => Buffer.from(new Uint8Array(length).fill(char.charCodeAt(0))).toString('base64url');
+const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const base64UrlAlias = value => {
+  const index = BASE64URL_ALPHABET.indexOf(value.at(-1));
+  if (index < 0 || index >= 63) throw new Error('No non-canonical alias available for test vector.');
+  return value.slice(0, -1) + BASE64URL_ALPHABET[index + 1];
+};
 function clientWith(invoke) {
   const calls = [];
   const client = new SupabaseE2EDeviceLinkClient({
@@ -33,7 +39,7 @@ test('device-link client reads and binds the primary device approval key', async
 
 test('device-link client rejects non-canonical base64url aliases even when they decode to the same bytes', async () => {
   const canonicalKey = b64(32);
-  const aliasedKey = canonicalKey.slice(0, -1) + 'B';
+  const aliasedKey = base64UrlAlias(canonicalKey);
   assert.notEqual(canonicalKey, aliasedKey);
   assert.deepEqual(
     Buffer.from(canonicalKey, 'base64url'),
@@ -53,7 +59,7 @@ test('device-link client rejects non-canonical base64url aliases even when they 
     deviceLinkApprovalPublicKey: canonicalKey
   };
   await assert.rejects(() => beginClient.begin({
-    ...args, address: args.address.slice(0, -1) + 'B'
+    ...args, address: base64UrlAlias(args.address)
   }), /address encoding/);
   await assert.rejects(() => beginClient.begin({
     ...args, deviceLinkApprovalPublicKey: aliasedKey
