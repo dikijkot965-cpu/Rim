@@ -16,7 +16,6 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_chat_plaintext_media_scope_allowed/);
   assert.match(migration, /e2e_plaintext_media_preflight_failed/);
   assert.match(migration, /v_pending_messages/);
-  assert.match(fixture, /E2E channel accepted plaintext wallpaper metadata/);
   assert.match(workflow, /security-e2e-media-preflight-rejects-legacy\.sql/);
   assert.match(migration, /rim_chat_media_upload_allowed\(p_name text\)[\s\S]*?volatile/i);
   assert.match(migration, /for share/i);
@@ -30,9 +29,12 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /e2e_plaintext_voice_rejected/);
   assert.match(migration, /new\.image_path is not null/);
   assert.match(migration, /rim_guard_e2e_channel_plaintext_write/);
-  assert.match(migration, /rim_guard_e2e_plaintext_channel_wallpaper/);
-  assert.match(migration, /e2e_plaintext_channel_wallpaper_rejected/);
-  assert.match(fixture, /E2E channel accepted plaintext wallpaper metadata/);
+  assert.match(migration, /rim_guard_e2e_channel_plaintext_wallpapers/);
+  assert.match(migration, /if coalesce\(parts\[2\], ''\) = 'channels' then/);
+  assert.match(fixture, /E2E channel accepted a plaintext wallpaper/);
+  const updatePolicy = migration.split('drop policy if exists chat_files_update_own_folder')[1] ?? '';
+  assert.match(updatePolicy, /using[\\s\\S]*rim_chat_media_upload_allowed\\(name\\)/i);
+  assert.match(updatePolicy, /with check[\\s\\S]*rim_chat_media_upload_allowed\\(name\\)/i);
   assert.match(migration, /for share/i);
   assert.match(migration, /if p_name is null or btrim\(p_name\) = '' then/i);
   assert.match(migration, /e2e_scope_pending_message_rejected/);
@@ -47,6 +49,8 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /for share;/i);
   assert.match(fixture, /E2E channel post accepted a pre-existing plaintext media path/);
   assert.match(fixture, /NULL Storage object name must fail closed/);
+  assert.match(fixture, /E2E channel wallpaper path bypassed Storage guard/);
+  assert.match(fixture, /empty Storage path segment must fail closed/);
 
 
   assert.match(fixture, /E2E audio upload bypassed storage guard/);
