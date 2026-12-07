@@ -17,22 +17,22 @@ create or replace function auth.uid()
 returns uuid
 language sql
 stable
-as $
+as $uid$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$;
+$uid$;
 grant execute on function auth.uid() to authenticated;
 
 create or replace function storage.foldername(p_name text)
 returns text[]
 language sql
 immutable
-as $
+as $folder$
   select case
     when coalesce(array_length(parts, 1), 0) > 1 then parts[1:array_length(parts, 1) - 1]
     else array[]::text[]
   end
   from (select string_to_array(coalesce(p_name, ''), '/') as parts) s;
-$;
+$folder$;
 grant execute on function storage.foldername(text) to authenticated;
 
 create table storage.objects (
