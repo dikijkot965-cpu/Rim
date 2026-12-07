@@ -231,8 +231,8 @@ export class RimSignalProtocolRuntime {
         if (primary && !hasLocalIdentity) {
           throw new Error('У аккаунта уже есть основное E2E-устройство. Для нового браузера сначала нужна защищённая процедура привязки или переноса ключей; перезаписывать устройство нельзя.');
         }
-        if (!primary && registeredDevices.length > 0 && !hasLocalIdentity) {
-          throw new Error('У аккаунта уже есть привязанные E2E-устройства. Создание нового основного устройства без переноса идентичности запрещено.');
+        if (!primary && registeredDevices.length > 0) {
+          throw new Error('У аккаунта есть активные вторичные E2E-устройства, но основное устройство недоступно; автоматическая регистрация основного устройства запрещена. Требуется явная процедура восстановления.');
         }
         if (!primary) {
           const allocated = await relay.registerDevice(userId, { deviceId: 1, deviceType: 'web' });
