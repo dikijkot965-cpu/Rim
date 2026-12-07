@@ -289,6 +289,7 @@ bindChatAudience({
 const settingsSurface = bindSettingsSurface({
   client: legacy.db,
   getUser: legacy.getUser,
+  e2eRuntime: e2eSignalRuntime,
   notify: message => legacy.notify(message),
   logger,
   container,
