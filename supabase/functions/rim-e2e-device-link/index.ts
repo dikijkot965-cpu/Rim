@@ -9,6 +9,10 @@ function obj(v:unknown):Record<string,unknown>{if(!v||typeof v!=="object"||Array
 function str(v:unknown,n:string,max=400000):string{if(typeof v!=="string"||!v||v.length>max)throw new Error("invalid_"+n);return v}
 function dec(v:string):Uint8Array{const x=v.replaceAll("-","+").replaceAll("_","/");const p=x+"=".repeat((4-x.length%4)%4);const b=atob(p);return Uint8Array.from(b,c=>c.charCodeAt(0))}
 async function hash(v:string):Promise<string>{const b=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(v)));return [...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function redeemChallenge(userId:string,address:string,deviceId:number,expiresAt:number,token:string,envelope:string,publicKey:string):Promise<Uint8Array>{
+ const tokenHash=await hash(token),envelopeHash=await hash(envelope);
+ return encoder.encode(["RIM-E2E-DEVICE-LINK-REDEEM-V1",userId,address,String(deviceId),String(expiresAt),tokenHash,envelopeHash,publicKey].join("\\n"));
+}
 async function user(req:Request){const jwt=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!jwt)throw new Error("unauthorized");const {data,error}=await db.auth.getUser(jwt);if(error||!data.user)throw new Error("unauthorized");return data.user}
 function status(m:string){if(m==="unauthorized")return 401;if(m==="owner_mismatch"||m.includes("signature_invalid")||m==="secondary_device_requires_link_approval"||m==="primary_device_approval_key_required"||m==="primary_device_not_active"||m==="primary_device_key_enrollment_requires_single_device"||m==="primary_device_approval_key_mismatch")return 403;if(m.includes("not_found")||m.includes("expired")||m==="identity_not_found")return 404;if(m==="device_limit_reached"||m==="primary_device_approval_key_already_bound")return 409;return 400}
 Deno.serve(async req=>{
@@ -70,9 +74,20 @@ Deno.serve(async req=>{
    return json({result:{approved:true,deviceId:Number(data.device_id)}});
   }
   if(action==="register"){
-   const device=obj(body.device),deviceId=Number(device.deviceId),token=str(body.linkToken,"link_token",256);
-   if(!Number.isInteger(deviceId)||deviceId<2||deviceId>5)throw new Error("invalid_device_id");
-   const {data,error}=await db.rpc("rim_e2e_relay_register_linked_device",{p_user_id:actor,p_requested_device_id:deviceId,p_device_type:String(device.deviceType||"web"),p_encrypted_device_name:typeof device.encryptedDeviceName==="string"?device.encryptedDeviceName:null,p_link_token_hash:await hash(token)});
+   const device=obj(body.device),deviceId=Number(body.deviceId),token=str(body.linkToken,"link_token",256),address=str(body.address,"address",32),proof=str(body.newDeviceProof,"new_device_proof",128);
+   if(!Number.isInteger(deviceId)||deviceId<2||deviceId>5||Number(device.deviceId)!==deviceId)throw new Error("invalid_device_id");
+   const {data:rd,error:re}=await db.rpc("rim_e2e_relay_get_device_link_request",{p_user_id:actor,p_address:address});
+   if(re)throw new Error(re.message||"device_link_request_not_found");
+   const request=obj(rd),state=String(request.state),expires=Number(request.expires_at);
+   if(Number(request.device_id)!==deviceId||!["approved","redeemed"].includes(state))throw new Error("secondary_device_requires_link_approval");
+   if(state==="approved"&&(!Number.isFinite(expires)||expires<=Date.now()))throw new Error("device_link_request_expired");
+   const envelope=str(request.envelope,"envelope",400000),publicKeyText=str(request.device_link_approval_public_key,"device_link_approval_public_key",64);
+   const publicKey=dec(publicKeyText),signature=dec(proof);
+   if(publicKey.length!==32||signature.length!==64)throw new Error("invalid_device_link_redeem_proof");
+   const challenge=await redeemChallenge(actor,address,deviceId,expires,token,envelope,publicKeyText);
+   const key=await crypto.subtle.importKey("raw",publicKey,{name:"Ed25519"},false,["verify"]);
+   if(!await crypto.subtle.verify({name:"Ed25519"},key,signature,challenge))return json({error:"device_link_redeem_signature_invalid"},403);
+   const {data,error}=await db.rpc("rim_e2e_relay_register_linked_device",{p_user_id:actor,p_requested_device_id:deviceId,p_device_type:String(device.deviceType||"web"),p_encrypted_device_name:typeof device.encryptedDeviceName==="string"?device.encryptedDeviceName:null,p_link_token_hash:await hash(token),p_new_device_approval_public_key:publicKeyText});
    if(error)throw new Error(error.message||"linked_device_registration_failed");
    return json({result:Number(data)});
   }
