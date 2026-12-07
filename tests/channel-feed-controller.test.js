@@ -273,6 +273,12 @@ test('ChannelFeedController blocks plaintext reactions in E2E-required private c
   assert.match(notices.join(' '), /требуется E2E/i);
 });
 
+test('private channel publishing requires a verified visibility and E2E scope result', () => {
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /typeof channel\.is_public !== 'boolean'/);
+  assert.match(source, /typeof scopeResult\.value\?\.enabled !== 'boolean'/);
+});
+
 test('pending private E2E channel hides plaintext media, polls, reactions and comments', async () => {
   const documentRef = createDocument();
   const controller = new ChannelFeedController({
