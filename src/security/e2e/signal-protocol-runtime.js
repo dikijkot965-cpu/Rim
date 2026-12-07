@@ -120,6 +120,9 @@ export class RimSignalProtocolRuntime {
     const vault = new RimE2EDeviceLinkApprovalVault({ storage, cryptoRef: this.environment.crypto });
     const local = await vault.getOrCreate();
     this.#assertActiveAccount(userId, 'создание локального ключа подтверждения устройства', generation);
+    if (local.deviceId !== null && local.deviceId !== 1) {
+      throw new Error('Локальный ключ подтверждения уже привязан к вторичному устройству и не может стать ключом основного устройства.');
+    }
 
     const remote = await client.getPrimaryApprovalKey();
     this.#assertActiveAccount(userId, 'проверка серверного ключа основного устройства', generation);
