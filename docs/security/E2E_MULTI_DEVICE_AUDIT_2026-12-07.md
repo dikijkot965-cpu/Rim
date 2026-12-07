@@ -8,12 +8,13 @@ This is not a cosmetic limitation: a secondary device cannot become an active Si
 
 ## Existing server-side foundation
 
-The already-applied Iteration 167 migration and `rim-e2e-device-link` Edge Function implement a meaningful trust boundary:
+The already-applied Iteration 167 migration and `rim-e2e-device-link` Edge Function implement useful allocation and one-time redemption controls, but the primary-device authorization guarantee is incomplete:
 
 - A new device requests a secondary slot in the 2–5 range.
 - The server allocates an unused slot while holding a per-account advisory transaction lock.
-- Link initiation requires an existing active, enabled, registered device and an account identity.
-- The primary device signs an approval challenge bound to the account, new device address, slot, expiry, token, and envelope hash.
+- Link initiation currently requires any active, enabled, registered device and an account identity; it does not require device ID 1.
+- Approval currently verifies the account-level `identity.ed25519PublicKey`, not a per-device authentication key. The device registry has no per-device approval public key, and the approval RPC does not receive or enforce an approving device ID.
+- Consequently, the current code does **not** prove that the approval came from device 1. If a linked device holds the account identity private key, it can produce the same class of signature. Treat primary-only approval as an unimplemented security requirement.
 - The new device redeems an approved request using the link-token hash.
 - Redemption is one-time, expiry-bounded, and cannot overwrite an existing device slot.
 - Revoked slots are tombstones; a revoked slot is not silently reactivated.
@@ -28,7 +29,8 @@ The relay Edge Function returns only active, registered, enabled devices. Mailbo
 3. **No runtime device selection contract.** Runtime initialization does not accept a validated linked-device identity or resolve a local device slot from the approved link state.
 4. **No end-to-end secondary-device lifecycle tests.** A new regression test now proves that the current runtime does not silently select server slot 2 as a local identity. Relay tests exercise selecting slot 2 in isolation, not a completed trusted-link bootstrap.
 5. **Identity-store migration risk.** The repository also contains a legacy UUID-based `rim_e2e_devices` adapter (`E2EDeviceRepository`) using the experimental P-256 identity format. The active Signal SDK relay uses numeric slots and its own identity/prekey RPCs. The two systems must not be conflated or allowed to publish conflicting identities.
-6. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
+6. **Primary approval is not device-bound.** The server verifies an account-level Ed25519 key rather than a device-1-specific key. Add a non-exportable per-device approval key, persist only its public key on the matching device row, require an active registered device 1 for begin/approve, and copy the new device's own public key into its row during redemption. Existing accounts with multiple devices and no device-bound key must use an explicit recovery/enrollment path; do not silently let any device claim device 1.
+7. **Revocation must be end-to-end.** Server tombstones and mailbox/prekey cleanup exist, but a complete client flow must stop the revoked local runtime, reject stale local sessions, refresh peer device lists, and define how remaining devices re-establish sessions.
 
 ## SDK compatibility gate and transport mismatch
 
@@ -47,15 +49,16 @@ The SDK 14 custom adapter signs device challenges with a protocol-version argume
 
 ## Required implementation sequence
 
-1. Select the transport design above and write an explicit wire-contract mapping between SDK 14.7.0 and RIM's Edge Function/SQL. Do not mix the two protocols.
-2. Implement and test the cryptographic provisioning/identity-transfer mechanism. Private identity keys must remain inside device-local SDK stores; the relay may receive only the SDK-authorized public material, proofs, and ciphertext envelope.
-3. Implement the primary-device confirmation flow and new-device account confirmation. Reject mismatched accounts before registration.
-4. Persist a durable, resumable link state and one-time operation identifiers; prove crash/retry behavior and ensure a partially completed link cannot claim another device's slot.
-5. Resolve the device ID only from the completed server-authorized link result; validate it against the authenticated account's active-device list before constructing the Signal SDK client.
-6. Namespace local Signal storage by account and device slot (or a stable, non-secret local device identifier), and prove account/device isolation. Preserve existing databases; do not silently reset them.
-7. Subscribe to exactly that device mailbox and bind prekey fetch, upload, ACK, removal, and device-list refresh to the same slot.
-8. Implement revocation handling, peer device-list refresh, and session/key lifecycle behavior.
-9. Add integration tests: primary + secondary online, secondary offline/reconnect, simultaneous devices, cross-account isolation, revoked slot, expired/duplicate link redemption, stale local DB, and one-time prekey concurrency.
+1. Fix primary-device authorization first: create per-device approval keys, bind them to device rows, and make begin/approve fail closed unless device 1 is active, registered, and proves possession of its own key. Add an explicit one-time enrollment path for existing single-device accounts and recovery for accounts with multiple devices.
+2. Select the transport design above and write an explicit wire-contract mapping between SDK 14.7.0 and RIM's Edge Function/SQL. Do not mix the two protocols.
+3. Implement and test the cryptographic provisioning/identity-transfer mechanism. Private identity keys must remain inside device-local SDK stores; the relay may receive only the SDK-authorized public material, proofs, and ciphertext envelope.
+4. Implement the primary-device confirmation flow and new-device account confirmation. Reject mismatched accounts before registration.
+5. Persist a durable, resumable link state and one-time operation identifiers; prove crash/retry behavior and ensure a partially completed link cannot claim another device's slot.
+6. Resolve the device ID only from the completed server-authorized link result; validate it against the authenticated account's active-device list before constructing the Signal SDK client.
+7. Namespace local Signal storage by account and device slot (or a stable, non-secret local device identifier), and prove account/device isolation. Preserve existing databases; do not silently reset them.
+8. Subscribe to exactly that device mailbox and bind prekey fetch, upload, ACK, removal, and device-list refresh to the same slot.
+9. Implement revocation handling, peer device-list refresh, and session/key lifecycle behavior.
+10. Add integration tests: primary + secondary online, secondary offline/reconnect, simultaneous devices, cross-account isolation, revoked slot, expired/duplicate link redemption, stale local DB, and one-time prekey concurrency.
 
 ## Safety / deployment
 
@@ -63,7 +66,8 @@ This audit is read-only. No production data, schema, Edge Function, migration le
 
 ## Current status
 
-- Server-side trusted-link foundation: present.
+- Server-side slot allocation and one-time redemption: present.
+- Server-side primary-only approval proof: missing; current account-level signature is not device-specific.
 - Authenticated RIM Edge Function client adapter: implemented, unit-tested, and available lazily through the internal composition container; it is not yet connected to an SDK-compatible link coordinator.
 - Locked SDK 14.7.0 managed multi-device exports: verified in CI.
 - SDK-compatible provisioning transport or secure identity-transfer path: not implemented.
