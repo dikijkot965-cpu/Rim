@@ -16,7 +16,13 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_chat_plaintext_media_scope_allowed/);
   assert.match(migration, /e2e_plaintext_media_preflight_failed/);
   assert.match(migration, /v_pending_messages/);
+  assert.match(migration, /v_pending_message_reactions/);
+  assert.match(migration, /v_required_message_reactions/);
+  assert.match(migration, /e2e_pending_history_quarantined/);
+  assert.doesNotMatch(migration, /if v_pending_messages > 0/);
+  assert.doesNotMatch(migration, /or v_pending_message_reactions > 0/);
   assert.match(workflow, /security-e2e-media-preflight-rejects-legacy\.sql/);
+  assert.match(workflow, /security-e2e-group-privacy-invariant\.integration\.sql/);
   assert.match(migration, /rim_chat_media_upload_allowed\(p_name text\)[\s\S]*?volatile/i);
   assert.match(migration, /for share/i);
   assert.match(migration, /rim_guard_encrypted_message_write/);
@@ -53,6 +59,11 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /if p_name is null or btrim\(p_name\) = '' then/i);
   assert.match(migration, /e2e_scope_pending_message_rejected/);
   assert.match(migration, /e2e_scope_mode_unknown/);
+  assert.match(fixture, /legacy pending message was not retained unchanged/);
+  assert.match(fixture, /legacy pending reaction was not retained unchanged/);
+  assert.match(fixture, /pending scope accepted a new plaintext message after guard install/);
+  assert.match(fixture, /pending scope accepted a new plaintext reaction after guard install/);
+  assert.match(fixture, /pending scope with legacy history was promoted to required E2E/);
   assert.match(fixture, /pending E2E channel accepted a plaintext post/);
   assert.match(fixture, /E2E channel accepted a plaintext poll/);
   assert.match(fixture, /E2E channel accepted a plaintext poll vote/);
@@ -74,5 +85,7 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(fixture, /UPDATE policy allowed overwriting an existing E2E media object/);
   assert.match(fixture, /UPDATE WITH CHECK did not reject a move into an E2E folder/);
   assert.match(workflow, /rim_e2e_media_guard_test/);
+  assert.match(workflow, /Verify E2E media preflight still rejects invalid required-scope plaintext/);
+  assert.match(workflow, /invalid_required_messages=1/);
   assert.match(workflow, /security-e2e-plaintext-media-guard\.integration\.sql/);
 });
