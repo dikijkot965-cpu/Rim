@@ -153,6 +153,12 @@ begin
   if private.rim_chat_media_upload_allowed('channels/not-a-uuid/image.png') is distinct from false then
     raise exception 'malformed channel path must fail closed';
   end if;
+  if private.rim_chat_media_upload_allowed('channels/' || e2e_channel) is distinct from false then
+    raise exception 'channel folder without a filename must fail closed';
+  end if;
+  if private.rim_chat_media_upload_allowed('user-a/' || e2e_id) is distinct from false then
+    raise exception 'conversation folder without a filename must fail closed';
+  end if;
   if private.rim_chat_media_upload_allowed('user-a/30000000-0000-4000-8000-000000000099/image.png') is distinct from false then
     raise exception 'unknown conversation path must fail closed';
   end if;
