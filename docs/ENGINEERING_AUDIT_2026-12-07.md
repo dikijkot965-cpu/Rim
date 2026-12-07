@@ -199,14 +199,14 @@ The connected production project `Императорский Мессендже�
 - Active Edge Function `rim-e2e-relay` is version 2 and does not contain the V2 primary-device proof contract.
 - Production schema lacks `device_link_approval_public_key` on both `rim_e2e_relay_devices` and `rim_e2e_device_link_requests`; the primary-device proof migration is therefore definitely not applied.
 - There are currently 2 active, enabled, registered relay devices; both occupy slot 1, and no account has multiple active registered devices. No secondary slot is currently live. The not-yet-deployed primary-device proof remains a release-blocking authorization requirement before device linking is enabled.
-- Current pending E2E group snapshot: 2 groups, 27 messages, 26 with non-empty plaintext body, 1 sticker reference, 17 with forward metadata, and 1 reaction. Counts overlap and must not be summed as unique messages. The server-side preflight remains blocked.
+- Current pending E2E group snapshot: 2 private groups, 27 legacy plaintext messages, and 1 plaintext reaction. None of the 27 messages has an encryption version or encrypted payload; each group currently has one member. PR #70 proposes installing the server-side quarantine without rewriting these historical rows: it reports the pending counts, blocks new plaintext writes, and keeps activation blocked until reconciliation. This is a proposed staged-migration change, not deployed production behavior.
 - Current secret direct invitation snapshot: 4 required-E2E direct conversations without acceptance rows, and 0 messages in those unaccepted conversations. There are 11 unexpired pair-scoped relay envelopes matching those participants, 5 still undelivered. Keep cancel/decline blocked until the envelopes can be safely reconciled.
 - Supabase's table advisor marks `private.rim_e2e_activation_context` as a **critical RLS-disabled finding**. Catalog inspection confirms RLS is off and there are no policies. A separate privilege check found no `anon` schema usage or table privileges, and no `authenticated` table privileges (although `authenticated` has schema USAGE). This reduces direct Data API exposure at this snapshot, but does not remove the defense-in-depth gap. Do not auto-enable RLS: first review every SECURITY DEFINER path and the intended transaction-local access pattern, then add a narrowly scoped policy or keep direct grants revoked.
 - Current Supabase advisors: leaked-password protection disabled (1); authenticated-executable SECURITY DEFINER functions (69); multiple permissive policy warnings (14); unindexed foreign keys (96); RLS-enabled tables with no policies (53); unused indexes (136). A direct catalog query counted 126 SECURITY DEFINER functions, all 126 with an explicitly pinned search_path and zero executable by anon. The 69 authenticated-executable functions still require semantic authorization review; sampled superadmin RPCs explicitly check the caller's superadmin role. These findings require targeted review, not bulk revocation.
 
 ## P0/P1 security findings and deployment blockers
 
-### 1. E2E plaintext media guard — staged, blocked by legacy data
+### 1. E2E plaintext media guard — staged; pending-history quarantine under review
 
 PR #66 is merged. The staged migration `20261207040000_rim_e2e_plaintext_media_guard.sql` adds server-side guards for Storage upload/update, messages, attachments, voice metadata, reactions, polls, channel posts, comments, scheduled posts and wallpapers.
 
@@ -215,9 +215,15 @@ The read-only production snapshot recorded:
 - 18 messages with plaintext sticker/forward metadata;
 - one plaintext message reaction in a pending group.
 
-The migration's read-only preflight intentionally aborts while these records remain. Recheck production immediately before any future deployment. Reconcile the data explicitly with an approved recovery process; do not delete or silently rewrite it. Do not run `supabase db push` for this staged migration.
+The current `main` version's preflight aborts while these pending rows remain. PR #70 changes the staged preflight to inventory and retain historical pending messages/reactions while installing the quarantine guards; it does not encrypt or rewrite those rows. The revised guard still rejects invalid plaintext in required scopes and unsupported side-table records, and its activation trigger prevents a pending scope with legacy history from becoming required. The PostgreSQL 17 security integration workflow for PR #70 has passed; the full application build/regression workflow is still running. No production migration has been applied.
 
-### 2. Pending secret direct invitations
+### 2. Pending E2E group visibility
+
+A fresh production catalog review found that `rim_group_update_settings()` can change `conversations.is_private` without checking `e2e_mode`. The exposed-schema policy `Public groups are discoverable` makes a group discoverable when that flag becomes false. The separate message SELECT policy still requires conversation membership, and `rim_group_join_public()` explicitly rejects pending/required E2E groups; the active member-add trigger also blocks adding members. Therefore this finding establishes a public-metadata visibility downgrade, **not evidence that chat message bodies are readable by non-members**.
+
+The staged `20261207_e2e_group_privacy_invariant.sql` prevents pending/required groups from being created public or changing visibility/type while E2E remains active. PR #70 adds a PostgreSQL integration fixture for the trigger. It remains staged and is not yet deployed.
+
+### 3. Pending secret direct invitations
 
 PR #59 is merged. Production snapshot:
 - four secret direct invitations without acceptance rows and without chat messages (fresh live snapshot; the earlier audit snapshot had three);
@@ -225,7 +231,7 @@ PR #59 is merged. Production snapshot:
 
 Because those envelopes are pair-scoped and do not identify a conversation, cancellation/decline must not delete a conversation while unexpired envelopes may still belong to it. The direct-invitation migration remains staged. Recheck current state before deployment.
 
-### 3. Primary-device proof and multi-device E2E
+### 4. Primary-device proof and multi-device E2E
 
 PR #58's primary-device approval foundation is merged in main:
 - per-device non-exportable Ed25519 approval key;
@@ -268,9 +274,9 @@ Important boundaries:
 
 ### P0 — deployment and data integrity
 1. Recheck current pending E2E data and invitation/relay state using read-only production queries.
-2. Define and approve a reversible, auditable reconciliation procedure for legacy pending-group plaintext metadata; preserve user data and evidence.
-3. Revalidate `private.rim_e2e_activation_context` RLS and all SECURITY DEFINER access paths.
-4. Keep all staged migrations blocked until schema diff, PostgreSQL replay, policy/grant comparison and production preflight pass.
+2. Review and merge PR #70 only after all CI checks pass; deploy its quarantine/privacy guards only after schema diff, PostgreSQL replay, policy/grant comparison and production preflight.
+3. Define a reversible, auditable reconciliation procedure for legacy pending-group plaintext metadata before any pending-to-required activation; preserve user data and evidence.
+4. Revalidate `private.rim_e2e_activation_context` RLS and all SECURITY DEFINER access paths.
 
 ### P1 — E2E correctness
 1. Deploy primary-device proof Edge Functions and migration in the documented order, then test a controlled account before enabling the feature flag.
@@ -278,7 +284,7 @@ Important boundaries:
 3. Implement identity transfer without exporting private identity keys to the relay; bind local stores and all mailbox/prekey operations to the validated device slot.
 4. Add online/offline, restart/retry, duplicate redemption, cross-account, revocation and device-slot recovery integration tests.
 5. Reconcile pending direct invitations and pair-scoped envelopes before deploying invitation cancel/decline migration.
-6. Deploy the plaintext media guard only after the legacy-data preflight is clean and approved.
+6. Deploy the reviewed quarantine version of the plaintext media guard after its migration replay/schema checks pass; do not require deleting legacy pending history, and keep activation blocked until reconciliation.
 
 ### P2 — quality, performance and security
 1. Complete the semantic review of authenticated SECURITY DEFINER functions and owner-managed default privileges.
