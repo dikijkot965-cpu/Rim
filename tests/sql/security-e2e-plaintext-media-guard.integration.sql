@@ -207,7 +207,7 @@ insert into public.conversations(id,type,is_private,is_secret,e2e_mode) values
 ('10000000-0000-4000-8000-000000000003','group',true,false,'pending'),
 ('10000000-0000-4000-8000-000000000004','direct',true,true,'required'),
 ('10000000-0000-4000-8000-000000000005','direct',true,true,'off'),
-('10000000-0000-4000-8000-000000000006','direct',true,false,'broken');
+('10000000-0000-4000-8000-000000000006','direct',true,false,'broken'),
 ('10000000-0000-4000-8000-000000000007','group',true,false,'off'),
 ('10000000-0000-4000-8000-000000000008','group',true,false,'off');
 
