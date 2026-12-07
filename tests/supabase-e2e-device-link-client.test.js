@@ -90,3 +90,42 @@ test('approval and redemption send only signatures, ciphertext and one-time toke
   assert.equal('privateKey' in calls[0].body, false);
   assert.equal('privateKey' in calls[1].body, false);
 });
+
+test('begin, approve and register can be bound to the local device approval vault', async () => {
+  const publicKey = b64(32, 'F');
+  const signature = b64(64, 'G');
+  const calls = [];
+  let bound = null;
+  const approvalVault = {
+    getOrCreate: async () => ({ publicKey, deviceId: null }),
+    signApproval: async input => { calls.push({ signed: input }); return signature; },
+    bindDeviceId: async deviceId => { bound = deviceId; return deviceId; }
+  };
+  const { client } = clientWith(async (_name, { body }) => ({
+    data: { result: body.action === 'approve'
+      ? { approved: true, deviceId: 2 }
+      : body.action === 'register' ? 2 : { deviceId: 2, expiresAt: 1790000000000 } }, error: null
+  }));
+  await client.begin({
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: publicKey, approvalVault
+  });
+  const approved = await client.approveWithPrimaryVault({
+    userId: 'user-1', address: b64(16), envelope: 'ciphertext', linkToken: 'token',
+    deviceId: 2, expiresAt: 1790000000000, newDeviceApprovalPublicKey: publicKey, approvalVault
+  });
+  assert.equal(approved.approved, true);
+  assert.equal(calls[0].signed.newDeviceApprovalPublicKey, publicKey);
+  assert.equal(await client.register({ deviceId: 2, linkToken: 'token', approvalVault }), 2);
+  assert.equal(bound, 2);
+});
+
+test('begin refuses an approval key already bound to a local device slot', async () => {
+  const { client } = clientWith(async () => ({ data: { result: { deviceId: 2, expiresAt: 1790000000000 } }, error: null }));
+  await assert.rejects(() => client.begin({
+    address: b64(16), x25519PublicKey: b64(32), kemPublicKey: b64(1184),
+    deviceLinkApprovalPublicKey: b64(32), approvalVault: {
+      getOrCreate: async () => ({ publicKey: b64(32), deviceId: 1 })
+    }
+  }), /already bound/);
+});
