@@ -18,10 +18,20 @@ test.describe('RIM shell smoke', () => {
   });
 
   test('runtime smoke harness sets rimReady when modular loads', async ({ page }) => {
+    const errors = [];
+    const failedRequests = [];
+    page.on('pageerror', error => errors.push(error?.stack || String(error)));
+    page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
     await page.goto('/tests/runtime-smoke.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.body?.dataset?.rimReady != null, null, { timeout: 20_000 });
-    const ready = await page.evaluate(() => document.body.dataset.rimReady);
-    expect(ready).toBe('true');
+    await page.waitForTimeout(2500);
+    const diagnostics = await page.evaluate(() => ({
+      ready: document.body?.dataset?.rimReady ?? null,
+      version: document.body?.dataset?.rimVersion ?? null,
+      scripts: [...document.scripts].map(script => script.src).filter(Boolean)
+    }));
+    expect(diagnostics.ready, JSON.stringify({ diagnostics, errors, failedRequests }, null, 2)).toBe('true');
+    expect(errors, errors.join('\\n---\\n')).toEqual([]);
+    expect(failedRequests, JSON.stringify(failedRequests, null, 2)).toEqual([]);
   });
 
   test('device approval vault persists a non-exportable CryptoKey in IndexedDB', async ({ page }) => {
