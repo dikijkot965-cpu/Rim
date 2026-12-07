@@ -192,8 +192,10 @@ export class RimE2EDeviceLinkTransferVault {
     const record = await this.#get(id);
     if (!record) return null;
     if (record.id !== id || record.userId !== this.userId || record.address !== address ||
-        !record.wrappingKey || !Number.isSafeInteger(record.createdAt)) {
-      throw new Error('Stored device-link transfer record failed account binding validation.');
+        !record.wrappingKey || record.wrappingKey.type !== 'secret' ||
+        record.wrappingKey.extractable !== false || record.wrappingKey.algorithm?.name !== 'AES-GCM' ||
+        !record.wrappingKey.usages?.includes('decrypt') || !Number.isSafeInteger(record.createdAt)) {
+      throw new Error('Stored device-link transfer record failed account or wrapping-key validation.');
     }
     const iv = fromBase64Url(record.iv, 12, 'Transfer vault nonce');
     const xLength = DEVICE_LINK_HYBRID_LENGTHS.x25519;
