@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { keys } from '@open-e2ee/signal-protocol-sdk';
+import { RimSignalProtocolRuntime } from '../src/security/e2e/signal-protocol-runtime.js';
+import { createPrimaryApprovalKeyEnrollmentChallenge } from '../src/security/e2e/device-link-approval-vault.js';
+
+const cryptoRef = globalThis.crypto;
+const encode = bytes => {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+};
+const decode = value => {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(normalized + '='.repeat((4 - normalized.length % 4) % 4)), char => char.charCodeAt(0));
+};
+
+function createRelay() {
+  const methods = [
+    'send','subscribe','subscribeRelayConnectionState','markDelivered','removeDevice','provisionIdentityKey',
+    'rotateIdentityKey','getIdentityKey','uploadPreKeys','fetchPreKeyBundle','getPreKeyCount',
+    'getPreKeyInventory','clearStaleKemPreKeys','publishPlannedPreKeys','getActiveDevices',
+    'getEcSignedPreKeyMetadata','getKemLastResortPreKeyMetadata'
+  ];
+  return Object.assign(Object.fromEntries(methods.map(name => [name, async () => true])), {
+    relayConnectionState: { state: 'stopped', since: Date.now() },
+    getDevices: async () => [{ deviceId: 1, registered: true }],
+    registerDevice: async () => 1,
+    setCurrentDevice: (_userId, deviceId) => deviceId
+  });
+}
+
+function createStorage(identity) {
+  const metadata = new Map();
+  return {
+    metadata,
+    hasIdentityKey: async () => true,
+    getIdentityKey: async type => type === 'aci' ? identity : null,
+    getMetadata: async key => metadata.get(key) ?? null,
+    setMetadata: async (key, value) => { metadata.set(key, value); },
+    close: async () => {}
+  };
+}
+
+function createApprovalKeyStore() {
+  const records = new Map();
+  return {
+    records,
+    get: async userId => records.get(userId) ?? null,
+    add: async record => {
+      if (records.has(record.userId)) {
+        const error = new Error('duplicate device key');
+        error.name = 'ConstraintError';
+        throw error;
+      }
+      records.set(record.userId, record);
+    },
+    put: async record => { records.set(record.userId, record); }
+  };
+}
+
+function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore }) {
+  return new RimSignalProtocolRuntime({
+    getUser: () => ({ id: 'user-primary-proof' }),
+    environment: { isSecureContext: true, indexedDB: {}, crypto: cryptoRef },
+    relayFactory: async () => createRelay(),
+    getDeviceLinkClient: () => deviceLinkClient,
+    requirePrimaryDeviceLinkProof: true,
+    deviceLinkApprovalKeyStore: approvalKeyStore,
+    importSdk: async () => ({ createSignalProtocolClient: async () => ({}) }),
+    importWebSqliteStore: async () => ({ webSqliteStore: async () => storage })
+  });
+}
+
+test('runtime enrolls a device-local primary key using the existing Signal account identity', async () => {
+  const identity = await keys.generateIdentityKeyPair();
+  const storage = createStorage(identity);
+  let enrolled = null;
+  const deviceLinkClient = {
+    getPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: null }),
+    setPrimaryApprovalKey: async ({ publicKey, identityProof }) => {
+      const challenge = createPrimaryApprovalKeyEnrollmentChallenge('user-primary-proof', publicKey);
+      const publicIdentityKey = await cryptoRef.subtle.importKey(
+        'raw', decode(identity.signingKey.publicKey), { name: 'Ed25519' }, false, ['verify']
+      );
+      const valid = await cryptoRef.subtle.verify(
+        { name: 'Ed25519' }, publicIdentityKey, decode(identityProof), challenge
+      );
+      assert.equal(valid, true);
+      enrolled = { publicKey, identityProof };
+      return { deviceId: 1, publicKey };
+    }
+  };
+  const approvalKeyStore = createApprovalKeyStore();
+  const runtime = createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore });
+  await runtime.initialize();
+  assert.ok(enrolled?.publicKey);
+  assert.equal(runtime.deviceLinkApprovalVault !== null, true);
+  assert.equal((await runtime.deviceLinkApprovalVault.getOrCreate()).deviceId, 1);
+  await runtime.dispose();
+  assert.equal(runtime.deviceLinkApprovalVault, null);
+});
+
+test('runtime refuses to start when local approval key differs from the server primary key', async () => {
+  const identity = await keys.generateIdentityKeyPair();
+  const storage = createStorage(identity);
+  const deviceLinkClient = {
+    getPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: encode(new Uint8Array(32).fill(7)) }),
+    setPrimaryApprovalKey: async () => { throw new Error('must not replace an existing key'); }
+  };
+  const approvalKeyStore = createApprovalKeyStore();
+  const runtime = createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore });
+  await assert.rejects(() => runtime.initialize(), /does not own the primary E2E device key|не владеет ключом основного E2E-устройства/);
+  assert.equal(runtime.client, null);
+  assert.equal(runtime.storage, null);
+  assert.equal(runtime.deviceLinkApprovalVault, null);
+});
