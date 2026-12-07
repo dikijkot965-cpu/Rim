@@ -32,6 +32,8 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(migration, /rim_guard_e2e_channel_plaintext_wallpapers/);
   assert.match(migration, /e2e_channel_has_plaintext_wallpaper/);
   assert.match(fixture, /channel with an existing plaintext wallpaper activated E2E/);
+  assert.match(migration, /e2e_channel_has_plaintext_wallpaper/);
+  assert.match(fixture, /channel with an existing plaintext wallpaper activated E2E/);
   assert.match(migration, /if coalesce\(parts\[2\], ''\) = 'channels' then/);
   assert.match(fixture, /E2E channel accepted a plaintext wallpaper/);
   const updatePolicy = migration.split('drop policy if exists chat_files_update_own_folder')[1] ?? '';
