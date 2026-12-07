@@ -285,3 +285,62 @@ test('E2E local history read aborts rather than returning old-account plaintext 
   // The second store uses the same account database/key; only the active identity changes during decryption.
   await assert.rejects(() => racingStore.getConversation('chat', { expectedUserId: 'alice' }), /Аккаунт изменился при расшифровке/);
 });
+
+test('E2E local message store persists authenticated media descriptors only inside encrypted local records', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'user-a' });
+  const media = {
+    version: 1,
+    algorithm: 'AES-256-GCM',
+    messageId: 'media-message-1',
+    path: 'user-b/conversation-media/e2e/media-message-1.bin',
+    key: 'A'.repeat(43),
+    iv: 'A'.repeat(16),
+    sha256: 'A'.repeat(43),
+    mimeType: 'image/png',
+    size: 1234
+  };
+  const accepted = await store.acceptIncoming({
+    messageId: 'transport-media-1',
+    senderId: 'user-b',
+    timestamp: 789,
+    content: JSON.stringify({
+      type: 'rim.chat.media.v1',
+      version: 1,
+      messageId: media.messageId,
+      conversationId: 'conversation-media',
+      recipientId: 'user-a',
+      body: '',
+      media,
+      timestamp: 789
+    })
+  });
+  assert.equal(accepted.messageId, 'user-b:media-message-1');
+  assert.deepEqual(accepted.media, media);
+  const raw = [...indexedDBRef.dbs.values()][0].stores.get('messages').rows.get('user-b:media-message-1');
+  assert.ok(raw.ciphertext);
+  assert.equal(JSON.stringify(raw).includes(media.key), false);
+  assert.deepEqual((await store.getConversation('conversation-media'))[0].media, media);
+});
+
+test('E2E local message store rejects media descriptors with cross-account paths or malformed keys', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-a' });
+  const base = {
+    version: 1, algorithm: 'AES-256-GCM', messageId: 'media-message-2',
+    path: 'user-b/conversation-media/e2e/media-message-2.bin',
+    key: 'A'.repeat(43), iv: 'A'.repeat(16), sha256: 'A'.repeat(43),
+    mimeType: 'image/jpeg', size: 100
+  };
+  const payload = media => JSON.stringify({
+    type: 'rim.chat.media.v1', version: 1, messageId: base.messageId,
+    conversationId: 'conversation-media', body: '', media
+  });
+  assert.equal(await store.acceptIncoming({
+    messageId: 'bad-media-path', senderId: 'user-b',
+    content: payload({ ...base, path: 'user-c/conversation-media/e2e/media-message-2.bin' })
+  }), null);
+  assert.equal(await store.acceptIncoming({
+    messageId: 'bad-media-key', senderId: 'user-b',
+    content: payload({ ...base, key: 'not-a-valid-key' })
+  }), null);
+});
