@@ -23,13 +23,18 @@ test.describe('RIM shell smoke', () => {
     page.on('pageerror', error => errors.push(error?.stack || String(error)));
     page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
     await page.goto('/tests/runtime-smoke.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(2500);
+    let waitError = null;
+    try {
+      await page.waitForFunction(() => document.body?.dataset?.rimReady != null, null, { timeout: 20_000 });
+    } catch (error) {
+      waitError = error?.message || String(error);
+    }
     const diagnostics = await page.evaluate(() => ({
       ready: document.body?.dataset?.rimReady ?? null,
       version: document.body?.dataset?.rimVersion ?? null,
       scripts: [...document.scripts].map(script => script.src).filter(Boolean)
     }));
-    expect(diagnostics.ready, JSON.stringify({ diagnostics, errors, failedRequests }, null, 2)).toBe('true');
+    expect(diagnostics.ready, JSON.stringify({ diagnostics, errors, failedRequests, waitError }, null, 2)).toBe('true');
     expect(errors, errors.join('\\n---\\n')).toEqual([]);
     expect(failedRequests, JSON.stringify(failedRequests, null, 2)).toEqual([]);
   });
