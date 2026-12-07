@@ -64,7 +64,7 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-e2e-plaintext-media-guard.integration.sql
 
-      - name: Verify production E2E media preflight rejects legacy pending messages
+      - name: Verify E2E media preflight still rejects invalid required-scope plaintext
         env:
           PGPASSWORD: postgres
         run: |
@@ -77,6 +77,16 @@ jobs:
           fi
           printf '%s\n' "$output"
           grep -q 'e2e_plaintext_media_preflight_failed' <<< "$output"
+          grep -q 'invalid_required_messages=1' <<< "$output"
+
+      - name: Verify pending and required E2E groups remain private
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_e2e_group_privacy_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_e2e_group_privacy_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-e2e-group-privacy-invariant.integration.sql
 
       - name: Exercise device-bound primary E2E link approval
         env:
