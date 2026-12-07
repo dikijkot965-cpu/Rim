@@ -417,6 +417,57 @@ insert into public.chat_messages(id,conversation_id,sender_id,body)
 values ('41000000-0000-4000-8000-000000000002',
   '31000000-0000-4000-8000-000000000001',
   '21000000-0000-4000-8000-000000000002','accepted');
+
+-- A pre-existing message can outlive the introduction of the consent guard.
+-- The status RPC must not advertise cancellation/decline when cleanup is forbidden.
+delete from public.rim_e2e_direct_invitation_acceptances
+where conversation_id='31000000-0000-4000-8000-000000000001'
+  and user_id='21000000-0000-4000-8000-000000000002';
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000001',false);
+do $legacy_message_blocks_cancel$
+declare
+  v_status jsonb;
+  v_message text;
+begin
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000001');
+  if v_status->>'has_messages' <> 'true'
+     or v_status->>'can_cancel' <> 'false' then
+    raise exception 'status advertised cancellation for an invitation with existing messages';
+  end if;
+  begin
+    perform public.rim_e2e_cancel_direct_invitation('31000000-0000-4000-8000-000000000001');
+    raise exception 'creator cancelled invitation containing existing messages' using errcode='Z0001';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_has_messages' then raise; end if;
+  end;
+end
+$legacy_message_blocks_cancel$;
+
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
+do $legacy_message_blocks_decline$
+declare
+  v_status jsonb;
+  v_message text;
+begin
+  v_status := public.rim_e2e_get_direct_invitation_status('31000000-0000-4000-8000-000000000001');
+  if v_status->>'has_messages' <> 'true'
+     or v_status->>'can_decline' <> 'false' then
+    raise exception 'status advertised decline for an invitation with existing messages';
+  end if;
+  begin
+    perform public.rim_e2e_decline_direct_invitation('31000000-0000-4000-8000-000000000001');
+    raise exception 'recipient declined invitation containing existing messages' using errcode='Z0001';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'direct_e2e_invitation_has_messages' then raise; end if;
+  end;
+end
+$legacy_message_blocks_decline$;
+
+select public.rim_e2e_accept_direct_invitation('31000000-0000-4000-8000-000000000001');
+select set_config('request.jwt.claim.sub','21000000-0000-4000-8000-000000000002',false);
 insert into public.rim_e2e_relay_envelopes(sender_user_id,target_user_id)
 values ('21000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000001');
 insert into public.rim_e2e_relay_prekey_fetch_limits(requester_user_id,target_user_id)
