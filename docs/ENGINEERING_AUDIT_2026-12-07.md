@@ -194,7 +194,7 @@ The production ledger is internally reconciled, but this does not prove the live
 
 The connected production project `Императорский Мессенджер` is `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.003. A fresh read-only MCP check during this audit confirmed:
 - Production migration history: 156 entries, latest `20261206085934`; comparing the live versions with the checked-in ledger produced **156 exact matches, zero missing sources and zero repository-only versions**.
-- No production migration or data mutation was performed.
+- No production migration or data mutation was persisted. Both staged E2E SQL files passed a transactional replay against the live schema and were explicitly rolled back before the follow-up catalog verification.
 - Active Edge Function `rim-e2e-device-link` is version 1 and still uses the V1 account-identity approval challenge; it has no primary-key enrollment action or V2 device-bound approval proof.
 - Active Edge Function `rim-e2e-relay` is version 2 and does not contain the V2 primary-device proof contract.
 - Production schema lacks `device_link_approval_public_key` on both `rim_e2e_relay_devices` and `rim_e2e_device_link_requests`; the primary-device proof migration is therefore definitely not applied.
@@ -215,7 +215,7 @@ The read-only production snapshot recorded:
 - 18 messages with plaintext sticker/forward metadata;
 - one plaintext message reaction in a pending group.
 
-PR #70 is merged. Its revised staged preflight inventories and retains historical pending messages/reactions while installing quarantine guards; it does not encrypt or rewrite those rows. The guard still rejects invalid plaintext in required scopes and unsupported side-table records, and its activation trigger prevents a pending scope with legacy history from becoming required. PostgreSQL 17 security integration passed (run 47854693207). The full build/regression workflow passed (run 47854693237: 1,164/1,164 tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks and packaging). Post-merge main verification run 47855062518 was started; no production migration has been applied.
+PR #70 is merged. Its revised staged preflight inventories and retains historical pending messages/reactions while installing quarantine guards; it does not encrypt or rewrite those rows. The guard still rejects invalid plaintext in required scopes and unsupported side-table records, and its activation trigger prevents a pending scope with legacy history from becoming required. PostgreSQL 17 security integration passed (run 47854693207). The full build/regression workflow passed (run 47854693237: 1,164/1,164 tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks and packaging). Post-merge main verification passed (run 47855225144); Pages deployment passed (run 47855224074), and the existing `v4.1.8-iteration.210` release assets were refreshed. Both staged E2E SQL files were also replayed in an explicit production-schema transaction and rolled back; a follow-up catalog check confirmed 156 migrations remain installed, the two pending groups/27 messages/one reaction remain unchanged, and no staged guard triggers persisted. No production migration has been applied.
 
 ### 2. Pending E2E group visibility
 
