@@ -177,6 +177,15 @@ $fail_closed$;
 
 do $acl$
 begin
+  if to_regprocedure('public.rim_e2e_relay_begin_device_link(uuid,text,text,text)') is not null then
+    raise exception 'legacy device-link begin RPC remains callable';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)') is not null then
+    raise exception 'legacy account-identity approval RPC remains callable';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)') is null then
+    raise exception 'versioned primary-device approval RPC is missing';
+  end if;
   if has_function_privilege('authenticated','public.rim_e2e_relay_set_primary_device_link_key(uuid,text)','EXECUTE') then
     raise exception 'authenticated unexpectedly has direct primary-key RPC execution';
   end if;
