@@ -159,7 +159,7 @@ The build job completed all of these steps successfully:
 Log-confirmed test results:
 - Unit/regression: **1,164 passed, 0 failed, 0 skipped**.
 - Signal relay integration: **2 passed, 0 failed, 0 skipped**.
-- Required browser smoke step: **success**.
+- Required Chromium browser smoke tests: **3 passed, 0 failed**.
 
 The dedicated PostgreSQL security integration workflow [47839837897](https://github.com/dikijkot965-cpu/Rim/actions/runs/47839837897) also passed. It exercised staged trigger SQL, E2E plaintext media/Storage guards, the legacy-pending-message preflight rejection, and primary-device approval invariants in an isolated PostgreSQL test environment. This is integration-fixture evidence, not production migration deployment.
 
