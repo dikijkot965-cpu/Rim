@@ -23,6 +23,10 @@ The bucket is private and existing read policies still require a member-visible 
 - Adds BEFORE INSERT/UPDATE guards to `chat_message_attachments` and `chat_voice_messages`.
 - Leaves historical attachments untouched; this migration does not delete files or retroactively claim that legacy media was encrypted.
 
+## Concurrency and compatibility
+
+The Storage policy helper is VOLATILE because it takes a row-level SHARE lock on the target conversation/channel. E2E activation takes an UPDATE lock on that same row, so upload authorization and scope transition serialize rather than relying on a stale STABLE snapshot. The guard also rejects a conversation/channel folder without a filename, preventing a path-shape bypass.
+
 ## Verification
 
 The PostgreSQL 17 integration fixture uses an isolated database and tests:
