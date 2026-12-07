@@ -2,6 +2,96 @@
 -- are not supported in E2E-required or pending scopes. Do not apply until the
 -- PostgreSQL 17 integration suite and production schema review are approved.
 
+-- Fail closed if legacy plaintext rows already exist in a pending/required E2E
+-- scope. This intentionally prevents deployment until the operator reconciles
+-- those rows; the migration never deletes or silently reclassifies user data.
+do $e2e_plaintext_media_preflight$
+declare
+  v_pending_messages bigint;
+  v_invalid_required_messages bigint;
+  v_e2e_attachments bigint;
+  v_e2e_voice bigint;
+  v_pending_channel_posts bigint;
+  v_invalid_required_channel_posts bigint;
+  v_e2e_wallpapers bigint;
+begin
+  select count(*) into v_pending_messages
+  from public.chat_messages m
+  join public.conversations c on c.id = m.conversation_id
+  where c.e2e_mode = 'pending';
+
+  select count(*) into v_invalid_required_messages
+  from public.chat_messages m
+  join public.conversations c on c.id = m.conversation_id
+  where c.e2e_mode = 'required'
+    and (
+      coalesce(m.body, '') <> ''
+      or m.encryption_version is distinct from 1
+      or m.encrypted_payload is null
+      or m.image_path is not null
+      or m.sticker_id is not null
+      or m.topic_id is not null
+      or m.reply_to_message_id is not null
+      or m.forwarded_from_user_id is not null
+      or m.forwarded_from_message_id is not null
+      or coalesce(m.forwarded_hide_sender, false)
+    );
+
+  select count(*) into v_e2e_attachments
+  from public.chat_message_attachments a
+  join public.chat_messages m on m.id = a.message_id
+  join public.conversations c on c.id = m.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_e2e_voice
+  from public.chat_voice_messages v
+  join public.conversations c on c.id = v.conversation_id
+  where c.e2e_mode in ('pending', 'required');
+
+  select count(*) into v_pending_channel_posts
+  from public.channel_posts p
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode = 'pending';
+
+  select count(*) into v_invalid_required_channel_posts
+  from public.channel_posts p
+  join public.channels c on c.id = p.channel_id
+  where c.e2e_mode = 'required'
+    and (
+      coalesce(p.body, '') <> ''
+      or p.encryption_version is distinct from 1
+      or p.encrypted_payload is null
+      or p.image_path is not null
+    );
+
+  select count(*) into v_e2e_wallpapers
+  from public.channel_wallpapers w
+  join public.channels c on c.id = w.channel_id
+  where c.e2e_mode in ('pending', 'required');
+
+  if v_pending_messages > 0
+     or v_invalid_required_messages > 0
+     or v_e2e_attachments > 0
+     or v_e2e_voice > 0
+     or v_pending_channel_posts > 0
+     or v_invalid_required_channel_posts > 0
+     or v_e2e_wallpapers > 0 then
+    raise exception 'e2e_plaintext_media_preflight_failed'
+      using errcode = '23514',
+        detail = pg_catalog.format(
+          'pending_messages=%s, invalid_required_messages=%s, attachments=%s, voice=%s, pending_channel_posts=%s, invalid_required_channel_posts=%s, wallpapers=%s',
+          v_pending_messages,
+          v_invalid_required_messages,
+          v_e2e_attachments,
+          v_e2e_voice,
+          v_pending_channel_posts,
+          v_invalid_required_channel_posts,
+          v_e2e_wallpapers
+        );
+  end if;
+end;
+$e2e_plaintext_media_preflight$;
+
 create or replace function private.rim_chat_plaintext_media_scope_allowed(
   p_scope_type text,
   p_scope_id uuid
