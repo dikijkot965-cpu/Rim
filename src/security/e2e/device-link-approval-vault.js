@@ -74,6 +74,28 @@ async function indexedDbGet(indexedDBRef, userId) {
   }
 }
 
+async function indexedDbAdd(indexedDBRef, record) {
+  const opening = indexedDBRef.open(DB_NAME, 1);
+  opening.onupgradeneeded = () => {
+    const db = opening.result;
+    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'userId' });
+  };
+  const db = await requestResult(opening);
+  try {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const done = transactionDone(tx);
+    try {
+      await requestResult(tx.objectStore(STORE_NAME).add(record));
+      await done;
+    } catch (error) {
+      try { await done; } catch { /* transaction may abort on a duplicate key */ }
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
+}
+
 async function indexedDbPut(indexedDBRef, record) {
   const opening = indexedDBRef.open(DB_NAME, 1);
   opening.onupgradeneeded = () => {
@@ -156,6 +178,9 @@ export class RimE2EDeviceLinkApprovalVault {
     if (!store && typeof indexedDBRef?.open !== 'function') {
       throw new Error('IndexedDB CryptoKey persistence is required for device-link approval.');
     }
+    if (store && (typeof store.get !== 'function' || typeof store.add !== 'function' || typeof store.put !== 'function')) {
+      throw new TypeError('Device approval key store must implement atomic get, add and put operations.');
+    }
     if (!cryptoRef?.subtle) throw new Error('Web Crypto Ed25519 support is required for device-link approval.');
     this.userId = userId;
     this.indexedDB = indexedDBRef;
@@ -208,8 +233,18 @@ export class RimE2EDeviceLinkApprovalVault {
       privateKey: pair.privateKey,
       deviceId: null
     };
-    await this.#putRecord(record);
-    return Object.freeze({ publicKey: record.publicKey, deviceId: null });
+    try {
+      if (this.store) await this.store.add(record);
+      else await indexedDbAdd(this.indexedDB, record);
+      this.record = record;
+      return Object.freeze({ publicKey: record.publicKey, deviceId: null });
+    } catch (error) {
+      if (error?.name !== 'ConstraintError') throw error;
+      this.record = null;
+      const winner = await this.#getRecord();
+      if (!winner) throw new Error('A concurrent device approval key registration did not persist.');
+      return Object.freeze({ publicKey: winner.publicKey, deviceId: winner.deviceId });
+    }
   }
 
   async bindDeviceId(deviceId) {
