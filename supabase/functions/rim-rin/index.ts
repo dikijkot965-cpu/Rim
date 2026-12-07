@@ -82,7 +82,6 @@ async function ensureBot() {
     bio: "Русская Императорская Нейросеть · системный помощник РИМа"
   }, { onConflict: "id" });
   if (profile.error) {
-    await db.auth.admin.deleteUser(botUserId);
     throw new Error("rin_bot_profile_create_failed");
   }
   const saved = await db.from("rim_rin_bot_registry")
@@ -92,7 +91,6 @@ async function ensureBot() {
     const current = await db.from("rim_rin_bot_registry").select("*").eq("id", true).single();
     if (current.data?.bot_user_id) {
       await db.from("profiles").delete().eq("id", botUserId);
-      await db.auth.admin.deleteUser(botUserId);
       return current.data;
     }
     throw new Error("rin_bot_registry_bind_failed");
@@ -298,7 +296,8 @@ async function handleAction(actor: Actor, body: any) {
     if (error) throw error;
     await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: enabled ? "consent_granted" : "consent_revoked" });
     const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
-    const bot = await ensureBot();\n    const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
+    const bot = await ensureBot();
+    const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
     const { data: allConsents } = await db.from("rim_rin_chat_consents").select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
     const consentMap = new Map((allConsents || []).map((x: any) => [x.user_id, x]));
     const ready = ids.length > 0 && ids.every((userId: string) => {
