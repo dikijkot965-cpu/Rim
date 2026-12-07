@@ -100,6 +100,6 @@ values (
 insert into public.message_reactions(id,message_id,user_id,emoji)
 values ('92500000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','95000000-0000-4000-8000-000000000001','🔥');
 \echo 'The next migration include must fail with invalid_required_messages=1'
-\i supabase/migrations/20261207040000_rim_e2e_plaintext_media_guard.sql
+\i supabase/archive/unapplied/20261207040000_rim_e2e_plaintext_media_guard.sql
 \echo 'ERROR: migration preflight unexpectedly allowed invalid required-scope plaintext'
 \quit 1
