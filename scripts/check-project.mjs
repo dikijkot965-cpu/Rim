@@ -180,6 +180,16 @@ const optionalRpcFallbacks = new Map([
     marker: 'async declineDirectInvitation',
     stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
   }],
+  ['rim_rin_issue_worker_token', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_issue_worker_token',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
+  }],
+  ['rim_rin_consume_worker_token', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_consume_worker_token',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
+  }],
   ['rim_rin_claim_trigger', {
     source: 'supabase/functions/rim-rin/index.ts',
     marker: 'rim_rin_claim_trigger',
