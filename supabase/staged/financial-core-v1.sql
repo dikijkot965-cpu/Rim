@@ -424,7 +424,13 @@ begin
     raise exception 'financial_admin_required' using errcode='42501';
   end if;
   if p_user_id is null or p_amount_minor_units is null or p_amount_minor_units<=0
-     or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}
+     or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
+    raise exception 'invalid_issuance_request' using errcode='22023';
+  end if;
+  if not exists(select 1 from auth.users where id=p_user_id) then
+    raise exception 'recipient_not_found' using errcode='P0002';
+  end if;
+  select issuer_user_id,total_supply_minor_units,max_supply_minor_units into v_issuer,v_supply,v_cap
     from rim_private.financial_currencies where currency_code=p_currency_code and status='active' for update;
   if v_issuer is null then raise exception 'currency_not_active' using errcode='22023'; end if;
   select id into v_issuer_account from rim_private.financial_accounts
