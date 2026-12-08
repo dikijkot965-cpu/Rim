@@ -27,7 +27,7 @@ join pg_catalog.pg_roles owner on owner.oid = d.defaclrole
 left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
 cross join lateral pg_catalog.aclexplode(d.defaclacl) x
 left join pg_catalog.pg_roles grantee on grantee.oid = x.grantee
-where n.nspname = 'public'
+where n.nspname in ('public', 'graphql_public') or d.defaclnamespace = 0
 order by owner.rolname, object_type, grantee, x.privilege_type;
 
 -- 2. SECURITY DEFINER functions exposed to the Supabase API roles.
@@ -252,3 +252,30 @@ where not t.tgisinternal
   )
   and t.tgname like 'rim_guard_e2e%'
 order by table_name, trigger_name;
+
+
+-- 15. supabase_admin default-ACL ownership and API-role reachability.
+-- Run as a privileged inspection role. The ordinary postgres migration executor
+-- may not be a member of supabase_admin; inspect before attempting remediation.
+select
+  current_user as inspection_role,
+  pg_catalog.pg_has_role(current_user, 'supabase_admin', 'MEMBER') as can_alter_supabase_admin_defaults,
+  (select rolsuper from pg_catalog.pg_roles where rolname = current_user) as inspection_role_is_superuser,
+  n.nspname as schema_name,
+  pg_catalog.has_schema_privilege('anon', n.oid, 'USAGE') as anon_schema_usage,
+  pg_catalog.has_schema_privilege('authenticated', n.oid, 'USAGE') as authenticated_schema_usage
+from pg_catalog.pg_namespace n
+where n.nspname in ('public', 'graphql_public')
+order by n.nspname;
+
+select
+  d.defaclobjtype as object_type,
+  n.nspname as schema_name,
+  case when a.grantee = 0 then 'PUBLIC' else pg_catalog.pg_get_userbyid(a.grantee) end as grantee,
+  a.privilege_type
+from pg_catalog.pg_default_acl d
+left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
+cross join lateral pg_catalog.aclexplode(d.defaclacl) a
+where d.defaclrole = (select oid from pg_catalog.pg_roles where rolname = 'supabase_admin')
+  and (n.nspname in ('public', 'graphql_public') or d.defaclnamespace = 0)
+order by schema_name, object_type, grantee, a.privilege_type;
