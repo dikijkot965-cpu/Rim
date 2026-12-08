@@ -116,6 +116,17 @@ begin
     from public.rim_rin_consume_worker_token(repeat('a', 64), 'complete_generation');
   if remaining <> 0 then raise exception 'worker token was reusable beyond its two scoped calls'; end if;
 
+  begin
+    perform public.rim_rin_issue_worker_token(
+      repeat('c', 64),
+      '00000000-0000-4000-8000-000000000001',
+      clock_timestamp() + interval '241 seconds'
+    );
+    raise exception 'worker token TTL above four minutes was accepted';
+  exception when invalid_parameter_value then
+    null;
+  end;
+
   issued := public.rim_rin_issue_worker_token(
     repeat('b', 64),
     '00000000-0000-4000-8000-000000000001',
