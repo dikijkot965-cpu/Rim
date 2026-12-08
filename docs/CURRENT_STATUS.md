@@ -1,3 +1,11 @@
+## Tools navigation correction — 2026-12-09
+
+- Removed the oversized finance announcement block from the authenticated app shell; it no longer consumes the primary conversation viewport.
+- Added the existing financial workspace as a normal «Финансы» tool tile in «Инструменты». Its existing server-RPC behavior and closed-loop virtual-currency boundary are unchanged.
+- Decoupled the financial workspace opener from a page-level announcement DOM button. The composition surface now exposes the same authenticated workspace through the registered `window.rimOpenFinance` action, which the Tools navigation invokes.
+- Removed obsolete announcement-only layout styles while retaining the financial workspace and mobile dialog styles.
+- This is a navigation/presentation correction, not completion of the banking, payment, exchange, or investment roadmap. No schema, production data, or E2E code is changed.
+
 ## Production Supabase security re-audit — 2026-12-08
 
 - Correct production target confirmed: RIM Messenger project `xxvcsaomkyknudoaixbs` (PostgreSQL 17.11). The separate project `rmfjdzlybnuxywnqhcaj` is not the Messenger database; no writes were made to either project during the initial identification check.
