@@ -93,7 +93,7 @@ create or replace function public.rim_rin_get_trigger_context(
   p_bot_user_id uuid, p_claim_token uuid
 ) returns table(sender_id uuid, body text, created_at timestamptz)
 language plpgsql security definer set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_registered_bot uuid;
 begin
@@ -163,7 +163,7 @@ begin
       ) history
      order by history.created_at asc;
 end;
-$;
+$$;
 
 create or replace function public.rim_rin_fail_trigger(p_message_id text, p_claim_token uuid)
 returns boolean
