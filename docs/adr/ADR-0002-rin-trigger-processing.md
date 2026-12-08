@@ -17,7 +17,7 @@ Consent, membership, conversation privacy, E2E state, and worker leases can also
 3. Make the context-read RPC verify the exact active claim, actor membership, active bot identity, non-secret/E2E-off scope, and either the actor's own active RIN installation or unanimous read/write/trigger consent before returning conversation history.
 4. Make completion lock the job row, verify the current fencing token and wall-clock lease expiry, revalidate membership and consent, then insert the bot response and mark the job completed in one transaction.
 5. Make failed, expired, revoked, and superseded claims harmless to release: only the current fencing token can change its job state.
-6. Replace the full Supabase access token forwarded to the RIN Worker with a database-backed opaque token bound to one user, limited to prepare/complete generation scopes, two uses, and a maximum 90-second lifetime. Store only its SHA-256 hash and expose issue/consume RPCs to service_role.
+6. Replace the full Supabase access token forwarded to the RIN Worker with a database-backed opaque token bound to one user, limited to prepare/complete generation scopes, two uses, and a maximum 240-second lifetime. Store only its SHA-256 hash and expose issue/consume RPCs to service_role.
 7. Expose the ledger and RPCs only to service_role; browser clients must call the authenticated Edge Function, not the database RPCs directly.
 8. Keep the migration under supabase/archive/unapplied/ until live-schema replay, function/policy equivalence checks, controlled deployment, and post-deployment verification are complete.
 
