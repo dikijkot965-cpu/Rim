@@ -344,10 +344,12 @@ async function handleAction(actor: Actor, body: any) {
 
     // One source message can arrive on several consenting clients at once.
     // The database lease coordinates tabs, browsers and devices.
+    const claimToken = crypto.randomUUID();
     const claim = await db.rpc("rim_rin_claim_trigger", {
       p_message_id: messageId,
       p_conversation_id: id,
-      p_actor_user_id: actor.id
+      p_actor_user_id: actor.id,
+      p_claim_token: claimToken
     });
     if (claim.error) throw claim.error;
     if (claim.data !== true) return { ignored: true, reason: "duplicate_or_in_progress" };
@@ -367,14 +369,14 @@ async function handleAction(actor: Actor, body: any) {
         body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
       });
       if (!response.ok) {
-        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
         if (failed.error) throw failed.error;
         return { ignored: true, reason: "generation_unavailable" };
       }
       const generated = await response.json();
       const answer = String(generated.response || "").trim();
       if (!answer || answer.length > 24000) {
-        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
         if (failed.error) throw failed.error;
         return { ignored: true, reason: "empty_or_oversized_response" };
       }
@@ -383,14 +385,15 @@ async function handleAction(actor: Actor, body: any) {
         p_message_id: messageId,
         p_conversation_id: id,
         p_bot_user_id: bot.bot_user_id,
-        p_answer: answer
+        p_answer: answer,
+        p_claim_token: claimToken
       });
       if (completed.error) throw completed.error;
       if (completed.data !== true) return { ignored: true, reason: "claim_lost" };
       await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
       return { answered: true };
     } catch (error) {
-      const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+      const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
       if (failed.error) console.error("rim-rin trigger lease release failed", failed.error.message);
       throw error;
     }
