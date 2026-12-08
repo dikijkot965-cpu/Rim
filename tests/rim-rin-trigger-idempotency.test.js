@@ -25,11 +25,14 @@ test('RIN persists the bot reply and completes its idempotency job through one R
   assert.doesNotMatch(edge, /db\.from\("chat_messages"\)\.insert\(\{ conversation_id: id, sender_id: bot\.bot_user_id, body: answer \}\)/);
 });
 
-test('RIN releases failed generation claims for bounded retries', () => {
+test('RIN releases failed generation claims with the owning fencing token', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
   assert.match(edge, /rim_rin_fail_trigger/);
+  assert.match(edge, /p_claim_token: claimToken/);
   assert.match(edge, /generation_unavailable/);
   assert.match(edge, /empty_or_oversized_response/);
+  const sql = read('supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql');
+  assert.match(sql, /where message_id = p_message_id and claim_token = p_claim_token and status = 'processing'/);
 });
 
 test('RIN trigger claims are unique and revalidate membership and protected scope', () => {
