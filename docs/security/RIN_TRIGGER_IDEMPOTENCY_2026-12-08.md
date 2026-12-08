@@ -7,7 +7,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 ## Change
 
 - Add a server-side trigger-job ledger with the source message ID as its primary key.
-- Atomically claim a message with a five-minute lease; concurrent clients receive a no-op result.
+- Atomically claim a message with a five-minute lease and a fresh UUID fencing token; concurrent clients receive a no-op result, and stale workers cannot complete after a later claimant takes over.
 - Revalidate source-message ownership by conversation, actor membership, secret status, and explicit E2E-off mode at claim time.
 - Bound retries to five attempts and allow failed or expired leases to be reclaimed.
 - Insert the RIN reply and mark the job completed inside one PostgreSQL function transaction while locking the job row.
