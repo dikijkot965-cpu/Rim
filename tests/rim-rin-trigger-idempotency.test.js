@@ -50,6 +50,13 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   const integration = read('tests/sql/security-rin-trigger-idempotency.integration.sql');
   assert.match(edge, /conversation\.type === "direct"/);
   assert.match(edge, /conversation\.direct_key === expectedDirectKey/);
+  assert.match(edge, /memberIds\.includes\(actor\.id\)/);
+  assert.match(edge, /memberIds\.includes\(bot\.bot_user_id\)/);
+  assert.match(edge, /reason: "bot_not_member"/);
+  assert.match(edge, /priorConversation\.direct_key === directKey/);
+  assert.match(edge, /restored = await db\.from\("conversation_members"\)/);
+  const trigger = edge.slice(edge.indexOf('if (action === "trigger_chat")'));
+  assert.ok(trigger.indexOf('conversation_members') < trigger.indexOf('db.from("chat_messages")'));
   assert.match(edge, /\.select\("id,type,direct_key,is_secret,e2e_mode"\)/);
   assert.match(sql, /consent\.read_enabled is true/);
   assert.match(sql, /consent\.write_enabled is true/);
@@ -58,6 +65,9 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.equal((sql.match(/c\.type = 'direct'/g) || []).length, 3);
   assert.equal((sql.match(/c\.direct_key =/g) || []).length, 3);
   assert.match(sql, /least\(p_actor_user_id::text collate "C", b\.bot_user_id::text collate "C"\)/);
+  assert.equal((sql.match(/bot_member\.user_id =/g) || []).length, 3);
+  assert.match(integration, /RIN claimed a shared chat after bot membership was removed/);
+  assert.match(integration, /RIN direct install remained active after bot removal/);
   assert.match(integration, /malformed group install bypassed unanimous consent/);
   assert.match(integration, /unrelated direct chat inherited the RIN install/);
   assert.match(integration, /forged group install exposed trigger context/);

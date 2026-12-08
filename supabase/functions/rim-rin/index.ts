@@ -115,16 +115,33 @@ async function ensureBot() {
 async function installFor(userId: string) {
   const bot = await ensureBot();
   if (!bot.bot_user_id || bot.bot_user_id === userId) throw new Error("rin_bot_identity_unavailable");
-  const { data: prior } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", userId).maybeSingle();
-  if (prior?.state === "active" && prior.conversation_id) {
-    const { data: member } = await db.from("conversation_members").select("conversation_id")
-      .eq("conversation_id", prior.conversation_id).eq("user_id", userId).maybeSingle();
-    if (member) return { installed: true, conversation_id: prior.conversation_id, bot_user_id: bot.bot_user_id };
-  }
+  const directKey = [userId, bot.bot_user_id].sort().join("_");
+  const { data: prior, error: priorError } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", userId).maybeSingle();
+  if (priorError) throw priorError;
   if (prior?.state === "blocked" || prior?.state === "unsubscribed") {
     return { installed: false, state: prior.state, conversation_id: prior.conversation_id, bot_user_id: bot.bot_user_id };
   }
-  const directKey = [userId, bot.bot_user_id].sort().join("_");
+  if (prior?.state === "active" && prior.conversation_id) {
+    const { data: priorConversation, error: conversationError } = await db.from("conversations")
+      .select("id,type,direct_key").eq("id", prior.conversation_id).maybeSingle();
+    if (conversationError) throw conversationError;
+    if (priorConversation?.type === "direct" && priorConversation.direct_key === directKey) {
+      const { data: priorMembers, error: memberError } = await db.from("conversation_members")
+        .select("user_id").eq("conversation_id", prior.conversation_id)
+        .in("user_id", [userId, bot.bot_user_id]);
+      if (memberError) throw memberError;
+      const memberIds = new Set((priorMembers || []).map((x: any) => x.user_id));
+      if (memberIds.has(userId)) {
+        if (!memberIds.has(bot.bot_user_id)) {
+          const restored = await db.from("conversation_members").upsert({
+            conversation_id: prior.conversation_id, user_id: bot.bot_user_id, role: "member"
+          }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
+          if (restored.error) throw restored.error;
+        }
+        return { installed: true, conversation_id: prior.conversation_id, bot_user_id: bot.bot_user_id };
+      }
+    }
+  }
   let { data: conversation } = await db.from("conversations").select("id").eq("direct_key", directKey).maybeSingle();
   if (!conversation) {
     const created = await db.from("conversations").insert({
@@ -361,10 +378,14 @@ async function handleAction(actor: Actor, body: any) {
       install.conversation_id === id &&
       conversation.type === "direct" &&
       conversation.direct_key === expectedDirectKey;
+    const { data: members, error: membersError } = await db.from("conversation_members")
+      .select("user_id").eq("conversation_id", id);
+    if (membersError) throw membersError;
+    const memberIds = (members || []).map((x: any) => x.user_id);
+    if (!memberIds.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
+    if (!memberIds.includes(bot.bot_user_id)) return { ignored: true, reason: "bot_not_member" };
     if (!isDirectRin) {
-      const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
-      const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
-      if (!ids.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
+      const ids = memberIds.filter((x: string) => x !== bot.bot_user_id);
       const { data: consents } = await db.from("rim_rin_chat_consents")
         .select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
       const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x]));

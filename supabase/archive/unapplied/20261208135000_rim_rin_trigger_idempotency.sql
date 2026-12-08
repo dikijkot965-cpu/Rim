@@ -96,6 +96,13 @@ begin
      where m.id::text = p_message_id
        and m.conversation_id = p_conversation_id
        and cm.user_id = p_actor_user_id
+       and exists (
+         select 1
+           from public.conversation_members bot_member
+           join public.rim_rin_bot_registry active_bot on active_bot.id = true and active_bot.is_active = true
+          where bot_member.conversation_id = c.id
+            and bot_member.user_id = active_bot.bot_user_id
+       )
        and coalesce(c.is_secret, false) = false
        and c.e2e_mode = 'off'
        and (
@@ -190,6 +197,11 @@ begin
        and m.conversation_id = p_conversation_id
        and m.sender_id is distinct from p_bot_user_id
        and cm.user_id = p_actor_user_id
+       and exists (
+         select 1 from public.conversation_members bot_member
+          where bot_member.conversation_id = c.id
+            and bot_member.user_id = v_registered_bot
+       )
        and coalesce(c.is_secret, false) = false
        and c.e2e_mode = 'off'
        and (
@@ -297,6 +309,11 @@ begin
        and m.conversation_id = p_conversation_id
        and m.sender_id is distinct from p_bot_user_id
        and cm.user_id = p_actor_user_id
+       and exists (
+         select 1 from public.conversation_members bot_member
+          where bot_member.conversation_id = c.id
+            and bot_member.user_id = p_bot_user_id
+       )
        and coalesce(c.is_secret, false) = false
        and c.e2e_mode = 'off'
        and (

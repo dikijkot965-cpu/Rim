@@ -230,6 +230,20 @@ begin
    where conversation_id = '10000000-0000-4000-8000-000000000001'
      and user_id = '00000000-0000-4000-8000-000000000002';
 
+  -- Even unanimous consent is insufficient after the bot has been removed.
+  delete from public.conversation_members
+   where conversation_id = '10000000-0000-4000-8000-000000000001'
+     and user_id = '00000000-0000-4000-8000-000000000003';
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000012'
+  );
+  if allowed then raise exception 'RIN claimed a shared chat after bot membership was removed'; end if;
+  insert into public.conversation_members(conversation_id,user_id)
+  values ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
+
   allowed := public.rim_rin_claim_trigger(
     '20000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
@@ -344,6 +358,20 @@ begin
   if (select count(*) from public.chat_messages where conversation_id = '10000000-0000-4000-8000-000000000001' and sender_id = '00000000-0000-4000-8000-000000000003') <> 1 then
     raise exception 'expected exactly one final RIN response';
   end if;
+
+  -- Removing the bot from the installed direct chat must disable the install.
+  delete from public.conversation_members
+   where conversation_id = '10000000-0000-4000-8000-000000000002'
+     and user_id = '00000000-0000-4000-8000-000000000003';
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000013'
+  );
+  if allowed then raise exception 'RIN direct install remained active after bot removal'; end if;
+  insert into public.conversation_members(conversation_id,user_id)
+  values ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003');
 
   -- The actor's own installed RIN direct chat does not require shared-chat
   -- participant consent.
