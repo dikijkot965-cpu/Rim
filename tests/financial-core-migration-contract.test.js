@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/staged/financial-core-v1.sql', import.meta.url), 'utf8');
 
 function functionBody(name) {
-  const marker = \`create or replace function public.\${name}(\`;
+  const marker = `create or replace function public.${name}(`;
   const start = migration.indexOf(marker);
-  assert.notEqual(start, -1, \`missing staged RPC: \${name}\`);
+  assert.notEqual(start, -1, `missing staged RPC: ${name}`);
   const end = migration.indexOf('\n$$;', start);
-  assert.notEqual(end, -1, \`unterminated staged RPC: \${name}\`);
+  assert.notEqual(end, -1, `unterminated staged RPC: ${name}`);
   return migration.slice(start, end + 4);
 }
 
@@ -22,7 +22,7 @@ test('financial core remains explicitly staged and closed-loop', () => {
 test('all private financial tables enable RLS and deny direct API-role table access', () => {
   const tables = ['financial_currencies', 'financial_accounts', 'financial_transactions', 'financial_entries', 'financial_holds'];
   for (const table of tables) {
-    assert.match(migration, new RegExp(\`alter table rim_private\\.\${table} enable row level security\`, 'i'));
+    assert.match(migration, new RegExp(`alter table rim_private\\.${table} enable row level security`, 'i'));
   }
   assert.match(migration, /revoke all on all tables in schema rim_private from public, anon, authenticated/i);
   assert.match(migration, /revoke all on all sequences in schema rim_private from public, anon, authenticated/i);
@@ -109,9 +109,9 @@ test('every public finance RPC is revoked from PUBLIC and anon before authentica
     ['rim_finance_issue_to_user', 'uuid,text,bigint,text']
   ];
   for (const [name, signature] of functions) {
-    const revoke = \`revoke all on function public.\${name}(\${signature}) from public,anon,authenticated\`;
-    const grant = \`grant execute on function public.\${name}(\${signature}) to authenticated\`;
-    assert.ok(migration.toLowerCase().includes(revoke), \`missing explicit revoke for \${name}\`);
-    assert.ok(migration.toLowerCase().includes(grant), \`missing authenticated grant for \${name}\`);
+    const revoke = `revoke all on function public.${name}(${signature}) from public,anon,authenticated`;
+    const grant = `grant execute on function public.${name}(${signature}) to authenticated`;
+    assert.ok(migration.toLowerCase().includes(revoke), `missing explicit revoke for ${name}`);
+    assert.ok(migration.toLowerCase().includes(grant), `missing authenticated grant for ${name}`);
   }
 });
