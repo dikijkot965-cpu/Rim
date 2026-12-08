@@ -28,6 +28,7 @@ test('RIN conversation opener is rebound after the application bundle becomes av
   assert.match(bridge, /patchOpenConversation\(\);/);
   assert.match(bridge, /window\.openConversation = wrapped/);
   assert.match(bridge, /window\.rimOpenRinChat = \(\) => openRinChat\('tools'\)/);
+  assert.match(bridge, /embedded=1&v=0\.2\.3-20261208/);
 });
 
 test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
