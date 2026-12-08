@@ -4,24 +4,25 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../assets/css/rim-architecture.css', import.meta.url), 'utf8');
+const navigation = await readFile(new URL('../src/application/navigation-pages-controller.js', import.meta.url), 'utf8');
+const financeSurface = await readFile(new URL('../src/composition/financial-surface.js', import.meta.url), 'utf8');
 
-test('finance preview is visible in the authenticated application shell', () => {
-  const appStart = html.indexOf('<div id="app" class="hidden">');
-  const appHeader = html.indexOf('</header>', appStart);
-  const financeEntry = html.indexOf('class="rim-finance-entry"', appHeader);
-  const mainContent = html.indexOf('<main class="main">', appHeader);
-  assert.ok(appStart >= 0 && appHeader > appStart);
-  assert.ok(financeEntry > appHeader && financeEntry < mainContent,
-    'finance entry must render directly after the app header, before the main workspace');
-  assert.match(html, /Финансовая система RIM/);
-  assert.match(html, /В разработке/);
-  assert.match(html, /виртуальные единицы/);
-  assert.match(html, /Реальные платежи, банковские операции и вывод денег не поддерживаются/);
+test('finance workspace no longer occupies the authenticated application shell', () => {
+  assert.doesNotMatch(html, /class="rim-finance-entry"/);
+  assert.doesNotMatch(html, /data-rim-finance-open/);
+  assert.doesNotMatch(css, /\.rim-finance-entry\{/);
+  assert.doesNotMatch(css, /\.rim-finance-launch\{/);
+  assert.match(navigation, /action: 'rimOpenFinance'/);
+  assert.match(navigation, /Финансы/);
 });
 
-test('finance preview has responsive styling and accessible expandable details', () => {
-  assert.match(html, /aria-labelledby="rimFinanceEntryTitle"/);
-  assert.match(html, /<details class="rim-finance-entry-details">/);
-  assert.match(css, /\.rim-finance-entry\{/);
-  assert.match(css, /@media\(max-width:560px\)\{\.rim-finance-entry/);
+test('finance workspace is an accessible Tools surface with transaction history', () => {
+  assert.match(financeSurface, /windowRef\.rimOpenFinance = open/);
+  assert.match(financeSurface, /setAttribute\('role','dialog'\)/);
+  assert.match(financeSurface, /setAttribute\('aria-modal','true'\)/);
+  assert.match(financeSurface, /aria-labelledby','rimFinancePanelTitle'/);
+  assert.match(financeSurface, /data-finance-transactions/);
+  assert.match(css, /\.rim-finance-overlay\{/);
+  assert.match(css, /\.rim-finance-transaction\{/);
+  assert.match(css, /@media\(max-width:620px\)/);
 });
