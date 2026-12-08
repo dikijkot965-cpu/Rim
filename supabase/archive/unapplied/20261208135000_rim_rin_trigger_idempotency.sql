@@ -35,22 +35,21 @@ alter table private.rim_rin_worker_tokens enable row level security;
 revoke all on table private.rim_rin_worker_tokens from public, anon, authenticated, service_role;
 
 create or replace function public.rim_rin_issue_worker_token(
-  p_token_hash text, p_user_id uuid, p_expires_at timestamptz
+  p_token_hash text, p_user_id uuid, p_ttl_seconds integer
 ) returns boolean
 language plpgsql security definer set search_path = pg_catalog, public, private
 as $$
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_user_id is null
-     or p_expires_at <= clock_timestamp()
-     or p_expires_at > clock_timestamp() + interval '240 seconds' then
+     or p_ttl_seconds is null or p_ttl_seconds not between 1 and 240 then
     raise exception 'invalid_rin_worker_token_issue' using errcode = '22023';
   end if;
   insert into private.rim_rin_worker_tokens(token_hash, user_id, scopes, expires_at, uses_remaining)
   values (
     p_token_hash, p_user_id,
     array['prepare_generation','complete_generation']::text[],
-    p_expires_at, 2
+    clock_timestamp() + make_interval(secs => p_ttl_seconds), 2
   );
   return true;
 end;
@@ -320,9 +319,9 @@ begin
 end;
 $$;
 
-revoke all on function public.rim_rin_issue_worker_token(text,uuid,timestamptz) from public, anon, authenticated;
+revoke all on function public.rim_rin_issue_worker_token(text,uuid,integer) from public, anon, authenticated;
 revoke all on function public.rim_rin_consume_worker_token(text,text) from public, anon, authenticated;
-grant execute on function public.rim_rin_issue_worker_token(text,uuid,timestamptz) to service_role;
+grant execute on function public.rim_rin_issue_worker_token(text,uuid,integer) to service_role;
 grant execute on function public.rim_rin_consume_worker_token(text,text) to service_role;
 revoke all on function public.rim_rin_claim_trigger(text,uuid,uuid,uuid) from public, anon, authenticated;
 revoke all on function public.rim_rin_get_trigger_context(text,uuid,uuid,uuid,uuid) from public, anon, authenticated;
