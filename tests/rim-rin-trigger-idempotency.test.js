@@ -47,6 +47,7 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /c\.e2e_mode = 'off'/);
   assert.match(sql, /rim_rin_chat_consents consent/);
   const edge = read('supabase/functions/rim-rin/index.ts');
+  const integration = read('tests/sql/security-rin-trigger-idempotency.integration.sql');
   assert.match(edge, /conversation\.type === "direct"/);
   assert.match(edge, /conversation\.direct_key === expectedDirectKey/);
   assert.match(edge, /\.select\("id,type,direct_key,is_secret,e2e_mode"\)/);
@@ -63,7 +64,6 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(integration, /forged group install completed a RIN response/);
   assert.match(sql, /attempts < 5/);
   assert.match(sql, /lease_expires_at <= clock_timestamp\(\)/);
-  const integration = read('tests/sql/security-rin-trigger-idempotency.integration.sql');
   assert.match(integration, /create extension if not exists dblink/);
   assert.match(integration, /dblink_send_query\('rin_claim_a'/);
   assert.match(integration, /dblink_send_query\('rin_claim_b'/);
