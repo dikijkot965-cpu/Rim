@@ -35,6 +35,7 @@ test('RIN shared-chat trigger does not fetch message text before unanimous conse
   const migration = read('supabase/migrations/20261208230000_rim_rin_trigger_runtime.sql');
   const consentCheck = edge.indexOf('if (!ready) return { ignored: true, reason: "all_members_must_consent" }');
   const messageRead = edge.indexOf('select("id,sender_id,body,created_at")');
+  assert.match(edge, /!\[\"direct\", \"group\"\]\.includes\(conversation\.type\)/);
   assert.ok(consentCheck >= 0 && messageRead > consentCheck,
     'Edge Function must check all participants before selecting message body');
   assert.match(edge, /\[\^\\p\{L\}\\p\{N\}_\]/);
