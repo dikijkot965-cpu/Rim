@@ -386,7 +386,8 @@ async function handleAction(actor: Actor, body: any) {
         p_conversation_id: id,
         p_bot_user_id: bot.bot_user_id,
         p_answer: answer,
-        p_claim_token: claimToken
+        p_claim_token: claimToken,
+        p_actor_user_id: actor.id
       });
       if (completed.error) throw completed.error;
       if (completed.data !== true) return { ignored: true, reason: "claim_lost" };
