@@ -1,0 +1,143 @@
+-- Cross-client idempotency for RIN chat triggers.
+-- A single message can be observed by multiple consenting clients/devices.
+create table if not exists public.rim_rin_trigger_jobs (
+  message_id text primary key check (length(message_id) between 1 and 128),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  actor_user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'processing' check (status in ('processing','completed','failed')),
+  lease_expires_at timestamptz not null default (now() + interval '5 minutes'),
+  attempts integer not null default 1 check (attempts between 1 and 5),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists rim_rin_trigger_jobs_lease_idx
+  on public.rim_rin_trigger_jobs(status, lease_expires_at);
+
+alter table public.rim_rin_trigger_jobs enable row level security;
+revoke all on public.rim_rin_trigger_jobs from public, anon, authenticated;
+grant select, insert, update, delete on public.rim_rin_trigger_jobs to service_role;
+
+create or replace function public.rim_rin_claim_trigger(
+  p_message_id text, p_conversation_id uuid, p_actor_user_id uuid
+) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public
+as $$
+declare v_claimed text;
+begin
+  if p_message_id is null or length(p_message_id) not between 1 and 128
+     or p_conversation_id is null or p_actor_user_id is null then
+    raise exception 'invalid_rin_trigger_claim' using errcode = '22023';
+  end if;
+
+  if not exists (
+    select 1
+      from public.chat_messages m
+      join public.conversations c on c.id = m.conversation_id
+      join public.conversation_members cm on cm.conversation_id = c.id
+     where m.id::text = p_message_id
+       and m.conversation_id = p_conversation_id
+       and cm.user_id = p_actor_user_id
+       and coalesce(c.is_secret, false) = false
+       and c.e2e_mode = 'off'
+       and (
+         exists (
+           select 1 from public.rim_rin_installs i
+            where i.user_id = p_actor_user_id
+              and i.conversation_id = c.id
+              and i.state = 'active'
+         )
+         or not exists (
+           select 1
+             from public.conversation_members participant
+            where participant.conversation_id = c.id
+              and participant.user_id is distinct from (
+                select bot_user_id from public.rim_rin_bot_registry where id = true
+              )
+              and not exists (
+                select 1 from public.rim_rin_chat_consents consent
+                 where consent.conversation_id = c.id
+                   and consent.user_id = participant.user_id
+                   and consent.read_enabled is true
+                   and consent.write_enabled is true
+                   and consent.trigger_enabled is true
+              )
+         )
+       )
+  ) then return false; end if;
+
+  insert into public.rim_rin_trigger_jobs (
+    message_id, conversation_id, actor_user_id, status, lease_expires_at, attempts
+  ) values (
+    p_message_id, p_conversation_id, p_actor_user_id, 'processing', now() + interval '5 minutes', 1
+  )
+  on conflict (message_id) do update
+     set actor_user_id = excluded.actor_user_id,
+         status = 'processing',
+         lease_expires_at = now() + interval '5 minutes',
+         attempts = public.rim_rin_trigger_jobs.attempts + 1,
+         updated_at = now()
+   where public.rim_rin_trigger_jobs.conversation_id = excluded.conversation_id
+     and public.rim_rin_trigger_jobs.status <> 'completed'
+     and (public.rim_rin_trigger_jobs.status = 'failed'
+          or public.rim_rin_trigger_jobs.lease_expires_at <= now())
+     and public.rim_rin_trigger_jobs.attempts < 5
+  returning message_id into v_claimed;
+  return v_claimed is not null;
+end;
+$$;
+
+create or replace function public.rim_rin_fail_trigger(p_message_id text)
+returns boolean
+language plpgsql security definer set search_path = pg_catalog, public
+as $$
+begin
+  update public.rim_rin_trigger_jobs
+     set status = 'failed', lease_expires_at = now(), updated_at = now()
+   where message_id = p_message_id and status = 'processing';
+  return found;
+end;
+$$;
+
+create or replace function public.rim_rin_complete_trigger(
+  p_message_id text, p_conversation_id uuid, p_bot_user_id uuid, p_answer text
+) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public
+as $$
+declare
+  v_status text;
+  v_conversation_id uuid;
+  v_registered_bot uuid;
+begin
+  if p_message_id is null or p_conversation_id is null or p_bot_user_id is null
+     or p_answer is null or length(btrim(p_answer)) not between 1 and 24000 then
+    raise exception 'invalid_rin_trigger_completion' using errcode = '22023';
+  end if;
+
+  select status, conversation_id into v_status, v_conversation_id
+    from public.rim_rin_trigger_jobs where message_id = p_message_id for update;
+  if not found or v_status <> 'processing' or v_conversation_id <> p_conversation_id then
+    return false;
+  end if;
+
+  select bot_user_id into v_registered_bot
+    from public.rim_rin_bot_registry where id = true and is_active = true;
+  if v_registered_bot is null or v_registered_bot <> p_bot_user_id then
+    raise exception 'rin_bot_identity_mismatch' using errcode = '42501';
+  end if;
+
+  insert into public.chat_messages (conversation_id, sender_id, body)
+  values (p_conversation_id, p_bot_user_id, btrim(p_answer));
+
+  update public.rim_rin_trigger_jobs
+     set status = 'completed', lease_expires_at = now(), updated_at = now()
+   where message_id = p_message_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.rim_rin_claim_trigger(text,uuid,uuid) from public, anon, authenticated;
+revoke all on function public.rim_rin_fail_trigger(text) from public, anon, authenticated;
+revoke all on function public.rim_rin_complete_trigger(text,uuid,uuid,text) from public, anon, authenticated;
+grant execute on function public.rim_rin_claim_trigger(text,uuid,uuid) to service_role;
+grant execute on function public.rim_rin_fail_trigger(text) to service_role;
+grant execute on function public.rim_rin_complete_trigger(text,uuid,uuid,text) to service_role;
