@@ -59,34 +59,22 @@ create table public.rim_e2e_device_link_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
   device_id smallint not null check (device_id between 2 and 5),
-  address text not null check (address ~ '^[A-Za-z0-9_-]{22}$'),
-  x25519_public_key text not null check (char_length(x25519_public_key) <= 64),
-  kem_public_key text not null check (char_length(kem_public_key) <= 2048),
-  state text not null check (state in ('pending','approved','redeemed','expired','cancelled')),
-  created_at timestamptz not null,
-  expires_at timestamptz not null,
-  envelope text check (envelope is null or char_length(envelope) <= 400000),
-  link_token_hash text check (link_token_hash is null or char_length(link_token_hash)=64),
-  approval_signature text,
-  approved_at timestamptz,
-  redeemed_at timestamptz,
-  unique(address)
-);
+  address text not null check (address ~ '^[A-Za-z0-9_-]{22}
 
--- Model the currently deployed V1 RPC signatures so the candidate migration
--- proves it removes the old contract before installing the V2 signatures.
+-- Model the deployed V1 RPC signatures so this candidate proves that it
+-- removes the legacy contract before installing the V2 signatures.
 create function public.rim_e2e_relay_begin_device_link(uuid,text,text,text)
 returns jsonb language sql security definer set search_path=pg_catalog,public
-as $$ select '{}'::jsonb $$;
+as $ select '{}'::jsonb $;
 create function public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)
 returns jsonb language sql security definer set search_path=pg_catalog,public
-as $$ select '{}'::jsonb $$;
+as $ select '{}'::jsonb $;
 create function public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)
 returns smallint language sql security definer set search_path=pg_catalog,public
-as $$ select 1::smallint $$;
+as $ select 1::smallint $;
 create function public.rim_e2e_relay_get_device_link_request(uuid,text)
 returns jsonb language sql security definer set search_path=pg_catalog,public
-as $$ select '{}'::jsonb $$;
+as $ select '{}'::jsonb $;
 revoke all on function public.rim_e2e_relay_begin_device_link(uuid,text,text,text) from public,anon,authenticated;
 revoke all on function public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text) from public,anon,authenticated;
 revoke all on function public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text) from public,anon,authenticated;
@@ -95,6 +83,7 @@ grant execute on function public.rim_e2e_relay_begin_device_link(uuid,text,text,
 grant execute on function public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text) to service_role;
 grant execute on function public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text) to service_role;
 grant execute on function public.rim_e2e_relay_get_device_link_request(uuid,text) to service_role;
+
 \echo 'Applying device-bound primary approval migration'
 \i supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql
 
