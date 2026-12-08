@@ -7,6 +7,8 @@ on:
       - 'supabase/archive/unapplied/20261206235000_*.sql'
       - 'supabase/archive/unapplied/20261207*.sql'
       - 'supabase/archive/unapplied/20261208*.sql'
+      - 'supabase/diagnostics/rim_supabase_admin_default_acl_remediation.sql'
+      - 'supabase/diagnostics/rim_supabase_admin_default_acl_remediation.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
   push:
@@ -49,15 +51,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
-
-      - name: Verify supabase_admin default ACL hardening for future API objects
-        env:
-          PGPASSWORD: postgres
-        run: |
-          createdb --host 127.0.0.1 --username postgres rim_supabase_admin_default_acl_test
-          psql --host 127.0.0.1 --username postgres --dbname rim_supabase_admin_default_acl_test \
-            --set ON_ERROR_STOP=1 \
-            --file tests/sql/security-supabase-admin-default-acl.integration.sql
 
       - name: Apply staged trigger SQL and exercise security invariants
         env:
@@ -117,3 +110,12 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_rin_trigger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-rin-trigger-idempotency.integration.sql
+
+      - name: Verify supabase_admin default ACL hardening for future API objects
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_supabase_admin_default_acl_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_supabase_admin_default_acl_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-supabase-admin-default-acl.integration.sql
