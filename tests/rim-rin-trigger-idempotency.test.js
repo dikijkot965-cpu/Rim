@@ -10,7 +10,7 @@ const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 test('RIN claims a source message before reading shared conversation context', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
   const claim = edge.indexOf('rim_rin_claim_trigger');
-  const context = edge.indexOf('select("sender_id,body,created_at")', claim);
+  const context = edge.indexOf('rim_rin_get_trigger_context', claim);
   assert.ok(claim >= 0);
   assert.ok(context > claim);
   assert.match(edge, /duplicate_or_in_progress/);
@@ -41,6 +41,8 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /claim_token uuid not null/);
   assert.match(sql, /claim_token = excluded\.claim_token/);
   assert.match(sql, /join public\.conversation_members cm/);
+  assert.match(sql, /rim_rin_get_trigger_context/);
+  assert.match(sql, /j\.lease_expires_at > clock_timestamp\(\)/);
   assert.match(sql, /coalesce\(c\.is_secret, false\) = false/);
   assert.match(sql, /c\.e2e_mode = 'off'/);
   assert.match(sql, /rim_rin_chat_consents consent/);
@@ -69,6 +71,7 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   assert.match(edge, /p_actor_user_id: actor\.id/);
   assert.match(edge, /claim_lost_or_authorization_changed/);
   assert.match(edge, /async function releaseTriggerClaim/);
+  assert.match(edge, /authorization_changed_before_context/);
   assert.match(edge, /releaseTriggerClaim\(messageId, claimToken\)/);
   assert.match(edge, /rim_rin_fail_trigger/);
   assert.match(completion, /insert into public\.chat_messages/);
