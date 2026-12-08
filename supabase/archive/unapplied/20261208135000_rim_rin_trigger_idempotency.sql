@@ -88,6 +88,83 @@ begin
 end;
 $$;
 
+create or replace function public.rim_rin_get_trigger_context(
+  p_message_id text, p_conversation_id uuid, p_actor_user_id uuid,
+  p_bot_user_id uuid, p_claim_token uuid
+) returns table(sender_id uuid, body text, created_at timestamptz)
+language plpgsql security definer set search_path = pg_catalog, public
+as $
+declare
+  v_registered_bot uuid;
+begin
+  if p_message_id is null or p_conversation_id is null or p_actor_user_id is null
+     or p_bot_user_id is null or p_claim_token is null then
+    raise exception 'invalid_rin_trigger_context' using errcode = '22023';
+  end if;
+
+  select bot_user_id into v_registered_bot
+    from public.rim_rin_bot_registry where id = true and is_active = true;
+  if v_registered_bot is null or v_registered_bot <> p_bot_user_id then
+    return;
+  end if;
+
+  -- Context is fetched only while the exact claim is current and consent remains valid.
+  if not exists (
+    select 1
+      from public.rim_rin_trigger_jobs j
+      join public.chat_messages m on m.id::text = j.message_id
+      join public.conversations c on c.id = j.conversation_id
+      join public.conversation_members cm on cm.conversation_id = c.id
+     where j.message_id = p_message_id
+       and j.conversation_id = p_conversation_id
+       and j.actor_user_id = p_actor_user_id
+       and j.claim_token = p_claim_token
+       and j.status = 'processing'
+       and j.lease_expires_at > clock_timestamp()
+       and m.conversation_id = p_conversation_id
+       and m.sender_id is distinct from p_bot_user_id
+       and cm.user_id = p_actor_user_id
+       and coalesce(c.is_secret, false) = false
+       and c.e2e_mode = 'off'
+       and (
+         exists (
+           select 1 from public.rim_rin_installs i
+            where i.user_id = p_actor_user_id
+              and i.conversation_id = c.id
+              and i.state = 'active'
+         )
+         or not exists (
+           select 1
+             from public.conversation_members participant
+            where participant.conversation_id = c.id
+              and participant.user_id is distinct from (
+                select bot_user_id from public.rim_rin_bot_registry where id = true
+              )
+              and not exists (
+                select 1 from public.rim_rin_chat_consents consent
+                 where consent.conversation_id = c.id
+                   and consent.user_id = participant.user_id
+                   and consent.read_enabled is true
+                   and consent.write_enabled is true
+                   and consent.trigger_enabled is true
+              )
+         )
+       )
+  ) then return; end if;
+
+  return query
+    select history.sender_id, history.body, history.created_at
+      from (
+        select m.sender_id, m.body, m.created_at
+          from public.chat_messages m
+         where m.conversation_id = p_conversation_id
+         order by m.created_at desc
+         limit 18
+      ) history
+     order by history.created_at asc;
+end;
+$;
+
 create or replace function public.rim_rin_fail_trigger(p_message_id text, p_claim_token uuid)
 returns boolean
 language plpgsql security definer set search_path = pg_catalog, public
@@ -185,8 +262,10 @@ end;
 $$;
 
 revoke all on function public.rim_rin_claim_trigger(text,uuid,uuid,uuid) from public, anon, authenticated;
+revoke all on function public.rim_rin_get_trigger_context(text,uuid,uuid,uuid,uuid) from public, anon, authenticated;
 revoke all on function public.rim_rin_fail_trigger(text,uuid) from public, anon, authenticated;
 revoke all on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid) from public, anon, authenticated;
 grant execute on function public.rim_rin_claim_trigger(text,uuid,uuid,uuid) to service_role;
+grant execute on function public.rim_rin_get_trigger_context(text,uuid,uuid,uuid,uuid) to service_role;
 grant execute on function public.rim_rin_fail_trigger(text,uuid) to service_role;
 grant execute on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid) to service_role;
