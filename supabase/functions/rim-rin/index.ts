@@ -413,7 +413,7 @@ async function handleAction(actor: Actor, body: any) {
       const issued = await db.rpc("rim_rin_issue_worker_token", {
         p_token_hash: tokenHash,
         p_user_id: actor.id,
-        p_expires_at: new Date(Date.now() + 240_000).toISOString()
+        p_ttl_seconds: 240
       });
       if (issued.error || issued.data !== true) throw issued.error || new Error("rin_worker_token_issue_failed");
       const response = await fetch(RIN_WORKER + "/api/chat", {
