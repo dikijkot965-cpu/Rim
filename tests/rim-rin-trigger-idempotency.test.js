@@ -49,7 +49,7 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /consent\.trigger_enabled is true/);
   assert.match(sql, /rim_rin_installs i/);
   assert.match(sql, /attempts < 5/);
-  assert.match(sql, /lease_expires_at <= now\(\)/);
+  assert.match(sql, /lease_expires_at <= clock_timestamp\(\)/);
 });
 
 test('RIN completion locks the claim, revalidates consent, and inserts atomically', () => {
@@ -58,7 +58,7 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
   assert.match(completion, /for update/);
   assert.match(completion, /v_claim_token <> p_claim_token/);
-  assert.match(completion, /v_lease_expires_at <= now\(\)/);
+  assert.match(completion, /v_lease_expires_at <= clock_timestamp\(\)/);
   assert.match(completion, /p_actor_user_id uuid/);
   assert.match(completion, /cm\.user_id = p_actor_user_id/);
   assert.match(completion, /c\.e2e_mode = 'off'/);
