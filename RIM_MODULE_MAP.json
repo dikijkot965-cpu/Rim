@@ -590,6 +590,6 @@
       "tests/financial-products.test.js",
       "tests/exchange-order-book.test.js"
     ],
-    "status": "Feature branch; 21 focused Node 22 tests passed locally. GitHub CI and full repository verification pending. Order matching does not settle trades or move funds."
+    "status": "21 focused Node.js 22 tests passed locally. GitHub Actions PR run #1565: 1246/1246 full unit/regression tests, 2/2 Signal Relay integration tests, build, architecture, syntax, browser smoke tests and source packaging passed. Deployment skipped because this is a PR. Matching engine does not settle trades or move funds."
   }
 }
