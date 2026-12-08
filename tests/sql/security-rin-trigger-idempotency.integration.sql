@@ -22,7 +22,8 @@ create table public.chat_messages (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null references public.conversations(id),
   sender_id uuid not null,
-  body text not null default ''
+  body text not null default '',
+  created_at timestamptz not null default now()
 );
 create table public.conversation_members (
   conversation_id uuid not null references public.conversations(id),
@@ -112,12 +113,27 @@ begin
     '30000000-0000-4000-8000-000000000002'
   );
   if not allowed then raise exception 'fully consented shared chat was not claimed'; end if;
+  if (select count(*) from public.rim_rin_get_trigger_context(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000002'
+  )) = 0 then raise exception 'consented context was not returned to the current claim'; end if;
 
   -- Revoke a participant while generation is in flight. Completion must fail.
   update public.rim_rin_chat_consents
      set trigger_enabled = false
    where conversation_id = '10000000-0000-4000-8000-000000000001'
      and user_id = '00000000-0000-4000-8000-000000000002';
+
+  if (select count(*) from public.rim_rin_get_trigger_context(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000002'
+  )) <> 0 then raise exception 'context was exposed after consent revocation'; end if;
 
   completed := public.rim_rin_complete_trigger(
     '20000000-0000-4000-8000-000000000001',
@@ -245,6 +261,7 @@ begin
     raise exception 'authenticated role can execute claim RPC';
   end if;
   if not has_function_privilege('service_role', 'public.rim_rin_claim_trigger(text,uuid,uuid,uuid)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.rim_rin_get_trigger_context(text,uuid,uuid,uuid,uuid)', 'EXECUTE')
      or not has_function_privilege('service_role', 'public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid)', 'EXECUTE') then
     raise exception 'service_role is missing required trigger RPC grants';
   end if;
