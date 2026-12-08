@@ -26,7 +26,7 @@ declare r jsonb; h uuid; expiry timestamptz:=now()+interval '10 minutes'; a reco
   u3 constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-  perform public.rim_finance_create_currency('TST','RIM Test Credits','T',2,15000);
+  perform public.rim_finance_create_currency('TST','RIM Test Credits','T',2::smallint,15000::bigint);
   r:=public.rim_finance_issue_to_user(u2,'TST',10000,'issue-test-0001');
   r:=public.rim_finance_issue_to_user(u2,'TST',10000,'issue-test-0001');
   if (r->>'replayed')::boolean is distinct from true then raise exception 'issuance idempotency failed'; end if;
