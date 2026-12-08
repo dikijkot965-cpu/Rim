@@ -18,13 +18,14 @@ RIM clients subscribe independently to eligible shared conversations. The client
 
 - `supabase/functions/rim-rin/index.ts`: claims before context loading and delegates atomic completion to PostgreSQL.
 - `supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql`: additive ledger, index, RLS, and narrowly granted RPCs.
-- `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, atomic completion, and grants.
+- `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, consent revalidation, lease expiry, atomic completion, and grants.
+- `tests/sql/security-rin-trigger-idempotency.integration.sql`: PostgreSQL 17 integration fixture covering consent revocation, expired leases, stale fencing tokens, own-install isolation, E2E rejection, and least-privilege grants.
 
 ## Deployment and verification
 
 This additive migration is not applied to production by this commit. Do not enable a database push or claim that cross-device deduplication is live until the migration is reviewed against the live schema and applied through the controlled migration process.
 
-Repository CI must pass after the commit. The tests validate source contracts; they do not replace a PostgreSQL concurrency fixture or a live multi-device acceptance test.
+Repository CI must pass after the commit. The source-contract tests are complemented by a PostgreSQL 17 fixture that exercises real claim/complete/fail transitions; it does not replace a simultaneous two-session concurrency test or a live multi-device acceptance test.
 
 ## Remaining checks
 
