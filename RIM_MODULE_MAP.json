@@ -606,7 +606,8 @@
     "staged_database_contract": "supabase/staged/financial-core-v1.sql",
     "tests": [
       "tests/financial-core-service.test.js",
-      "tests/financial-core-sql-contract.test.js"
+      "tests/financial-core-sql-contract.test.js",
+      "tests/financial-surface-money.test.js"
     ],
     "status": "Application service and RPC adapter implemented; database contract staged pending isolated PostgreSQL 17 replay and security review. No production DDL applied.",
     "ui": "src/composition/financial-surface.js"

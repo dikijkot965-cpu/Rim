@@ -1,10 +1,22 @@
 import { FinancialCoreService } from '../application/financial-core-service.js';
 import { FinancialLedgerRepository } from '../infrastructure/supabase/financial-ledger-repository.js';
+import { formatDecimalAmount, parseDecimalAmount } from '../domain/money.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 })[char]);
 const makeKey = prefix => prefix + '-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+
+export function parseFinancialAmount(value, fractionDigits = 2) {
+  return parseDecimalAmount(String(value ?? '').trim().replace(',', '.'), Number(fractionDigits ?? 2)).toString();
+}
+
+export function formatFinancialAmount(minorUnits, fractionDigits = 2, symbol = '') {
+  const decimal = formatDecimalAmount(String(minorUnits ?? '0'), Number(fractionDigits ?? 2), { trimTrailingZeros: false });
+  const [whole, fraction] = decimal.split('.');
+  const groupedWhole = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(BigInt(whole));
+  return groupedWhole + (fraction === undefined ? '' : ',' + fraction) + (symbol ? ' ' + symbol : '');
+}
 
 export function bindFinancialSurface({ client, getUser, documentRef = globalThis.document, windowRef = globalThis.window, notify = message => windowRef?.alert?.(message) } = {}) {
   if (!documentRef || !windowRef) throw new Error('RIM finance: browser document/window are unavailable.');
@@ -16,22 +28,21 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     : null;
   let overlay = null, busy = false;
 
-  const money = (minor, digits = 2, symbol = '') => {
-    const value = Number(minor || 0) / (10 ** Number(digits || 0));
-    return new Intl.NumberFormat('ru-RU',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value) + ' ' + symbol;
-  };
+  const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
+  let accountsCache = [];
   const setStatus = (message, isError = false) => {
     const status = overlay?.querySelector('[data-finance-status]');
     if (status) { status.textContent = message; status.dataset.error = isError ? 'true' : 'false'; }
   };
   const renderAccounts = accounts => {
+    accountsCache = Array.isArray(accounts) ? accounts : [];
     const target = overlay?.querySelector('[data-finance-accounts]');
     if (!target) return;
-    if (!accounts.length) {
+    if (!accountsCache.length) {
       target.innerHTML = '<div class="rim-finance-empty">Счетов пока нет. Создайте счёт по коду активной внутренней валюты.</div>';
       return;
     }
-    target.innerHTML = accounts.map(account => '<article class="rim-finance-account"><div><strong>' +
+    target.innerHTML = accountsCache.map(account => '<article class="rim-finance-account"><div><strong>' +
       escapeHTML(account.currency_name || account.currency_code) + '</strong><small>' +
       escapeHTML(account.currency_code) + ' · ' + escapeHTML(account.account_status) +
       '</small></div><div class="rim-finance-balance">' +
@@ -100,18 +111,42 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
     overlay.querySelector('[data-finance-transfer]').addEventListener('submit', event => {
       event.preventDefault();
+      if (!service) { setStatus('Supabase RPC-клиент недоступен. Перевод не отправлен.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
-      void run(() => service.transfer({ recipientUserId:data.recipient,currencyCode:data.currency,amountMinorUnits:data.amount.replace(',','.'),idempotencyKey:makeKey('transfer') }), 'Перевод проведён.');
+      try {
+        const currencyCode = String(data.currency ?? '').trim().toUpperCase();
+        const account = accountsCache.find(item => String(item.currency_code ?? '').toUpperCase() === currencyCode);
+        if (!account) throw new Error('Сначала откройте счёт в указанной валюте.');
+        const amountMinorUnits = parseFinancialAmount(data.amount, account.fraction_digits ?? 2);
+        void run(() => service.transfer({ recipientUserId:data.recipient,currencyCode,amountMinorUnits,idempotencyKey:makeKey('transfer') }), 'Перевод проведён.');
+      } catch (error) {
+        setStatus(error?.message || String(error), true);
+      }
     });
     overlay.querySelector('[data-finance-hold]').addEventListener('submit', event => {
       event.preventDefault();
+      if (!service) { setStatus('Supabase RPC-клиент недоступен. Резерв не создан.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
-      void run(() => service.createHold({ currencyCode:data.currency,amountMinorUnits:data.amount.replace(',','.'),idempotencyKey:makeKey('hold'),expiresAt:new Date(Date.now()+86400000).toISOString() }), 'Средства зарезервированы на 24 часа.');
+      try {
+        const currencyCode = String(data.currency ?? '').trim().toUpperCase();
+        const account = accountsCache.find(item => String(item.currency_code ?? '').toUpperCase() === currencyCode);
+        if (!account) throw new Error('Сначала откройте счёт в указанной валюте.');
+        const amountMinorUnits = parseFinancialAmount(data.amount, account.fraction_digits ?? 2);
+        void run(() => service.createHold({ currencyCode,amountMinorUnits,idempotencyKey:makeKey('hold'),expiresAt:new Date(Date.now()+86400000).toISOString() }), 'Средства зарезервированы на 24 часа.');
+      } catch (error) {
+        setStatus(error?.message || String(error), true);
+      }
     });
     overlay.querySelector('[data-finance-currency]').addEventListener('submit', event => {
       event.preventDefault();
+      if (!service) { setStatus('Supabase RPC-клиент недоступен. Валюта не создана.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
-      void run(() => service.createCurrency({ currencyCode:data.currency,name:data.name,symbol:data.symbol,fractionDigits:2,maxSupplyMinorUnits:data.cap ? data.cap.replace(',','.') : null }), 'Внутренняя валюта создана.');
+      try {
+        const maxSupplyMinorUnits = String(data.cap ?? '').trim() ? parseFinancialAmount(data.cap, 2) : null;
+        void run(() => service.createCurrency({ currencyCode:data.currency,name:data.name,symbol:data.symbol,fractionDigits:2,maxSupplyMinorUnits }), 'Внутренняя валюта создана.');
+      } catch (error) {
+        setStatus(error?.message || String(error), true);
+      }
     });
     documentRef.body.append(overlay);
     documentRef.body.classList.add('rim-finance-open');
