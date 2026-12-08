@@ -1,0 +1,53 @@
+name: RIM financial ledger integration
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/staged/financial-core-v1.sql'
+      - 'tests/sql/financial-core-ledger.integration.sql'
+      - '.github/workflows/financial-ledger-integration.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/staged/financial-core-v1.sql'
+      - 'tests/sql/financial-core-ledger.integration.sql'
+      - '.github/workflows/financial-ledger-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-financial-ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rim_financial_ledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rim_financial_ledger_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Apply staged ledger SQL and verify financial invariants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/financial-core-ledger.integration.sql
