@@ -19,14 +19,29 @@ const randomToken = (size = 32) => {
   const bytes = crypto.getRandomValues(new Uint8Array(size));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
 };
+const sha256Hex = async (value: string) => {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return [...digest].map(byte => byte.toString(16).padStart(2, "0")).join("");
+};
 
-type Actor = { id: string; token: string; kind: "supabase" | "rim_id" };
-async function resolveActor(req: Request): Promise<Actor | null> {
+type Actor = { id: string; token: string; kind: "supabase" | "rim_id" | "rin_worker" };
+async function resolveActor(req: Request, action: string): Promise<Actor | null> {
   const token = bearer(req);
   if (!token || token.length > 8192) return null;
   if (token.split(".").length === 3) {
     const { data, error } = await db.auth.getUser(token);
     if (!error && data.user?.id) return { id: data.user.id, token, kind: "supabase" };
+  }
+  if (action === "prepare_generation" || action === "complete_generation") {
+    const tokenHash = await sha256Hex(token);
+    const { data, error } = await db.rpc("rim_rin_consume_worker_token", {
+      p_token_hash: tokenHash,
+      p_scope: action
+    });
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!error && typeof row?.user_id === "string" && row.user_id) {
+      return { id: row.user_id, token, kind: "rin_worker" };
+    }
   }
   try {
     const response = await fetch(RIM_ID + "/userinfo", { headers: { Authorization: "Bearer " + token } });
@@ -181,6 +196,10 @@ async function listSharedChats(userId: string) {
 }
 async function handleAction(actor: Actor, body: any) {
   const action = String(body.action || "");
+  if (actor.kind === "rin_worker" &&
+      (!["prepare_generation", "complete_generation"].includes(action) || body.source !== "trigger")) {
+    throw new Error("rin_worker_scope_denied");
+  }
   if (action === "profile") {
     const [settings, policy, install] = await Promise.all([
       getSettings(actor.id), getPolicy(),
@@ -389,9 +408,17 @@ async function handleAction(actor: Actor, body: any) {
         content: String(m.body || "").slice(0, 6000)
       })).filter((m: any) => m.content);
       const settings = await getSettings(actor.id);
+      const workerToken = randomToken(32);
+      const tokenHash = await sha256Hex(workerToken);
+      const issued = await db.rpc("rim_rin_issue_worker_token", {
+        p_token_hash: tokenHash,
+        p_user_id: actor.id,
+        p_expires_at: new Date(Date.now() + 90_000).toISOString()
+      });
+      if (issued.error || issued.data !== true) throw issued.error || new Error("rin_worker_token_issue_failed");
       const response = await fetch(RIN_WORKER + "/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor.token },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + workerToken },
         body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
       });
       if (!response.ok) {
@@ -423,8 +450,7 @@ async function handleAction(actor: Actor, body: any) {
       await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
       return { answered: true };
     } catch (error) {
-      const failed = await releaseTriggerClaim(messageId, claimToken);
-      if (failed.error) console.error("rim-rin trigger lease release failed", failed.error.message);
+      await releaseTriggerClaim(messageId, claimToken);
       throw error;
     }
   }
@@ -435,10 +461,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   try {
-    const actor = await resolveActor(req);
-    if (!actor) return json({ error: "unauthorized" }, 401);
     const body = await parse(req);
     if (!body || typeof body !== "object") return json({ error: "invalid_json" }, 400);
+    const actor = await resolveActor(req, String(body.action || ""));
+    if (!actor) return json({ error: "unauthorized" }, 401);
     const result = await handleAction(actor, body);
     if ((result as any)?.error === "daily_limit_reached") return json(result, 429);
     return json({ ok: true, result });
