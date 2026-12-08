@@ -405,7 +405,7 @@ async function handleAction(actor: Actor, body: any) {
     const { data: message } = await db.from("chat_messages").select("id,sender_id,body,created_at")
       .eq("id", messageId).eq("conversation_id", id).maybeSingle();
     if (!message || message.sender_id === bot.bot_user_id) return { ignored: true, reason: "not_user_message" };
-    if (!isDirectRin && !/(?:^|[^\\p{L}\\p{N}_])(?:рин|rin)(?=$|[^\\p{L}\\p{N}_])/iu.test(String(message.body || ""))) {
+    if (!isDirectRin && !/(?:^|[^\p{L}\p{N}_])(?:рин|rin)(?=$|[^\p{L}\p{N}_])/iu.test(String(message.body || ""))) {
       return { ignored: true, reason: "no_trigger" };
     }
 
