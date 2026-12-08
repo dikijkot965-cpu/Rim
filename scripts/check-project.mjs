@@ -185,6 +185,11 @@ const optionalRpcFallbacks = new Map([
     marker: 'rim_rin_claim_trigger',
     stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
   }],
+  ['rim_rin_get_trigger_context', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_get_trigger_context',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
+  }],
   ['rim_rin_fail_trigger', {
     source: 'supabase/functions/rim-rin/index.ts',
     marker: 'rim_rin_fail_trigger',
