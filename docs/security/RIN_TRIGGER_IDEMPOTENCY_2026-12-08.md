@@ -10,7 +10,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 - Atomically claim a message with a five-minute lease and a fresh UUID fencing token; concurrent clients receive a no-op result, and stale workers cannot complete after a later claimant takes over.
 - Revalidate source-message ownership by conversation, actor membership, secret status, and explicit E2E-off mode at claim time.
 - Bound retries to five attempts and allow failed or expired leases to be reclaimed.
-- Insert the RIN reply and mark the job completed inside one PostgreSQL function transaction while locking the job row.
+- Insert the RIN reply and mark the job completed inside one PostgreSQL function transaction while locking the job row. Revalidate the actor's membership, conversation privacy/E2E state, installation or unanimous participant consent at the commit boundary, so consent revoked during generation prevents a late reply.
 - Restrict the ledger and all RPCs to `service_role`; authenticated and anonymous clients receive no direct access.
 - Release claims on generation failure so transient errors can be retried.
 
