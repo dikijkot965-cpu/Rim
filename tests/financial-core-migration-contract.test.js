@@ -57,9 +57,9 @@ test('wallet and account reads are scoped to the authenticated user', () => {
 test('transaction history is bounded and scoped to the current account owner', () => {
   const history = functionBody('rim_finance_my_transactions');
   assert.match(history, /security definer/i);
-  assert.match(history, /auth\\.uid\\(\\)/i);
-  assert.match(history, /a\\.owner_type='user' and a\\.owner_id=auth\\.uid\\(\\)/i);
-  assert.match(history, /limit least\\(greatest\\(coalesce\\(p_limit,50\\),1\\),100\\)/i);
+  assert.match(history, /auth\.uid\(\)/i);
+  assert.match(history, /a\.owner_type='user' and a\.owner_id=auth\.uid\(\)/i);
+  assert.match(history, /limit least\(greatest\(coalesce\(p_limit,50\),1\),100\)/i);
   assert.match(history, /financial_entries/i);
 });
 
