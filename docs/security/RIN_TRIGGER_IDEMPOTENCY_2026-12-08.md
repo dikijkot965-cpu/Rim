@@ -20,7 +20,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 - `supabase/functions/rim-rin/index.ts`: claims before context loading and delegates atomic completion to PostgreSQL.
 - `supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql`: additive ledger, index, RLS, and narrowly granted RPCs.
 - `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, consent revalidation before context access and completion, lease expiry, atomic completion, and grants.
-- `tests/sql/security-rin-trigger-idempotency.integration.sql`: PostgreSQL 17 integration fixture covering consent revocation before context access and completion, expired leases, stale fencing tokens, own-install isolation, E2E rejection, and least-privilege grants.
+- `tests/sql/security-rin-trigger-idempotency.integration.sql`: PostgreSQL 17 integration fixture covering consent revocation before context access and completion, expired leases, stale fencing tokens, own-install isolation, E2E rejection, least-privilege grants, and simultaneous claims from two independent database sessions.
 
 ## Deployment and verification
 
