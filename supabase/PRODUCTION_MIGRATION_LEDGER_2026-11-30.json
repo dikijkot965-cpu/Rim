@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-06",
+  "captured_at": "2026-12-08",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 157,
-  "repository_migration_file_count": 157,
-  "exact_version_matches": 157,
+  "production_applied_migration_count": 158,
+  "repository_migration_file_count": 158,
+  "exact_version_matches": 158,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -950,6 +950,12 @@
       "version": "20261207182301",
       "name": "rim_rin_integration_foundation",
       "source_path": "supabase/migrations/20261207182301_rim_rin_integration_foundation.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261208230000",
+      "name": "rim_rin_trigger_runtime",
+      "source_path": "supabase/migrations/20261208230000_rim_rin_trigger_runtime.sql",
       "source_status": "present"
     }
   ],
