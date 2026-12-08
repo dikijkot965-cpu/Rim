@@ -148,6 +148,23 @@ async function reserveGeneration(userId: string, mode: string) {
   if (error) throw error;
   return data as { allowed: boolean; used: number; limit: number };
 }
+
+async function releaseTriggerClaim(messageId: string, claimToken: string) {
+  try {
+    const { data, error } = await db.rpc("rim_rin_fail_trigger", {
+      p_message_id: messageId,
+      p_claim_token: claimToken
+    });
+    if (error) {
+      console.error("rim-rin trigger lease release failed", error.message);
+      return false;
+    }
+    return data === true;
+  } catch (error) {
+    console.error("rim-rin trigger lease release failed", error instanceof Error ? error.message : "unknown_error");
+    return false;
+  }
+}
 async function listSharedChats(userId: string) {
   const { data: memberships, error } = await db.from("conversation_members")
     .select("conversation_id").eq("user_id", userId).limit(200);
@@ -369,15 +386,13 @@ async function handleAction(actor: Actor, body: any) {
         body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
       });
       if (!response.ok) {
-        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
-        if (failed.error) throw failed.error;
+        await releaseTriggerClaim(messageId, claimToken);
         return { ignored: true, reason: "generation_unavailable" };
       }
       const generated = await response.json();
       const answer = String(generated.response || "").trim();
       if (!answer || answer.length > 24000) {
-        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
-        if (failed.error) throw failed.error;
+        await releaseTriggerClaim(messageId, claimToken);
         return { ignored: true, reason: "empty_or_oversized_response" };
       }
       // Insert the reply and complete the job atomically in PostgreSQL.
@@ -393,13 +408,13 @@ async function handleAction(actor: Actor, body: any) {
       if (completed.data !== true) {
         // A consent change, expired lease or newer claimant invalidates this reply.
         // The token guard makes this release harmless if another worker owns the job.
-        await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
+        await releaseTriggerClaim(messageId, claimToken);
         return { ignored: true, reason: "claim_lost_or_authorization_changed" };
       }
       await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
       return { answered: true };
     } catch (error) {
-      const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
+      const failed = await releaseTriggerClaim(messageId, claimToken);
       if (failed.error) console.error("rim-rin trigger lease release failed", failed.error.message);
       throw error;
     }
