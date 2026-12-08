@@ -71,7 +71,8 @@ insert into public.conversation_members(conversation_id, user_id) values
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'),
   ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001'),
-  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002');
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003');
 
 insert into public.rim_rin_installs(user_id, conversation_id, state)
 values ('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'active');
@@ -243,6 +244,17 @@ begin
   if allowed then raise exception 'RIN claimed a shared chat after bot membership was removed'; end if;
   insert into public.conversation_members(conversation_id,user_id)
   values ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
+
+  -- A disabled bot cannot claim even when every member consented and the bot remains a member.
+  update public.rim_rin_bot_registry set is_active = false where id = true;
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000014'
+  );
+  if allowed then raise exception 'inactive RIN bot claimed a shared message'; end if;
+  update public.rim_rin_bot_registry set is_active = true where id = true;
 
   allowed := public.rim_rin_claim_trigger(
     '20000000-0000-4000-8000-000000000001',

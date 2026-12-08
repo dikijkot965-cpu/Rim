@@ -115,6 +115,7 @@ async function ensureBot() {
 async function installFor(userId: string) {
   const bot = await ensureBot();
   if (!bot.bot_user_id || bot.bot_user_id === userId) throw new Error("rin_bot_identity_unavailable");
+  if (bot.is_active !== true) throw new Error("rin_bot_inactive");
   const directKey = [userId, bot.bot_user_id].sort().join("_");
   const { data: prior, error: priorError } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", userId).maybeSingle();
   if (priorError) throw priorError;
@@ -356,20 +357,25 @@ async function handleAction(actor: Actor, body: any) {
     const ready = ids.length > 0 && ids.every((userId: string) => {
       const c: any = consentMap.get(userId); return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
     });
-    if (ready) {
-      const bot = await ensureBot();
-      await db.from("conversation_members").upsert({ conversation_id: id, user_id: bot.bot_user_id, role: "member" }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
+    if (ready && bot.is_active === true) {
+      const { error: botMemberError } = await db.from("conversation_members").upsert(
+        { conversation_id: id, user_id: bot.bot_user_id, role: "member" },
+        { onConflict: "conversation_id,user_id", ignoreDuplicates: true }
+      );
+      if (botMemberError) throw botMemberError;
     } else {
-      const bot = await ensureBot();
-      await db.from("conversation_members").delete().eq("conversation_id", id).eq("user_id", bot.bot_user_id);
+      const { error: botMemberError } = await db.from("conversation_members").delete()
+        .eq("conversation_id", id).eq("user_id", bot.bot_user_id);
+      if (botMemberError) throw botMemberError;
     }
-    return { enabled, all_members_consented: ready };
+    return { enabled, all_members_consented: ready, bot_active: bot.is_active === true };
   }
   if (action === "revoke_chat_access") return await handleAction(actor, { action: "grant_chat_access", conversation_id: body.conversation_id, enabled: false });
   if (action === "trigger_chat") {
     const id = String(body.conversation_id || "");
     const messageId = String(body.message_id || "");
     const bot = await ensureBot();
+    if (bot.is_active !== true) return { ignored: true, reason: "bot_inactive" };
     const { data: conversation } = await db.from("conversations").select("id,type,direct_key,is_secret,e2e_mode").eq("id", id).maybeSingle();
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
     const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();

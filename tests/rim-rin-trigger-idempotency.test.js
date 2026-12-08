@@ -53,6 +53,10 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(edge, /memberIds\.includes\(actor\.id\)/);
   assert.match(edge, /memberIds\.includes\(bot\.bot_user_id\)/);
   assert.match(edge, /reason: "bot_not_member"/);
+  assert.match(edge, /if \(bot\.is_active !== true\) return \{ ignored: true, reason: "bot_inactive" \}/);
+  assert.match(edge, /if \(bot\.is_active !== true\) throw new Error\("rin_bot_inactive"\)/);
+  assert.match(edge, /if \(ready && bot\.is_active === true\)/);
+  assert.match(integration, /inactive RIN bot claimed a shared message/);
   assert.match(edge, /priorConversation\.direct_key === directKey/);
   assert.match(edge, /restored = await db\.from\("conversation_members"\)/);
   const trigger = edge.slice(edge.indexOf('if (action === "trigger_chat")'));
