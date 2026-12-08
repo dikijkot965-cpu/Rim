@@ -39,6 +39,7 @@ Consent, membership, conversation privacy, E2E state, and worker leases can also
 ## Remaining risks and rollout gates
 
 - The scoped worker-token exchange is implemented in the staged Edge Function and SQL migration, but it is not active in production until the migration and matching Edge Function are deployed together.
+- The live Worker's browser-session flow still stores a full Supabase access token in AUTH_SESSIONS KV for user-initiated profile/chat requests; a separate session-token redesign remains required.
 - A real multi-device acceptance test is still required against deployed Supabase and Worker environments.
 - Run a production-schema replay/diff and verify grants, RLS, triggers, and all RPC signatures before applying the migration.
 - Do not enable supabase db push globally or infer deployment from a successful GitHub build.
