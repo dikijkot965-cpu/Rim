@@ -377,7 +377,7 @@ async function handleAction(actor: Actor, body: any) {
     const bot = await ensureBot();
     if (bot.is_active !== true) return { ignored: true, reason: "bot_inactive" };
     const { data: conversation } = await db.from("conversations").select("id,type,direct_key,is_secret,e2e_mode").eq("id", id).maybeSingle();
-    if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
+    if (!conversation || !["direct", "group"].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
     const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
     const expectedDirectKey = [actor.id, bot.bot_user_id].sort().join("_");
     const isDirectRin = install?.state === "active" &&
