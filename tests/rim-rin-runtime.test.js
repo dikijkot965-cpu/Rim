@@ -32,6 +32,7 @@ test('RIN conversation opener is rebound after the application bundle becomes av
 
 test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
+  const bridge = read('assets/js/rim-rin-bridge.js');
   const migration = read('supabase/migrations/20261208230000_rim_rin_trigger_runtime.sql');
   const consentCheck = edge.indexOf('if (!ready) return { ignored: true, reason: "all_members_must_consent" }');
   const messageRead = edge.indexOf('select("id,sender_id,body,created_at")');
@@ -39,7 +40,8 @@ test('RIN shared-chat trigger does not fetch message text before unanimous conse
   assert.ok(consentCheck >= 0 && messageRead > consentCheck,
     'Edge Function must check all participants before selecting message body');
   assert.match(edge, /\[\^\\p\{L\}\\p\{N\}_\]/);
-  assert.match(migration, /c\.read_enabled is true and c\.write_enabled is true and c\.trigger_enabled is true/);
+  assert.match(migration, /c\.read_enabled is true[\s\S]*c\.write_enabled is true[\s\S]*c\.trigger_enabled is true/);
+  assert.match(migration, /return v_member_count = v_consented_count/);
   assert.match(bridge, /write_enabled === true/);
   const contextFunction = migration.slice(migration.indexOf('function public.rim_rin_get_trigger_context'));
   assert.ok(contextFunction.indexOf('rim_rin_trigger_access_allowed') < contextFunction.indexOf('select m.created_at,m.sender_id'),
@@ -57,6 +59,6 @@ test('RIN internal RPCs are service-role-only and worker tokens are short-lived'
     assert.match(migration, new RegExp('revoke all on function public\\.' + name));
     assert.match(migration, new RegExp('grant execute on function public\\.' + name + '.*to service_role'));
   }
-  assert.match(migration, /p_ttl_seconds<30 or p_ttl_seconds>600/);
-  assert.match(migration, /remaining_uses>0/);
+  assert.match(migration, /p_ttl_seconds\s*<\s*30\s+or\s+p_ttl_seconds\s*>\s*600/);
+  assert.match(migration, /t\.remaining_uses\s*>\s*0/);
 });

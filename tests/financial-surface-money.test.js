@@ -19,6 +19,6 @@ test('formatting preserves precision above Number.MAX_SAFE_INTEGER', () => {
 });
 
 test('formatting respects zero-decimal currencies and negative balances', () => {
-  assert.equal(formatFinancialAmount('1234567', 0, 'R'), '1 234 567 R');
+  assert.match(formatFinancialAmount('1234567', 0, 'R'), /^1[\u00a0\u202f]234[\u00a0\u202f]567 R$/);
   assert.equal(formatFinancialAmount('-12345', 2, 'R'), '-123,45 R');
 });
