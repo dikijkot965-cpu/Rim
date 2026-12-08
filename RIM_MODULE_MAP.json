@@ -177,8 +177,8 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1222,
-    "browser_e2e": "Latest fully successful main build 48081529469 on commit 4ac2c9fa: 3/3 Chromium browser smoke tests passed. Later main commit 4ac9daf only adds RIN trigger tests; its build was cancelled before full verification. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
+    "node_tests": 1272,
+    "browser_e2e": "Latest fully successful main build 48143359263 on commit 5b298e724d5788d4167db3063c5be58ef0cf8b5a: 3/3 Chromium browser smoke tests passed. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-08: 158 applied versions; repository contains 158 executable migration sources; all 158 exact version matches. The music-track E2E guard remains a timestamped unapplied candidate under supabase/archive/unapplied/. db push remains disabled.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
@@ -492,20 +492,24 @@
     ]
   },
   "latest_ci": {
-    "commit": "f24f383a7431ceede4ddb19469c7dd6f04d85fb2",
-    "verification_run": 47611574985,
-    "build_run": 47611574979,
-    "unit_regression_tests": 1020,
+    "commit": "5b298e724d5788d4167db3063c5be58ef0cf8b5a",
+    "verification_run": 48143359263,
+    "build_run": 48143359263,
+    "unit_regression_tests": 1272,
     "signal_relay_tests": 2,
-    "browser_smoke_tests": 2,
+    "browser_smoke_tests": 3,
     "result": "success",
-    "release_tag": "v4.1.8-iteration.210",
-    "release_target_commit": "f24f383a7431ceede4ddb19469c7dd6f04d85fb2",
-    "release_asset_sha256": "f4a19506bd6d97931efc19e398dfe91ae7f2560feaf490f5bba5005c2156f962",
-    "artifact_name": "RIM_4.1.8_ITERATION_210",
-    "artifact_id": 15971162391,
-    "artifact_size_bytes": 13560303,
-    "artifact_sha256": "ae188a6d74341531aeef2d24e60859bb14c25059da4667a661a88173e5287d50"
+    "security_sql_run": 48143359275,
+    "security_sql_result": "success",
+    "pages_deploy_run": 48143358382,
+    "pages_deploy_result": "success",
+    "release_tag": "v4.1.8-iteration.232",
+    "release_target_commit": "5b298e724d5788d4167db3063c5be58ef0cf8b5a",
+    "release_asset_name": "RIM_4.1.8_ITERATION_232.zip",
+    "release_asset_size_bytes": 9109225,
+    "release_sha256_sidecar": true,
+    "release_asset_sha256": null,
+    "release_archive_current_commit": true
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -636,7 +640,7 @@
       "tests/supabase-e2e-device-link-client.test.js",
       "tests/e2e-device-link-settings-gate.test.js"
     ],
-    "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live device-link/relay Edge Functions are v1/v2, approval-key columns are absent, 3 active devices are all primary slot 1, and no link requests exist. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
+    "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live rim-e2e-device-link is Edge Function v1; rim-e2e-relay is v2 and lacks the get_device_directory action required by current mainline; approval-key columns are absent; 3 active device rows are all primary slot 1 and there are no secondary rows or link requests. The primary-proof migration candidate now has fail-closed schema/RPC/ACL preflight and a PostgreSQL 17 integration fixture. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
     "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md"
   },
   "staged_security": {
@@ -644,9 +648,15 @@
       "migration": "supabase/archive/unapplied/20261208191600_rim_music_track_e2e_share_guard.sql",
       "integration_test": "tests/sql/security-music-track-e2e-share-guard.integration.sql",
       "evidence_document": "docs/security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md",
-      "status": "Timestamped unapplied candidate with a PostgreSQL 17 integration fixture; not applied to production. Live production has zero conversation-scoped music access rows. The candidate updates the access helper and adds restrictive SELECT/INSERT guards while preserving existing permissive policies and the seed-only gate.",
-      "integration_test_status": "passed_on_prior_candidate; current-path rerun pending",
-      "last_verified_run": "48141064185"
+      "status": "Timestamped unapplied candidate with a PostgreSQL 17 integration fixture; current security SQL run 48143359275 passed. Not applied to production. Live production has zero conversation-scoped music access rows. The candidate updates the access helper and adds restrictive SELECT/INSERT guards while preserving existing permissive policies and the seed-only gate.",
+      "integration_test_status": "passed",
+      "last_verified_run": "48143359275"
+    },
+    "primary_device_link_proof": {
+      "migration": "supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql",
+      "integration_test": "tests/sql/security-e2e-device-link-primary-proof.integration.sql",
+      "status": "Fail-closed preflight now verifies the live table/column contract, expected legacy RPC signatures, and service_role-only ACLs before dropping/replacing old RPCs. The exact candidate passes PostgreSQL 17 integration run 48143359275. Not applied to production; matching Edge Functions remain deployed at v1/v2 and the client feature flag stays off.",
+      "last_verified_run": "48143359275"
     }
   }
 }
