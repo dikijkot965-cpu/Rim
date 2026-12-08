@@ -100,6 +100,8 @@ begin
 end;
 $$;
 
+drop function if exists public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid);
+
 create or replace function public.rim_rin_complete_trigger(
   p_message_id text, p_conversation_id uuid, p_bot_user_id uuid, p_answer text,
   p_claim_token uuid, p_actor_user_id uuid
