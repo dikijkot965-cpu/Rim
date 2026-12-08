@@ -57,7 +57,14 @@ test('RIN completion locks the claim and inserts the bot response atomically', (
   const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
   assert.match(completion, /for update/);
   assert.match(completion, /v_claim_token <> p_claim_token/);
+  assert.match(completion, /p_actor_user_id uuid/);
+  assert.match(completion, /cm\.user_id = p_actor_user_id/);
+  assert.match(completion, /c\.e2e_mode = 'off'/);
+  assert.match(completion, /consent\.read_enabled is true/);
+  assert.match(completion, /consent\.write_enabled is true/);
+  assert.match(completion, /consent\.trigger_enabled is true/);
   assert.match(completion, /rim_rin_bot_registry/);
+  assert.match(edge, /p_actor_user_id: actor\.id/);
   assert.match(completion, /insert into public\.chat_messages/);
   assert.match(completion, /status = 'completed'/);
   assert.match(sql, /revoke all on function public\.rim_rin_complete_trigger/);
