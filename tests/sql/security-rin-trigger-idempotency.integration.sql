@@ -1,0 +1,254 @@
+\set ON_ERROR_STOP on
+
+-- Isolated PostgreSQL 17 fixture for RIN trigger claims, consent revocation,
+-- lease expiry, fencing-token ownership, and least-privilege grants.
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
+end
+$roles$;
+
+create schema if not exists auth;
+create table auth.users (id uuid primary key);
+
+create table public.conversations (
+  id uuid primary key,
+  is_secret boolean not null default false,
+  e2e_mode text not null default 'off'
+);
+create table public.chat_messages (
+  id uuid primary key,
+  conversation_id uuid not null references public.conversations(id),
+  sender_id uuid not null,
+  body text not null default ''
+);
+create table public.conversation_members (
+  conversation_id uuid not null references public.conversations(id),
+  user_id uuid not null,
+  primary key (conversation_id, user_id)
+);
+create table public.rim_rin_installs (
+  user_id uuid not null,
+  conversation_id uuid not null,
+  state text not null
+);
+create table public.rim_rin_bot_registry (
+  id boolean primary key default true check (id),
+  bot_user_id uuid not null,
+  is_active boolean not null default true
+);
+create table public.rim_rin_chat_consents (
+  conversation_id uuid not null,
+  user_id uuid not null,
+  read_enabled boolean not null default false,
+  write_enabled boolean not null default false,
+  trigger_enabled boolean not null default false,
+  primary key (conversation_id, user_id)
+);
+
+insert into auth.users(id) values
+  ('00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000002'),
+  ('00000000-0000-4000-8000-000000000003');
+
+insert into public.conversations(id, is_secret, e2e_mode) values
+  ('10000000-0000-4000-8000-000000000001', false, 'off'),
+  ('10000000-0000-4000-8000-000000000002', false, 'off'),
+  ('10000000-0000-4000-8000-000000000003', false, 'required');
+
+insert into public.conversation_members(conversation_id, user_id) values
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'),
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001');
+
+insert into public.rim_rin_installs(user_id, conversation_id, state)
+values ('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'active');
+
+insert into public.rim_rin_bot_registry(id, bot_user_id, is_active)
+values (true, '00000000-0000-4000-8000-000000000003', true);
+
+insert into public.rim_rin_chat_consents(conversation_id, user_id, read_enabled, write_enabled, trigger_enabled) values
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', true, true, true),
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', true, true, false);
+
+insert into public.chat_messages(id, conversation_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'РИН, ответь'),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'РИН, второй вопрос'),
+  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'Привет, РИН'),
+  ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001', 'Нельзя отвечать в E2E');
+
+\echo 'Apply staged RIN trigger idempotency migration'
+\i supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql
+
+do $authorization$
+declare
+  allowed boolean;
+  completed boolean;
+begin
+  -- An install in a different direct conversation must not bypass unanimous
+  -- consent in this shared conversation.
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001'
+  );
+  if allowed then raise exception 'shared chat bypassed missing participant consent'; end if;
+
+  update public.rim_rin_chat_consents
+     set trigger_enabled = true
+   where conversation_id = '10000000-0000-4000-8000-000000000001'
+     and user_id = '00000000-0000-4000-8000-000000000002';
+
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000002'
+  );
+  if not allowed then raise exception 'fully consented shared chat was not claimed'; end if;
+
+  -- Revoke a participant while generation is in flight. Completion must fail.
+  update public.rim_rin_chat_consents
+     set trigger_enabled = false
+   where conversation_id = '10000000-0000-4000-8000-000000000001'
+     and user_id = '00000000-0000-4000-8000-000000000002';
+
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'Late answer must not be inserted',
+    '30000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if completed then raise exception 'completion succeeded after consent revocation'; end if;
+  if exists (select 1 from public.chat_messages where body = 'Late answer must not be inserted') then
+    raise exception 'late answer was inserted after consent revocation';
+  end if;
+
+  if not public.rim_rin_fail_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000002'
+  ) then raise exception 'owned claim could not be released after consent revocation'; end if;
+
+  -- Re-enable consent and prove lease expiry invalidates the old token even
+  -- before a replacement claimant arrives.
+  update public.rim_rin_chat_consents
+     set trigger_enabled = true
+   where conversation_id = '10000000-0000-4000-8000-000000000001'
+     and user_id = '00000000-0000-4000-8000-000000000002';
+
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000003'
+  );
+  if not allowed then raise exception 'retry claim after failed attempt was rejected'; end if;
+
+  update public.rim_rin_trigger_jobs
+     set lease_expires_at = now() - interval '1 second'
+   where message_id = '20000000-0000-4000-8000-000000000001';
+
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'Expired lease answer must not be inserted',
+    '30000000-0000-4000-8000-000000000003',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if completed then raise exception 'expired lease completed without a replacement claimant'; end if;
+
+  -- A newer claimant gets a new fencing token; the old token cannot complete
+  -- or release the replacement claim.
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000004'
+  );
+  if not allowed then raise exception 'expired lease was not reclaimable'; end if;
+
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'Stale worker answer must not be inserted',
+    '30000000-0000-4000-8000-000000000003',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if completed then raise exception 'stale fencing token completed a reclaimed job'; end if;
+
+  if public.rim_rin_fail_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000003'
+  ) then raise exception 'stale fencing token released a newer claim'; end if;
+
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'Exactly one final answer',
+    '30000000-0000-4000-8000-000000000004',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if not completed then raise exception 'current fencing token could not complete'; end if;
+
+  if (select count(*) from public.chat_messages where conversation_id = '10000000-0000-4000-8000-000000000001' and sender_id = '00000000-0000-4000-8000-000000000003') <> 1 then
+    raise exception 'expected exactly one final RIN response';
+  end if;
+
+  -- The actor's own installed RIN direct chat does not require shared-chat
+  -- participant consent.
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000005'
+  );
+  if not allowed then raise exception 'actor install did not authorize own RIN direct chat'; end if;
+
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000003',
+    'Direct RIN answer',
+    '30000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if not completed then raise exception 'own RIN direct chat completion failed'; end if;
+
+  -- Secret/E2E scopes are rejected before any claim is created.
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000003',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000006'
+  );
+  if allowed then raise exception 'E2E scope accepted a RIN trigger claim'; end if;
+end
+$authorization$;
+
+do $grants$
+begin
+  if has_table_privilege('authenticated', 'public.rim_rin_trigger_jobs', 'SELECT') then
+    raise exception 'authenticated role can read trigger job ledger';
+  end if;
+  if has_function_privilege('authenticated', 'public.rim_rin_claim_trigger(text,uuid,uuid,uuid)', 'EXECUTE') then
+    raise exception 'authenticated role can execute claim RPC';
+  end if;
+  if not has_function_privilege('service_role', 'public.rim_rin_claim_trigger(text,uuid,uuid,uuid)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid)', 'EXECUTE') then
+    raise exception 'service_role is missing required trigger RPC grants';
+  end if;
+end
+$grants$;
+
+\echo 'RIN trigger idempotency integration checks passed'
