@@ -55,3 +55,8 @@ The existing Zladen wallet/ledger is a separate game-points subsystem and remain
 ## Current limitations
 
 This increment implements only pure money, journal, account/hold, currency-definition, issuance-policy and FX-quote domain rules. It does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.
+
+
+## Financial core application boundary — 2026-12-08
+
+The application service and Supabase repository adapter are now implemented. The service validates authenticated context and canonical integer-string payloads; the repository uses named RPCs only and never writes account balances directly. The corresponding SQL is staged under `supabase/staged/financial-core-v1.sql`, outside the executable migration directory until isolated replay and live-schema parity review pass. The SQL proposal uses a private schema, default-deny table grants, owner-scoped authenticated RPCs, administrator-gated issuance, deferred balanced-journal checks, immutable entries, idempotency and account row locks. It is not production-applied.

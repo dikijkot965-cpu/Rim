@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FinancialCoreService } from '../src/application/financial-core-service.js';
+import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financial-ledger-repository.js';
+
+function fakeRepository() {
+  const calls = [];
+  const repository = Object.fromEntries([
+    'getMyAccounts','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
+  ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
+  return { repository, calls };
+}
+
+test('financial service fails closed without an authenticated user', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => null });
+  const result = await service.openWallet('LUNA');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Authentication/);
+  assert.equal(calls.length, 0);
+});
+
+test('wallet lookup and open normalize currency codes', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'user-1' }) });
+  assert.equal((await service.getMyAccounts()).ok, true);
+  assert.equal((await service.openWallet(' luna ')).ok, true);
+  assert.deepEqual(calls.map(x => x.name), ['getMyAccounts','openWallet']);
+  assert.equal(calls[1].value, 'LUNA');
+});
+
+test('transfer rejects self-transfer, invalid amounts and unsafe idempotency keys before RPC', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  const self = await service.transfer({ recipientUserId: 'u1', currencyCode: 'LUNA', amountMinorUnits: 1n, idempotencyKey: 'request-0001' });
+  const zero = await service.transfer({ recipientUserId: 'u2', currencyCode: 'LUNA', amountMinorUnits: 0n, idempotencyKey: 'request-0002' });
+  const badKey = await service.transfer({ recipientUserId: 'u2', currencyCode: 'LUNA', amountMinorUnits: 1n, idempotencyKey: 'x' });
+  assert.equal(self.ok, false);
+  assert.equal(zero.ok, false);
+  assert.equal(badKey.ok, false);
+  assert.equal(calls.length, 0);
+});
+
+test('transfer passes exact integer strings to repository', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  const result = await service.transfer({
+    recipientUserId: 'u2', currencyCode: 'luna',
+    amountMinorUnits: 9007199254740993n, idempotencyKey: 'transfer-0001'
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls[0], {
+    name: 'transfer',
+    value: {
+      recipientUserId: 'u2', currencyCode: 'LUNA',
+      amountMinorUnits: '9007199254740993', idempotencyKey: 'transfer-0001'
+    }
+  });
+});
+
+test('hold expiry must be future and release is owner-scoped by server RPC', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  const invalid = await service.createHold({
+    currencyCode: 'LUNA', amountMinorUnits: 10n,
+    idempotencyKey: 'hold-000001', expiresAt: '2000-01-01T00:00:00Z'
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal((await service.releaseHold('hold-id')).ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, 'releaseHold');
+});
+
+test('currency issuance API validates values but relies on database admin authorization', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  const result = await service.createCurrency({
+    currencyCode: 'LUNA', name: 'Римская Луна', symbol: 'Ł',
+    fractionDigits: 2, maxSupplyMinorUnits: 100000n
+  });
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].value.maxSupplyMinorUnits, '100000');
+});
+
+test('Supabase repository uses RPC only and serializes exact amounts', async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { ok: true }, error: null }; } };
+  const repository = new FinancialLedgerRepository(client);
+  const result = await repository.transfer({
+    recipientUserId: 'u2', currencyCode: 'LUNA',
+    amountMinorUnits: '9223372036854775807', idempotencyKey: 'transfer-0003'
+  });
+  assert.deepEqual(result, { ok: true });
+  assert.equal(calls[0].name, 'rim_finance_transfer');
+  assert.equal(calls[0].args.p_amount_minor_units, '9223372036854775807');
+});
+
+test('repository surfaces Supabase errors without swallowing them', async () => {
+  const failure = new Error('rpc unavailable');
+  const repository = new FinancialLedgerRepository({ rpc: async () => ({ data: null, error: failure }) });
+  await assert.rejects(() => repository.openWallet('LUNA'), failure);
+});

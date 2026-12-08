@@ -105,7 +105,8 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/application/community-creation-service.js"
+      "src/application/community-creation-service.js",
+      "src/application/financial-core-service.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/channel-feed-repository.js",
@@ -116,7 +117,8 @@
       "src/infrastructure/supabase/e2e-scope-repository.js",
       "src/infrastructure/supabase/group-repository.js",
       "src/infrastructure/supabase/message-repository.js",
-      "src/infrastructure/supabase/profile-repository.js"
+      "src/infrastructure/supabase/profile-repository.js",
+      "src/infrastructure/supabase/financial-ledger-repository.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -591,5 +593,20 @@
       "tests/exchange-order-book.test.js"
     ],
     "status": "21 focused Node.js 22 tests passed locally. GitHub Actions PR run #1565: 1246/1246 full unit/regression tests, 2/2 Signal Relay integration tests, build, architecture, syntax, browser smoke tests and source packaging passed. Deployment skipped because this is a PR. Matching engine does not settle trades or move funds."
+  },
+  "financial_core": {
+    "scope": "Closed-loop virtual currency only; no external payment or real-money rails",
+    "application": [
+      "src/application/financial-core-service.js"
+    ],
+    "infrastructure": [
+      "src/infrastructure/supabase/financial-ledger-repository.js"
+    ],
+    "staged_database_contract": "supabase/staged/financial-core-v1.sql",
+    "tests": [
+      "tests/financial-core-service.test.js",
+      "tests/financial-core-sql-contract.test.js"
+    ],
+    "status": "Application service and RPC adapter implemented; database contract staged pending isolated PostgreSQL 17 replay and security review. No production DDL applied."
   }
 }

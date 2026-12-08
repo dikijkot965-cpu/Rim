@@ -334,3 +334,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - The matching engine is deliberately not a settlement engine: it does not reserve balances, transfer securities, charge fees, or persist the order book. Those operations must be integrated atomically with the financial Ledger before any exchange UI can submit orders.
 - Scope remains a closed-loop virtual economy. No external deposits, withdrawals, real payment provider, or production database changes were introduced.
 - Local focused verification: Node.js v22.16.0, 21/21 tests passed across the new banking, order-book and overdraft test files. GitHub Actions PR run #1565 passed: 1246/1246 full unit/regression tests, 2/2 Signal Relay integration tests, browser and Cloudflare builds, architecture/syntax checks, browser smoke tests and source packaging. Deployment was skipped because this is a PR.
+
+
+## Financial core implementation — 2026-12-08
+
+- PR #76 merged into main as `0c6dc461`; deterministic banking products, capped overdraft and limit-order matching are now part of main.
+- Added the RPC-only financial application service and Supabase repository adapter with fail-closed user checks and exact decimal-string amount serialization.
+- Added a staged private-schema ledger proposal and static contract tests. It is not in the executable migrations directory and has not been applied to production.
+- Correct production target verified as `xxvcsaomkyknudoaixbs`; the separate `rmfjdzlybnuxywnqhcaj` project is the Studio/render-queue database.
+- Production Messenger database is PostgreSQL 17.11; the live migration inventory and repository ledger both report 157 applied/source migrations. The current schema release gate still blocks db push pending full schema replay and parity review.
+- No production financial tables, currency supply, balances, accounts, or RPCs were created or modified.
