@@ -72,7 +72,7 @@ test('holds serialize against account spending and reserve only unexpired active
   assert.match(create, /for update/i);
   assert.match(create, /status='active' and expires_at>now\(\)/i);
   assert.match(create, /v_balance-v_reserved<p_amount_minor_units/i);
-  assert.match(create, /financial_holds_actor_idempotency_unique/i);
+  assert.match(migration, /financial_holds_actor_idempotency_unique/i);
   assert.match(release, /actor_user_id=v_actor and status='active'/i);
 });
 
