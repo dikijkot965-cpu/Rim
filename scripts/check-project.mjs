@@ -210,6 +210,13 @@ const optionalRpcFallbacks = new Map([
     marker: 'rim_rin_complete_trigger',
     stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
   }],
+  ['rim_finance_open_my_wallet', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_open_my_wallet', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_my_accounts', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_my_accounts', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_transfer', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_transfer', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_create_hold', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_create_hold', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_release_my_hold', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_release_my_hold', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_create_currency', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_create_currency', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
+  ['rim_finance_issue_to_user', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_finance_issue_to_user', stagedMigration: 'supabase/staged/financial-core-v1.sql' }],
   ['rim_rin_get_trigger_context', {
     source: 'supabase/functions/rim-rin/index.ts',
     marker: 'rim_rin_get_trigger_context',
