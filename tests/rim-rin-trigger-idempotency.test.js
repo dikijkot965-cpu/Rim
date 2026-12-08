@@ -58,6 +58,7 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
   assert.match(completion, /for update/);
   assert.match(completion, /v_claim_token <> p_claim_token/);
+  assert.match(completion, /v_lease_expires_at <= now\(\)/);
   assert.match(completion, /p_actor_user_id uuid/);
   assert.match(completion, /cm\.user_id = p_actor_user_id/);
   assert.match(completion, /c\.e2e_mode = 'off'/);
@@ -66,6 +67,8 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   assert.match(completion, /consent\.trigger_enabled is true/);
   assert.match(completion, /rim_rin_bot_registry/);
   assert.match(edge, /p_actor_user_id: actor\.id/);
+  assert.match(edge, /claim_lost_or_authorization_changed/);
+  assert.match(edge, /rim_rin_fail_trigger/);
   assert.match(completion, /insert into public\.chat_messages/);
   assert.match(completion, /status = 'completed'/);
   assert.match(sql, /revoke all on function public\.rim_rin_complete_trigger/);
