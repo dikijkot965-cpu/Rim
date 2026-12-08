@@ -22,8 +22,8 @@
 - The new RIN idempotency migration remains in supabase/archive/unapplied/; it has not been applied to production. Production migration ledger remains 157/157 reconciled, db_push_allowed=false. No production schema or user data was changed by this work.
 - The scoped Edge-to-Worker token exchange is implemented in the staged migration and Edge Function: opaque random token, SHA-256 hash at rest, 240-second maximum lifetime, one user binding, prepare/complete scopes, and two total uses. The live Cloudflare RIN Worker (version 7) was inspected and already forwards the bearer token unchanged to the RIM Edge Function; no Worker code change was required for this server-trigger path.
 - The staged SQL migration has not been applied and the matching RIN Edge Function has not been deployed to Supabase. Therefore the scoped-token exchange is implemented in source and tested in PostgreSQL 17, but is not active in production. No production schema, Edge Function, Worker, or user data was changed.
-- Separate residual: the live Worker browser-session flow still stores a full Supabase access token in its AUTH_SESSIONS KV record for user-initiated profile/chat requests. That path is distinct from the server-trigger path and still needs a dedicated short-lived session exchange before broad rollout.
-- Remaining P1 gates: production-schema replay/diff; controlled deployment of the staged SQL and matching Edge Function; real multi-device acceptance; and redesign of the browser-session KV token storage.
+- Separate residual: the live Worker browser-session flow previously stored a full Supabase access token in `AUTH_SESSIONS`. The separate RIN repository now has a source fix on `main` ([commit `4ffbda90`](https://github.com/dikijkot965-cpu/RIN/commit/4ffbda90a633b0c9e60d3b95e9639a76fb6d880a)): embedded `acceptToken` keeps the bearer only in iframe memory, `/api/auth/session` returns `410`, and direct Bearer requests work without KV. RIN CI passed 13/13 tests and build. Existing legacy KV records keep their original 12-hour TTL; standalone RIM ID PKCE still stores RIM ID access/refresh tokens. The deployed Cloudflare Worker remains version 7 and has not been updated, so the production residual remains until controlled deployment and acceptance.
+- Remaining P1 gates: production-schema replay/diff; controlled deployment of the staged SQL and matching Edge Function; real multi-device acceptance; controlled deployment and embedded/standalone acceptance of RIN Worker source 0.2.1; and a separate design for protecting standalone RIM ID refresh tokens held in KV.
 - Architecture decision: [ADR-0002 — server-authoritative RIN trigger processing](adr/ADR-0002-rin-trigger-processing.md).
 
 ## Financial economy foundation — 2026-12-08
@@ -324,3 +324,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Regression tests cover alternate strings that decode to identical bytes, including the stored primary and pending secondary approval keys.
 - PR CI passed: 1,166/1,166 unit/regression tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks and PostgreSQL security integration.
 - The updated primary-device proof migration was replayed against the live PostgreSQL 17 schema in an explicit transaction and rolled back. No production schema, rows, Edge Functions or migration ledger were changed; the migration remains staged and the feature flag remains off.
+
+## Financial domain expansion — 2026-12-08
+
+- Added bounded overdraft semantics to financial accounts. An overdraft now requires an explicit positive minor-unit limit; spending cannot exceed that limit. The previous boolean-only flag allowed an unbounded negative balance.
+- Added pure deposit-product validation and deterministic simple/daily interest accrual using BigInt minor units and half-even rounding.
+- Added loan-product validation, annuity and equal-principal repayment schedules, UTC month-end date clamping, and explicit repayment allocation order (fees → penalties → interest → principal). Unapplied overpayment is returned, never silently discarded.
+- Added a deterministic limit-order matcher with price-time priority, partial fills, resting-order execution price, expiry filtering, duplicate/order-side/market/currency checks, future-order rejection, and self-trade prevention.
+- The matching engine is deliberately not a settlement engine: it does not reserve balances, transfer securities, charge fees, or persist the order book. Those operations must be integrated atomically with the financial Ledger before any exchange UI can submit orders.
+- Scope remains a closed-loop virtual economy. No external deposits, withdrawals, real payment provider, or production database changes were introduced.
+- Local focused verification: Node.js v22.16.0, 20/20 tests passed across the new banking, order-book and overdraft test files. Full repository CI has not yet been run for this branch.
