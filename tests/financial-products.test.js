@@ -73,7 +73,7 @@ test('loan product bounds, state and schedule inputs are enforced',()=>{
  assert.throws(()=>calculateLoanSchedule(loan({status:'paused'}),1000n,'2027-01-01T00:00:00.000Z'),/not active/);
  assert.throws(()=>loan({termMonths:361}),/between 1 and 360/);
  assert.throws(()=>loan({repaymentMethod:'bullet'}),/repayment method/);
- assert.throws(()=>calculateLoanSchedule(loan((),1000n,"not-a-date"),/valid timestamp/);
+ assert.throws(()=>calculateLoanSchedule(loan(),1000n,'not-a-date'),/valid timestamp/);
 });
 test('loan repayment is allocated in explicit priority order and excess remains unapplied',()=>{
  const result=allocateLoanRepayment({paymentMinorUnits:1000n,feesDueMinorUnits:100n,penaltiesDueMinorUnits:50n,interestDueMinorUnits:200n,principalOutstandingMinorUnits:900n});
