@@ -101,7 +101,8 @@ end;
 $$;
 
 create or replace function public.rim_rin_complete_trigger(
-  p_message_id text, p_conversation_id uuid, p_bot_user_id uuid, p_answer text, p_claim_token uuid
+  p_message_id text, p_conversation_id uuid, p_bot_user_id uuid, p_answer text,
+  p_claim_token uuid, p_actor_user_id uuid
 ) returns boolean
 language plpgsql security definer set search_path = pg_catalog, public
 as $$
@@ -111,7 +112,8 @@ declare
   v_registered_bot uuid;
   v_claim_token uuid;
 begin
-  if p_message_id is null or p_conversation_id is null or p_bot_user_id is null or p_claim_token is null
+  if p_message_id is null or p_conversation_id is null or p_bot_user_id is null
+     or p_claim_token is null or p_actor_user_id is null
      or p_answer is null or length(btrim(p_answer)) not between 1 and 24000 then
     raise exception 'invalid_rin_trigger_completion' using errcode = '22023';
   end if;
@@ -129,6 +131,45 @@ begin
     raise exception 'rin_bot_identity_mismatch' using errcode = '42501';
   end if;
 
+  -- Consent and scope can change while the model is generating. Revalidate at
+  -- the commit boundary so a revoked participant cannot receive a late reply.
+  if not exists (
+    select 1
+      from public.chat_messages m
+      join public.conversations c on c.id = m.conversation_id
+      join public.conversation_members cm on cm.conversation_id = c.id
+     where m.id::text = p_message_id
+       and m.conversation_id = p_conversation_id
+       and m.sender_id is distinct from p_bot_user_id
+       and cm.user_id = p_actor_user_id
+       and coalesce(c.is_secret, false) = false
+       and c.e2e_mode = 'off'
+       and (
+         exists (
+           select 1 from public.rim_rin_installs i
+            where i.user_id = p_actor_user_id
+              and i.conversation_id = c.id
+              and i.state = 'active'
+         )
+         or not exists (
+           select 1
+             from public.conversation_members participant
+            where participant.conversation_id = c.id
+              and participant.user_id is distinct from (
+                select bot_user_id from public.rim_rin_bot_registry where id = true
+              )
+              and not exists (
+                select 1 from public.rim_rin_chat_consents consent
+                 where consent.conversation_id = c.id
+                   and consent.user_id = participant.user_id
+                   and consent.read_enabled is true
+                   and consent.write_enabled is true
+                   and consent.trigger_enabled is true
+              )
+         )
+       )
+  ) then return false; end if;
+
   insert into public.chat_messages (conversation_id, sender_id, body)
   values (p_conversation_id, p_bot_user_id, btrim(p_answer));
 
@@ -141,7 +182,7 @@ $$;
 
 revoke all on function public.rim_rin_claim_trigger(text,uuid,uuid,uuid) from public, anon, authenticated;
 revoke all on function public.rim_rin_fail_trigger(text,uuid) from public, anon, authenticated;
-revoke all on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid) from public, anon, authenticated;
+revoke all on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid) from public, anon, authenticated;
 grant execute on function public.rim_rin_claim_trigger(text,uuid,uuid,uuid) to service_role;
 grant execute on function public.rim_rin_fail_trigger(text,uuid) to service_role;
-grant execute on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid) to service_role;
+grant execute on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uuid,uuid) to service_role;
