@@ -35,6 +35,7 @@ Excluded: RIN, model providers, prompts, inference, training, real-world bank ac
 - `src/domain/money.js`: currency-code validation, integer minor units, exact decimal parsing/formatting, arithmetic and rational rounding.
 - `src/domain/ledger.js`: journal validation and balanced internal transfer construction.
 - `src/domain/financial-account.js`: account metadata, normal-side balances, spendable-balance calculation, overdraft policy and hold lifecycle transitions.
+- `src/domain/currency.js`: currency definitions, issuer-only capped issuance, independent transfer/trading flags and exact expiring FX quotes.
 - Future `src/application/financial-core-service.js`: command orchestration, authorization context and idempotent repository calls.
 - Future `src/infrastructure/supabase/financial-ledger-repository.js`: RPC adapter; no direct balance mutation.
 - Future additive SQL migrations: accounts, currencies, transactions, entries, holds, constraints, indexes, grants and narrowly scoped RPCs.
@@ -53,4 +54,4 @@ The existing Zladen wallet/ledger is a separate game-points subsystem and remain
 
 ## Current limitations
 
-This increment implements only pure money, journal and account/hold domain rules. It does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.
+This increment implements only pure money, journal, account/hold, currency-definition, issuance-policy and FX-quote domain rules. It does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.

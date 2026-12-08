@@ -10,6 +10,98 @@ import {
   createFinancialHold,
   transitionFinancialHold
 } from '../src/domain/financial-account.js';
+import {
+  assertCanIssue,
+  assertCanTrade,
+  assertCanTransfer,
+  calculateExchange,
+  createCurrencyDefinition,
+  createExchangeQuote
+} from '../src/domain/currency.js';
+
+const lunaCurrency = (overrides = {}) => createCurrencyDefinition({
+  currencyCode: 'LUNA',
+  name: 'Римская Луна',
+  symbol: 'L',
+  issuerType: 'central_bank',
+  issuerId: 'rcb',
+  fractionDigits: 2,
+  status: 'active',
+  initialSupplyMinorUnits: 100000n,
+  maxSupplyMinorUnits: 200000n,
+  allowTransfers: true,
+  allowTrading: true,
+  ...overrides
+});
+
+test('currency definition validates issuer, precision and supply bounds', () => {
+  const currency = lunaCurrency();
+  assert.equal(currency.currencyCode, 'LUNA');
+  assert.equal(currency.initialSupplyMinorUnits, 100000n);
+  assert.equal(currency.maxSupplyMinorUnits, 200000n);
+  assert.equal(Object.isFrozen(currency), true);
+  assert.throws(() => lunaCurrency({ initialSupplyMinorUnits: 200001n }), /exceeds/);
+  assert.throws(() => lunaCurrency({ fractionDigits: 7 }), /fraction digits/);
+});
+
+test('currency issuance is issuer-only and enforces the supply cap', () => {
+  const currency = lunaCurrency();
+  assert.equal(assertCanIssue(currency, 'rcb', 100000n, 50000n), 150000n);
+  assert.throws(() => assertCanIssue(currency, 'user-1', 100000n, 1n), /issuer/);
+  assert.throws(() => assertCanIssue(currency, 'rcb', 190000n, 20000n), /supply cap/);
+  assert.throws(() => assertCanIssue(lunaCurrency({ status: 'frozen' }), 'rcb', 100000n, 1n), /not active/);
+});
+
+test('currency transfer and trading flags are independently enforced', () => {
+  assert.equal(assertCanTransfer(lunaCurrency({ allowTrading: false }), 1n), true);
+  assert.throws(() => assertCanTrade(lunaCurrency({ allowTrading: false }), 1n), /trading is disabled/);
+  assert.throws(() => assertCanTransfer(lunaCurrency({ allowTransfers: false }), 1n), /transfers are disabled/);
+  assert.equal(assertCanTrade(lunaCurrency(), 1n), true);
+});
+
+test('exchange quotes calculate exact gross, fee and net amounts', () => {
+  const quote = createExchangeQuote({
+    id: 'quote-1',
+    baseCurrencyCode: 'LUNA',
+    quoteCurrencyCode: 'RUB-RIM',
+    rateNumerator: 2n,
+    rateDenominator: 1n,
+    feeBasisPoints: 100,
+    issuedAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T11:00:00.000Z'
+  });
+  const result = calculateExchange(quote, 1000n, '2026-12-08T10:30:00.000Z');
+  assert.equal(result.grossAmount.minorUnits, 2000n);
+  assert.equal(result.feeAmount.minorUnits, 20n);
+  assert.equal(result.netAmount.minorUnits, 1980n);
+  assert.equal(result.netAmount.currencyCode, 'RUB-RIM');
+});
+
+test('exchange quote rejects invalid pairs, rates, fees and expired quotes', () => {
+  const base = {
+    id: 'quote-2', baseCurrencyCode: 'LUNA', quoteCurrencyCode: 'RUB-RIM',
+    rateNumerator: 1n, rateDenominator: 1n,
+    issuedAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T11:00:00.000Z'
+  };
+  assert.throws(() => createExchangeQuote({ ...base, quoteCurrencyCode: 'LUNA' }), /different/);
+  assert.throws(() => createExchangeQuote({ ...base, rateNumerator: 0n }), /positive rational/);
+  assert.throws(() => createExchangeQuote({ ...base, feeBasisPoints: 10000 }), /basis points/);
+  const quote = createExchangeQuote(base);
+  assert.throws(() => calculateExchange(quote, 100n, '2026-12-08T11:00:00.000Z'), /expired/);
+  assert.throws(() => calculateExchange(quote, 100n, '2026-12-08T09:59:59.000Z'), /not active yet/);
+  assert.throws(() => calculateExchange(quote, 0n, '2026-12-08T10:30:00.000Z'), /positive/);
+});
+
+test('exchange rejects a quote whose fee consumes all rounded output', () => {
+  const quote = createExchangeQuote({
+    id: 'quote-3', baseCurrencyCode: 'LUNA', quoteCurrencyCode: 'RUB-RIM',
+    rateNumerator: 1n, rateDenominator: 1n, feeBasisPoints: 9999,
+    issuedAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T11:00:00.000Z'
+  });
+  assert.throws(() => calculateExchange(quote, 1n, '2026-12-08T10:30:00.000Z'), /consumes the entire output/);
+});
 
 test('decimal parsing and formatting use exact integer minor units',()=>{
  assert.equal(parseDecimalAmount('125.40',2),12540n);
