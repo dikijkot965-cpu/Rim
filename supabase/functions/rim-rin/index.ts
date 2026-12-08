@@ -390,7 +390,12 @@ async function handleAction(actor: Actor, body: any) {
         p_actor_user_id: actor.id
       });
       if (completed.error) throw completed.error;
-      if (completed.data !== true) return { ignored: true, reason: "claim_lost" };
+      if (completed.data !== true) {
+        // A consent change, expired lease or newer claimant invalidates this reply.
+        // The token guard makes this release harmless if another worker owns the job.
+        await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId, p_claim_token: claimToken });
+        return { ignored: true, reason: "claim_lost_or_authorization_changed" };
+      }
       await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
       return { answered: true };
     } catch (error) {
