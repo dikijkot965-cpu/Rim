@@ -49,7 +49,8 @@ export function createFinancialAccount({
   currencyCode,
   accountType,
   status = 'active',
-  allowOverdraft = false
+  allowOverdraft = false,
+  overdraftLimitMinorUnits = 0n
 }) {
   const accountOwnerType = requiredText(ownerType, 'Owner type');
   const type = requiredText(accountType, 'Account type');
@@ -58,6 +59,14 @@ export function createFinancialAccount({
   if (!ACCOUNT_TYPES.has(type)) throw new TypeError('Unsupported financial account type.');
   if (!ACCOUNT_STATUSES.has(accountStatus)) throw new TypeError('Unsupported financial account status.');
   if (typeof allowOverdraft !== 'boolean') throw new TypeError('allowOverdraft must be a boolean.');
+  const overdraftLimit = toMinorUnits(overdraftLimitMinorUnits);
+  if (overdraftLimit < 0n) throw new RangeError('Overdraft limit cannot be negative.');
+  if (allowOverdraft && overdraftLimit <= 0n) {
+    throw new RangeError('An overdraft-enabled account requires a positive explicit limit.');
+  }
+  if (!allowOverdraft && overdraftLimit !== 0n) {
+    throw new TypeError('An overdraft limit requires allowOverdraft=true.');
+  }
 
   return Object.freeze({
     id: requiredText(id, 'Account ID'),
@@ -67,7 +76,8 @@ export function createFinancialAccount({
     accountType: type,
     normalSide: NORMAL_SIDE[type],
     status: accountStatus,
-    allowOverdraft
+    allowOverdraft,
+    overdraftLimitMinorUnits: overdraftLimit
   });
 }
 
@@ -128,14 +138,16 @@ export function assertCanSpend(account, entries, holds, amountMinorUnits, now = 
   if (amount <= 0n) throw new RangeError('Spend amount must be positive.');
 
   const snapshot = calculateAvailableBalance(normalized, entries, holds, now);
-  if (!normalized.allowOverdraft && snapshot.availableMinorUnits < amount) {
-    throw new RangeError('Insufficient available balance.');
+  const remainingAvailableMinorUnits = snapshot.availableMinorUnits - amount;
+  const minimumAllowed = normalized.allowOverdraft ? -normalized.overdraftLimitMinorUnits : 0n;
+  if (remainingAvailableMinorUnits < minimumAllowed) {
+    throw new RangeError('Insufficient available balance or overdraft limit exceeded.');
   }
 
   return Object.freeze({
     ...snapshot,
     spendMinorUnits: amount,
-    remainingAvailableMinorUnits: snapshot.availableMinorUnits - amount
+    remainingAvailableMinorUnits
   });
 }
 

@@ -30,7 +30,9 @@
       "src/domain/money.js",
       "src/domain/ledger.js",
       "src/domain/financial-account.js",
-      "src/domain/currency.js"
+      "src/domain/currency.js",
+      "src/domain/banking.js",
+      "src/domain/exchange-order-book.js"
     ],
     "application": [
       "src/application/admin-command-service.js",
@@ -574,5 +576,20 @@
     "test": "Added tests/e2e-direct-readiness-secret-only.test.js. Updated E2EScopeRepository so ordinary direct chats remain outside the E2E path and cannot be sent to the group/private-channel pending/activation RPCs.",
     "security_note": "Direct E2E readiness was membership-scoped but did not verify conversations.is_secret. The fix narrows the exposed device metadata to secret direct chats without changing group or private-channel readiness.",
     "status": "Production migration applied; 147/147 migrations reconciled. Verification #1412 and build/release #878 succeeded: 1020/1020 Node tests, 2/2 Signal Relay, browser smoke, Cloudflare build and package publication."
+  },
+  "iteration_229": {
+    "scope": "Closed-loop financial domain engines; no real-money rails or production schema changes",
+    "modules": [
+      "src/domain/financial-account.js",
+      "src/domain/banking.js",
+      "src/domain/exchange-order-book.js"
+    ],
+    "tests": [
+      "tests/financial-domain.test.js",
+      "tests/financial-account-overdraft.test.js",
+      "tests/financial-products.test.js",
+      "tests/exchange-order-book.test.js"
+    ],
+    "status": "21 focused Node.js 22 tests passed locally. GitHub Actions PR run #1565: 1246/1246 full unit/regression tests, 2/2 Signal Relay integration tests, build, architecture, syntax, browser smoke tests and source packaging passed. Deployment skipped because this is a PR. Matching engine does not settle trades or move funds."
   }
 }
