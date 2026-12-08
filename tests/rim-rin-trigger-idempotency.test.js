@@ -93,7 +93,7 @@ test('RIN trigger uses a short-lived scoped worker token instead of the user JWT
   assert.match(edge, /rim_rin_issue_worker_token/);
   assert.match(edge, /rim_rin_consume_worker_token/);
   assert.match(edge, /rin_worker_scope_denied/);
-  assert.match(edge, /Date\.now\(\) \+ 240_000/);
+  assert.match(edge, /p_ttl_seconds: 240/);
   assert.match(edge, /p_scope: action/);
   assert.match(edge, /actor\.kind === "rin_worker"/);
   assert.match(trigger, /Authorization: "Bearer " \\+ workerToken/);
