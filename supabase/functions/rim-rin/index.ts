@@ -1,0 +1,385 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const RIM_ID = SUPABASE_URL + "/functions/v1/rim-id";
+const RIN_WORKER = "https://rin-ai.dikijkot965.workers.dev";
+const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store"
+};
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers });
+const bearer = (req: Request) => (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+const parse = async (req: Request) => { try { return await req.json(); } catch { return null; } };
+const randomToken = (size = 32) => {
+  const bytes = crypto.getRandomValues(new Uint8Array(size));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+};
+
+type Actor = { id: string; token: string; kind: "supabase" | "rim_id" };
+async function resolveActor(req: Request): Promise<Actor | null> {
+  const token = bearer(req);
+  if (!token || token.length > 8192) return null;
+  if (token.split(".").length === 3) {
+    const { data, error } = await db.auth.getUser(token);
+    if (!error && data.user?.id) return { id: data.user.id, token, kind: "supabase" };
+  }
+  try {
+    const response = await fetch(RIM_ID + "/userinfo", { headers: { Authorization: "Bearer " + token } });
+    if (!response.ok) return null;
+    const profile = await response.json();
+    if (typeof profile?.sub !== "string" || !profile.sub) return null;
+    return { id: profile.sub, token, kind: "rim_id" };
+  } catch { return null; }
+}
+async function isSuperadmin(userId: string) {
+  const { data } = await db.from("app_user_roles").select("role").eq("user_id", userId).maybeSingle();
+  return data?.role === "superadmin";
+}
+async function getSettings(userId: string) {
+  let { data } = await db.from("rim_rin_user_settings").select("*").eq("user_id", userId).maybeSingle();
+  if (!data) {
+    const created = await db.from("rim_rin_user_settings").insert({ user_id: userId }).select("*").single();
+    if (created.error && created.error.code !== "23505") throw created.error;
+    if (created.data) data = created.data;
+    else {
+      const retry = await db.from("rim_rin_user_settings").select("*").eq("user_id", userId).single();
+      if (retry.error) throw retry.error;
+      data = retry.data;
+    }
+  }
+  return data;
+}
+async function getPolicy() {
+  const { data, error } = await db.from("rim_rin_policy").select("browser_daily_limit,server_daily_limit,updated_at").eq("id", true).single();
+  if (error) throw error;
+  return data;
+}
+async function ensureBot() {
+  let { data: registry, error } = await db.from("rim_rin_bot_registry").select("*").eq("id", true).maybeSingle();
+  if (error) throw error;
+  if (registry?.bot_user_id) return registry;
+  const password = randomToken(48);
+  const created = await db.auth.admin.createUser({
+    email: "rin@bots.rim.invalid",
+    password,
+    email_confirm: true,
+    app_metadata: { rim_system_bot: true, rim_rin_bot: true },
+    user_metadata: { username: "rin_assistant_bot", display_name: "РИН" }
+  });
+  if (created.error || !created.data.user) {
+    const retry = await db.from("rim_rin_bot_registry").select("*").eq("id", true).single();
+    if (retry.data?.bot_user_id) return retry.data;
+    throw new Error("rin_bot_identity_provision_failed");
+  }
+  const botUserId = created.data.user.id;
+  const profile = await db.from("profiles").upsert({
+    id: botUserId, username: "rin_assistant_bot", display_name: "РИН",
+    bio: "Русская Императорская Нейросеть · системный помощник РИМа"
+  }, { onConflict: "id" });
+  if (profile.error) {
+    throw new Error("rin_bot_profile_create_failed");
+  }
+  const saved = await db.from("rim_rin_bot_registry")
+    .update({ bot_user_id: botUserId, updated_at: new Date().toISOString() })
+    .eq("id", true).is("bot_user_id", null).select("*").maybeSingle();
+  if (saved.error || !saved.data) {
+    const current = await db.from("rim_rin_bot_registry").select("*").eq("id", true).single();
+    if (current.data?.bot_user_id) {
+      await db.from("profiles").delete().eq("id", botUserId);
+      return current.data;
+    }
+    throw new Error("rin_bot_registry_bind_failed");
+  }
+  return saved.data;
+}
+async function installFor(userId: string) {
+  const bot = await ensureBot();
+  if (!bot.bot_user_id || bot.bot_user_id === userId) throw new Error("rin_bot_identity_unavailable");
+  const { data: prior } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", userId).maybeSingle();
+  if (prior?.state === "active" && prior.conversation_id) {
+    const { data: member } = await db.from("conversation_members").select("conversation_id")
+      .eq("conversation_id", prior.conversation_id).eq("user_id", userId).maybeSingle();
+    if (member) return { installed: true, conversation_id: prior.conversation_id, bot_user_id: bot.bot_user_id };
+  }
+  if (prior?.state === "blocked" || prior?.state === "unsubscribed") {
+    return { installed: false, state: prior.state, conversation_id: prior.conversation_id, bot_user_id: bot.bot_user_id };
+  }
+  const directKey = [userId, bot.bot_user_id].sort().join("_");
+  let { data: conversation } = await db.from("conversations").select("id").eq("direct_key", directKey).maybeSingle();
+  if (!conversation) {
+    const created = await db.from("conversations").insert({
+      type: "direct", created_by: userId, title: "РИН", is_private: true, direct_key: directKey
+    }).select("id").single();
+    if (created.error && created.error.code !== "23505") throw created.error;
+    conversation = created.data;
+    if (!conversation) {
+      const retry = await db.from("conversations").select("id").eq("direct_key", directKey).single();
+      if (retry.error) throw retry.error;
+      conversation = retry.data;
+    }
+  }
+  const members = await db.from("conversation_members").upsert([
+    { conversation_id: conversation.id, user_id: userId, role: "member" },
+    { conversation_id: conversation.id, user_id: bot.bot_user_id, role: "member" }
+  ], { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
+  if (members.error) throw members.error;
+  const saved = await db.from("rim_rin_installs").upsert({
+    user_id: userId, conversation_id: conversation.id, state: "active", updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (saved.error) throw saved.error;
+  return { installed: true, conversation_id: conversation.id, bot_user_id: bot.bot_user_id };
+}
+function buildSystem(settings: any) {
+  const length = ({
+    short: "Отвечай кратко, только по существу.",
+    average: "Отвечай средней длины.",
+    above_average: "Отвечай чуть подробнее среднего: раскрывай важные нюансы, но не растягивай ответ.",
+    detailed: "Отвечай подробно, с логичной структурой и необходимыми оговорками."
+  } as Record<string, string>)[settings.response_length] || "Отвечай чуть подробнее среднего.";
+  return [settings.personality, length, settings.custom_instructions].filter(Boolean).join("\n\n");
+}
+async function reserveGeneration(userId: string, mode: string) {
+  const { data, error } = await db.rpc("rim_rin_consume_generation", { p_user_id: userId, p_storage_mode: mode });
+  if (error) throw error;
+  return data as { allowed: boolean; used: number; limit: number };
+}
+async function listSharedChats(userId: string) {
+  const { data: memberships, error } = await db.from("conversation_members")
+    .select("conversation_id").eq("user_id", userId).limit(200);
+  if (error) throw error;
+  const ids = [...new Set((memberships || []).map((x: any) => x.conversation_id))];
+  if (!ids.length) return [];
+  const { data: conversations, error: convError } = await db.from("conversations")
+    .select("id,type,title,is_secret,e2e_mode,created_at").in("id", ids).order("created_at", { ascending: false });
+  if (convError) throw convError;
+  const allowed = (conversations || []).filter((c: any) => c.is_secret !== true && c.e2e_mode === "off");
+  const { data: consents } = await db.from("rim_rin_chat_consents").select("*").eq("user_id", userId).in("conversation_id", allowed.map((c: any) => c.id));
+  const byId = new Map((consents || []).map((x: any) => [x.conversation_id, x]));
+  return allowed.map((c: any) => ({ ...c, consent: byId.get(c.id) || null }));
+}
+async function handleAction(actor: Actor, body: any) {
+  const action = String(body.action || "");
+  if (action === "profile") {
+    const [settings, policy, install] = await Promise.all([
+      getSettings(actor.id), getPolicy(),
+      db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle()
+    ]);
+    return { user: { id: actor.id }, settings, policy, install: install.data || null };
+  }
+  if (action === "install") return await installFor(actor.id);
+  if (action === "settings_update") {
+    const allowedModes = ["browser", "server"];
+    const current = await getSettings(actor.id);
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (allowedModes.includes(body.storage_mode)) patch.storage_mode = body.storage_mode;
+    if (["short","average","above_average","detailed"].includes(body.response_length)) patch.response_length = body.response_length;
+    if (["neutral","friendly","formal","ironic","pechorin","custom"].includes(body.tone)) patch.tone = body.tone;
+    if (typeof body.personality === "string") patch.personality = body.personality.slice(0, 4000);
+    if (typeof body.custom_instructions === "string") patch.custom_instructions = body.custom_instructions.slice(0, 2000);
+    const { data, error } = await db.from("rim_rin_user_settings").upsert({ user_id: actor.id, ...current, ...patch }, { onConflict: "user_id" }).select("*").single();
+    if (error) throw error;
+    return { settings: data };
+  }
+  if (action === "list_chats") {
+    const { data, error } = await db.from("rim_rin_conversations").select("id,title,created_at,updated_at")
+      .eq("user_id", actor.id).order("updated_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return { chats: data || [] };
+  }
+  if (action === "create_chat") {
+    const title = String(body.title || "Новый диалог").trim().slice(0, 120) || "Новый диалог";
+    const { data, error } = await db.from("rim_rin_conversations").insert({ user_id: actor.id, title }).select("id,title,created_at,updated_at").single();
+    if (error) throw error;
+    return { chat: data };
+  }
+  if (action === "rename_chat") {
+    const id = String(body.conversation_id || "");
+    const title = String(body.title || "").trim().slice(0, 120);
+    if (!id || !title) throw new Error("chat_id_and_title_required");
+    const { data, error } = await db.from("rim_rin_conversations").update({ title, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("user_id", actor.id).select("id,title,updated_at").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("chat_not_found");
+    return { chat: data };
+  }
+  if (action === "delete_chat") {
+    const id = String(body.conversation_id || "");
+    const { error } = await db.from("rim_rin_conversations").delete().eq("id", id).eq("user_id", actor.id);
+    if (error) throw error;
+    return { deleted: true };
+  }
+  if (action === "list_messages") {
+    const id = String(body.conversation_id || "");
+    const { data: owner, error: ownerError } = await db.from("rim_rin_conversations").select("id")
+      .eq("id", id).eq("user_id", actor.id).maybeSingle();
+    if (ownerError || !owner) throw new Error("chat_not_found");
+    const { data, error } = await db.from("rim_rin_messages").select("id,role,content,model,created_at")
+      .eq("conversation_id", id).eq("user_id", actor.id).order("created_at", { ascending: true }).limit(100);
+    if (error) throw error;
+    return { messages: data || [] };
+  }
+  if (action === "prepare_generation") {
+    const settings = await getSettings(actor.id);
+    const mode = ["browser","server"].includes(body.storage_mode) ? body.storage_mode : settings.storage_mode;
+    const quota = await reserveGeneration(actor.id, mode);
+    if (!quota.allowed) return { error: "daily_limit_reached", quota };
+    let messages: Array<{ role: string; content: string }> = [];
+    const source = body.source === "trigger" ? "trigger" : "chat";
+    if (mode === "server" && source === "chat") {
+      const id = String(body.conversation_id || "");
+      const prompt = String(body.message || "").trim();
+      if (!id || !prompt || prompt.length > 12000) throw new Error("server_message_required");
+      const { data: owner } = await db.from("rim_rin_conversations").select("id").eq("id", id).eq("user_id", actor.id).maybeSingle();
+      if (!owner) throw new Error("chat_not_found");
+      const inserted = await db.from("rim_rin_messages").insert({ conversation_id: id, user_id: actor.id, role: "user", content: prompt });
+      if (inserted.error) throw inserted.error;
+      await db.from("rim_rin_conversations").update({ updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", actor.id);
+      const { data, error } = await db.from("rim_rin_messages").select("role,content")
+        .eq("conversation_id", id).eq("user_id", actor.id).order("created_at", { ascending: false }).limit(24);
+      if (error) throw error;
+      messages = (data || []).reverse();
+    } else {
+      if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 32) throw new Error("messages_required");
+      messages = body.messages.map((m: any) => {
+        if (!m || !["user","assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 12000) throw new Error("invalid_message");
+        return { role: m.role, content: m.content };
+      });
+    }
+    return { messages: [{ role: "system", content: buildSystem(settings) }, ...messages], quota, storage_mode: mode, source };
+  }
+  if (action === "complete_generation") {
+    const mode = String(body.storage_mode || "");
+    const source = body.source === "trigger" ? "trigger" : "chat";
+    const answer = String(body.answer || "").trim();
+    if (!answer || answer.length > 24000) throw new Error("invalid_answer");
+    if (mode === "server" && source === "chat") {
+      const id = String(body.conversation_id || "");
+      const { data: owner } = await db.from("rim_rin_conversations").select("id").eq("id", id).eq("user_id", actor.id).maybeSingle();
+      if (!owner) throw new Error("chat_not_found");
+      const { error } = await db.from("rim_rin_messages").insert({ conversation_id: id, user_id: actor.id, role: "assistant", content: answer, model: String(body.model || "").slice(0, 120) });
+      if (error) throw error;
+      await db.from("rim_rin_conversations").update({ updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", actor.id);
+    }
+    return { saved: mode === "server" && source === "chat" };
+  }
+  if (action === "admin_get_policy" || action === "admin_update_policy") {
+    if (!(await isSuperadmin(actor.id))) throw new Error("owner_only");
+    if (action === "admin_get_policy") return { policy: await getPolicy() };
+    const browser = Number(body.browser_daily_limit);
+    const server = Number(body.server_daily_limit);
+    if (!Number.isInteger(browser) || browser < 1 || browser > 1000 || !Number.isInteger(server) || server < 1 || server > 1000) throw new Error("limits_must_be_1_to_1000");
+    const { data, error } = await db.from("rim_rin_policy").update({
+      browser_daily_limit: browser, server_daily_limit: server, updated_by: actor.id, updated_at: new Date().toISOString()
+    }).eq("id", true).select("*").single();
+    if (error) throw error;
+    return { policy: data };
+  }
+  if (action === "list_shared_chats") return { chats: await listSharedChats(actor.id) };
+  if (action === "grant_chat_access") {
+    const id = String(body.conversation_id || "");
+    const { data: member } = await db.from("conversation_members").select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
+    if (!member) throw new Error("not_a_conversation_member");
+    const { data: conversation } = await db.from("conversations").select("id,is_secret,e2e_mode").eq("id", id).maybeSingle();
+    if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") throw new Error("secret_or_e2e_conversation_excluded");
+    const enabled = body.enabled !== false;
+    const { error } = enabled
+      ? await db.from("rim_rin_chat_consents").upsert({
+          conversation_id: id, user_id: actor.id, read_enabled: true, write_enabled: true, trigger_enabled: true,
+          granted_at: new Date().toISOString(), updated_at: new Date().toISOString()
+        }, { onConflict: "conversation_id,user_id" })
+      : await db.from("rim_rin_chat_consents").delete().eq("conversation_id", id).eq("user_id", actor.id);
+    if (error) throw error;
+    await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: enabled ? "consent_granted" : "consent_revoked" });
+    const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
+    const bot = await ensureBot();
+    const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
+    const { data: allConsents } = await db.from("rim_rin_chat_consents").select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
+    const consentMap = new Map((allConsents || []).map((x: any) => [x.user_id, x]));
+    const ready = ids.length > 0 && ids.every((userId: string) => {
+      const c: any = consentMap.get(userId); return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
+    });
+    if (ready) {
+      const bot = await ensureBot();
+      await db.from("conversation_members").upsert({ conversation_id: id, user_id: bot.bot_user_id, role: "member" }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
+    } else {
+      const bot = await ensureBot();
+      await db.from("conversation_members").delete().eq("conversation_id", id).eq("user_id", bot.bot_user_id);
+    }
+    return { enabled, all_members_consented: ready };
+  }
+  if (action === "revoke_chat_access") return await handleAction(actor, { action: "grant_chat_access", conversation_id: body.conversation_id, enabled: false });
+  if (action === "trigger_chat") {
+    const id = String(body.conversation_id || "");
+    const messageId = String(body.message_id || "");
+    const bot = await ensureBot();
+    const { data: conversation } = await db.from("conversations").select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
+    if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
+    const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
+    const isDirectRin = install?.state === "active" && install.conversation_id === id;
+    if (!isDirectRin) {
+      const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
+      const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
+      if (!ids.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
+      const { data: consents } = await db.from("rim_rin_chat_consents")
+        .select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
+      const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x]));
+      const ready = ids.length > 0 && ids.every((uid: string) => {
+        const c: any = consentMap.get(uid);
+        return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
+      });
+      if (!ready) return { ignored: true, reason: "all_members_must_consent" };
+    }
+    // Do not fetch message bodies or conversation history until every participant has consented.
+    const { data: message } = await db.from("chat_messages").select("id,sender_id,body,created_at")
+      .eq("id", messageId).eq("conversation_id", id).maybeSingle();
+    if (!message || message.sender_id === bot.bot_user_id) return { ignored: true, reason: "not_user_message" };
+    if (!isDirectRin && !/(?:^|[^\\p{L}\\p{N}_])(?:рин|rin)(?=$|[^\\p{L}\\p{N}_])/iu.test(String(message.body || ""))) {
+      return { ignored: true, reason: "no_trigger" };
+    }
+    const { data: context } = await db.from("chat_messages").select("sender_id,body,created_at")
+      .eq("conversation_id", id).order("created_at", { ascending: false }).limit(18);
+    const messages = (context || []).reverse().map((m: any) => ({
+      role: m.sender_id === bot.bot_user_id ? "assistant" : "user",
+      content: String(m.body || "").slice(0, 6000)
+    })).filter((m: any) => m.content);
+    const settings = await getSettings(actor.id);
+    const response = await fetch(RIN_WORKER + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor.token },
+      body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
+    });
+    if (!response.ok) return { ignored: true, reason: "generation_unavailable" };
+    const generated = await response.json();
+    const answer = String(generated.response || "").trim();
+    if (!answer) return { ignored: true, reason: "empty_response" };
+    const inserted = await db.from("chat_messages").insert({ conversation_id: id, sender_id: bot.bot_user_id, body: answer });
+    if (inserted.error) throw inserted.error;
+    await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
+    return { answered: true };
+  }
+  throw new Error("unsupported_action");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  try {
+    const actor = await resolveActor(req);
+    if (!actor) return json({ error: "unauthorized" }, 401);
+    const body = await parse(req);
+    if (!body || typeof body !== "object") return json({ error: "invalid_json" }, 400);
+    const result = await handleAction(actor, body);
+    if ((result as any)?.error === "daily_limit_reached") return json(result, 429);
+    return json({ ok: true, result });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "rin_request_failed";
+    const status = message === "owner_only" ? 403 : message === "chat_not_found" ? 404 : message.includes("required") || message.startsWith("invalid") ? 400 : 500;
+    console.error("rim-rin", message);
+    return json({ error: message.slice(0, 160) }, status);
+  }
+});

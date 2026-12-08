@@ -126,6 +126,7 @@ export class NavigationPagesController {
     const section = this.#ensureSection('toolsSection', 'Инструменты');
     this.#showOnly('toolsSection');
     const items = [
+      { action: 'rimOpenRinChat', title: '✦ РИН', sub: 'Русская Императорская Нейросеть · отдельные диалоги и настройки' },
       { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
       { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
       { action: 'openPinnedMessages', title: '📌 Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
