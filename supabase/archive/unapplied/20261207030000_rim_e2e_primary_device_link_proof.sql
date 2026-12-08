@@ -1,3 +1,68 @@
+-- Require the exact legacy production contract before replacing its RPC signatures.
+do $preflight$
+begin
+  if to_regclass('public.rim_e2e_relay_devices') is null
+     or to_regclass('public.rim_e2e_device_link_requests') is null
+     or to_regclass('public.rim_e2e_relay_identities') is null then
+    raise exception 'e2e_primary_device_link_schema_missing';
+  end if;
+  if exists (
+    select 1
+    from (values
+      ('rim_e2e_relay_devices','user_id'),
+      ('rim_e2e_relay_devices','device_id'),
+      ('rim_e2e_relay_devices','device_type'),
+      ('rim_e2e_relay_devices','status'),
+      ('rim_e2e_relay_devices','enabled'),
+      ('rim_e2e_relay_devices','registered'),
+      ('rim_e2e_device_link_requests','user_id'),
+      ('rim_e2e_device_link_requests','device_id'),
+      ('rim_e2e_device_link_requests','address'),
+      ('rim_e2e_device_link_requests','x25519_public_key'),
+      ('rim_e2e_device_link_requests','kem_public_key'),
+      ('rim_e2e_device_link_requests','state'),
+      ('rim_e2e_device_link_requests','expires_at'),
+      ('rim_e2e_device_link_requests','envelope'),
+      ('rim_e2e_device_link_requests','link_token_hash'),
+      ('rim_e2e_device_link_requests','approval_signature'),
+      ('rim_e2e_relay_identities','user_id'),
+      ('rim_e2e_relay_identities','identity_type'),
+      ('rim_e2e_relay_identities','identity')
+    ) expected(table_name,column_name)
+    where not exists (
+      select 1 from information_schema.columns c
+      where c.table_schema='public'
+        and c.table_name=expected.table_name
+        and c.column_name=expected.column_name
+    )
+  ) then
+    raise exception 'e2e_primary_device_link_column_contract_mismatch';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_begin_device_link(uuid,text,text,text)') is null
+     or to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)') is null
+     or to_regprocedure('public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)') is null
+     or to_regprocedure('public.rim_e2e_relay_get_device_link_request(uuid,text)') is null then
+    raise exception 'e2e_primary_device_link_legacy_rpc_contract_missing';
+  end if;
+  if to_regprocedure('public.rim_e2e_relay_begin_device_link(uuid,text,text,text,text)') is not null
+     or to_regprocedure('public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text,smallint,text)') is not null
+     or to_regprocedure('public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text,text)') is not null then
+    raise exception 'e2e_primary_device_link_v2_rpc_already_exists';
+  end if;
+  if has_function_privilege('anon','public.rim_e2e_relay_begin_device_link(uuid,text,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.rim_e2e_relay_begin_device_link(uuid,text,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.rim_e2e_relay_begin_device_link(uuid,text,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.rim_e2e_relay_approve_device_link(uuid,text,text,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.rim_e2e_relay_register_linked_device(uuid,smallint,text,text,text)','EXECUTE') then
+    raise exception 'e2e_primary_device_link_legacy_rpc_acl_mismatch';
+  end if;
+end
+$preflight$;
+
 -- Device-bound authorization for RIM E2E secondary-device linking.
 -- The account identity may be shared with linked devices; approval and
 -- redemption therefore require distinct per-device Ed25519 proof keys.
@@ -451,3 +516,6 @@ revoke all on function public.rim_e2e_relay_get_device_link_request(uuid,text)
   from public, anon, authenticated;
 grant execute on function public.rim_e2e_relay_get_device_link_request(uuid,text)
   to service_role;
+
+-- Refresh PostgREST's function signature cache after replacing the RPC contract.
+notify pgrst, 'reload schema';
