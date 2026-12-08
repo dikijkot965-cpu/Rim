@@ -14,7 +14,8 @@ test('staged financial SQL stays private and denies direct API table writes', ()
 });
 
 test('staged financial SQL enforces balanced immutable journals and idempotent operations', () => {
-  assert.match(sql, /create constraint trigger financial_entries_balance_deferred[\s\S]+?deferrable initially deferred/i);
+  assert.match(sql, /create constraint trigger financial_entries_balance_deferred[\\s\\S]+?deferrable initially deferred/i);
+  assert.match(sql, /create constraint trigger financial_transactions_posted_balance_deferred[\\s\\S]+?after insert or update[\\s\\S]+?deferrable initially deferred/i);
   assert.match(sql, /financial_entries_are_append_only/);
   assert.match(sql, /financial_transactions_actor_idempotency_unique/);
   assert.match(sql, /idempotency_key_payload_mismatch/);
@@ -22,10 +23,16 @@ test('staged financial SQL enforces balanced immutable journals and idempotent o
   assert.match(sql, /insufficient_available_balance/);
 });
 
+test('staged financial SQL rejects inactive accounts and nonexistent issuance recipients', () => {
+  assert.match(sql, /financial_account_not_active/);
+  assert.match(sql, /if not exists\\(select 1 from auth\\.users where id=p_user_id\\)/i);
+  assert.match(sql, /recipient_not_found/);
+});
+
 test('staged financial SQL scopes user operations and admin-only issuance', () => {
-  assert.match(sql, /auth\.uid\(\)/);
+  assert.match(sql, /auth\\.uid\\(\\)/);
   assert.match(sql, /financial_admin_required/);
-  assert.match(sql, /revoke all on function public\.rim_finance_issue_to_user[\s\S]+?from public,anon,authenticated/i);
-  assert.match(sql, /grant execute on function public\.rim_finance_transfer[\s\S]+?to authenticated/i);
+  assert.match(sql, /revoke all on function public\\.rim_finance_issue_to_user[\\s\\S]+?from public,anon,authenticated/i);
+  assert.match(sql, /grant execute on function public\\.rim_finance_transfer[\\s\\S]+?to authenticated/i);
   assert.match(sql, /No cash deposits, withdrawals, external settlement/i);
 });

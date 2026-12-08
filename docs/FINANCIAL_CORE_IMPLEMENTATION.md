@@ -23,10 +23,18 @@ The staged design includes private-schema currency definitions, accounts, immuta
 - Supabase security issues query returned no warning-level findings at this check.
 - No production DDL, seed data, balances, or user accounts were changed in this implementation pass.
 
+## Database hardening added in this validation pass
+
+- Added a deferred transaction-row constraint trigger so a transaction cannot reach or be inserted as `posted` without a balanced journal.
+- Transfers and holds now fail closed when the user's account is frozen or closed.
+- Issuance verifies the target exists in `auth.users`, checks that both control accounts exist, and rejects frozen recipient accounts.
+- Hold idempotency fingerprints use epoch time rather than session-dependent timestamp text.
+- Added a disposable PostgreSQL 17 integration fixture covering authenticated RPCs, idempotency, ledger balances, holds, role grants, immutable journal rows, account-state enforcement and supply caps.
+
 ## Remaining release gates
 
-1. Replay the staged SQL in an isolated PostgreSQL 17 database with the production role/ACL baseline.
-2. Add pgTAP or equivalent SQL integration tests for concurrent transfers, idempotent retries, payload mismatch, rollback, holds vs. spending, currency caps, journal immutability and unauthorized callers.
+1. Run the PostgreSQL 17 CI fixture and fix any SQL/runtime failures it exposes.
+2. Add true multi-session concurrency coverage for transfers competing with transfers and holds.
 3. Run Supabase security/performance advisors and inspect every new function's owner, search_path and effective EXECUTE ACL.
 4. Compare the exact proposed schema against production and only then promote the staged SQL to a timestamped migration.
 5. Update the migration ledger only after the migration is actually applied and independently verified.
