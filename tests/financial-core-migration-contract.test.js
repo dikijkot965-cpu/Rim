@@ -54,6 +54,15 @@ test('wallet and account reads are scoped to the authenticated user', () => {
   assert.match(read, /reserved_minor_units/i);
 });
 
+test('transaction history is bounded and scoped to the current account owner', () => {
+  const history = functionBody('rim_finance_my_transactions');
+  assert.match(history, /security definer/i);
+  assert.match(history, /auth\\.uid\\(\\)/i);
+  assert.match(history, /a\\.owner_type='user' and a\\.owner_id=auth\\.uid\\(\\)/i);
+  assert.match(history, /limit least\\(greatest\\(coalesce\\(p_limit,50\\),1\\),100\\)/i);
+  assert.match(history, /financial_entries/i);
+});
+
 test('transfers lock both accounts, enforce available balance and use idempotency', () => {
   const transfer = functionBody('rim_finance_transfer');
   assert.match(transfer, /security definer/i);
@@ -93,6 +102,7 @@ test('every public finance RPC is revoked from PUBLIC and anon before authentica
     ['rim_finance_create_currency', 'text,text,text,smallint,bigint'],
     ['rim_finance_open_my_wallet', 'text'],
     ['rim_finance_my_accounts', ''],
+    ['rim_finance_my_transactions', 'integer'],
     ['rim_finance_transfer', 'uuid,text,bigint,text'],
     ['rim_finance_create_hold', 'text,bigint,text,timestamptz'],
     ['rim_finance_release_my_hold', 'uuid'],
