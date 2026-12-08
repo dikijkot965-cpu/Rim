@@ -179,6 +179,21 @@ const optionalRpcFallbacks = new Map([
     source: 'src/infrastructure/supabase/e2e-scope-repository.js',
     marker: 'async declineDirectInvitation',
     stagedMigration: 'supabase/archive/unapplied/20261207010000_rim_e2e_direct_invitation_consent_guard.sql'
+  }],
+  ['rim_rin_claim_trigger', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_claim_trigger',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
+  }],
+  ['rim_rin_fail_trigger', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_fail_trigger',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
+  }],
+  ['rim_rin_complete_trigger', {
+    source: 'supabase/functions/rim-rin/index.ts',
+    marker: 'rim_rin_complete_trigger',
+    stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
   }]
 ]);;
 const rpcReferences = new Map();
