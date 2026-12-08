@@ -10,6 +10,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 - Atomically claim a message with a five-minute lease and a fresh UUID fencing token; concurrent clients receive a no-op result, and stale workers cannot complete after a later claimant takes over.
 - Revalidate source-message ownership by conversation, actor membership, secret status, and explicit E2E-off mode at claim time.
 - Bound retries to five attempts and allow failed or expired leases to be reclaimed.
+- Fetch conversation context through a service-role-only RPC that revalidates the exact live claim, lease, actor membership, privacy/E2E state, installation or unanimous consent immediately before reading history.
 - Insert the RIN reply and mark the job completed inside one PostgreSQL function transaction while locking the job row. Revalidate the actor's membership, conversation privacy/E2E state, installation or unanimous participant consent at the commit boundary, so consent revoked during generation prevents a late reply. Completion also rejects expired leases even if no replacement worker has claimed the job; rejected completions release their still-owned lease.
 - Restrict the ledger and all RPCs to `service_role`; authenticated and anonymous clients receive no direct access.
 - Release claims on generation failure, authorization revocation, lease expiry, and lost ownership; release failures are logged without masking the original generation error.
@@ -18,8 +19,8 @@ RIM clients subscribe independently to eligible shared conversations. The client
 
 - `supabase/functions/rim-rin/index.ts`: claims before context loading and delegates atomic completion to PostgreSQL.
 - `supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql`: additive ledger, index, RLS, and narrowly granted RPCs.
-- `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, consent revalidation, lease expiry, atomic completion, and grants.
-- `tests/sql/security-rin-trigger-idempotency.integration.sql`: PostgreSQL 17 integration fixture covering consent revocation, expired leases, stale fencing tokens, own-install isolation, E2E rejection, and least-privilege grants.
+- `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, consent revalidation before context access and completion, lease expiry, atomic completion, and grants.
+- `tests/sql/security-rin-trigger-idempotency.integration.sql`: PostgreSQL 17 integration fixture covering consent revocation before context access and completion, expired leases, stale fencing tokens, own-install isolation, E2E rejection, and least-privilege grants.
 
 ## Deployment and verification
 
