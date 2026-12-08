@@ -55,7 +55,8 @@
 - RIN/model orchestration is excluded from this workstream.
 - Added a bounded, read-only `rim_finance_my_transactions` RPC to the staged SQL baseline. It derives signed per-currency activity only from ledger entries attached to the authenticated user's own accounts and clamps the requested page size to 1–100.
 - Wired the history through the Supabase repository and application service into the wallet workspace; the UI displays the latest 50 operations with date, type, status and signed amount.
-- Added service/repository tests and a static SQL contract suite covering RLS, account scoping, grants, bounded history, double-entry and issuance constraints. These source-level contract checks are not a PostgreSQL execution test.
+- Added service/repository tests, a Tools navigation interaction test and a static SQL contract suite covering RLS, account scoping, grants, bounded history, double-entry and issuance constraints.
+- Added a dedicated PostgreSQL 17 GitHub Actions workflow. The staged migration and ledger integration fixture passed on an isolated disposable database, including sender/recipient history isolation and bounded-history assertions. This does not constitute a production deployment or live-Supabase schema comparison.
 - No production Supabase schema or user data was changed. The staged financial SQL remains unapplied; persistent financial tables/RPCs still require isolated PostgreSQL replay, live-schema comparison, security review and migration approval before deployment.
 - Last fully successful main build: commit `4ac2c9fa`, run `48081529469` — 1,222/1,222 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, project check across 144 modules, syntax check across 507 JavaScript files, and release publication all passed. A later RIN-only test commit `4ac9daf` triggered a cancelled build before full verification.
 
