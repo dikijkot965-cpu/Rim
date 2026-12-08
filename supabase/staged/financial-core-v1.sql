@@ -289,6 +289,28 @@ as $$
   order by a.currency_code
 $$;
 
+create or replace function public.rim_finance_my_transactions(p_limit integer default 50)
+returns table(
+  transaction_id uuid,transaction_type text,transaction_status text,created_at timestamptz,
+  currency_code text,currency_name text,currency_symbol text,fraction_digits smallint,
+  amount_minor_units bigint
+)
+language sql stable security definer
+set search_path = pg_catalog, auth, rim_private
+as $
+  select t.id,t.transaction_type,t.status,t.created_at,e.currency_code,
+    c.name,c.symbol,c.fraction_digits,
+    sum(case when e.side='credit' then e.amount_minor_units else -e.amount_minor_units end)::bigint
+  from rim_private.financial_transactions t
+  join rim_private.financial_entries e on e.transaction_id=t.id
+  join rim_private.financial_accounts a on a.id=e.account_id
+  join rim_private.financial_currencies c on c.currency_code=e.currency_code
+  where a.owner_type='user' and a.owner_id=auth.uid()
+  group by t.id,t.transaction_type,t.status,t.created_at,e.currency_code,c.name,c.symbol,c.fraction_digits
+  order by t.created_at desc,t.id desc,e.currency_code
+  limit least(greatest(coalesce(p_limit,50),1),100)
+$;
+
 create or replace function public.rim_finance_transfer(
   p_recipient_user_id uuid,p_currency_code text,p_amount_minor_units bigint,p_idempotency_key text
 ) returns jsonb
@@ -476,6 +498,8 @@ $$;
 revoke all on function public.rim_finance_create_currency(text,text,text,smallint,bigint) from public,anon,authenticated;
 revoke all on function public.rim_finance_open_my_wallet(text) from public,anon,authenticated;
 revoke all on function public.rim_finance_my_accounts() from public,anon,authenticated;
+revoke all on function public.rim_finance_my_transactions(integer) from public,anon,authenticated;
+grant execute on function public.rim_finance_my_transactions(integer) to authenticated;
 revoke all on function public.rim_finance_transfer(uuid,text,bigint,text) from public,anon,authenticated;
 revoke all on function public.rim_finance_create_hold(text,bigint,text,timestamptz) from public,anon,authenticated;
 revoke all on function public.rim_finance_release_my_hold(uuid) from public,anon,authenticated;
