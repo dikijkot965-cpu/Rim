@@ -19,7 +19,7 @@ create table public.conversations (
   e2e_mode text not null default 'off'
 );
 create table public.chat_messages (
-  id uuid primary key,
+  id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null references public.conversations(id),
   sender_id uuid not null,
   body text not null default ''
