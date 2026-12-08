@@ -341,26 +341,59 @@ async function handleAction(actor: Actor, body: any) {
     if (!isDirectRin && !/(?:^|[^\\p{L}\\p{N}_])(?:рин|rin)(?=$|[^\\p{L}\\p{N}_])/iu.test(String(message.body || ""))) {
       return { ignored: true, reason: "no_trigger" };
     }
-    const { data: context } = await db.from("chat_messages").select("sender_id,body,created_at")
-      .eq("conversation_id", id).order("created_at", { ascending: false }).limit(18);
-    const messages = (context || []).reverse().map((m: any) => ({
-      role: m.sender_id === bot.bot_user_id ? "assistant" : "user",
-      content: String(m.body || "").slice(0, 6000)
-    })).filter((m: any) => m.content);
-    const settings = await getSettings(actor.id);
-    const response = await fetch(RIN_WORKER + "/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor.token },
-      body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
+
+    // One source message can arrive on several consenting clients at once.
+    // The database lease coordinates tabs, browsers and devices.
+    const claim = await db.rpc("rim_rin_claim_trigger", {
+      p_message_id: messageId,
+      p_conversation_id: id,
+      p_actor_user_id: actor.id
     });
-    if (!response.ok) return { ignored: true, reason: "generation_unavailable" };
-    const generated = await response.json();
-    const answer = String(generated.response || "").trim();
-    if (!answer) return { ignored: true, reason: "empty_response" };
-    const inserted = await db.from("chat_messages").insert({ conversation_id: id, sender_id: bot.bot_user_id, body: answer });
-    if (inserted.error) throw inserted.error;
-    await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
-    return { answered: true };
+    if (claim.error) throw claim.error;
+    if (claim.data !== true) return { ignored: true, reason: "duplicate_or_in_progress" };
+
+    try {
+      const { data: context, error: contextError } = await db.from("chat_messages").select("sender_id,body,created_at")
+        .eq("conversation_id", id).order("created_at", { ascending: false }).limit(18);
+      if (contextError) throw contextError;
+      const messages = (context || []).reverse().map((m: any) => ({
+        role: m.sender_id === bot.bot_user_id ? "assistant" : "user",
+        content: String(m.body || "").slice(0, 6000)
+      })).filter((m: any) => m.content);
+      const settings = await getSettings(actor.id);
+      const response = await fetch(RIN_WORKER + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor.token },
+        body: JSON.stringify({ source: "trigger", storage_mode: settings.storage_mode, messages, stream: false, max_tokens: 900 })
+      });
+      if (!response.ok) {
+        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+        if (failed.error) throw failed.error;
+        return { ignored: true, reason: "generation_unavailable" };
+      }
+      const generated = await response.json();
+      const answer = String(generated.response || "").trim();
+      if (!answer || answer.length > 24000) {
+        const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+        if (failed.error) throw failed.error;
+        return { ignored: true, reason: "empty_or_oversized_response" };
+      }
+      // Insert the reply and complete the job atomically in PostgreSQL.
+      const completed = await db.rpc("rim_rin_complete_trigger", {
+        p_message_id: messageId,
+        p_conversation_id: id,
+        p_bot_user_id: bot.bot_user_id,
+        p_answer: answer
+      });
+      if (completed.error) throw completed.error;
+      if (completed.data !== true) return { ignored: true, reason: "claim_lost" };
+      await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: "trigger_answered" });
+      return { answered: true };
+    } catch (error) {
+      const failed = await db.rpc("rim_rin_fail_trigger", { p_message_id: messageId });
+      if (failed.error) console.error("rim-rin trigger lease release failed", failed.error.message);
+      throw error;
+    }
   }
   throw new Error("unsupported_action");
 }
