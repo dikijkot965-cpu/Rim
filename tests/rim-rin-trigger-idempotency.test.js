@@ -89,7 +89,7 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
 test('RIN trigger uses a short-lived scoped worker token instead of the user JWT', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
   const trigger = edge.slice(edge.indexOf('if (action === "trigger_chat")'));
-  assert.match(edge, /async function sha256Hex/);
+  assert.match(edge, /const sha256Hex = async/);
   assert.match(edge, /rim_rin_issue_worker_token/);
   assert.match(edge, /rim_rin_consume_worker_token/);
   assert.match(edge, /rin_worker_scope_denied/);
