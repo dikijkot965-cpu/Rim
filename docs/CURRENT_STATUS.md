@@ -21,6 +21,7 @@
 - Existing Zladen points wallet/ledger remains separate and unchanged.
 - RIN/model orchestration is excluded from this workstream.
 - No production Supabase schema or user data was changed. Persistent financial tables, RPCs, RLS and UI remain gated pending migration workflow and integration tests.
+- Last fully successful main build: commit `4ac2c9fa`, run `48081529469` — 1,222/1,222 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, project check across 144 modules, syntax check across 507 JavaScript files, and release publication all passed. A later RIN-only test commit `4ac9daf` triggered a cancelled build before full verification.
 
 ## E2E runtime and encrypted media implementation — merged to main
 
