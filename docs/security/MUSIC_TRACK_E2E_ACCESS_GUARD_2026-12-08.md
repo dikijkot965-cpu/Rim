@@ -26,7 +26,7 @@ The policies are permissive for authenticated users, with a restrictive seed-onl
 - preserves the function's authenticated RLS-helper role and revokes execution from `PUBLIC` and `anon`;
 - runs a schema/policy preflight and aborts if the reviewed production contract has drifted.
 
-The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` applies this exact timestamped migration and exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It also asserts that the new policies are restrictive and the existing permissive policies remain present. The workflow is wired into `.github/workflows/security-sql-integration.yml`. Current PostgreSQL 17 run [48143359275](https://github.com/dikijkot965-cpu/Rim/actions/runs/48143359275) passed the exact candidate migration, including restrictive-policy and preserved-policy assertions.
+The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` applies this exact timestamped migration and exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It also asserts that the new policies are restrictive and the existing permissive policies remain present. The workflow is wired into `.github/workflows/security-sql-integration.yml`. Current PostgreSQL 17 run [48143983769](https://github.com/dikijkot965-cpu/Rim/actions/runs/48143983769) passed the exact candidate migration, including restrictive-policy and preserved-policy assertions.
 
 ## Deployment status
 

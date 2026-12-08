@@ -178,7 +178,7 @@
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1272,
-    "browser_e2e": "Latest fully successful main build 48143359263 on commit 5b298e724d5788d4167db3063c5be58ef0cf8b5a: 3/3 Chromium browser smoke tests passed. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
+    "browser_e2e": "Latest fully successful main build 48144112915 on source commit c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577: 3/3 Chromium browser smoke tests passed. Generated browser assets were published in 71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-08: 158 applied versions; repository contains 158 executable migration sources; all 158 exact version matches. The music-track E2E guard remains a timestamped unapplied candidate under supabase/archive/unapplied/. db push remains disabled.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
@@ -492,21 +492,25 @@
     ]
   },
   "latest_ci": {
-    "commit": "5b298e724d5788d4167db3063c5be58ef0cf8b5a",
-    "verification_run": 48143359263,
-    "build_run": 48143359263,
+    "commit": "c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577",
+    "generated_assets_commit": "71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574",
+    "main_commit": "71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574",
+    "verification_run": 48144112915,
+    "build_run": 48144112915,
     "unit_regression_tests": 1272,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 3,
     "result": "success",
-    "security_sql_run": 48143359275,
+    "security_sql_run": 48143983769,
     "security_sql_result": "success",
-    "pages_deploy_run": 48143358382,
+    "financial_ledger_run": 48143983677,
+    "financial_ledger_result": "success",
+    "pages_deploy_run": 48144111956,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.232",
-    "release_target_commit": "5b298e724d5788d4167db3063c5be58ef0cf8b5a",
+    "release_target_commit": "71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574",
     "release_asset_name": "RIM_4.1.8_ITERATION_232.zip",
-    "release_asset_size_bytes": 9109225,
+    "release_asset_size_bytes": 9114898,
     "release_sha256_sidecar": true,
     "release_asset_sha256": null,
     "release_archive_current_commit": true
@@ -650,13 +654,13 @@
       "evidence_document": "docs/security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md",
       "status": "Timestamped unapplied candidate with a PostgreSQL 17 integration fixture; current security SQL run 48143359275 passed. Not applied to production. Live production has zero conversation-scoped music access rows. The candidate updates the access helper and adds restrictive SELECT/INSERT guards while preserving existing permissive policies and the seed-only gate.",
       "integration_test_status": "passed",
-      "last_verified_run": "48143359275"
+      "last_verified_run": "48143983769"
     },
     "primary_device_link_proof": {
       "migration": "supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql",
       "integration_test": "tests/sql/security-e2e-device-link-primary-proof.integration.sql",
       "status": "Fail-closed preflight now verifies the live table/column contract, expected legacy RPC signatures, and service_role-only ACLs before dropping/replacing old RPCs. The exact candidate passes PostgreSQL 17 integration run 48143359275. Not applied to production; matching Edge Functions remain deployed at v1/v2 and the client feature flag stays off.",
-      "last_verified_run": "48143359275"
+      "last_verified_run": "48143983769"
     }
   }
 }
