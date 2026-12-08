@@ -61,6 +61,13 @@ test('zero-rate loans amortize without floating-point arithmetic',()=>{
  assert.deepEqual(schedule.installments.map(x=>x.principalMinorUnits),[334n,334n,332n]);
  assert.equal(schedule.totalInterestMinorUnits,0n);
 });
+test('minor-unit rounding cannot create zero-value trailing installments',()=>{
+ const schedule=calculateLoanSchedule(loan({minimumPrincipalMinorUnits:1n,annualRateBasisPoints:0,termMonths:3}),1n,'2027-01-01T00:00:00.000Z');
+ assert.equal(schedule.actualTermMonths,1);
+ assert.equal(schedule.installments.length,1);
+ assert.equal(schedule.installments[0].principalMinorUnits,1n);
+ assert.equal(schedule.installments[0].remainingPrincipalMinorUnits,0n);
+});
 test('loan product bounds, state and schedule inputs are enforced',()=>{
  assert.throws(()=>calculateLoanSchedule(loan(),999n,'2027-01-01T00:00:00.000Z'),/outside product limits/);
  assert.throws(()=>calculateLoanSchedule(loan({status:'paused'}),1000n,'2027-01-01T00:00:00.000Z'),/not active/);
