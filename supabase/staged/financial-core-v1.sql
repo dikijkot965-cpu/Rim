@@ -130,7 +130,7 @@ before insert or update or delete on rim_private.financial_entries
 for each row execute function rim_private.guard_financial_entry();
 
 create or replace function rim_private.assert_financial_transaction_balanced()
-returns trigger language plpgsql security invoker
+returns trigger language plpgsql security definer
 set search_path = pg_catalog, rim_private
 as $$
 declare
@@ -166,7 +166,7 @@ for each row execute function rim_private.assert_financial_transaction_balanced(
 
 -- Also validate the transaction row, closing the empty-posted-transaction path.
 create or replace function rim_private.assert_posted_transaction_has_entries()
-returns trigger language plpgsql security invoker
+returns trigger language plpgsql security definer
 set search_path = pg_catalog, rim_private
 as $
 declare v_groups bigint; v_bad bigint;

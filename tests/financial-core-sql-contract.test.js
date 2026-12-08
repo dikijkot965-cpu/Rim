@@ -15,6 +15,8 @@ test('staged financial SQL stays private and denies direct API table writes', ()
 
 test('staged financial SQL enforces balanced immutable journals and idempotent operations', () => {
   assert.match(sql, /create constraint trigger financial_entries_balance_deferred[\\s\\S]+?deferrable initially deferred/i);
+  assert.match(sql, /function rim_private\\.assert_financial_transaction_balanced\\(\\)[\\s\\S]+?security definer/i);
+  assert.match(sql, /function rim_private\\.assert_posted_transaction_has_entries\\(\\)[\\s\\S]+?security definer/i);
   assert.match(sql, /create constraint trigger financial_transactions_posted_balance_deferred[\\s\\S]+?after insert or update[\\s\\S]+?deferrable initially deferred/i);
   assert.match(sql, /financial_entries_are_append_only/);
   assert.match(sql, /financial_transactions_actor_idempotency_unique/);
