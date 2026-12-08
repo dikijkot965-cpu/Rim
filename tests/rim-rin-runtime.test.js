@@ -18,7 +18,7 @@ test('RIN opens as a true full-viewport overlay and receives the existing RIM se
   assert.match(bridge, /postMessage\(\{ type: 'RIN_AUTH', access_token: token \}/);
   assert.ok(bridge.indexOf('state.frame = frame') < bridge.indexOf('frame.src = RIN_URL'),
     'iframe reference must exist before its first navigation/auth request');
-  assert.match(html, /rim-rin-bridge\\.js\\?v=4\\.1\\.8\\.\\d+-final\\d+/);
+  assert.match(html, /rim-rin-bridge\.js\?v=4\.1\.8\.\d+-final\d+/);
   assert.doesNotMatch(bridge, /height:calc\(100dvh - 170px\)|min-height:560px|65vh/);
 });
 
