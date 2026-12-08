@@ -3,7 +3,7 @@
   'use strict';
   const RIN_ORIGIN = 'https://rin-ai.dikijkot965.workers.dev';
   const RIN_URL = RIN_ORIGIN + '/?embedded=1';
-  const state = { installBusy: false, conversationId: null, botUserId: null, frame: null, subscriptions: new Map(), triggerBusy: new Set() };
+  const state = { oauthBusy: false, installBusy: false, conversationId: null, botUserId: null, frame: null, subscriptions: new Map(), triggerBusy: new Set() };
   const db = () => window.db || window.__RIM_LEGACY_CONTEXT?.db || null;
   const user = () => window.__RIM_LEGACY_CONTEXT?.getUser?.() || window.currentUser || null;
   const notify = text => window.__RIM_LEGACY_CONTEXT?.notify?.(text) || console.info('[RIN]', text);
@@ -79,6 +79,47 @@
     window.__RIM_RIN_FRAME = frame;
     frame.addEventListener('load', () => sendSessionToFrame());
   };
+  async function handleRinOAuthStart() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('rin_oauth_start') !== '1' || state.oauthBusy) return;
+    const client = db();
+    if (!client?.auth || !client?.functions) return;
+    const { data, error } = await client.auth.getSession();
+    if (error || !data?.session?.access_token) {
+      notify('Войдите в RIM, чтобы подтвердить вход в РИН.');
+      return;
+    }
+    const stateValue = params.get('state') || '';
+    const challenge = params.get('challenge') || '';
+    const redirectUri = params.get('redirect_uri') || '';
+    if (!/^[0-9a-f-]{36}$/i.test(stateValue) || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge) || redirectUri !== 'https://rin-ai.dikijkot965.workers.dev/auth/callback') {
+      notify('Некорректный запрос авторизации РИН.');
+      return;
+    }
+    state.oauthBusy = true;
+    try {
+      const result = await client.functions.invoke('rim-id/authorize', {
+        body: {
+          client_id: '9f7b1d5e-5c24-4c6b-8f7a-3d2e1a0b9c8d',
+          redirect_uri: redirectUri,
+          code_challenge: challenge,
+          code_challenge_method: 'S256',
+          scopes: ['openid', 'profile'],
+          state: stateValue
+        }
+      });
+      if (result.error) throw result.error;
+      const redirectTo = result.data?.redirect_to || result.data?.result?.redirect_to;
+      if (!redirectTo) throw new Error(result.data?.error || 'RIM ID не вернул адрес перенаправления.');
+      const target = new URL(redirectTo);
+      if (target.origin !== 'https://rin-ai.dikijkot965.workers.dev' || target.pathname !== '/auth/callback') throw new Error('RIM ID вернул недопустимый адрес.');
+      window.location.replace(target.toString());
+    } catch (error) {
+      state.oauthBusy = false;
+      notify('Не удалось подтвердить вход РИН: ' + (error?.message || error));
+      console.error('[RIN] PKCE authorize failed:', error);
+    }
+  }
   async function sendSessionToFrame() {
     const client = db();
     if (!client?.auth || !state.frame?.contentWindow) return;
@@ -161,7 +202,7 @@
   const client = db();
   if (client?.auth) {
     client.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void sendSessionToFrame(); }, 800);
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void sendSessionToFrame(); void handleRinOAuthStart(); }, 800);
       if (event === 'SIGNED_OUT') {
         try { state.frame?.contentWindow?.postMessage({ type: 'RIN_SIGNED_OUT' }, RIN_ORIGIN); } catch {}
         for (const channel of state.subscriptions.values()) { try { void client.removeChannel(channel); } catch {} }
@@ -169,7 +210,7 @@
       }
     });
     client.auth.getSession().then(({ data, error }) => {
-      if (!error && data?.session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); }, 2500);
+      if (!error && data?.session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void handleRinOAuthStart(); }, 2500);
     }).catch(error => console.warn('[RIN] session bootstrap:', error));
   }
   setTimeout(patchOpenConversation, 1500);
