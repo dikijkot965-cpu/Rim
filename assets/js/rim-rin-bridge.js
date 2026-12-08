@@ -248,9 +248,9 @@
   function attachAuth() {
     const client = db();
     if (!client?.auth) return false;
-    if (!state.authListenerReady) {
-      state.authListenerReady = true;
-      client.auth.onAuthStateChange((event, session) => {
+    if (state.authListenerReady) return true;
+    state.authListenerReady = true;
+    client.auth.onAuthStateChange((event, session) => {
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
           window.setTimeout(() => {
             patchOpenConversation();
@@ -271,8 +271,7 @@
           window.__RIM_RIN_CONVERSATION_ID = null;
           window.__RIM_RIN_BOT_USER_ID = null;
         }
-      });
-    }
+    });
     client.auth.getSession().then(({ data, error }) => {
       if (!error && data?.session?.user) {
         patchOpenConversation();
