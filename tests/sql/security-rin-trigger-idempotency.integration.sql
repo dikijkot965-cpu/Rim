@@ -16,6 +16,8 @@ create table auth.users (id uuid primary key);
 
 create table public.conversations (
   id uuid primary key,
+  type text not null default 'group',
+  direct_key text,
   is_secret boolean not null default false,
   e2e_mode text not null default 'off'
 );
@@ -55,10 +57,11 @@ insert into auth.users(id) values
   ('00000000-0000-4000-8000-000000000002'),
   ('00000000-0000-4000-8000-000000000003');
 
-insert into public.conversations(id, is_secret, e2e_mode) values
-  ('10000000-0000-4000-8000-000000000001', false, 'off'),
-  ('10000000-0000-4000-8000-000000000002', false, 'off'),
-  ('10000000-0000-4000-8000-000000000003', false, 'required');
+insert into public.conversations(id, type, direct_key, is_secret, e2e_mode) values
+  ('10000000-0000-4000-8000-000000000001', 'group', null, false, 'off'),
+  ('10000000-0000-4000-8000-000000000002', 'direct', '00000000-0000-4000-8000-000000000001_00000000-0000-4000-8000-000000000003', false, 'off'),
+  ('10000000-0000-4000-8000-000000000003', 'direct', null, false, 'required'),
+  ('10000000-0000-4000-8000-000000000004', 'direct', '00000000-0000-4000-8000-000000000001_00000000-0000-4000-8000-000000000002', false, 'off');
 
 insert into public.conversation_members(conversation_id, user_id) values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
@@ -66,7 +69,9 @@ insert into public.conversation_members(conversation_id, user_id) values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003'),
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'),
-  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001');
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002');
 
 insert into public.rim_rin_installs(user_id, conversation_id, state)
 values ('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'active');
@@ -83,6 +88,8 @@ insert into public.chat_messages(id, conversation_id, sender_id, body) values
   ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'РИН, второй вопрос'),
   ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'Привет, РИН'),
   ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001', 'Нельзя отвечать в E2E');
+  -- A different direct conversation between two users must not inherit the RIN install.
+  ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'Привет, другой пользователь');
 
 \echo 'Apply staged RIN trigger idempotency migration'
 \i supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql
@@ -159,6 +166,64 @@ begin
     '30000000-0000-4000-8000-000000000001'
   );
   if allowed then raise exception 'shared chat bypassed missing participant consent'; end if;
+
+  -- A malformed active-install row pointing directly at a group must not bypass
+  -- unanimous consent, even though only service_role can write this table.
+  update public.rim_rin_installs
+     set conversation_id = '10000000-0000-4000-8000-000000000001'
+   where user_id = '00000000-0000-4000-8000-000000000001';
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000009'
+  );
+  if allowed then raise exception 'malformed group install bypassed unanimous consent'; end if;
+
+  -- A different direct chat (not the registered RIN bot DM) is not an install.
+  update public.rim_rin_installs
+     set conversation_id = '10000000-0000-4000-8000-000000000004'
+   where user_id = '00000000-0000-4000-8000-000000000001';
+  allowed := public.rim_rin_claim_trigger(
+    '20000000-0000-4000-8000-000000000006',
+    '10000000-0000-4000-8000-000000000004',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000010'
+  );
+  if allowed then raise exception 'unrelated direct chat inherited the RIN install'; end if;
+
+  -- Context and completion independently reject a forged group install row.
+  update public.rim_rin_installs
+     set conversation_id = '10000000-0000-4000-8000-000000000001'
+   where user_id = '00000000-0000-4000-8000-000000000001';
+  insert into public.rim_rin_trigger_jobs(message_id,conversation_id,actor_user_id,claim_token,status,lease_expires_at)
+  values ('20000000-0000-4000-8000-000000000001',
+          '10000000-0000-4000-8000-000000000001',
+          '00000000-0000-4000-8000-000000000001',
+          '30000000-0000-4000-8000-000000000011',
+          'processing',clock_timestamp()+interval '5 minutes');
+  if (select count(*) from public.rim_rin_get_trigger_context(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000011'
+  )) <> 0 then raise exception 'forged group install exposed trigger context'; end if;
+  completed := public.rim_rin_complete_trigger(
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'Forged group install answer must not be inserted',
+    '30000000-0000-4000-8000-000000000011',
+    '00000000-0000-4000-8000-000000000001'
+  );
+  if completed then raise exception 'forged group install completed a RIN response'; end if;
+  delete from public.rim_rin_trigger_jobs where message_id = '20000000-0000-4000-8000-000000000001';
+
+  -- Restore the real direct RIN conversation for the remaining positive test.
+  update public.rim_rin_installs
+     set conversation_id = '10000000-0000-4000-8000-000000000002'
+   where user_id = '00000000-0000-4000-8000-000000000001';
 
   update public.rim_rin_chat_consents
      set trigger_enabled = true

@@ -100,10 +100,18 @@ begin
        and c.e2e_mode = 'off'
        and (
          exists (
-           select 1 from public.rim_rin_installs i
+           select 1
+             from public.rim_rin_installs i
+             join public.rim_rin_bot_registry b on b.id = true and b.is_active = true
             where i.user_id = p_actor_user_id
               and i.conversation_id = c.id
               and i.state = 'active'
+              and b.bot_user_id is not null
+              and c.type = 'direct'
+              and c.direct_key =
+                least(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
+                || '_' ||
+                greatest(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
          )
          or not exists (
            select 1
@@ -186,10 +194,18 @@ begin
        and c.e2e_mode = 'off'
        and (
          exists (
-           select 1 from public.rim_rin_installs i
+           select 1
+             from public.rim_rin_installs i
+             join public.rim_rin_bot_registry b on b.id = true and b.is_active = true
             where i.user_id = p_actor_user_id
               and i.conversation_id = c.id
               and i.state = 'active'
+              and b.bot_user_id is not null
+              and c.type = 'direct'
+              and c.direct_key =
+                least(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
+                || '_' ||
+                greatest(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
          )
          or not exists (
            select 1
@@ -285,10 +301,18 @@ begin
        and c.e2e_mode = 'off'
        and (
          exists (
-           select 1 from public.rim_rin_installs i
+           select 1
+             from public.rim_rin_installs i
+             join public.rim_rin_bot_registry b on b.id = true and b.is_active = true
             where i.user_id = p_actor_user_id
               and i.conversation_id = c.id
               and i.state = 'active'
+              and b.bot_user_id is not null
+              and c.type = 'direct'
+              and c.direct_key =
+                least(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
+                || '_' ||
+                greatest(p_actor_user_id::text collate "C", b.bot_user_id::text collate "C")
          )
          or not exists (
            select 1

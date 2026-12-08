@@ -353,10 +353,14 @@ async function handleAction(actor: Actor, body: any) {
     const id = String(body.conversation_id || "");
     const messageId = String(body.message_id || "");
     const bot = await ensureBot();
-    const { data: conversation } = await db.from("conversations").select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
+    const { data: conversation } = await db.from("conversations").select("id,type,direct_key,is_secret,e2e_mode").eq("id", id).maybeSingle();
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") return { ignored: true, reason: "protected_conversation" };
     const { data: install } = await db.from("rim_rin_installs").select("conversation_id,state").eq("user_id", actor.id).maybeSingle();
-    const isDirectRin = install?.state === "active" && install.conversation_id === id;
+    const expectedDirectKey = [actor.id, bot.bot_user_id].sort().join("_");
+    const isDirectRin = install?.state === "active" &&
+      install.conversation_id === id &&
+      conversation.type === "direct" &&
+      conversation.direct_key === expectedDirectKey;
     if (!isDirectRin) {
       const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
       const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
