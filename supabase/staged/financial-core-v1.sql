@@ -164,12 +164,14 @@ after insert on rim_private.financial_entries
 deferrable initially deferred
 for each row execute function rim_private.assert_financial_transaction_balanced();
 
--- Also validate the transaction row, closing the empty-posted-transaction path.
+-- Validate posted transaction rows as well, including privileged direct inserts.
 create or replace function rim_private.assert_posted_transaction_has_entries()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, rim_private
 as $$
-declare v_groups bigint; v_bad bigint;
+declare
+  v_groups bigint;
+  v_bad bigint;
 begin
   if new.status <> 'posted' then return null; end if;
   select count(*), count(*) filter (where debit_total <> credit_total or debit_total = 0)
@@ -178,7 +180,9 @@ begin
     select currency_code,
       coalesce(sum(amount_minor_units) filter (where side='debit'),0)::numeric as debit_total,
       coalesce(sum(amount_minor_units) filter (where side='credit'),0)::numeric as credit_total
-    from rim_private.financial_entries where transaction_id=new.id group by currency_code
+    from rim_private.financial_entries
+    where transaction_id=new.id
+    group by currency_code
   ) totals;
   if v_groups < 1 or v_bad > 0 then
     raise exception 'financial_transaction_not_balanced' using errcode='23514';
@@ -446,61 +450,6 @@ begin
   if not exists(select 1 from rim_private.financial_accounts where id=v_recipient and status='active') then
     raise exception 'financial_account_not_active' using errcode='55000';
   end if;
-  v_hash:=md5(concat_ws('|','issuance',p_user_id::text,p_currency_code,p_amount_minor_units::text));
-  insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
-    values(v_actor,p_idempotency_key,v_hash,'issuance','Authorized internal currency issuance')
-    on conflict(actor_user_id,idempotency_key) do nothing returning id into v_tx;
-  if v_tx is null then
-    select * into v_existing from rim_private.financial_transactions where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
-    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    if v_existing.status='posted' then return jsonb_build_object('transaction_id',v_existing.id,'status','posted','replayed',true); end if;
-    raise exception 'idempotent_transaction_not_posted' using errcode='55000';
-  end if;
-  if v_cap is not null and v_supply+p_amount_minor_units>v_cap then
-    raise exception 'currency_supply_cap_exceeded' using errcode='23514';
-  end if;
-  insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
-    values(v_tx,v_issuer_account,p_currency_code,'debit',p_amount_minor_units),
-          (v_tx,v_recipient,p_currency_code,'credit',p_amount_minor_units);
-  update rim_private.financial_currencies set total_supply_minor_units=total_supply_minor_units+p_amount_minor_units,updated_at=now()
-    where currency_code=p_currency_code;
-  update rim_private.financial_transactions set status='posted',posted_at=now() where id=v_tx;
-  return jsonb_build_object('transaction_id',v_tx,'status','posted','replayed',false,'new_supply_minor_units',v_supply+p_amount_minor_units);
-end;
-$$;
-
-revoke all on function public.rim_finance_create_currency(text,text,text,smallint,bigint) from public,anon,authenticated;
-revoke all on function public.rim_finance_open_my_wallet(text) from public,anon,authenticated;
-revoke all on function public.rim_finance_my_accounts() from public,anon,authenticated;
-revoke all on function public.rim_finance_transfer(uuid,text,bigint,text) from public,anon,authenticated;
-revoke all on function public.rim_finance_create_hold(text,bigint,text,timestamptz) from public,anon,authenticated;
-revoke all on function public.rim_finance_release_my_hold(uuid) from public,anon,authenticated;
-revoke all on function public.rim_finance_issue_to_user(uuid,text,bigint,text) from public,anon,authenticated;
-grant execute on function public.rim_finance_create_currency(text,text,text,smallint,bigint) to authenticated;
-grant execute on function public.rim_finance_open_my_wallet(text) to authenticated;
-grant execute on function public.rim_finance_my_accounts() to authenticated;
-grant execute on function public.rim_finance_transfer(uuid,text,bigint,text) to authenticated;
-grant execute on function public.rim_finance_create_hold(text,bigint,text,timestamptz) to authenticated;
-grant execute on function public.rim_finance_release_my_hold(uuid) to authenticated;
-grant execute on function public.rim_finance_issue_to_user(uuid,text,bigint,text) to authenticated;
-
-commit;
- then
-    raise exception 'invalid_issuance_request' using errcode='22023';
-  end if;
-  if not exists(select 1 from auth.users where id=p_user_id) then
-    raise exception 'recipient_not_found' using errcode='P0002';
-  end if;
-  select issuer_user_id,total_supply_minor_units,max_supply_minor_units into v_issuer,v_supply,v_cap
-    from rim_private.financial_currencies where currency_code=p_currency_code and status='active' for update;
-  if v_issuer is null then raise exception 'currency_not_active' using errcode='22023'; end if;
-  select id into v_issuer_account from rim_private.financial_accounts
-    where owner_type='central_bank' and owner_id=v_issuer and currency_code=p_currency_code and account_type='asset' for update;
-  insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
-    values('user',p_user_id,p_currency_code,'liability')
-    on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
-  select id into v_recipient from rim_private.financial_accounts
-    where owner_type='user' and owner_id=p_user_id and currency_code=p_currency_code and account_type='liability' for update;
   v_hash:=md5(concat_ws('|','issuance',p_user_id::text,p_currency_code,p_amount_minor_units::text));
   insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
     values(v_actor,p_idempotency_key,v_hash,'issuance','Authorized internal currency issuance')
