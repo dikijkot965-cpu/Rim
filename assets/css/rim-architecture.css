@@ -102,28 +102,9 @@
 #rimChannelFull{z-index:10050}
 
 
-/* Finance module entry point — intentionally visible immediately after sign-in. */
-.rim-finance-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:12px clamp(10px,2vw,24px) 0;padding:14px 16px;border:1px solid color-mix(in srgb,var(--gold,#c5a15b) 42%,var(--border));border-radius:16px;background:linear-gradient(115deg,color-mix(in srgb,var(--gold,#c5a15b) 12%,var(--panel)),var(--panel));color:var(--text);box-shadow:0 5px 18px #00000012}
-.rim-finance-entry-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--gold,#c5a15b) 55%,var(--border));border-radius:13px;color:var(--gold,#c5a15b);font-size:25px;font-weight:800}
-.rim-finance-entry-copy{min-width:0}
 .rim-finance-entry-kicker{font-size:9px;letter-spacing:.15em;font-weight:800;color:var(--gold,#c5a15b)}
-.rim-finance-entry h2{margin:3px 0 2px;font:700 17px/1.2 'Playfair Display',Georgia,serif;color:var(--text)}
-.rim-finance-entry-copy>p{margin:0 0 5px;font-size:12px;line-height:1.4;color:var(--muted)}
-.rim-finance-entry-status{display:inline-flex;align-items:center;gap:6px;font-size:10px;line-height:1.35;color:var(--muted)}
-.rim-finance-entry-status>span{width:7px;height:7px;flex:none;border-radius:50%;background:#c59b4a;box-shadow:0 0 0 3px #c59b4a22}
-.rim-finance-entry-details{align-self:center;max-width:180px}
-.rim-finance-entry-details summary{cursor:pointer;list-style:none;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:700;white-space:nowrap}
-.rim-finance-entry-details summary::-webkit-details-marker{display:none}
-.rim-finance-entry-details[open]{grid-column:1/-1;width:100%;max-width:none}
-.rim-finance-entry-detail-body{padding:10px 4px 0;color:var(--muted);font-size:12px;line-height:1.5}
-.rim-finance-entry-detail-body strong{color:var(--text)}
-.rim-finance-entry-detail-body ul{margin:6px 0;padding-left:19px}
-.rim-finance-entry-detail-body p{margin:8px 0 0}
-@media(max-width:560px){.rim-finance-entry{grid-template-columns:auto minmax(0,1fr);gap:10px;margin:9px 9px 0;padding:11px}.rim-finance-entry-mark{width:36px;height:36px}.rim-finance-entry h2{font-size:15px}.rim-finance-entry-copy>p{font-size:11px}.rim-finance-entry-status{font-size:9px}.rim-finance-entry-details{grid-column:2;max-width:none}.rim-finance-entry-details summary{display:inline-block;padding:7px 10px}.rim-finance-entry-details[open]{grid-column:1/-1}}
 
 /* Interactive finance workspace */
-.rim-finance-entry{grid-template-columns:auto minmax(0,1fr) auto}
-.rim-finance-launch{border:1px solid var(--gold);border-radius:11px;background:var(--gold);color:#17130e;padding:10px 14px;font-weight:800;white-space:nowrap;cursor:pointer}
 .rim-finance-overlay{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:12px;background:#070707bd;backdrop-filter:blur(7px)}
 .rim-finance-panel{width:min(920px,100%);max-height:min(92dvh,900px);overflow:auto;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 24px 90px #0008}
 .rim-finance-panel-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;padding:20px 22px;border-bottom:1px solid var(--border);background:var(--panel)}
@@ -137,6 +118,10 @@
 .rim-finance-account small,.rim-finance-account-meta{color:var(--muted);font-size:11px}
 .rim-finance-balance{font-size:18px;font-weight:800;color:var(--gold)}
 .rim-finance-account-meta{grid-column:1/-1}
+.rim-finance-transaction{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);margin-bottom:7px}
+.rim-finance-transaction strong,.rim-finance-transaction small{display:block}
+.rim-finance-transaction small{margin-top:3px;color:var(--muted);font-size:10px}
+.rim-finance-transaction-amount{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rim-finance-empty{padding:16px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px}
 .rim-finance-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rim-finance-form{display:grid;align-content:start;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
@@ -152,4 +137,4 @@
 .rim-finance-status{padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);font-size:12px}
 .rim-finance-status[data-error="true"]{border-color:#b65b50;color:#d98a7f}
 .rim-finance-disclaimer{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
-@media(max-width:620px){.rim-finance-entry{grid-template-columns:auto minmax(0,1fr)}.rim-finance-launch{grid-column:2;justify-self:start;padding:8px 11px;font-size:11px}.rim-finance-forms{grid-template-columns:1fr}.rim-finance-panel-head{padding:15px}.rim-finance-panel-content{padding:13px}.rim-finance-panel-head h2{font-size:21px}}
+@media(max-width:620px){.rim-finance-forms{grid-template-columns:1fr}.rim-finance-panel-head{padding:15px}.rim-finance-panel-content{padding:13px}.rim-finance-panel-head h2{font-size:21px}}

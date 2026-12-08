@@ -52,6 +52,32 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       ' · В резерве: ' + escapeHTML(money(account.reserved_minor_units,account.fraction_digits,account.currency_symbol)) +
       '</div></article>').join('');
   };
+  const renderTransactions = transactions => {
+    const target = overlay?.querySelector('[data-finance-transactions]');
+    if (!target) return;
+    const rows = Array.isArray(transactions) ? transactions : [];
+    if (!rows.length) {
+      target.innerHTML = '<div class="rim-finance-empty">Операций пока нет.</div>';
+      return;
+    }
+    const labels = { transfer:'Перевод', issuance:'Начисление', adjustment:'Корректировка' };
+    const statuses = { posted:'Проведена', reversed:'Отменена', pending:'Ожидает' };
+    target.innerHTML = rows.map(item => {
+      const amount = BigInt(String(item.amount_minor_units ?? '0'));
+      const date = new Date(item.created_at);
+      const dateLabel = Number.isFinite(date.getTime())
+        ? new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(date)
+        : 'Дата неизвестна';
+      const amountLabel = (amount > 0n ? '+' : '') + money(amount,item.fraction_digits,item.currency_symbol);
+      return '<article class="rim-finance-transaction"><div><strong>' +
+        escapeHTML(labels[item.transaction_type] || item.transaction_type || 'Операция') +
+        '</strong><small>' + escapeHTML(dateLabel) + ' · ' +
+        escapeHTML(item.currency_code) + ' · ' +
+        escapeHTML(statuses[item.transaction_status] || item.transaction_status || 'Статус неизвестен') +
+        '</small></div><b class="rim-finance-transaction-amount">' +
+        escapeHTML(amountLabel) + '</b></article>';
+    }).join('');
+  };
   async function refresh() {
     if (!overlay || !getUser?.()?.id) return;
     if (!service) {
@@ -66,6 +92,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       return;
     }
     renderAccounts(result.value || []);
+    const history = await service.getMyTransactions({ limit: 50 });
+    if (!history.ok) {
+      renderTransactions([]);
+      setStatus('История операций пока недоступна: ' + (history.error?.message || 'RPC error'), true);
+      return;
+    }
+    renderTransactions(history.value || []);
   }
   async function run(operation, successMessage) {
     if (busy) return;
@@ -102,7 +135,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     overlay.setAttribute('aria-labelledby','rimFinancePanelTitle');
-    overlay.innerHTML = '<div class="rim-finance-panel"><header class="rim-finance-panel-head"><div><div class="rim-finance-entry-kicker">RIM · INTERNAL LEDGER</div><h2 id="rimFinancePanelTitle">Финансовая система</h2><p>Внутренние виртуальные единицы · без реальных платежей</p></div><button type="button" class="rim-finance-close" data-finance-close aria-label="Закрыть">×</button></header><div class="rim-finance-panel-content"><div><div class="rim-finance-section-title">Мои счета</div><div data-finance-accounts><div class="rim-finance-empty">Загружаем счета…</div></div></div><div class="rim-finance-forms"><form data-finance-open-wallet class="rim-finance-form"><h3>Открыть счёт</h3><label>Код валюты<input name="currency" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9_-]{1,11}" placeholder="например, RIM"></label><button type="submit">Открыть внутренний счёт</button></form><form data-finance-transfer class="rim-finance-form"><h3>Перевод пользователю</h3><label>ID получателя<input name="recipient" required autocomplete="off" placeholder="UUID пользователя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="10,00"></label></div><button type="submit">Выполнить перевод</button></form><form data-finance-hold class="rim-finance-form"><h3>Резервирование</h3><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="5,00"></label></div><button type="submit">Создать резерв на 24 часа</button></form><details class="rim-finance-admin"><summary>Управление валютой · только администратор</summary><form data-finance-currency class="rim-finance-form"><label>Код<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Название<input name="name" required maxlength="80" placeholder="Римская единица"></label><label>Символ<input name="symbol" required maxlength="12" placeholder="ℛ"></label><label>Лимит выпуска, в основных единицах (необязательно)<input name="cap" inputmode="decimal" placeholder="1000000"></label><button type="submit">Создать внутреннюю валюту</button></form></details></div><div class="rim-finance-status" data-finance-status role="status" aria-live="polite">Подключаем финансовый RPC…</div><p class="rim-finance-disclaimer">Операции выполняются серверными Supabase RPC с проверкой прав, баланса и идемпотентности. Модуль не принимает и не выводит реальные деньги.</p></div></div>';
+    overlay.innerHTML = '<div class="rim-finance-panel"><header class="rim-finance-panel-head"><div><div class="rim-finance-entry-kicker">RIM · INTERNAL LEDGER</div><h2 id="rimFinancePanelTitle">Финансовая система</h2><p>Внутренние виртуальные единицы · без реальных платежей</p></div><button type="button" class="rim-finance-close" data-finance-close aria-label="Закрыть">×</button></header><div class="rim-finance-panel-content"><div><div class="rim-finance-section-title">Мои счета</div><div data-finance-accounts><div class="rim-finance-empty">Загружаем счета…</div></div></div><div><div class="rim-finance-section-title">Последние операции</div><div data-finance-transactions><div class="rim-finance-empty">Загружаем историю…</div></div></div><div class="rim-finance-forms"><form data-finance-open-wallet class="rim-finance-form"><h3>Открыть счёт</h3><label>Код валюты<input name="currency" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9_-]{1,11}" placeholder="например, RIM"></label><button type="submit">Открыть внутренний счёт</button></form><form data-finance-transfer class="rim-finance-form"><h3>Перевод пользователю</h3><label>ID получателя<input name="recipient" required autocomplete="off" placeholder="UUID пользователя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="10,00"></label></div><button type="submit">Выполнить перевод</button></form><form data-finance-hold class="rim-finance-form"><h3>Резервирование</h3><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="5,00"></label></div><button type="submit">Создать резерв на 24 часа</button></form><details class="rim-finance-admin"><summary>Управление валютой · только администратор</summary><form data-finance-currency class="rim-finance-form"><label>Код<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Название<input name="name" required maxlength="80" placeholder="Римская единица"></label><label>Символ<input name="symbol" required maxlength="12" placeholder="ℛ"></label><label>Лимит выпуска, в основных единицах (необязательно)<input name="cap" inputmode="decimal" placeholder="1000000"></label><button type="submit">Создать внутреннюю валюту</button></form></details></div><div class="rim-finance-status" data-finance-status role="status" aria-live="polite">Подключаем финансовый RPC…</div><p class="rim-finance-disclaimer">Операции выполняются серверными Supabase RPC с проверкой прав, баланса и идемпотентности. Модуль не принимает и не выводит реальные деньги.</p></div></div>';
     overlay.addEventListener('click', event => { if (event.target === overlay || event.target.closest('[data-finance-close]')) close(); });
     overlay.querySelector('[data-finance-open-wallet]').addEventListener('submit', event => {
       event.preventDefault();
@@ -152,11 +185,9 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     documentRef.body.classList.add('rim-finance-open');
     void refresh();
   }
-  const trigger = documentRef.querySelector('[data-rim-finance-open]');
-  trigger?.addEventListener('click', open);
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
   windowRef.rimOpenFinance = open;
   windowRef.rimCloseFinance = close;
-  return { open,close,refresh,dispose() { close(); trigger?.removeEventListener('click',open); documentRef.removeEventListener('keydown',escapeHandler); delete windowRef.rimOpenFinance; delete windowRef.rimCloseFinance; } };
+  return { open,close,refresh,dispose() { close(); documentRef.removeEventListener('keydown',escapeHandler); delete windowRef.rimOpenFinance; delete windowRef.rimCloseFinance; } };
 }

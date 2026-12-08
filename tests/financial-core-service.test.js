@@ -6,7 +6,7 @@ import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financ
 function fakeRepository() {
   const calls = [];
   const repository = Object.fromEntries([
-    'getMyAccounts','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
+    'getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
   ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
 }
@@ -27,6 +27,17 @@ test('wallet lookup and open normalize currency codes', async () => {
   assert.equal((await service.openWallet(' luna ')).ok, true);
   assert.deepEqual(calls.map(x => x.name), ['getMyAccounts','openWallet']);
   assert.equal(calls[1].value, 'LUNA');
+});
+
+test('transaction history requires authentication and enforces a bounded limit', async () => {
+  const { repository, calls } = fakeRepository();
+  const signedOut = new FinancialCoreService({ repository, getUser: () => null });
+  assert.equal((await signedOut.getMyTransactions()).ok, false);
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  assert.equal((await service.getMyTransactions({ limit: 0 })).ok, false);
+  assert.equal((await service.getMyTransactions({ limit: 101 })).ok, false);
+  assert.equal((await service.getMyTransactions({ limit: 25 })).ok, true);
+  assert.deepEqual(calls, [{ name: 'getMyTransactions', value: 25 }]);
 });
 
 test('transfer rejects self-transfer, invalid amounts and unsafe idempotency keys before RPC', async () => {
@@ -93,6 +104,19 @@ test('Supabase repository uses RPC only and serializes exact amounts', async () 
   assert.deepEqual(result, { ok: true });
   assert.equal(calls[0].name, 'rim_finance_transfer');
   assert.equal(calls[0].args.p_amount_minor_units, '9223372036854775807');
+});
+
+test('repository reads bounded history through the account-scoped RPC', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data: [{ transaction_id: 'tx-1', amount_minor_units: '1250' }], error: null };
+    }
+  });
+  const rows = await repository.getMyTransactions(40);
+  assert.equal(rows[0].transaction_id, 'tx-1');
+  assert.deepEqual(calls, [{ name: 'rim_finance_my_transactions', args: { p_limit: 40 } }]);
 });
 
 test('repository surfaces Supabase errors without swallowing them', async () => {

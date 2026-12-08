@@ -2,6 +2,7 @@ import { Err, Ok } from '../../core/result.js';
 
 const RPC = Object.freeze({
   accounts: 'rim_finance_my_accounts',
+  transactions: 'rim_finance_my_transactions',
   openWallet: 'rim_finance_open_my_wallet',
   transfer: 'rim_finance_transfer',
   createHold: 'rim_finance_create_hold',
@@ -29,6 +30,12 @@ export class FinancialLedgerRepository {
 
   async getMyAccounts() {
     const result = await this.call(RPC.accounts);
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+
+  async getMyTransactions(limit = 50) {
+    const result = await this.call(RPC.transactions, { p_limit: limit });
     if (!result.ok) throw result.error;
     return Array.isArray(result.value) ? result.value : [];
   }

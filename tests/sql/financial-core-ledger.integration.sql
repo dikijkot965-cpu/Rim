@@ -21,7 +21,7 @@ insert into public.app_user_roles values ('00000000-0000-4000-8000-000000000001'
 
 set role authenticated;
 do $test$
-declare r jsonb; h uuid; expiry timestamptz:=now()+interval '10 minutes'; a record;
+declare r jsonb; h uuid; expiry timestamptz:=now()+interval '10 minutes'; a record; history_count bigint; history_net bigint; history_limit_count bigint;
   u2 constant uuid:='00000000-0000-4000-8000-000000000002';
   u3 constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
@@ -59,9 +59,19 @@ begin
   perform public.rim_finance_transfer(u3,'TST',3000,'transfer-test-0002');
   select * into a from public.rim_finance_my_accounts() where currency_code='TST';
   if a.balance_minor_units<>5000 or a.available_minor_units<>5000 then raise exception 'incorrect sender balance'; end if;
+  select count(*),coalesce(sum(amount_minor_units),0)
+    into history_count,history_net from public.rim_finance_my_transactions(100);
+  if history_count<>3 or history_net<>5000 then raise exception 'sender transaction history is not account-scoped'; end if;
+  select count(*) into history_limit_count from public.rim_finance_my_transactions(1);
+  if history_limit_count<>1 then raise exception 'transaction history limit was not enforced'; end if;
+  select count(*) into history_limit_count from public.rim_finance_my_transactions(0);
+  if history_limit_count<>1 then raise exception 'transaction history minimum limit was not clamped'; end if;
   perform set_config('request.jwt.claim.sub',u3::text,false);
   select * into a from public.rim_finance_my_accounts() where currency_code='TST';
   if a.balance_minor_units<>5000 then raise exception 'incorrect recipient balance'; end if;
+  select count(*),coalesce(sum(amount_minor_units),0)
+    into history_count,history_net from public.rim_finance_my_transactions(100);
+  if history_count<>2 or history_net<>5000 then raise exception 'recipient transaction history leaked another account'; end if;
   begin
     perform public.rim_finance_issue_to_user(u2,'TST',1,'user-cannot-issue-01');
     raise exception 'non-admin issued currency';

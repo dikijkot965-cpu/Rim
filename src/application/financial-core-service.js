@@ -47,6 +47,16 @@ export class FinancialCoreService {
     });
   }
 
+  async getMyTransactions({ limit = 50 } = {}) {
+    return capture(async () => {
+      this.requireUser();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new RangeError('Transaction history limit must be between 1 and 100.');
+      }
+      return this.repository.getMyTransactions(limit);
+    });
+  }
+
   async openWallet(currencyCode) {
     return capture(async () => {
       this.requireUser();
