@@ -608,5 +608,31 @@
       "tests/financial-core-sql-contract.test.js"
     ],
     "status": "Application service and RPC adapter implemented; database contract staged pending isolated PostgreSQL 17 replay and security review. No production DDL applied."
+  },
+  "e2e_multi_device": {
+    "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production rollout remains disabled",
+    "runtime": [
+      "src/security/e2e/signal-protocol-runtime.js"
+    ],
+    "transfer": [
+      "src/security/e2e/device-link-approval-vault.js",
+      "src/security/e2e/device-link-transfer-coordinator.js",
+      "src/security/e2e/device-link-transfer-crypto.js",
+      "src/security/e2e/device-link-transfer-vault.js",
+      "src/security/e2e/supabase-e2e-device-link-client.js"
+    ],
+    "ui": [
+      "src/composition/settings-surface.js"
+    ],
+    "tests": [
+      "tests/e2e-secondary-device-runtime.test.js",
+      "tests/e2e-device-link-transfer-coordinator.test.js",
+      "tests/e2e-device-link-transfer-crypto.test.js",
+      "tests/e2e-device-link-approval-vault.test.js",
+      "tests/e2e-device-link-primary-proof.test.js",
+      "tests/supabase-e2e-device-link-client.test.js"
+    ],
+    "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live device-link/relay Edge Functions are v1/v2, approval-key columns are absent, 3 active devices are all primary slot 1, and no link requests exist. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
+    "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md"
   }
 }
