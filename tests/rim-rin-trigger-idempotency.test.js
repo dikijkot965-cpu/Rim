@@ -84,3 +84,15 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   assert.match(sql, /revoke all on function public\.rim_rin_complete_trigger/);
   assert.match(sql, /grant execute on function public\.rim_rin_complete_trigger[^;]*to service_role/);
 });
+
+
+test('RIN trigger uses a short-lived scoped worker token instead of the user JWT', () => {
+  const edge = read('supabase/functions/rim-rin/index.ts');
+  const trigger = edge.slice(edge.indexOf('if (action === "trigger_chat")'));
+  assert.match(edge, /async function sha256Hex/);
+  assert.match(edge, /rim_rin_issue_worker_token/);
+  assert.match(edge, /rim_rin_consume_worker_token/);
+  assert.match(edge, /rin_worker_scope_denied/);
+  assert.match(trigger, /Authorization: "Bearer " \\+ workerToken/);
+  assert.doesNotMatch(trigger, /Authorization: "Bearer " \\+ actor\.token/);
+});
