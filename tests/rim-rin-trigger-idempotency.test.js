@@ -68,6 +68,8 @@ test('RIN completion locks the claim, revalidates consent, and inserts atomicall
   assert.match(completion, /rim_rin_bot_registry/);
   assert.match(edge, /p_actor_user_id: actor\.id/);
   assert.match(edge, /claim_lost_or_authorization_changed/);
+  assert.match(edge, /async function releaseTriggerClaim/);
+  assert.match(edge, /releaseTriggerClaim\(messageId, claimToken\)/);
   assert.match(edge, /rim_rin_fail_trigger/);
   assert.match(completion, /insert into public\.chat_messages/);
   assert.match(completion, /status = 'completed'/);
