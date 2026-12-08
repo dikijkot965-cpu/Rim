@@ -18,7 +18,7 @@ test('RIN opens as a true full-viewport overlay and receives the existing RIM se
   assert.match(bridge, /postMessage\(\{ type: 'RIN_AUTH', access_token: token \}/);
   assert.ok(bridge.indexOf('state.frame = frame') < bridge.indexOf('frame.src = RIN_URL'),
     'iframe reference must exist before its first navigation/auth request');
-  assert.match(html, /rim-rin-bridge\.js\?v=4\.1\.8\.231-final2/);
+  assert.match(html, /rim-rin-bridge\\.js\\?v=4\\.1\\.8\\.\\d+-final\\d+/);
   assert.doesNotMatch(bridge, /height:calc\(100dvh - 170px\)|min-height:560px|65vh/);
 });
 
@@ -39,6 +39,7 @@ test('RIN shared-chat trigger does not fetch message text before unanimous conse
     'Edge Function must check all participants before selecting message body');
   assert.match(edge, /\[\^\\p\{L\}\\p\{N\}_\]/);
   assert.match(migration, /c\.read_enabled is true and c\.write_enabled is true and c\.trigger_enabled is true/);
+  assert.match(bridge, /write_enabled === true/);
   const contextFunction = migration.slice(migration.indexOf('function public.rim_rin_get_trigger_context'));
   assert.ok(contextFunction.indexOf('rim_rin_trigger_access_allowed') < contextFunction.indexOf('select m.created_at,m.sender_id'),
     'Context RPC must re-check access before reading message content');
