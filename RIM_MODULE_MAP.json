@@ -590,6 +590,6 @@
       "tests/financial-products.test.js",
       "tests/exchange-order-book.test.js"
     ],
-    "status": "Feature branch; 20 focused Node 22 tests passed locally. GitHub CI and full repository verification pending. Order matching does not settle trades or move funds."
+    "status": "Feature branch; 21 focused Node 22 tests passed locally. GitHub CI and full repository verification pending. Order matching does not settle trades or move funds."
   }
 }
