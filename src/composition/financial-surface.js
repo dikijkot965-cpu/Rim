@@ -152,11 +152,9 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     documentRef.body.classList.add('rim-finance-open');
     void refresh();
   }
-  const trigger = documentRef.querySelector('[data-rim-finance-open]');
-  trigger?.addEventListener('click', open);
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
   windowRef.rimOpenFinance = open;
   windowRef.rimCloseFinance = close;
-  return { open,close,refresh,dispose() { close(); trigger?.removeEventListener('click',open); documentRef.removeEventListener('keydown',escapeHandler); delete windowRef.rimOpenFinance; delete windowRef.rimCloseFinance; } };
+  return { open,close,refresh,dispose() { close(); documentRef.removeEventListener('keydown',escapeHandler); delete windowRef.rimOpenFinance; delete windowRef.rimCloseFinance; } };
 }
