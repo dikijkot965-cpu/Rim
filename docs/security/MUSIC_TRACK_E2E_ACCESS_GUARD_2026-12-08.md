@@ -15,17 +15,19 @@ Read-only production checks found:
 
 The policies are permissive for authenticated users, with a restrictive seed-only session gate. That restrictive gate checks session authorization; it does not enforce the E2E/secret conversation boundary.
 
-## Staged remediation
+## Timestamped migration and restrictive RLS remediation
 
-`supabase/staged/music-track-e2e-share-guard.sql`:
+`supabase/migrations/20261208191600_rim_music_track_e2e_share_guard.sql`:
 - updates `can_access_music_track` so legacy conversation grants are honored only when the target conversation is non-secret and `e2e_mode='off'`;
-- blocks new conversation-scoped music grants into secret or E2E conversations;
-- hides those conversation grant rows from ordinary group members;
+- blocks new conversation-scoped music grants into secret or E2E conversations with restrictive INSERT/SELECT policies;
+- hides legacy secret/E2E conversation grant rows from ordinary conversation members;
+- preserves existing permissive owner-add/read policies and the restrictive seed-only session gate instead of replacing them;
 - preserves direct user shares and normal group shares;
-- preserves the function's authenticated RLS-helper role and revokes execution from `PUBLIC` and `anon`.
+- preserves the function's authenticated RLS-helper role and revokes execution from `PUBLIC` and `anon`;
+- runs a schema/policy preflight and aborts if the reviewed production contract has drifted.
 
-The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It is wired into `.github/workflows/security-sql-integration.yml`; the full workflow passed in run `48134821668`.
+The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` applies this exact timestamped migration and exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It also asserts that the new policies are restrictive and the existing permissive policies remain present. The workflow is wired into `.github/workflows/security-sql-integration.yml`.
 
 ## Deployment status
 
-This is deliberately a **staged SQL patch**, not a timestamped Supabase migration. It has not been applied to production. Before deployment, generate the migration using the Supabase CLI, replay it against PostgreSQL 17, compare the exact live schema, verify policy dependencies and run the complete security SQL suite. Until that is done, do not add conversation-scoped music-track shares to secret or E2E conversations.
+The migration is now present in the executable migration directory and has a PostgreSQL 17 replay fixture. It has **not** been applied to production. Production remains at 158 applied migrations while the repository has 159 migration sources. Before deployment, review the migration diff against the live catalog, confirm the preflight contract, and apply through the approved Supabase migration workflow. Until then, do not add conversation-scoped music-track shares to secret or E2E conversations.

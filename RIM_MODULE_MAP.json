@@ -179,7 +179,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1222,
     "browser_e2e": "Latest fully successful main build 48081529469 on commit 4ac2c9fa: 3/3 Chromium browser smoke tests passed. Later main commit 4ac9daf only adds RIN trigger tests; its build was cancelled before full verification. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger verified 2026-12-08: 157 applied versions; repository has 157 executable migration sources; all 157 exact version matches; zero missing sources. db push remains disabled.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-08: 158 applied versions; repository contains 159 executable migration sources; 158 exact version matches; one new music-track E2E guard migration is pending deployment. db push remains disabled.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -440,11 +440,11 @@
   },
   "production_migration_ledger": {
     "applied": 158,
-    "repository_sources": 158,
+    "repository_sources": 159,
     "exact_matches": 158,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 0,
+    "unregistered_local_versions": 1,
     "db_push_allowed": false
   },
   "production_security_snapshot": {
@@ -641,11 +641,11 @@
   },
   "staged_security": {
     "music_track_e2e_share_guard": {
-      "patch": "supabase/staged/music-track-e2e-share-guard.sql",
+      "migration": "supabase/migrations/20261208191600_rim_music_track_e2e_share_guard.sql",
       "integration_test": "tests/sql/security-music-track-e2e-share-guard.integration.sql",
       "evidence_document": "docs/security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md",
-      "status": "Staged SQL patch and PostgreSQL 17 integration fixture; not a timestamped migration and not applied to production. Live production has zero conversation-scoped music access rows. The patch blocks legacy reads and new shares for secret/E2E conversations while preserving direct-user and normal-group sharing.",
-      "integration_test_status": "passed",
+      "status": "Timestamped migration prepared for PostgreSQL 17 CI replay; not applied to production. Live production has zero conversation-scoped music access rows. The migration updates the access helper and adds restrictive SELECT/INSERT guards while preserving existing permissive policies and the seed-only gate.",
+      "integration_test_status": "pending-current-commit-ci",
       "last_verified_run": "48134821668"
     }
   }

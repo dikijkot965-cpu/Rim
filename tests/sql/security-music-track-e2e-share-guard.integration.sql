@@ -155,8 +155,8 @@ on public.music_track_access as restrictive for all to authenticated
 using (private.rim_seed_session_authorized())
 with check (private.rim_seed_session_authorized());
 
-\echo 'Apply staged music-track E2E/secret-conversation guard'
-\i supabase/staged/music-track-e2e-share-guard.sql
+\echo 'Apply timestamped music-track E2E/secret-conversation migration'
+\i supabase/migrations/20261208191600_rim_music_track_e2e_share_guard.sql
 
 do $privileges$
 begin
@@ -165,6 +165,17 @@ begin
   end if;
   if not has_function_privilege('authenticated', 'public.can_access_music_track(uuid)', 'EXECUTE') then
     raise exception 'authenticated role cannot execute RLS music access helper';
+  end if;
+
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_secret_e2e_scope_select_guard' and permissive='RESTRICTIVE' and cmd='SELECT') then
+    raise exception 'restrictive music access SELECT scope guard is missing';
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_secret_e2e_scope_insert_guard' and permissive='RESTRICTIVE' and cmd='INSERT') then
+    raise exception 'restrictive music access INSERT scope guard is missing';
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_owner_add' and permissive='PERMISSIVE')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_read' and permissive='PERMISSIVE') then
+    raise exception 'existing permissive music access policies were not preserved';
   end if;
 end
 $privileges$;
