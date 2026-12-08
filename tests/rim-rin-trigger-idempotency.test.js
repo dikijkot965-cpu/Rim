@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+
+test('RIN claims a source message before reading shared conversation context', () => {
+  const edge = read('supabase/functions/rim-rin/index.ts');
+  const claim = edge.indexOf('rim_rin_claim_trigger');
+  const context = edge.indexOf('select("sender_id,body,created_at")', claim);
+  assert.ok(claim >= 0);
+  assert.ok(context > claim);
+  assert.match(edge, /duplicate_or_in_progress/);
+});
+
+test('RIN persists the bot reply and completes its idempotency job through one RPC', () => {
+  const edge = read('supabase/functions/rim-rin/index.ts');
+  assert.match(edge, /rim_rin_complete_trigger/);
+  assert.match(edge, /claim_lost/);
+  assert.doesNotMatch(edge, /db\.from\("chat_messages"\)\.insert\(\{ conversation_id: id, sender_id: bot\.bot_user_id, body: answer \}\)/);
+});
+
+test('RIN releases failed generation claims for bounded retries', () => {
+  const edge = read('supabase/functions/rim-rin/index.ts');
+  assert.match(edge, /rim_rin_fail_trigger/);
+  assert.match(edge, /generation_unavailable/);
+  assert.match(edge, /empty_or_oversized_response/);
+});
+
+test('RIN trigger claims are unique and revalidate membership and protected scope', () => {
+  const sql = read('supabase/migrations/20261208135000_rim_rin_trigger_idempotency.sql');
+  assert.match(sql, /message_id text primary key/);
+  assert.match(sql, /join public\.conversation_members cm/);
+  assert.match(sql, /coalesce\(c\.is_secret, false\) = false/);
+  assert.match(sql, /c\.e2e_mode = 'off'/);
+  assert.match(sql, /attempts < 5/);
+  assert.match(sql, /lease_expires_at <= now\(\)/);
+});
+
+test('RIN completion locks the claim and inserts the bot response atomically', () => {
+  const sql = read('supabase/migrations/20261208135000_rim_rin_trigger_idempotency.sql');
+  const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
+  assert.match(completion, /for update/);
+  assert.match(completion, /rim_rin_bot_registry/);
+  assert.match(completion, /insert into public\.chat_messages/);
+  assert.match(completion, /status = 'completed'/);
+  assert.match(sql, /revoke all on function public\.rim_rin_complete_trigger/);
+  assert.match(sql, /grant execute on function public\.rim_rin_complete_trigger[^;]*to service_role/);
+});
