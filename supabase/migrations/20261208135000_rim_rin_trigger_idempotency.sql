@@ -39,6 +39,30 @@ begin
        and cm.user_id = p_actor_user_id
        and coalesce(c.is_secret, false) = false
        and c.e2e_mode = 'off'
+       and (
+         exists (
+           select 1 from public.rim_rin_installs i
+            where i.user_id = p_actor_user_id
+              and i.conversation_id = c.id
+              and i.state = 'active'
+         )
+         or not exists (
+           select 1
+             from public.conversation_members participant
+            where participant.conversation_id = c.id
+              and participant.user_id is distinct from (
+                select bot_user_id from public.rim_rin_bot_registry where id = true
+              )
+              and not exists (
+                select 1 from public.rim_rin_chat_consents consent
+                 where consent.conversation_id = c.id
+                   and consent.user_id = participant.user_id
+                   and consent.read_enabled is true
+                   and consent.write_enabled is true
+                   and consent.trigger_enabled is true
+              )
+         )
+       )
   ) then return false; end if;
 
   insert into public.rim_rin_trigger_jobs (
