@@ -372,10 +372,19 @@ async function handleAction(actor: Actor, body: any) {
     if (claim.data !== true) return { ignored: true, reason: "duplicate_or_in_progress" };
 
     try {
-      const { data: context, error: contextError } = await db.from("chat_messages").select("sender_id,body,created_at")
-        .eq("conversation_id", id).order("created_at", { ascending: false }).limit(18);
+      const { data: context, error: contextError } = await db.rpc("rim_rin_get_trigger_context", {
+        p_message_id: messageId,
+        p_conversation_id: id,
+        p_actor_user_id: actor.id,
+        p_bot_user_id: bot.bot_user_id,
+        p_claim_token: claimToken
+      });
       if (contextError) throw contextError;
-      const messages = (context || []).reverse().map((m: any) => ({
+      if (!Array.isArray(context) || context.length === 0) {
+        await releaseTriggerClaim(messageId, claimToken);
+        return { ignored: true, reason: "authorization_changed_before_context" };
+      }
+      const messages = context.map((m: any) => ({
         role: m.sender_id === bot.bot_user_id ? "assistant" : "user",
         content: String(m.body || "").slice(0, 6000)
       })).filter((m: any) => m.content);
