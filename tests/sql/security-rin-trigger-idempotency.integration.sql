@@ -11,6 +11,7 @@ end
 $roles$;
 
 create schema if not exists auth;
+create schema if not exists private;
 create table auth.users (id uuid primary key);
 
 create table public.conversations (
@@ -85,6 +86,53 @@ insert into public.chat_messages(id, conversation_id, sender_id, body) values
 
 \echo 'Apply staged RIN trigger idempotency migration'
 \i supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql
+
+do $worker_tokens$
+declare
+  issued boolean;
+  consumed_user uuid;
+  remaining integer;
+begin
+  issued := public.rim_rin_issue_worker_token(
+    repeat('a', 64),
+    '00000000-0000-4000-8000-000000000001',
+    clock_timestamp() + interval '60 seconds'
+  );
+  if not issued then raise exception 'worker token was not issued'; end if;
+
+  select user_id into consumed_user
+    from public.rim_rin_consume_worker_token(repeat('a', 64), 'prepare_generation');
+  if consumed_user <> '00000000-0000-4000-8000-000000000001' then
+    raise exception 'prepare scope did not resolve the bound actor';
+  end if;
+
+  select user_id into consumed_user
+    from public.rim_rin_consume_worker_token(repeat('a', 64), 'complete_generation');
+  if consumed_user <> '00000000-0000-4000-8000-000000000001' then
+    raise exception 'complete scope did not resolve the bound actor';
+  end if;
+
+  select count(*) into remaining
+    from public.rim_rin_consume_worker_token(repeat('a', 64), 'complete_generation');
+  if remaining <> 0 then raise exception 'worker token was reusable beyond its two scoped calls'; end if;
+
+  issued := public.rim_rin_issue_worker_token(
+    repeat('b', 64),
+    '00000000-0000-4000-8000-000000000001',
+    clock_timestamp() + interval '60 seconds'
+  );
+  update private.rim_rin_worker_tokens
+     set expires_at = clock_timestamp() - interval '1 second'
+   where token_hash = repeat('b', 64);
+  select count(*) into remaining
+    from public.rim_rin_consume_worker_token(repeat('b', 64), 'prepare_generation');
+  if remaining <> 0 then raise exception 'expired worker token was accepted'; end if;
+
+  select count(*) into remaining
+    from public.rim_rin_consume_worker_token(repeat('a', 64), 'profile');
+  if remaining <> 0 then raise exception 'unsupported scope was accepted'; end if;
+end
+$worker_tokens$;
 
 do $authorization$
 declare
@@ -319,6 +367,18 @@ $concurrency$;
 
 do $grants$
 begin
+  if has_table_privilege('authenticated', 'private.rim_rin_worker_tokens', 'SELECT')
+     or has_table_privilege('service_role', 'private.rim_rin_worker_tokens', 'SELECT') then
+    raise exception 'RIN worker token table has direct role grants';
+  end if;
+  if not has_function_privilege('service_role', 'public.rim_rin_issue_worker_token(text,uuid,timestamptz)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.rim_rin_consume_worker_token(text,text)', 'EXECUTE') then
+    raise exception 'service_role is missing scoped token RPC grants';
+  end if;
+  if has_function_privilege('authenticated', 'public.rim_rin_issue_worker_token(text,uuid,timestamptz)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.rim_rin_consume_worker_token(text,text)', 'EXECUTE') then
+    raise exception 'authenticated role can issue or consume worker tokens';
+  end if;
   if has_table_privilege('authenticated', 'public.rim_rin_trigger_jobs', 'SELECT') then
     raise exception 'authenticated role can read trigger job ledger';
   end if;
