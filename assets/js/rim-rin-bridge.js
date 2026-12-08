@@ -1,21 +1,33 @@
-/* RIM ↔ RIN bridge. RIN receives only the authenticated session token from this exact iframe origin. */
+/* RIM ↔ RIN embedded bridge.
+ * Embedded RIN uses the already authenticated RIM Supabase session.
+ * No separate RIM ID login is required inside the RIM application.
+ */
 (() => {
   'use strict';
   const RIN_ORIGIN = 'https://rin-ai.dikijkot965.workers.dev';
   const RIN_URL = RIN_ORIGIN + '/?embedded=1';
-  const state = { oauthBusy: false, installBusy: false, conversationId: null, botUserId: null, frame: null, subscriptions: new Map(), triggerBusy: new Set() };
-  const db = () => window.db || window.__RIM_LEGACY_CONTEXT?.db || null;
+  const state = {
+    oauthBusy: false, installBusy: false, authListenerReady: false,
+    conversationId: null, botUserId: null, frame: null, overlay: null,
+    subscriptions: new Map(), triggerBusy: new Set(), returnTo: 'tools',
+    bodyOverflow: ''
+  };
+  const db = () => window.__RIM_LEGACY_CONTEXT?.db || window.db || null;
   const user = () => window.__RIM_LEGACY_CONTEXT?.getUser?.() || window.currentUser || null;
-  const notify = text => window.__RIM_LEGACY_CONTEXT?.notify?.(text) || console.info('[RIN]', text);
+  const notify = message => {
+    try { window.__RIM_LEGACY_CONTEXT?.notify?.(message); }
+    catch { console.info('[RIN]', message); }
+  };
   async function invoke(action, payload = {}) {
     const client = db();
-    if (!client?.functions) throw new Error('Сервис RIN пока не подключён.');
+    if (!client?.functions) throw new Error('Сервис РИН пока не подключён.');
     const { data, error } = await client.functions.invoke('rim-rin', { body: { action, ...payload } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
-    if (data?.ok === false) throw new Error(data.error || 'Запрос RIN отклонён.');
+    if (data?.ok === false) throw new Error(data.error || 'Запрос РИН отклонён.');
     return data?.result ?? data;
   }
+
   async function ensureInstalled() {
     if (!user()?.id || state.installBusy) return;
     state.installBusy = true;
@@ -33,52 +45,91 @@
       await refreshSubscriptions();
     } catch (error) {
       console.warn('[RIN] install deferred:', error?.message || error);
+      window.__RIM_RIN_INSTALL_ERROR = String(error?.message || error);
     } finally { state.installBusy = false; }
   }
-  function getToolsBody() {
-    if (typeof window.rimOpenTools === 'function') window.rimOpenTools();
-    else if (typeof window.openTools === 'function') window.openTools();
-    const section = document.getElementById('toolsSection');
-    if (!section) return null;
-    ['chatsSection','feedSection','channelsSection','musicSection','moreSection'].forEach(id => { const node = document.getElementById(id); if (node) { node.classList.add('hidden'); node.style.display = 'none'; } });
-    section.classList.remove('hidden');
-    section.style.display = 'flex';
-    let body = section.querySelector('.rim-section-body');
-    if (!body) {
-      body = document.createElement('div');
-      body.className = 'rim-section-body';
-      section.append(body);
+
+  function closeRinChat() {
+    if (!state.overlay) return;
+    state.overlay.remove();
+    state.overlay = null;
+    state.frame = null;
+    document.body.style.overflow = state.bodyOverflow;
+    if (state.returnTo === 'tools') {
+      if (typeof window.openToolsPage === 'function') window.openToolsPage();
+      else if (typeof window.openTools === 'function') window.openTools();
+    } else if (typeof window.showSection === 'function') {
+      window.showSection('chats');
     }
-    return body;
   }
-  window.rimOpenRinChat = () => {
-    if (!user()?.id) { notify('Войдите в RIM, чтобы открыть РИН.'); return; }
-    const body = getToolsBody();
-    if (!body) { notify('Не удалось открыть раздел инструментов.'); return; }
-    body.replaceChildren();
-    const panel = document.createElement('section');
-    panel.className = 'rim-rin-embedded';
-    panel.style.cssText = 'display:flex;flex-direction:column;min-height:65vh;height:calc(100dvh - 170px);border:1px solid var(--rim-border,#343943);border-radius:16px;overflow:hidden;background:var(--surface,#17191e)';
-    const head = document.createElement('header');
-    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--rim-border,#343943)';
-    const title = document.createElement('strong');
-    title.textContent = 'РИН · Русская Императорская Нейросеть';
+
+  function openRinChat(source = 'tools') {
+    if (!user()?.id) {
+      notify('Сначала войдите в RIM. Отдельная авторизация РИН не нужна.');
+      return false;
+    }
+    if (state.overlay) return true;
+    state.returnTo = source === 'chat' ? 'chat' : 'tools';
+    const overlay = document.createElement('section');
+    overlay.id = 'rimRinFullscreen';
+    overlay.setAttribute('aria-label', 'РИН — Русская Императорская Нейросеть');
+    overlay.style.cssText = [
+      'position:fixed','inset:0','z-index:2147483000','display:flex',
+      'flex-direction:column','width:100vw','height:100dvh','min-height:100dvh',
+      'margin:0','padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)',
+      'background:#101114','overflow:hidden'
+    ].join(';');
+    const header = document.createElement('header');
+    header.style.cssText = 'height:48px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:#17191e;color:#f1f2f4;border-bottom:1px solid #30343d;font:600 13px system-ui,sans-serif';
+    const heading = document.createElement('strong');
+    heading.textContent = 'РИН · Русская Императорская Нейросеть';
     const close = document.createElement('button');
-    close.type = 'button'; close.textContent = 'Закрыть'; close.className = 'secondary-button';
-    close.addEventListener('click', () => { if (typeof window.rimOpenTools === 'function') window.rimOpenTools(); });
-    head.append(title, close);
+    close.type = 'button';
+    close.textContent = 'Закрыть';
+    close.setAttribute('aria-label', 'Закрыть РИН');
+    close.style.cssText = 'border:1px solid #484e59;background:#22252b;color:#f1f2f4;border-radius:9px;padding:8px 13px;font:600 12px system-ui,sans-serif';
+    close.addEventListener('click', closeRinChat);
+    header.append(heading, close);
+
     const frame = document.createElement('iframe');
     frame.title = 'РИН — Русская Императорская Нейросеть';
-    frame.src = RIN_URL;
     frame.referrerPolicy = 'strict-origin';
     frame.allow = 'clipboard-write';
-    frame.style.cssText = 'border:0;flex:1;width:100%;min-height:560px;background:#101114';
-    panel.append(head, frame);
-    body.append(panel);
+    frame.setAttribute('allowfullscreen', '');
+    frame.style.cssText = 'display:block;border:0;flex:1 1 auto;width:100%;height:calc(100dvh - 48px);min-height:0;background:#101114';
+    // Set the reference and listeners BEFORE navigation so the first auth request cannot race the parent.
     state.frame = frame;
-    window.__RIM_RIN_FRAME = frame;
-    frame.addEventListener('load', () => sendSessionToFrame());
-  };
+    frame.addEventListener('load', () => { void sendSessionToFrame(); });
+    overlay.append(header, frame);
+    state.bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    state.overlay = overlay;
+    document.body.append(overlay);
+    frame.src = RIN_URL;
+    return true;
+  }
+  window.rimOpenRinChat = () => openRinChat('tools');
+  window.rimCloseRinChat = closeRinChat;
+
+  async function sendSessionToFrame() {
+    const client = db();
+    const target = state.frame?.contentWindow;
+    if (!client?.auth || !target) return false;
+    const { data, error } = await client.auth.getSession();
+    const token = data?.session?.access_token;
+    if (error || !token) {
+      try { target.postMessage({ type: 'RIN_AUTH_ERROR', reason: 'RIM_SESSION_REQUIRED' }, RIN_ORIGIN); } catch {}
+      return false;
+    }
+    try {
+      target.postMessage({ type: 'RIN_AUTH', access_token: token }, RIN_ORIGIN);
+      return true;
+    } catch (error) {
+      console.warn('[RIN] session handoff failed:', error?.message || error);
+      return false;
+    }
+  }
+
   async function handleRinOAuthStart() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('rin_oauth_start') !== '1' || state.oauthBusy) return;
@@ -86,13 +137,13 @@
     if (!client?.auth || !client?.functions) return;
     const { data, error } = await client.auth.getSession();
     if (error || !data?.session?.access_token) {
-      notify('Войдите в RIM, чтобы подтвердить вход в РИН.');
+      notify('Войдите в RIM, чтобы подтвердить вход в отдельную веб-версию РИН.');
       return;
     }
     const stateValue = params.get('state') || '';
     const challenge = params.get('challenge') || '';
     const redirectUri = params.get('redirect_uri') || '';
-    if (!/^[0-9a-f-]{36}$/i.test(stateValue) || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge) || redirectUri !== 'https://rin-ai.dikijkot965.workers.dev/auth/callback') {
+    if (!/^[0-9a-f-]{36}$/i.test(stateValue) || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge) || redirectUri !== RIN_ORIGIN + '/auth/callback') {
       notify('Некорректный запрос авторизации РИН.');
       return;
     }
@@ -101,31 +152,21 @@
       const result = await client.functions.invoke('rim-id/authorize', {
         body: {
           client_id: '9f7b1d5e-5c24-4c6b-8f7a-3d2e1a0b9c8d',
-          redirect_uri: redirectUri,
-          code_challenge: challenge,
-          code_challenge_method: 'S256',
-          scopes: ['openid', 'profile'],
-          state: stateValue
+          redirect_uri: redirectUri, code_challenge: challenge,
+          code_challenge_method: 'S256', scopes: ['openid', 'profile'], state: stateValue
         }
       });
       if (result.error) throw result.error;
       const redirectTo = result.data?.redirect_to || result.data?.result?.redirect_to;
       if (!redirectTo) throw new Error(result.data?.error || 'RIM ID не вернул адрес перенаправления.');
       const target = new URL(redirectTo);
-      if (target.origin !== 'https://rin-ai.dikijkot965.workers.dev' || target.pathname !== '/auth/callback') throw new Error('RIM ID вернул недопустимый адрес.');
+      if (target.origin !== RIN_ORIGIN || target.pathname !== '/auth/callback') throw new Error('RIM ID вернул недопустимый адрес.');
       window.location.replace(target.toString());
     } catch (error) {
       state.oauthBusy = false;
       notify('Не удалось подтвердить вход РИН: ' + (error?.message || error));
       console.error('[RIN] PKCE authorize failed:', error);
     }
-  }
-  async function sendSessionToFrame() {
-    const client = db();
-    if (!client?.auth || !state.frame?.contentWindow) return;
-    const { data, error } = await client.auth.getSession();
-    if (error || !data?.session?.access_token) return;
-    state.frame.contentWindow.postMessage({ type: 'RIN_AUTH', access_token: data.session.access_token }, RIN_ORIGIN);
   }
 
   async function sendPopupAuth() {
@@ -135,23 +176,26 @@
     const { data, error } = await client.auth.getSession();
     const accessToken = data?.session?.access_token;
     if (error || !accessToken) return;
-    try { window.opener.postMessage({ type: 'RIN_AUTH', access_token: accessToken }, RIN_ORIGIN); window.setTimeout(() => window.close(), 250); }
-    catch (error) { console.warn('[RIN] popup auth handoff failed:', error); }
+    try {
+      window.opener.postMessage({ type: 'RIN_AUTH', access_token: accessToken }, RIN_ORIGIN);
+      window.setTimeout(() => window.close(), 250);
+    } catch (error) { console.warn('[RIN] popup auth handoff failed:', error); }
   }
+
   window.addEventListener('message', event => {
     if (event.origin !== RIN_ORIGIN || event.source !== state.frame?.contentWindow) return;
     if (event.data?.type === 'RIN_AUTH_REQUEST') void sendSessionToFrame();
     if (event.data?.type === 'RIN_REFRESH_SUBSCRIPTIONS') void refreshSubscriptions();
-    if (event.data?.type === 'RIN_CLOSE') {
-      if (typeof window.rimOpenTools === 'function') window.rimOpenTools();
-    }
+    if (event.data?.type === 'RIN_CLOSE') closeRinChat();
   });
+
   function patchOpenConversation() {
     const original = window.openConversation;
-    if (typeof original !== 'function' || original.__rimRinWrapped) return;
+    if (typeof original !== 'function' || original.__rimRinWrapped) return false;
     const wrapped = function(id, ...args) {
-      if (state.conversationId && String(id) === String(state.conversationId)) {
-        window.rimOpenRinChat();
+      const rinId = state.conversationId || window.__RIM_RIN_CONVERSATION_ID;
+      if (rinId && String(id) === String(rinId)) {
+        openRinChat('chat');
         return Promise.resolve(true);
       }
       return original.call(this, id, ...args);
@@ -159,25 +203,39 @@
     wrapped.__rimRinWrapped = true;
     wrapped.__rimRinOriginal = original;
     window.openConversation = wrapped;
+    return true;
   }
+
   async function refreshSubscriptions() {
     const client = db();
     if (!client?.channel || !user()?.id) return;
     let chats = [];
     try { chats = (await invoke('list_shared_chats')).chats || []; }
-    catch (error) { console.warn('[RIN] chat permissions unavailable:', error?.message || error); return; }
-    const eligible = new Set(chats.filter(c => c.id === state.conversationId || c.consent?.read_enabled === true).map(c => c.id));
+    catch (error) {
+      console.warn('[RIN] chat permissions unavailable:', error?.message || error);
+      return;
+    }
+    // The client only schedules a server check after this user's own read+trigger consent.
+    // The Edge Function independently verifies every participant before it fetches message text.
+    const eligible = new Set(chats.filter(c =>
+      c.id === state.conversationId ||
+      (c.consent?.read_enabled === true && c.consent?.trigger_enabled === true)
+    ).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
-      if (!eligible.has(id)) { try { await client.removeChannel(channel); } catch {} state.subscriptions.delete(id); }
+      if (!eligible.has(id)) {
+        try { await client.removeChannel(channel); } catch {}
+        state.subscriptions.delete(id);
+      }
     }
     for (const id of eligible) {
       if (state.subscriptions.has(id)) continue;
       const channel = client.channel('rin-trigger-' + id).on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'conversation_id=eq.' + id
       }, payload => {
+        // Never forward message content from Realtime to RIN. Only the row ID is sent;
+        // the Edge Function rechecks all consents before reading the body/context.
         const row = payload?.new || {};
-        if (!row.id || row.sender_id === state.botUserId) return;
-        if (state.triggerBusy.has(row.id)) return;
+        if (!row.id || row.sender_id === state.botUserId || state.triggerBusy.has(row.id)) return;
         state.triggerBusy.add(row.id);
         void invoke('trigger_chat', { conversation_id: id, message_id: row.id })
           .catch(error => console.warn('[RIN] trigger ignored:', error?.message || error))
@@ -186,32 +244,63 @@
       state.subscriptions.set(id, channel);
     }
   }
-  const originalSignOut = window.signOut;
-  if (typeof originalSignOut === 'function' && !originalSignOut.__rimRinWrapped) {
-    const wrapped = async function(...args) {
-      for (const channel of state.subscriptions.values()) { try { await db()?.removeChannel(channel); } catch {} }
-      state.subscriptions.clear();
-      state.conversationId = null; state.botUserId = null;
-      return originalSignOut.apply(this, args);
-    };
-    wrapped.__rimRinWrapped = true;
-    window.signOut = wrapped;
-  }
-  window.__RIM_RIN_REFRESH = refreshSubscriptions;
-  window.__RIM_RIN_AFTER_INIT = () => { patchOpenConversation(); void ensureInstalled(); };
-  const client = db();
-  if (client?.auth) {
-    client.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void sendSessionToFrame(); void handleRinOAuthStart(); }, 800);
-      if (event === 'SIGNED_OUT') {
-        try { state.frame?.contentWindow?.postMessage({ type: 'RIN_SIGNED_OUT' }, RIN_ORIGIN); } catch {}
-        for (const channel of state.subscriptions.values()) { try { void client.removeChannel(channel); } catch {} }
-        state.subscriptions.clear(); state.conversationId = null; state.botUserId = null;
-      }
-    });
+
+  function attachAuth() {
+    const client = db();
+    if (!client?.auth) return false;
+    if (!state.authListenerReady) {
+      state.authListenerReady = true;
+      client.auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+          window.setTimeout(() => {
+            patchOpenConversation();
+            void ensureInstalled();
+            void sendPopupAuth();
+            void sendSessionToFrame();
+            void handleRinOAuthStart();
+          }, 150);
+        }
+        if (event === 'SIGNED_OUT') {
+          try { state.frame?.contentWindow?.postMessage({ type: 'RIN_SIGNED_OUT' }, RIN_ORIGIN); } catch {}
+          for (const channel of state.subscriptions.values()) {
+            try { void client.removeChannel(channel); } catch {}
+          }
+          state.subscriptions.clear();
+          state.conversationId = null;
+          state.botUserId = null;
+          window.__RIM_RIN_CONVERSATION_ID = null;
+          window.__RIM_RIN_BOT_USER_ID = null;
+        }
+      });
+    }
     client.auth.getSession().then(({ data, error }) => {
-      if (!error && data?.session?.user) setTimeout(() => { patchOpenConversation(); void ensureInstalled(); void sendPopupAuth(); void handleRinOAuthStart(); }, 2500);
+      if (!error && data?.session?.user) {
+        patchOpenConversation();
+        void ensureInstalled();
+        void sendPopupAuth();
+        void sendSessionToFrame();
+        void handleRinOAuthStart();
+      }
     }).catch(error => console.warn('[RIN] session bootstrap:', error));
+    return true;
   }
-  setTimeout(patchOpenConversation, 1500);
+
+  window.__RIM_RIN_REFRESH = refreshSubscriptions;
+  window.__RIM_RIN_AFTER_INIT = () => {
+    patchOpenConversation();
+    void ensureInstalled();
+  };
+
+  // The app bundle is loaded asynchronously; retry binding rather than assuming it exists after 1.5 s.
+  let attempts = 0;
+  const bootstrapTimer = window.setInterval(() => {
+    attempts += 1;
+    patchOpenConversation();
+    attachAuth();
+    if (attempts >= 120 || (state.authListenerReady && window.openConversation?.__rimRinWrapped)) {
+      window.clearInterval(bootstrapTimer);
+    }
+  }, 250);
+  patchOpenConversation();
+  attachAuth();
 })();
