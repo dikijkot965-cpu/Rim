@@ -126,6 +126,7 @@ export class NavigationPagesController {
     const section = this.#ensureSection('toolsSection', 'Инструменты');
     this.#showOnly('toolsSection');
     const items = [
+      { action: 'rimOpenFinance', title: '₿ Финансы', sub: 'Кошелёк, внутренние счета, переводы и финансовый журнал' },
       { action: 'rimOpenRinChat', title: '✦ РИН', sub: 'Русская Императорская Нейросеть · отдельные диалоги и настройки' },
       { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
       { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
