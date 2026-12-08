@@ -324,3 +324,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Regression tests cover alternate strings that decode to identical bytes, including the stored primary and pending secondary approval keys.
 - PR CI passed: 1,166/1,166 unit/regression tests, 2/2 Signal relay tests, browser smoke, architecture/syntax checks and PostgreSQL security integration.
 - The updated primary-device proof migration was replayed against the live PostgreSQL 17 schema in an explicit transaction and rolled back. No production schema, rows, Edge Functions or migration ledger were changed; the migration remains staged and the feature flag remains off.
+
+## Financial domain expansion — 2026-12-08
+
+- Added bounded overdraft semantics to financial accounts. An overdraft now requires an explicit positive minor-unit limit; spending cannot exceed that limit. The previous boolean-only flag allowed an unbounded negative balance.
+- Added pure deposit-product validation and deterministic simple/daily interest accrual using BigInt minor units and half-even rounding.
+- Added loan-product validation, annuity and equal-principal repayment schedules, UTC month-end date clamping, and explicit repayment allocation order (fees → penalties → interest → principal). Unapplied overpayment is returned, never silently discarded.
+- Added a deterministic limit-order matcher with price-time priority, partial fills, resting-order execution price, expiry filtering, duplicate/order-side/market/currency checks, future-order rejection, and self-trade prevention.
+- The matching engine is deliberately not a settlement engine: it does not reserve balances, transfer securities, charge fees, or persist the order book. Those operations must be integrated atomically with the financial Ledger before any exchange UI can submit orders.
+- Scope remains a closed-loop virtual economy. No external deposits, withdrawals, real payment provider, or production database changes were introduced.
+- Local focused verification: Node.js v22.16.0, 20/20 tests passed across the new banking, order-book and overdraft test files. Full repository CI has not yet been run for this branch.

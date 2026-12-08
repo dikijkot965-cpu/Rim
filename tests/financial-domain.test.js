@@ -256,9 +256,19 @@ test('spend validation respects holds, account status and overdraft policy', () 
 
 test('overdraft is explicit and never inferred from account type', () => {
   const noOverdraft = userLiabilityAccount();
-  const overdraft = userLiabilityAccount({ allowOverdraft: true });
-  assert.throws(() => assertCanSpend(noOverdraft, [], [], 1n), /Insufficient/);
-  assert.equal(assertCanSpend(overdraft, [], [], 1n).remainingAvailableMinorUnits, -1n);
+  const overdraft = userLiabilityAccount({
+    allowOverdraft: true,
+    overdraftLimitMinorUnits: 100n
+  });
+  assert.throws(() => userLiabilityAccount({ allowOverdraft: true }), /positive explicit limit/);
+  assert.throws(() => userLiabilityAccount({ overdraftLimitMinorUnits: 1n }), /requires allowOverdraft/);
+  assert.throws(() => userLiabilityAccount({
+    allowOverdraft: true,
+    overdraftLimitMinorUnits: -1n
+  }), /cannot be negative/);
+  assert.throws(() => assertCanSpend(noOverdraft, [], [], 1n), /overdraft limit exceeded/);
+  assert.equal(assertCanSpend(overdraft, [], [], 100n).remainingAvailableMinorUnits, -100n);
+  assert.throws(() => assertCanSpend(overdraft, [], [], 101n), /overdraft limit exceeded/);
 });
 
 test('hold transitions are one-way and enforce expiry', () => {
