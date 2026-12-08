@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.231",
+  "version": "4.1.8-iteration.232",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -145,7 +145,8 @@
       "src/composition/settings-surface.js",
       "src/composition/shell-surface.js",
       "src/composition/social-surface.js",
-      "src/composition/community-creation-surface.js"
+      "src/composition/community-creation-surface.js",
+      "src/composition/financial-surface.js"
     ],
     "security": [
       "src/security/e2e/crypto-engine.js",
@@ -438,9 +439,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 157,
-    "repository_sources": 157,
-    "exact_matches": 157,
+    "applied": 158,
+    "repository_sources": 158,
+    "exact_matches": 158,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -607,7 +608,8 @@
       "tests/financial-core-service.test.js",
       "tests/financial-core-sql-contract.test.js"
     ],
-    "status": "Application service and RPC adapter implemented; database contract staged pending isolated PostgreSQL 17 replay and security review. No production DDL applied."
+    "status": "Application service and RPC adapter implemented; database contract staged pending isolated PostgreSQL 17 replay and security review. No production DDL applied.",
+    "ui": "src/composition/financial-surface.js"
   },
   "e2e_multi_device": {
     "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production rollout remains disabled",

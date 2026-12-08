@@ -53,7 +53,7 @@ Main build and verification run [48127679294](https://github.com/dikijkot965-cpu
 
 The connected production project is healthy on PostgreSQL 17.11. The current live snapshot confirms:
 
-- 157 applied migrations; latest version `20261207182301`.
+- 158 applied migrations; latest version `20261208230000` (the separate RIN trigger-runtime migration; E2E approval-key schema is still absent).
 - `rim-e2e-device-link`: deployed Edge Function version **1**.
 - `rim-e2e-relay`: deployed Edge Function version **2**.
 - Neither `public.rim_e2e_relay_devices` nor `public.rim_e2e_device_link_requests` has the device-bound approval-public-key columns required by the V2 primary-device proof contract.
@@ -62,7 +62,7 @@ The connected production project is healthy on PostgreSQL 17.11. The current liv
 
 The production Edge Function V1 still verifies the account-level Signal identity signature for approvals. The updated mainline Edge Functions use the per-device primary approval key and V2 proof contract, but they have not been deployed. The matching SQL remains staged under `supabase/archive/unapplied/`, outside the executable migration directory.
 
-No production SQL, migration history, Edge Function, Storage configuration or user data was changed during this audit.
+This E2E audit did not apply or modify any E2E migration, E2E Edge Function, Storage configuration or user data. During the same session, the separate RIN trigger-runtime migration `20261208230000` was applied by the concurrent RIN rollout; it did not add the missing E2E approval-key columns or change the E2E Edge Functions.
 
 ## Remaining production gates
 
