@@ -17,6 +17,7 @@ on:
       - 'supabase/archive/unapplied/20261206_*.sql'
       - 'supabase/archive/unapplied/20261206235000_*.sql'
       - 'supabase/archive/unapplied/20261207*.sql'
+      - 'supabase/archive/unapplied/20261208*.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
 
