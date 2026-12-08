@@ -638,5 +638,13 @@
     ],
     "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live device-link/relay Edge Functions are v1/v2, approval-key columns are absent, 3 active devices are all primary slot 1, and no link requests exist. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
     "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md"
+  },
+  "staged_security": {
+    "music_track_e2e_share_guard": {
+      "patch": "supabase/staged/music-track-e2e-share-guard.sql",
+      "integration_test": "tests/sql/security-music-track-e2e-share-guard.integration.sql",
+      "evidence_document": "docs/security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md",
+      "status": "Staged SQL patch and PostgreSQL 17 integration fixture; not a timestamped migration and not applied to production. Live production has zero conversation-scoped music access rows. The patch blocks legacy reads and new shares for secret/E2E conversations while preserving direct-user and normal-group sharing."
+    }
   }
 }

@@ -20,6 +20,11 @@
 - Added action-boundary feature-flag checks so direct invocation of begin/approve/redeem cannot bypass the production rollout gate.
 - The production rollout remains disabled; see the limitations below.
 
+### Music library privacy boundary
+
+- Audited a private-track sharing path that could inherit access from secret/E2E conversation membership. Added a staged SQL guard and isolated PostgreSQL 17 integration fixture for both read and write paths.
+- Production currently has zero conversation-scoped music-access rows; the staged guard is not a deployable migration and has not been applied. Do not share private music tracks into secret/E2E conversations until the migration is generated, reviewed and deployed.
+
 ### Financial workspace preview
 
 - Added an authenticated-app finance workspace for account snapshots, wallet opening, peer transfers, 24-hour holds and admin-only currency creation through the RPC-backed application service.
@@ -38,7 +43,8 @@
 - **Finance is a UI/domain preview, not a deployed financial service.** Production currently has zero `rim_finance_*` tables and zero `rim_finance_*` RPCs. The SQL contract remains staged pending isolated PostgreSQL 17 replay, RLS/grant review and an explicitly gated migration.
 - **E2E multi-device linking is not enabled in production.** The live `rim-e2e-device-link` Edge Function remains v1 and `rim-e2e-relay` v2; the production schema lacks the per-device approval-public-key columns. The feature flag remains off, and the live device catalog has no secondary slots. Do not enable the flag until the matching migration and Edge Functions are deployed and real two-device acceptance passes.
 - Identity transfer does not copy local message history. Group master-key state is transferred where supported; message history remains device-local. Group delivery remains pairwise Signal fan-out, not native Sender Key group messaging.
-- The E2E group-privacy invariant migration remains staged and unapplied. Existing E2E groups were private during the production read-only check; do not treat the missing invariant as resolved.
+- The E2E group-privacy invariant migration remains staged and unapplied.
+- The music-track secret/E2E sharing guard is also staged only; production policies remain unchanged until its timestamped migration is generated and deployed. Existing E2E groups were private during the production read-only check; do not treat the missing invariant as resolved.
 - No real-money deposits, withdrawals, payment rails, external settlement, securities or wagering are implemented.
 - Real authenticated Android/browser acceptance for RIN and E2E multi-device flows remains outstanding.
 

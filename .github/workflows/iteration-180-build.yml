@@ -118,7 +118,7 @@ jobs:
           retention-days: 3
 
   publish-main:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-release]')
     needs: verify-build-package
     runs-on: ubuntu-24.04
     timeout-minutes: 15

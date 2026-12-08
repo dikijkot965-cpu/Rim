@@ -9,6 +9,13 @@
 - Production default ACLs were not changed. The remediation script has not been run. Until an authorized role applies it, create application objects through the existing `postgres`-owned migration workflow, whose defaults are already hardened.
 - The audit SQL now reports both exposed schemas, global default function ACLs, and whether the inspection role can administer `supabase_admin`.
 
+## Music-track privacy boundary — 2026-12-08
+
+- Production `can_access_music_track(uuid)` and the `music_access_owner_add` / `music_access_read` policies did not exclude secret or E2E conversations. A private music track could be shared through a conversation membership path outside the E2E message-encryption boundary.
+- The live table currently has 0 conversation-scoped music-access rows and 0 shares linked to secret/E2E conversations; no current exposure was found.
+- Added a staged guard and isolated PostgreSQL 17 integration fixture. It blocks both legacy reads and new conversation-share inserts for secret/E2E scopes while preserving direct-user and normal-group shares. This is not a deployable migration and has not been applied to production.
+- Detailed evidence and rollout requirements: [Music-track E2E access guard](security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md).
+
 # RIM current status
 
 ## RIN integration and runtime repair — 2026-12-08
@@ -70,7 +77,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 
 ## Current release baseline
 
-- Current source baseline: 4.1.8 — Iteration 232. Package metadata, lockfile, runtime event/logger version, HTML cache-busting markers, visible build label and module map are aligned. Main commit `d3b6e0103dd86700f9e8f8310a472eff1bb41660` passed verification run [48131775169](https://github.com/dikijkot965-cpu/Rim/actions/runs/48131775169): 1,272/1,272 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, architecture/syntax checks, browser and Cloudflare builds, source packaging and release-input staging. GitHub Pages build/deployment run [48131772369](https://github.com/dikijkot965-cpu/Rim/actions/runs/48131772369) succeeded. The latest published release remains Iteration 231; Iteration 232 is not yet a published release. The Iteration 210 ZIP remains available at [the GitHub release](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.210) with its SHA-256 sidecar.
+- Current source baseline: 4.1.8 — Iteration 232. Package metadata, lockfile, runtime event/logger version, HTML cache-busting markers, visible build label and module map are aligned. Main verification and release run [48132453755](https://github.com/dikijkot965-cpu/Rim/actions/runs/48132453755) succeeded; both verification and publication jobs passed, and [RIM 4.1.8-iteration.232](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.232) is published with the 9.1 MB source archive and SHA-256 sidecar. Iteration 232 remains the current source line; the E2E multi-device and finance backend limitations are documented below.
 - PR #39 (2026-12-06): partial E2E group delivery is explicitly reported with accepted/failed recipient counts; the local message is marked partial and the sender is warned against blind resend. Regression coverage confirms zero plaintext inserts.
 - PR #42: Signal sent-sync transcripts are decoded into the original RIM payload on linked devices; only sync content authenticated as the active local account is accepted. Stable logical IDs make per-member group fan-out copies converge on one local history row.
 - PR #43: direct E2E sends now return the same stable logical ID used by local history; the original Signal transport ID is retained separately for diagnostics.

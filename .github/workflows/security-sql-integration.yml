@@ -8,6 +8,7 @@ on:
       - 'supabase/archive/unapplied/20261207*.sql'
       - 'supabase/archive/unapplied/20261208*.sql'
       - 'supabase/staged/financial-core-v1.sql'
+      - 'supabase/staged/music-track-e2e-share-guard.sql'
       - 'supabase/diagnostics/rim_supabase_admin_default_acl_remediation.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
@@ -21,6 +22,7 @@ on:
       - 'supabase/archive/unapplied/20261207*.sql'
       - 'supabase/archive/unapplied/20261208*.sql'
       - 'supabase/staged/financial-core-v1.sql'
+      - 'supabase/staged/music-track-e2e-share-guard.sql'
       - 'supabase/diagnostics/rim_supabase_admin_default_acl_remediation.sql'
       - 'tests/sql/**'
       - '.github/workflows/security-sql-integration.yml'
@@ -94,6 +96,15 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_e2e_group_privacy_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-e2e-group-privacy-invariant.integration.sql
+
+      - name: Prevent music-track sharing across secret and E2E conversation boundaries
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_music_e2e_guard_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_music_e2e_guard_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-music-track-e2e-share-guard.integration.sql
 
       - name: Exercise device-bound primary E2E link approval
         env:
