@@ -26,7 +26,9 @@
       "src/domain/outbox.js",
       "src/domain/recovery-phrase.js",
       "src/domain/send-policy.js",
-      "src/domain/username.js"
+      "src/domain/username.js",
+      "src/domain/money.js",
+      "src/domain/ledger.js"
     ],
     "application": [
       "src/application/admin-command-service.js",
@@ -318,7 +320,8 @@
     },
     "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited.",
     "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
-    "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId."
+    "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
+    "finance_domain_foundation": "Pure integer minor-unit arithmetic and balanced double-entry journal construction implemented; persistence, RPCs, production schema and UI are not implemented."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",

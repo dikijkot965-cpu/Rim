@@ -1,0 +1,55 @@
+# RIM digital economy — architecture baseline
+
+Date: 2026-12-08  
+Baseline: `main`; financial-domain implementation is additive. RIN/model orchestration is excluded.
+
+## Decision
+
+RIM's economy is a separate modular domain inside the existing messenger. Its source of truth will be an append-only double-entry journal, not independently mutable wallet balances. The initial code increment implements pure exact-arithmetic and journal invariants only; it does not yet create persistent accounts, issue currencies, expose financial RPCs, or alter production Supabase.
+
+## Scope
+
+Included in the broader workstream: internal currencies, ledger, wallet projections, internal transfers, fee accounts, central-bank and treasury simulation, private-bank simulation, virtual deposits and credit contracts, virtual securities and exchange matching, channel revenue, donations, subscriptions, dividends, administration, audit, analytics, notifications, developer API and separately scoped MCP authorization.
+
+Excluded: RIN, model providers, prompts, inference, training, real-world bank accounts, real-money funding or cash-out, card processing, payment-provider credentials, brokerage/custody, real securities and promises of returns.
+
+`RUB-RIM` and `LUNA` are internal units only. A displayed ratio such as 1 LUNA = 1 RUB-RIM is a nominal in-app reference, not a peg, reserve guarantee or redemption promise. Shares and bonds are virtual simulation instruments inside RIM.
+
+## Non-negotiable invariants
+
+1. Store amounts as PostgreSQL `bigint` minor units; serialize as base-10 strings. Never use floating point for money.
+2. Every posted journal balances debits and credits independently for each currency.
+3. Idempotency claim, funds check, journal posting and balance projection update are one database transaction.
+4. Every mutating command has a unique idempotency key; retries cannot post twice.
+5. Client roles cannot insert/update/delete ledger rows or account balances.
+6. Posted entries are immutable. Corrections use linked compensating transactions.
+7. FX uses explicit clearing accounts and separately balanced currency legs.
+8. Concurrent posting locks accounts in deterministic ID order and rechecks available funds.
+9. Central bank, treasury, commercial banks, issuers and platform fee accounts are distinct principals.
+10. Privileged actions record actor, authority, reason, request ID, before/after values and linked journal IDs.
+11. Financial services cannot access E2E keys or protected message content.
+12. The initial system is closed-loop; no external settlement or real-money conversion.
+
+## Module boundaries
+
+- `src/domain/money.js`: currency-code validation, integer minor units, exact decimal parsing/formatting, arithmetic and rational rounding.
+- `src/domain/ledger.js`: journal validation and balanced internal transfer construction.
+- Future `src/application/financial-core-service.js`: command orchestration, authorization context and idempotent repository calls.
+- Future `src/infrastructure/supabase/financial-ledger-repository.js`: RPC adapter; no direct balance mutation.
+- Future additive SQL migrations: accounts, currencies, transactions, entries, holds, constraints, indexes, grants and narrowly scoped RPCs.
+- `tests/financial-domain.test.js`: deterministic unit coverage.
+
+The existing Zladen wallet/ledger is a separate game-points subsystem and remains unchanged.
+
+## Release gates for persistence
+
+- Reconcile local migrations with live schema; no blanket `db push`.
+- PostgreSQL tests prove atomicity, rollback, idempotency and concurrent-spend behavior.
+- RLS, table grants, function EXECUTE grants and service-role boundaries are reviewed.
+- A reconciliation query detects per-account/per-currency imbalance.
+- Compensating-entry reversal is tested.
+- Browser and Android acceptance cover wallet screens before enabling them.
+
+## Current limitations
+
+This increment does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.

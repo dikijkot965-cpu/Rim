@@ -1,5 +1,14 @@
 # RIM current status
 
+## Financial economy foundation — 2026-12-08
+
+- Added exact integer minor-unit arithmetic and balanced double-entry journal construction as pure domain modules.
+- Added regression coverage for decimal parsing, BigInt arithmetic, half-even rational rounding, per-currency balancing, transfer fees and JSON-safe serialization.
+- Added the financial architecture baseline and ADR-0001. The economy is initially closed-loop and virtual; no real-money funding, cash-out, payment rails or real securities are implemented.
+- Existing Zladen points wallet/ledger remains separate and unchanged.
+- RIN/model orchestration is excluded from this workstream.
+- No production Supabase schema or user data was changed. Persistent financial tables, RPCs, RLS and UI remain gated pending migration workflow and integration tests.
+
 ## E2E runtime and encrypted media implementation — merged to main
 
 PR #73 was squash-merged into `main` as commit `1d79fd2d3c776c3ac50dc5a5f682a7d425507e2d`. Main CI passed 1,192/1,192 unit/regression tests and 2/2 Signal Relay integration tests; the Pages deployment completed successfully.
