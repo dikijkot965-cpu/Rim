@@ -75,13 +75,13 @@ begin
      set actor_user_id = excluded.actor_user_id,
          claim_token = excluded.claim_token,
          status = 'processing',
-         lease_expires_at = now() + interval '5 minutes',
+         lease_expires_at = clock_timestamp() + interval '5 minutes',
          attempts = public.rim_rin_trigger_jobs.attempts + 1,
          updated_at = now()
    where public.rim_rin_trigger_jobs.conversation_id = excluded.conversation_id
      and public.rim_rin_trigger_jobs.status <> 'completed'
      and (public.rim_rin_trigger_jobs.status = 'failed'
-          or public.rim_rin_trigger_jobs.lease_expires_at <= now())
+          or public.rim_rin_trigger_jobs.lease_expires_at <= clock_timestamp())
      and public.rim_rin_trigger_jobs.attempts < 5
   returning message_id into v_claimed;
   return v_claimed is not null;
@@ -94,7 +94,7 @@ language plpgsql security definer set search_path = pg_catalog, public
 as $$
 begin
   update public.rim_rin_trigger_jobs
-     set status = 'failed', lease_expires_at = now(), updated_at = now()
+     set status = 'failed', lease_expires_at = clock_timestamp(), updated_at = now()
    where message_id = p_message_id and claim_token = p_claim_token and status = 'processing';
   return found;
 end;
@@ -125,7 +125,7 @@ begin
     into v_status, v_conversation_id, v_claim_token, v_lease_expires_at
     from public.rim_rin_trigger_jobs where message_id = p_message_id for update;
   if not found or v_status <> 'processing' or v_conversation_id <> p_conversation_id
-     or v_claim_token <> p_claim_token or v_lease_expires_at <= now() then
+     or v_claim_token <> p_claim_token or v_lease_expires_at <= clock_timestamp() then
     return false;
   end if;
 
@@ -178,7 +178,7 @@ begin
   values (p_conversation_id, p_bot_user_id, btrim(p_answer));
 
   update public.rim_rin_trigger_jobs
-     set status = 'completed', lease_expires_at = now(), updated_at = now()
+     set status = 'completed', lease_expires_at = clock_timestamp(), updated_at = now()
    where message_id = p_message_id;
   return true;
 end;
