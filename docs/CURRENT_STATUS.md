@@ -1,5 +1,18 @@
 # RIM current status
 
+## RIN integration and trigger hardening — 2026-12-08
+
+- PR #74 integrated RIN into RIM Tools and the chat list. The Edge Function and RIN Worker integration are present in main; the README records the current user-facing entry points and OAuth/PKCE flow.
+- Added server-authoritative trigger idempotency in supabase/functions/rim-rin/index.ts: a PostgreSQL claim ledger, five-minute leases, bounded retries, and per-attempt UUID fencing tokens.
+- Conversation history is now fetched through the service-role-only rim_rin_get_trigger_context RPC. It revalidates the exact claim, actor membership, bot identity, privacy/E2E mode, and either the actor's own active RIN installation or unanimous shared-chat consent before returning context.
+- Completion revalidates membership, consent, privacy/E2E mode, the current fencing token, and wall-clock lease expiry before atomically inserting a RIN reply and marking the job complete. Failed/stale release attempts cannot modify a newer claim.
+- Added tests/sql/security-rin-trigger-idempotency.integration.sql and wired it into PostgreSQL 17 security SQL CI. It covers shared-chat consent isolation, revocation before context access and completion, lease expiry, stale-token fencing, own-install isolation, E2E rejection, least-privilege grants, and two independent concurrent PostgreSQL claim sessions.
+- Verification: security SQL integration run [48080054207](https://github.com/dikijkot965-cpu/Rim/actions/runs/48080054207) passed, including the RIN PostgreSQL fixture. Main build and verification run [48080130817](https://github.com/dikijkot965-cpu/Rim/actions/runs/48080130817) passed build, Chromium smoke tests, architecture/syntax checks, full unit/regression suite, Signal relay integration, and package staging. GitHub Release [v4.1.8-iteration.210](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.210) was validated and updated.
+- The new RIN idempotency migration remains in supabase/archive/unapplied/; it has not been applied to production. Production migration ledger remains 157/157 reconciled, db_push_allowed=false. No production schema or user data was changed by this work.
+- The RIN Edge Function update has not been deployed to Supabase. A successful repository build or GitHub Release is not evidence of Edge Function deployment.
+- Remaining P1 gates: production-schema replay/diff; controlled deployment of SQL and matching Edge Function; real multi-device acceptance; and replacement of the full Supabase access token forwarded to the RIN Worker with a narrowly scoped, short-lived token.
+- Architecture decision: [ADR-0002 — server-authoritative RIN trigger processing](adr/ADR-0002-rin-trigger-processing.md).
+
 ## Financial economy foundation — 2026-12-08
 
 - Added exact integer minor-unit arithmetic and balanced double-entry journal construction as pure domain modules.
