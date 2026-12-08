@@ -252,6 +252,71 @@ begin
 end
 $authorization$;
 
+-- Exercise two independent PostgreSQL sessions claiming the same source
+-- message concurrently. Exactly one claim must win the unique-key race.
+create extension if not exists dblink;
+insert into public.chat_messages(id, conversation_id, sender_id, body)
+values (
+  '20000000-0000-4000-8000-000000000005',
+  '10000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000001',
+  'РИН, одновременный вызов'
+);
+
+do $concurrency$
+declare
+  query_text text;
+  first_result boolean;
+  second_result boolean;
+begin
+  perform dblink_connect('rin_claim_a', 'dbname=' || current_database());
+  perform dblink_connect('rin_claim_b', 'dbname=' || current_database());
+
+  query_text := format(
+    'select public.rim_rin_claim_trigger(%L,%L::uuid,%L::uuid,%L::uuid)',
+    '20000000-0000-4000-8000-000000000005',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000007'
+  );
+  if dblink_send_query('rin_claim_a', query_text) <> 1 then
+    raise exception 'first concurrent claim query was not dispatched';
+  end if;
+
+  query_text := format(
+    'select public.rim_rin_claim_trigger(%L,%L::uuid,%L::uuid,%L::uuid)',
+    '20000000-0000-4000-8000-000000000005',
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000008'
+  );
+  if dblink_send_query('rin_claim_b', query_text) <> 1 then
+    raise exception 'second concurrent claim query was not dispatched';
+  end if;
+
+  select allowed into first_result
+    from dblink_get_result('rin_claim_a') as result(allowed boolean);
+  perform * from dblink_get_result('rin_claim_a') as result(allowed boolean);
+
+  select allowed into second_result
+    from dblink_get_result('rin_claim_b') as result(allowed boolean);
+  perform * from dblink_get_result('rin_claim_b') as result(allowed boolean);
+
+  if first_result is not distinct from second_result then
+    raise exception 'concurrent claims did not produce exactly one winner: %, %', first_result, second_result;
+  end if;
+
+  if (select count(*) from public.rim_rin_trigger_jobs
+      where message_id = '20000000-0000-4000-8000-000000000005'
+        and status = 'processing') <> 1 then
+    raise exception 'concurrent claim did not leave exactly one processing job';
+  end if;
+
+  perform dblink_disconnect('rin_claim_a');
+  perform dblink_disconnect('rin_claim_b');
+end
+$concurrency$;
+
 do $grants$
 begin
   if has_table_privilege('authenticated', 'public.rim_rin_trigger_jobs', 'SELECT') then
