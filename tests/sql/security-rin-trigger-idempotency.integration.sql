@@ -96,7 +96,7 @@ begin
   issued := public.rim_rin_issue_worker_token(
     repeat('a', 64),
     '00000000-0000-4000-8000-000000000001',
-    clock_timestamp() + interval '60 seconds'
+    60
   );
   if not issued then raise exception 'worker token was not issued'; end if;
 
@@ -120,7 +120,7 @@ begin
     perform public.rim_rin_issue_worker_token(
       repeat('c', 64),
       '00000000-0000-4000-8000-000000000001',
-      clock_timestamp() + interval '241 seconds'
+      241
     );
     raise exception 'worker token TTL above four minutes was accepted';
   exception when invalid_parameter_value then
@@ -130,7 +130,7 @@ begin
   issued := public.rim_rin_issue_worker_token(
     repeat('b', 64),
     '00000000-0000-4000-8000-000000000001',
-    clock_timestamp() + interval '60 seconds'
+    60
   );
   update private.rim_rin_worker_tokens
      set expires_at = clock_timestamp() - interval '1 second'
@@ -382,11 +382,11 @@ begin
      or has_table_privilege('service_role', 'private.rim_rin_worker_tokens', 'SELECT') then
     raise exception 'RIN worker token table has direct role grants';
   end if;
-  if not has_function_privilege('service_role', 'public.rim_rin_issue_worker_token(text,uuid,timestamptz)', 'EXECUTE')
+  if not has_function_privilege('service_role', 'public.rim_rin_issue_worker_token(text,uuid,integer)', 'EXECUTE')
      or not has_function_privilege('service_role', 'public.rim_rin_consume_worker_token(text,text)', 'EXECUTE') then
     raise exception 'service_role is missing scoped token RPC grants';
   end if;
-  if has_function_privilege('authenticated', 'public.rim_rin_issue_worker_token(text,uuid,timestamptz)', 'EXECUTE')
+  if has_function_privilege('authenticated', 'public.rim_rin_issue_worker_token(text,uuid,integer)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.rim_rin_consume_worker_token(text,text)', 'EXECUTE') then
     raise exception 'authenticated role can issue or consume worker tokens';
   end if;
