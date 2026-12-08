@@ -168,7 +168,7 @@ for each row execute function rim_private.assert_financial_transaction_balanced(
 create or replace function rim_private.assert_posted_transaction_has_entries()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, rim_private
-as $
+as $$
 declare v_groups bigint; v_bad bigint;
 begin
   if new.status <> 'posted' then return null; end if;
@@ -185,7 +185,7 @@ begin
   end if;
   return null;
 end;
-$;
+$$;
 
 create constraint trigger financial_transactions_posted_balance_deferred
 after insert or update on rim_private.financial_transactions
