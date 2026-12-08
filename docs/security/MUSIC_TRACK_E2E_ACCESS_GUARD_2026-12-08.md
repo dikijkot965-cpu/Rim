@@ -17,7 +17,7 @@ The policies are permissive for authenticated users, with a restrictive seed-onl
 
 ## Timestamped migration and restrictive RLS remediation
 
-`supabase/migrations/20261208191600_rim_music_track_e2e_share_guard.sql`:
+`supabase/archive/unapplied/20261208191600_rim_music_track_e2e_share_guard.sql`:
 - updates `can_access_music_track` so legacy conversation grants are honored only when the target conversation is non-secret and `e2e_mode='off'`;
 - blocks new conversation-scoped music grants into secret or E2E conversations with restrictive INSERT/SELECT policies;
 - hides legacy secret/E2E conversation grant rows from ordinary conversation members;
@@ -30,4 +30,4 @@ The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-gua
 
 ## Deployment status
 
-The migration is now present in the executable migration directory and has a PostgreSQL 17 replay fixture. It has **not** been applied to production. Production remains at 158 applied migrations while the repository has 159 migration sources. Before deployment, review the migration diff against the live catalog, confirm the preflight contract, and apply through the approved Supabase migration workflow. Until then, do not add conversation-scoped music-track shares to secret or E2E conversations.
+The timestamped candidate remains under `supabase/archive/unapplied/` because the repository enforces exact parity between `supabase/migrations/` and the production migration ledger. The candidate has a PostgreSQL 17 replay fixture but has **not** been applied to production. The executable migration set remains 158/158. Before promotion, review the candidate against the live catalog, confirm the preflight contract, and apply it through the approved Supabase migration workflow. Until then, do not add conversation-scoped music-track shares to secret or E2E conversations.

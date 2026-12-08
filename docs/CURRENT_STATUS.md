@@ -1,7 +1,7 @@
 ## Production Supabase security re-audit — 2026-12-08
 
 - Correct production target confirmed: RIM Messenger project `xxvcsaomkyknudoaixbs` (PostgreSQL 17.11). The separate project `rmfjdzlybnuxywnqhcaj` is not the Messenger database; no writes were made to either project during the initial identification check.
-- Production migration ledger: 158 applied versions; repository now contains 159 executable migration sources, with 158 exact version matches and the new music-track guard migration pending. Latest applied version remains `20261208230000`.
+- Production migration ledger: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208230000`.
 - Live catalog: 197 public tables, all with RLS enabled. 61 tables have no policies and no `anon`/`authenticated` table grants, so they are default-deny. Do not add blanket policies to these internal tables.
 - Live public function inventory: 134 `SECURITY DEFINER` functions; 69 executable by `authenticated`, 0 executable by `anon` or `PUBLIC`. All 69 authenticated-executable functions are owned by `postgres`, have explicit function-level `search_path` settings and reference `auth.uid()`. Five use `row_security=off`; they remain subject to semantic review, not blanket revocation.
 - New finding: `supabase_admin` default ACLs in `public` and `graphql_public` still grant future tables, sequences and functions to `anon`/`authenticated`. The table defaults include PostgreSQL 17 `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN`. There are currently zero public objects owned by `supabase_admin`; this is a future-object exposure, not evidence that existing RIM tables are presently open.
@@ -13,7 +13,7 @@
 
 - Production `can_access_music_track(uuid)` and the `music_access_owner_add` / `music_access_read` policies did not exclude secret or E2E conversations. A private music track could be shared through a conversation membership path outside the E2E message-encryption boundary.
 - The live table currently has 0 conversation-scoped music-access rows and 0 shares linked to secret/E2E conversations; no current exposure was found.
-- Added timestamped migration `20261208191600_rim_music_track_e2e_share_guard.sql` and updated the isolated PostgreSQL 17 fixture to apply that exact migration. It updates the `SECURITY DEFINER` access helper and adds restrictive SELECT/INSERT guards, preserving the existing permissive owner/read policies and seed-only gate. The migration is not applied to production; the live ledger remains at 158 while the repository has 159 sources.
+- Added timestamped candidate `supabase/archive/unapplied/20261208191600_rim_music_track_e2e_share_guard.sql` and updated the isolated PostgreSQL 17 fixture to apply that exact candidate. It updates the `SECURITY DEFINER` access helper and adds restrictive SELECT/INSERT guards, preserving existing permissive owner/read policies and the seed-only gate. It is not in the executable migration directory and has not been applied to production; the executable source set remains exactly aligned at 158/158.
 - Detailed evidence and rollout requirements: [Music-track E2E access guard](security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md).
 
 # RIM current status

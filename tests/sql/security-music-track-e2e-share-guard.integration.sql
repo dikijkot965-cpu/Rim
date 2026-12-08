@@ -156,7 +156,7 @@ using (private.rim_seed_session_authorized())
 with check (private.rim_seed_session_authorized());
 
 \echo 'Apply timestamped music-track E2E/secret-conversation migration'
-\i supabase/migrations/20261208191600_rim_music_track_e2e_share_guard.sql
+\i supabase/archive/unapplied/20261208191600_rim_music_track_e2e_share_guard.sql
 
 do $privileges$
 begin
