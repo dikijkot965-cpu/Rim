@@ -8,7 +8,8 @@ RIM clients subscribe independently to eligible shared conversations. The client
 
 - Add a server-side trigger-job ledger with the source message ID as its primary key.
 - Atomically claim a message with a five-minute lease and a fresh UUID fencing token; concurrent clients receive a no-op result, and stale workers cannot complete after a later claimant takes over.
-- Replace the full Supabase access token forwarded from the Edge Function to the RIN Worker with a database-backed opaque token: 240-second maximum lifetime, two exact scopes (prepare/complete), two uses, SHA-256 hash at rest, and service-role-only issue/consume RPCs.
+- Replace the full Supabase access token forwarded from the Edge Function to the RIN Worker with a database-backed opaque token: 240-second maximum lifetime, user binding, two exact scopes (prepare/complete), two total uses, SHA-256 hash at rest, and service-role-only issue/consume RPCs. The deployed Worker passes this bearer through unchanged.
+- The separate browser-session flow in the live Worker still keeps a full Supabase access token in the AUTH_SESSIONS KV record; this is explicitly outside the server-trigger token exchange and remains a rollout risk.
 - Revalidate source-message ownership by conversation, actor membership, secret status, and explicit E2E-off mode at claim time.
 - Bound retries to five attempts and allow failed or expired leases to be reclaimed.
 - Fetch conversation context through a service-role-only RPC that revalidates the exact live claim, lease, actor membership, privacy/E2E state, installation or unanimous consent immediately before reading history.
