@@ -644,7 +644,9 @@
       "patch": "supabase/staged/music-track-e2e-share-guard.sql",
       "integration_test": "tests/sql/security-music-track-e2e-share-guard.integration.sql",
       "evidence_document": "docs/security/MUSIC_TRACK_E2E_ACCESS_GUARD_2026-12-08.md",
-      "status": "Staged SQL patch and PostgreSQL 17 integration fixture; not a timestamped migration and not applied to production. Live production has zero conversation-scoped music access rows. The patch blocks legacy reads and new shares for secret/E2E conversations while preserving direct-user and normal-group sharing."
+      "status": "Staged SQL patch and PostgreSQL 17 integration fixture; not a timestamped migration and not applied to production. Live production has zero conversation-scoped music access rows. The patch blocks legacy reads and new shares for secret/E2E conversations while preserving direct-user and normal-group sharing.",
+      "integration_test_status": "passed",
+      "last_verified_run": "48134821668"
     }
   }
 }

@@ -24,7 +24,7 @@ The policies are permissive for authenticated users, with a restrictive seed-onl
 - preserves direct user shares and normal group shares;
 - preserves the function's authenticated RLS-helper role and revokes execution from `PUBLIC` and `anon`.
 
-The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It is wired into `.github/workflows/security-sql-integration.yml`.
+The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It is wired into `.github/workflows/security-sql-integration.yml`; the full workflow passed in run `48134821668`.
 
 ## Deployment status
 

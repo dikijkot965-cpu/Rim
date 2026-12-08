@@ -35,7 +35,9 @@
 
 - Reconciled package, lockfile, HTML cache-busting markers, build label and module map at Iteration 232.
 - Added regression coverage for secondary-device rollout gates, exact financial decimal parsing/formatting and RIN consent/worker-token contracts.
-- Main verification run `48131775169` passed: 1,272/1,272 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, architecture/syntax checks, browser and Cloudflare builds, source packaging and release-input staging.
+- Main verification run `48134821584` passed: 1,272/1,272 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, architecture/syntax checks, browser and Cloudflare builds, source packaging and release-input staging.
+- Security SQL integration run `48134821668` passed, including the new PostgreSQL 17 music-track secret/E2E access guard fixture.
+- GitHub Pages deployment run `48134818252` succeeded.
 - GitHub Pages build/deployment run `48131772369` succeeded.
 
 ## Production limitations — important
