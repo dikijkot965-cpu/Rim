@@ -52,8 +52,9 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /lease_expires_at <= now\(\)/);
 });
 
-test('RIN completion locks the claim and inserts the bot response atomically', () => {
+test('RIN completion locks the claim, revalidates consent, and inserts atomically', () => {
   const sql = read('supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql');
+  const edge = read('supabase/functions/rim-rin/index.ts');
   const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
   assert.match(completion, /for update/);
   assert.match(completion, /v_claim_token <> p_claim_token/);
