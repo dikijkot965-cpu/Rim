@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/staged/financial-core-v1.sql', import.meta.url), 'utf8');
 
 function functionBody(name) {
-  const marker = `create or replace function public.${name}(`;
+  const marker = \`create or replace function public.\${name}(\`;
   const start = migration.indexOf(marker);
-  assert.notEqual(start, -1, `missing staged RPC: ${name}`);
-  const end = migration.indexOf('\\n$$;', start);
-  assert.notEqual(end, -1, `unterminated staged RPC: ${name}`);
+  assert.notEqual(start, -1, \`missing staged RPC: \${name}\`);
+  const end = migration.indexOf('\n$$;', start);
+  assert.notEqual(end, -1, \`unterminated staged RPC: \${name}\`);
   return migration.slice(start, end + 4);
 }
 
@@ -22,7 +22,7 @@ test('financial core remains explicitly staged and closed-loop', () => {
 test('all private financial tables enable RLS and deny direct API-role table access', () => {
   const tables = ['financial_currencies', 'financial_accounts', 'financial_transactions', 'financial_entries', 'financial_holds'];
   for (const table of tables) {
-    assert.match(migration, new RegExp(`alter table rim_private\\.${table} enable row level security`, 'i'));
+    assert.match(migration, new RegExp(\`alter table rim_private\\.\${table} enable row level security\`, 'i'));
   }
   assert.match(migration, /revoke all on all tables in schema rim_private from public, anon, authenticated/i);
   assert.match(migration, /revoke all on all sequences in schema rim_private from public, anon, authenticated/i);
@@ -32,24 +32,24 @@ test('all private financial tables enable RLS and deny direct API-role table acc
 });
 
 test('ledger enforces append-only entries and deferred per-currency double-entry balance', () => {
-  assert.match(migration, /financial_entries_append_only\\s+before insert or update or delete/i);
+  assert.match(migration, /financial_entries_append_only\s+before insert or update or delete/i);
   assert.match(migration, /financial_entry_requires_pending_transaction/i);
   assert.match(migration, /financial_entry_currency_mismatch/i);
-  assert.match(migration, /financial_entries_balance_deferred\\s+after insert on rim_private\\.financial_entries\\s+deferrable initially deferred/i);
-  assert.match(migration, /financial_transactions_posted_balance_deferred\\s+after insert or update on rim_private\\.financial_transactions\\s+deferrable initially deferred/i);
+  assert.match(migration, /financial_entries_balance_deferred\s+after insert on rim_private\.financial_entries\s+deferrable initially deferred/i);
+  assert.match(migration, /financial_transactions_posted_balance_deferred\s+after insert or update on rim_private\.financial_transactions\s+deferrable initially deferred/i);
   assert.match(migration, /financial_transaction_not_balanced/i);
   assert.match(migration, /posted_financial_transactions_are_immutable/i);
-  assert.match(migration, /financial_transactions_actor_idempotency_unique unique\\(actor_user_id,idempotency_key\\)/i);
+  assert.match(migration, /financial_transactions_actor_idempotency_unique unique\(actor_user_id,idempotency_key\)/i);
 });
 
 test('wallet and account reads are scoped to the authenticated user', () => {
   const open = functionBody('rim_finance_open_my_wallet');
   const read = functionBody('rim_finance_my_accounts');
   assert.match(open, /security definer/i);
-  assert.match(open, /auth\\.uid\\(\\)/i);
+  assert.match(open, /auth\.uid\(\)/i);
   assert.match(read, /security definer/i);
-  assert.match(read, /auth\\.uid\\(\\)/i);
-  assert.match(read, /a\\.owner_type='user' and a\\.owner_id=auth\\.uid\\(\\)/i);
+  assert.match(read, /auth\.uid\(\)/i);
+  assert.match(read, /a\.owner_type='user' and a\.owner_id=auth\.uid\(\)/i);
   assert.match(read, /available_minor_units/i);
   assert.match(read, /reserved_minor_units/i);
 });
@@ -80,10 +80,10 @@ test('currency creation and issuance require an administrator and enforce supply
   const create = functionBody('rim_finance_create_currency');
   const issue = functionBody('rim_finance_issue_to_user');
   assert.match(create, /app_user_roles/i);
-  assert.match(create, /role in \\('admin','superadmin'\\)/i);
+  assert.match(create, /role in \('admin','superadmin'\)/i);
   assert.match(issue, /app_user_roles/i);
-  assert.match(issue, /role in \\('admin','superadmin'\\)/i);
-  assert.match(issue, /from rim_private\\.financial_currencies[\\s\\S]*for update/i);
+  assert.match(issue, /role in \('admin','superadmin'\)/i);
+  assert.match(issue, /from rim_private\.financial_currencies[\s\S]*for update/i);
   assert.match(issue, /currency_supply_cap_exceeded/i);
   assert.match(issue, /total_supply_minor_units=total_supply_minor_units\+p_amount_minor_units/i);
 });
@@ -99,9 +99,9 @@ test('every public finance RPC is revoked from PUBLIC and anon before authentica
     ['rim_finance_issue_to_user', 'uuid,text,bigint,text']
   ];
   for (const [name, signature] of functions) {
-    const revoke = `revoke all on function public.${name}(${signature}) from public,anon,authenticated`;
-    const grant = `grant execute on function public.${name}(${signature}) to authenticated`;
-    assert.ok(migration.toLowerCase().includes(revoke), `missing explicit revoke for ${name}`);
-    assert.ok(migration.toLowerCase().includes(grant), `missing authenticated grant for ${name}`);
+    const revoke = \`revoke all on function public.\${name}(\${signature}) from public,anon,authenticated\`;
+    const grant = \`grant execute on function public.\${name}(\${signature}) to authenticated\`;
+    assert.ok(migration.toLowerCase().includes(revoke), \`missing explicit revoke for \${name}\`);
+    assert.ok(migration.toLowerCase().includes(grant), \`missing authenticated grant for \${name}\`);
   }
 });
