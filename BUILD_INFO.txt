@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 210 (client source); production DB Iteration 216
+RIM 4.1.8 — Iteration 230 (client source); production DB Iteration 216
 Focus: harden membership RPCs, bound spam-event writes and reduce repeated admin analytics scans.
 
 Iteration 211 production RPC migration applied. Iteration 212 revoked existing anon table/sequence grants: 0 current anon table grants and 0 anon sequence grants remain. Iterations 213–214 block member removal from E2E-required groups and private channels until atomic key rotation is available. Iteration 215 serializes group owner transfer/removal/leave under a parent-row lock. Iteration 216 serializes group role changes with those mutations. Six owner-managed anon default ACL records remain unresolved (tables, sequences and function EXECUTE defaults). Production migration ledger reconciled at 133/133. Latest full CI for database Iterations 213–216 (commit b97d729c8b393593f155308b60055ddc8ded25f7) passed 981/981 unit/regression tests and 2/2 Signal relay tests, architecture/syntax checks, browser smoke, Cloudflare build and package publication. Artifact: RIM_4.1.8_ITERATION_210 (13,506,622 bytes), SHA-256 6d869b18a8d3528e1e49d841aac3e656a020c8072aa10025d41c92de0424d1d1. [GitHub Actions run 47489158937].
@@ -18,3 +18,6 @@ Historical proposal snapshots (RPC logic promoted to Iteration 211; the broad de
 - supabase/archive/unapplied/20261205101500_rim_iteration_210_channel_invite_redemption_guard.sql
 - supabase/archive/unapplied/20261205103000_rim_iteration_210_spam_event_rpc_limits.sql
 - supabase/archive/unapplied/20261205110000_rim_iteration_210_admin_analytics_single_pass.sql
+
+
+Iteration 230 financial-core increment: RPC-only application service and Supabase adapter, staged private-schema ledger contract, and SQL contract tests. GitHub Actions run 48117040582 succeeded: 1,257/1,257 unit/regression tests, 2/2 Signal Relay integration tests, browser smoke, architecture/syntax checks, build and package publication. Database migration remains staged; no production financial schema or balances were changed.

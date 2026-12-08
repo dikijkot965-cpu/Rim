@@ -64,7 +64,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 
 ## Current release baseline
 
-- Current client source version: 4.1.8 — Iteration 210. Version metadata remains unchanged. PR #39, #42 and #43 contain focused E2E reliability fixes. Latest-main verification run 47635741193 passed; build run 47635741119 and GitHub Pages deployment run 47635740327 succeeded. Generated browser assets are at commit `b22750fb9f158ebf3ec207fa1f9ae95421bf7d4e`. The Iteration 210 ZIP is available at [the GitHub release](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.210); verify it with the attached `RIM_4.1.8_ITERATION_210.zip.sha256` sidecar. The checksum is not copied into this source tree because the source files are included in the ZIP itself.
+- Current client source version before this increment: 4.1.8 — Iteration 210. Iteration 230 now advances the package, lockfile, runtime event/logger version, HTML cache-busting marker, visible build label and release metadata together. PR #39, #42 and #43 contain focused E2E reliability fixes. Latest-main verification run 47635741193 passed; build run 47635741119 and GitHub Pages deployment run 47635740327 succeeded. Generated browser assets are at commit `b22750fb9f158ebf3ec207fa1f9ae95421bf7d4e`. The Iteration 210 ZIP is available at [the GitHub release](https://github.com/dikijkot965-cpu/Rim/releases/tag/v4.1.8-iteration.210); verify it with the attached `RIM_4.1.8_ITERATION_210.zip.sha256` sidecar. The checksum is not copied into this source tree because the source files are included in the ZIP itself.
 - PR #39 (2026-12-06): partial E2E group delivery is explicitly reported with accepted/failed recipient counts; the local message is marked partial and the sender is warned against blind resend. Regression coverage confirms zero plaintext inserts.
 - PR #42: Signal sent-sync transcripts are decoded into the original RIM payload on linked devices; only sync content authenticated as the active local account is accepted. Stable logical IDs make per-member group fan-out copies converge on one local history row.
 - PR #43: direct E2E sends now return the same stable logical ID used by local history; the original Signal transport ID is retained separately for diagnostics.
@@ -344,3 +344,10 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Correct production target verified as `xxvcsaomkyknudoaixbs`; the separate `rmfjdzlybnuxywnqhcaj` project is the Studio/render-queue database.
 - Production Messenger database is PostgreSQL 17.11; the live migration inventory and repository ledger both report 157 applied/source migrations. The current schema release gate still blocks db push pending full schema replay and parity review.
 - No production financial tables, currency supply, balances, accounts, or RPCs were created or modified.
+
+
+## Iteration 230 release verification — 2026-12-08
+
+- Main commit `93b2ce04e08f0f132775c9770b083ef372d61764` passed GitHub Actions run `48117040582`: 1,257/1,257 unit/regression tests, 2/2 Signal Relay integration tests, browser smoke, architecture/syntax checks, browser and Cloudflare builds, source packaging and release publication.
+- The build marker is advanced to `4.1.8-iteration.230` consistently across package metadata, lockfile, runtime, HTML asset cache keys, `BUILD_INFO.txt` and module map.
+- Financial SQL remains staged outside executable migrations pending isolated PostgreSQL 17 replay and security review. No production financial DDL or data changes were applied.
