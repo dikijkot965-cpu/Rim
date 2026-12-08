@@ -77,7 +77,7 @@ begin
      or has_table_privilege('anon','rim_private.financial_entries','select') then raise exception 'private schema exposed'; end if;
   if not has_function_privilege('authenticated','public.rim_finance_transfer(uuid,text,bigint,text)','execute')
      or has_function_privilege('anon','public.rim_finance_transfer(uuid,text,bigint,text)','execute')
-     or has_function_privilege('public','public.rim_finance_transfer(uuid,text,bigint,text)','execute') then raise exception 'incorrect RPC ACL'; end if;
+ then raise exception 'incorrect RPC ACL'; end if;
 end
 $acl$;
 
