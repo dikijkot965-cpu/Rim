@@ -14,6 +14,8 @@ test('RIN claims a source message before reading shared conversation context', (
   assert.ok(claim >= 0);
   assert.ok(context > claim);
   assert.match(edge, /duplicate_or_in_progress/);
+  assert.match(edge, /crypto\.randomUUID\(\)/);
+  assert.match(edge, /p_claim_token: claimToken/);
 });
 
 test('RIN persists the bot reply and completes its idempotency job through one RPC', () => {
@@ -33,6 +35,8 @@ test('RIN releases failed generation claims for bounded retries', () => {
 test('RIN trigger claims are unique and revalidate membership and protected scope', () => {
   const sql = read('supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql');
   assert.match(sql, /message_id text primary key/);
+  assert.match(sql, /claim_token uuid not null/);
+  assert.match(sql, /claim_token = excluded\.claim_token/);
   assert.match(sql, /join public\.conversation_members cm/);
   assert.match(sql, /coalesce\(c\.is_secret, false\) = false/);
   assert.match(sql, /c\.e2e_mode = 'off'/);
@@ -49,6 +53,7 @@ test('RIN completion locks the claim and inserts the bot response atomically', (
   const sql = read('supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql');
   const completion = sql.slice(sql.indexOf('create or replace function public.rim_rin_complete_trigger'));
   assert.match(completion, /for update/);
+  assert.match(completion, /v_claim_token <> p_claim_token/);
   assert.match(completion, /rim_rin_bot_registry/);
   assert.match(completion, /insert into public\.chat_messages/);
   assert.match(completion, /status = 'completed'/);
