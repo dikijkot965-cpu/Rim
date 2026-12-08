@@ -549,7 +549,7 @@ grant execute on function public.rim_rin_complete_trigger(text,uuid,uuid,text,uu
 
      or p_user_id is null
      or p_expires_at <= clock_timestamp()
-     or p_expires_at > clock_timestamp() + interval '90 seconds' then
+     or p_expires_at > clock_timestamp() + interval '240 seconds' then
     raise exception 'invalid_rin_worker_token_issue' using errcode = '22023';
   end if;
   insert into private.rim_rin_worker_tokens(token_hash, user_id, scopes, expires_at, uses_remaining)
