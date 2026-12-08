@@ -111,6 +111,7 @@ declare
   v_conversation_id uuid;
   v_registered_bot uuid;
   v_claim_token uuid;
+  v_lease_expires_at timestamptz;
 begin
   if p_message_id is null or p_conversation_id is null or p_bot_user_id is null
      or p_claim_token is null or p_actor_user_id is null
@@ -118,10 +119,11 @@ begin
     raise exception 'invalid_rin_trigger_completion' using errcode = '22023';
   end if;
 
-  select status, conversation_id, claim_token into v_status, v_conversation_id, v_claim_token
+  select status, conversation_id, claim_token, lease_expires_at
+    into v_status, v_conversation_id, v_claim_token, v_lease_expires_at
     from public.rim_rin_trigger_jobs where message_id = p_message_id for update;
   if not found or v_status <> 'processing' or v_conversation_id <> p_conversation_id
-     or v_claim_token <> p_claim_token then
+     or v_claim_token <> p_claim_token or v_lease_expires_at <= now() then
     return false;
   end if;
 
