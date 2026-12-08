@@ -32,5 +32,5 @@ Financial calculations must not depend on JavaScript floating-point arithmetic. 
 
 ## Verification
 
-- Focused local Node.js v22.16.0 run: 20/20 tests passed.
+- Focused local Node.js v22.16.0 run: 21/21 tests passed.
 - GitHub CI, full repository tests, SQL integration, production schema changes and deployment are not claimed by this ADR.
