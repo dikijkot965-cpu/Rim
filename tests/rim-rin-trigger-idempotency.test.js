@@ -52,6 +52,11 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /rim_rin_installs i/);
   assert.match(sql, /attempts < 5/);
   assert.match(sql, /lease_expires_at <= clock_timestamp\(\)/);
+  const integration = read('tests/sql/security-rin-trigger-idempotency.integration.sql');
+  assert.match(integration, /create extension if not exists dblink/);
+  assert.match(integration, /dblink_send_query\('rin_claim_a'/);
+  assert.match(integration, /dblink_send_query\('rin_claim_b'/);
+  assert.match(integration, /exactly one winner/);
 });
 
 test('RIN completion locks the claim, revalidates consent, and inserts atomically', () => {
