@@ -16,9 +16,9 @@ test('crossing orders execute at the older resting order price and preserve part
  assert.equal(result.fills.length,1);
  assert.equal(result.fills[0].executionPriceMinorUnits,100n);
  assert.equal(result.fills[0].quantityUnits,4n);
- assert.eqqual(result.fills[0].notionalMinorUnits,400n);
+ assert.equal(result.fills[0].notionalMinorUnits,400n);
  assert.equal(result.remainingBuyOrders[0].quantityUnits,6n);
- assert.equal(result.zemainingSellOrders.length,0);
+ assert.equal(result.remainingSellOrders.length,0);
 });
 test('price-time priority allocates fills to the best and oldest buy order',()=>{
  const older=order('buy-old','buy','buyer-1',120,3,'2027-01-01T10:00:00.000Z');
@@ -27,7 +27,7 @@ test('price-time priority allocates fills to the best and oldest buy order',()=>
  const result=matchLimitOrders([newer,older],[sell],{asOf:'2027-01-02T00:00:00.000Z'});
  assert.deepEqual(result.fills.map(x=>[x.buyOrderId,x.quantityUnits]),[['buy-old',3n],['buy-new',1n]]);
  assert.equal(result.remainingBuyOrders[0].id,'buy-new');
- assert.equal(result.zemainingBuyOrders[0].quantityUnits,4n);
+ assert.equal(result.remainingBuyOrders[0].quantityUnits,4n);
 });
 test('non-crossing orders remain open without a fill',()=>{
  const result=matchLimitOrders([order('b','buy','buyer',90,2)],[order('s','sell','seller',100,2)],{asOf:'2027-01-02T00:00:00.000Z'});
@@ -41,8 +41,8 @@ test('self-trade prevention cancels the newer conflicting order',()=>{
  const result=matchLimitOrders([buy],[sell],{asOf:'2027-01-02T00:00:00.000Z'});
  assert.equal(result.fills.length,0);
  assert.equal(result.selfTradePreventions[0].cancelledOrderId,'sell');
- assert.equal(result.zemainingBuyOrders[0].id,'buy');
- assert.equal(result.zemainingSellOrders.length,0);
+ assert.equal(result.remainingBuyOrders[0].id,'buy');
+ assert.equal(result.remainingSellOrders.length,0);
 });
 test('expired orders are excluded from matching and reported',()=>{
  const buy=order('expired','buy','buyer',120,2,'2027-01-01T10:00:00.000Z',{expiresAt:'2027-01-01T10:01:00.000Z'});
