@@ -17,7 +17,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 ## Files
 
 - `supabase/functions/rim-rin/index.ts`: claims before context loading and delegates atomic completion to PostgreSQL.
-- `supabase/migrations/20261208135000_rim_rin_trigger_idempotency.sql`: additive ledger, index, RLS, and narrowly granted RPCs.
+- `supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql`: additive ledger, index, RLS, and narrowly granted RPCs.
 - `tests/rim-rin-trigger-idempotency.test.js`: regression checks for ordering, protected-scope validation, atomic completion, and grants.
 
 ## Deployment and verification
