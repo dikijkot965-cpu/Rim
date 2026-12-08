@@ -353,3 +353,11 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Main commit `93b2ce04e08f0f132775c9770b083ef372d61764` passed GitHub Actions run `48117040582`: 1,257/1,257 unit/regression tests, 2/2 Signal Relay integration tests, browser smoke, architecture/syntax checks, browser and Cloudflare builds, source packaging and release publication.
 - The build marker is advanced to `4.1.8-iteration.231` consistently across package metadata, lockfile, runtime, HTML asset cache keys, `BUILD_INFO.txt` and module map.
 - Financial SQL remains staged outside executable migrations pending isolated PostgreSQL 17 replay and security review. No production financial DDL or data changes were applied.
+
+
+## Iteration 232 — financial workspace UI
+- Added authenticated-app entry point and interactive wallet workspace.
+- Wired account reads, wallet opening, user-to-user virtual-unit transfers, 24-hour balance holds, and admin-only currency creation to the RPC-backed application service.
+- The panel reports backend/RPC availability rather than simulating success.
+- `supabase/staged/financial-core-v1.sql` remains staged, not applied to production. RPCs will return a missing-function/server error until a validated migration is deployed.
+- No real-money payments, deposits, withdrawals, external settlement, or gambling/wagering operations.
