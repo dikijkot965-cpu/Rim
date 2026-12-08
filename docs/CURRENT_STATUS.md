@@ -15,7 +15,7 @@
 
 ## Financial economy foundation — 2026-12-08
 
-- Added exact integer minor-unit arithmetic and balanced double-entry journal construction as pure domain modules.
+- Added exact integer minor-unit arithmetic, balanced double-entry journal construction, account normal-side balance calculation, spendable-balance checks and hold lifecycle rules as pure domain modules.
 - Added regression coverage for decimal parsing, BigInt arithmetic, half-even rational rounding, per-currency balancing, transfer fees and JSON-safe serialization.
 - Added the financial architecture baseline and ADR-0001. The economy is initially closed-loop and virtual; no real-money funding, cash-out, payment rails or real securities are implemented.
 - Existing Zladen points wallet/ledger remains separate and unchanged.

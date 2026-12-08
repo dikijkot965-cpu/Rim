@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addMoney,compareMoney,createMoney,formatDecimalAmount,multiplyMoneyByRatio,normalizeCurrencyCode,parseDecimalAmount,subtractMoney} from '../src/domain/money.js';
 import {createJournal,createTransferJournal,serializeJournal} from '../src/domain/ledger.js';
+import {
+  assertCanSpend,
+  calculateAccountBalance,
+  calculateAvailableBalance,
+  createFinancialAccount,
+  createFinancialHold,
+  transitionFinancialHold
+} from '../src/domain/financial-account.js';
 
 test('decimal parsing and formatting use exact integer minor units',()=>{
  assert.equal(parseDecimalAmount('125.40',2),12540n);
@@ -68,4 +76,111 @@ test('journal JSON serialization converts BigInt to decimal strings',()=>{
  const serialized=serializeJournal(journal);
  assert.equal(serialized.entries[0].amountMinorUnits,'12345678901234567890');
  assert.doesNotThrow(()=>JSON.stringify(serialized));
+});
+
+const userLiabilityAccount = (overrides = {}) => createFinancialAccount({
+  id: 'user-wallet',
+  ownerType: 'user',
+  ownerId: 'user-1',
+  currencyCode: 'LUNA',
+  accountType: 'liability',
+  ...overrides
+});
+const fundedWalletEntries = [
+  { accountId: 'user-wallet', currencyCode: 'LUNA', side: 'credit', amountMinorUnits: 1000n }
+];
+
+test('financial accounts derive the correct normal side and remain immutable', () => {
+  const asset = createFinancialAccount({
+    id: 'treasury-cash', ownerType: 'treasury', ownerId: 'rim',
+    currencyCode: 'RUB-RIM', accountType: 'asset'
+  });
+  const liability = userLiabilityAccount();
+  assert.equal(asset.normalSide, 'debit');
+  assert.equal(liability.normalSide, 'credit');
+  assert.equal(Object.isFrozen(liability), true);
+  assert.throws(() => createFinancialAccount({
+    id: 'bad', ownerType: 'unknown', ownerId: 'x',
+    currencyCode: 'LUNA', accountType: 'asset'
+  }), /owner type/);
+});
+
+test('account balances follow double-entry normal-side semantics', () => {
+  const asset = createFinancialAccount({
+    id: 'cash', ownerType: 'treasury', ownerId: 'rim',
+    currencyCode: 'LUNA', accountType: 'asset'
+  });
+  const entries = [
+    { accountId: 'cash', currencyCode: 'LUNA', side: 'debit', amountMinorUnits: 500n },
+    { accountId: 'cash', currencyCode: 'LUNA', side: 'credit', amountMinorUnits: 125n }
+  ];
+  assert.equal(calculateAccountBalance(asset, entries), 375n);
+  assert.equal(calculateAccountBalance(userLiabilityAccount(), fundedWalletEntries), 1000n);
+});
+
+test('account balance rejects mismatched currency and invalid journal entries', () => {
+  assert.throws(() => calculateAccountBalance(userLiabilityAccount(), [
+    { accountId: 'user-wallet', currencyCode: 'RUB-RIM', side: 'credit', amountMinorUnits: 100n }
+  ]), /currency/);
+  assert.throws(() => calculateAccountBalance(userLiabilityAccount(), [
+    { accountId: 'user-wallet', currencyCode: 'LUNA', side: 'credit', amountMinorUnits: 0n }
+  ]), /positive/);
+});
+
+test('active unexpired holds reduce available balance while expired holds do not', () => {
+  const account = userLiabilityAccount();
+  const active = createFinancialHold({
+    id: 'hold-1', accountId: account.id, currencyCode: 'LUNA',
+    amountMinorUnits: 250n, createdAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T11:00:00.000Z'
+  });
+  const expired = transitionFinancialHold(active, 'expire', '2026-12-08T11:00:00.000Z');
+  const result = calculateAvailableBalance(
+    account, fundedWalletEntries, [active, expired], '2026-12-08T10:30:00.000Z'
+  );
+  assert.equal(result.balanceMinorUnits, 1000n);
+  assert.equal(result.reservedMinorUnits, 250n);
+  assert.equal(result.availableMinorUnits, 750n);
+});
+
+test('spend validation respects holds, account status and overdraft policy', () => {
+  const account = userLiabilityAccount();
+  const hold = createFinancialHold({
+    id: 'hold-2', accountId: account.id, currencyCode: 'LUNA',
+    amountMinorUnits: 250n, createdAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T12:00:00.000Z'
+  });
+  const result = assertCanSpend(
+    account, fundedWalletEntries, [hold], 700n, '2026-12-08T10:30:00.000Z'
+  );
+  assert.equal(result.remainingAvailableMinorUnits, 50n);
+  assert.throws(() => assertCanSpend(
+    account, fundedWalletEntries, [hold], 751n, '2026-12-08T10:30:00.000Z'
+  ), /Insufficient/);
+  assert.throws(() => assertCanSpend(
+    userLiabilityAccount({ status: 'frozen' }), fundedWalletEntries, [], 1n
+  ), /not active/);
+});
+
+test('overdraft is explicit and never inferred from account type', () => {
+  const noOverdraft = userLiabilityAccount();
+  const overdraft = userLiabilityAccount({ allowOverdraft: true });
+  assert.throws(() => assertCanSpend(noOverdraft, [], [], 1n), /Insufficient/);
+  assert.equal(assertCanSpend(overdraft, [], [], 1n).remainingAvailableMinorUnits, -1n);
+});
+
+test('hold transitions are one-way and enforce expiry', () => {
+  const hold = createFinancialHold({
+    id: 'hold-3', accountId: 'user-wallet', currencyCode: 'LUNA',
+    amountMinorUnits: 100n, createdAt: '2026-12-08T10:00:00.000Z',
+    expiresAt: '2026-12-08T11:00:00.000Z'
+  });
+  assert.equal(transitionFinancialHold(hold, 'capture', '2026-12-08T10:30:00.000Z').status, 'captured');
+  assert.equal(transitionFinancialHold(hold, 'release', '2026-12-08T10:30:00.000Z').status, 'released');
+  assert.throws(() => transitionFinancialHold(hold, 'capture', '2026-12-08T11:00:00.000Z'), /expired/);
+  assert.throws(() => transitionFinancialHold(hold, 'expire', '2026-12-08T10:59:59.000Z'), /before its expiry/);
+  assert.throws(() => transitionFinancialHold(
+    transitionFinancialHold(hold, 'release', '2026-12-08T10:30:00.000Z'),
+    'capture', '2026-12-08T10:45:00.000Z'
+  ), /Only active/);
 });
