@@ -15,7 +15,7 @@ test('finance preview is visible in the authenticated application shell', () => 
     'finance entry must render directly after the app header, before the main workspace');
   assert.match(html, /Финансовая система RIM/);
   assert.match(html, /В разработке/);
-  assert.match(html, /внутренних виртуальных единиц/);
+  assert.match(html, /виртуальные единицы/);
   assert.match(html, /Реальные платежи, банковские операции и вывод денег не поддерживаются/);
 });
 
