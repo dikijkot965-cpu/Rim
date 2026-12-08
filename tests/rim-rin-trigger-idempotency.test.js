@@ -36,6 +36,11 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(sql, /join public\.conversation_members cm/);
   assert.match(sql, /coalesce\(c\.is_secret, false\) = false/);
   assert.match(sql, /c\.e2e_mode = 'off'/);
+  assert.match(sql, /rim_rin_chat_consents consent/);
+  assert.match(sql, /consent\.read_enabled is true/);
+  assert.match(sql, /consent\.write_enabled is true/);
+  assert.match(sql, /consent\.trigger_enabled is true/);
+  assert.match(sql, /rim_rin_installs i/);
   assert.match(sql, /attempts < 5/);
   assert.match(sql, /lease_expires_at <= now\(\)/);
 });
