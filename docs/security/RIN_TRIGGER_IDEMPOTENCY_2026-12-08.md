@@ -12,7 +12,7 @@ RIM clients subscribe independently to eligible shared conversations. The client
 - Bound retries to five attempts and allow failed or expired leases to be reclaimed.
 - Insert the RIN reply and mark the job completed inside one PostgreSQL function transaction while locking the job row. Revalidate the actor's membership, conversation privacy/E2E state, installation or unanimous participant consent at the commit boundary, so consent revoked during generation prevents a late reply. Completion also rejects expired leases even if no replacement worker has claimed the job; rejected completions release their still-owned lease.
 - Restrict the ledger and all RPCs to `service_role`; authenticated and anonymous clients receive no direct access.
-- Release claims on generation failure so transient errors can be retried.
+- Release claims on generation failure, authorization revocation, lease expiry, and lost ownership; release failures are logged without masking the original generation error.
 
 ## Files
 
