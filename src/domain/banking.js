@@ -148,6 +148,7 @@ export function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) 
   let totalInterest = 0n;
   const installments = [];
   for (let index = 0; index < definition.termMonths; index++) {
+    if (balance === 0n) break;
     const interest = roundHalfEven(balance * monthlyRate, monthlyDenominator);
     let principalPart = definition.repaymentMethod === 'equal_principal'
       ? equalPrincipal
@@ -168,6 +169,7 @@ export function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) 
   return Object.freeze({
     currencyCode: definition.currencyCode, principalMinorUnits: principal,
     repaymentMethod: definition.repaymentMethod,
+    actualTermMonths: installments.length,
     scheduledPaymentMinorUnits: definition.repaymentMethod === 'annuity' ? scheduledPayment : null,
     scheduledPrincipalMinorUnits: definition.repaymentMethod === 'equal_principal' ? equalPrincipal : null,
     originationFeeMinorUnits, totalInterestMinorUnits: totalInterest,
