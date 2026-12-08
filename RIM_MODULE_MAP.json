@@ -630,7 +630,8 @@
       "tests/e2e-device-link-transfer-crypto.test.js",
       "tests/e2e-device-link-approval-vault.test.js",
       "tests/e2e-device-link-primary-proof.test.js",
-      "tests/supabase-e2e-device-link-client.test.js"
+      "tests/supabase-e2e-device-link-client.test.js",
+      "tests/e2e-device-link-settings-gate.test.js"
     ],
     "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live device-link/relay Edge Functions are v1/v2, approval-key columns are absent, 3 active devices are all primary slot 1, and no link requests exist. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
     "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md"

@@ -32,7 +32,7 @@ The runtime does not silently create a new identity in an occupied secondary slo
 
 ### User interface
 
-`src/composition/settings-surface.js` wires the E2E-device settings panel with create-request, copy-code, primary approval and secondary redemption actions. The panel is deliberately gated by `__RIM_CONFIG__.e2eDeviceLinkPrimaryProofEnabled`; with the flag off, it explains that server-side protections are not yet deployed and does not create secondary slots.
+`src/composition/settings-surface.js` wires the E2E-device settings panel with create-request, copy-code, primary approval and secondary redemption actions. The panel and each begin/approve/redeem action are deliberately gated by `__RIM_CONFIG__.e2eDeviceLinkPrimaryProofEnabled`; with the flag off, even direct invocation of the window handlers fails closed before backend or local-vault side effects.
 
 ## Tests and verification boundary
 
@@ -43,6 +43,7 @@ Relevant regression suites include:
 - `tests/e2e-device-link-approval-vault.test.js`
 - `tests/e2e-device-link-primary-proof.test.js`
 - `tests/supabase-e2e-device-link-client.test.js`
+- `tests/e2e-device-link-settings-gate.test.js` — verifies the disabled feature flag blocks direct begin/approve/redeem calls before any server request, runtime initialization or local-store access.
 
 These tests exercise local runtime selection, slot/store isolation, approval-key binding, hybrid-envelope cryptography, transfer-vault account binding, and the coordinator's simulated transfer path. They do **not** substitute for a real two-browser/Android account-to-account acceptance test against the deployed Edge Functions.
 

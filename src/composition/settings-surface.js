@@ -62,12 +62,19 @@ export function bindSettingsSurface({
   try { appearancePreferences.bootstrap(); } catch { /* ignore */ }
   lifecycle?.add?.(() => { win.__RIM_APPEARANCE_OWNED = false; });
 
+  const isE2EDeviceLinkEnabled = () => e2eRuntime?.requirePrimaryDeviceLinkProof === true;
+  const requireE2EDeviceLinkEnabled = () => {
+    if (!isE2EDeviceLinkEnabled()) {
+      throw new Error('Привязка дополнительных устройств пока закрыта: серверная проверка первичного устройства не включена.');
+    }
+  };
+
   const recoveryCodes = new RecoveryCodesService({ client });
   const deviceLock = new DeviceLockService({ client, documentRef: doc, windowRef: win, notify });
   deviceLock.start();
   win.rimOpenDeviceLockSettings = () => deviceLock.openSettings();
   win.rimOpenE2EDeviceLinkSettings = () => {
-    if (!e2eRuntime?.requirePrimaryDeviceLinkProof) {
+    if (!isE2EDeviceLinkEnabled()) {
       win.showModal?.(`<h2 class="modal-title">E2E-устройства RIM</h2><div class="rim-recovery-explainer"><b>Привязка дополнительных устройств пока закрыта.</b><p>Серверная миграция с проверкой ключей устройств ещё не включена. До её применения RIM не будет создавать вторичные слоты или ослаблять проверку идентичности.</p></div><button class="primary-btn" style="width:100%" onclick="closeModal()">Понятно</button>`);
       return false;
     }
@@ -88,6 +95,12 @@ export function bindSettingsSurface({
   });
 
   win.rimBeginE2EDeviceLink = async () => {
+    try {
+      requireE2EDeviceLinkEnabled();
+    } catch (error) {
+      notify?.(error?.message || 'Привязка дополнительных устройств пока закрыта.');
+      return null;
+    }
     try {
       const userId = String(getUser?.()?.id || '');
       if (!userId) throw new Error('Сначала войдите в RIM.');
@@ -119,6 +132,12 @@ export function bindSettingsSurface({
 
   win.rimApproveE2EDeviceLink = async () => {
     try {
+      requireE2EDeviceLinkEnabled();
+    } catch (error) {
+      notify?.(error?.message || 'Привязка дополнительных устройств пока закрыта.');
+      return null;
+    }
+    try {
       const address = String(doc.getElementById('rimE2EDeviceLinkAddress')?.value || '').trim();
       if (!address) throw new Error('Введите код запроса нового устройства.');
       await e2eRuntime.initialize();
@@ -131,6 +150,12 @@ export function bindSettingsSurface({
   };
 
   win.rimRedeemE2EDeviceLink = async () => {
+    try {
+      requireE2EDeviceLinkEnabled();
+    } catch (error) {
+      notify?.(error?.message || 'Привязка дополнительных устройств пока закрыта.');
+      return null;
+    }
     try {
       const userId = String(getUser?.()?.id || '');
       const address = String(doc.getElementById('rimE2EDeviceLinkAddress')?.value || '').trim();
