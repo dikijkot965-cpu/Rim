@@ -219,7 +219,7 @@
     // The Edge Function independently verifies every participant before it fetches message text.
     const eligible = new Set(chats.filter(c =>
       c.id === state.conversationId ||
-      (c.consent?.read_enabled === true && c.consent?.trigger_enabled === true)
+      (c.consent?.read_enabled === true && c.consent?.write_enabled === true && c.consent?.trigger_enabled === true)
     ).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
