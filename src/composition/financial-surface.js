@@ -7,8 +7,13 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 const makeKey = prefix => prefix + '-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
 
 export function bindFinancialSurface({ client, getUser, documentRef = globalThis.document, windowRef = globalThis.window, notify = message => windowRef?.alert?.(message) } = {}) {
-  if (!client?.rpc || !documentRef || !windowRef) throw new Error('RIM finance: required browser dependencies are missing.');
-  const service = new FinancialCoreService({ repository: new FinancialLedgerRepository(client), getUser });
+  if (!documentRef || !windowRef) throw new Error('RIM finance: browser document/window are unavailable.');
+  // The main shell and smoke harness must boot even when an injected test or
+  // offline context has no Supabase RPC client. The panel then reports the
+  // unavailable backend instead of aborting the entire messenger startup.
+  const service = client?.rpc
+    ? new FinancialCoreService({ repository: new FinancialLedgerRepository(client), getUser })
+    : null;
   let overlay = null, busy = false;
 
   const money = (minor, digits = 2, symbol = '') => {
@@ -38,6 +43,11 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   };
   async function refresh() {
     if (!overlay || !getUser?.()?.id) return;
+    if (!service) {
+      renderAccounts([]);
+      setStatus('Финансовый сервер не подключён в этой среде. Авторизация RIM доступна; операции отключены.', true);
+      return;
+    }
     const result = await service.getMyAccounts();
     if (!result.ok) {
       renderAccounts([]);
@@ -48,6 +58,10 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   }
   async function run(operation, successMessage) {
     if (busy) return;
+    if (!service) {
+      setStatus('Supabase RPC-клиент недоступен. Финансовая операция не отправлена.', true);
+      return;
+    }
     busy = true;
     overlay?.querySelectorAll('button').forEach(button => { button.disabled = true; });
     setStatus('Обрабатываем запрос…');
