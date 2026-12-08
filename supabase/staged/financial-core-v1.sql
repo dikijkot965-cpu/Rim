@@ -297,7 +297,7 @@ returns table(
 )
 language sql stable security definer
 set search_path = pg_catalog, auth, rim_private
-as $
+as $$
   select t.id,t.transaction_type,t.status,t.created_at,e.currency_code,
     c.name,c.symbol,c.fraction_digits,
     sum(case when e.side='credit' then e.amount_minor_units else -e.amount_minor_units end)::bigint
@@ -309,7 +309,8 @@ as $
   group by t.id,t.transaction_type,t.status,t.created_at,e.currency_code,c.name,c.symbol,c.fraction_digits
   order by t.created_at desc,t.id desc,e.currency_code
   limit least(greatest(coalesce(p_limit,50),1),100)
-$;
+$$;
+
 
 create or replace function public.rim_finance_transfer(
   p_recipient_user_id uuid,p_currency_code text,p_amount_minor_units bigint,p_idempotency_key text
