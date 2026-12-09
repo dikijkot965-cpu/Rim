@@ -15,6 +15,7 @@ export class BankingRepository {
     return this.#rpc('rim_bank_create', { p_name: name, p_short_name: shortName, p_description: description });
   }
   listBanks() { return this.#rpc('rim_bank_list'); }
+  listAdminBanks() { return this.#rpc('rim_bank_admin_list'); }
   getMyBanks() { return this.#rpc('rim_bank_my_banks'); }
   addMember({ bankId, userId, role }) {
     return this.#rpc('rim_bank_add_member', { p_bank_id: bankId, p_user_id: userId, p_role: role });
