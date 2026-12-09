@@ -329,9 +329,31 @@ export class RimE2ELocalMessageStore {
     const query = String(rawQuery ?? '').trim().toLocaleLowerCase();
     if (query.length < 2) throw new Error('Для поиска нужно не менее двух символов.');
     // Decrypt only this account's local cache. No plaintext query or result is sent to Supabase.
-    const messages = await this.getConversation(conversationId, { limit: 500, expectedUserId });
-    return messages
-      .filter(message => String(message.body || '').toLocaleLowerCase().includes(query))
+    const id = String(conversationId || '');
+    if (!id) return [];
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) throw new Error('Аккаунт не совпадает с владельцем запрашиваемой E2E-истории.');
+    const db = await this.open(userId);
+    const tx = db.transaction(MESSAGE_STORE, 'readonly');
+    const rows = await requestResult(tx.objectStore(MESSAGE_STORE).index('conversationId').getAll(id));
+    if (rows.length > 5000) throw new Error('Для поиска переписка содержит более 5000 локальных сообщений. Поиск остановлен без неполного результата.');
+    const key = await this.#getContentKey(userId);
+    const matches = [];
+    for (const row of rows) {
+      if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при поиске локальной E2E-истории.');
+      try {
+        const plaintext = await this.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: fromBase64(row.iv), additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+          key,
+          fromBase64(row.ciphertext),
+        );
+        const message = { messageId: row.messageId, conversationId: row.conversationId, ...JSON.parse(decoder.decode(plaintext)) };
+        if (String(message.body || '').toLocaleLowerCase().includes(query)) matches.push(message);
+      } catch {
+        // Corrupt local rows are skipped; they are never searched as raw bytes.
+      }
+    }
+    return matches
       .sort((left, right) => Number(right.timestamp) - Number(left.timestamp))
       .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)));
   }
