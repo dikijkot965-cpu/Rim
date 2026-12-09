@@ -18,7 +18,7 @@ test('RIN opens as a true full-viewport overlay and receives the existing RIM se
   assert.match(bridge, /postMessage\(\{ type: 'RIN_AUTH', access_token: token \}/);
   assert.ok(bridge.indexOf('state.frame = frame') < bridge.indexOf('frame.src = RIN_URL'),
     'iframe reference must exist before its first navigation/auth request');
-  assert.match(html, /rim-rin-bridge\.js\?v=4\.1\.8\.\d+-final\d+/);
+  assert.match(html, /rim-rin-bridge\\.js\\?v=4\\.1\\.8\\.\\d+-rin-feedback-forward/);
   assert.doesNotMatch(bridge, /height:calc\(100dvh - 170px\)|min-height:560px|65vh/);
 });
 
@@ -28,7 +28,7 @@ test('RIN conversation opener is rebound after the application bundle becomes av
   assert.match(bridge, /patchOpenConversation\(\);/);
   assert.match(bridge, /window\.openConversation = wrapped/);
   assert.match(bridge, /window\.rimOpenRinChat = \(\) => openRinChat\('tools'\)/);
-  assert.match(bridge, /embedded=1&v=0\.2\.3-20261208/);
+  assert.match(bridge, /embedded=1&v=0\\.3\\.0-20261209/);
 });
 
 test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
