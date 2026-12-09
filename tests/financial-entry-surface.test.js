@@ -44,6 +44,16 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-loan-preview/);
   assert.match(financeSurface, /data-deposit-preview-result/);
   assert.match(financeSurface, /data-loan-preview-result/);
+  assert.match(financeSurface, /data-bank-product-management/);
+  assert.match(financeSurface, /data-bank-deposit-create/);
+  assert.match(financeSurface, /data-bank-loan-create/);
+  assert.match(financeSurface, /bankingService\\.createDepositProduct/);
+  assert.match(financeSurface, /bankingService\\.createLoanProduct/);
+  assert.match(financeSurface, /bankingService\\.setProductStatus/);
+  assert.match(financeSurface, /data-bank-product-status/);
+  assert.match(financeSurface, /parseFinancialRateBasisPoints/);
+  assert.match(financeSurface, /Создать депозитный продукт/);
+  assert.match(financeSurface, /Создать кредитный продукт/);
   assert.match(financeSurface, /Расчётный график, не одобрение кредита/);
   assert.match(css, /\.rim-finance-schedule/);
   assert.match(css, /\.rim-finance-table-wrap/);
