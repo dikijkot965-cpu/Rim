@@ -329,7 +329,7 @@
     "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
-    "exchange_postgres17": "Pending GitHub Actions run for migration 20261209033000 and integrated exchange tests. Do not apply to production until this isolated PostgreSQL 17 run succeeds."
+    "exchange_postgres17": "Staged exchange SQL is replayed with the production financial core on disposable PostgreSQL 17. Do not apply to production until this workflow and full main CI succeed."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -679,7 +679,7 @@
   },
   "exchange_core": {
     "scope": "Closed-loop virtual-currency limit-order exchange only; no real-money rails or external securities",
-    "migration": "supabase/migrations/20261209033000_rim_exchange_v1.sql",
+    "migration": "supabase/staged/exchange-v1.sql",
     "application": "src/application/financial-core-service.js",
     "repository": "src/infrastructure/supabase/financial-ledger-repository.js",
     "ui": "src/composition/financial-surface.js",
@@ -689,7 +689,7 @@
       "tests/exchange-service.test.js",
       "tests/sql/financial-core-ledger.integration.sql"
     ],
-    "status": "Implemented on main; isolated PostgreSQL 17 CI and production deployment pending."
+    "status": "Implemented on main as a staged SQL proposal; isolated PostgreSQL 17 CI pending, not applied to production."
   },
   "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI."
 }

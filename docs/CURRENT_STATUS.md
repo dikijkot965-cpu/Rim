@@ -1,6 +1,6 @@
 ## Exchange v1 — implementation on main — 2026-12-09
 
-- Added `supabase/migrations/20261209033000_rim_exchange_v1.sql` for market pairs, limit orders, active reservations, append-only trade records and six authenticated-only RPCs.
+- Added staged SQL proposal `supabase/staged/exchange-v1.sql` for market pairs, limit orders, active reservations, append-only trade records and six authenticated-only RPCs.
 - Matching is server-side and serialized by a market-row lock. It uses price/time priority, resting-order execution price, partial fills, expiry and self-trade prevention.
 - Each fill creates one financial transaction with balanced debit/credit entries in both currencies. Trade rows are append-only. Bid/ask reservations use the existing financial-holds ledger and are released/captured atomically with order changes.
 - Limit price is quote-currency minor units per one whole base-currency unit; order quantity is base-currency minor units. Quote notional rounds down to the quote currency's smallest unit; bid reservations round up to avoid under-reserving.

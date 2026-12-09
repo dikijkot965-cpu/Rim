@@ -1,3 +1,4 @@
+-- STAGED ONLY. Do not apply to production until the isolated PostgreSQL 17 gate succeeds.
 -- RIM Exchange v1 — server-side limit-order market and atomic ledger settlement.
 -- Closed-loop virtual currencies only. No real-money assets, custody or external settlement.
 -- Limit price is quote-currency minor units per one whole base-currency unit; order quantity is base-currency minor units.

@@ -18,7 +18,7 @@ insert into auth.users values
  ('00000000-0000-4000-8000-000000000003');
 insert into public.app_user_roles values ('00000000-0000-4000-8000-000000000001','admin');
 \i supabase/migrations/20261209024610_rim_financial_core_v1.sql
-\i supabase/migrations/20261209033000_rim_exchange_v1.sql
+\i supabase/staged/exchange-v1.sql
 
 set role authenticated;
 do $test$
