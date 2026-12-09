@@ -40,6 +40,13 @@ export class FinancialCoreService {
     return String(user.id);
   }
 
+  async getCurrencies() {
+    return capture(async () => {
+      this.requireUser();
+      return this.repository.getCurrencies();
+    });
+  }
+
   async getMyAccounts() {
     return capture(async () => {
       this.requireUser();
