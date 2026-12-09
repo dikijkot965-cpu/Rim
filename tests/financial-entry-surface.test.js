@@ -45,9 +45,9 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-deposit-preview-result/);
   assert.match(financeSurface, /data-loan-preview-result/);
   assert.match(financeSurface, /data-bank-product-management/);
-  assert.match(financeSurface, /bankingService\\.listAdminBanks/);
+  assert.match(financeSurface, /bankingService\.listAdminBanks/);
   assert.match(financeSurface, /data-bank-status-update/);
-  assert.match(financeSurface, /bankingService\\.setBankStatus/);
+  assert.match(financeSurface, /bankingService\.setBankStatus/);
   assert.match(financeSurface, /data-bank-deposit-create/);
   assert.match(financeSurface, /data-bank-loan-create/);
   assert.match(financeSurface, /bankingService\.createDepositProduct/);
