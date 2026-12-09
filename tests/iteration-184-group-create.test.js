@@ -35,7 +35,7 @@ test('group command calls the atomic RPC rather than creating a member-owned gro
   assert.doesNotMatch(create, /rpc\('rim_group_update_settings'/);
 });
 
-test('direct chats expose a lock action that starts a separate secret conversation', async () => {
+test('direct chats expose lock-free secret creation through menu, profile and create picker', async () => {
   const app = await read('src/app.js');
   const info = await read('src/application/chat-info-controller.js');
   const audience = await read('src/composition/chat-audience.js');
