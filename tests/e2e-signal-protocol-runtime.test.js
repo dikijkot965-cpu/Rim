@@ -15,6 +15,8 @@ test('Signal Protocol runtime creates a strict-PQ local client but never claims 
   try {
     await runtime.initialize();
     assert.equal(config.identity.userId, 'user-a');
+    assert.equal(config.identity.deviceId, 1);
+    assert.equal(Object.hasOwn(config, 'deviceId'), false);
     assert.equal(config.protocol.postQuantum, 'required');
     assert.equal(config.protocol.braid, 'required');
     assert.equal(runtime.protocolReady, false);
