@@ -75,7 +75,7 @@ class RelayBackend {
       const envelope = { ...body.envelope, id: `env-${this.nextId++}`, serverTimestamp: Date.now() };
       this.envelopes.set(envelope.id, envelope);
       for (const channel of this.channels) {
-        if (channel.userId === envelope.targetUserId && channel.deviceId === Number(envelope.targetDeviceId)) {
+        if (channel.connected && channel.userId === envelope.targetUserId && channel.deviceId === Number(envelope.targetDeviceId)) {
           channel.callback?.({ new: {
             id: `wake-${envelope.id}`,
             target_user_id: envelope.targetUserId,
@@ -108,6 +108,13 @@ class RelayBackend {
     if (action === 'mark_delivered') { this.envelopes.delete(body.envelopeId); return true; }
     throw new Error(`unsupported_action:${action}`);
   }
+  setChannelStatus(userId, deviceId, status) {
+    for (const channel of this.channels) {
+      if (channel.userId !== userId || channel.deviceId !== Number(deviceId)) continue;
+      channel.connected = status === 'SUBSCRIBED';
+      channel.statusCallback?.(status);
+    }
+  }
   client(userId) {
     const backend = this;
     return {
@@ -122,7 +129,7 @@ class RelayBackend {
           subscribe(callback) { backend.channels.add(this); callback?.('SUBSCRIBED'); return this; } };
         return channel;
       },
-      removeChannel(channel) { backend.channels.delete(channel); return Promise.resolve('ok'); }
+      removeChannel(channel) { channel.connected = false; backend.channels.delete(channel); return Promise.resolve('ok'); }
     };
   }
 }
@@ -253,4 +260,150 @@ test('RIM runtime performs two-account Signal PQ/Braid send, decrypt and local t
   assert.equal(bobRows[0].body, 'RIM runtime end-to-end integration proof');
   assert.equal(bobRows[0].direction, 'incoming');
   assert.equal(bobRows[0].senderId, 'rim-runtime-alice');
+});
+
+
+test('RIM Signal Relay queues an encrypted DM for an offline registered device and delivers it after reconnect', async t => {
+  const backend = new RelayBackend();
+  const users = { alice: { id: 'rim-offline-alice' }, bob: { id: 'rim-offline-bob' } };
+  const stores = { alice: new TestLocalMessageStore(), bob: new TestLocalMessageStore() };
+  const createRuntime = name => new RimSignalProtocolRuntime({
+    getUser: () => users[name],
+    messageStore: stores[name],
+    relayFactory: ({ userId }) => new SupabaseSignalProtocolRelay({ client: backend.client(userId), userId }),
+    onDecryptedMessage: (envelope, context) => stores[name].acceptIncoming(envelope, context),
+    importSdk: async () => await import('@open-e2ee/signal-protocol-sdk'),
+    importWebSqliteStore: async () => ({ webSqliteStore: async () => inMemoryStore() }),
+    environment: { ...globalThis, isSecureContext: true, indexedDB: {}, crypto: globalThis.crypto }
+  });
+  const alice = createRuntime('alice');
+  const bob = createRuntime('bob');
+  t.after(async () => { await alice.dispose(); await bob.dispose(); });
+
+  // Register Bob and publish his one-time keys without opening his mailbox.
+  await bob.initialize();
+  await bob.client.syncToServer();
+  await alice.startIncoming();
+  const sent = await alice.sendDirect('rim-offline-bob', 'queued while Bob is offline', {
+    conversationId: 'rim-offline-direct',
+    clientMessageId: 'offline-queue-001'
+  });
+  assert.equal(sent.localPersisted, true);
+  assert.ok([...backend.envelopes.values()].some(row => row.targetUserId === 'rim-offline-bob'),
+    'the relay must retain opaque ciphertext for an offline registered device');
+  const queued = [...backend.envelopes.values()].find(row => row.targetUserId === 'rim-offline-bob');
+  assert.equal(Object.hasOwn(queued, 'body'), false);
+  assert.equal(Buffer.from(queued.ciphertext, 'base64').includes(Buffer.from('queued while Bob is offline')), false);
+
+  await bob.startIncoming();
+  await waitFor((async () => {
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      const rows = await stores.bob.getConversation('rim-offline-direct');
+      if (rows.length === 1) return rows[0];
+      await delay(20);
+    }
+    throw new Error('Offline E2E ciphertext was not decrypted after the recipient connected.');
+  })(), 5000);
+  const received = await bob.getLocalConversation('rim-offline-direct');
+  assert.equal(received[0].body, 'queued while Bob is offline');
+  assert.equal(received[0].direction, 'incoming');
+});
+
+test('RIM Signal Relay recovers pending ciphertext after a realtime disconnect and resubscription', async t => {
+  const backend = new RelayBackend();
+  const users = { alice: { id: 'rim-reconnect-alice' }, bob: { id: 'rim-reconnect-bob' } };
+  const stores = { alice: new TestLocalMessageStore(), bob: new TestLocalMessageStore() };
+  const createRuntime = name => new RimSignalProtocolRuntime({
+    getUser: () => users[name],
+    messageStore: stores[name],
+    relayFactory: ({ userId }) => new SupabaseSignalProtocolRelay({ client: backend.client(userId), userId }),
+    onDecryptedMessage: (envelope, context) => stores[name].acceptIncoming(envelope, context),
+    importSdk: async () => await import('@open-e2ee/signal-protocol-sdk'),
+    importWebSqliteStore: async () => ({ webSqliteStore: async () => inMemoryStore() }),
+    environment: { ...globalThis, isSecureContext: true, indexedDB: {}, crypto: globalThis.crypto }
+  });
+  const alice = createRuntime('alice');
+  const bob = createRuntime('bob');
+  t.after(async () => { await alice.dispose(); await bob.dispose(); });
+  await Promise.all([alice.startIncoming(), bob.startIncoming()]);
+  backend.setChannelStatus('rim-reconnect-bob', 1, 'CHANNEL_ERROR');
+  await alice.sendDirect('rim-reconnect-bob', 'message queued during relay outage', {
+    conversationId: 'rim-reconnect-direct',
+    clientMessageId: 'reconnect-queue-001'
+  });
+  assert.ok([...backend.envelopes.values()].some(row => row.targetUserId === 'rim-reconnect-bob'));
+  backend.setChannelStatus('rim-reconnect-bob', 1, 'SUBSCRIBED');
+  await waitFor((async () => {
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      const rows = await stores.bob.getConversation('rim-reconnect-direct');
+      if (rows.length === 1) return rows[0];
+      await delay(20);
+    }
+    throw new Error('Relay did not recover its mailbox after resubscription.');
+  })(), 5000);
+  const received = await bob.getLocalConversation('rim-reconnect-direct');
+  assert.equal(received[0].body, 'message queued during relay outage');
+});
+
+test('RIM Signal runtime encrypts group and private-channel fan-out independently for every member', async t => {
+  const backend = new RelayBackend();
+  const users = {
+    alice: { id: 'rim-fanout-alice' },
+    bob: { id: 'rim-fanout-bob' },
+    charlie: { id: 'rim-fanout-charlie' }
+  };
+  const stores = {
+    alice: new TestLocalMessageStore(),
+    bob: new TestLocalMessageStore(),
+    charlie: new TestLocalMessageStore()
+  };
+  const createRuntime = name => new RimSignalProtocolRuntime({
+    getUser: () => users[name],
+    messageStore: stores[name],
+    relayFactory: ({ userId }) => new SupabaseSignalProtocolRelay({ client: backend.client(userId), userId }),
+    onDecryptedMessage: (envelope, context) => stores[name].acceptIncoming(envelope, context),
+    importSdk: async () => await import('@open-e2ee/signal-protocol-sdk'),
+    importWebSqliteStore: async () => ({ webSqliteStore: async () => inMemoryStore() }),
+    environment: { ...globalThis, isSecureContext: true, indexedDB: {}, crypto: globalThis.crypto }
+  });
+  const runtimes = Object.fromEntries(Object.keys(users).map(name => [name, createRuntime(name)]));
+  t.after(async () => { await Promise.all(Object.values(runtimes).map(runtime => runtime.dispose())); });
+  await Promise.all(Object.values(runtimes).map(runtime => runtime.startIncoming()));
+
+  const members = ['rim-fanout-alice', 'rim-fanout-bob', 'rim-fanout-charlie'];
+  const group = await runtimes.alice.sendGroup(members, 'encrypted private group message', {
+    conversationId: 'rim-e2e-private-group',
+    scopeType: 'group',
+    clientMessageId: 'fanout-group-001'
+  });
+  assert.equal(group.acceptedRecipientCount, 2);
+  assert.equal(group.failedRecipientCount, 0);
+  const channel = await runtimes.alice.sendGroup(members, 'encrypted private channel publication', {
+    conversationId: 'rim-e2e-private-channel',
+    scopeType: 'private_channel',
+    clientMessageId: 'fanout-channel-001'
+  });
+  assert.equal(channel.acceptedRecipientCount, 2);
+  assert.equal(channel.failedRecipientCount, 0);
+
+  for (const name of ['bob', 'charlie']) {
+    await waitFor((async () => {
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        const rows = await stores[name].getConversation('rim-e2e-private-group');
+        if (rows.length === 1) return rows[0];
+        await delay(20);
+      }
+      throw new Error(`Group E2E delivery did not reach ${name}.`);
+    })(), 5000);
+    await waitFor((async () => {
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        const rows = await stores[name].getConversation('rim-e2e-private-channel');
+        if (rows.length === 1) return rows[0];
+        await delay(20);
+      }
+      throw new Error(`Private-channel E2E delivery did not reach ${name}.`);
+    })(), 5000);
+    assert.equal((await runtimes[name].getLocalConversation('rim-e2e-private-group'))[0].body, 'encrypted private group message');
+    assert.equal((await runtimes[name].getLocalConversation('rim-e2e-private-channel'))[0].body, 'encrypted private channel publication');
+  }
 });
