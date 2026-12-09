@@ -186,7 +186,7 @@
       "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
       "supabase/migrations/20261209183520_rim_mcp_messages_read_scope.sql",
       "supabase/migrations/20261209183741_rim_mcp_messages_read_scope.sql",
-      "supabase/migrations/20261209184000_rim_bank_admin_directory.sql"
+      "supabase/migrations/20261209184013_rim_bank_admin_directory.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
