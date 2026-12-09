@@ -17,7 +17,8 @@ insert into auth.users values
  ('00000000-0000-4000-8000-000000000002'),
  ('00000000-0000-4000-8000-000000000003');
 insert into public.app_user_roles values ('00000000-0000-4000-8000-000000000001','admin');
-\i supabase/staged/financial-core-v1.sql
+\i supabase/migrations/20261209024610_rim_financial_core_v1.sql
+\i supabase/migrations/20261209033000_rim_exchange_v1.sql
 
 set role authenticated;
 do $test$
@@ -139,3 +140,117 @@ begin
 end
 $empty$;
 select 'RIM financial PostgreSQL 17 integration passed' as result;
+
+-- Exchange integration tests are appended below.
+set role authenticated;
+do $exchange$
+declare
+  market uuid; sell_order jsonb; buy_order jsonb; replay jsonb; partial_sell jsonb;
+  book jsonb; my_orders_count integer; trade_count integer; a record;
+  u2 constant uuid:='00000000-0000-4000-8000-000000000002';
+  u3 constant uuid:='00000000-0000-4000-8000-000000000003';
+begin
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+  perform public.rim_finance_create_currency('QTE','RIM Quote','Q',2::smallint,1000000::bigint);
+  perform public.rim_finance_issue_to_user(u2,'QTE',10000,'qte-issue-test-01');
+  market:=public.rim_exchange_create_market('TST','QTE');
+  if market is null then raise exception 'market creation failed'; end if;
+
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  sell_order:=public.rim_exchange_place_limit_order(market,'sell',200,100,'exchange-sell-0001',null);
+  if sell_order->>'status'<>'open' then raise exception 'resting sell order did not open'; end if;
+
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  buy_order:=public.rim_exchange_place_limit_order(market,'buy',300,100,'exchange-buy-0001',null);
+  if buy_order->>'status'<>'filled' or (buy_order->>'filled_quantity_minor_units')::bigint<>100 then
+    raise exception 'crossing buy order did not fill atomically: %',buy_order;
+  end if;
+  replay:=public.rim_exchange_place_limit_order(market,'buy',300,100,'exchange-buy-0001',null);
+  if (replay->>'replayed')::boolean is distinct from true then raise exception 'exchange idempotency replay failed'; end if;
+  if (select count(*) from rim_private.exchange_trades where market_id=market)<>1 then raise exception 'duplicate trade on idempotent retry'; end if;
+  if (select count(*) from rim_private.financial_transactions where transaction_type='exchange' and status='posted')<>1 then
+    raise exception 'exchange transaction was not posted exactly once';
+  end if;
+  if (select count(*) from rim_private.financial_entries e
+      join rim_private.financial_transactions t on t.id=e.transaction_id
+      where t.transaction_type='exchange')<>4 then
+    raise exception 'each exchange fill must produce four balanced journal entries';
+  end if;
+  if exists (
+    select currency_code
+    from rim_private.financial_entries e
+    join rim_private.financial_transactions t on t.id=e.transaction_id
+    where t.transaction_type='exchange'
+    group by currency_code
+    having sum(amount_minor_units) filter(where side='debit')
+      <> sum(amount_minor_units) filter(where side='credit')
+  ) then raise exception 'exchange journal is not balanced per currency'; end if;
+  select * into a from public.rim_finance_my_accounts() where currency_code='TST';
+  if a.balance_minor_units<>5100 then raise exception 'buyer did not receive base currency: %',a.balance_minor_units; end if;
+  select * into a from public.rim_finance_my_accounts() where currency_code='QTE';
+  if a.balance_minor_units<>9800 then raise exception 'buyer quote balance incorrect: %',a.balance_minor_units; end if;
+
+  book:=public.rim_exchange_order_book(market,20);
+  if jsonb_array_length(book->'recent_trades')<>1 then raise exception 'public market trade tape missing'; end if;
+  if jsonb_array_length(book->'bids')<>0 or jsonb_array_length(book->'asks')<>0 then raise exception 'filled order remained on book'; end if;
+
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  partial_sell:=public.rim_exchange_place_limit_order(market,'sell',200,150,'exchange-sell-0002',null);
+  if partial_sell->>'status'<>'open' then raise exception 'second resting order did not open'; end if;
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  buy_order:=public.rim_exchange_place_limit_order(market,'buy',250,100,'exchange-buy-0002',null);
+  if buy_order->>'status'<>'filled' then raise exception 'partial-fill buyer order not filled'; end if;
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  select * into a from public.rim_exchange_my_orders(100) where order_id=(partial_sell->>'order_id')::uuid;
+  if a.order_status<>'partial' or a.remaining_quantity_minor_units<>50 then
+    raise exception 'resting order partial quantity incorrect: %, %',a.order_status,a.remaining_quantity_minor_units;
+  end if;
+  if not public.rim_exchange_cancel_order((partial_sell->>'order_id')::uuid) then raise exception 'owner cancel failed'; end if;
+  if public.rim_exchange_cancel_order((buy_order->>'order_id')::uuid) then raise exception 'filled order cancellation should be a no-op'; end if;
+
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  sell_order:=public.rim_exchange_place_limit_order(market,'buy',150,10,'exchange-self-buy-01',null);
+  if sell_order->>'status'<>'open' then raise exception 'self-trade fixture buy order did not rest'; end if;
+  buy_order:=public.rim_exchange_place_limit_order(market,'sell',100,10,'exchange-self-sell-01',null);
+  if buy_order->>'status'<>'cancelled' or (buy_order->>'self_trade_prevented')::boolean is distinct from true then
+    raise exception 'self-trade prevention did not cancel incoming order';
+  end if;
+  if not public.rim_exchange_cancel_order((sell_order->>'order_id')::uuid) then raise exception 'self-trade resting order cancel failed'; end if;
+  if (select count(*) from rim_private.financial_holds
+      where actor_user_id=u2 and idempotency_key='exch-exchange-self-buy-01' and status='released')<>1 then
+    raise exception 'self-trade prevention did not release the resting bid reservation';
+  end if;
+
+  begin
+    perform public.rim_exchange_place_limit_order(market,'buy',999999,999999,'exchange-overfund-01',null);
+    raise exception 'exchange accepted an underfunded order';
+  exception when check_violation then null; end;
+
+  select count(*) into trade_count from rim_private.exchange_trades where market_id=market;
+  if trade_count<>2 then raise exception 'expected two settled trades, found %',trade_count; end if;
+  select count(*) into my_orders_count from public.rim_exchange_my_orders(100);
+  if my_orders_count<3 then raise exception 'account-scoped order history missing'; end if;
+end
+$exchange$;
+reset role;
+
+do $exchange_acl$
+begin
+  if has_schema_privilege('authenticated','rim_private','usage')
+     or has_table_privilege('authenticated','rim_private.exchange_orders','select')
+     or has_table_privilege('anon','rim_private.exchange_trades','select') then
+    raise exception 'exchange tables are exposed directly';
+  end if;
+  if not has_function_privilege('authenticated','public.rim_exchange_place_limit_order(uuid,text,bigint,bigint,text,timestamp with time zone)','execute')
+     or has_function_privilege('anon','public.rim_exchange_place_limit_order(uuid,text,bigint,bigint,text,timestamp with time zone)','execute')
+     or not has_function_privilege('authenticated','public.rim_exchange_create_market(text,text)','execute')
+     or has_function_privilege('anon','public.rim_exchange_create_market(text,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_exchange_order_book(uuid,integer)','execute')
+     or has_function_privilege('anon','public.rim_exchange_order_book(uuid,integer)','execute')
+     or not has_function_privilege('authenticated','public.rim_exchange_cancel_order(uuid)','execute')
+     or has_function_privilege('anon','public.rim_exchange_cancel_order(uuid)','execute') then
+    raise exception 'exchange RPC ACL is incorrect';
+  end if;
+end
+$exchange_acl$;
+select 'RIM exchange PostgreSQL 17 integration passed' as result;

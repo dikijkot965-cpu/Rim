@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.234",
+  "version": "4.1.8-iteration.235",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -328,7 +328,8 @@
     "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited.",
     "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
-    "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented."
+    "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
+    "exchange_postgres17": "Pending GitHub Actions run for migration 20261209033000 and integrated exchange tests. Do not apply to production until this isolated PostgreSQL 17 run succeeds."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -624,9 +625,11 @@
     "tests": [
       "tests/financial-core-service.test.js",
       "tests/financial-core-sql-contract.test.js",
-      "tests/financial-surface-money.test.js"
+      "tests/financial-surface-money.test.js",
+      "tests/exchange-service.test.js",
+      "tests/sql/financial-core-ledger.integration.sql"
     ],
-    "status": "Production migration 20261209024610 applied: five RLS-protected tables in rim_private and eight authenticated-only RPCs. The schema is live but empty; no default currency or user balances were seeded. Closed-loop virtual units only.",
+    "status": "Production ledger v1 is deployed: five private RLS-protected tables and eight authenticated-only RPCs. Exchange v1 is implemented in main with atomic PostgreSQL matching/settlement, escrow holds, six authenticated-only RPCs and an isolated PostgreSQL 17 integration suite; production migration awaits that CI gate.",
     "ui": "src/composition/financial-surface.js",
     "production_migration": "20261209024610"
   },
@@ -673,5 +676,20 @@
       "status": "Fail-closed preflight now verifies the live table/column contract, expected legacy RPC signatures, and service_role-only ACLs before dropping/replacing old RPCs. The exact candidate passes PostgreSQL 17 integration run 48143359275. Not applied to production; matching Edge Functions remain deployed at v1/v2 and the client feature flag stays off.",
       "last_verified_run": "48143983769"
     }
-  }
+  },
+  "exchange_core": {
+    "scope": "Closed-loop virtual-currency limit-order exchange only; no real-money rails or external securities",
+    "migration": "supabase/migrations/20261209033000_rim_exchange_v1.sql",
+    "application": "src/application/financial-core-service.js",
+    "repository": "src/infrastructure/supabase/financial-ledger-repository.js",
+    "ui": "src/composition/financial-surface.js",
+    "domain": "src/domain/exchange-order-book.js",
+    "tests": [
+      "tests/exchange-order-book.test.js",
+      "tests/exchange-service.test.js",
+      "tests/sql/financial-core-ledger.integration.sql"
+    ],
+    "status": "Implemented on main; isolated PostgreSQL 17 CI and production deployment pending."
+  },
+  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI."
 }

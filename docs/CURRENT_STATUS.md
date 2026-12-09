@@ -1,3 +1,14 @@
+## Exchange v1 — implementation on main — 2026-12-09
+
+- Added `supabase/migrations/20261209033000_rim_exchange_v1.sql` for market pairs, limit orders, active reservations, append-only trade records and six authenticated-only RPCs.
+- Matching is server-side and serialized by a market-row lock. It uses price/time priority, resting-order execution price, partial fills, expiry and self-trade prevention.
+- Each fill creates one financial transaction with balanced debit/credit entries in both currencies. Trade rows are append-only. Bid/ask reservations use the existing financial-holds ledger and are released/captured atomically with order changes.
+- Limit price is quote-currency minor units per one whole base-currency unit; order quantity is base-currency minor units. Quote notional rounds down to the quote currency's smallest unit; bid reservations round up to avoid under-reserving.
+- Added RPC-only application/repository methods and an authenticated exchange workspace with market selector, order entry, aggregated order book, recent trades and cancellable active orders.
+- Admin market creation is checked by PostgreSQL role authorization. The UI does not grant trading or market-administration rights.
+- Added unit/service tests and extended the disposable PostgreSQL 17 integration suite for execution, partial fills, idempotency, self-trade prevention, cancellation, insufficient funds, balances and RPC ACLs.
+- **Deployment gate:** the exchange migration has not been applied to production. First require a successful isolated PostgreSQL 17 workflow and full main CI. Do not run `supabase db push`.
+
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.

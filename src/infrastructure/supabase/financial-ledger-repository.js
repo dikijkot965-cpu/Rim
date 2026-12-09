@@ -8,7 +8,13 @@ const RPC = Object.freeze({
   createHold: 'rim_finance_create_hold',
   releaseHold: 'rim_finance_release_my_hold',
   createCurrency: 'rim_finance_create_currency',
-  issue: 'rim_finance_issue_to_user'
+  issue: 'rim_finance_issue_to_user',
+  markets: 'rim_exchange_list_markets',
+  orderBook: 'rim_exchange_order_book',
+  myOrders: 'rim_exchange_my_orders',
+  placeOrder: 'rim_exchange_place_limit_order',
+  cancelOrder: 'rim_exchange_cancel_order',
+  createMarket: 'rim_exchange_create_market'
 });
 
 /** Supabase RPC adapter. No client-side table writes are permitted. */
@@ -92,6 +98,47 @@ export class FinancialLedgerRepository {
       p_currency_code: currencyCode,
       p_amount_minor_units: amountMinorUnits,
       p_idempotency_key: idempotencyKey
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+  async getMarkets() {
+    const result = await this.call(RPC.markets);
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+
+  async getOrderBook(marketId, depth = 20) {
+    const result = await this.call(RPC.orderBook, { p_market_id: marketId, p_depth: depth });
+    if (!result.ok) throw result.error;
+    return result.value || { bids: [], asks: [], recent_trades: [] };
+  }
+
+  async getMyOrders(limit = 50) {
+    const result = await this.call(RPC.myOrders, { p_limit: limit });
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+
+  async placeLimitOrder({ marketId, side, limitPriceMinorUnits, quantityMinorUnits, idempotencyKey, expiresAt = null }) {
+    const result = await this.call(RPC.placeOrder, {
+      p_market_id: marketId, p_side: side, p_limit_price_minor_units: limitPriceMinorUnits,
+      p_quantity_minor_units: quantityMinorUnits, p_idempotency_key: idempotencyKey, p_expires_at: expiresAt
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+  async cancelOrder(orderId) {
+    const result = await this.call(RPC.cancelOrder, { p_order_id: orderId });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+  async createMarket({ baseCurrencyCode, quoteCurrencyCode }) {
+    const result = await this.call(RPC.createMarket, {
+      p_base_currency_code: baseCurrencyCode, p_quote_currency_code: quoteCurrencyCode
     });
     if (!result.ok) throw result.error;
     return result.value;

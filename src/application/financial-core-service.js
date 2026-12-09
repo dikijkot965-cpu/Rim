@@ -130,4 +130,57 @@ export class FinancialCoreService {
       });
     });
   }
+
+  async getMarkets() {
+    return capture(async () => { this.requireUser(); return this.repository.getMarkets(); });
+  }
+
+  async getOrderBook(marketId, { depth = 20 } = {}) {
+    return capture(async () => {
+      this.requireUser();
+      const id = requiredId(marketId, 'Market ID');
+      if (!Number.isInteger(depth) || depth < 1 || depth > 50) throw new RangeError('Order-book depth must be between 1 and 50.');
+      return this.repository.getOrderBook(id, depth);
+    });
+  }
+
+  async getMyOrders({ limit = 50 } = {}) {
+    return capture(async () => {
+      this.requireUser();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Order history limit must be between 1 and 100.');
+      return this.repository.getMyOrders(limit);
+    });
+  }
+
+  async placeLimitOrder({ marketId, side, limitPriceMinorUnits, quantityMinorUnits, idempotencyKey, expiresAt = null }) {
+    return capture(async () => {
+      this.requireUser();
+      const market = requiredId(marketId, 'Market ID');
+      if (side !== 'buy' && side !== 'sell') throw new TypeError('Order side must be buy or sell.');
+      const price = positiveMinor(limitPriceMinorUnits, 'Limit price');
+      const quantity = positiveMinor(quantityMinorUnits, 'Order quantity');
+      const expiry = expiresAt == null ? null : new Date(expiresAt);
+      if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now() || expiry.getTime() > Date.now() + 30 * 86400000)) {
+        throw new RangeError('Order expiry must be within the next 30 days.');
+      }
+      return this.repository.placeLimitOrder({
+        marketId: market, side, limitPriceMinorUnits: price, quantityMinorUnits: quantity,
+        idempotencyKey: key(idempotencyKey), expiresAt: expiry?.toISOString() ?? null
+      });
+    });
+  }
+
+  async cancelOrder(orderId) {
+    return capture(async () => { this.requireUser(); return this.repository.cancelOrder(requiredId(orderId, 'Order ID')); });
+  }
+
+  async createMarket({ baseCurrencyCode, quoteCurrencyCode }) {
+    return capture(async () => {
+      this.requireUser();
+      const base = normalizeCurrencyCode(baseCurrencyCode);
+      const quote = normalizeCurrencyCode(quoteCurrencyCode);
+      if (base === quote) throw new TypeError('A market must use two different currencies.');
+      return this.repository.createMarket({ baseCurrencyCode: base, quoteCurrencyCode: quote });
+    });
+  }
 }

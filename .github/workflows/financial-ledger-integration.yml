@@ -3,14 +3,16 @@ name: RIM financial ledger integration
 on:
   pull_request:
     paths:
-      - 'supabase/staged/financial-core-v1.sql'
+      - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
+      - 'supabase/migrations/20261209033000_rim_exchange_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - '.github/workflows/financial-ledger-integration.yml'
   push:
     branches:
       - main
     paths:
-      - 'supabase/staged/financial-core-v1.sql'
+      - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
+      - 'supabase/migrations/20261209033000_rim_exchange_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - '.github/workflows/financial-ledger-integration.yml'
 
@@ -44,7 +46,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Apply staged ledger SQL and verify financial invariants
+      - name: Apply production ledger and exchange migrations in isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
         run: |
