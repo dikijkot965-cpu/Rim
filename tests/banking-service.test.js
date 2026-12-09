@@ -28,6 +28,13 @@ test('platform bank review directory is requested through its own authenticated 
   assert.equal(calls[0].name, 'listAdminBanks');
 });
 
+test('banking repository uses the admin-only directory RPC', async () => {
+  const calls = [];
+  const repository = new BankingRepository({ rpc: async (name, args) => { calls.push({ name, args }); return { data: [], error: null }; } });
+  assert.deepEqual(await repository.listAdminBanks(), []);
+  assert.deepEqual(calls, [{ name: 'rim_bank_admin_list', args: {} }]);
+});
+
 test('bank creation trims and bounds profile data before calling the repository', async () => {
   const { repository, calls } = fakeRepository();
   const service = new BankingService({ repository, getUser: () => ({ id: 'user-1' }) });
