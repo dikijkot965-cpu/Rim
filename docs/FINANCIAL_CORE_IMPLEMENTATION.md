@@ -43,3 +43,8 @@ The staged design includes private-schema currency definitions, accounts, immuta
 ## Accounting and safety notes
 
 Amounts are signed 64-bit PostgreSQL minor units and cross the JavaScript boundary as decimal strings. The issuer-side asset account is an internal balancing control account, not proof of cash reserves, collateral, redemption or a real-world peg. All units remain closed-loop virtual units. No real-money deposits, withdrawals, payment providers, external settlement, brokerage or custody are part of this design.
+## Banking operations domain models — 2026-12-09
+
+Added deterministic, exact-minor-unit domain functions for loan affordability screening (policy check only, not an approval), installment status calendars, reserve requirements, collateral-haircut refinancing capacity, treasury coupon/redemption cashflows, bounded exchange fees, largest-remainder dividend allocation, zero-sum interbank netting, and bank risk indicators (liquidity coverage, capital adequacy, NPL and depositor concentration). These functions are pure calculations and do not post journal entries, create legal contracts, move funds, or schedule database jobs. They are intended as tested building blocks for the later RPC-backed contract and settlement workflows.
+
+The banking product preview now offers only active products; draft, paused and retired products remain visible in the bank catalogue but cannot be selected for customer calculations. The full unit suite previously exposed a stale RIN feedback contract test after the handler was extracted into `feedback.js`; the test now follows the extracted implementation instead of asserting obsolete inline code.
