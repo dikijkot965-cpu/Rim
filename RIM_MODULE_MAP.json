@@ -175,12 +175,16 @@
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
       "tests/financial-entry-surface.test.js",
-      "tests/financial-rate-parser.test.js"
+      "tests/financial-rate-parser.test.js",
+      "tests/mcp-connection-service.test.js",
+      "tests/mcp-edge-contract.test.js",
+      "tests/mcp-tool-arguments.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
       "supabase/migrations/20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance.sql",
-      "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql"
+      "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
+      "supabase/migrations/20261209182000_rim_mcp_messages_read_scope.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
