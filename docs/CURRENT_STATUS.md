@@ -1,6 +1,7 @@
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
+- Production migration ledger: 159 applied production migrations; 159 local SQL sources; 159 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
