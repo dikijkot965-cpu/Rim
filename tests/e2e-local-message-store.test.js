@@ -357,3 +357,20 @@ test('E2E local search matches decrypted text without exposing the query to a se
   assert.equal(results[0].body, 'Тайное сообщение о проекте');
   await assert.rejects(() => store.searchConversation('secret-chat', 'x'), /не менее двух символов/);
 });
+
+
+test('removeConversation deletes only the selected account-local conversation history', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  let currentUser = 'delete-account';
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, getUser: () => ({ id: currentUser }) });
+  await store.put({ messageId: 'delete-a', conversationId: 'delete-chat', body: 'remove me', senderId: currentUser });
+  await store.put({ messageId: 'keep-b', conversationId: 'keep-chat', body: 'keep me', senderId: currentUser });
+  assert.equal(await store.removeConversation('delete-chat', { expectedUserId: 'delete-account' }), 1);
+  assert.deepEqual(await store.getConversation('delete-chat'), []);
+  assert.equal((await store.getConversation('keep-chat'))[0].body, 'keep me');
+  await assert.rejects(
+    () => store.removeConversation('keep-chat', { expectedUserId: 'another-account' }),
+    /Аккаунт изменился/
+  );
+  assert.equal((await store.getConversation('keep-chat'))[0].body, 'keep me');
+});
