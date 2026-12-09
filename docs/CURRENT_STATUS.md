@@ -1,3 +1,12 @@
+## MCP ordinary-message read scope — 2026-12-09
+
+- Added a fifth independent permission, messages:read, to MCP connection creation and the MCP server contract.
+- The new rim.conversations.messages tool requires an explicit scope, verifies the token owner's conversation membership, requires is_secret=false and e2e_mode=off, and excludes any message row with encryption_version or encrypted_payload set.
+- The tool returns at most 50 recent plain-text messages in chronological order. It does not expose attachments, message sending, transfers, issuance or exchange order placement. Existing metadata-only connections do not gain this permission automatically.
+- Added a forward-only migration to expand the MCP scope allow-list from four to five permissions. No existing token scopes or user data are changed.
+- Regression tests cover scope validation, strict JSON Schema arguments, membership/privacy guards and the migration contract.
+- Deployment gate: production migration and both MCP Edge Functions must be updated together. Until then, the new scope/tool is present in main but is not active in production.
+
 ## Financial workspace — bank product management — 2026-12-09
 
 - Extended the existing Tools → Finance workspace with authenticated bank-owner/chair/director forms for creating deposit and loan product definitions.
