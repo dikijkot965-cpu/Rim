@@ -5,7 +5,6 @@ import { HealthRegistry } from './core/health.js';
 import { DisposableScope } from './core/disposable-scope.js';
 import { ConversationRepository } from './infrastructure/supabase/conversation-repository.js';
 import { MessageRepository } from './infrastructure/supabase/message-repository.js';
-import { MessageSearchController } from './application/message-search-controller.js';
 import { E2EScopeRepository } from './infrastructure/supabase/e2e-scope-repository.js';
 import { RimSignalProtocolRuntime } from './security/e2e/signal-protocol-runtime.js';
 import { SupabaseSignalProtocolRelay } from './security/e2e/supabase-signal-relay.js';
@@ -579,6 +578,7 @@ const timelineSurface = bindMessageTimelineSurface({
   messageRepository,
   storageClient: legacy.db.storage,
   loadLocalMessages: conversation => e2eSignalRuntime.getLocalConversation(conversation.id, { limit: 500 }),
+  e2eMessageStore,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,
@@ -593,10 +593,6 @@ const timelineSurface = bindMessageTimelineSurface({
   pageSize: 50
 });
 const timeline = timelineSurface.timeline;
-const messageSearchController = new MessageSearchController({ repository: messageRepository, e2eMessageStore, getConversation: legacy.getActiveConversation, timeline, documentRef: document, windowRef: window, logger });
-container.value('messageSearch', messageSearchController);
-window.rimSearchInConversation = () => messageSearchController.open();
-lifecycle.add(() => { delete window.rimSearchInConversation; messageSearchController.dispose(); });
 
 const CHAT_WALLPAPERS = Object.freeze({
   dusk: 'linear-gradient(145deg, #18243a, #33465b)',
