@@ -182,11 +182,76 @@
     } catch (error) { console.warn('[RIN] popup auth handoff failed:', error); }
   }
 
+  function showRinForwardPicker(content) {
+    const rows = window.__RIM_LEGACY_CONTEXT?.getConversations?.() || window.conversations || [];
+    const targets = rows.filter(row => row && (row.id || row.conversation_id));
+    if (!targets.length) { notify('Не удалось получить список чатов для пересылки.'); return; }
+    document.getElementById('rimRinForwardPicker')?.remove();
+    const layer = document.createElement('div');
+    layer.id = 'rimRinForwardPicker';
+    layer.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000b;display:grid;place-items:center;padding:16px';
+    const panel = document.createElement('section');
+    panel.style.cssText = 'width:min(440px,100%);max-height:80dvh;overflow:auto;background:#17191e;color:#f1f2f4;border:1px solid #55432e;border-radius:16px;padding:20px;font:14px system-ui,sans-serif';
+    const title = document.createElement('h3');
+    title.textContent = 'Переслать ответ РИН';
+    title.style.cssText = 'margin:0 0 8px;font:500 22px Georgia';
+    const note = document.createElement('p');
+    note.textContent = 'Выберите личный чат, группу или канал. Для E2E-чатов текст будет передан в обычный защищённый редактор RIM; отправку выполняете вы.';
+    note.style.cssText = 'font-size:12px;line-height:1.5;color:#aab0bb';
+    const select = document.createElement('select');
+    select.style.cssText = 'width:100%;padding:12px;background:#101216;color:#fff;border:1px solid #414651;border-radius:9px;margin:10px 0';
+    for (const row of targets) {
+      const id = String(row.id || row.conversation_id);
+      const type = String(row.type || row.kind || 'chat');
+      const name = String(row.title || row.name || row.display_name || 'Без названия');
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = name + ' · ' + type + (row.e2e_mode && row.e2e_mode !== 'off' ? ' · E2E' : '');
+      select.append(option);
+    }
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;margin-top:12px';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Отмена';
+    const forward = document.createElement('button');
+    forward.textContent = 'Открыть чат';
+    for (const button of [cancel, forward]) button.style.cssText = 'border:1px solid #55432e;border-radius:9px;padding:10px 14px;background:#252830;color:#f1f2f4';
+    cancel.onclick = () => layer.remove();
+    forward.onclick = () => {
+      const target = targets.find(row => String(row.id || row.conversation_id) === select.value);
+      if (!target) return;
+      layer.remove();
+      closeRinChat();
+      const id = String(target.id || target.conversation_id);
+      try {
+        if (String(target.type || target.kind).toLowerCase() === 'channel' && typeof window.openChannel === 'function') window.openChannel(id);
+        else if (typeof window.openConversation === 'function') window.openConversation(id);
+        else if (typeof window.openChat === 'function') window.openChat(id);
+      } catch (error) { notify('Не удалось открыть выбранный чат: ' + (error?.message || error)); return; }
+      window.setTimeout(() => {
+        const input = document.getElementById('messageInput');
+        if (!input) { notify('Чат открыт, но поле сообщения не найдено. Ответ РИН скопируйте вручную.'); return; }
+        input.value = content;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+        notify('Ответ РИН вставлен в редактор. Проверьте адресата и нажмите «Отправить».');
+      }, 450);
+    };
+    actions.append(cancel, forward);
+    panel.append(title, note, select, actions);
+    layer.append(panel);
+    layer.addEventListener('click', event => { if (event.target === layer) layer.remove(); });
+    document.body.append(layer);
+  }
+
   window.addEventListener('message', event => {
     if (event.origin !== RIN_ORIGIN || event.source !== state.frame?.contentWindow) return;
     if (event.data?.type === 'RIN_AUTH_REQUEST') void sendSessionToFrame();
     if (event.data?.type === 'RIN_REFRESH_SUBSCRIPTIONS') void refreshSubscriptions();
     if (event.data?.type === 'RIN_CLOSE') closeRinChat();
+    if (event.data?.type === 'RIN_FORWARD_REQUEST' && typeof event.data.content === 'string') {
+      showRinForwardPicker(event.data.content.slice(0, 24000));
+    }
   });
 
   function patchOpenConversation() {
