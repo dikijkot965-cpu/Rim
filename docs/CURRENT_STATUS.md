@@ -1,3 +1,13 @@
+## Iteration 236 verification and release — 2026-12-09
+
+- Source verification: GitHub Actions run 1877 on commit 3f03f6a9670a81cc5637be8a1c31349cff56428c completed successfully.
+- Results: browser smoke 3/3; unit/regression suite 1,377/1,377; Signal Relay integration 6/6; build, architecture, syntax and packaging all passed.
+- GitHub Pages deployment run 1553 completed successfully on generated-assets commit 399af0192e720c364b3af02a0b16576a5ebfc33c.
+- The generated-assets commit changed only assets/js/rim-app.bundle.js. Its blob hash matches the bundle in the release ZIP, so the ZIP content matches current main.
+- Release archive: RIM_4.1.8_ITERATION_236.zip, 9,257,263 bytes, 1,166 files. SHA-256: 6e8fdb8cb94c331004c9f9905c665523b81eb2585249eb682630468b7ac3e717.
+- MCP PostgreSQL 17 integration, financial-ledger integration and production SQL migration checks passed.
+- No RIN/neural-network code was changed.
+
 ## Currency catalogue and RUB-RIM — 2026-12-09
 
 - Added an authenticated read-only currency catalogue RPC and wired it into the wallet, transfer, reserve, issuance and bank-product currency selectors.
@@ -23,7 +33,7 @@
 - The tool returns at most 50 recent plain-text messages in chronological order. It does not expose attachments, message sending, transfers, issuance or exchange order placement. Existing metadata-only connections do not gain this permission automatically.
 - Added a forward-only migration to expand the MCP scope allow-list from four to five permissions. No existing token scopes or user data are changed.
 - Regression tests cover scope validation, strict JSON Schema arguments, membership/privacy guards and the migration contract.
-- Deployment gate: production migration and both MCP Edge Functions must be updated together. Until then, the new scope/tool is present in main but is not active in production.
+- Production migration is applied and both Edge Functions are active: rim-mcp v3 (verify_jwt=false; custom hashed bearer validation) and rim-mcp-manage v2 (verify_jwt=true). No existing MCP connection receives messages:read automatically; explicit user grant remains required.
 
 ## Financial workspace — bank product management — 2026-12-09
 
@@ -31,7 +41,7 @@
 - Product amounts are parsed into integer minor units with BigInt; rates are converted exactly to basis points without floating-point rounding. Invalid decimal precision and rates outside the supported range are rejected before RPC calls.
 - Added product publication/pause controls. The PostgreSQL RPC remains authoritative: only permitted bank staff can change status, and a product cannot be activated until its bank is active.
 - Public users continue to see only active products; authorized bank staff can see their own draft products. No direct client table writes were introduced.
-- Added regression coverage for the workspace controls and exact rate parsing. The dedicated unit tests passed in GitHub Actions run 1800; the overall run remained red only at the unrelated two-account Signal Relay integration scenario.
+- Added regression coverage for the workspace controls and exact rate parsing. Full GitHub Actions run 1877 passed, including the complete unit/regression suite.
 - Explicit boundary: this is bank-product management, not deposit servicing or loan origination. No deposit contracts, loan applications, loan disbursements, interest accrual jobs, repayment schedules or interbank settlement were added in this change.
 - Production Supabase schema and user data were not modified by this UI release.
 
@@ -40,7 +50,7 @@
 - Integrated the narrow, reviewed fix from debug/e2e-multidevice-prekey-diagnostics-20261209 rather than merging its stale branch wholesale.
 - SDK 14.7.0 now receives the selected device slot as identity.deviceId; the unsupported top-level deviceId option was removed.
 - Updated secondary-device, runtime-contract and two-account relay test harnesses to assert the SDK identity contract.
-- Verification is pending the current main GitHub Actions run. The previously observed failure was a timeout waiting for secondary-device decryption, accompanied by the SDK reporting a missing signed prekey for the selected identity store.
+- Verified by full GitHub Actions run 1877: browser smoke, full unit/regression suite and Signal Relay integration all passed. This validates the SDK identity configuration in CI; real Android-device acceptance remains a separate gate.
 - No production E2E schema, keys, device inventory, feature flags or relay Edge Functions were changed.
 
 ## E2E secret-chat and trusted-device server rollout — 2026-12-09
