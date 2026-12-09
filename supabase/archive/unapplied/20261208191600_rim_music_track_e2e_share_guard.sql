@@ -23,6 +23,16 @@ begin
   if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='music_tracks' and column_name='file_path' and data_type='text') then
     raise exception 'music_track_e2e_guard_file_path_contract_mismatch';
   end if;
+  if to_regclass('storage.buckets') is null
+     or not exists (select 1 from storage.buckets where id='music-library' and public is false) then
+    raise exception 'music_track_e2e_guard_private_bucket_missing';
+  end if;
+  if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='storage' and c.relname='objects' and c.relrowsecurity
+  ) then
+    raise exception 'music_track_e2e_guard_storage_rls_disabled';
+  end if;
   if to_regclass('storage.objects') is null
      or not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='bucket_id' and data_type='text')
      or not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='name' and data_type='text') then
