@@ -49,3 +49,28 @@ test('MCP no-argument tools reject every additional property', () => {
   assert.deepEqual(validateMcpToolArguments(noArgs, {}), {});
   assert.throws(() => validateMcpToolArguments(noArgs, { user_id: marketId }), /invalid_arguments/);
 });
+
+const messagesSpec = {
+  name: 'rim.conversations.messages',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      conversation_id: { type: 'string', format: 'uuid' },
+      limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 }
+    },
+    required: ['conversation_id'],
+    additionalProperties: false
+  }
+};
+
+test('MCP ordinary-message reader validates conversation UUID and bounded message limit', () => {
+  assert.deepEqual(validateMcpToolArguments(messagesSpec, { conversation_id: marketId }), { conversation_id: marketId });
+  assert.deepEqual(validateMcpToolArguments(messagesSpec, { conversation_id: marketId, limit: 50 }), { conversation_id: marketId, limit: 50 });
+  for (const value of [
+    { conversation_id: 'not-a-uuid' },
+    { conversation_id: marketId, limit: 0 },
+    { conversation_id: marketId, limit: 51 },
+    { conversation_id: marketId, include_secret: true },
+    { limit: 20 }
+  ]) assert.throws(() => validateMcpToolArguments(messagesSpec, value), /invalid_arguments/);
+});
