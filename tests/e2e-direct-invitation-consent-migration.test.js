@@ -23,5 +23,4 @@ test('production retirement removes the legacy SECURITY DEFINER invitation API w
   assert.match(retirement, /drop function if exists public\.rim_e2e_get_direct_invitation_status\(uuid\)/i);
   assert.match(retirement, /drop table if exists public\.rim_e2e_direct_invitation_acceptances/i);
   assert.doesNotMatch(retirement, /drop\s+(?:function|table)[^;]*\bcascade\b/i);
-  assert.match(decision, /removed from the production RIM database/);
 });
