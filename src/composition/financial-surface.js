@@ -44,7 +44,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     ? new BankingService({ repository: new BankingRepository(client), getUser: async () => getUser?.() })
     : null;
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
-  let bankDirectoryCache = [], myBanksCache = [], activeBankId = null;
+  let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
   let depositProductsCache = [], loanProductsCache = [];
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
@@ -176,15 +176,28 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const merged = new Map();
     bankDirectoryCache.forEach(bank => merged.set(bank.bank_id, bank));
     myBanksCache.forEach(bank => merged.set(bank.bank_id, { ...(merged.get(bank.bank_id) || {}), ...bank }));
+    adminBanksCache.forEach(bank => merged.set(bank.bank_id, { ...(merged.get(bank.bank_id) || {}), ...bank, platform_admin_view: true }));
     const banks = [...merged.values()];
     target.innerHTML = banks.length ? banks.map(bank => {
-      const status = { active:'Действует', pending_review:'На проверке', paused:'Приостановлен', resolution:'Санация', closed:'Закрыт' }[bank.status || bank.bank_status] || 'Статус неизвестен';
+      const bankStatus = bank.status || bank.bank_status;
+      const status = { active:'Действует', pending_review:'На проверке', paused:'Приостановлен', resolution:'Санация', closed:'Закрыт' }[bankStatus] || 'Статус неизвестен';
       const role = bank.member_role ? ' · роль: ' + bank.member_role : '';
+      const nextStatus = bankStatus === 'pending_review' ? 'active'
+        : bankStatus === 'active' ? 'paused'
+        : ['paused','resolution'].includes(bankStatus) ? 'active' : null;
+      const actionLabel = bankStatus === 'pending_review' ? 'Одобрить банк'
+        : bankStatus === 'active' ? 'Приостановить'
+        : bankStatus === 'resolution' ? 'Завершить санацию'
+        : 'Возобновить';
+      const action = bank.platform_admin_view && nextStatus
+        ? '<button type="button" data-bank-status-update data-bank-id="' + escapeHTML(bank.bank_id) +
+          '" data-next-status="' + nextStatus + '">' + actionLabel + '</button>'
+        : '';
       return '<article class="rim-finance-account"><div><strong>' + escapeHTML(bank.name) +
         '</strong><small>' + escapeHTML(bank.short_name || bank.slug || '') + ' · ' + escapeHTML(status + role) +
         '</small></div><div class="rim-finance-account-meta">' + escapeHTML(bank.description || 'Внутренний банк RIM') +
         '</div><div class="rim-finance-account-meta">Вкладов: ' + escapeHTML(bank.deposit_product_count ?? '—') +
-        ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div></article>';
+        ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div>' + action + '</article>';
     }).join('') : '<div class="rim-finance-empty">Банков пока нет. Можно зарегистрировать первый банк RIM.</div>';
     const previous = activeBankId || select.value;
     select.innerHTML = banks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
@@ -321,11 +334,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       renderBankProducts([], []);
       return;
     }
-    const [directory, mine] = await Promise.all([bankingService.listBanks(), bankingService.getMyBanks()]);
+    const [directory, mine, admin] = await Promise.all([bankingService.listBanks(), bankingService.getMyBanks(), bankingService.listAdminBanks()]);
     if (!directory.ok) { setStatus('Не удалось загрузить каталог банков: ' + (directory.error?.message || 'RPC error'), true); return; }
     if (!mine.ok) { setStatus('Не удалось загрузить ваши банки: ' + (mine.error?.message || 'RPC error'), true); return; }
     bankDirectoryCache = Array.isArray(directory.value) ? directory.value : [];
     myBanksCache = Array.isArray(mine.value) ? mine.value : [];
+    adminBanksCache = admin?.ok && Array.isArray(admin.value) ? admin.value : [];
     renderBanks();
     await refreshBankProducts();
   }
@@ -409,6 +423,14 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       } catch (error) { setStatus(error?.message || String(error),true); }
     });
     overlay.addEventListener('click', event => {
+      const bankStatusAction = event.target.closest('[data-bank-status-update]');
+      if (bankStatusAction) {
+        const bankId = bankStatusAction.getAttribute('data-bank-id');
+        const status = bankStatusAction.getAttribute('data-next-status');
+        void run(() => bankingService.setBankStatus({ bankId, status }),
+          status === 'active' ? 'Статус банка изменён: деятельность разрешена.' : 'Банк приостановлен.');
+        return;
+      }
       const productAction = event.target.closest('[data-bank-product-status]');
       if (productAction) {
         const productId = productAction.getAttribute('data-product-id');
