@@ -219,13 +219,12 @@ export class LocalMusicLibrary {
     if (track.remotePath) {
       // Private Storage download uses the current user's JWT and evaluates RLS
       // at request time. Do not mint long-lived bearer URLs for shared media.
-      const cached = this.objectUrls.get(String(id));
-      if (cached) URL.revokeObjectURL(cached);
-      this.objectUrls.delete(String(id));
       if (!this.client?.storage?.from) throw new Error('Облачное хранилище недоступно.');
       const { data, error } = await this.client.storage.from('music-library').download(track.remotePath);
       if (error) throw new Error(error.message || 'Нет доступа к аудиофайлу.');
       if (!data || typeof data.size !== 'number') throw new Error('Хранилище вернуло пустой аудиофайл.');
+      const cached = this.objectUrls.get(String(id));
+      if (cached) URL.revokeObjectURL(cached);
       url = URL.createObjectURL(data);
       this.objectUrls.set(String(id), url);
     } else {
