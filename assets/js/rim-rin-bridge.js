@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const RIN_ORIGIN = 'https://rin-ai.dikijkot965.workers.dev';
-  const RIN_URL = RIN_ORIGIN + '/?embedded=1&v=0.2.3-20261208';
+  const RIN_URL = RIN_ORIGIN + '/?embedded=1&v=0.3.0-20261209';
   const state = {
     oauthBusy: false, installBusy: false, authListenerReady: false,
     conversationId: null, botUserId: null, frame: null, overlay: null,
