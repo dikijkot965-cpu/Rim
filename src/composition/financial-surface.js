@@ -178,7 +178,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       escapeHTML(bank.name + ' · ' + (bank.member_role || bank.status || bank.bank_status || 'банк')) + '</option>').join('');
     activeBankId = banks.some(bank => bank.bank_id === previous) ? previous : (banks[0]?.bank_id || null);
     if (activeBankId) select.value = activeBankId;
-    else select.innerHTML = '<option value="">Нет доступных банков для управления</option>';
+    else select.innerHTML = '<option value="">Нет банков</option>';
   }
 
   function renderBankProducts(deposits, loans) {
@@ -202,7 +202,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       '<div class="rim-finance-account-meta">Срок: ' + escapeHTML(item.term_months) + ' мес. · ' +
       escapeHTML(money(item.minimum_principal_minor_units,item.fraction_digits,item.currency_code)) + ' — ' +
       escapeHTML(money(item.maximum_principal_minor_units,item.fraction_digits,item.currency_code)) +
-      ' · Погашение: ' + escapeHTML(item.repayment_method === 'equal_principal' ? 'равными долями' : 'аннуитет')</div></article>'
+      ' · Погашение: ' + escapeHTML(item.repayment_method === 'equal_principal' ? 'равными долями' : 'аннуитет') + '</div></article>'
     ).join('') : '<div class="rim-finance-empty">Банк пока не опубликовал активные кредитные продукты.</div>';
   }
 
