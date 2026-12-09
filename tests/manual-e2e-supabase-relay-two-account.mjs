@@ -432,12 +432,12 @@ test('linked secondary device receives its own encrypted fan-out through the RIM
   const primaryPromise = new Promise(resolve => { resolvePrimary = resolve; });
   const secondaryPromise = new Promise(resolve => { resolveSecondary = resolve; });
   const alice = await createSignalProtocolClient({
-    identity: { userId: aliceUserId }, deviceId: 1,
+    identity: { userId: aliceUserId, deviceId: 1 },
     adapters: { storage: aliceStorage, relay: aliceRelay },
     protocol: { postQuantum: 'required', braid: 'required' }
   });
   const bobPrimary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 1,
+    identity: { userId: bobUserId, deviceId: 1 },
     adapters: { storage: bobPrimaryStorage, relay: bobPrimaryRelay },
     protocol: { postQuantum: 'required', braid: 'required' },
     hooks: { onMessageDecrypted: async message => { primaryReceived = message; resolvePrimary(message); } }
@@ -451,7 +451,7 @@ test('linked secondary device receives its own encrypted fan-out through the RIM
   if (pni) await bobSecondaryStorage.storeIdentityKey(pni, 'pni');
 
   const bobSecondary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 2,
+    identity: { userId: bobUserId, deviceId: 2 },
     adapters: { storage: bobSecondaryStorage, relay: bobSecondaryRelay },
     protocol: { postQuantum: 'required', braid: 'required' },
     hooks: { onMessageDecrypted: async message => { secondaryReceived = message; resolveSecondary(message); } }
