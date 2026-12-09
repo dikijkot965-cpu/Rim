@@ -595,6 +595,101 @@ const messageSearchController = new MessageSearchController({ repository: messag
 container.value('messageSearch', messageSearchController);
 window.rimSearchInConversation = () => messageSearchController.open();
 lifecycle.add(() => { delete window.rimSearchInConversation; messageSearchController.dispose(); });
+
+const CHAT_WALLPAPERS = Object.freeze({
+  dusk: 'linear-gradient(145deg, #18243a, #33465b)',
+  forest: 'linear-gradient(145deg, #142b27, #31564b)',
+  plum: 'linear-gradient(145deg, #302039, #62425f)',
+  sand: 'linear-gradient(145deg, #40372d, #75634b)',
+  plain: 'transparent'
+});
+const chatWallpaperKey = conversation => {
+  const userId = String(legacy.getUser?.()?.id || '');
+  return userId && conversation?.id ? 'rim_chat_wallpaper_v1:' + userId + ':' + String(conversation.id) : '';
+};
+const applyChatWallpaper = conversation => {
+  const target = document.getElementById('messages');
+  const key = chatWallpaperKey(conversation);
+  if (!target || !key) return;
+  let choice = 'plain';
+  try { choice = window.localStorage.getItem(key) || 'plain'; } catch { /* storage may be disabled */ }
+  target.style.background = CHAT_WALLPAPERS[choice] || CHAT_WALLPAPERS.plain;
+};
+window.openPersonalWallpaper = () => {
+  const conversation = legacy.getActiveConversation?.();
+  if (!conversation?.id) { legacy.notify?.('Сначала открой переписку.'); return; }
+  const options = [
+    ['dusk', 'Сумерки'], ['forest', 'Лес'], ['plum', 'Слива'], ['sand', 'Песок'], ['plain', 'Стандартные']
+  ];
+  const html = '<h2 class="modal-title">Обои чата</h2><p class="feature-small">Настройка сохраняется только в твоём аккаунте и для этой переписки.</p>' +
+    options.map(([key, label]) => '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-wallpaper="' + key + '">' + label + '</button>').join('') +
+    '<button type="button" class="action-btn" style="width:100%;margin-top:8px" data-rim-wallpaper-close>Закрыть</button>';
+  window.showModal?.(html);
+};
+window.rimOpenChatMenu = () => {
+  const conversation = legacy.getActiveConversation?.();
+  if (!conversation?.id) { legacy.notify?.('Сначала открой переписку.'); return; }
+  const secretAction = conversation.type === 'direct'
+    ? '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="secret">🔒 Создать секретный чат с пользователем</button>'
+    : '';
+  const html = '<h2 class="modal-title">Действия чата</h2>' + secretAction +
+    '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="wallpaper">🖼 Изменить обои</button>' +
+    '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="search">⌕ Розыскъ — поиск по переписке</button>' +
+    '<button type="button" class="action-btn danger-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="delete">Удалить чат у меня</button>' +
+    '<button type="button" class="action-btn" style="width:100%;margin-top:8px" data-rim-chat-menu-action="close">Закрыть</button>';
+  window.showModal?.(html);
+};
+const chatMenuRoot = document.getElementById('modalRoot');
+const handleChatMenuClick = async event => {
+  const wallpaper = event.target?.closest?.('[data-rim-wallpaper]');
+  if (wallpaper && chatMenuRoot?.contains?.(wallpaper)) {
+    const conversation = legacy.getActiveConversation?.();
+    const key = chatWallpaperKey(conversation);
+    if (!key) return;
+    try { window.localStorage.setItem(key, wallpaper.dataset.rimWallpaper || 'plain'); } catch { legacy.notify?.('Не удалось сохранить обои на этом устройстве.'); return; }
+    window.closeModal?.();
+    applyChatWallpaper(conversation);
+    return;
+  }
+  if (event.target?.closest?.('[data-rim-wallpaper-close]')) { window.closeModal?.(); return; }
+  const button = event.target?.closest?.('[data-rim-chat-menu-action]');
+  if (!button || !chatMenuRoot?.contains?.(button)) return;
+  const action = button.dataset.rimChatMenuAction;
+  const conversation = legacy.getActiveConversation?.();
+  if (action === 'close') { window.closeModal?.(); return; }
+  if (!conversation?.id) { window.closeModal?.(); return; }
+  if (action === 'wallpaper') { window.closeModal?.(); window.openPersonalWallpaper?.(); return; }
+  if (action === 'search') { window.closeModal?.(); window.rimSearchInConversation?.(); return; }
+  if (action === 'secret') {
+    if (conversation.type !== 'direct') return;
+    const user = legacy.getUser?.();
+    const members = await legacy.db.from('conversation_members').select('user_id').eq('conversation_id', conversation.id);
+    if (members.error) { legacy.notify?.(members.error.message || 'Не удалось определить собеседника.'); return; }
+    const peerId = (members.data || []).map(row => String(row.user_id || '')).find(id => id && id !== String(user?.id || ''));
+    window.closeModal?.();
+    if (!peerId) { legacy.notify?.('Не удалось определить собеседника.'); return; }
+    await window.startSecretChatWith?.(peerId);
+    return;
+  }
+  if (action === 'delete') {
+    const user = legacy.getUser?.();
+    if (!user?.id) return;
+    if (typeof window.confirm === 'function' && !window.confirm('Удалить эту переписку только из твоего списка? У собеседника она останется.')) return;
+    const isChannel = conversation.type === 'channel';
+    const table = isChannel ? 'channel_members' : 'conversation_members';
+    const key = isChannel ? 'channel_id' : 'conversation_id';
+    const removed = await legacy.db.from(table).delete().eq(key, conversation.id).eq('user_id', user.id);
+    if (removed.error) { legacy.notify?.(removed.error.message || 'Не удалось удалить переписку.'); return; }
+    window.closeModal?.();
+    try { await window.loadConversations?.(); } catch { /* list refresh is best effort */ }
+    window.backToChats?.();
+    legacy.notify?.('Переписка удалена из твоего списка.');
+  }
+};
+chatMenuRoot?.addEventListener?.('click', handleChatMenuClick);
+lifecycle.add(() => chatMenuRoot?.removeEventListener?.('click', handleChatMenuClick));
+const stopWallpaperSync = events.on('conversation.opened', payload => applyChatWallpaper(payload?.conversation));
+lifecycle.add(() => stopWallpaperSync?.());
 const replyTargets = timelineSurface.replyTargets;
 const loadAndMarkActiveTimeline = timelineSurface.loadAndMarkActiveTimeline;
 
