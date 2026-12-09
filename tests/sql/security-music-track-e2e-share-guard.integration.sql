@@ -11,6 +11,9 @@ $roles$;
 create schema if not exists auth;
 create schema if not exists private;
 create schema if not exists storage;
+create table storage.buckets (id text primary key, public boolean not null default false);
+insert into storage.buckets(id,public) values ('music-library',false);
+
 
 create or replace function auth.uid()
 returns uuid
