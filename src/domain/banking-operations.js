@@ -1,3 +1,4 @@
+import { calculateDepositMaturity } from './banking.js';
 import { normalizeCurrencyCode, toMinorUnits } from './money.js';
 
 const BPS = 10_000n;
@@ -240,4 +241,38 @@ export function calculateBankRiskMetrics({
       ...(deposits > 0n && largest * 10_000n > deposits * 2_000n ? ['largest_depositor_above_20_percent'] : [])
     ])
   });
+}
+
+export function calculateDepositSettlement({ product, principalMinorUnits, openedAt, closedAt }) {
+  const opened = new Date(openedAt);
+  const closed = new Date(closedAt);
+  if (!Number.isFinite(opened.getTime()) || !Number.isFinite(closed.getTime()) || closed < opened) {
+    throw new TypeError('Deposit contract dates are invalid.');
+  }
+  const utcDay = value => Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
+  const elapsedDays = Math.floor((utcDay(closed) - utcDay(opened)) / 86_400_000);
+  if (elapsedDays > product.termDays) throw new RangeError('Deposit settlement date exceeds the contract term.');
+  const early = elapsedDays < product.termDays;
+  if (early && !product.earlyWithdrawalAllowed) throw new Error('Early deposit withdrawal is not permitted.');
+  const accrued = calculateDepositMaturity(product, principalMinorUnits, elapsedDays);
+  const penalty = early
+    ? roundHalfEven(accrued.interestMinorUnits * BigInt(product.earlyWithdrawalPenaltyBasisPoints), BPS)
+    : 0n;
+  return Object.freeze({
+    currencyCode: accrued.currencyCode,
+    principalMinorUnits: accrued.principalMinorUnits.toString(),
+    accruedInterestMinorUnits: accrued.interestMinorUnits.toString(),
+    earlyWithdrawalPenaltyMinorUnits: penalty.toString(),
+    payoutMinorUnits: (accrued.maturityMinorUnits - penalty).toString(),
+    elapsedDays,
+    earlyWithdrawal: early
+  });
+}
+
+export function calculateLoanLateFee({ overdueBaseMinorUnits, lateFeeBasisPoints, maximumLateFeeMinorUnits }) {
+  const base = asMinor(overdueBaseMinorUnits, 'Overdue base');
+  const maximum = asMinor(maximumLateFeeMinorUnits, 'Maximum late fee');
+  boundedInteger(lateFeeBasisPoints, 'Late fee rate', 0, 10_000);
+  const calculated = roundHalfEven(base * BigInt(lateFeeBasisPoints), BPS);
+  return calculated > maximum ? maximum : calculated;
 }
