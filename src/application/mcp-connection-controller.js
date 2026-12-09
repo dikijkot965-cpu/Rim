@@ -2,6 +2,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;'
 const SCOPE_LABELS = {
   'identity:read': 'Профиль: чтение',
   'conversations:metadata:read': 'Список обычных чатов (без секретных/E2E)',
+  'messages:read': 'Текст сообщений обычных чатов (отдельное разрешение)',
   'finance:read': 'Виртуальные балансы: чтение',
   'exchange:read': 'Биржа: рынки, стакан и мои заявки'
 };
@@ -23,7 +24,7 @@ export class MCPConnectionController {
       <section class="rim-mcp-settings">
         <header><span class="eyebrow">RIM DEVELOPER PLATFORM</span><h2 class="modal-title">MCP-подключения</h2>
           <p>Подключайте внешние AI-клиенты к RIM через Model Context Protocol. Токены ограничены правами и сроком действия.</p></header>
-        <div class="rim-mcp-warning"><b>Только чтение в версии 1.</b> Сообщения, секретные чаты и E2E-переписка не выдаются. Переводы, выпуск валюты и торговые заявки через MCP запрещены.</div>
+        <div class="rim-mcp-warning"><b>Только чтение в версии 1.</b> Текст сообщений доступен только при отдельном разрешении; секретные чаты и E2E-переписка всегда исключены. Переводы, выпуск валюты и торговые заявки через MCP запрещены.</div>
         <form class="rim-mcp-create" data-mcp-create>
           <label>Название подключения<input name="name" required minlength="3" maxlength="64" placeholder="Например, локальный AI-ассистент"></label>
           <label>Срок действия<select name="expires_in_days"><option value="30">30 дней</option><option value="90" selected>90 дней</option><option value="180">180 дней</option><option value="365">365 дней</option></select></label>
