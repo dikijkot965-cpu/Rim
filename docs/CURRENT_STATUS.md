@@ -1,25 +1,25 @@
-## Exchange v1 — implementation on main — 2026-12-09
+## Exchange v1 — production deployment — 2026-12-09
 
-- Added staged SQL proposal `supabase/staged/exchange-v1.sql` for market pairs, limit orders, active reservations, append-only trade records and six authenticated-only RPCs.
-- Matching is server-side and serialized by a market-row lock. It uses price/time priority, resting-order execution price, partial fills, expiry and self-trade prevention.
-- Each fill creates one financial transaction with balanced debit/credit entries in both currencies. Trade rows are append-only. Bid/ask reservations use the existing financial-holds ledger and are released/captured atomically with order changes.
-- Limit price is quote-currency minor units per one whole base-currency unit; order quantity is base-currency minor units. Quote notional rounds down to the quote currency's smallest unit; bid reservations round up to avoid under-reserving.
-- Added RPC-only application/repository methods and an authenticated exchange workspace with market selector, order entry, aggregated order book, recent trades and cancellable active orders.
-- Admin market creation is checked by PostgreSQL role authorization. The UI does not grant trading or market-administration rights.
-- Added unit/service tests and extended the disposable PostgreSQL 17 integration suite for execution, partial fills, idempotency, self-trade prevention, cancellation, insufficient funds, balances and RPC ACLs.
-- **Deployment gate:** the exchange migration has not been applied to production. First require a successful isolated PostgreSQL 17 workflow and full main CI. Do not run `supabase db push`.
+- Applied production migration `20261209043314_rim_exchange_v1` to RIM Messenger PostgreSQL 17 after isolated PostgreSQL 17 integration and full main CI passed.
+- Created three tables in the non-exposed `rim_private` schema: markets, orders and append-only trades. RLS is enabled on all three.
+- Created six authenticated-only RPCs: administrator market creation, market list, aggregated order book, own-order history, atomic limit-order placement/matching and owner-scoped cancellation.
+- Live catalog verification: 3/3 exchange tables have RLS; 6/6 RPCs are executable by `authenticated`; 0/6 by `anon`; no direct table SELECT grants to anon/authenticated; all six SECURITY DEFINER RPCs pin `search_path`.
+- Matching is serialized by market-row lock and uses price/time priority, resting-order execution price, partial fills, expiry and self-trade prevention. Bid/ask reservations and trade settlement update in the same PostgreSQL transaction.
+- Every fill creates a balanced double-entry transaction across both virtual currencies. Trade records are append-only. Price is quote minor units per one whole base unit; quantity is base minor units. Quote notional rounds down; bid reservations round up.
+- Production has zero markets, orders, trades or exchange ledger transactions. A superadmin must create active currencies and open a market before trading can begin.
+- Only closed-loop RIM virtual currencies are supported. No real-money deposits, withdrawals, custody, payment rails or external securities.
 
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
-- Production migration ledger: 159 applied production migrations; 159 local SQL sources; 159 exact version matches; db push blocked.
+- Production migration ledger: 160 applied production migrations; 160 local SQL sources; 160 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
 - All five tables are empty. No currency, supply, account balance or transaction was seeded. A superadmin must create the initial virtual currency in the Finance workspace before users can open wallets.
 - Direct table access is denied to both `anon` and `authenticated` on all five tables; `service_role` retains controlled server access. The security advisor reports 77 authenticated-executable SECURITY DEFINER functions and zero anon-executable functions; all eight finance RPCs pin `search_path` and validate `auth.uid()`.
 - The system is closed-loop virtual currency only. It has no deposits, withdrawals, payment-provider integration, custody, external settlement or real-world securities.
-- Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 159/159.
+- Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 160/160.
 - Broad `supabase db push` remains disabled; this was a targeted additive migration, not a blanket schema push.
 
 ## Tools navigation correction — 2026-12-09

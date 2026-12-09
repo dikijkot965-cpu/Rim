@@ -15,6 +15,7 @@
 
 ## Verification and production boundary
 
-- Isolated PostgreSQL 17 integration and full CI are required before applying the exchange migration. Until then, the exchange schema is committed to `main` but not installed in production.
-- Financial ledger v1 remains deployed and unchanged.
+- Isolated PostgreSQL 17 integration passed (workflow 48229114000). Main CI passed: 1,297/1,297 unit/regression tests, 2/2 Signal Relay tests, 3/3 Chromium smoke tests, architecture/syntax checks, build/package/release publication. GitHub Pages deployment succeeded.
+- Production migration `20261209043314_rim_exchange_v1` applied. Catalog checks confirm three RLS-protected private tables, six authenticated-only RPCs, zero anon EXECUTE and zero direct anon/authenticated table SELECT grants. No markets, orders or trades were seeded.
+- Production migration ledger reconciled at 160/160; broad `supabase db push` remains blocked.
 - Only internal virtual currency is supported. No real-money deposits, withdrawals, payment rails, custody or external securities.

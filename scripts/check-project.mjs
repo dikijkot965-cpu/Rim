@@ -201,12 +201,12 @@ const optionalRpcFallbacks = new Map([
     stagedMigration: 'supabase/archive/unapplied/20261208135000_rim_rin_trigger_idempotency.sql'
   }],
 
-  ['rim_exchange_create_market', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_create_market', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
-  ['rim_exchange_list_markets', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_list_markets', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
-  ['rim_exchange_order_book', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_order_book', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
-  ['rim_exchange_my_orders', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_my_orders', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
-  ['rim_exchange_place_limit_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_place_limit_order', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
-  ['rim_exchange_cancel_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_cancel_order', stagedMigration: 'supabase/staged/exchange-v1.sql' }],
+  ['rim_exchange_create_market', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_create_market', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+  ['rim_exchange_list_markets', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_list_markets', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+  ['rim_exchange_order_book', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_order_book', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+  ['rim_exchange_my_orders', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_my_orders', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+  ['rim_exchange_place_limit_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_place_limit_order', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+  ['rim_exchange_cancel_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_cancel_order', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
   ['rim_rin_get_trigger_context', {
     source: 'supabase/functions/rim-rin/index.ts',
     marker: 'rim_rin_get_trigger_context',

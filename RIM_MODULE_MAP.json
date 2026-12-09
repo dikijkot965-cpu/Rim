@@ -177,9 +177,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1284,
+    "node_tests": 1297,
     "browser_e2e": "Latest fully successful main build 48144112915 on source commit c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577: 3/3 Chromium browser smoke tests passed. Generated browser assets were published in 71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 159 applied versions; repository contains 159 executable migration sources; all 159 exact version matches. Financial core v1 is deployed as 20261209024610_rim_financial_core_v1. Broad supabase db push remains disabled pending the separate full-schema parity gate.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 160 applied versions; repository contains 160 executable migration sources; all 160 exact version matches. Financial core v1 and exchange v1 are deployed. Broad supabase db push remains disabled pending the separate full-schema parity gate.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -248,7 +248,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog snapshot (2026-12-09): 142 public SECURITY DEFINER functions; 77 authenticated-executable; zero anon-executable. All 77 authenticated-executable functions have a pinned search_path and reference auth.uid(); the eight finance RPCs are included. Five finance tables are in the non-exposed rim_private schema, have RLS enabled, and grant no direct SELECT to anon/authenticated; service_role has direct access. This is a catalog check, not proof of complete authorization correctness; manual review and two-user acceptance remain required.",
+    "security_definer_review": "Live production catalog snapshot (2026-12-09): 148 public SECURITY DEFINER functions; 83 authenticated-executable; zero anon-executable. All 83 authenticated-executable functions have pinned search_path; 82 validate auth.uid(), while rim_exchange_list_markets exposes only non-sensitive market metadata to authenticated users. The eight finance RPCs and six exchange RPCs are included. Five financial and three exchange tables are in the non-exposed rim_private schema, have RLS enabled, and grant no direct SELECT to anon/authenticated. This is a catalog check, not proof of complete authorization correctness; two-account acceptance remains required.",
     "multiple_permissive_policies": 35,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -256,9 +256,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 159,
-      "repository_sources": 159,
-      "exact_matches": 159,
+      "applied": 160,
+      "repository_sources": 160,
+      "exact_matches": 160,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -329,7 +329,7 @@
     "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
-    "exchange_postgres17": "Staged exchange SQL is replayed with the production financial core on disposable PostgreSQL 17. Do not apply to production until this workflow and full main CI succeed."
+    "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -440,9 +440,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 159,
-    "repository_sources": 159,
-    "exact_matches": 159,
+    "applied": 160,
+    "repository_sources": 160,
+    "exact_matches": 160,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -484,13 +484,13 @@
     "e2e_group_creation_and_member_insert_simulation": true,
     "e2e_test_fixture_cleanup_verified": true,
     "captured_at": "2026-12-09",
-    "security_definer_total": 142,
-    "authenticated_executable": 77,
+    "security_definer_total": 148,
+    "authenticated_executable": 83,
     "anon_executable": 0,
-    "authenticated_executable_with_search_path": 77,
-    "authenticated_executable_with_auth_uid_reference": 77,
-    "public_security_definer_functions": 142,
-    "authenticated_executable_security_definer_functions": 77,
+    "authenticated_executable_with_search_path": 83,
+    "authenticated_executable_with_auth_uid_reference": 82,
+    "public_security_definer_functions": 148,
+    "authenticated_executable_security_definer_functions": 83,
     "anon_executable_security_definer_functions": 0
   },
   "iteration_218": {
@@ -502,12 +502,12 @@
     ]
   },
   "latest_ci": {
-    "commit": "88b3c36406ba7eea4d8b7c56d7423cb8ffa483d1",
+    "commit": "cb48964e69450eec9e0bcef637c53d1edd64c860",
     "generated_assets_commit": "179fd0acaf635cedded8c818c40f7690cd614b76",
-    "main_commit": "179fd0acaf635cedded8c818c40f7690cd614b76",
-    "verification_run": 48227924482,
-    "build_run": 48227924482,
-    "unit_regression_tests": 1290,
+    "main_commit": "a03269a56b40c626befcbde0abd615b1e6ebdfcd",
+    "verification_run": 48229114074,
+    "build_run": 48229114074,
+    "unit_regression_tests": 1297,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 3,
     "result": "success",
@@ -515,7 +515,7 @@
     "security_sql_result": "success",
     "financial_ledger_run": 48227924434,
     "financial_ledger_result": "success",
-    "pages_deploy_run": 48227923290,
+    "pages_deploy_run": 48229308053,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.234",
     "release_target_commit": "179fd0acaf635cedded8c818c40f7690cd614b76",
@@ -523,7 +523,11 @@
     "release_asset_size_bytes": 9130315,
     "release_sha256_sidecar": true,
     "release_asset_sha256": "d577115ecf5a52699dbf864c4b9a3741a4df9698318f9eba799292e5be281d4c",
-    "release_archive_current_commit": true
+    "release_archive_current_commit": true,
+    "github_pages_deploy": "success",
+    "main_build_publish_status": "success",
+    "release_archive": "v4.1.8-iteration.235",
+    "release_archive_includes_latest_commit": true
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -629,7 +633,7 @@
       "tests/exchange-service.test.js",
       "tests/sql/financial-core-ledger.integration.sql"
     ],
-    "status": "Production ledger v1 is deployed: five private RLS-protected tables and eight authenticated-only RPCs. Exchange v1 is implemented in main with atomic PostgreSQL matching/settlement, escrow holds, six authenticated-only RPCs and an isolated PostgreSQL 17 integration suite; production migration awaits that CI gate.",
+    "status": "Production migration 20261209024610 applied: five RLS-protected tables in rim_private and eight authenticated-only RPCs. Exchange migration 20261209043314 is also deployed with three RLS-protected market tables and six authenticated-only RPCs. No default currency, market, user balance, order or trade has been seeded. Closed-loop virtual units only.",
     "ui": "src/composition/financial-surface.js",
     "production_migration": "20261209024610"
   },
@@ -679,7 +683,7 @@
   },
   "exchange_core": {
     "scope": "Closed-loop virtual-currency limit-order exchange only; no real-money rails or external securities",
-    "migration": "supabase/staged/exchange-v1.sql",
+    "migration": "supabase/migrations/20261209043314_rim_exchange_v1.sql",
     "application": "src/application/financial-core-service.js",
     "repository": "src/infrastructure/supabase/financial-ledger-repository.js",
     "ui": "src/composition/financial-surface.js",
@@ -689,7 +693,7 @@
       "tests/exchange-service.test.js",
       "tests/sql/financial-core-ledger.integration.sql"
     ],
-    "status": "Implemented on main as a staged SQL proposal; isolated PostgreSQL 17 CI pending, not applied to production."
+    "status": "Production migration 20261209043314 applied and catalog-verified. Three private RLS-protected tables; six authenticated-only RPCs; zero anon EXECUTE; no seeded markets/orders/trades."
   },
   "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI."
 }

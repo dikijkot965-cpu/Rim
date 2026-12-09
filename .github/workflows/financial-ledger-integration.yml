@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
-      - 'supabase/staged/exchange-v1.sql'
+      - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - '.github/workflows/financial-ledger-integration.yml'
   push:
@@ -12,7 +12,7 @@ on:
       - main
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
-      - 'supabase/staged/exchange-v1.sql'
+      - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - '.github/workflows/financial-ledger-integration.yml'
 
@@ -46,7 +46,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Apply production ledger plus staged exchange proposal in isolated PostgreSQL 17
+      - name: Apply production ledger and exchange migrations in isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
         run: |
