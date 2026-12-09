@@ -12,7 +12,7 @@ test('bank directory migration is the production-applied v1 and does not create 
 
 test('all bank tables are private, RLS-enabled and inaccessible to API roles directly', () => {
   for (const table of ['banks','bank_members','bank_deposit_products','bank_loan_products','bank_audit_events']) {
-    assert.match(migration, new RegExp('alter table rim_private\\.' + table + ' enable row level security','i'));
+    assert.match(migration, new RegExp('alter table rim_private\.' + table + ' enable row level security','i'));
   }
   assert.match(migration, /revoke all on rim_private\.banks[\s\S]*from public,anon,authenticated/i);
   assert.match(migration, /bank_audit_events_append_only/i);
@@ -47,11 +47,11 @@ test('bank owner role is immutable and loan rates are non-null at the database b
 
 test('platform bank review RPC is admin-only and does not widen public bank discovery', () => {
   const adminMigration = readFileSync(new URL('../supabase/migrations/20261209184000_rim_bank_admin_directory.sql', import.meta.url), 'utf8');
-  assert.match(adminMigration, /auth\\.uid\\(\\) is null/);
-  assert.match(adminMigration, /r\\.role in \\('admin','superadmin'\\)/);
+  assert.match(adminMigration, /auth\.uid\(\) is null/);
+  assert.match(adminMigration, /r\.role in \('admin','superadmin'\)/);
   assert.match(adminMigration, /security definer/i);
   assert.match(adminMigration, /set search_path = pg_catalog, public, auth, rim_private/i);
-  assert.match(adminMigration, /revoke all on function public\\.rim_bank_admin_list\\(\\) from public,anon,authenticated/i);
-  assert.match(adminMigration, /grant execute on function public\\.rim_bank_admin_list\\(\\) to authenticated/i);
-  assert.match(migration, /where b\\.status='active'/i);
+  assert.match(adminMigration, /revoke all on function public\.rim_bank_admin_list\(\) from public,anon,authenticated/i);
+  assert.match(adminMigration, /grant execute on function public\.rim_bank_admin_list\(\) to authenticated/i);
+  assert.match(migration, /where b\.status='active'/i);
 });
