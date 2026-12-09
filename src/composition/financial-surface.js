@@ -210,14 +210,16 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     ).join('') : '<div class="rim-finance-empty">Банк пока не опубликовал активные кредитные продукты.</div>';
     const depositSelect = overlay.querySelector('[data-deposit-preview-product]');
     const loanSelect = overlay.querySelector('[data-loan-preview-product]');
-    depositSelect.innerHTML = depositProductsCache.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
+    const activeDeposits = depositProductsCache.filter(item => item.product_status === 'active');
+    const activeLoans = loanProductsCache.filter(item => item.product_status === 'active');
+    depositSelect.innerHTML = activeDeposits.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
       escapeHTML(item.product_name + ' · ' + item.currency_code) + '</option>').join('');
-    loanSelect.innerHTML = loanProductsCache.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
+    loanSelect.innerHTML = activeLoans.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
       escapeHTML(item.product_name + ' · ' + item.currency_code) + '</option>').join('');
-    depositSelect.disabled = !depositProductsCache.length;
-    loanSelect.disabled = !loanProductsCache.length;
-    overlay.querySelector('[data-deposit-preview-submit]').disabled = !depositProductsCache.length;
-    overlay.querySelector('[data-loan-preview-submit]').disabled = !loanProductsCache.length;
+    depositSelect.disabled = !activeDeposits.length;
+    loanSelect.disabled = !activeLoans.length;
+    overlay.querySelector('[data-deposit-preview-submit]').disabled = !activeDeposits.length;
+    overlay.querySelector('[data-loan-preview-submit]').disabled = !activeLoans.length;
   }
 
   function previewProduct(item, type) {
