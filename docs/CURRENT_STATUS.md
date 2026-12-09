@@ -1,3 +1,10 @@
+## Telegram OAuth Edge Function v8 — 2026-12-09
+
+- Deployed telegram-auth version 8; status ACTIVE. The existing verify_jwt=false setting is unchanged because the endpoint validates Telegram's signed ID token, issuer, audience, expiry, nonce, redirect URI and PKCE exchange itself.
+- Added a 16 KiB request-body cap, checks declared Content-Length when present, measures the actual UTF-8 body bytes, rejects malformed JSON and rejects null/array/non-object payloads before field processing.
+- No database migration or identity/session data change was made. Regression coverage was added for body-size, JSON-shape and existing OAuth verification invariants.
+- A full external Telegram OAuth round-trip was not executed as part of this deployment.
+
 ## Account security Edge Function v16 — 2026-12-09
 
 - Deployed rim-account-security version 16 to production. Deployment returned ACTIVE; verify_jwt=false was preserved because the function validates bearer sessions internally and has unauthenticated recovery actions guarded by credential verification and rate limits.

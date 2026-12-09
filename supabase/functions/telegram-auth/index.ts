@@ -29,6 +29,7 @@ const decodeBase64Url = (value: string) => {
 const encodeBase64Url = (value: Uint8Array) => btoa(String.fromCharCode(...value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 const sha256 = async (value: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 const randomSecret = (size = 48) => encodeBase64Url(crypto.getRandomValues(new Uint8Array(size)));
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 
 async function verifyTelegramIdToken(token: string, expectedNonce: string) {
   const parts = token.split(".");
@@ -122,7 +123,19 @@ Deno.serve(async (request: Request) => {
   if (request.headers.get("origin") && request.headers.get("origin") !== appOrigin) return json({ error: "origin_not_allowed" }, 403);
 
   try {
-    const body = await request.json();
+    const declaredLengthHeader = request.headers.get("content-length");
+    if (declaredLengthHeader !== null) {
+      const declaredLength = Number(declaredLengthHeader);
+      if (!Number.isSafeInteger(declaredLength) || declaredLength < 0) return json({ error: "invalid_content_length" }, 400);
+      if (declaredLength > MAX_REQUEST_BODY_BYTES) return json({ error: "request_too_large" }, 413);
+    }
+    const rawBody = await request.text();
+    if (encoder.encode(rawBody).byteLength > MAX_REQUEST_BODY_BYTES) return json({ error: "request_too_large" }, 413);
+    let parsedBody: unknown;
+    try { parsedBody = JSON.parse(rawBody); }
+    catch { return json({ error: "invalid_json" }, 400); }
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return json({ error: "invalid_request" }, 400);
+    const body = parsedBody as Record<string, unknown>;
     const code = String(body.code || "");
     const verifier = String(body.code_verifier || "");
     const nonce = String(body.nonce || "");
