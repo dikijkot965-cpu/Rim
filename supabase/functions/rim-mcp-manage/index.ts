@@ -12,7 +12,7 @@ const headers = {
   "Pragma": "no-cache"
 };
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers });
-const allowedScopes = new Set(["identity:read","conversations:metadata:read","finance:read","exchange:read"]);
+const allowedScopes = new Set(["identity:read","conversations:metadata:read","messages:read","finance:read","exchange:read"]);
 const encoder = new TextEncoder();
 const digest = async (value: string) => {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
@@ -51,7 +51,7 @@ Deno.serve(async (request: Request) => {
       const name = String(body.name || "").trim();
       const scopes: string[] = Array.isArray(body.scopes) ? [...new Set<string>((body.scopes as unknown[]).map((value: unknown) => String(value)))] : [];
       const days = Number(body.expires_in_days ?? 90);
-      if (name.length < 3 || name.length > 64 || scopes.length < 1 || scopes.length > 4 ||
+      if (name.length < 3 || name.length > 64 || scopes.length < 1 || scopes.length > 5 ||
           scopes.some(scope => !allowedScopes.has(scope)) || !Number.isInteger(days) || days < 1 || days > 365) {
         return json({ error: "invalid_connection_settings" }, 400);
       }
