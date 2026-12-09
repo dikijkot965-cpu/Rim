@@ -49,7 +49,7 @@ Deno.serve(async (request: Request) => {
     }
     if (action === "create") {
       const name = String(body.name || "").trim();
-      const scopes = Array.isArray(body.scopes) ? [...new Set(body.scopes.map((value: unknown) => String(value)))] : [];
+      const scopes: string[] = Array.isArray(body.scopes) ? [...new Set<string>((body.scopes as unknown[]).map((value: unknown) => String(value)))] : [];
       const days = Number(body.expires_in_days ?? 90);
       if (name.length < 3 || name.length > 64 || scopes.length < 1 || scopes.length > 4 ||
           scopes.some(scope => !allowedScopes.has(scope)) || !Number.isInteger(days) || days < 1 || days > 365) {
