@@ -1,3 +1,21 @@
+## Financial workspace — bank product management — 2026-12-09
+
+- Extended the existing Tools → Finance workspace with authenticated bank-owner/chair/director forms for creating deposit and loan product definitions.
+- Product amounts are parsed into integer minor units with BigInt; rates are converted exactly to basis points without floating-point rounding. Invalid decimal precision and rates outside the supported range are rejected before RPC calls.
+- Added product publication/pause controls. The PostgreSQL RPC remains authoritative: only permitted bank staff can change status, and a product cannot be activated until its bank is active.
+- Public users continue to see only active products; authorized bank staff can see their own draft products. No direct client table writes were introduced.
+- Added regression coverage for the workspace controls and exact rate parsing. The dedicated unit tests passed in GitHub Actions run 1800; the overall run remained red only at the unrelated two-account Signal Relay integration scenario.
+- Explicit boundary: this is bank-product management, not deposit servicing or loan origination. No deposit contracts, loan applications, loan disbursements, interest accrual jobs, repayment schedules or interbank settlement were added in this change.
+- Production Supabase schema and user data were not modified by this UI release.
+
+## Signal SDK device identity correction — 2026-12-09
+
+- Integrated the narrow, reviewed fix from debug/e2e-multidevice-prekey-diagnostics-20261209 rather than merging its stale branch wholesale.
+- SDK 14.7.0 now receives the selected device slot as identity.deviceId; the unsupported top-level deviceId option was removed.
+- Updated secondary-device, runtime-contract and two-account relay test harnesses to assert the SDK identity contract.
+- Verification is pending the current main GitHub Actions run. The previously observed failure was a timeout waiting for secondary-device decryption, accompanied by the SDK reporting a missing signed prekey for the selected identity store.
+- No production E2E schema, keys, device inventory, feature flags or relay Edge Functions were changed.
+
 ## E2E secret-chat and trusted-device server rollout — 2026-12-09
 
 - Applied `20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance`: removed the two unused peer-acceptance SECURITY DEFINER RPCs and the empty acceptance table without CASCADE. Both membership rows are created atomically by the secret-direct-chat path; peer acceptance is no longer part of the production schema.
