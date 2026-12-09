@@ -161,7 +161,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const select = overlay?.querySelector('[data-finance-bank-select]');
     if (!target || !select) return;
     const merged = new Map();
-    [...bankDirectoryCache, ...myBanksCache].forEach(bank => merged.set(bank.bank_id, bank));
+    bankDirectoryCache.forEach(bank => merged.set(bank.bank_id, bank));
+    myBanksCache.forEach(bank => merged.set(bank.bank_id, { ...(merged.get(bank.bank_id) || {}), ...bank }));
     const banks = [...merged.values()];
     target.innerHTML = banks.length ? banks.map(bank => {
       const status = { active:'Действует', pending_review:'На проверке', paused:'Приостановлен', resolution:'Санация', closed:'Закрыт' }[bank.status || bank.bank_status] || 'Статус неизвестен';
@@ -173,9 +174,9 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div></article>';
     }).join('') : '<div class="rim-finance-empty">Банков пока нет. Можно зарегистрировать первый банк RIM.</div>';
     const previous = activeBankId || select.value;
-    select.innerHTML = myBanksCache.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
-      escapeHTML(bank.name + ' · ' + (bank.member_role || bank.bank_status)) + '</option>').join('');
-    activeBankId = myBanksCache.some(bank => bank.bank_id === previous) ? previous : (myBanksCache[0]?.bank_id || null);
+    select.innerHTML = banks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
+      escapeHTML(bank.name + ' · ' + (bank.member_role || bank.status || bank.bank_status || 'банк')) + '</option>').join('');
+    activeBankId = banks.some(bank => bank.bank_id === previous) ? previous : (banks[0]?.bank_id || null);
     if (activeBankId) select.value = activeBankId;
     else select.innerHTML = '<option value="">Нет доступных банков для управления</option>';
   }
