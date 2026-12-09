@@ -591,7 +591,7 @@ const timelineSurface = bindMessageTimelineSurface({
   pageSize: 50
 });
 const timeline = timelineSurface.timeline;
-const messageSearchController = new MessageSearchController({ repository: messageRepository, getConversation: legacy.getActiveConversation, timeline, documentRef: document, windowRef: window, logger });
+const messageSearchController = new MessageSearchController({ repository: messageRepository, e2eMessageStore, getConversation: legacy.getActiveConversation, timeline, documentRef: document, windowRef: window, logger });
 container.value('messageSearch', messageSearchController);
 window.rimSearchInConversation = () => messageSearchController.open();
 lifecycle.add(() => { delete window.rimSearchInConversation; messageSearchController.dispose(); });
