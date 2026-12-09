@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('secret direct chats do not expose invitation acceptance or rejection actions', () => {
   const source = readFileSync(join(root, 'src/application/chat-info-controller.js'), 'utf8');
-  assert.match(source, /const secretInvitation = \{ accepted: true \}/);
+  assert.match(source, /const isSecretInvitationPending = false/);
   assert.match(source, /Проверить личность собеседника/);
   assert.doesNotMatch(source, /data-rim-info-action="accept-secret-invitation"/);
   assert.doesNotMatch(source, /data-rim-info-action="decline-secret-invitation"/);
