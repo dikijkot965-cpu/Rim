@@ -159,6 +159,14 @@
 .rim-finance-account strong{font-size:14px;font-weight:800}.rim-finance-account small{margin-top:4px;font-size:10px;letter-spacing:.06em}
 .rim-finance-balance{color:#e30613;font-size:clamp(18px,2.4vw,24px);font-weight:850;letter-spacing:-.035em}
 .rim-finance-account-meta{padding-top:7px;border-top:1px solid var(--border);font-size:10px}
+.rim-finance-table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:11px}
+.rim-finance-schedule{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rim-finance-schedule th,.rim-finance-schedule td{padding:8px 9px;border-bottom:1px solid var(--border);text-align:right}
+.rim-finance-schedule th:first-child,.rim-finance-schedule td:first-child{text-align:center}
+.rim-finance-schedule th{color:var(--muted);font-weight:750;background:var(--panel2)}
+.rim-finance-form select{width:100%;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:10px}
+.rim-finance-form small{color:var(--muted);font-size:10px;line-height:1.5}
+
 .rim-finance-transaction{padding:12px 13px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);transition:border-color .15s ease,transform .15s ease}
 .rim-finance-transaction:hover{border-color:color-mix(in srgb,#e30613 36%,var(--border));transform:translateY(-1px)}
 .rim-finance-transaction strong{font-size:12px}.rim-finance-transaction small{font-size:10px;line-height:1.45}
