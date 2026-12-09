@@ -25,6 +25,18 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-refresh/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
+  assert.match(financeSurface, /new BankingService/);
+  assert.match(financeSurface, /new BankingRepository/);
+  assert.match(financeSurface, /data-finance-bank-create/);
+  assert.match(financeSurface, /data-finance-bank-list/);
+  assert.match(financeSurface, /data-finance-bank-select/);
+  assert.match(financeSurface, /data-bank-deposit-products/);
+  assert.match(financeSurface, /data-bank-loan-products/);
+  assert.match(financeSurface, /bankingService\.listDepositProducts/);
+  assert.match(financeSurface, /bankingService\.listLoanProducts/);
+  assert.match(financeSurface, /bankingService\.createBank/);
+  assert.match(financeSurface, /Договоры пока не открываются/);
+
   assert.match(financeSurface, /announce = false/);
   assert.match(financeSurface, /Обновляем счета и историю операций/);
   assert.match(css, /\.rim-finance-head-actions/);
