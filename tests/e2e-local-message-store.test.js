@@ -344,3 +344,16 @@ test('E2E local message store rejects media descriptors with cross-account paths
     content: payload({ ...base, key: 'not-a-valid-key' })
   }), null);
 });
+
+
+test('E2E local search matches decrypted text without exposing the query to a server', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'search-user' });
+  await store.put({ messageId: 'search-1', conversationId: 'secret-chat', body: 'Тайное сообщение о проекте', senderId: 'search-user', timestamp: 100 });
+  await store.put({ messageId: 'search-2', conversationId: 'secret-chat', body: 'Другая запись', senderId: 'peer-user', timestamp: 200 });
+  await store.put({ messageId: 'other-1', conversationId: 'other-chat', body: 'Тайное сообщение о проекте', senderId: 'search-user', timestamp: 300 });
+  const results = await store.searchConversation('secret-chat', 'ПРОЕКТ');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].messageId, 'search-1');
+  assert.equal(results[0].body, 'Тайное сообщение о проекте');
+  await assert.rejects(() => store.searchConversation('secret-chat', 'x'), /не менее двух символов/);
+});
