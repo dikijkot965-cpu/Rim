@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const sql = await readFile(new URL('../supabase/staged/financial-core-v1.sql', import.meta.url), 'utf8');
+const sql = await readFile(new URL('../supabase/migrations/20261209024610_rim_financial_core_v1.sql', import.meta.url), 'utf8');
+const ledger = JSON.parse(await readFile(new URL('../supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json', import.meta.url), 'utf8'));
+const rollback = await readFile(new URL('../supabase/rollback/20261209_financial_core_v1_disable.sql', import.meta.url), 'utf8');
 
-test('staged financial SQL stays private and denies direct API table writes', () => {
+test('production financial migration stays private and denies direct API table writes', () => {
   for (const table of ['financial_currencies','financial_accounts','financial_transactions','financial_entries','financial_holds']) {
     assert.match(sql, new RegExp('create table if not exists rim_private\\.' + table + '\\b'));
     assert.match(sql, new RegExp('alter table rim_private\\.' + table + ' enable row level security'));
@@ -13,7 +15,7 @@ test('staged financial SQL stays private and denies direct API table writes', ()
   assert.match(sql, /grant select,insert,update,delete on all tables in schema rim_private to service_role/i);
 });
 
-test('staged financial SQL enforces balanced immutable journals and idempotent operations', () => {
+test('production financial migration enforces balanced immutable journals and idempotent operations', () => {
   assert.match(sql, /create constraint trigger financial_entries_balance_deferred[\s\S]+?deferrable initially deferred/i);
   assert.match(sql, /create constraint trigger financial_transactions_posted_balance_deferred[\s\S]+?after insert or update[\s\S]+?deferrable initially deferred/i);
   assert.match(sql, /function rim_private\.assert_financial_transaction_balanced\(\)[\s\S]+?security definer/i);
@@ -25,16 +27,40 @@ test('staged financial SQL enforces balanced immutable journals and idempotent o
   assert.match(sql, /insufficient_available_balance/);
 });
 
-test('staged financial SQL rejects inactive accounts and nonexistent issuance recipients', () => {
+test('production financial migration rejects inactive accounts and nonexistent issuance recipients', () => {
   assert.match(sql, /financial_account_not_active/);
   assert.match(sql, /if not exists\(select 1 from auth\.users where id=p_user_id\)/i);
   assert.match(sql, /recipient_not_found/);
 });
 
-test('staged financial SQL scopes user operations and admin-only issuance', () => {
+test('production financial migration scopes user operations and admin-only issuance', () => {
   assert.match(sql, /auth\.uid\(\)/);
   assert.match(sql, /financial_admin_required/);
   assert.match(sql, /revoke all on function public\.rim_finance_issue_to_user[\s\S]+?from public,anon,authenticated/i);
   assert.match(sql, /grant execute on function public\.rim_finance_transfer[\s\S]+?to authenticated/i);
   assert.match(sql, /No cash deposits, withdrawals, external settlement/i);
+});
+
+
+test('production finance migration is reconciled with the applied Supabase ledger', () => {
+  assert.equal(ledger.production_applied_migration_count, 159);
+  assert.equal(ledger.repository_migration_file_count, 159);
+  assert.equal(ledger.exact_version_matches, 159);
+  assert.equal(ledger.applied_migrations_missing_local_source, 0);
+  assert.equal(ledger.db_push_allowed, false);
+  assert.ok(ledger.migrations.some(item =>
+    item.version === '20261209024610' &&
+    item.name === 'rim_financial_core_v1' &&
+    item.source_path === 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
+  ));
+  assert.doesNotMatch(sql, /STAGED ONLY/i);
+});
+
+test('finance emergency rollback revokes RPC access without deleting ledger data', () => {
+  for (const fn of [
+    'rim_finance_create_currency','rim_finance_open_my_wallet','rim_finance_my_accounts',
+    'rim_finance_my_transactions','rim_finance_transfer','rim_finance_create_hold',
+    'rim_finance_release_my_hold','rim_finance_issue_to_user'
+  ]) assert.match(rollback, new RegExp('revoke all on function public\\.' + fn));
+  assert.doesNotMatch(rollback, /drop schema|drop table|truncate|delete from/i);
 });

@@ -6,6 +6,7 @@
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
 - All five tables are empty. No currency, supply, account balance or transaction was seeded. A superadmin must create the initial virtual currency in the Finance workspace before users can open wallets.
+- Direct table access is denied to both `anon` and `authenticated` on all five tables; `service_role` retains controlled server access. The security advisor reports 77 authenticated-executable SECURITY DEFINER functions and zero anon-executable functions; all eight finance RPCs pin `search_path` and validate `auth.uid()`.
 - The system is closed-loop virtual currency only. It has no deposits, withdrawals, payment-provider integration, custody, external settlement or real-world securities.
 - Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 159/159.
 - Broad `supabase db push` remains disabled; this was a targeted additive migration, not a blanket schema push.
