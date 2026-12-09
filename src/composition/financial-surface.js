@@ -16,7 +16,7 @@ export function parseFinancialAmount(value, fractionDigits = 2) {
 
 export function parseFinancialRateBasisPoints(value) {
   const text = String(value ?? '').trim().replace(',', '.');
-  if (!/^(?:0|[1-9][0-9]{0,3})(?:\\.[0-9]{1,2})?$/.test(text)) {
+  if (!/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,2})?$/.test(text)) {
     throw new TypeError('Ставка должна быть числом с точностью до 0,01%.');
   }
   const [whole, fraction = ''] = text.split('.');
