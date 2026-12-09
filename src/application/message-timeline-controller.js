@@ -86,7 +86,7 @@ export class MessageTimelineController {
     const e2eDirect = conversation.type === 'direct' && (conversation.is_secret === true || conversation.e2e_mode === 'required');
     const e2ePrivateGroup = conversation.type === 'group' && conversation.is_private === true && conversation.e2e_mode === 'required';
     if (target._rimLocalOnly === true && (e2eDirect || e2ePrivateGroup) && typeof this.loadLocalMessages === 'function') {
-      const localRows = await this.loadLocalMessages(conversation);
+      const localRows = await this.loadLocalMessages(conversation, { limit: 5000 });
       if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
       const merged = mergeRimE2ETimelineMessages([], localRows || [], this.getUser?.()?.id || '');
       const index = merged.findIndex(row => String(row.id) === String(target.id));
