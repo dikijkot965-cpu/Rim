@@ -1,5 +1,45 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
 import { RimSignalGroupStateStore } from './signal-group-state-store.js';
+
+function createDocumentAppState(environment) {
+  const document = environment?.document;
+  if (!document || typeof document.addEventListener !== 'function') return null;
+  return {
+    currentState: document.visibilityState === 'hidden' ? 'background' : 'active',
+    addEventListener(type, listener) {
+      if (type !== 'change') throw new TypeError('Unsupported application lifecycle event.');
+      const onVisibilityChange = () => listener(document.visibilityState === 'hidden' ? 'background' : 'active');
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      return {
+        remove() {
+          document.removeEventListener?.('visibilitychange', onVisibilityChange);
+        }
+      };
+    }
+  };
+}
+
+function bindDocumentRelayLifecycleFallback(client, appState) {
+  let stoppedByBinding = false;
+  const apply = state => {
+    if (state === 'background') {
+      if (stoppedByBinding || client.relayConnectionState?.state === 'stopped') return;
+      stoppedByBinding = true;
+      try { client.stopRelaySubscription?.(); } catch { /* SDK lifecycle binding is best effort */ }
+    } else if (state === 'active' && stoppedByBinding) {
+      stoppedByBinding = false;
+      try {
+        Promise.resolve(client.startRelaySubscription?.()).catch(() => {});
+      } catch { /* SDK lifecycle binding is best effort */ }
+    }
+  };
+  const subscription = appState.addEventListener('change', apply);
+  apply(appState.currentState);
+  return () => {
+    if (typeof subscription === 'function') subscription();
+    else subscription?.remove?.();
+  };
+}
 import {
   RimE2EDeviceLinkApprovalVault,
   createPrimaryApprovalKeyEnrollmentChallenge,
@@ -35,7 +75,9 @@ export class RimSignalProtocolRuntime {
   constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, groupStoreFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
     importSdk = () => import('@open-e2ee/signal-protocol-sdk'),
     importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
-    importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'), environment = globalThis } = {}) {
+    importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'),
+    importClientModule = () => import('@open-e2ee/signal-protocol-sdk/client'),
+    environment = globalThis } = {}) {
     this.getUser = getUser;
     this.relayFactory = relayFactory;
     this.getDeviceLinkClient = getDeviceLinkClient;
@@ -54,6 +96,7 @@ export class RimSignalProtocolRuntime {
     this.importSdk = importSdk;
     this.importWebSqliteStore = importWebSqliteStore;
     this.importWebStore = importWebStore;
+    this.importClientModule = importClientModule;
     this.environment = environment;
     this.client = null;
     this.storage = null;
@@ -72,6 +115,8 @@ export class RimSignalProtocolRuntime {
     this.lifecycleGeneration = 0;
     this.pendingPeerVerifications = new Map();
     this.relayStateUnsubscribe = null;
+    this.relayLifecycleUnsubscribe = null;
+    this.preKeyMaintenancePromise = null;
     this.verifiedScopes = new Set();
     this.state = 'stopped';
     this.protocolReady = false;
@@ -535,18 +580,20 @@ export class RimSignalProtocolRuntime {
     this.#assertActiveAccount(userId, 'синхронизация входящих сообщений', generation);
     if (this.client !== client) throw new Error('E2E-клиент был закрыт во время запуска входящей доставки.');
     await this.#verifySecondaryDeviceRegistration(userId, generation);
+    // SDK 14.7 does not rotate signed/KEM prekeys on a timer. Run its unified
+    // maintenance API after the linked-device proof has been checked.
+    await this.#maintainPreKeys(client, userId, generation, 'startup', { sync: false });
     await client.startRelaySubscription();
     try {
       this.#assertActiveAccount(userId, 'подключение входящей подписки', generation);
       if (this.client !== client) throw new Error('E2E-клиент был закрыт во время подключения входящей доставки.');
     } catch (error) {
-      // Some SDK subscription implementations may finish attaching after a
-      // concurrent stop/close began. Detach once more after the async start
-      // settles so a late subscription cannot outlive this runtime generation.
       try { await client.stopRelaySubscription?.(); } catch { /* preserve stale-start error */ }
       throw error;
     }
     this.incomingClient = client;
+    this.state = 'relay-connected-unverified';
+    this.protocolReady = false;
     try { this.relayStateUnsubscribe?.(); } catch { /* best effort */ }
     this.relayStateUnsubscribe = this.relay?.subscribeRelayConnectionState?.(state => {
       if (this.incomingClient !== client) return;
@@ -554,17 +601,115 @@ export class RimSignalProtocolRuntime {
         this.protocolReady = false;
         this.verifiedScopes.clear();
         this.state = 'relay-reconnecting';
-      } else if (this.state !== 'relay-verified') {
+        return;
+      }
+      const reconnected = this.state === 'relay-reconnecting';
+      if (this.state !== 'relay-verified') {
         this.protocolReady = false;
         this.state = 'relay-connected-unverified';
       }
+      if (reconnected) {
+        void this.#maintainPreKeys(client, userId, generation, 'relay_reconnected', { sync: true });
+      }
     }) || null;
-    this.state = 'relay-connected-unverified';
-    // Deliberately stays false until the RIM transport adapter and real
-    // two-account round-trip have passed. Never infer readiness from startup.
-    this.protocolReady = false;
+    // Keep the socket lifecycle aligned with browser foreground/background.
+    // The SDK helper stops delivery in background and resumes it on foreground;
+    // reconnect then triggers the same prekey maintenance path as a network loss.
+    await this.#bindRelayLifecycle(client, userId, generation);
+    this.#assertActiveAccount(userId, 'привязка жизненного цикла relay', generation);
     void this.diagnostics?.record?.('relay_state', { status: 'connected', deviceId: this.deviceId, metadata: { state: this.state } });
     return { state: this.state, protocolReady: this.protocolReady };
+  }
+
+  async #maintainPreKeys(client, userId, generation, reason, { sync = true } = {}) {
+    if (this.preKeyMaintenancePromise) return this.preKeyMaintenancePromise;
+    const task = (async () => {
+      try {
+        this.#assertActiveAccount(userId, 'обслуживание Signal prekeys', generation);
+        let rotation = null;
+        if (typeof client.rotatePreKeys === 'function') rotation = await client.rotatePreKeys();
+        this.#assertActiveAccount(userId, 'ротация Signal prekeys', generation);
+        if (sync && typeof client.syncToServer === 'function') await client.syncToServer();
+        this.#assertActiveAccount(userId, 'публикация Signal prekeys', generation);
+        const preKeyStatus = typeof client.checkPreKeyStatus === 'function'
+          ? await client.checkPreKeyStatus()
+          : null;
+        const remaining = Number.isSafeInteger(preKeyStatus?.oneTimePreKeysRemaining)
+          && preKeyStatus.oneTimePreKeysRemaining >= 0
+          ? preKeyStatus.oneTimePreKeysRemaining
+          : null;
+        const rotationErrorCount = Array.isArray(rotation?.errors) ? rotation.errors.length : 0;
+        const needsReplenishment = typeof preKeyStatus?.needsReplenishment === 'boolean'
+          ? preKeyStatus.needsReplenishment
+          : null;
+        const syncStatus = ['synced', 'failed', 'none'].includes(client.syncStatus) ? client.syncStatus : null;
+        const warning = rotationErrorCount > 0 || needsReplenishment === true || syncStatus === 'failed';
+        void this.diagnostics?.record?.('runtime_ready', {
+          status: warning ? 'warning' : 'success',
+          code: 'prekey_maintenance',
+          deviceId: this.deviceId,
+          metadata: {
+            reason,
+            signedRotated: rotation?.signedRotated === true,
+            kyberRotated: rotation?.kyberRotated === true,
+            oneTimeReplenished: rotation?.oneTimeReplenished === true,
+            rotationErrorCount,
+            remainingOneTimeCount: remaining,
+            needsReplenishment,
+            syncStatus
+          }
+        });
+        return { ok: !warning, rotation, preKeyStatus };
+      } catch (error) {
+        if (this.lifecycleGeneration === generation && this.client === client) {
+          const errorName = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
+            ? error.name
+            : 'Error';
+          this.logger?.warn?.('e2e.prekey_maintenance.failed', { reason, errorName });
+          void this.diagnostics?.record?.('runtime_error', {
+            status: 'warning',
+            code: 'prekey_maintenance_failed',
+            deviceId: this.deviceId,
+            metadata: { reason, errorName }
+          });
+        }
+        return { ok: false };
+      }
+    })();
+    this.preKeyMaintenancePromise = task;
+    task.finally(() => {
+      if (this.preKeyMaintenancePromise === task) this.preKeyMaintenancePromise = null;
+    }).catch(() => {});
+    return task;
+  }
+
+  async #bindRelayLifecycle(client, userId, generation) {
+    const appState = createDocumentAppState(this.environment);
+    if (!appState) return false;
+    try {
+      const clientModule = await this.importClientModule();
+      this.#assertActiveAccount(userId, 'загрузка relay lifecycle binding', generation);
+      if (this.client !== client) return false;
+      if (typeof clientModule?.bindSignalProtocolRelayLifecycle !== 'function') {
+        throw new Error('SDK relay lifecycle binding is unavailable.');
+      }
+      try { this.relayLifecycleUnsubscribe?.(); } catch { /* best effort */ }
+      this.relayLifecycleUnsubscribe = clientModule.bindSignalProtocolRelayLifecycle(client, appState);
+      return true;
+    } catch (error) {
+      const errorName = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
+        ? error.name
+        : 'Error';
+      this.logger?.warn?.('e2e.relay_lifecycle.binding_fallback', { errorName });
+      void this.diagnostics?.record?.('runtime_error', {
+        status: 'warning',
+        code: 'relay_lifecycle_binding_fallback',
+        deviceId: this.deviceId,
+        metadata: { errorName }
+      });
+      this.relayLifecycleUnsubscribe = bindDocumentRelayLifecycleFallback(client, appState);
+      return false;
+    }
   }
 
   async #handlePeerVerificationFrame(message, localUserId) {
@@ -866,6 +1011,10 @@ export class RimSignalProtocolRuntime {
   }
 
   async stop() {
+    try { this.relayLifecycleUnsubscribe?.(); } catch { /* best effort */ }
+    this.relayLifecycleUnsubscribe = null;
+    try { this.relayStateUnsubscribe?.(); } catch { /* best effort */ }
+    this.relayStateUnsubscribe = null;
     this.protocolReady = false;
     this.verifiedScopes.clear();
     this.state = 'stopping';
@@ -905,6 +1054,7 @@ export class RimSignalProtocolRuntime {
       this.deviceLinkApprovalVault = null;
       this.relay = null;
       this.incomingClient = null;
+      this.preKeyMaintenancePromise = null;
       this.userId = null;
       this.deviceId = 1;
       this.lastSentTimestamp = 0;

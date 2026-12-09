@@ -1,5 +1,6 @@
-RIM 4.1.8 — Iteration 237 (client source); Signal peer-verification lifecycle hardening
-Focus: exactly-once peer-verification settlement, timer/pending-state cleanup and bounded privacy-preserving failure diagnostics.
-Production database: 170/170 migration versions reconciled with 170 local SQL sources. Broad supabase db push remains blocked pending full schema/function/RLS/policy equivalence.
-E2E: Signal SDK 14.7.0; real production multi-device and Android acceptance remain unverified. Secondary-device activation remains disabled. No production schema, key material, user data or Edge Function changed in this iteration.
-Verification: pending GitHub Actions for Iteration 237. Previous Iteration 236 baseline: 1,377/1,377 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke; Cloudflare/browser build and release packaging passed.
+RIM 4.1.8 — Iteration 238 (client source); Signal prekey lifecycle and relay foreground recovery
+Focus: rotate signed EC/KEM prekeys, replenish public prekey inventory after Relay reconnect, and suspend/resume relay delivery with browser visibility using the SDK 14.7 lifecycle helper.
+Production audit: 3 active primary devices, 0 linked secondary devices. One offline device currently has no valid signed EC/KEM last-resort prekeys; it must reconnect locally to rotate device-held private key material. No server-side key fabrication or forced device revocation.
+Relay queue: 13 unexpired envelopes; 7 undelivered (5 ciphertext, 2 prekey bundles). No ciphertext was read, deleted or modified.
+Security: no plaintext fallback, no cryptographic downgrade, no change to Signal wire format, trust decisions or device-link feature gate.
+Verification: pending GitHub Actions for Iteration 238. Previous Iteration 237 baseline: 1,378/1,378 unit/regression, 6/6 Relay integration, 3/3 Chromium smoke; Pages and release succeeded.

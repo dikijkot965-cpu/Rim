@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RimSignalProtocolRuntime } from '../src/security/e2e/signal-protocol-runtime.js';
+import { bindSignalProtocolRelayLifecycle } from '@open-e2ee/signal-protocol-sdk/client';
 
 function createProductionRelayHub() {
   const subscribers = new Map();
@@ -33,6 +34,25 @@ function createProductionRelayHub() {
     return relay;
   };
   return { makeRelay };
+}
+
+
+function makeVisibilityDocument() {
+  let visibilityState = 'visible';
+  const listeners = new Set();
+  return {
+    get visibilityState() { return visibilityState; },
+    addEventListener(type, listener) {
+      if (type === 'visibilitychange') listeners.add(listener);
+    },
+    removeEventListener(type, listener) {
+      if (type === 'visibilitychange') listeners.delete(listener);
+    },
+    setVisibility(next) {
+      visibilityState = next;
+      for (const listener of listeners) listener();
+    }
+  };
 }
 
 function makeEnvironment() {
@@ -223,6 +243,71 @@ test('peer verification clears pending state and records a bounded category when
       failurePhase: 'send',
       errorName: 'RelayTransportError'
     });
+  } finally {
+    await runtime.dispose();
+  }
+});
+
+
+test('prekeys rotate on relay reconnect and browser foreground resumes retained delivery', async () => {
+  const hub = createProductionRelayHub();
+  const document = makeVisibilityDocument();
+  let relay;
+  let rotateCalls = 0;
+  let syncCalls = 0;
+  let startCalls = 0;
+  let stopCalls = 0;
+  const runtime = new RimSignalProtocolRuntime({
+    getUser: () => ({ id: 'alice' }),
+    environment: { ...makeEnvironment(), document },
+    importClientModule: async () => ({ bindSignalProtocolRelayLifecycle }),
+    relayFactory: async () => (relay = hub.makeRelay('alice')),
+    importSdk: async () => ({
+      createSignalProtocolClient: async ({ identity }) => ({
+        async syncToServer() { syncCalls += 1; },
+        async rotatePreKeys() {
+          rotateCalls += 1;
+          return { signedRotated: false, kyberRotated: false, oneTimeReplenished: false, errors: [] };
+        },
+        async checkPreKeyStatus() {
+          return { oneTimePreKeysRemaining: 99, needsReplenishment: false };
+        },
+        startRelaySubscription() {
+          startCalls += 1;
+          relay.subscribe(identity.userId, identity.deviceId, async () => {});
+        },
+        stopRelaySubscription() {
+          stopCalls += 1;
+          relay.setState('stopped');
+        },
+        async stop() {},
+        async close() {}
+      })
+    }),
+    importWebSqliteStore: async () => ({
+      webSqliteStore: async () => ({ close() {}, hasIdentityKey: async () => false })
+    })
+  });
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+  try {
+    await runtime.startIncoming();
+    assert.equal(rotateCalls, 1, 'startup rotates due signed and KEM prekeys');
+    assert.equal(syncCalls, 1, 'startup publishes the initial public prekey inventory');
+    assert.equal(startCalls, 1);
+
+    relay.setState('reconnecting');
+    relay.setState('connected');
+    await flush();
+    assert.equal(rotateCalls, 2, 'network reconnection runs prekey rotation');
+    assert.equal(syncCalls, 2, 'network reconnection resynchronizes public prekeys');
+
+    document.setVisibility('hidden');
+    assert.equal(stopCalls, 1, 'background suspends the relay subscription');
+    document.setVisibility('visible');
+    await flush();
+    assert.equal(startCalls, 2, 'foreground resumes the relay subscription');
+    assert.equal(rotateCalls, 3, 'foreground recovery rotates any due prekeys');
+    assert.equal(syncCalls, 3, 'foreground recovery republishes the public prekey inventory');
   } finally {
     await runtime.dispose();
   }
