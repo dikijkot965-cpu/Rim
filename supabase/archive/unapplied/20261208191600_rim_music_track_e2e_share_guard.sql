@@ -75,6 +75,21 @@ grant execute on function public.can_access_music_track(uuid) to authenticated, 
 
 -- Restrictive policies are ANDed with every permissive policy. Existing
 -- owner/grantor/direct-user/group semantics and the seed-only gate remain intact.
+-- Add a permissive path for valid track grants. A restrictive policy alone can
+-- only narrow access; it cannot grant recipients access beyond owner/public.
+create policy music_files_shared_track_read
+on storage.objects as permissive
+for select to authenticated
+using (
+  bucket_id = 'music-library'
+  and exists (
+    select 1
+    from public.music_tracks t
+    where t.file_path = storage.objects.name
+      and public.can_access_music_track(t.id)
+  )
+);
+
 create policy music_access_secret_e2e_scope_select_guard
 on public.music_track_access as restrictive
 for select to authenticated
