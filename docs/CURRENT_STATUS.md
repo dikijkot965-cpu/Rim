@@ -6,8 +6,8 @@
 - Added SDK 14.7 `rotatePreKeys()` maintenance after startup and on relay reconnection. Reconnect also runs `syncToServer()` and checks bounded one-time-prekey status.
 - Bound browser visibility to the SDK's `bindSignalProtocolRelayLifecycle`: background suspends the subscription; foreground resumes it so retained messages can replay. A safe local fallback is used if the SDK lifecycle module cannot be loaded.
 - Added regression coverage for startup rotation, reconnect maintenance, background suspension and foreground recovery.
-- CI run 48385241119 passed: 1,379/1,379 unit/regression, 6/6 Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and release packaging passed.
-- Pages deployment 48386012908 succeeded. Release `v4.1.8-iteration.238` published; ZIP size 9,535,605 bytes; SHA-256 `64b64af0f51953776efd10750b02d1e394003ffecaf3f45e4b84ed45827e6fc4`.
+- CI run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and release packaging passed.
+- Pages deployment 48386516980 succeeded. Release `v4.1.8-iteration.238` published as `RIM_4.1.8_ITERATION_238.zip`; the accompanying `.sha256` sidecar is the checksum source of truth.
 - One earlier Pages attempt failed on an OIDC token-request timeout; a subsequent default Pages deployment succeeded. No permanent Pages configuration change was required.
 - No production database, relay data, key material, E2E activation flag, trust decision or Signal wire format was changed.
 - Real Android and production two-account acceptance remain unverified. Secondary-device activation remains disabled.

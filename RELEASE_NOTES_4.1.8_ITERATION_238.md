@@ -19,6 +19,6 @@ Date: 2026-12-10
 
 - No Signal wire format, key derivation, trust decision, plaintext fallback or E2E activation behavior was changed.
 - No production database migration or Edge Function changed.
-- Iteration 238 CI run 48385241119 passed: 1,379/1,379 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke tests; architecture/syntax, browser/Cloudflare builds and release packaging passed.
-- Pages deployment 48386012908 succeeded.
-- Release asset: `RIM_4.1.8_ITERATION_238.zip`, 9,535,605 bytes, SHA-256 `64b64af0f51953776efd10750b02d1e394003ffecaf3f45e4b84ed45827e6fc4`.
+- Iteration 238 CI run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke tests; architecture/syntax, browser/Cloudflare builds and release packaging passed.
+- Pages deployment 48386516980 succeeded.
+- Release asset: `RIM_4.1.8_ITERATION_238.zip`. A `.sha256` sidecar is published alongside it and is the checksum source of truth.

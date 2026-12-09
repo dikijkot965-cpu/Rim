@@ -203,7 +203,7 @@
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1379,
-    "browser_e2e": "Iteration 238 verification run 48385241119 passed: 3/3 Chromium smoke tests, 1,379/1,379 unit/regression tests and 6/6 Signal Relay integration tests. Browser and Cloudflare builds, architecture/syntax checks and release packaging passed. Pages deployment 48386012908 succeeded on current main. This is automated CI, not real Android-device or production two-account acceptance.",
+    "browser_e2e": "Iteration 238 verification run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Signal Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and source packaging passed. Pages deployment 48386516980 succeeded. This is automated CI, not real Android-device or production two-account acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 170 applied versions; repository contains 170 executable migration sources; all 170 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
@@ -545,11 +545,11 @@
     ]
   },
   "latest_ci": {
-    "commit": "e971316608ae71f5b6fc90dcb1b1186aa6cce0d7",
+    "commit": "d64bac980bb9d0d667428d39e9362ab02fb3f12d",
     "generated_assets_commit": "fe03da95487870b1c190d09458a5787872a933d6",
-    "main_commit": "f49fec200239e0c655933e8029463036cc0a14e7",
-    "verification_run": 48385241119,
-    "build_run": 48385241119,
+    "main_commit": "d64bac980bb9d0d667428d39e9362ab02fb3f12d",
+    "verification_run": 48386523601,
+    "build_run": 48386523601,
     "unit_regression_tests": 1379,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3,
@@ -558,18 +558,14 @@
     "security_sql_result": "success",
     "financial_ledger_run": 48378859951,
     "financial_ledger_result": "success",
-    "pages_deploy_run": 48386012908,
+    "pages_deploy_run": 48386516980,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.238",
     "release_asset_name": "RIM_4.1.8_ITERATION_238.zip",
-    "release_asset_size_bytes": 9535605,
     "release_sha256_sidecar": true,
-    "release_asset_sha256": "64b64af0f51953776efd10750b02d1e394003ffecaf3f45e4b84ed45827e6fc4",
-    "release_archive_current_commit": false,
     "release_archive": "v4.1.8-iteration.238",
-    "release_archive_includes_latest_commit": false,
     "release_archive_includes_latest_product_tree": true,
-    "artifact_id": 16323908409,
+    "artifact_id": 16325878645,
     "mcp_postgres17_run": 48375716701
   },
   "iteration_219": {
@@ -822,7 +818,7 @@
     "production_database_changed": false,
     "secondary_device_activation_changed": false,
     "verification": {
-      "run": 48385241119,
+      "run": 48386523601,
       "unit_regression": "1379/1379",
       "signal_relay": "6/6",
       "chromium_smoke": "3/3",
@@ -830,7 +826,7 @@
       "browser_cloudflare_build": "passed",
       "release_packaging": "passed",
       "pages_deployment": {
-        "run": 48386012908,
+        "run": 48386516980,
         "result": "success"
       }
     }
