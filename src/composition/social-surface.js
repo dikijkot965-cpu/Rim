@@ -98,10 +98,54 @@ export function bindSocialSurface({
   win.startSecretChatWith = async userId => {
     const result = await directChat.startSecretWith(userId);
     if (!result.ok) notify?.(result.error?.message || 'Не удалось создать секретный чат.');
-    else notify?.('Секретный чат создан. Открой его и нажми 🔒 в заголовке, чтобы проверить зашифрованный обмен.');
+    else notify?.('Секретный чат создан. Сквозное шифрование включается автоматически; проверка личности собеседника доступна отдельно.');
     return result;
   };
-  lifecycle?.add?.(() => { win.__RIM_DIRECT_CHAT_OWNED = false; });
+  const secretDirectPickerRoot = doc?.getElementById?.('modalRoot');
+  const openSecretDirectPicker = () => {
+    if (typeof win.showModal !== 'function') { notify?.('Модуль окон ещё не готов.'); return false; }
+    return win.showModal(
+      '<h2 class="modal-title">Новый секретный чат</h2>' +
+      '<p class="feature-small">Найди пользователя по username. Чат создаётся сразу, без подтверждения собеседника.</p>' +
+      '<label class="field-label" for="rimSecretDirectUsername">Username пользователя</label>' +
+      '<input class="field" id="rimSecretDirectUsername" maxlength="64" autocomplete="off" placeholder="@username">' +
+      '<button class="primary-btn" type="button" style="width:100%;margin-top:10px" data-rim-secret-direct-search>Найти пользователя</button>' +
+      '<button class="action-btn" type="button" style="width:100%;margin-top:8px" data-rim-secret-direct-cancel>Отмена</button>'
+    );
+  };
+  const lookupSecretDirectUser = async button => {
+    const input = doc?.getElementById?.('rimSecretDirectUsername');
+    const username = String(input?.value || '').trim();
+    if (!username) { notify?.('Укажи username пользователя.'); input?.focus?.(); return; }
+    if (button) { button.disabled = true; button.setAttribute?.('aria-busy', 'true'); }
+    try {
+      const result = await directChat.findByUsername(username);
+      if (!result.ok) notify?.(result.error?.message || 'Пользователь не найден.');
+    } finally {
+      if (button?.isConnected) { button.disabled = false; button.removeAttribute?.('aria-busy'); }
+    }
+  };
+  const handleSecretDirectPickerClick = event => {
+    const find = event.target?.closest?.('[data-rim-secret-direct-search]');
+    if (find && secretDirectPickerRoot?.contains?.(find)) { event.preventDefault?.(); void lookupSecretDirectUser(find); return; }
+    const cancel = event.target?.closest?.('[data-rim-secret-direct-cancel]');
+    if (cancel && secretDirectPickerRoot?.contains?.(cancel)) { event.preventDefault?.(); win.closeModal?.(); }
+  };
+  const handleSecretDirectPickerKeydown = event => {
+    if (event.target?.id !== 'rimSecretDirectUsername' || event.key !== 'Enter') return;
+    event.preventDefault?.();
+    const button = secretDirectPickerRoot?.querySelector?.('[data-rim-secret-direct-search]');
+    if (button) void lookupSecretDirectUser(button);
+  };
+  secretDirectPickerRoot?.addEventListener?.('click', handleSecretDirectPickerClick);
+  secretDirectPickerRoot?.addEventListener?.('keydown', handleSecretDirectPickerKeydown);
+  win.newSecretDirectChat = openSecretDirectPicker;
+  lifecycle?.add?.(() => {
+    secretDirectPickerRoot?.removeEventListener?.('click', handleSecretDirectPickerClick);
+    secretDirectPickerRoot?.removeEventListener?.('keydown', handleSecretDirectPickerKeydown);
+    if (win.newSecretDirectChat === openSecretDirectPicker) delete win.newSecretDirectChat;
+    win.__RIM_DIRECT_CHAT_OWNED = false;
+  });
 
   const reportService = new ReportService({
     client,
