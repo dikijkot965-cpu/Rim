@@ -1,6 +1,7 @@
 const ALLOWED_SCOPES = new Set([
   'identity:read',
   'conversations:metadata:read',
+  'messages:read',
   'finance:read',
   'exchange:read'
 ]);
@@ -35,7 +36,7 @@ export class MCPConnectionService {
     const selectedScopes = Array.isArray(scopes) ? [...new Set(scopes.map(String))] : [];
     const days = Number(expiresInDays);
     if (safeName.length < 3 || safeName.length > 64) throw new TypeError('Имя подключения должно содержать от 3 до 64 символов.');
-    if (!selectedScopes.length || selectedScopes.length > 4 || selectedScopes.some(scope => !ALLOWED_SCOPES.has(scope))) {
+    if (!selectedScopes.length || selectedScopes.length > 5 || selectedScopes.some(scope => !ALLOWED_SCOPES.has(scope))) {
       throw new TypeError('Выберите хотя бы одно разрешённое право MCP.');
     }
     if (!Number.isInteger(days) || days < 1 || days > 365) throw new RangeError('Срок токена должен быть от 1 до 365 дней.');
