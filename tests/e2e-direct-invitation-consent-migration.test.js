@@ -18,11 +18,10 @@ test('secret direct chat creation is not coupled to the archived invitation guar
   assert.match(decision, /must not gate E2E scope readiness/);
 });
 
-
 test('production retirement removes the legacy SECURITY DEFINER invitation API without CASCADE', () => {
-  assert.match(retirement, /drop function if exists public\\.rim_e2e_accept_direct_invitation\\(uuid\\)/i);
-  assert.match(retirement, /drop function if exists public\\.rim_e2e_get_direct_invitation_status\\(uuid\\)/i);
-  assert.match(retirement, /drop table if exists public\\.rim_e2e_direct_invitation_acceptances/i);
-  assert.doesNotMatch(retirement, /drop\\s+(?:function|table)[^;]*\\bcascade\\b/i);
+  assert.match(retirement, /drop function if exists public\.rim_e2e_accept_direct_invitation\(uuid\)/i);
+  assert.match(retirement, /drop function if exists public\.rim_e2e_get_direct_invitation_status\(uuid\)/i);
+  assert.match(retirement, /drop table if exists public\.rim_e2e_direct_invitation_acceptances/i);
+  assert.doesNotMatch(retirement, /drop\s+(?:function|table)[^;]*\bcascade\b/i);
   assert.match(decision, /removed from the production RIM database/);
 });
