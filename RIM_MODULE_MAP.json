@@ -41,6 +41,7 @@
       "src/application/auth-entrypoint.js",
       "src/application/auth-form-controller.js",
       "src/application/avatar-image-processor.js",
+      "src/application/banking-service.js",
       "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
@@ -111,16 +112,17 @@
       "src/composition/feed-surface.js"
     ],
     "infrastructure": [
+      "src/infrastructure/supabase/banking-repository.js",
       "src/infrastructure/supabase/channel-feed-repository.js",
       "src/infrastructure/supabase/channel-repository.js",
       "src/infrastructure/supabase/channel-settings-repository.js",
       "src/infrastructure/supabase/conversation-repository.js",
       "src/infrastructure/supabase/e2e-device-repository.js",
       "src/infrastructure/supabase/e2e-scope-repository.js",
+      "src/infrastructure/supabase/financial-ledger-repository.js",
       "src/infrastructure/supabase/group-repository.js",
       "src/infrastructure/supabase/message-repository.js",
-      "src/infrastructure/supabase/profile-repository.js",
-      "src/infrastructure/supabase/financial-ledger-repository.js"
+      "src/infrastructure/supabase/profile-repository.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -167,6 +169,13 @@
       "src/security/e2e/device-link-transfer-vault.js",
       "src/security/e2e/media-crypto.js",
       "src/security/e2e/signal-group-state-store.js"
+    ],
+    "tests": [
+      "tests/banking-directory-migration-contract.test.js",
+      "tests/banking-service.test.js"
+    ],
+    "database": [
+      "supabase/migrations/20261209063034_rim_banking_directory_v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",

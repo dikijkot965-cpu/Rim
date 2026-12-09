@@ -1,0 +1,54 @@
+/** RPC-only repository for the private bank directory and product catalogues. */
+export class BankingRepository {
+  constructor(client) {
+    if (!client || typeof client.rpc !== 'function') throw new TypeError('A Supabase RPC client is required.');
+    this.client = client;
+  }
+
+  async #rpc(name, args = {}) {
+    const { data, error } = await this.client.rpc(name, args);
+    if (error) throw error;
+    return data;
+  }
+
+  createBank({ name, shortName, description = '' }) {
+    return this.#rpc('rim_bank_create', { p_name: name, p_short_name: shortName, p_description: description });
+  }
+  listBanks() { return this.#rpc('rim_bank_list'); }
+  getMyBanks() { return this.#rpc('rim_bank_my_banks'); }
+  addMember({ bankId, userId, role }) {
+    return this.#rpc('rim_bank_add_member', { p_bank_id: bankId, p_user_id: userId, p_role: role });
+  }
+  listMembers(bankId) { return this.#rpc('rim_bank_list_members', { p_bank_id: bankId }); }
+  setBankStatus({ bankId, status }) {
+    return this.#rpc('rim_bank_set_status', { p_bank_id: bankId, p_status: status });
+  }
+  createDepositProduct(input) {
+    return this.#rpc('rim_bank_create_deposit_product', {
+      p_bank_id: input.bankId, p_name: input.name, p_currency_code: input.currencyCode,
+      p_minimum_principal_minor_units: input.minimumPrincipalMinorUnits.toString(),
+      p_maximum_principal_minor_units: input.maximumPrincipalMinorUnits.toString(),
+      p_annual_rate_basis_points: input.annualRateBasisPoints, p_term_days: input.termDays,
+      p_day_count_basis: input.dayCountBasis, p_compounding: input.compounding,
+      p_early_withdrawal_allowed: input.earlyWithdrawalAllowed,
+      p_early_withdrawal_penalty_basis_points: input.earlyWithdrawalPenaltyBasisPoints
+    });
+  }
+  createLoanProduct(input) {
+    return this.#rpc('rim_bank_create_loan_product', {
+      p_bank_id: input.bankId, p_name: input.name, p_currency_code: input.currencyCode,
+      p_minimum_principal_minor_units: input.minimumPrincipalMinorUnits.toString(),
+      p_maximum_principal_minor_units: input.maximumPrincipalMinorUnits.toString(),
+      p_annual_rate_basis_points: input.annualRateBasisPoints, p_term_months: input.termMonths,
+      p_repayment_method: input.repaymentMethod, p_origination_fee_basis_points: input.originationFeeBasisPoints,
+      p_early_repayment_allowed: input.earlyRepaymentAllowed, p_late_fee_basis_points: input.lateFeeBasisPoints,
+      p_maximum_late_fee_minor_units: input.maximumLateFeeMinorUnits.toString()
+    });
+  }
+  setProductStatus({ productId, productType, status }) {
+    return this.#rpc('rim_bank_set_product_status', { p_product_id: productId, p_product_type: productType, p_status: status });
+  }
+  listDepositProducts(bankId) { return this.#rpc('rim_bank_list_deposit_products', { p_bank_id: bankId }); }
+  listLoanProducts(bankId) { return this.#rpc('rim_bank_list_loan_products', { p_bank_id: bankId }); }
+  getAudit(bankId, limit = 50) { return this.#rpc('rim_bank_audit', { p_bank_id: bankId, p_limit: limit }); }
+}

@@ -1,3 +1,14 @@
+## Banking directory v1 — production deployment — 2026-12-09
+
+- Applied production migration `20261209063034_rim_banking_directory_v1` to PostgreSQL 17.11.
+- Added private bank registry, bank staff memberships, deposit-product catalogue, loan-product catalogue and append-only bank audit events.
+- Banks start in `pending_review`; only platform admin/superadmin may activate, pause, place into resolution or close a bank. Closed banks cannot be reopened.
+- Staff roles: owner, chair, director, credit_manager, cashier, analyst and auditor. Product creation and audit access are role-gated in PostgreSQL.
+- Deposit and loan product definitions use integer minor units, basis-point rates, bounded terms and explicit product states. Product activation requires an active bank.
+- Production catalog verification: 5/5 bank tables have RLS; 12/12 bank RPCs are executable by authenticated; 0/12 by anon; 12/12 SECURITY DEFINER RPCs pin `search_path`.
+- This release is a bank directory and product catalogue, not yet deposit/loan servicing: no user funds were moved, no contracts opened, no interest accrued, and no loans issued. No external payment rails were added.
+- Browser UI integration and full CI are pending; this backend foundation is not being represented as a complete bank application.
+
 ## MCP argument-contract hardening — 2026-12-09
 
 - The MCP endpoint now validates every `tools/call` argument object against the same JSON Schema published by `tools/list`.
