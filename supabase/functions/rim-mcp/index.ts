@@ -27,6 +27,7 @@ type ToolSpec = { name: string; description: string; scope: string; inputSchema:
 const TOOL_SPECS: ToolSpec[] = [
   { name: "rim.identity.me", description: "Read the authenticated RIM account's own profile fields.", scope: "identity:read", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "rim.conversations.list", description: "List metadata for conversations this account belongs to. Secret chats and all E2E conversations are excluded; message bodies are never returned.", scope: "conversations:metadata:read", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, additionalProperties: false } },
+  { name: "rim.conversations.messages", description: "Read recent plain-text messages only from a conversation this account belongs to. Secret chats, E2E conversations and encrypted message rows are excluded.", scope: "messages:read", inputSchema: { type: "object", properties: { conversation_id: { type: "string", format: "uuid" }, limit: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, required: ["conversation_id"], additionalProperties: false } },
   { name: "rim.finance.accounts", description: "Read this account's RIM closed-loop virtual-currency balances and active reservations. No transfers or issuance are available.", scope: "finance:read", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "rim.exchange.markets", description: "List RIM virtual-currency markets. Read-only; no order placement.", scope: "exchange:read", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "rim.exchange.order_book", description: "Read aggregated bids, asks and recent public trades for a RIM virtual-currency market.", scope: "exchange:read", inputSchema: { type: "object", properties: { market_id: { type: "string", format: "uuid" }, depth: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, required: ["market_id"], additionalProperties: false } },
@@ -93,6 +94,36 @@ async function executeTool(connection: Connection, name: string, rawArgs: unknow
         last_message_at: c.last_message_at, created_at: c.created_at } : null;
     }).filter(Boolean);
   }
+  if (name === "rim.conversations.messages") {
+    const conversationId = args.conversation_id;
+    if (typeof conversationId !== "string" || !UUID.test(conversationId)) throw new Error("invalid_arguments");
+    const limit = integerArg(args.limit, 20, 1, 50);
+    const membership = await db.from("conversation_members")
+      .select("conversation_id")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", ownerId)
+      .maybeSingle();
+    if (membership.error) throw new Error("conversation_access_check_failed");
+    if (!membership.data) throw new Error("conversation_not_available");
+    const conversation = await db.from("conversations")
+      .select("id,is_secret,e2e_mode")
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (conversation.error) throw new Error("conversation_access_check_failed");
+    if (!conversation.data || conversation.data.is_secret || conversation.data.e2e_mode !== "off") {
+      throw new Error("conversation_not_available");
+    }
+    const messages = await db.from("chat_messages")
+      .select("id,sender_id,body,created_at,reply_to_message_id")
+      .eq("conversation_id", conversationId)
+      .is("encryption_version", null)
+      .is("encrypted_payload", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit);
+    if (messages.error) throw new Error("conversation_message_read_failed");
+    return (messages.data || []).reverse();
+  }
   if (name === "rim.finance.accounts") {
     const { data, error } = await db.rpc("rim_mcp_list_financial_accounts", { p_user_id: ownerId });
     if (error) throw new Error("finance_read_failed");
@@ -157,8 +188,8 @@ Deno.serve(async (request: Request) => {
     return reply(rpcResult(id, {
       protocolVersion: requested,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "RIM MCP", version: "1.0.0" },
-      instructions: "Read-only RIM tools. Secret conversations and E2E conversations are excluded. Message bodies, message sending, transfers, issuance and exchange order placement are not exposed."
+      serverInfo: { name: "RIM MCP", version: "1.1.0" },
+      instructions: "Read-only RIM tools. Ordinary message bodies are available only with the explicit messages:read scope and only for conversations the token owner belongs to. Secret conversations, E2E conversations and encrypted message rows are always excluded. Message sending, transfers, issuance and exchange order placement are not exposed."
     }), 200, { "MCP-Protocol-Version": requested });
   }
   if (body.method === "ping") return reply(rpcResult(id, {}));
