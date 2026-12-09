@@ -173,7 +173,9 @@
     ],
     "tests": [
       "tests/banking-directory-migration-contract.test.js",
-      "tests/banking-service.test.js"
+      "tests/banking-service.test.js",
+      "tests/financial-entry-surface.test.js",
+      "tests/financial-rate-parser.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
