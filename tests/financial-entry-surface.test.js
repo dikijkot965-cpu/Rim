@@ -47,9 +47,9 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-bank-product-management/);
   assert.match(financeSurface, /data-bank-deposit-create/);
   assert.match(financeSurface, /data-bank-loan-create/);
-  assert.match(financeSurface, /bankingService\\.createDepositProduct/);
-  assert.match(financeSurface, /bankingService\\.createLoanProduct/);
-  assert.match(financeSurface, /bankingService\\.setProductStatus/);
+  assert.match(financeSurface, /bankingService\.createDepositProduct/);
+  assert.match(financeSurface, /bankingService\.createLoanProduct/);
+  assert.match(financeSurface, /bankingService\.setProductStatus/);
   assert.match(financeSurface, /data-bank-product-status/);
   assert.match(financeSurface, /parseFinancialRateBasisPoints/);
   assert.match(financeSurface, /Создать депозитный продукт/);
