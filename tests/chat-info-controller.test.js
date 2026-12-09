@@ -145,11 +145,11 @@ test('addGroupMember cancels on empty prompt', async () => {
 });
 
 
-test('chat-info actions use DOM data attributes rather than interpolated inline JavaScript', async () => {
-  const peerId = 'u2\" onmouseover=\"alert(1)';
+test('chat-info actions use DOM data attributes for optional identity verification only', async () => {
+  const peerId = 'u2" onmouseover="alert(1)';
   let modalHtml = '';
   let clickHandler = null;
-  let invokedPeer = null;
+  let verified = false;
   const card = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
   const root = { querySelector: selector => selector === '.rim-info-card' ? card : null };
   const document = { getElementById: id => id === 'modalRoot' ? root : null, querySelector: () => null };
@@ -158,15 +158,14 @@ test('chat-info actions use DOM data attributes rather than interpolated inline 
     getUser: () => ({ id: 'u1' }),
     getActiveConversation: () => ({ id: 'c1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
     showModal: html => { modalHtml = html; },
-    windowRef: { document, rimVerifyE2E() { invokedPeer = 'verified'; } }
+    windowRef: { document, rimVerifyE2E() { verified = true; } }
   });
   await ctrl.open();
-  assert.match(modalHtml, /data-rim-info-action=\"create-secret-chat\"/);
-  assert.match(modalHtml, /data-peer-id="u2&quot; onmouseover=&quot;alert\(1\)"/);
-  assert.doesNotMatch(modalHtml, /onclick=/i);
+  assert.match(modalHtml, /data-rim-info-action="verify-e2e"/);
+  assert.doesNotMatch(modalHtml, /create-secret-chat|data-peer-id|onclick=|onmouseover/);
   assert.equal(typeof clickHandler, 'function');
   clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'verify-e2e' } }) } });
-  assert.equal(invokedPeer, 'verified');
+  assert.equal(verified, true);
 });
 
 test('member display names are escaped in both labels and avatar glyphs', async () => {
