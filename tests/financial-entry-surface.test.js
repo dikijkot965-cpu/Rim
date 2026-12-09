@@ -43,6 +43,8 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-deposit-preview-result/);
   assert.match(financeSurface, /data-loan-preview-result/);
   assert.match(financeSurface, /Расчётный график, не одобрение кредита/);
+  assert.match(css, /\.rim-finance-schedule/);
+  assert.match(css, /\.rim-finance-table-wrap/);
 
 
   assert.match(financeSurface, /announce = false/);
