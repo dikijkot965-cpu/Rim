@@ -32,6 +32,7 @@ export class BankingService {
   }
 
   listBanks() { return this.#run(() => this.repository.listBanks()); }
+  listAdminBanks() { return this.#run(() => this.repository.listAdminBanks()); }
   getMyBanks() { return this.#run(() => this.repository.getMyBanks()); }
 
   addMember(input = {}) {
