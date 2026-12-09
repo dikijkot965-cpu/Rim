@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-09T06:34:30Z",
+  "captured_at": "2026-12-09T07:10:11.006Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 162,
-  "repository_migration_file_count": 162,
-  "exact_version_matches": 162,
+  "production_applied_migration_count": 163,
+  "repository_migration_file_count": 163,
+  "exact_version_matches": 163,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -981,6 +981,13 @@
       "name": "rim_banking_directory_v1",
       "source_path": "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20261209064722",
+      "name": "rim_rin_personality_feedback",
+      "source_path": "supabase/migrations/20261209064722_rim_rin_personality_feedback.sql",
+      "source_status": "present",
+      "recovery_status": "reconstructed_from_live_production_catalog"
     }
   ],
   "archived_source_snapshots": [

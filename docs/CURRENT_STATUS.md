@@ -1,12 +1,13 @@
 ## Production migration parity re-audit — 2026-12-09
 
-- Live Supabase migration inventory: 162 applied versions. Repository executable sources: 162. Exact version matches: 162/162. The ledger records the live bank-directory migration `20261209063034_rim_banking_directory_v1`.
+- Live Supabase migration inventory: 163 applied versions. Repository executable sources: 163. Exact version identifiers: 163/163. The latest applied version is `20261209064722` (`rim_rin_personality_feedback`).
+- Recovered the missing feedback migration source from the production catalog: nine columns, user FK with cascade, rating/reason/excerpt bounds, `(user_id, message_id)` uniqueness, descending creation index, RLS enabled, no direct-client policies, and table privileges limited to `service_role`. The original SQL text was not present in GitHub; the recovered source is explicitly marked and covered by isolated PostgreSQL 17 integration tests.
 - Corrected the RIN trigger-runtime source filename to the actual production version `20261208182236_rim_rin_trigger_runtime`. The stored production migration statement and local SQL were compared after removing SQL comments and normalizing formatting; their executable content matches.
 - Reconciled the bank-directory source with the applied production definition: `rim_bank_add_member` preserves the immutable `owner` role in its ON CONFLICT update predicate. The loan-rate column is independently NOT NULL at the table level.
 - Live security catalog: 165 SECURITY DEFINER functions; 95 executable by authenticated; zero executable by anon; all 165 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 162 applied production migrations; 162 local SQL sources; 162 exact version matches; db push blocked.
+- Production migration ledger: 163 applied production migrations; 163 local SQL sources; 163 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
