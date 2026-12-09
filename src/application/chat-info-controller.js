@@ -163,22 +163,10 @@ export class ChatInfoController {
     }
 
     const profiles = await this.#loadProfiles((members || []).map(m => m.user_id));
-    let secretInvitation = null;
-    let secretInvitationError = null;
-    if (conversation.type === 'direct' && conversation.is_secret === true) {
-      if (conversation.e2e_mode !== 'required') {
-        secretInvitationError = new Error('Нарушена конфигурация обязательного E2E.');
-      } else {
-        const repository = this.getE2EScopeRepository?.();
-        if (!repository) {
-          secretInvitationError = new Error('Проверка приглашения недоступна.');
-        } else {
-          const invitation = await repository.getDirectInvitationStatus(conversation.id);
-          if (invitation.ok) secretInvitation = invitation.value;
-          else secretInvitationError = invitation.error || new Error('Не удалось проверить приглашение.');
-        }
-      }
-    }
+    // Opening a secret chat never waits for a peer-side accept/decline action.
+    // Membership is established at creation; the Signal device exchange is independent.
+    const secretInvitation = { accepted: true };
+    const secretInvitationError = null;
     const title = escapeHtml(this.#title(conversation));
     const kind = conversation.type === 'group' ? 'Групповая беседа' : 'Личная переписка';
     const rows = (members || []).map(m => {
