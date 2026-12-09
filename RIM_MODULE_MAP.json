@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.235",
+  "version": "4.1.8-iteration.236",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -329,7 +329,8 @@
     "e2e_sent_sync": "Signal SDK sent-sync transcripts are decoded into their original RIM chat payload on linked devices. Acceptance requires the authenticated sender to equal the currently active local account. Stable logical message IDs make per-member group fan-out copies converge on one local history row.",
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
-    "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows."
+    "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
+    "mcp_postgres17": "Pending isolated PostgreSQL 17 workflow; MCP SQL remains staged. Edge Functions must be type-checked and deployed only after CI passes."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -695,5 +696,34 @@
     ],
     "status": "Production migration 20261209043314 applied and catalog-verified. Three private RLS-protected tables; six authenticated-only RPCs; zero anon EXECUTE; no seeded markets/orders/trades."
   },
-  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI."
+  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI.",
+  "mcp_core": {
+    "migration": "supabase/staged/mcp-v1.sql",
+    "endpoint": "supabase/functions/rim-mcp/index.ts",
+    "connection_manager": "supabase/functions/rim-mcp-manage/index.ts",
+    "application": "src/application/mcp-connection-service.js",
+    "controller": "src/application/mcp-connection-controller.js",
+    "settings": "src/composition/settings-surface.js",
+    "protocol": "MCP 2025-03-26/2025-11-25, stateless JSON-RPC over HTTP POST",
+    "scopes": [
+      "identity:read",
+      "conversations:metadata:read",
+      "finance:read",
+      "exchange:read"
+    ],
+    "tools": [
+      "rim.identity.me",
+      "rim.conversations.list",
+      "rim.finance.accounts",
+      "rim.exchange.markets",
+      "rim.exchange.order_book",
+      "rim.exchange.my_orders"
+    ],
+    "tests": [
+      "tests/mcp-connection-service.test.js",
+      "tests/mcp-edge-contract.test.js",
+      "tests/sql/mcp.integration.sql"
+    ],
+    "status": "Implemented on main as a staged read-only MCP service. Scoped bearer tokens are hashed, revocable and expiring; rate limits and tool audit are enabled. Secret/E2E conversation metadata and message bodies are excluded. PostgreSQL 17 CI and production Edge Function deployment pending."
+  }
 }

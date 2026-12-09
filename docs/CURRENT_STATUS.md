@@ -1,3 +1,15 @@
+## RIM MCP v1 — staged implementation — 2026-12-09
+
+- Added stateless MCP JSON-RPC over HTTP POST with `initialize`, `ping`, `tools/list` and `tools/call`.
+- Added six read-only tools: own profile, ordinary conversation metadata, own virtual-currency balances, exchange markets, aggregated order book and own exchange orders.
+- Access is controlled by per-connection scopes: `identity:read`, `conversations:metadata:read`, `finance:read`, `exchange:read`. There are no message-body, message-send, currency-issuance, transfer or order-placement tools.
+- Conversation listing explicitly excludes `is_secret=true` and `e2e_mode!='off'`; no message content or E2E ciphertext is exposed.
+- Tokens are random high-entropy bearer credentials. Only SHA-256 hashes are stored; tokens are shown once, expire within 365 days, can be rotated/revoked, and each connection is limited to 10 active tokens.
+- MCP calls are rate-limited to 60/minute/connection and tool invocations are audited without storing arguments or message content.
+- Database tables are RLS-enabled with no anon/authenticated grants; service-role-only helper RPCs provide account/order data.
+- **Deployment gate:** SQL remains in `supabase/staged/mcp-v1.sql`. Edge Functions and schema are not yet deployed. Require the dedicated PostgreSQL 17 workflow and Deno type-check before promotion.
+- Authentication v1 uses RIM-managed scoped bearer tokens, not a full OAuth 2.1 authorization server. OAuth authorization-code/PKCE discovery and consent are a separate future milestone.
+
 ## Exchange v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209043314_rim_exchange_v1` to RIM Messenger PostgreSQL 17 after isolated PostgreSQL 17 integration and full main CI passed.

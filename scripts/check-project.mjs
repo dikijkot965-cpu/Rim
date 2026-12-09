@@ -207,6 +207,12 @@ const optionalRpcFallbacks = new Map([
   ['rim_exchange_my_orders', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_my_orders', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
   ['rim_exchange_place_limit_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_place_limit_order', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
   ['rim_exchange_cancel_order', { source: 'src/infrastructure/supabase/financial-ledger-repository.js', marker: 'rim_exchange_cancel_order', stagedMigration: 'supabase/migrations/20261209043314_rim_exchange_v1.sql' }],
+
+  ['rim_mcp_check_rate_limit', { source: 'supabase/functions/rim-mcp/index.ts', marker: 'rim_mcp_check_rate_limit', stagedMigration: 'supabase/staged/mcp-v1.sql' }],
+  ['rim_mcp_list_financial_accounts', { source: 'supabase/functions/rim-mcp/index.ts', marker: 'rim_mcp_list_financial_accounts', stagedMigration: 'supabase/staged/mcp-v1.sql' }],
+  ['rim_mcp_list_exchange_markets', { source: 'supabase/functions/rim-mcp/index.ts', marker: 'rim_mcp_list_exchange_markets', stagedMigration: 'supabase/staged/mcp-v1.sql' }],
+  ['rim_mcp_get_order_book', { source: 'supabase/functions/rim-mcp/index.ts', marker: 'rim_mcp_get_order_book', stagedMigration: 'supabase/staged/mcp-v1.sql' }],
+  ['rim_mcp_my_orders', { source: 'supabase/functions/rim-mcp/index.ts', marker: 'rim_mcp_my_orders', stagedMigration: 'supabase/staged/mcp-v1.sql' }],
   ['rim_rin_get_trigger_context', {
     source: 'supabase/functions/rim-rin/index.ts',
     marker: 'rim_rin_get_trigger_context',

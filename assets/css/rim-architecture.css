@@ -188,3 +188,27 @@
 .rim-exchange-my-order button{min-height:30px;padding:5px 10px;border:1px solid;border-radius:9px;color:white;font-size:10px;font-weight:750}.rim-exchange-my-order span{min-width:0}.rim-exchange-my-order span small{display:block;line-height:1.6}
 @media(max-width:760px){.rim-finance-exchange{padding:15px}.rim-exchange-order-entry,.rim-exchange-lower{grid-template-columns:1fr}.rim-exchange-heading{align-items:flex-start;flex-direction:column}.rim-exchange-heading select{width:100%}.rim-exchange-book-grid{gap:8px}}
 @media(prefers-reduced-motion:reduce){.rim-finance-exchange *{transition:none!important}}
+
+/* Scoped RIM MCP connection management */
+.rim-mcp-settings{display:flex;flex-direction:column;gap:14px;max-height:min(82vh,760px);overflow:auto;padding:2px 2px 8px}
+.rim-mcp-settings header p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.55}
+.rim-mcp-settings .eyebrow{font-size:10px;font-weight:850;letter-spacing:.16em;color:var(--gold2)}
+.rim-mcp-warning{padding:12px 14px;border:1px solid color-mix(in srgb,#d39a2e 42%,var(--border));border-radius:13px;background:color-mix(in srgb,#d39a2e 9%,var(--panel));font-size:11px;line-height:1.55}
+.rim-mcp-create{display:grid;grid-template-columns:1fr 150px;gap:12px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.rim-mcp-create>label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:750}
+.rim-mcp-create input:not([type=checkbox]),.rim-mcp-create select{width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit}
+.rim-mcp-create fieldset{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:10px;border:1px solid var(--border);border-radius:12px}
+.rim-mcp-create legend{padding:0 6px;font-size:11px;font-weight:800}
+.rim-mcp-scope{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--text)}
+.rim-mcp-scope input{margin:2px 0 0;accent-color:var(--gold2)}
+.rim-mcp-create button{grid-column:1/-1}
+.rim-mcp-token-result{padding:13px;border:1px solid color-mix(in srgb,#159447 45%,var(--border));border-radius:14px;background:color-mix(in srgb,#159447 8%,var(--panel));font-size:11px}
+.rim-mcp-token-result p{margin:6px 0;color:var(--muted);line-height:1.5}
+.rim-mcp-token-result code{display:block;overflow-wrap:anywhere;user-select:all;padding:11px;border-radius:9px;background:var(--panel2);font-size:12px}
+.rim-mcp-token-result button,.rim-mcp-card-actions button{margin-top:8px;padding:7px 11px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:750}
+.rim-mcp-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}
+.rim-mcp-card>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rim-mcp-card span,.rim-mcp-card small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.rim-mcp-card-actions{display:flex;gap:6px;flex-shrink:0}.rim-mcp-card-actions button{margin:0}.rim-mcp-card-actions button:disabled{opacity:.45}
+.rim-mcp-empty{padding:15px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:620px){.rim-mcp-create{grid-template-columns:1fr}.rim-mcp-create fieldset{grid-template-columns:1fr}.rim-mcp-card{align-items:flex-start;flex-direction:column}.rim-mcp-card-actions{width:100%}.rim-mcp-card-actions button{flex:1}}

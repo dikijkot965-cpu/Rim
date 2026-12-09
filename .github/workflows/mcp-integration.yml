@@ -1,0 +1,67 @@
+name: RIM MCP PostgreSQL 17 integration
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/staged/mcp-v1.sql'
+      - 'tests/sql/mcp.integration.sql'
+      - 'supabase/functions/rim-mcp/**'
+      - 'supabase/functions/rim-mcp-manage/**'
+      - '.github/workflows/mcp-integration.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/staged/mcp-v1.sql'
+      - 'tests/sql/mcp.integration.sql'
+      - 'supabase/functions/rim-mcp/**'
+      - 'supabase/functions/rim-mcp-manage/**'
+      - '.github/workflows/mcp-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-postgres-17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rim_mcp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rim_mcp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Apply migrations and verify MCP grants, rate limits and data boundaries
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_mcp_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/mcp.integration.sql
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check MCP Edge Functions
+        run: |
+          deno check supabase/functions/rim-mcp/index.ts
+          deno check supabase/functions/rim-mcp-manage/index.ts

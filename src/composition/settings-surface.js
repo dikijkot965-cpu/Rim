@@ -13,6 +13,8 @@ import { RecoveryCodesService } from '../application/recovery-codes-service.js';
 import { DeviceLockService } from '../application/device-lock-service.js';
 import { RimE2EDeviceLinkTransferVault } from '../security/e2e/device-link-transfer-vault.js';
 import { wipeDeviceLinkReceiverKeys } from '../security/e2e/device-link-transfer-crypto.js';
+import { MCPConnectionService } from '../application/mcp-connection-service.js';
+import { MCPConnectionController } from '../application/mcp-connection-controller.js';
 
 /**
  * @param {object} deps
@@ -283,6 +285,12 @@ export function bindSettingsSurface({
     }
   };
 
+  const mcpConnectionService = new MCPConnectionService({ client, getUser });
+  const mcpConnections = new MCPConnectionController({ service: mcpConnectionService, documentRef: doc, windowRef: win, notify });
+  container?.value?.('mcpConnections', mcpConnections);
+  win.rimOpenMCPSettings = () => mcpConnections.open();
+  lifecycle?.add?.(() => mcpConnections.dispose?.());
+
   const settingsShell = new SettingsShellController({
     getTheme: () => appearancePreferences.getTheme(),
     getLanguage: () => appearancePreferences.getLanguage(),
@@ -366,6 +374,7 @@ export function bindSettingsSurface({
     privacySettings,
     profileController,
     recoveryCodes,
-    deviceLock
+    deviceLock,
+    mcpConnections
   };
 }

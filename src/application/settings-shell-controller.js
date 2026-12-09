@@ -98,6 +98,8 @@ export class SettingsShellController {
       <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="device-lock">Код-пароль / графический ключ приложения</button>
       <div class="feature-small">Локальная блокировка экрана этого устройства. Не заменяет серверную аутентификацию и не отзывает сессию.</div>
       <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="e2e-devices">Привязка защищённых E2E-устройств</button>
+      <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="mcp">MCP-подключения и разрешения</button>
+      <div class="feature-small">Управление внешними AI-клиентами. Токены с ограниченными правами, только чтение в первой версии.</div>
       <div class="feature-small">Перенос Signal-идентичности на отдельное устройство через подтверждение основным устройством.</div>
 
       <button class="action-btn" id="rimOpenBlocksBtn" style="width:100%;margin-top:10px" type="button" data-rim-settings-action="blocks">Заблокированные пользователи</button>
@@ -144,6 +146,7 @@ export class SettingsShellController {
         else if (action === 'recovery-phrase') this.window?.rimGenerateRecoveryPhrase?.();
         else if (action === 'device-lock') this.window?.rimOpenDeviceLockSettings?.();
         else if (action === 'e2e-devices') this.window?.rimOpenE2EDeviceLinkSettings?.();
+        else if (action === 'mcp') this.window?.rimOpenMCPSettings?.();
         else if (action === 'seed-only') this.window?.rimOpenSeedOnlySettings?.();
         event.preventDefault?.();
       });

@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 235 (client source); production DB financial ledger v1 and exchange v1 deployed
+RIM 4.1.8 — Iteration 236 (client source); production DB financial ledger v1 and exchange v1 deployed
 Focus: continue MCP account-scoped authorization design and two-account exchange acceptance.
 
 Iteration 211 production RPC migration applied. Iteration 212 revoked existing anon table/sequence grants: 0 current anon table grants and 0 anon sequence grants remain. Iterations 213–214 block member removal from E2E-required groups and private channels until atomic key rotation is available. Iteration 215 serializes group owner transfer/removal/leave under a parent-row lock. Iteration 216 serializes group role changes with those mutations. Six owner-managed anon default ACL records remain unresolved (tables, sequences and function EXECUTE defaults). Production migration ledger reconciled at 133/133. Latest full CI for database Iterations 213–216 (commit b97d729c8b393593f155308b60055ddc8ded25f7) passed 981/981 unit/regression tests and 2/2 Signal relay tests, architecture/syntax checks, browser smoke, Cloudflare build and package publication. Artifact: RIM_4.1.8_ITERATION_210 (13,506,622 bytes), SHA-256 6d869b18a8d3528e1e49d841aac3e656a020c8072aa10025d41c92de0424d1d1. [GitHub Actions run 47489158937].
@@ -39,3 +39,6 @@ Iteration 235: implemented the RIM exchange application/repository adapter and g
 
 
 Iteration 235 production deployment: exchange migration 20261209043314_rim_exchange_v1 applied after isolated PostgreSQL 17 integration passed. Catalog verification: 3 RLS-protected exchange tables, 6 authenticated-only RPCs, 0 anon-executable RPCs, 0 direct API table SELECT grants, append-only trade trigger. No markets, orders or trades were seeded. Main CI passed 1,297/1,297 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, syntax/architecture checks, build/package/release publication; GitHub Pages deployment succeeded.
+
+
+Iteration 236: added RIM MCP v1 as a staged read-only Model Context Protocol service. Per-connection bearer tokens are stored as SHA-256 hashes, scoped to identity/conversation metadata/finance/exchange reads, revocable and expiring; rate limiting and per-tool audit are included. Secret chats, E2E conversations and message bodies are excluded. MCP SQL and Edge Functions await isolated PostgreSQL 17/TypeScript CI before production deployment.
