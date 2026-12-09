@@ -325,6 +325,17 @@ export class RimE2ELocalMessageStore {
     return messages;
   }
 
+  async searchConversation(conversationId, rawQuery, { limit = 30, expectedUserId = null } = {}) {
+    const query = String(rawQuery ?? '').trim().toLocaleLowerCase();
+    if (query.length < 2) throw new Error('Для поиска нужно не менее двух символов.');
+    // Decrypt only this account's local cache. No plaintext query or result is sent to Supabase.
+    const messages = await this.getConversation(conversationId, { limit: 500, expectedUserId });
+    return messages
+      .filter(message => String(message.body || '').toLocaleLowerCase().includes(query))
+      .sort((left, right) => Number(right.timestamp) - Number(left.timestamp))
+      .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)));
+  }
+
   async removeConversation(conversationId) {
     const db = await this.open();
     const tx = db.transaction(MESSAGE_STORE, 'readwrite');
