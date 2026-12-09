@@ -24,7 +24,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-transactions/);
   assert.match(financeSurface, /data-finance-currency-catalog/);
   assert.match(financeSurface, /data-finance-currency-select/);
-  assert.match(financeSurface, /service\\.getCurrencies/);
+  assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /data-finance-refresh/);
   assert.match(financeSurface, /data-finance-issue/);
