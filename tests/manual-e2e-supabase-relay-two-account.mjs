@@ -48,7 +48,6 @@ class RelayBackend {
         else if (item.type === 'kemLastResortPreKey') inventory.kemLastResortPreKey = item;
       }
       this.prekeys.set(key, inventory);
-      console.log('[relay-test] upload_prekeys', { deviceId: Number(body.deviceId), keys: body.keys.map(({ type, keyId }) => ({ type, keyId })) });
       return true;
     }
     if (action === 'prekey_inventory') {
@@ -69,11 +68,6 @@ class RelayBackend {
       if (!inv || !identity || !device?.registered || !inv.ecSignedPreKey || !inv.kemLastResortPreKey) return null;
       const ec = inv.ecPreKey.shift();
       const kem = inv.kemOneTimePreKey.shift();
-      console.log('[relay-test] fetch_prekey_bundle', {
-        targetDeviceId: Number(body.deviceId), requesterDeviceId: Number(body.requesterDeviceId),
-        registrationId: device.registrationId, signedPreKeyId: inv.ecSignedPreKey.keyId,
-        ecPreKeyId: ec?.keyId ?? null, kemPreKeyId: kem?.keyId ?? null
-      });
       return { registrationId: device.registrationId, deviceId: Number(body.deviceId), identity: identity.identity,
         ecSignedPreKey: inv.ecSignedPreKey,
         ...(ec ? { ecOneTimePreKey: { keyId: ec.keyId, publicKey: ec.publicKey } } : {}),
@@ -438,15 +432,15 @@ test('linked secondary device receives its own encrypted fan-out through the RIM
   const primaryPromise = new Promise(resolve => { resolvePrimary = resolve; });
   const secondaryPromise = new Promise(resolve => { resolveSecondary = resolve; });
   const alice = await createSignalProtocolClient({
-    identity: { userId: aliceUserId }, deviceId: 1,
+    identity: { userId: aliceUserId, deviceId: 1 },
     adapters: { storage: aliceStorage, relay: aliceRelay },
     protocol: { postQuantum: 'required', braid: 'required' }
   });
   const bobPrimary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 1,
+    identity: { userId: bobUserId, deviceId: 1 },
     adapters: { storage: bobPrimaryStorage, relay: bobPrimaryRelay },
     protocol: { postQuantum: 'required', braid: 'required' },
-    hooks: { onMessageDecrypted: async message => { console.log('[relay-test] primary decrypted', { senderId: message.senderId, messageType: message.messageType }); primaryReceived = message; resolvePrimary(message); } }
+    hooks: { onMessageDecrypted: async message => { primaryReceived = message; resolvePrimary(message); } }
   });
   await Promise.all([alice.syncToServer(), bobPrimary.syncToServer()]);
 
@@ -457,10 +451,10 @@ test('linked secondary device receives its own encrypted fan-out through the RIM
   if (pni) await bobSecondaryStorage.storeIdentityKey(pni, 'pni');
 
   const bobSecondary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 2,
+    identity: { userId: bobUserId, deviceId: 2 },
     adapters: { storage: bobSecondaryStorage, relay: bobSecondaryRelay },
     protocol: { postQuantum: 'required', braid: 'required' },
-    hooks: { onMessageDecrypted: async message => { console.log('[relay-test] secondary decrypted', { senderId: message.senderId, messageType: message.messageType }); secondaryReceived = message; resolveSecondary(message); } }
+    hooks: { onMessageDecrypted: async message => { secondaryReceived = message; resolveSecondary(message); } }
   });
   t.after(async () => {
     await alice.stop?.(); await bobPrimary.stop?.(); await bobSecondary.stop?.();
