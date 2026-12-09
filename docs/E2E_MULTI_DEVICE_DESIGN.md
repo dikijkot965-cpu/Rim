@@ -1,63 +1,55 @@
 # RIM E2E multi-device design and implementation boundary
 
-## Current verified state
+**Status: client implementation present; production rollout disabled.**  
+**Last reviewed:** 2026-12-09  
+**Authoritative production evidence:** [E2E multi-device runtime status](security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md)
 
-- Supabase relay device records support numeric device slots 1–5. Relay operations authenticate the current user/device and revoked devices are guarded by the server.
-- Device removal/revocation and delivery acknowledgement checks exist in the backend.
-- The browser Signal runtime still sets `deviceId = 1`, uses an account-scoped local SDK database name, and deliberately refuses to register a fresh primary device if a server-side device exists but the local identity is absent.
-- No secure QR linking, device-to-device private state transfer, encrypted history synchronization, or full all-device fan-out acceptance test exists.
-- `protocolReady=false`; do not activate E2E-required chats.
+This document supersedes the older primary-device-only implementation description. The client now contains a RIM-native secondary-device transfer coordinator and a slot-aware Signal runtime. That source implementation must not be confused with production availability.
 
-## Target architecture
+## Implemented in main
 
-### 1. Each device is a distinct cryptographic endpoint
+- Server-assigned device slots 1–5, with secondary slots restricted to 2–5.
+- Per-device, per-account Signal storage namespaces. Device 1 retains its historical database name; secondary devices use distinct local stores.
+- A non-exportable, device-local Ed25519 approval key stored in IndexedDB and bound once to a server slot.
+- A RIM-native identity-transfer envelope using X25519 + ML-KEM-768, HKDF-SHA-256 and AES-256-GCM. Authenticated context binds the account, slot, request address, expiry and new-device approval public key.
+- Receiver private material is wrapped under a non-exportable AES-GCM key before local persistence. The relay receives public receiver keys and opaque ciphertext, not plaintext identity keys or group master keys.
+- The transfer coordinator implements request allocation, primary-device approval and secondary-device redemption. It validates transferred identity key pairs and uses an account/device/request-bound import marker.
+- Secondary runtime startup refuses a missing or mismatched imported identity, checks the server-bound approval key and waits for device registration/prekey synchronization before incoming delivery.
+- Device-local decrypted E2E history search is separate from server-side plaintext search. The current local timeline search uses bounded windows; it is not an unlimited archive search.
 
-Every linked browser/phone receives its own device ID, Signal registration state, identity key material, signed prekeys, one-time prekeys, and local encrypted database. Never copy a raw database file through an ordinary upload or send private keys to Supabase. A device ID is not a user ID and must not be reused after revocation.
+## Explicit implementation boundaries
 
-The local SDK database name must include a stable account hash and the assigned device ID. The runtime must stop hardcoding device 1 and must keep account/device switching isolated.
+- The transfer does not copy the primary device's historical message database or pairwise session state. A linked device starts its own local history and establishes its own sessions.
+- Group delivery remains pairwise Signal fan-out. The transferred group master-key state is preserved locally, but the SDK's shared Sender Key group-session manager is not enabled.
+- `protocolReady` remains false until a real peer challenge/ack exchange has been verified. Initialization or a connected relay alone is not proof of E2E readiness.
+- Full device inventory, revocation propagation, offline mailbox recovery and real browser/Android two-device acceptance remain release gates.
 
-### 2. Pairing uses an authenticated ephemeral channel
+## Production rollout status — read-only verified
 
-1. The new device creates an ephemeral ECDH key pair and a short-lived pairing challenge.
-2. It displays a QR payload containing only protocol version, account/device request metadata, the ephemeral public key, nonce, and expiry. No private key, recovery phrase, access token, or long-lived secret is encoded in the QR.
-3. The already trusted device scans or imports the QR, displays the target device details, and requires explicit owner confirmation.
-4. Both devices derive a one-time transfer key using ECDH + HKDF; the primary device encrypts a narrowly scoped device-authorization package to the new device with authenticated encryption.
-5. Both devices display a short authentication string derived from the transcript. The user confirms it matches on both screens.
-6. The server atomically allocates an unused slot 2–5, binds it to the authenticated account, and accepts only public identity/prekey material.
-7. The new device generates and persists its own Signal identity and publishes public prekeys. It does not become trusted merely because a QR was displayed.
+The connected production project does not yet satisfy the current mainline contract:
 
-The exact cryptographic primitives and SDK store export/import contracts must be validated against the pinned SDK before implementation. Do not invent a custom Signal ratchet or copy undocumented SDK internals.
+- `rim-e2e-device-link` is deployed at version 1; it still implements the older account-identity approval path.
+- `rim-e2e-relay` is deployed at version 2 and does not expose the `get_device_directory` action required by current mainline.
+- The approval-key columns are absent from `rim_e2e_relay_devices` and `rim_e2e_device_link_requests`.
+- The primary approval-key enrollment RPC and the current device-directory contract are absent.
+- Production has three active, enabled, registered primary-device rows, zero secondary-device rows and zero pending link requests.
+- `e2eDeviceLinkPrimaryProofEnabled` remains false by default.
 
-### 3. Message synchronization is encrypted fan-out
+**Do not enable the client flag or describe multi-device E2E as production-ready.** The matching SQL candidate remains under `supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql`; it is not an executable production migration. The existing PostgreSQL 17 fixture validates the candidate in isolation, but that is not permission to apply it to production.
 
-- Sender encrypts separately for every active recipient device and for the sender's other active devices, using the SDK's supported multi-device model.
-- Relay stores only opaque ciphertext envelopes and minimal routing metadata.
-- A device acknowledges only envelopes addressed to its own device ID.
-- Realtime is a wake-up mechanism; each device must recover missed envelopes with cursor-based mailbox pulls after reconnect/restart.
-- Delivery state is per device; a single device ACK must not mark a message delivered to every device.
+## Required release gates
 
-### 4. History synchronization is a separate encrypted operation
+1. Reconcile the archived SQL candidate with the current live schema, migration ledger, RPC signatures, ACLs and existing device rows. Preserve the current primary identity.
+2. Review and promote a versioned migration only after the preflight and rollback strategy are accepted. Do not run broad `supabase db push`.
+3. Deploy the matching `rim-e2e-device-link` and `rim-e2e-relay` Edge Functions as one coordinated rollout after the schema is ready.
+4. Verify primary-key enrollment and a secondary-device request/approval/redemption with a controlled test account.
+5. Test two independent browser profiles in both directions: identity import, first SDK sync, prekey publication, encrypted send/receive, restart persistence, duplicate/expired request, account mismatch, interrupted retry and account switching.
+6. Test Android Chrome/WebView and browser storage fallback. Confirm the local database and approval key remain isolated by account and device slot.
+7. Complete revocation: reject sends, pulls, acknowledgements and prekey claims from the revoked device; refresh peer device sets; close local runtime; document what cannot be remotely wiped while a device is offline.
+8. Only after all acceptance tests pass, enable the feature flag for a controlled rollout.
 
-A new device cannot decrypt old messages merely because it has a new Signal identity. History sync must use an explicitly approved encrypted archive/snapshot or device-to-device transfer protocol. The server must never receive plaintext message history or a reusable archive key. The user must be able to decline history import and start with new messages only.
+## Search and history invariants
 
-### 5. Revocation and recovery
-
-- Revocation creates a durable server tombstone; the relay rejects new sends, pulls, ACKs, and key requests from the revoked device.
-- Online devices receive a revocation event and close local sessions; remote wipe cannot be guaranteed for an offline or compromised device.
-- Account recovery must not silently restore old device trust. A recovered account must explicitly re-link or re-enroll devices.
-- Device labels, last-seen, browser type, and fingerprint are metadata only, not proof of identity.
-
-## Required implementation sequence
-
-1. Add server-side atomic device-slot allocation and concurrency tests.
-2. Add per-device local storage namespaces and migration tests while preserving existing device 1 data.
-3. Validate SDK multi-device send/receive and own-device fan-out APIs using two real devices.
-4. Implement QR pairing with ephemeral authenticated encryption and transcript confirmation.
-5. Implement encrypted history transfer as an opt-in independent feature.
-6. Implement per-device delivery state, offline mailbox recovery, revocation propagation, and device list UI.
-7. Test browser restart, Android Chrome, Android WebView, account switching, lost-device revocation, and interrupted pairing.
-8. Only then integrate encrypted messages into ordinary RIM timeline/send/search and consider changing `protocolReady`.
-
-## Search implications
-
-Server-side `ILIKE`/full-text search over `chat_messages.body` is incompatible with E2E-required scopes because the server must not see plaintext. Plaintext chats can use a server-side indexed search path; E2E chats need a device-local encrypted search index built from messages already decrypted on that device. Results must never silently omit encrypted content while claiming a complete search.
+- Server-side search must reject secret/E2E/pending/unknown scopes and must never query plaintext E2E message bodies.
+- Secret-chat search runs against decrypted messages already stored on the current device. It must state its bounded local-history coverage honestly.
+- History transfer is a separate, opt-in encrypted protocol. It must not be inferred from identity linking and must never send plaintext history or reusable archive keys to Supabase.
