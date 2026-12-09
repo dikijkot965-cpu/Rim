@@ -1,3 +1,12 @@
+## Currency catalogue and RUB-RIM — 2026-12-09
+
+- Added an authenticated read-only currency catalogue RPC and wired it into the wallet, transfer, reserve, issuance and bank-product currency selectors.
+- Seeded RUB-RIM (Рубль RIM, ₽R) as an internal closed-loop currency. Its supply is zero, transfers are enabled, no maximum supply is configured, and no external redemption or backing is implied.
+- Preserved the existing LUN ticker for Римская Луна to avoid breaking historical references. It also currently has zero supply.
+- The catalogue displays active currency definitions, supply, maximum supply and enabled operations. Selectors no longer require users to type currency codes manually.
+- No 1:1 exchange rate or guaranteed conversion between LUN and RUB-RIM is configured yet. Both currencies currently have trading disabled; a market requires an explicit policy change and real internal liquidity before orders can execute.
+- Production migration 20261209184720_rim_currency_catalog_and_rubrim is applied. The currency catalogue RPC and RUB-RIM seed were verified against PostgreSQL.
+
 ## Platform bank review — 2026-12-09
 
 - Added an admin-only bank directory RPC. It returns all bank statuses, including pending review, while the public directory continues to return active banks only.
@@ -78,7 +87,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 169 applied production migrations; 169 local SQL sources; 169 exact version matches; db push blocked.
+- Production migration ledger: 170 applied production migrations; 170 local SQL sources; 170 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
