@@ -23,7 +23,7 @@ test('MCP connection list calls the dedicated management function',async()=>{
 
 test('MCP token creation validates least-privilege scopes and bounded expiry',async()=>{
  const {service,calls}=fixture();
- await assert.rejects(()=>service.create({name:'AI',scopes:['finance:write']}),/имя подключения|разрешённое право/);
+ await assert.rejects(()=>service.create({name:'AI',scopes:['finance:write']}),/Имя подключения|разрешённое право/);
  await assert.rejects(()=>service.create({name:'Local AI',scopes:[]}),/разрешённое право/);
  await assert.rejects(()=>service.create({name:'Local AI',scopes:['identity:read'],expiresInDays:366}),/Срок токена/);
  assert.equal(calls.length,0);
