@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const mcp = await readFile(new URL('../supabase/functions/rim-mcp/index.ts', import.meta.url),'utf8');
 const manage = await readFile(new URL('../supabase/functions/rim-mcp-manage/index.ts', import.meta.url),'utf8');
 const controller = await readFile(new URL('../src/application/mcp-connection-controller.js', import.meta.url),'utf8');
-const scopeMigration = await readFile(new URL('../supabase/migrations/20261209182000_rim_mcp_messages_read_scope.sql', import.meta.url),'utf8');
+const scopeMigration = await readFile(new URL('../supabase/migrations/20261209183520_rim_mcp_messages_read_scope.sql', import.meta.url),'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261209045346_rim_mcp_v1.sql', import.meta.url),'utf8');
 const toolArguments = await readFile(new URL('../supabase/functions/rim-mcp/tool-arguments.js', import.meta.url),'utf8');
 
