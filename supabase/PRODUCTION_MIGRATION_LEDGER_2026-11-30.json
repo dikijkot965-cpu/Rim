@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-09T10:07:23.683Z",
+  "captured_at": "2026-12-09T10:17:07.959Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 164,
-  "repository_migration_file_count": 164,
-  "exact_version_matches": 164,
+  "production_applied_migration_count": 166,
+  "repository_migration_file_count": 166,
+  "exact_version_matches": 166,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -993,6 +993,18 @@
       "version": "20261209100558",
       "name": "rim_rls_policy_consolidation_non_e2e",
       "source_path": "supabase/migrations/20261209100558_rim_rls_policy_consolidation_non_e2e.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261209100623",
+      "name": "rim_e2e_remove_legacy_direct_invitation_acceptance",
+      "source_path": "supabase/migrations/20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261209101443",
+      "name": "rim_e2e_primary_device_link_proof",
+      "source_path": "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
       "source_status": "present"
     }
   ],
