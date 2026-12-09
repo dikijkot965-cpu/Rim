@@ -204,7 +204,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1306,
     "browser_e2e": "Latest fully successful main build 48144112915 on source commit c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577: 3/3 Chromium browser smoke tests passed. Generated browser assets were published in 71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 166 applied versions; repository contains 166 executable migration sources; all 166 version identifiers match. The source for 20261209064722_rim_rin_personality_feedback was reconstructed from the live catalog; its schema contract is covered by isolated PostgreSQL 17 integration tests. Financial core v1, exchange v1, MCP v1, bank directory v1 and RIN feedback are deployed. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 170 applied versions; repository contains 170 executable migration sources; all 170 version identifiers match. Financial core, exchange, MCP, banking directory, admin bank review and currency catalogue migrations are applied. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -466,9 +466,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 166,
-    "repository_sources": 166,
-    "exact_matches": 166,
+    "applied": 170,
+    "repository_sources": 170,
+    "exact_matches": 170,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -661,7 +661,7 @@
       "tests/exchange-service.test.js",
       "tests/sql/financial-core-ledger.integration.sql"
     ],
-    "status": "Production migration 20261209024610 applied: five RLS-protected tables in rim_private and eight authenticated-only RPCs. Exchange migration 20261209043314 is also deployed with three RLS-protected market tables and six authenticated-only RPCs. No default currency, market, user balance, order or trade has been seeded. Closed-loop virtual units only.",
+    "status": "Production financial core and exchange migrations are applied. LUN (legacy ticker for Римская Луна) and RUB-RIM (Рубль RIM) are active closed-loop units with zero supply; central-bank ledger accounts exist for both. Transfers are enabled, trading is disabled, no user balances, markets, orders or trades are seeded, and no 1:1 conversion guarantee exists.",
     "ui": "src/composition/financial-surface.js",
     "production_migration": "20261209024610"
   },
@@ -690,7 +690,7 @@
       "tests/e2e-device-link-settings-gate.test.js",
       "tests/e2e-signal-protocol-two-account.test.js"
     ],
-    "status": "Production migration 20261209101443 is applied. rim-e2e-device-link V2 and rim-e2e-relay V3 are ACTIVE with verify_jwt=true. Device-bound Ed25519 approval-key columns and service_role-only RPCs are present. Three existing registered devices remain primary slot 1; zero secondary devices and zero pending link requests. The client feature flag remains off until real browser/Android two-device acceptance, revocation lifecycle tests, and cross-account isolation pass.",
+    "status": "Production schema and server functions remain deployed; client rollout remains disabled pending real browser/Android acceptance. The SDK 14.7.0 client configuration now passes the selected device slot as identity.deviceId; automated full-CI verification is running. No production E2E schema, key, device inventory or relay function was changed in this session.",
     "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md",
     "production_migration": "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
     "production_edge_functions": {
@@ -724,7 +724,7 @@
     ],
     "status": "Production migration 20261209043314 applied and catalog-verified. Three private RLS-protected tables; six authenticated-only RPCs; zero anon EXECUTE; no seeded markets/orders/trades."
   },
-  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI.",
+  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement. PostgreSQL 17 integration workflow passed; no market liquidity or trades are seeded.",
   "mcp_core": {
     "migration": "supabase/migrations/20261209045346_rim_mcp_v1.sql",
     "endpoint": "https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp",
@@ -736,12 +736,14 @@
     "scopes": [
       "identity:read",
       "conversations:metadata:read",
+      "messages:read",
       "finance:read",
       "exchange:read"
     ],
     "tools": [
       "rim.identity.me",
       "rim.conversations.list",
+      "rim.conversations.messages",
       "rim.finance.accounts",
       "rim.exchange.markets",
       "rim.exchange.order_book",
@@ -753,19 +755,31 @@
       "tests/sql/mcp.integration.sql",
       "tests/mcp-tool-arguments.test.js"
     ],
-    "status": "Production migration 20261209045346 applied; both Edge Functions ACTIVE v1. Read-only MCP tools available through scoped bearer tokens. Tool arguments are now validated against advertised JSON Schema in source; production Edge Function deployment pending CI.",
+    "status": "MCP v1 plus the messages:read scope migration are applied. rim-mcp is ACTIVE v3 and rim-mcp-manage ACTIVE v2. Message bodies are returned only for conversations where the token owner is a member, is_secret=false, e2e_mode=off, and both encrypted_payload and encryption_version are null. Existing connections receive no new scope automatically; sending messages remains unavailable.",
     "edge_deployment": {
       "rim_mcp": {
         "status": "ACTIVE",
-        "version": 1,
+        "version": 3,
         "verify_jwt": false
       },
       "rim_mcp_manage": {
         "status": "ACTIVE",
-        "version": 1,
+        "version": 2,
         "verify_jwt": true
       }
     },
     "argument_validation": "supabase/functions/rim-mcp/tool-arguments.js"
+  },
+  "banking_admin": {
+    "migration": "supabase/migrations/20261209184013_rim_bank_admin_directory.sql",
+    "service": "src/application/banking-service.js",
+    "repository": "src/infrastructure/supabase/banking-repository.js",
+    "ui": "src/composition/financial-surface.js",
+    "tests": [
+      "tests/banking-directory-migration-contract.test.js",
+      "tests/banking-service.test.js",
+      "tests/financial-entry-surface.test.js"
+    ],
+    "status": "Production admin-only bank directory RPC is applied. Admin/superadmin authorization is checked inside the SECURITY DEFINER function; anon execution is revoked and direct rim_private.banks access remains denied. Finance UI supports approve/pause/resume actions; the existing pending bank was not changed."
   }
 }
