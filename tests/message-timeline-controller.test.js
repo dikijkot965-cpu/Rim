@@ -182,3 +182,32 @@ test('private E2E group merges decrypted local rows into the normal conversation
   assert.equal(messages[0]._rimEncrypted, true);
   assert.equal(messages[0]._rimLocalOnly, true);
 });
+
+
+test('loadAround opens a local-only E2E search hit without querying Supabase', async () => {
+  const conversation = { id: 'secret-c1', type: 'direct', is_secret: true, e2e_mode: 'required' };
+  let rows = [];
+  let serverQueried = false;
+  const controller = new MessageTimelineController({
+    repository: { async getAround() { serverQueried = true; return { ok: false, error: new Error('must not query server for local-only hit') }; } },
+    getConversation: () => conversation,
+    getMessages: () => rows,
+    setMessages: value => { rows = value; },
+    render: async () => {},
+    getUser: () => ({ id: 'alice' }),
+    loadLocalMessages: async (_conversation, options) => {
+      assert.equal(options.limit, 5000);
+      return [
+        { messageId: 'alice:one', conversationId: 'secret-c1', senderId: 'alice', body: 'first', timestamp: 100 },
+        { messageId: 'bob:hit', conversationId: 'secret-c1', senderId: 'bob', body: 'needle', timestamp: 200 },
+        { messageId: 'alice:three', conversationId: 'secret-c1', senderId: 'alice', body: 'third', timestamp: 300 }
+      ];
+    }
+  });
+  const result = await controller.loadAround({
+    id: 'bob:hit', conversation_id: 'secret-c1', created_at: new Date(200).toISOString(), _rimLocalOnly: true
+  });
+  assert.equal(serverQueried, false);
+  assert.deepEqual(result.map(row => row.id), ['alice:one', 'bob:hit', 'alice:three']);
+  assert.equal(rows[1]._rimLocalOnly, true);
+});
