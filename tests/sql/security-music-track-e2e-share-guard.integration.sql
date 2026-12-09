@@ -284,6 +284,10 @@ do $read_checks$
 declare
   v_count integer;
 begin
+  if public.rim_music_shared_tracks_ready() is not true then
+    raise exception 'shared music discovery readiness gate did not open after migration';
+  end if;
+
   select count(*) into v_count from public.music_tracks where id='63000000-0000-4000-8000-000000000001';
   if v_count <> 0 then raise exception 'private track shared to E2E conversation was readable'; end if;
 
