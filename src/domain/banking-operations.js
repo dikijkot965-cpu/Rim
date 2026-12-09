@@ -132,7 +132,7 @@ export function calculateTreasuryBondCashflows({
   const coupon = roundHalfEven(face * BigInt(annualCouponRateBasisPoints), BPS * BigInt(couponPaymentsPerYear));
   const cashflows = Array.from({ length: periodsRemaining }, (_, index) => Object.freeze({
     sequence: index + 1,
-    dueAt: addUtcMonths(firstPaymentAt, periodMonths * (index + 1)),
+    dueAt: addUtcMonths(firstPaymentAt, periodMonths * index),
     couponMinorUnits: coupon.toString(),
     principalMinorUnits: index === periodsRemaining - 1 ? face.toString() : '0',
     totalMinorUnits: (coupon + (index === periodsRemaining - 1 ? face : 0n)).toString()
