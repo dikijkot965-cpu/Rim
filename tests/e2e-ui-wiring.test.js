@@ -57,12 +57,15 @@ test('chat actions menu exposes wallpaper, scoped search, secret direct creation
   const social = read('src/composition/social-surface.js');
   const creation = read('src/composition/community-creation-surface.js');
   assert.match(html, /id="rimChatMoreBtn"/);
+  assert.doesNotMatch(html, /id="rimE2EVerifyBtn"/);
   assert.match(app, /data-rim-chat-menu-action="wallpaper"/);
   assert.match(app, /data-rim-chat-menu-action="search"/);
   assert.match(app, /data-rim-chat-menu-action="delete"/);
   assert.match(app, /e2eMessageStore\.removeConversation\(conversation\.id, \{ expectedUserId: user\.id \}\)/);
   assert.match(app, /localStorage\.removeItem\(wallpaperKey\)/);
   assert.match(social, /win\.newSecretDirectChat = openSecretDirectPicker/);
+  assert.doesNotMatch(social, /🔒 Секретный чат E2E/);
+  assert.doesNotMatch(creation, /🔒 Создать секретный чат/);
   assert.match(social, /directChat\.findByUsername\(username\)/);
   assert.match(creation, /data-rim-community-secret-direct/);
 });
