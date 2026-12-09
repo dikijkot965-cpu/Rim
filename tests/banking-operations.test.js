@@ -4,7 +4,7 @@ import {
   assessLoanApplication, buildPaymentCalendar, calculateReserveRequirement,
   calculateRefinancingCapacity, calculateTreasuryBondCashflows,
   calculateExchangeFee, distributeDividend, netInterbankTransfers,
-  calculateBankRiskMetrics
+  calculateBankRiskMetrics, calculateDepositSettlement, calculateLoanLateFee
 } from '../src/domain/banking-operations.js';
 
 test('credit affordability uses exact integer ratios and leaves final approval to underwriting', () => {
@@ -122,4 +122,43 @@ test('bank risk dashboard reports liquidity, capital, NPL and depositor concentr
     'liquidity_coverage_below_100_percent','capital_adequacy_below_8_percent',
     'non_performing_loans_above_5_percent','largest_depositor_above_20_percent'
   ]);
+});
+
+test('deposit settlement applies accrued interest and early-withdrawal penalty exactly', () => {
+  const product = {
+    id: 'deposit-1', bankId: 'bank-1', currencyCode: 'LUNA',
+    minimumPrincipalMinorUnits: 1n, maximumPrincipalMinorUnits: 100000n,
+    annualRateBasisPoints: 1000, termDays: 30, dayCountBasis: 365,
+    compounding: 'simple', earlyWithdrawalAllowed: true,
+    earlyWithdrawalPenaltyBasisPoints: 5000, status: 'active'
+  };
+  const result = calculateDepositSettlement({
+    product, principalMinorUnits: 10000n,
+    openedAt: '2026-01-01T10:00:00Z', closedAt: '2026-01-11T09:00:00Z'
+  });
+  assert.equal(result.elapsedDays, 10);
+  assert.equal(result.accruedInterestMinorUnits, '27');
+  assert.equal(result.earlyWithdrawalPenaltyMinorUnits, '14');
+  assert.equal(result.payoutMinorUnits, '10013');
+  assert.equal(result.earlyWithdrawal, true);
+});
+
+test('deposit settlement rejects prohibited early closure and dates beyond maturity', () => {
+  const product = {
+    id: 'deposit-2', bankId: 'bank-1', currencyCode: 'LUNA',
+    minimumPrincipalMinorUnits: 1n, maximumPrincipalMinorUnits: 100000n,
+    annualRateBasisPoints: 100, termDays: 30, dayCountBasis: 365,
+    compounding: 'simple', earlyWithdrawalAllowed: false,
+    earlyWithdrawalPenaltyBasisPoints: 0, status: 'active'
+  };
+  const input = { product, principalMinorUnits: 10000n, openedAt: '2026-01-01', closedAt: '2026-01-10' };
+  assert.throws(() => calculateDepositSettlement(input), /not permitted/);
+  assert.throws(() => calculateDepositSettlement({ ...input, closedAt: '2026-02-02' }), /exceeds/);
+});
+
+test('loan late fee is capped by the product maximum', () => {
+  assert.equal(calculateLoanLateFee({
+    overdueBaseMinorUnits: 5000n, lateFeeBasisPoints: 500,
+    maximumLateFeeMinorUnits: 200n
+  }), 200n);
 });
