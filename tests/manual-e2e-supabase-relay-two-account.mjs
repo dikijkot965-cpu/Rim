@@ -124,9 +124,9 @@ class RelayBackend {
       } },
       channel(name) {
         const match = name.match(/^rim-e2e-mailbox:([^:]+):(\d+)$/);
-        const channel = { userId: match?.[1], deviceId: Number(match?.[2]), callback: null,
+        const channel = { userId: match?.[1], deviceId: Number(match?.[2]), callback: null, statusCallback: null, connected: false,
           on(_type, _config, callback) { this.callback = callback; return this; },
-          subscribe(callback) { backend.channels.add(this); callback?.('SUBSCRIBED'); return this; } };
+          subscribe(callback) { this.statusCallback = callback; this.connected = true; backend.channels.add(this); callback?.('SUBSCRIBED'); return this; } };
         return channel;
       },
       removeChannel(channel) { channel.connected = false; backend.channels.delete(channel); return Promise.resolve('ok'); }
