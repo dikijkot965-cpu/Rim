@@ -110,7 +110,7 @@ async function executeTool(connection: Connection, name: string, rawArgs: unknow
       .eq("id", conversationId)
       .maybeSingle();
     if (conversation.error) throw new Error("conversation_access_check_failed");
-    if (!conversation.data || conversation.data.is_secret || conversation.data.e2e_mode !== "off") {
+    if (!conversation.data || conversation.data.is_secret !== false || conversation.data.e2e_mode !== "off") {
       throw new Error("conversation_not_available");
     }
     const messages = await db.from("chat_messages")
