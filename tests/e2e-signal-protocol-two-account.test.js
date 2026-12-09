@@ -230,6 +230,7 @@ test('RIM runtime delivers encrypted fan-out to every private-channel participan
 });
 
 
+
 test('a linked secondary device receives its own encrypted Signal fan-out using transferred account identity', async t => {
   const relay = new InMemorySignalRelay();
   const aliceUserId = 'rim-multidevice-alice';
@@ -238,18 +239,33 @@ test('a linked secondary device receives its own encrypted Signal fan-out using 
   await relay.registerDevice(bobUserId, { deviceId: 1, deviceType: 'web' });
   await relay.registerDevice(bobUserId, { deviceId: 2, deviceType: 'mobile' });
 
+  let primaryReceived;
+  let secondaryReceived;
+  let resolvePrimary;
+  let resolveSecondary;
+  const primaryPromise = new Promise(resolve => { resolvePrimary = resolve; });
+  const secondaryPromise = new Promise(resolve => { resolveSecondary = resolve; });
+  let alice;
+  let bobPrimary;
+  let bobSecondary;
+  t.after(async () => {
+    await alice?.stop?.(); await bobPrimary?.stop?.(); await bobSecondary?.stop?.();
+    await alice?.close?.(); await bobPrimary?.close?.(); await bobSecondary?.close?.();
+  });
+
   const aliceStorage = inMemoryStore();
   const bobPrimaryStorage = inMemoryStore();
   const bobSecondaryStorage = inMemoryStore();
-  const alice = await createSignalProtocolClient({
+  alice = await createSignalProtocolClient({
     identity: { userId: aliceUserId }, deviceId: 1,
     adapters: { storage: aliceStorage, relay },
     protocol: { postQuantum: 'required', braid: 'required' }
   });
-  const bobPrimary = await createSignalProtocolClient({
+  bobPrimary = await createSignalProtocolClient({
     identity: { userId: bobUserId }, deviceId: 1,
     adapters: { storage: bobPrimaryStorage, relay },
-    protocol: { postQuantum: 'required', braid: 'required' }
+    protocol: { postQuantum: 'required', braid: 'required' },
+    hooks: { onMessageDecrypted: async message => { primaryReceived = message; resolvePrimary(message); } }
   });
   await Promise.all([alice.syncToServer(), bobPrimary.syncToServer()]);
 
@@ -259,26 +275,15 @@ test('a linked secondary device receives its own encrypted Signal fan-out using 
   const transferredPni = await bobPrimaryStorage.getIdentityKey('pni');
   if (transferredPni) await bobSecondaryStorage.storeIdentityKey(transferredPni, 'pni');
 
-  let primaryReceived;
-  let secondaryReceived;
-  let resolvePrimary;
-  let resolveSecondary;
-  const primaryPromise = new Promise(resolve => { resolvePrimary = resolve; });
-  const secondaryPromise = new Promise(resolve => { resolveSecondary = resolve; });
-  const bobSecondary = await createSignalProtocolClient({
+  bobSecondary = await createSignalProtocolClient({
     identity: { userId: bobUserId }, deviceId: 2,
     adapters: { storage: bobSecondaryStorage, relay },
     protocol: { postQuantum: 'required', braid: 'required' },
     hooks: { onMessageDecrypted: async message => { secondaryReceived = message; resolveSecondary(message); } }
   });
-  // The secondary store imports only the account identity; its ratchet and
-  // prekey state are independent and are provisioned for device slot 2.
+  // Only the account identity is transferred. Device 2 gets independent
+  // ratchet storage and publishes its own device-bound prekeys.
   await bobSecondary.syncToServer();
-  bobPrimary = await attachReceiverHook(bobPrimary, message => { primaryReceived = message; resolvePrimary(message); });
-  t.after(async () => {
-    await alice.stop?.(); await bobPrimary.stop?.(); await bobSecondary.stop?.();
-    await alice.close?.(); await bobPrimary.close?.(); await bobSecondary.close?.();
-  });
   bobPrimary.startRelaySubscription();
   bobSecondary.startRelaySubscription();
 
@@ -297,9 +302,3 @@ test('a linked secondary device receives its own encrypted Signal fan-out using 
   assert.ok(fanout.every(envelope => envelope.ciphertext));
   assert.ok(fanout.every(envelope => !Object.hasOwn(envelope, 'body')));
 });
-
-async function attachReceiverHook(client, onMessage) {
-  // The SDK exposes hooks as a constructor option; this helper is retained
-  // only for readability and never mutates the client.
-  return client;
-}
