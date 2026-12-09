@@ -59,7 +59,6 @@ const chatInfoController = new ChatInfoController({
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getConversationList: () => conversationList,
-  getE2EScopeRepository: () => container.get('e2eScopeRepository'),
   notify: legacy.notify,
   showModal: html => window.showModal?.(html),
   windowRef: window,

@@ -7,8 +7,7 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('secret direct chat creation is not gated by recipient acceptance', async () => {
   const repository = await read('src/infrastructure/supabase/e2e-scope-repository.js');
   const app = await read('src/app.js');
-  const scopeBody = repository.slice(repository.indexOf('async getScope('), repository.indexOf('async getDirectInvitationStatus('));
-  assert.doesNotMatch(scopeBody, /rim_e2e_get_direct_invitation_status|pendingSecretRequest/);
+  assert.doesNotMatch(repository, /rim_e2e_get_direct_invitation_status|pendingSecretRequest|invitationStatus/);
   assert.doesNotMatch(app, /pendingSecretRequest/);
   assert.match(repository, /Secret direct chats are created immediately for both members/);
 });

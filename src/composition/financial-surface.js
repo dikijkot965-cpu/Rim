@@ -268,7 +268,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       ' · Комиссия выдачи: ' + escapeHTML(money(schedule.originationFeeMinorUnits,product.fraction_digits,product.currency_code)) +
       (schedule.scheduledPaymentMinorUnits == null ? '' : ' · Плановый платёж: ' + escapeHTML(money(schedule.scheduledPaymentMinorUnits,product.fraction_digits,product.currency_code))) +
       '</div><div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Платёж</th></tr></thead><tbody>' +
-      rows + '</tbody></table></div><small>Показаны первые 12 платежей. Это расчётный график, не одобрение кредита и не договор.</small>';
+      rows + '</tbody></table></div><small>Показаны первые 12 платежей. Расчётный график, не одобрение кредита и не договор.</small>';
   }
 
   async function refreshBankProducts() {

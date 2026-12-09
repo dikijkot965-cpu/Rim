@@ -27,9 +27,7 @@ test('E2E scope readiness reads the same device registry used by the Signal rela
   const client = {
     rpc(name, args) {
       calls.push({ rpc: name, args });
-      if (name === 'rim_e2e_get_direct_invitation_status') {
-        return Promise.resolve({ data: { accepted: true, created_by: 'user-a', peer_user_id: 'user-b' }, error: null });
-      }
+      assert.equal(name, 'rim_e2e_get_scope_device_readiness');
       return Promise.resolve({ data: [
         { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
         { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
@@ -278,12 +276,10 @@ test('existing direct chats cannot be converted to E2E through the group/channel
 
 test('active participant devices plus connected Signal mailbox permit transport before identity verification', async () => {
   const client = {
-    rpc: async name => name === 'rim_e2e_get_direct_invitation_status'
-      ? ({ data: { accepted: true, created_by: 'user-a', peer_user_id: 'user-b' }, error: null })
-      : ({ data: [
-        { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
-        { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' }
-      ], error: null }),
+    rpc: async () => ({ data: [
+      { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+      { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' }
+    ], error: null }),
     from(table) {
       const response = table === 'conversations'
         ? { data: { id: 'direct-transport', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 }, error: null }
@@ -304,59 +300,70 @@ test('active participant devices plus connected Signal mailbox permit transport 
   assert.deepEqual(result.value.readiness.missingUserIds, []);
 });
 
-test('secret direct chat remains blocked until the recipient explicitly accepts the invitation', async () => {
+
+test('secret direct scope readiness is independent of peer acceptance', async () => {
   const calls = [];
+  const members = [{ user_id: 'user-a' }, { user_id: 'user-b' }];
+  const conversation = { id: 'direct-no-consent', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 };
+  const devices = [
+    { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+    { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' }
+  ];
   const client = {
     rpc: async (name, args) => {
       calls.push({ name, args });
-      if (name === 'rim_e2e_get_direct_invitation_status') {
-        return { data: { accepted: false, created_by: 'user-a', peer_user_id: 'user-b' }, error: null };
-      }
-      throw new Error('device readiness must not be queried for a pending invitation');
+      assert.equal(name, 'rim_e2e_get_scope_device_readiness');
+      return { data: devices, error: null };
     },
     from(table) {
-      const response = table === 'conversations'
-        ? { data: { id: 'direct-pending', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 }, error: null }
-        : table === 'conversation_members'
-          ? { data: [{ user_id: 'user-a' }, { user_id: 'user-b' }], error: null }
-          : { data: null, error: null };
+      const filters = [];
       const query = {
         select() { return query; },
-        eq() { return query; },
-        maybeSingle: async () => response,
-        then(resolve, reject) { return Promise.resolve(response).then(resolve, reject); }
+        eq(key, value) { filters.push([key, value]); return query; },
+        maybeSingle: async () => {
+          if (table === 'conversations') return { data: conversation, error: null };
+          if (table === 'conversation_members' && filters.some(([key, value]) => key === 'user_id' && value === 'user-a')) {
+            return { data: { user_id: 'user-a' }, error: null };
+          }
+          return { data: null, error: null };
+        },
+        then(resolve, reject) {
+          const response = table === 'conversation_members'
+            ? { data: members, error: null }
+            : { data: null, error: null };
+          return Promise.resolve(response).then(resolve, reject);
+        }
       };
       return query;
     }
   };
-  const repository = new E2EScopeRepository(client, { protocolReady: true, isTransportReady: () => true });
-  const result = await repository.getScope({ type: 'direct', id: 'direct-pending' }, 'user-a');
+  const repository = new E2EScopeRepository(client, {
+    protocolReady: false,
+    isScopeVerified: () => false,
+    isTransportReady: () => true
+  });
+  const result = await repository.getScope({ type: 'direct', id: 'direct-no-consent' }, 'user-a');
   assert.equal(result.ok, true);
   assert.equal(result.value.enabled, true);
-  assert.equal(result.value.pendingSecretRequest, true);
-  assert.equal(result.value.invitationStatus.accepted, false);
-  assert.equal(result.value.readiness.ready, false);
-  assert.equal(result.value.readiness.transportReady, false);
   assert.equal(result.value.peerUserId, 'user-b');
-  assert.deepEqual(calls.map(call => call.name), ['rim_e2e_get_direct_invitation_status']);
+  assert.equal(result.value.readiness.ready, false);
+  assert.equal(result.value.readiness.transportReady, true);
+  assert.equal(result.value.readiness.identityVerified, false);
+  assert.equal('invitationStatus' in result.value, false);
+  assert.deepEqual(calls.map(call => call.name), ['rim_e2e_get_scope_device_readiness']);
 });
 
-test('secret invitation actions use dedicated authenticated RPCs', async () => {
-  const calls = [];
-  const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: name === 'rim_e2e_get_direct_invitation_status' ? { accepted: true } : true, error: null }; } };
-  const repository = new E2EScopeRepository(client);
-  assert.equal((await repository.getDirectInvitationStatus('c1')).ok, true);
-  assert.equal((await repository.acceptDirectInvitation('c1')).ok, true);
-  assert.equal((await repository.cancelDirectInvitation('c1')).value, true);
-  assert.equal((await repository.declineDirectInvitation('c1')).value, true);
-  assert.deepEqual(calls.map(call => call.name), [
-    'rim_e2e_get_direct_invitation_status',
-    'rim_e2e_accept_direct_invitation',
-    'rim_e2e_cancel_direct_invitation',
-    'rim_e2e_decline_direct_invitation'
-  ]);
+test('E2EScopeRepository exposes no peer invitation mutation methods', () => {
+  const repository = new E2EScopeRepository({ rpc: async () => ({ data: true, error: null }) });
+  for (const method of [
+    'getDirectInvitationStatus',
+    'acceptDirectInvitation',
+    'cancelDirectInvitation',
+    'declineDirectInvitation'
+  ]) {
+    assert.equal(typeof repository[method], 'undefined');
+  }
 });
-
 
 test('secret direct chats never fall back to plaintext when E2E mode is off or pending', async () => {
   for (const mode of ['off', 'pending']) {
