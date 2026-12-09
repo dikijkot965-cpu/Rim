@@ -138,13 +138,13 @@ export class ChatInfoController {
       ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="enable-group-e2e" data-conversation-id="' + escapeHtml(conversation.id) + '">' + groupE2ELabel + '</button>'
       : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode === 'required'
         ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">🔒 Проверить личность собеседника</button>'
-        : conversation.type === 'direct' && conversation.is_secret === false && conversation.e2e_mode === 'off' && peerUserId
-          ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="create-secret-chat" data-peer-id="' + escapeHtml(peerUserId) + '">🔒 Создать отдельный секретный чат E2E</button>'
+        : conversation.type === 'direct' && conversation.is_secret !== true && conversation.e2e_mode !== 'required' && conversation.e2e_mode !== 'pending' && peerUserId
+          ? `<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="create-secret-chat" data-peer-id="${escapeHtml(peerUserId)}">🔒 Создать отдельный секретный чат E2E</button>`
           : '';
     const e2eInfo = conversation.type === 'group' && conversation.e2e_mode === 'pending'
       ? '<div class="rim-info-e2e-note"><b>🔒 Настройка E2E не завершена</b><br>Отправка открытого текста и вложений заблокирована до завершения защищённой настройки для участников группы.</div>'
       : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode !== 'required'
-        ? '<div class="rim-info-e2e-note"><b>⚠ Состояние секретной переписки не подтверждено</b><br>Обязательное E2E не подтверждено. Отправка сообщений остаётся заблокированной; открытый текст не используется.</div>'
+        ? '<div class="rim-info-e2e-note"><b>⚠ Состояние секретной переписки не подтверждено</b><br>Обязательное E2E не подтверждено. Отправка сообщений остаётся заблокированной; Открытый текст не используется.</div>'
         : conversation.e2e_mode === 'required'
           ? '<div class="rim-info-e2e-note"><b>🔒 E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Проверка личности ключей — отдельная дополнительная процедура.</div>'
           : '';

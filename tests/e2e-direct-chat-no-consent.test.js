@@ -15,9 +15,13 @@ test('secret direct chat creation is not gated by recipient acceptance', async (
 test('secret chat search uses the device-local store and ordinary search stays conversation-scoped', async () => {
   const controller = await read('src/application/message-search-controller.js');
   const app = await read('src/app.js');
+  const timelineSurface = await read('src/composition/message-timeline-surface.js');
   const store = await read('src/security/e2e/local-message-store.js');
-  assert.match(app, /new MessageSearchController\(\{ repository: messageRepository, e2eMessageStore/);
-  assert.match(controller, /e2eMessageStore\.searchConversation/);
+  assert.match(timelineSurface, /new MessageSearchController\(\{[\s\S]*?repository: messageRepository,[\s\S]*?e2eMessageStore/);
+  assert.match(timelineSurface, /win\.rimSearchInConversation = \(\) => messageSearch\.open\(\)/);
+  assert.match(app, /data-rim-chat-menu-action="search"/);
+  assert.match(app, /window\.rimSearchInConversation\?\.\(\)/);
+  assert.match(controller, /e2eMessageStore\?\.searchConversation/);
   assert.match(controller, /repository\.searchInConversation\(conversation\.id/);
   assert.match(store, /No plaintext query or result is sent to Supabase/);
   assert.match(store, /rows\.length > 5000/);
