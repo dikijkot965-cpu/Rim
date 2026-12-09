@@ -1,3 +1,13 @@
+## E2E secret-chat and trusted-device server rollout — 2026-12-09
+
+- Applied `20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance`: removed the two unused peer-acceptance SECURITY DEFINER RPCs and the empty acceptance table without CASCADE. Both membership rows are created atomically by the secret-direct-chat path; peer acceptance is no longer part of the production schema.
+- Applied `20261209101443_rim_e2e_primary_device_link_proof`: deployed device-bound Ed25519 approval-key columns and V2 service_role-only device-link RPCs.
+- Deployed `rim-e2e-device-link` V2 and `rim-e2e-relay` V3; both are ACTIVE with verify_jwt=true. The relay V3 includes the self-only device directory required by current mainline runtime.
+- Live catalog verification confirms new columns/RPCs exist, old invitation objects are absent, authenticated cannot execute the device-link begin RPC, and service_role can.
+- Production device inventory remains 3 primary devices, 0 secondary devices, and 0 pending link requests. The client device-link feature flag remains disabled until real browser/Android two-device acceptance.
+- Migration/source ledger reconciled at 166/166. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.
+- Current multi-device limitations and test boundaries: `docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md`.
+
 ## Telegram OAuth Edge Function v9 — 2026-12-09
 
 - Deployed telegram-auth version 9; status ACTIVE. Version 8 was superseded after source comparison found the request parser changes were absent from that artifact; version 9 was redeployed from main and verified byte-for-byte. The existing verify_jwt=false setting is unchanged because the endpoint validates Telegram's signed ID token, issuer, audience, expiry, nonce, redirect URI and PKCE exchange itself.
@@ -19,20 +29,20 @@
 - The migration preserves each previous row-visibility/write predicate, keeps all restrictive `rim_seed_only_session_gate` policies, and does not alter any E2E policy, table, function, or key/relay object.
 - Post-deployment catalog verification: zero duplicate permissive policy groups across the 13 target tables; 90 restrictive seed-session gates remain; all 203 public tables still have RLS enabled; 30 replacement policies are present.
 - Supabase Performance Advisor multiple-permissive-policy findings decreased from 14 to 1. The sole remaining finding is the E2E diagnostics SELECT policy pair and was intentionally left untouched.
-- Authenticated-executable SECURITY DEFINER advisor count is 95; no anon-executable public SECURITY DEFINER functions were found in the catalog review. Function-by-function authorization review remains open; no broad EXECUTE revocation was attempted.
+- After retiring the two legacy E2E invitation RPCs, the live catalog contains 163 public SECURITY DEFINER functions; 93 are executable by authenticated, zero by anon, and all 163 pin search_path. Function-by-function authorization review remains open; no broad EXECUTE revocation was attempted. Function-by-function authorization review remains open; no broad EXECUTE revocation was attempted.
 - Unindexed foreign-key advisor count remains 120 and unused-index count is 161. These are separate workload/index-selection tasks; no bulk index creation or deletion was performed.
 - Broad `supabase db push` remains blocked pending full live-schema diff and migration replay.
 
 ## Production migration parity re-audit — 2026-12-09
 
-- Live Supabase migration inventory: 164 applied versions. Repository executable sources: 164. Exact version identifiers: 164/164. The latest applied version is `20261209100558` (`rim_rls_policy_consolidation_non_e2e`).
+- Live Supabase migration inventory: 166 applied versions. Repository executable sources: 166. Exact version identifiers: 166/166. The latest applied version is `20261209101443` (`rim_e2e_primary_device_link_proof`).
 - Recovered the missing feedback migration source from the production catalog: nine columns, user FK with cascade, rating/reason/excerpt bounds, `(user_id, message_id)` uniqueness, descending creation index, RLS enabled, no direct-client policies, and table privileges limited to `service_role`. The original SQL text was not present in GitHub; the recovered source is explicitly marked and covered by isolated PostgreSQL 17 integration tests.
 - Corrected the RIN trigger-runtime source filename to the actual production version `20261208182236_rim_rin_trigger_runtime`. The stored production migration statement and local SQL were compared after removing SQL comments and normalizing formatting; their executable content matches.
 - Reconciled the bank-directory source with the applied production definition: `rim_bank_add_member` preserves the immutable `owner` role in its ON CONFLICT update predicate. The loan-rate column is independently NOT NULL at the table level.
-- Live security catalog: 165 SECURITY DEFINER functions; 95 executable by authenticated; zero executable by anon; all 165 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
+- Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 164 applied production migrations; 164 local SQL sources; 164 exact version matches; db push blocked.
+- Production migration ledger: 166 applied production migrations; 166 local SQL sources; 166 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
