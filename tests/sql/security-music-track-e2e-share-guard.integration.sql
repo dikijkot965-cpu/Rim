@@ -10,6 +10,10 @@ $roles$;
 
 create schema if not exists auth;
 create schema if not exists private;
+create schema if not exists storage;
+create table storage.buckets (id text primary key, public boolean not null default false);
+insert into storage.buckets(id,public) values ('music-library',false);
+
 
 create or replace function auth.uid()
 returns uuid
@@ -20,6 +24,18 @@ as $function$
 $function$;
 
 create table auth.users (id uuid primary key);
+
+create or replace function storage.foldername(name text)
+returns text[] language sql immutable
+as $function$
+  select case
+    when strpos(name, '/') = 0 then '{}'::text[]
+    else string_to_array(
+      substr(name, 1, length(name) - length(split_part(name, '/', array_length(string_to_array(name, '/'), 1))) - 1),
+      '/'
+    )
+  end
+$function$;
 
 create or replace function private.rim_seed_session_authorized()
 returns boolean
@@ -48,7 +64,8 @@ create table public.conversation_members (
 create table public.music_tracks (
   id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  visibility text not null default 'private'
+  visibility text not null default 'private',
+  file_path text not null unique
 );
 
 create table public.music_track_access (
@@ -67,7 +84,17 @@ create table public.music_track_access (
 alter table public.music_tracks enable row level security;
 alter table public.music_track_access enable row level security;
 
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null unique
+);
+alter table storage.objects enable row level security;
+
 grant select on public.conversations, public.conversation_members, public.music_tracks to authenticated;
+grant usage on schema storage to authenticated;
+grant execute on function storage.foldername(text) to authenticated;
+grant select on storage.objects to authenticated;
 grant select, insert, delete on public.music_track_access to authenticated;
 
 -- Install the current permissive behavior first, then apply the staged patch.
@@ -136,6 +163,19 @@ using (
   )
 );
 
+create policy music_files_read_public_or_owner
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'music-library'
+  and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or exists (
+      select 1 from public.music_tracks t
+      where t.file_path = storage.objects.name and t.visibility = 'public'
+    )
+  )
+);
+
 create policy music_access_owner_remove
 on public.music_track_access for delete to authenticated
 using (
@@ -147,6 +187,11 @@ using (
 
 create policy rim_seed_only_session_gate
 on public.music_tracks as restrictive for all to authenticated
+using (private.rim_seed_session_authorized())
+with check (private.rim_seed_session_authorized());
+
+create policy rim_seed_only_session_gate
+on storage.objects as restrictive for all to authenticated
 using (private.rim_seed_session_authorized())
 with check (private.rim_seed_session_authorized());
 
@@ -173,6 +218,15 @@ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_secret_e2e_scope_insert_guard' and permissive='RESTRICTIVE' and cmd='INSERT') then
     raise exception 'restrictive music access INSERT scope guard is missing';
   end if;
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='music_files_secret_e2e_scope_guard' and permissive='RESTRICTIVE' and cmd='SELECT') then
+    raise exception 'restrictive music Storage SELECT scope guard is missing';
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='music_files_read_public_or_owner' and permissive='PERMISSIVE') then
+    raise exception 'existing permissive music Storage policy was not preserved';
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='music_files_shared_track_read' and permissive='PERMISSIVE' and cmd='SELECT') then
+    raise exception 'permissive music Storage share policy is missing';
+  end if;
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_owner_add' and permissive='PERMISSIVE')
      or not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_read' and permissive='PERMISSIVE') then
     raise exception 'existing permissive music access policies were not preserved';
@@ -194,12 +248,20 @@ insert into public.conversation_members(conversation_id,user_id) values
 ('62000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000002'),
 ('62000000-0000-4000-8000-000000000003','61000000-0000-4000-8000-000000000002');
 
-insert into public.music_tracks(id,user_id,visibility) values
-('63000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','private'),
-('63000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','private'),
-('63000000-0000-4000-8000-000000000003','61000000-0000-4000-8000-000000000001','private'),
-('63000000-0000-4000-8000-000000000004','61000000-0000-4000-8000-000000000001','private'),
-('63000000-0000-4000-8000-000000000005','61000000-0000-4000-8000-000000000001','private');
+insert into public.music_tracks(id,user_id,visibility,file_path) values
+('63000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','private','61000000-0000-4000-8000-000000000001/track-1.mp3'),
+('63000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','private','61000000-0000-4000-8000-000000000001/track-2.mp3'),
+('63000000-0000-4000-8000-000000000003','61000000-0000-4000-8000-000000000001','private','61000000-0000-4000-8000-000000000001/track-3.mp3'),
+('63000000-0000-4000-8000-000000000004','61000000-0000-4000-8000-000000000001','private','61000000-0000-4000-8000-000000000001/track-4.mp3'),
+('63000000-0000-4000-8000-000000000005','61000000-0000-4000-8000-000000000001','private','61000000-0000-4000-8000-000000000001/track-5.mp3');
+
+insert into storage.objects(bucket_id,name) values
+('music-library','61000000-0000-4000-8000-000000000001/track-1.mp3'),
+('music-library','61000000-0000-4000-8000-000000000001/track-2.mp3'),
+('music-library','61000000-0000-4000-8000-000000000001/track-3.mp3'),
+('music-library','61000000-0000-4000-8000-000000000001/track-4.mp3'),
+('music-library','61000000-0000-4000-8000-000000000001/track-5.mp3'),
+('music-library','61000000-0000-4000-8000-000000000001/orphaned-owner-file.mp3');
 
 insert into public.music_track_access(track_id,user_id,conversation_id,granted_by) values
 ('63000000-0000-4000-8000-000000000001',null,'62000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001'),
@@ -235,6 +297,15 @@ begin
 
   select count(*) into v_count from public.music_track_access where track_id='63000000-0000-4000-8000-000000000003';
   if v_count <> 1 then raise exception 'normal group member could not read music access metadata'; end if;
+
+  select count(*) into v_count from storage.objects where name='61000000-0000-4000-8000-000000000001/track-1.mp3';
+  if v_count <> 0 then raise exception 'E2E conversation member could read shared music bytes'; end if;
+  select count(*) into v_count from storage.objects where name='61000000-0000-4000-8000-000000000001/track-2.mp3';
+  if v_count <> 0 then raise exception 'secret conversation member could read shared music bytes'; end if;
+  select count(*) into v_count from storage.objects where name='61000000-0000-4000-8000-000000000001/track-3.mp3';
+  if v_count <> 1 then raise exception 'normal group music share did not grant Storage read'; end if;
+  select count(*) into v_count from storage.objects where name='61000000-0000-4000-8000-000000000001/track-4.mp3';
+  if v_count <> 1 then raise exception 'direct-user music share did not grant Storage read'; end if;
 end
 $read_checks$;
 commit;
@@ -281,6 +352,8 @@ declare
 begin
   select count(*) into v_count from public.music_tracks where id='63000000-0000-4000-8000-000000000005';
   if v_count <> 1 then raise exception 'allowed normal/direct music share did not become readable'; end if;
+  select count(*) into v_count from storage.objects where name='61000000-0000-4000-8000-000000000001/track-5.mp3';
+  if v_count <> 1 then raise exception 'new direct/group music share did not grant Storage read'; end if;
 end
 $post_write$;
 commit;
