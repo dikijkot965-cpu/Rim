@@ -64,7 +64,7 @@ function makeRuntime({ deviceId = 2, publicKey = PUBLIC_KEY, localPublicKey = PU
       createSignalProtocolClient: async config => {
         clientConfig = config;
         return {
-          syncToServer: async () => { calls.push(['syncToServer', config.deviceId]); directory[0].registered = true; },
+          syncToServer: async () => { calls.push(['syncToServer', config.identity.deviceId]); directory[0].registered = true; },
           startRelaySubscription: async () => { calls.push(['startRelaySubscription']); },
           stopRelaySubscription: async () => {},
           stop: async () => {}
@@ -89,7 +89,7 @@ test('runtime activates an already linked secondary device with its own store an
   const harness = makeRuntime();
   try {
     await harness.runtime.initialize();
-    assert.equal(harness.clientConfig.deviceId, 2);
+    assert.equal(harness.clientConfig.identity.deviceId, 2);
     assert.match(harness.storeOptions.name, /-d2\.db$/);
     assert.ok(harness.calls.some(call => call[0] === 'setCurrentDevice' && call[2] === 2));
     assert.equal(harness.calls.some(call => call[0] === 'registerDevice'), false);
@@ -136,7 +136,7 @@ test('runtime keeps the legacy primary database name and primary device selectio
   const harness = makeRuntime({ deviceId: 1, registered: true });
   try {
     await harness.runtime.initialize();
-    assert.equal(harness.clientConfig.deviceId, 1);
+    assert.equal(harness.clientConfig.identity.deviceId, 1);
     assert.match(harness.storeOptions.name, /^rim-signal-[0-9a-f]{24}\.db$/);
   } finally {
     await harness.runtime.dispose();
