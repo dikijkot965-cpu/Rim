@@ -39,8 +39,8 @@ test('MCP database contract denies API table access and grants helper RPCs to se
 });
 
 test('MCP runtime enforces the JSON Schema contract advertised by tools/list',()=>{
- assert.match(mcp,/validateMcpToolArguments\\(spec, rawArgs\\)/);
- assert.match(toolArguments,/additionalProperties === false/);
- assert.match(toolArguments,/Number\\.isSafeInteger/);
- assert.match(toolArguments,/rule\\.format === "uuid"/);
+ assert.ok(mcp.includes('validateMcpToolArguments(spec, rawArgs)'));
+ assert.ok(toolArguments.includes('additionalProperties === false'));
+ assert.ok(toolArguments.includes('Number.isSafeInteger'));
+ assert.ok(toolArguments.includes('rule.format === "uuid"'));
 });
