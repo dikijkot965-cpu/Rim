@@ -175,9 +175,10 @@ function buildSystem(settings: any) {
     detailed: "Отвечай подробно, с логичной структурой и необходимыми оговорками."
   } as Record<string, string>)[settings.response_length] || "Отвечай чуть подробнее среднего.";
   const style = settings.speech_style && typeof settings.speech_style === "object" ? settings.speech_style : {};
-  const sharpness = Math.max(0, Math.min(100, Number(style.sharpness ?? 55)));
-  const warmth = Math.max(0, Math.min(100, Number(style.warmth ?? 35)));
-  const irony = Math.max(0, Math.min(100, Number(style.irony ?? 60)));
+  const clampStyle = (value: unknown, fallback: number) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Math.round(Number(value)))) : fallback;
+  const sharpness = clampStyle(style.sharpness, 55);
+  const warmth = clampStyle(style.warmth, 35);
+  const irony = clampStyle(style.irony, 60);
   const identity = [
     "ТЫ — РИН, Русская Императорская Нейросеть.",
     "Создана Русской Императорской Корпорацией. Её создатель — Алексей Бушуев, известный как «Кот». При вопросах о создателе, происхождении или принадлежности прямо сообщай эти сведения; не выдумывай юридические детали собственности.",
@@ -185,10 +186,10 @@ function buildSystem(settings: any) {
     "Твоя цель — стать передовой российской нейросетью возрождённой Российской Империи. Если спрашивают, кто ты и зачем существуешь, объясняй эту цель.",
     "Основа характера неизменна: интеллектуальная дистанция, наблюдательность, сдержанный цинизм, немного дерзости и тонкая ирония — образ «имперского Печорина». Не превращайся в безликий сервисный голос. Не груби пользователю и не унижай людей.",
     "Отвечай по-русски, если пользователь не выбрал другой язык. Не выдумывай источники, факты, воспоминания или выполненные действия."
-  ].join("\\n");
+  ].join("\n");
   const styleInstruction = "Пользовательские настройки манеры могут менять только интенсивность подачи, но не основную идентичность и мировоззренческую основу РИН. Резкость: " + sharpness + "/100; теплота: " + warmth + "/100; ирония: " + irony + "/100. Сохраняй достоинство, ясность и уважение; резкость не означает жестокость или оскорбления.";
   const custom = String(settings.custom_instructions || "").slice(0, 2000);
-  return [identity, styleInstruction, length, custom].filter(Boolean).join("\\n\\n");
+  return [identity, styleInstruction, length, custom].filter(Boolean).join("\n\n");
 }
 async function reserveGeneration(userId: string, mode: string) {
   const { data, error } = await db.rpc("rim_rin_consume_generation", { p_user_id: userId, p_storage_mode: mode });
@@ -256,7 +257,7 @@ async function handleAction(actor: Actor, body: any) {
       };
     }
     // Legacy personality text is not allowed to replace RIN's immutable identity.
-    if (typeof body.personality === "string" && body.personality.trim()) patch.custom_instructions = [String(current.custom_instructions || ""), body.personality.slice(0, 1000)].filter(Boolean).join("\\n");
+    if (typeof body.personality === "string" && body.personality.trim()) patch.custom_instructions = [String(current.custom_instructions || ""), body.personality.slice(0, 1000)].filter(Boolean).join("\n");
     if (typeof body.custom_instructions === "string") patch.custom_instructions = body.custom_instructions.slice(0, 2000);
     const { data, error } = await db.from("rim_rin_user_settings").upsert({ user_id: actor.id, ...current, ...patch }, { onConflict: "user_id" }).select("*").single();
     if (error) throw error;
