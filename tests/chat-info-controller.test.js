@@ -219,7 +219,7 @@ test('secret direct chat with off or pending E2E mode remains quarantined', asyn
     });
     await ctrl.open();
     assert.match(modalHtml, /Состояние секретной переписки не подтверждено/);
-    assert.match(modalHtml, /Открытый текст не используется/);
+    assert.match(modalHtml, /открытый текст не используется/i);
     assert.doesNotMatch(modalHtml, /data-rim-info-action="verify-e2e"/);
     assert.doesNotMatch(modalHtml, /accept-secret-invitation|decline-secret-invitation|cancel-secret-invitation/);
   }
