@@ -439,8 +439,8 @@ export class RimSignalProtocolRuntime {
       if (relay) adapters.relay = relay;
       this.#assertActiveAccount(userId, 'создание криптографического клиента', generation);
       client = await sdk.createSignalProtocolClient({
-        identity: { userId },
-        deviceId,
+        // SDK 14.7.0 reads deviceId from identity.deviceId, not the top-level config.
+        identity: { userId, deviceId },
         adapters,
         // RIM currently delivers private-group messages by pairwise Signal fan-out.
         // Do not activate the SDK's group-session manager unless the relay exposes
