@@ -20,7 +20,7 @@ test('Telegram OAuth endpoint bounds request memory before parsing JSON', () => 
 
 test('Telegram OAuth request hardening preserves provider and PKCE verification', () => {
   assert.match(source, /verifyTelegramIdToken/);
-  assert.match(source, /code_challenge/);
+  assert.match(source, /code_verifier: verifier/);
   assert.match(source, /code_verifier/);
   assert.match(source, /claims\.nonce !== expectedNonce/);
   assert.match(source, /claims\.iss !== ISSUER/);

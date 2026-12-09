@@ -63,8 +63,8 @@ test('account recovery normalizes phrases and emits valid base64url in every rec
     'base64url encoding must replace plus and slash characters');
   assert.equal(source.includes('replace(/\\\\+/g, "-")'), false,
     'double-escaped base64url regex would fail to replace plus characters');
-  assert.doesNotMatch(source, /words\\.length !== 24/,
+  assert.doesNotMatch(source, /words\.length !== 24/,
     '12-word recovery phrases must not be rejected by 24-word-only endpoint checks');
-  assert.match(source, /words\\.length === 12/);
-  assert.match(source, /words\\.length === 24/);
+  assert.match(source, /words\.length === 12/);
+  assert.match(source, /words\.length === 24/);
 });
