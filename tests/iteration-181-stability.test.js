@@ -60,17 +60,17 @@ test('conversation changes always clear the previous group or peer avatar before
   assert.equal('rimAvatarSignature' in avatar.dataset, false);
 });
 
-test('private group E2E control lives in chat information, not the header', async () => {
+test('private group E2E control lives in chat information without a header lock button', async () => {
   const [info, app, html] = await Promise.all([
     read('../src/application/chat-info-controller.js'),
     read('../src/app.js'),
     read('../index.html')
   ]);
   assert.match(info, /data-rim-info-action="enable-group-e2e"/);
-  assert.match(info, /rimEnableE2EScope\?\.\('group'/);
-  assert.match(info, /conversation\.is_private === true/);
-  assert.match(app, /const visible = conversation\?\.type === 'direct'/);
-  assert.match(html, /id="rimE2EVerifyBtn"/);
+  assert.match(info, /rimEnableE2EScope\\?\\.\\('group'/);
+  assert.match(info, /conversation\\.is_private === true/);
+  assert.doesNotMatch(app, /rimE2EVerifyBtn/);
+  assert.doesNotMatch(html, /rimE2EVerifyBtn/);
 });
 
 test('channel management is based on channel ownership and membership roles only', async () => {
