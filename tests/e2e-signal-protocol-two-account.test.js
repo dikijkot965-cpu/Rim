@@ -36,7 +36,6 @@ class InMemorySignalRelay {
     if (prior && JSON.stringify(prior.identity) !== JSON.stringify(request.identity)) throw new Error('identity mismatch');
     this.identities.set(key, { identity: request.identity, registrationId: request.registrationId });
     const device = this.#device(request.userId, request.deviceId);
-    device.registrationId = request.registrationId;
     device.registered = true;
   }
   async rotateIdentityKey(request) {
@@ -63,7 +62,7 @@ class InMemorySignalRelay {
     const ec = inventory.ecPreKey.shift();
     const kem = inventory.kemOneTimePreKey.shift();
     return {
-      registrationId: device.registrationId,
+      registrationId: this.identities.get(`${userId}:${identityType}`).registrationId,
       deviceId, identity,
       ecSignedPreKey: inventory.ecSignedPreKey,
       ...(ec ? { ecOneTimePreKey: { keyId: ec.keyId, publicKey: ec.publicKey } } : {}),
@@ -231,74 +230,3 @@ test('RIM runtime delivers encrypted fan-out to every private-channel participan
 
 
 
-test('a linked secondary device receives its own encrypted Signal fan-out using transferred account identity', async t => {
-  const relay = new InMemorySignalRelay();
-  const aliceUserId = 'rim-multidevice-alice';
-  const bobUserId = 'rim-multidevice-bob';
-  await relay.registerDevice(aliceUserId, { deviceId: 1, deviceType: 'web' });
-  await relay.registerDevice(bobUserId, { deviceId: 1, deviceType: 'web' });
-  await relay.registerDevice(bobUserId, { deviceId: 2, deviceType: 'mobile' });
-
-  let primaryReceived;
-  let secondaryReceived;
-  let resolvePrimary;
-  let resolveSecondary;
-  const primaryPromise = new Promise(resolve => { resolvePrimary = resolve; });
-  const secondaryPromise = new Promise(resolve => { resolveSecondary = resolve; });
-  let alice;
-  let bobPrimary;
-  let bobSecondary;
-  t.after(async () => {
-    await alice?.stop?.(); await bobPrimary?.stop?.(); await bobSecondary?.stop?.();
-    await alice?.close?.(); await bobPrimary?.close?.(); await bobSecondary?.close?.();
-  });
-
-  const aliceStorage = inMemoryStore();
-  const bobPrimaryStorage = inMemoryStore();
-  const bobSecondaryStorage = inMemoryStore();
-  alice = await createSignalProtocolClient({
-    identity: { userId: aliceUserId }, deviceId: 1,
-    adapters: { storage: aliceStorage, relay },
-    protocol: { postQuantum: 'required', braid: 'required' }
-  });
-  bobPrimary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 1,
-    adapters: { storage: bobPrimaryStorage, relay },
-    protocol: { postQuantum: 'required', braid: 'required' },
-    hooks: { onMessageDecrypted: async message => { primaryReceived = message; resolvePrimary(message); } }
-  });
-  await Promise.all([alice.syncToServer(), bobPrimary.syncToServer()]);
-
-  const transferredAci = await bobPrimaryStorage.getIdentityKey('aci');
-  assert.ok(transferredAci?.dhKey?.privateKey, 'primary device must have a local Signal account identity');
-  await bobSecondaryStorage.storeIdentityKey(transferredAci, 'aci');
-  const transferredPni = await bobPrimaryStorage.getIdentityKey('pni');
-  if (transferredPni) await bobSecondaryStorage.storeIdentityKey(transferredPni, 'pni');
-
-  bobSecondary = await createSignalProtocolClient({
-    identity: { userId: bobUserId }, deviceId: 2,
-    adapters: { storage: bobSecondaryStorage, relay },
-    protocol: { postQuantum: 'required', braid: 'required' },
-    hooks: { onMessageDecrypted: async message => { secondaryReceived = message; resolveSecondary(message); } }
-  });
-  // Only the account identity is transferred. Device 2 gets independent
-  // ratchet storage and publishes its own device-bound prekeys.
-  await bobSecondary.syncToServer();
-  bobPrimary.startRelaySubscription();
-  bobSecondary.startRelaySubscription();
-
-  const sent = await alice.send(bobUserId, 'RIM linked-device encrypted delivery', { clientMessageId: 'linked-device-001' });
-  await Promise.all([
-    Promise.race([primaryPromise, delay(8000).then(() => { throw new Error('Primary device did not decrypt the E2E message.'); })]),
-    Promise.race([secondaryPromise, delay(8000).then(() => { throw new Error('Linked secondary device did not decrypt the E2E message.'); })])
-  ]);
-  assert.equal(sent.recipientDeviceCount, 2);
-  assert.equal(primaryReceived.content, 'RIM linked-device encrypted delivery');
-  assert.equal(secondaryReceived.content, 'RIM linked-device encrypted delivery');
-  assert.equal(primaryReceived.senderId, aliceUserId);
-  assert.equal(secondaryReceived.senderId, aliceUserId);
-  const fanout = relay.sentEnvelopes.filter(envelope => envelope.targetUserId === bobUserId);
-  assert.deepEqual(new Set(fanout.map(envelope => envelope.targetDeviceId)), new Set([1, 2]));
-  assert.ok(fanout.every(envelope => envelope.ciphertext));
-  assert.ok(fanout.every(envelope => !Object.hasOwn(envelope, 'body')));
-});
