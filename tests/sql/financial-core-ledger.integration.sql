@@ -19,6 +19,7 @@ insert into auth.users values
 insert into public.app_user_roles values ('00000000-0000-4000-8000-000000000001','admin');
 \i supabase/migrations/20261209024610_rim_financial_core_v1.sql
 \i supabase/migrations/20261209043314_rim_exchange_v1.sql
+\i supabase/migrations/20261209063034_rim_banking_directory_v1.sql
 
 set role authenticated;
 do $test$
@@ -269,4 +270,111 @@ begin
   end if;
 end
 $exchange_acl$;
-select 'RIM exchange PostgreSQL 17 integration passed' as result;
+
+set role authenticated;
+do $bank$
+declare
+  v_bank_id uuid;
+  v_deposit_id uuid;
+  v_loan_id uuid;
+  v_member_role text;
+  v_member_count bigint;
+  v_deposit_count bigint;
+  v_loan_count bigint;
+  v_audit_count bigint;
+  u1 constant uuid := '00000000-0000-4000-8000-000000000001';
+  u2 constant uuid := '00000000-0000-4000-8000-000000000002';
+  u3 constant uuid := '00000000-0000-4000-8000-000000000003';
+begin
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  v_bank_id := public.rim_bank_create('RIM Test Bank','RIMTEST','PostgreSQL 17 integration fixture');
+  if v_bank_id is null then raise exception 'bank creation returned no id'; end if;
+
+  begin
+    perform public.rim_bank_set_status(v_bank_id,'active');
+    raise exception 'non-admin activated a bank';
+  exception when insufficient_privilege then null; end;
+
+  perform public.rim_bank_add_member(v_bank_id,u3,'cashier');
+  -- A membership upsert must never demote the immutable owner role.
+  perform public.rim_bank_add_member(v_bank_id,u2,'cashier');
+  select member_role into v_member_role
+    from public.rim_bank_list_members(v_bank_id) where user_id=u2;
+  if v_member_role is distinct from 'owner' then raise exception 'bank owner role was overwritten'; end if;
+  select count(*) into v_member_count from public.rim_bank_list_members(v_bank_id);
+  if v_member_count<>2 then raise exception 'bank member list is incomplete: %',v_member_count; end if;
+
+  perform set_config('request.jwt.claim.sub',u1::text,false);
+  perform public.rim_bank_set_status(v_bank_id,'active');
+
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  v_deposit_id := public.rim_bank_create_deposit_product(v_bank_id,'Test Deposit','TST',1000,100000,500,365);
+  v_loan_id := public.rim_bank_create_loan_product(v_bank_id,'Test Loan','TST',1000,100000,1200,12);
+  perform public.rim_bank_set_product_status(v_deposit_id,'deposit','active');
+  perform public.rim_bank_set_product_status(v_loan_id,'loan','active');
+
+  begin
+    perform public.rim_bank_create_loan_product(v_bank_id,'Null Rate','TST',1000,100000,null,12);
+    raise exception 'null loan rate was accepted';
+  exception when not_null_violation then null; end;
+
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  begin
+    perform public.rim_bank_list_members(v_bank_id);
+    raise exception 'cashier listed bank members';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.rim_bank_create_deposit_product(v_bank_id,'Unauthorized Deposit','TST',1000,100000,500,365);
+    raise exception 'cashier created a deposit product';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.rim_bank_audit(v_bank_id,50);
+    raise exception 'cashier read the bank audit log';
+  exception when insufficient_privilege then null; end;
+
+  -- Active product catalogues are public to authenticated users; management and audit remain role-gated.
+  select count(*) into v_deposit_count
+    from public.rim_bank_list_deposit_products(v_bank_id) where product_status='active';
+  select count(*) into v_loan_count
+    from public.rim_bank_list_loan_products(v_bank_id) where product_status='active';
+  if v_deposit_count<>1 or v_loan_count<>1 then
+    raise exception 'active product catalogues incorrect: deposits %, loans %',v_deposit_count,v_loan_count;
+  end if;
+
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  select count(*) into v_audit_count from public.rim_bank_audit(v_bank_id,50);
+  if v_audit_count<5 then raise exception 'bank audit history incomplete: %',v_audit_count; end if;
+end
+$bank$;
+reset role;
+
+do $bank_acl$
+declare
+  v_rls_tables integer;
+  v_auth_rpcs integer;
+begin
+  select count(*) into v_rls_tables
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='rim_private'
+    and c.relname in ('banks','bank_members','bank_deposit_products','bank_loan_products','bank_audit_events')
+    and c.relrowsecurity;
+  if v_rls_tables<>5 then raise exception 'expected five RLS-protected bank tables, got %',v_rls_tables; end if;
+
+  select count(*) into v_auth_rpcs
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname like 'rim_bank_%'
+    and p.prosecdef
+    and p.proconfig is not null
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute');
+  if v_auth_rpcs<>12 then raise exception 'expected twelve pinned authenticated-only bank RPCs, got %',v_auth_rpcs; end if;
+
+  if has_schema_privilege('authenticated','rim_private','usage')
+     or has_table_privilege('authenticated','rim_private.banks','select')
+     or has_table_privilege('anon','rim_private.bank_members','select') then
+    raise exception 'private bank schema is directly exposed';
+  end if;
+end
+$bank_acl$;
+
+select 'RIM financial, exchange and bank directory PostgreSQL 17 integration passed' as result;
