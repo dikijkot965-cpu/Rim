@@ -55,9 +55,9 @@ test('protocolReady remains false on relay connection and turns true only after 
       getUser: () => ({ id: userId }), environment: makeEnvironment(),
       authorizePeerVerification: async ({ senderUserId, localUserId }) => Boolean(senderUserId && localUserId && senderUserId !== localUserId),
       relayFactory: async () => (relay = hub.makeRelay(userId)),
-      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, adapters, identity, deviceId }) => ({
+      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, adapters, identity }) => ({
         async syncToServer() {},
-        startRelaySubscription() { relay.subscribe(identity.userId, deviceId, message => hooks.onMessageDecrypted(message)); },
+        startRelaySubscription() { relay.subscribe(identity.userId, identity.deviceId, message => hooks.onMessageDecrypted(message)); },
         async send(targetUserId, content) { return relay.send({ senderId: identity.userId, targetUserId, targetDeviceId: 1, content }); },
         async stopRelaySubscription() {}, async stop() {}, async close() {}
       }) }),
@@ -113,9 +113,9 @@ test('a group scope is not marked verified until every member completes the exch
       getUser: () => ({ id: userId }), environment: makeEnvironment(),
       authorizePeerVerification: async ({ senderUserId, localUserId }) => Boolean(senderUserId && localUserId && senderUserId !== localUserId),
       relayFactory: async () => (relay = hub.makeRelay(userId)),
-      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, identity, deviceId }) => ({
+      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, identity }) => ({
         async syncToServer() {},
-        startRelaySubscription() { relay.subscribe(identity.userId, deviceId, message => hooks.onMessageDecrypted(message)); },
+        startRelaySubscription() { relay.subscribe(identity.userId, identity.deviceId, message => hooks.onMessageDecrypted(message)); },
         async send(targetUserId, content) { return relay.send({ senderId: identity.userId, targetUserId, targetDeviceId: 1, content }); },
         async stopRelaySubscription() {}, async stop() {}, async close() {}
       }) }),
@@ -151,9 +151,9 @@ test('incoming direct verification challenge is not acknowledged or trusted unle
     const runtime = new RimSignalProtocolRuntime({
       getUser: () => ({ id: userId }), environment: makeEnvironment(), authorizePeerVerification,
       relayFactory: async () => (relay = hub.makeRelay(userId)),
-      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, adapters, identity, deviceId }) => ({
+      importSdk: async () => ({ createSignalProtocolClient: async ({ hooks, adapters, identity }) => ({
         async syncToServer() {},
-        startRelaySubscription() { relay.subscribe(identity.userId, deviceId, message => hooks.onMessageDecrypted(message)); },
+        startRelaySubscription() { relay.subscribe(identity.userId, identity.deviceId, message => hooks.onMessageDecrypted(message)); },
         async send(targetUserId, content) { return relay.send({ senderId: identity.userId, targetUserId, targetDeviceId: 1, content }); },
         async stopRelaySubscription() {}, async stop() {}, async close() {}
       }) }),
