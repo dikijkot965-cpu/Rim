@@ -19,15 +19,16 @@ test('global search uses the real search controller and valid Supabase columns',
   assert.doesNotMatch(search, /\.eq\('is_public', true\)/);
 });
 
-test('secret direct chat creation reuses DirectChatService and is exposed from chat information', async () => {
-  const [chatInfo, shell] = await Promise.all([
+test('secret direct chat creation reuses DirectChatService and is exposed through the social and create surfaces', async () => {
+  const [chatInfo, social, creation] = await Promise.all([
     read('../src/application/chat-info-controller.js'),
-    read('../src/composition/shell-surface.js')
+    read('../src/composition/social-surface.js'),
+    read('../src/composition/community-creation-surface.js')
   ]);
-  assert.match(chatInfo, /Создать отдельный секретный чат E2E/);
-  assert.match(chatInfo, /startSecretChatWith/);
-  assert.ok(shell.includes('win.newSecretDirectChat = async'));
-  assert.ok(shell.includes('startSecretWith: userId => win.startSecretChatWith'));
+  assert.doesNotMatch(chatInfo, /create-secret-chat|startSecretChatWith/);
+  assert.ok(social.includes('win.startSecretChatWith = async'));
+  assert.ok(social.includes('win.newSecretDirectChat = openSecretDirectPicker'));
+  assert.ok(creation.includes('win.newSecretDirectChat?.()'));
   let target = null;
   const service = new ComposeChatService({
     client: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'peer-id', username: 'peer_user' }, error: null }) }) }) }) },
