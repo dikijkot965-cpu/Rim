@@ -212,6 +212,13 @@ begin
     raise exception 'authenticated role cannot execute RLS music access helper';
   end if;
 
+  if has_function_privilege('anon', 'public.rim_music_shared_tracks_ready()', 'EXECUTE') then
+    raise exception 'anonymous role can execute music shared-readiness gate';
+  end if;
+  if not has_function_privilege('authenticated', 'public.rim_music_shared_tracks_ready()', 'EXECUTE') then
+    raise exception 'authenticated role cannot execute music shared-readiness gate';
+  end if;
+
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_secret_e2e_scope_select_guard' and permissive='RESTRICTIVE' and cmd='SELECT') then
     raise exception 'restrictive music access SELECT scope guard is missing';
   end if;
