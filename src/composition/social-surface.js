@@ -75,7 +75,7 @@ export function bindSocialSurface({
       ${birthdayMarkup}
       <div class="modal-actions"><button class="action-btn" onclick="closeModal()">Закрыть</button>
       <button class="primary-btn" onclick="closeModal();startChatWith('${esc(profile?.id)}')">Написать</button>
-      <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile?.id)}')">🔒 Секретный чат E2E</button><button class="action-btn" onclick="closeModal();rimOpenAddUserToGroup('${esc(profile?.id)}','${esc(profile?.username || '')}')">Добавить в группу</button></div>`);
+      <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile?.id)}')">Секретный чат E2E</button><button class="action-btn" onclick="closeModal();rimOpenAddUserToGroup('${esc(profile?.id)}','${esc(profile?.username || '')}')">Добавить в группу</button></div>`);
   };
   win.findUserByName = async username => {
     const result = await directChat.findByUsername(username);
