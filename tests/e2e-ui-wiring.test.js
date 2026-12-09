@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('secret direct chats have an explicit creation action and verified peer exchange control', () => {
+test('secret direct chats are created without a lock button and retain optional identity verification', () => {
   const service = read('src/application/direct-chat-service.js');
   const profile = read('src/composition/social-surface.js');
   const open = read('src/composition/conversation-open-surface.js');
@@ -13,7 +13,9 @@ test('secret direct chats have an explicit creation action and verified peer exc
   assert.match(profile, /Секретный чат E2E/);
   assert.match(open, /conversation\.opened/);
   assert.match(app, /verifyScopeExchange\(\{ type: 'direct', id: conversation\.id \}, scope\.value\.memberUserIds\)/);
-  assert.match(app, /rimE2EVerifyBtn/);
+  assert.doesNotMatch(app, /rimE2EVerifyBtn/);
+  assert.match(app, /window\.rimVerifyE2E = async/);
+  assert.match(app, /Создай секретный чат через меню переписки/);
 });
 
 test('private groups and private channels can be prepared, verified and activated without plaintext fallback', () => {
