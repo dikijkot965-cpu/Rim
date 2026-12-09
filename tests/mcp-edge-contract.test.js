@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const mcp = await readFile(new URL('../supabase/functions/rim-mcp/index.ts', import.meta.url),'utf8');
 const manage = await readFile(new URL('../supabase/functions/rim-mcp-manage/index.ts', import.meta.url),'utf8');
-const migration = await readFile(new URL('../supabase/staged/mcp-v1.sql', import.meta.url),'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261209045346_rim_mcp_v1.sql', import.meta.url),'utf8');
 
 test('RIM MCP implements stateless JSON-RPC tools over POST and requires scoped bearer tokens',()=>{
  assert.match(mcp,/jsonrpc:\s*"2\.0"/);

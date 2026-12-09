@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-09T04:33:14Z",
+  "captured_at": "2026-12-09T04:53:46Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 160,
-  "repository_migration_file_count": 160,
-  "exact_version_matches": 160,
+  "production_applied_migration_count": 161,
+  "repository_migration_file_count": 161,
+  "exact_version_matches": 161,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -968,6 +968,12 @@
       "version": "20261209043314",
       "name": "rim_exchange_v1",
       "source_path": "supabase/migrations/20261209043314_rim_exchange_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261209045346",
+      "name": "rim_mcp_v1",
+      "source_path": "supabase/migrations/20261209045346_rim_mcp_v1.sql",
       "source_status": "present"
     }
   ],

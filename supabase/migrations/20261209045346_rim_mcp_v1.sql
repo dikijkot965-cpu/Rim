@@ -1,5 +1,5 @@
--- STAGED ONLY. Do not apply until isolated PostgreSQL 17 tests and MCP endpoint review pass.
--- RIM MCP v1: scoped, read-only Model Context Protocol access.
+-- RIM MCP v1 — production migration.
+-- Applied to the RIM Messenger production PostgreSQL 17 project on 2026-12-09.
 -- No message-body tools; secret chats and E2E conversations are deliberately excluded.
 
 begin;

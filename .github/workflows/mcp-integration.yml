@@ -3,7 +3,7 @@ name: RIM MCP PostgreSQL 17 integration
 on:
   pull_request:
     paths:
-      - 'supabase/staged/mcp-v1.sql'
+      - 'supabase/migrations/20261209045346_rim_mcp_v1.sql'
       - 'tests/sql/mcp.integration.sql'
       - 'supabase/functions/rim-mcp/**'
       - 'supabase/functions/rim-mcp-manage/**'
@@ -12,7 +12,7 @@ on:
     branches:
       - main
     paths:
-      - 'supabase/staged/mcp-v1.sql'
+      - 'supabase/migrations/20261209045346_rim_mcp_v1.sql'
       - 'tests/sql/mcp.integration.sql'
       - 'supabase/functions/rim-mcp/**'
       - 'supabase/functions/rim-mcp-manage/**'

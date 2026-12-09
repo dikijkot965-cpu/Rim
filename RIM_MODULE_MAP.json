@@ -179,9 +179,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1297,
+    "node_tests": 1306,
     "browser_e2e": "Latest fully successful main build 48144112915 on source commit c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577: 3/3 Chromium browser smoke tests passed. Generated browser assets were published in 71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 160 applied versions; repository contains 160 executable migration sources; all 160 exact version matches. Financial core v1 and exchange v1 are deployed. Broad supabase db push remains disabled pending the separate full-schema parity gate.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 161 applied versions; repository contains 161 executable migration sources; all 161 exact version matches. Financial core v1, exchange v1 and MCP v1 are deployed. Broad supabase db push remains disabled pending the separate full-schema parity gate.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -250,7 +250,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog snapshot (2026-12-09): 148 public SECURITY DEFINER functions; 83 authenticated-executable; zero anon-executable. All 83 authenticated-executable functions have pinned search_path; 82 validate auth.uid(), while rim_exchange_list_markets exposes only non-sensitive market metadata to authenticated users. The eight finance RPCs and six exchange RPCs are included. Five financial and three exchange tables are in the non-exposed rim_private schema, have RLS enabled, and grant no direct SELECT to anon/authenticated. This is a catalog check, not proof of complete authorization correctness; two-account acceptance remains required.",
+    "security_definer_review": "Live production catalog snapshot (2026-12-09): 153 public SECURITY DEFINER functions; 83 authenticated-executable; 5 service_role-only MCP helpers; zero anon-executable. All 83 authenticated-executable functions have pinned search_path; 82 validate auth.uid(), while rim_exchange_list_markets exposes only non-sensitive market metadata. All five MCP helpers pin search_path and require auth.role()=service_role. Five financial, three exchange and three MCP control tables have RLS enabled; MCP tables grant no direct access to anon/authenticated. This is a catalog check, not proof of complete authorization correctness.",
     "multiple_permissive_policies": 35,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -258,9 +258,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 160,
-      "repository_sources": 160,
-      "exact_matches": 160,
+      "applied": 161,
+      "repository_sources": 161,
+      "exact_matches": 161,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -332,7 +332,7 @@
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
     "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
-    "mcp_postgres17": "Pending isolated PostgreSQL 17 workflow; MCP SQL remains staged. Edge Functions must be type-checked and deployed only after CI passes."
+    "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -443,9 +443,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 160,
-    "repository_sources": 160,
-    "exact_matches": 160,
+    "applied": 161,
+    "repository_sources": 161,
+    "exact_matches": 161,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -487,14 +487,15 @@
     "e2e_group_creation_and_member_insert_simulation": true,
     "e2e_test_fixture_cleanup_verified": true,
     "captured_at": "2026-12-09",
-    "security_definer_total": 148,
+    "security_definer_total": 153,
     "authenticated_executable": 83,
     "anon_executable": 0,
     "authenticated_executable_with_search_path": 83,
     "authenticated_executable_with_auth_uid_reference": 82,
-    "public_security_definer_functions": 148,
+    "public_security_definer_functions": 153,
     "authenticated_executable_security_definer_functions": 83,
-    "anon_executable_security_definer_functions": 0
+    "anon_executable_security_definer_functions": 0,
+    "service_role_executable_security_definer_functions": 5
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -505,12 +506,12 @@
     ]
   },
   "latest_ci": {
-    "commit": "cb48964e69450eec9e0bcef637c53d1edd64c860",
+    "commit": "1c477ca4f1668f2c2b86fadbb805278cb94509f5",
     "generated_assets_commit": "179fd0acaf635cedded8c818c40f7690cd614b76",
-    "main_commit": "a03269a56b40c626befcbde0abd615b1e6ebdfcd",
-    "verification_run": 48229114074,
-    "build_run": 48229114074,
-    "unit_regression_tests": 1297,
+    "main_commit": "d52c99899ebf2e4b2a3a232e3115dc6cd20bc284",
+    "verification_run": 48231701560,
+    "build_run": 48231701560,
+    "unit_regression_tests": 1306,
     "signal_relay_tests": 2,
     "browser_smoke_tests": 3,
     "result": "success",
@@ -518,7 +519,7 @@
     "security_sql_result": "success",
     "financial_ledger_run": 48227924434,
     "financial_ledger_result": "success",
-    "pages_deploy_run": 48229308053,
+    "pages_deploy_run": 48231701829,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.234",
     "release_target_commit": "179fd0acaf635cedded8c818c40f7690cd614b76",
@@ -529,8 +530,9 @@
     "release_archive_current_commit": true,
     "github_pages_deploy": "success",
     "main_build_publish_status": "success",
-    "release_archive": "v4.1.8-iteration.235",
-    "release_archive_includes_latest_commit": true
+    "release_archive": "v4.1.8-iteration.236",
+    "release_archive_includes_latest_commit": true,
+    "mcp_postgres17_run": 48231501868
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -700,9 +702,9 @@
   },
   "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement; production migration awaits PostgreSQL 17 CI.",
   "mcp_core": {
-    "migration": "supabase/staged/mcp-v1.sql",
-    "endpoint": "supabase/functions/rim-mcp/index.ts",
-    "connection_manager": "supabase/functions/rim-mcp-manage/index.ts",
+    "migration": "supabase/migrations/20261209045346_rim_mcp_v1.sql",
+    "endpoint": "https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp",
+    "connection_manager": "https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp-manage",
     "application": "src/application/mcp-connection-service.js",
     "controller": "src/application/mcp-connection-controller.js",
     "settings": "src/composition/settings-surface.js",
@@ -726,6 +728,18 @@
       "tests/mcp-edge-contract.test.js",
       "tests/sql/mcp.integration.sql"
     ],
-    "status": "Implemented on main as a staged read-only MCP service. Scoped bearer tokens are hashed, revocable and expiring; rate limits and tool audit are enabled. Secret/E2E conversation metadata and message bodies are excluded. PostgreSQL 17 CI and production Edge Function deployment pending."
+    "status": "Production migration 20261209045346 applied; both Edge Functions ACTIVE v1. Read-only MCP tools available through scoped bearer tokens. SQL helpers are service_role-only; no connection tokens or audit rows seeded.",
+    "edge_deployment": {
+      "rim_mcp": {
+        "status": "ACTIVE",
+        "version": 1,
+        "verify_jwt": false
+      },
+      "rim_mcp_manage": {
+        "status": "ACTIVE",
+        "version": 1,
+        "verify_jwt": true
+      }
+    }
   }
 }

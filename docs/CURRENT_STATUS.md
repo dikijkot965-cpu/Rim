@@ -1,3 +1,15 @@
+## RIM MCP v1 — production deployment — 2026-12-09
+
+- Applied production migration `20261209045346_rim_mcp_v1`. The migration creates three RLS-protected control tables and five SECURITY DEFINER helper RPCs restricted to `service_role`.
+- Deployed Edge Functions: `rim-mcp` ACTIVE v1 with gateway JWT verification disabled only because the endpoint validates its own high-entropy RIM bearer token; `rim-mcp-manage` ACTIVE v1 with gateway JWT verification enabled and an additional Supabase `auth.getUser` check.
+- MCP endpoint: `https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp`.
+- Six read-only tools: own profile, ordinary conversation metadata, own virtual-currency balances, exchange markets, aggregated order book and own exchange orders.
+- Per-connection scopes, SHA-256 token hashes, one-time token display, expiry (1–365 days), rotation, revocation, a maximum of ten active connections, 60 requests/minute and per-tool audit without storing arguments.
+- Secret conversations and all E2E conversations are excluded. No message bodies, ciphertext, message sending, transfers, issuance or order placement are exposed.
+- Production catalog: 3/3 MCP tables have RLS; 5/5 helper RPCs are executable by `service_role`; 0/5 by `authenticated` or `anon`; zero direct API-role table grants. No connection tokens, audit rows or rate buckets were seeded.
+- MCP PostgreSQL 17 integration and Deno type-check passed in workflow 48231501868. Main CI passed 1,306/1,306 unit/regression tests, 2/2 Signal Relay tests, 3/3 Chromium smoke tests and release publication.
+- Authentication v1 uses RIM-managed scoped bearer tokens, not a full OAuth 2.1 authorization server. OAuth authorization-code/PKCE discovery and consent remain a separate milestone.
+
 ## RIM MCP v1 — staged implementation — 2026-12-09
 
 - Added stateless MCP JSON-RPC over HTTP POST with `initialize`, `ping`, `tools/list` and `tools/call`.
@@ -24,14 +36,14 @@
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
-- Production migration ledger: 160 applied production migrations; 160 local SQL sources; 160 exact version matches; db push blocked.
+- Production migration ledger: 161 applied production migrations; 161 local SQL sources; 161 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
 - All five tables are empty. No currency, supply, account balance or transaction was seeded. A superadmin must create the initial virtual currency in the Finance workspace before users can open wallets.
 - Direct table access is denied to both `anon` and `authenticated` on all five tables; `service_role` retains controlled server access. The security advisor reports 77 authenticated-executable SECURITY DEFINER functions and zero anon-executable functions; all eight finance RPCs pin `search_path` and validate `auth.uid()`.
 - The system is closed-loop virtual currency only. It has no deposits, withdrawals, payment-provider integration, custody, external settlement or real-world securities.
-- Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 160/160.
+- Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 161/161.
 - Broad `supabase db push` remains disabled; this was a targeted additive migration, not a blanket schema push.
 
 ## Tools navigation correction — 2026-12-09

@@ -14,6 +14,7 @@
 
 ## Verification and production boundary
 
-- MCP SQL remains staged pending dedicated PostgreSQL 17 integration and Deno type-check.
-- Edge Functions are not deployed yet. Promote only after CI passes.
+- MCP PostgreSQL 17 integration and Deno type-check passed (workflow 48231501868). Main CI passed 1,306/1,306 unit/regression tests, 2/2 Signal Relay tests, 3/3 Chromium smoke tests and release publication.
+- Production migration `20261209045346_rim_mcp_v1` applied. Both Edge Functions are ACTIVE v1: `rim-mcp` uses custom bearer-token authentication (`verify_jwt=false`); `rim-mcp-manage` requires Supabase JWT (`verify_jwt=true`).
+- Catalog: three RLS-protected tables, five service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants. No MCP tokens have been seeded.
 - V1 uses scoped bearer tokens; it is not an OAuth 2.1 authorization server.

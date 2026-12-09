@@ -14,7 +14,7 @@ create function auth.role() returns text language sql stable as $$ select nullif
 insert into auth.users values ('00000000-0000-4000-8000-000000000001');
 \i supabase/migrations/20261209024610_rim_financial_core_v1.sql
 \i supabase/migrations/20261209043314_rim_exchange_v1.sql
-\i supabase/staged/mcp-v1.sql
+\i supabase/migrations/20261209045346_rim_mcp_v1.sql
 
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
