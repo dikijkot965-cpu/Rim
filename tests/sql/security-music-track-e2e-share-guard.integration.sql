@@ -83,6 +83,8 @@ create table storage.objects (
 alter table storage.objects enable row level security;
 
 grant select on public.conversations, public.conversation_members, public.music_tracks to authenticated;
+grant usage on schema storage to authenticated;
+grant execute on function storage.foldername(text) to authenticated;
 grant select on storage.objects to authenticated;
 grant select, insert, delete on public.music_track_access to authenticated;
 
