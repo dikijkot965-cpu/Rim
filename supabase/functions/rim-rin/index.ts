@@ -307,8 +307,32 @@ async function handleAction(actor: Actor, body: any) {
     const quota = await reserveGeneration(actor.id, mode);
     if (!quota.allowed) return { error: "daily_limit_reached", quota };
     let messages: Array<{ role: string; content: string }> = [];
-    const source = body.source === "trigger" ? "trigger" : "chat";
-    if (mode === "server" && source === "chat") {
+    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : "chat";
+    if (source === "own_analysis") {
+      const id = String(body.conversation_id || "");
+      if (!id) throw new Error("conversation_required");
+      const { data: conversation, error: conversationError } = await db.from("conversations")
+        .select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
+      if (conversationError || !conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
+        throw new Error("protected_conversation");
+      }
+      const { data: membership, error: membershipError } = await db.from("conversation_members")
+        .select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
+      if (membershipError || !membership) throw new Error("not_a_conversation_member");
+      // One-person opt-in is strictly limited to messages authored by the requesting user.
+      // No other participant's message body or attachment is queried.
+      const { data: ownMessages, error: ownError } = await db.from("chat_messages")
+        .select("body,created_at").eq("conversation_id", id).eq("sender_id", actor.id)
+        .is("encryption_version", null).is("encrypted_payload", null)
+        .order("created_at", { ascending: false }).limit(80);
+      if (ownError) throw ownError;
+      const rows = (ownMessages || []).reverse().filter((m: any) => typeof m.body === "string" && m.body.trim());
+      if (!rows.length) throw new Error("no_own_messages_to_analyze");
+      messages = [
+        ...rows.map((m: any) => ({ role: "user", content: String(m.body).slice(0, 6000) })),
+        { role: "user", content: "Проанализируй исключительно мои собственные сообщения выше: темы, аргументацию, стиль, вопросы и динамику моих интересов. Не делай выводов о других участниках и не утверждай, что видел их сообщения. Отделяй наблюдения от гипотез." }
+      ];
+    } else if (mode === "server" && source === "chat") {
       const id = String(body.conversation_id || "");
       const prompt = String(body.message || "").trim();
       if (!id || !prompt || prompt.length > 12000) throw new Error("server_message_required");
@@ -332,7 +356,7 @@ async function handleAction(actor: Actor, body: any) {
   }
   if (action === "complete_generation") {
     const mode = String(body.storage_mode || "");
-    const source = body.source === "trigger" ? "trigger" : "chat";
+    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : "chat";
     const answer = String(body.answer || "").trim();
     if (!answer || answer.length > 24000) throw new Error("invalid_answer");
     if (mode === "server" && source === "chat") {
