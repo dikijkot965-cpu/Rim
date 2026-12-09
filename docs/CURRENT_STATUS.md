@@ -1,6 +1,6 @@
-## Telegram OAuth Edge Function v8 — 2026-12-09
+## Telegram OAuth Edge Function v9 — 2026-12-09
 
-- Deployed telegram-auth version 8; status ACTIVE. The existing verify_jwt=false setting is unchanged because the endpoint validates Telegram's signed ID token, issuer, audience, expiry, nonce, redirect URI and PKCE exchange itself.
+- Deployed telegram-auth version 9; status ACTIVE. Version 8 was superseded after source comparison found the request parser changes were absent from that artifact; version 9 was redeployed from main and verified byte-for-byte. The existing verify_jwt=false setting is unchanged because the endpoint validates Telegram's signed ID token, issuer, audience, expiry, nonce, redirect URI and PKCE exchange itself.
 - Added a 16 KiB request-body cap, checks declared Content-Length when present, measures the actual UTF-8 body bytes, rejects malformed JSON and rejects null/array/non-object payloads before field processing.
 - No database migration or identity/session data change was made. Regression coverage was added for body-size, JSON-shape and existing OAuth verification invariants.
 - A full external Telegram OAuth round-trip was not executed as part of this deployment.

@@ -3,10 +3,10 @@
 ## Deployment
 
 - Function: telegram-auth
-- Production version: 8
+- Production version: 9
 - Status: ACTIVE
 - JWT gateway verification: false, unchanged. The function performs its own Telegram ID-token signature, issuer, audience, expiry and nonce checks, and enforces the registered redirect URI and PKCE verifier.
-- Source snapshot: current main at commit c7da492ca15b91003347d9845426469c83dbb61c; the deployed entrypoint was retrieved and compared with the committed source after publication.
+- Deployment source snapshot: commit 10b4e5f6631ea3668bced430c6cc58d4b7f6fcfc. The current main source at commit 41b95a102c4d961d2a4aabfcfcf4f73ade776589 was subsequently compared and remains byte-for-byte identical.
 
 ## Change
 
@@ -22,7 +22,7 @@ The OAuth protocol checks and identity provisioning behavior are unchanged. No d
 
 ## Verification
 
-- Supabase deployment API returned version 8 with status ACTIVE.
-- The deployment was built from the same source patch committed to GitHub.
+- Supabase deployment API returned version 9 with status ACTIVE. Version 8 was replaced after a post-deploy comparison showed the request parser update had not been included in that artifact; version 9 was redeployed from the committed source and verified byte-for-byte.
+- The deployment includes the 16 KiB request-body cap, declared-length validation, actual byte-length validation, strict JSON object parsing and explicit malformed-JSON handling.
 - Regression tests assert the body limit and preserve the existing PKCE, nonce, issuer, audience and redirect URI checks.
 - No live Telegram authorization round-trip was executed; deployment success is not represented as a full OAuth integration test.
