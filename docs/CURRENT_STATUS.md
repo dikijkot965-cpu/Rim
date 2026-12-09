@@ -1,3 +1,11 @@
+## Account security Edge Function v16 — 2026-12-09
+
+- Deployed rim-account-security version 16 to production. Deployment returned ACTIVE; verify_jwt=false was preserved because the function validates bearer sessions internally and has unauthenticated recovery actions guarded by credential verification and rate limits.
+- Deployed index.ts matches the committed GitHub source byte-for-byte (22,513 bytes). The companion recovery word dictionary was included in the deployment.
+- Corrected production version 15 drift: whitespace-normalization and base64url regular expressions had been double-escaped in the deployed artifact. The current source uses canonical normalization consistently across legacy/v3 phrase hashing and seed-only enable/login/disable flows.
+- Removed 24-word-only endpoint gates where the shared validator already supports both 12-word and 24-word formats. The validator remains responsible for dictionary and checksum validation.
+- No account rows, recovery credentials, passwords, sessions, or user data were modified during deployment. Runtime traffic verification remains pending a non-destructive authenticated smoke test.
+
 ## Non-E2E RLS policy consolidation — 2026-12-09
 
 - Applied production migration `20261209100558_rim_rls_policy_consolidation_non_e2e` to consolidate 13 non-E2E permissive-policy warning groups into single equivalent visibility predicates or action-specific write policies.

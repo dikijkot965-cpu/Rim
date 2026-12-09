@@ -50,3 +50,21 @@ test('12-word RIM phrase uses a separate 2048-token dictionary and 128-bit entro
   assert.match(edge, /recoveryWords12/);
   assert.match(edge, /words.length === 12/);
 });
+
+
+test('account recovery normalizes phrases and emits valid base64url in every recovery path', () => {
+  const source = fs.readFileSync(path.join(root, 'supabase/functions/rim-account-security/index.ts'), 'utf8');
+  const canonicalWhitespaceNormalizer = 'replace(/\\s+/g, " ")';
+  assert.ok(source.split(canonicalWhitespaceNormalizer).length - 1 >= 7,
+    'legacy hashing, v3 hashing, save, enable, login, disable and redeem must share whitespace normalization');
+  assert.equal(source.includes('replace(/\\\\s+/g, " ")'), false,
+    'double-escaped whitespace regex would match literal backslash-s instead of whitespace');
+  assert.ok(source.includes('replace(/\\+/g, "-").replace(/\\//g, "_")'),
+    'base64url encoding must replace plus and slash characters');
+  assert.equal(source.includes('replace(/\\\\+/g, "-")'), false,
+    'double-escaped base64url regex would fail to replace plus characters');
+  assert.doesNotMatch(source, /words\\.length !== 24/,
+    '12-word recovery phrases must not be rejected by 24-word-only endpoint checks');
+  assert.match(source, /words\\.length === 12/);
+  assert.match(source, /words\\.length === 24/);
+});
