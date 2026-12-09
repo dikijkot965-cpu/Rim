@@ -1,3 +1,10 @@
+## MCP argument-contract hardening — 2026-12-09
+
+- The MCP endpoint now validates every `tools/call` argument object against the same JSON Schema published by `tools/list`.
+- Unknown properties, missing required values, non-object payloads, coerced numeric strings/booleans, unsafe integers, out-of-range values and malformed UUIDs are rejected as `invalid_arguments` before database access.
+- The validator is shared by the Deno Edge Function and Node regression tests. PostgreSQL schema, production data, scopes, token lifecycle and the six read-only tools are unchanged.
+- Verification is pending the main GitHub Actions run and the dedicated MCP PostgreSQL/Deno workflow. The production Edge Function must be redeployed before this hardening is active.
+
 ## RIM MCP v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209045346_rim_mcp_v1`. The migration creates three RLS-protected control tables and five SECURITY DEFINER helper RPCs restricted to `service_role`.

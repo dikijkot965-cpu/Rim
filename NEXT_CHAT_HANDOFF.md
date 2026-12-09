@@ -1,3 +1,10 @@
+# MCP tool argument-contract hardening — 2026-12-09
+
+- The base main source was release `4.1.8-iteration.236`, commit `b96935bab2d97377c917836019d0e66d068c1741`; this backend-only change does not alter the browser release marker.
+- Added a shared JSON Schema validator for the MCP `tools/call` boundary. It rejects extra properties, missing required arguments, non-object inputs, type coercion, unsafe integers, out-of-range values and malformed UUIDs.
+- Added Node regression tests and expanded the dedicated PostgreSQL 17/Deno workflow path filters.
+- Production MCP migration is unchanged. The Edge Function deployment is pending successful CI; do not claim production hardening until the updated `rim-mcp` function is deployed and its ACTIVE version is confirmed.
+
 # Iteration 203 — E2E relay wakeup isolation (2026-12-04)
 
 - Replaced direct Postgres Changes subscription to `rim_e2e_relay_envelopes` with metadata-only wakeups from `rim_e2e_relay_wakeups`.

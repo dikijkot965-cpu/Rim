@@ -7,6 +7,8 @@ on:
       - 'tests/sql/mcp.integration.sql'
       - 'supabase/functions/rim-mcp/**'
       - 'supabase/functions/rim-mcp-manage/**'
+      - 'tests/mcp-tool-arguments.test.js'
+      - 'tests/mcp-edge-contract.test.js'
       - '.github/workflows/mcp-integration.yml'
   push:
     branches:
@@ -16,6 +18,8 @@ on:
       - 'tests/sql/mcp.integration.sql'
       - 'supabase/functions/rim-mcp/**'
       - 'supabase/functions/rim-mcp-manage/**'
+      - 'tests/mcp-tool-arguments.test.js'
+      - 'tests/mcp-edge-contract.test.js'
       - '.github/workflows/mcp-integration.yml'
 
 permissions:

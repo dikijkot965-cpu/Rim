@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { validateMcpToolArguments } from "./tool-arguments.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -42,8 +43,8 @@ function toolResult(value: unknown, isError = false) {
   return { content: [{ type: "text", text: JSON.stringify(value) }], isError };
 }
 function integerArg(value: unknown, fallback: number, min: number, max: number) {
-  const n = value === undefined ? fallback : Number(value);
-  if (!Number.isSafeInteger(n) || n < min || n > max) throw new Error("invalid_arguments");
+  const n = value === undefined ? fallback : value;
+  if (typeof n !== "number" || !Number.isSafeInteger(n) || n < min || n > max) throw new Error("invalid_arguments");
   return n;
 }
 async function authenticate(request: Request): Promise<Connection | null> {
@@ -63,7 +64,10 @@ async function recordAudit(connection: Connection, method: string, tool: string 
   });
   if (error) console.error("rim-mcp.audit.write.failed", error.message);
 }
-async function executeTool(connection: Connection, name: string, args: Record<string, unknown>) {
+async function executeTool(connection: Connection, name: string, rawArgs: unknown) {
+  const spec = TOOL_SPECS.find(tool => tool.name === name);
+  if (!spec) throw new Error("tool_not_found");
+  const args = validateMcpToolArguments(spec, rawArgs) as Record<string, unknown>;
   const ownerId = connection.owner_user_id;
   if (name === "rim.identity.me") {
     const { data, error } = await db.from("profiles")
@@ -100,8 +104,8 @@ async function executeTool(connection: Connection, name: string, args: Record<st
     return data || [];
   }
   if (name === "rim.exchange.order_book") {
-    const marketId = String(args.market_id || "");
-    if (!UUID.test(marketId)) throw new Error("invalid_arguments");
+    const marketId = args.market_id;
+    if (typeof marketId !== "string" || !UUID.test(marketId)) throw new Error("invalid_arguments");
     const depth = integerArg(args.depth, 20, 1, 50);
     const { data, error } = await db.rpc("rim_mcp_get_order_book", { p_market_id: marketId, p_depth: depth });
     if (error) throw new Error(error.code === "P0002" ? "market_not_found" : "exchange_order_book_read_failed");
@@ -174,7 +178,7 @@ Deno.serve(async (request: Request) => {
       await recordAudit(connection, body.method, name, "denied", performance.now() - started);
       return reply(rpcResult(id, toolResult({ error: "missing_scope", required_scope: spec.scope }, true)));
     }
-    const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
+    const args = params.arguments === undefined ? {} : params.arguments;
     try {
       const value = await executeTool(connection, name, args);
       await recordAudit(connection, body.method, name, "ok", performance.now() - started);

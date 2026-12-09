@@ -726,9 +726,10 @@
     "tests": [
       "tests/mcp-connection-service.test.js",
       "tests/mcp-edge-contract.test.js",
-      "tests/sql/mcp.integration.sql"
+      "tests/sql/mcp.integration.sql",
+      "tests/mcp-tool-arguments.test.js"
     ],
-    "status": "Production migration 20261209045346 applied; both Edge Functions ACTIVE v1. Read-only MCP tools available through scoped bearer tokens. SQL helpers are service_role-only; no connection tokens or audit rows seeded.",
+    "status": "Production migration 20261209045346 applied; both Edge Functions ACTIVE v1. Read-only MCP tools available through scoped bearer tokens. Tool arguments are now validated against advertised JSON Schema in source; production Edge Function deployment pending CI.",
     "edge_deployment": {
       "rim_mcp": {
         "status": "ACTIVE",
@@ -740,6 +741,7 @@
         "version": 1,
         "verify_jwt": true
       }
-    }
+    },
+    "argument_validation": "supabase/functions/rim-mcp/tool-arguments.js"
   }
 }

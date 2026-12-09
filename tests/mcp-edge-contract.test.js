@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const mcp = await readFile(new URL('../supabase/functions/rim-mcp/index.ts', import.meta.url),'utf8');
 const manage = await readFile(new URL('../supabase/functions/rim-mcp-manage/index.ts', import.meta.url),'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261209045346_rim_mcp_v1.sql', import.meta.url),'utf8');
+const toolArguments = await readFile(new URL('../supabase/functions/rim-mcp/tool-arguments.js', import.meta.url),'utf8');
 
 test('RIM MCP implements stateless JSON-RPC tools over POST and requires scoped bearer tokens',()=>{
  assert.match(mcp,/jsonrpc:\s*"2\.0"/);
@@ -35,4 +36,11 @@ test('MCP database contract denies API table access and grants helper RPCs to se
  assert.match(migration,/grant execute on function public\.rim_mcp_check_rate_limit.*to service_role/s);
  assert.match(migration,/rim_mcp_list_financial_accounts/);
  assert.match(migration,/rim_mcp_get_order_book/);
+});
+
+test('MCP runtime enforces the JSON Schema contract advertised by tools/list',()=>{
+ assert.match(mcp,/validateMcpToolArguments\\(spec, rawArgs\\)/);
+ assert.match(toolArguments,/additionalProperties === false/);
+ assert.match(toolArguments,/Number\\.isSafeInteger/);
+ assert.match(toolArguments,/rule\\.format === "uuid"/);
 });
