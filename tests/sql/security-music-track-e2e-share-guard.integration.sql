@@ -28,8 +28,14 @@ create table auth.users (id uuid primary key);
 create or replace function storage.foldername(name text)
 returns text[] language sql immutable
 as $function$
-  select case when position('/' in name) > 0
-    then string_to_array(regexp_replace(name, '/[^/]*
+  select case
+    when strpos(name, '/') = 0 then '{}'::text[]
+    else string_to_array(
+      substr(name, 1, length(name) - length(split_part(name, '/', array_length(string_to_array(name, '/'), 1))) - 1),
+      '/'
+    )
+  end
+$function$;
 
 create or replace function private.rim_seed_session_authorized()
 returns boolean
