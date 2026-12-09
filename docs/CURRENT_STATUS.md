@@ -1,13 +1,23 @@
+## Non-E2E RLS policy consolidation — 2026-12-09
+
+- Applied production migration `20261209100558_rim_rls_policy_consolidation_non_e2e` to consolidate 13 non-E2E permissive-policy warning groups into single equivalent visibility predicates or action-specific write policies.
+- The migration preserves each previous row-visibility/write predicate, keeps all restrictive `rim_seed_only_session_gate` policies, and does not alter any E2E policy, table, function, or key/relay object.
+- Post-deployment catalog verification: zero duplicate permissive policy groups across the 13 target tables; 90 restrictive seed-session gates remain; all 203 public tables still have RLS enabled; 30 replacement policies are present.
+- Supabase Performance Advisor multiple-permissive-policy findings decreased from 14 to 1. The sole remaining finding is the E2E diagnostics SELECT policy pair and was intentionally left untouched.
+- Authenticated-executable SECURITY DEFINER advisor count is 95; no anon-executable public SECURITY DEFINER functions were found in the catalog review. Function-by-function authorization review remains open; no broad EXECUTE revocation was attempted.
+- Unindexed foreign-key advisor count remains 120 and unused-index count is 161. These are separate workload/index-selection tasks; no bulk index creation or deletion was performed.
+- Broad `supabase db push` remains blocked pending full live-schema diff and migration replay.
+
 ## Production migration parity re-audit — 2026-12-09
 
-- Live Supabase migration inventory: 163 applied versions. Repository executable sources: 163. Exact version identifiers: 163/163. The latest applied version is `20261209064722` (`rim_rin_personality_feedback`).
+- Live Supabase migration inventory: 164 applied versions. Repository executable sources: 164. Exact version identifiers: 164/164. The latest applied version is `20261209100558` (`rim_rls_policy_consolidation_non_e2e`).
 - Recovered the missing feedback migration source from the production catalog: nine columns, user FK with cascade, rating/reason/excerpt bounds, `(user_id, message_id)` uniqueness, descending creation index, RLS enabled, no direct-client policies, and table privileges limited to `service_role`. The original SQL text was not present in GitHub; the recovered source is explicitly marked and covered by isolated PostgreSQL 17 integration tests.
 - Corrected the RIN trigger-runtime source filename to the actual production version `20261208182236_rim_rin_trigger_runtime`. The stored production migration statement and local SQL were compared after removing SQL comments and normalizing formatting; their executable content matches.
 - Reconciled the bank-directory source with the applied production definition: `rim_bank_add_member` preserves the immutable `owner` role in its ON CONFLICT update predicate. The loan-rate column is independently NOT NULL at the table level.
 - Live security catalog: 165 SECURITY DEFINER functions; 95 executable by authenticated; zero executable by anon; all 165 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 163 applied production migrations; 163 local SQL sources; 163 exact version matches; db push blocked.
+- Production migration ledger: 164 applied production migrations; 164 local SQL sources; 164 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
