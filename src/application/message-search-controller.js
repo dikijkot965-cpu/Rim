@@ -92,7 +92,13 @@ export class MessageSearchController {
     let target;
     if (protectedScope) {
       const rows = await this.e2eMessageStore?.searchConversation?.(conversation.id, query, { limit: 500 }) || [];
-      target = rows.find(item => String(item.messageId || item.id) === String(messageId));
+      const match = rows.find(item => String(item.messageId || item.id) === String(messageId));
+      if (match) target = {
+        id: String(match.messageId || match.id),
+        conversation_id: String(match.conversationId || conversation.id),
+        created_at: new Date(Number(match.timestamp || Date.now())).toISOString(),
+        _rimLocalOnly: true
+      };
     } else {
       const results = await this.repository.searchInConversation(conversation.id, query, { limit: 30 });
       if (!results.ok) { this.window?.toast?.(results.error?.message || 'Не удалось открыть найденное сообщение.'); return; }
@@ -100,7 +106,7 @@ export class MessageSearchController {
     }
     if (!target) { this.window?.toast?.('Сообщение больше недоступно в локальной истории.'); return; }
     try {
-      if (!protectedScope) await this.timeline.loadAround(target);
+      await this.timeline.loadAround(target);
       this.close();
       const selector = `.message[data-id="${this.window?.CSS?.escape ? this.window.CSS.escape(messageId) : String(messageId).replace(/[^a-zA-Z0-9_-]/g, '')}"]`;
       const node = this.document.querySelector(selector);
