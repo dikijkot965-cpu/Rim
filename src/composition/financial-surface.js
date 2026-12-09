@@ -199,12 +199,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         '</div><div class="rim-finance-account-meta">Вкладов: ' + escapeHTML(bank.deposit_product_count ?? '—') +
         ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div>' + action + '</article>';
     }).join('') : '<div class="rim-finance-empty">Банков пока нет. Можно зарегистрировать первый банк RIM.</div>';
+    const managedBanks = banks.filter(bank => myBanksCache.some(mine => mine.bank_id === bank.bank_id));
     const previous = activeBankId || select.value;
-    select.innerHTML = banks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
+    select.innerHTML = managedBanks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
       escapeHTML(bank.name + ' · ' + (bank.member_role || bank.status || bank.bank_status || 'банк')) + '</option>').join('');
-    activeBankId = banks.some(bank => bank.bank_id === previous) ? previous : (banks[0]?.bank_id || null);
+    activeBankId = managedBanks.some(bank => bank.bank_id === previous) ? previous : (managedBanks[0]?.bank_id || null);
     if (activeBankId) select.value = activeBankId;
-    else select.innerHTML = '<option value="">Нет банков</option>';
+    else select.innerHTML = '<option value="">Нет банков под вашим управлением</option>';
   }
 
   function renderBankProducts(deposits, loans) {
