@@ -113,6 +113,16 @@ test('Supabase repository uses RPC only and serializes exact amounts', async () 
   assert.equal(calls[0].args.p_amount_minor_units, '9223372036854775807');
 });
 
+test('repository reads active currencies through the catalogue RPC', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name, args) => { calls.push({ name, args }); return { data: [{ currency_code: 'RUB-RIM' }], error: null }; }
+  });
+  const currencies = await repository.getCurrencies();
+  assert.equal(currencies[0].currency_code, 'RUB-RIM');
+  assert.deepEqual(calls, [{ name: 'rim_finance_list_currencies', args: undefined }]);
+});
+
 test('repository reads bounded history through the account-scoped RPC', async () => {
   const calls = [];
   const repository = new FinancialLedgerRepository({
