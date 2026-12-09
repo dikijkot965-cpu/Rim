@@ -577,7 +577,7 @@ lifecycle.add(() => unsubscribeDirectoryAuth?.());
 const timelineSurface = bindMessageTimelineSurface({
   messageRepository,
   storageClient: legacy.db.storage,
-  loadLocalMessages: (conversation, options = {}) => e2eSignalRuntime.getLocalConversation(conversation.id, { limit: options.limit || 500 }),
+  loadLocalMessages: (conversation, options = {}) => e2eMessageStore.getConversation(conversation.id, { limit: options.limit || 500 }),
   e2eMessageStore,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
