@@ -176,7 +176,9 @@
       "tests/banking-service.test.js"
     ],
     "database": [
-      "supabase/migrations/20261209063034_rim_banking_directory_v1.sql"
+      "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
+      "supabase/migrations/20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance.sql",
+      "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -191,7 +193,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1306,
     "browser_e2e": "Latest fully successful main build 48144112915 on source commit c0eaf321d4535bfdb40f0a585df9ea4ab1cfa577: 3/3 Chromium browser smoke tests passed. Generated browser assets were published in 71c1ccebbbd0f1c1bc1e68d900277cc5ce1a1574. This is CI browser smoke, not Android-device acceptance or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 163 applied versions; repository contains 163 executable migration sources; all 163 version identifiers match. The source for 20261209064722_rim_rin_personality_feedback was reconstructed from the live catalog; its schema contract is covered by isolated PostgreSQL 17 integration tests. Financial core v1, exchange v1, MCP v1, bank directory v1 and RIN feedback are deployed. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-09: 166 applied versions; repository contains 166 executable migration sources; all 166 version identifiers match. The source for 20261209064722_rim_rin_personality_feedback was reconstructed from the live catalog; its schema contract is covered by isolated PostgreSQL 17 integration tests. Financial core v1, exchange v1, MCP v1, bank directory v1 and RIN feedback are deployed. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -249,18 +251,18 @@
     ],
     "legacy_script_tags_remaining": [],
     "runtime_bootstrap": "assets/js/rim-runtime-bootstrap.js",
-    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths; secret direct chats require e2e_mode=required and encrypted challenge/ACK readiness; no plaintext fallback for required scopes. Production live two-account acceptance remains outstanding.",
+    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. Secret direct chats create both memberships immediately without peer acceptance; required scopes fail closed without plaintext fallback. Direct, private-group and private-channel text use pairwise Signal sessions; offline mailbox recovery, reconnect and multi-device fan-out have automated coverage. Optional identity challenge/ACK is not a send or chat-creation gate. Local E2E search decrypts only the current device's AES-GCM cache. Encrypted media coverage and real production two-account/browser/Android acceptance remain outstanding.",
     "chat_media_loading": "text paints before bounded asynchronous media URL hydration",
     "device_lock": "4-digit PIN, configurable 0/1/5/10/30 minute auto-lock grace, progressive local retry delay; legacy 8-digit PIN remains accepted",
     "e2e_scope_policy": "Direct conversations, private groups and private channels eligible; public channels excluded; required mode is trusted-deployment-only and rejects plaintext writes.",
     "zladen_system_bot": "Production has Zladen command, moderation, economy, trigger, clan and reminder handlers; migrations 136–141, 170 and 171 are applied, pg_cron runs the reminder dispatcher every minute, and rim-zladen Edge Function is ACTIVE. Iteration 176 adds the group admin command console and trigger forms.",
-    "message_search": "Scoped plaintext-only conversation search with bounded context jump; server search explicitly refuses E2E/pending/unknown scopes. Local encrypted E2E search remains future work.",
+    "message_search": "Ordinary chat search is conversation-scoped; secret-chat search scans the current account's device-local AES-GCM cache, sends no plaintext query/results to Supabase, and fails explicitly above 5,000 local rows.",
     "chat_startup": "Classic bootstrap waits for modular app readiness before authenticated initialization; 20-second visible timeout state prevents an endless initial chat-list placeholder.",
     "browser_bundle": "Root index.html loads assets/js/rim-app.bundle.js; pinned Signal SDK is bundled and SQLite worker/WASM are same-origin root assets.",
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog re-audit (2026-12-09, after bank directory v1): 165 public SECURITY DEFINER functions; 95 authenticated-executable; zero anon-executable; all 165 pin search_path. Of the 95 authenticated-executable functions, 93 reference auth.uid(); the two catalog-list functions without auth.uid() are rim_exchange_list_markets() and rim_bank_list(). All 12 bank RPCs are authenticated-only with pinned search_path; all five bank tables have RLS. Authenticated and anon roles cannot CREATE in public. This is a catalog/privilege check, not proof of complete authorization correctness.",
+    "security_definer_review": "Live production catalog re-audit (2026-12-09, after bank directory v1): 163 public SECURITY DEFINER functions; 93 authenticated-executable; zero anon-executable; all 165 pin search_path. Of the 95 authenticated-executable functions, 91 reference auth.uid(); the two catalog-list functions without auth.uid() are rim_exchange_list_markets() and rim_bank_list(). All 12 bank RPCs are authenticated-only with pinned search_path; all five bank tables have RLS. Authenticated and anon roles cannot CREATE in public. This is a catalog/privilege check, not proof of complete authorization correctness.",
     "multiple_permissive_policies": 35,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -268,9 +270,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 164,
-      "repository_sources": 164,
-      "exact_matches": 164,
+      "applied": 166,
+      "repository_sources": 166,
+      "exact_matches": 166,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -453,9 +455,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 163,
-    "repository_sources": 163,
-    "exact_matches": 163,
+    "applied": 166,
+    "repository_sources": 166,
+    "exact_matches": 166,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -653,7 +655,7 @@
     "production_migration": "20261209024610"
   },
   "e2e_multi_device": {
-    "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production rollout remains disabled",
+    "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production schema and server functions deployed, client rollout remains disabled pending real browser/Android acceptance.",
     "runtime": [
       "src/security/e2e/signal-protocol-runtime.js"
     ],
@@ -674,10 +676,17 @@
       "tests/e2e-device-link-approval-vault.test.js",
       "tests/e2e-device-link-primary-proof.test.js",
       "tests/supabase-e2e-device-link-client.test.js",
-      "tests/e2e-device-link-settings-gate.test.js"
+      "tests/e2e-device-link-settings-gate.test.js",
+      "tests/e2e-signal-protocol-two-account.test.js"
     ],
-    "status": "Client source implements account/slot-isolated Signal runtime selection for slots 2–5, non-exportable device approval keys, and a RIM-native X25519 + ML-KEM-768 encrypted identity-transfer flow. UI is feature-flagged. Production remains disabled: live rim-e2e-device-link is Edge Function v1; rim-e2e-relay is v2 and lacks the get_device_directory action required by current mainline; approval-key columns are absent; 3 active device rows are all primary slot 1 and there are no secondary rows or link requests. The primary-proof migration candidate now has fail-closed schema/RPC/ACL preflight and a PostgreSQL 17 integration fixture. Real browser/Android two-device acceptance and complete revocation lifecycle remain outstanding.",
-    "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md"
+    "status": "Production migration 20261209101443 is applied. rim-e2e-device-link V2 and rim-e2e-relay V3 are ACTIVE with verify_jwt=true. Device-bound Ed25519 approval-key columns and service_role-only RPCs are present. Three existing registered devices remain primary slot 1; zero secondary devices and zero pending link requests. The client feature flag remains off until real browser/Android two-device acceptance, revocation lifecycle tests, and cross-account isolation pass.",
+    "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md",
+    "production_migration": "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
+    "production_edge_functions": {
+      "rim-e2e-device-link": "V2 ACTIVE, verify_jwt=true",
+      "rim-e2e-relay": "V3 ACTIVE, verify_jwt=true"
+    },
+    "rollout_feature_flag": "disabled pending real device acceptance"
   },
   "staged_security": {
     "music_track_e2e_share_guard": {
@@ -688,12 +697,6 @@
       "integration_test_status": "passed",
       "last_verified_run": "48227924434",
       "client_runtime_status": "merged to main; 1290 unit/regression and 2 Signal Relay tests passed"
-    },
-    "primary_device_link_proof": {
-      "migration": "supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql",
-      "integration_test": "tests/sql/security-e2e-device-link-primary-proof.integration.sql",
-      "status": "Fail-closed preflight now verifies the live table/column contract, expected legacy RPC signatures, and service_role-only ACLs before dropping/replacing old RPCs. The exact candidate passes PostgreSQL 17 integration run 48143359275. Not applied to production; matching Edge Functions remain deployed at v1/v2 and the client feature flag stays off.",
-      "last_verified_run": "48143983769"
     }
   },
   "exchange_core": {
