@@ -8,7 +8,7 @@
 - JWT gateway verification: disabled, unchanged from version 15; the handler validates bearer tokens with Supabase Auth for authenticated actions. Recovery actions without a session require valid recovery material and server-side rate limits.
 - Entrypoint: index.ts
 - Companion file: recovery-words.ts
-- Source: main at deployment time, commit 6c178087f3037cf4354c17f11612d0597e1273a7.
+- Deployment source snapshot: commit 0ca0493007850dfd54a9520815a301581acf622b. The current main source at commit f9d12974ba10fddb0a6e33fe86b51e0108297be6 was also compared with production and remains byte-for-byte identical.
 - Deployed entrypoint length: 22,513 bytes; the deployed file was compared with GitHub and matched byte-for-byte.
 
 ## Defects corrected
