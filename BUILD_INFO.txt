@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 232 (client source); production DB Iteration 216
+RIM 4.1.8 — Iteration 233 (client source); production DB Iteration 216
 Focus: expose the RIM finance module preview in the authenticated app shell; continue hardening membership RPCs, spam controls and admin analytics.
 
 Iteration 211 production RPC migration applied. Iteration 212 revoked existing anon table/sequence grants: 0 current anon table grants and 0 anon sequence grants remain. Iterations 213–214 block member removal from E2E-required groups and private channels until atomic key rotation is available. Iteration 215 serializes group owner transfer/removal/leave under a parent-row lock. Iteration 216 serializes group role changes with those mutations. Six owner-managed anon default ACL records remain unresolved (tables, sequences and function EXECUTE defaults). Production migration ledger reconciled at 133/133. Latest full CI for database Iterations 213–216 (commit b97d729c8b393593f155308b60055ddc8ded25f7) passed 981/981 unit/regression tests and 2/2 Signal relay tests, architecture/syntax checks, browser smoke, Cloudflare build and package publication. Artifact: RIM_4.1.8_ITERATION_210 (13,506,622 bytes), SHA-256 6d869b18a8d3528e1e49d841aac3e656a020c8072aa10025d41c92de0424d1d1. [GitHub Actions run 47489158937].
@@ -24,3 +24,6 @@ Iteration 232 financial-core increment: RPC-only application service and Supabas
 
 
 Iteration 232: interactive financial workspace integrated into the authenticated app shell. The UI calls FinancialCoreService and the Supabase RPC adapter for account snapshots, wallet opening, peer transfers, 24-hour holds and admin currency creation. The SQL schema remains staged and is not deployed to production; RPC calls report this until isolated PostgreSQL 17 validation and production migration gates are completed.
+
+
+Iteration 233: redesigned the authenticated finance workspace with a responsive bank-inspired layout and an explicit refresh control for account snapshots and transaction history. This is a client UI increment only; the finance RPC schema remains staged and production balances/database objects are unchanged.

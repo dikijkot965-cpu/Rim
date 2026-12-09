@@ -22,6 +22,10 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /setAttribute\('aria-modal','true'\)/);
   assert.match(financeSurface, /aria-labelledby','rimFinancePanelTitle'/);
   assert.match(financeSurface, /data-finance-transactions/);
+  assert.match(financeSurface, /data-finance-refresh/);
+  assert.match(financeSurface, /Обновляем счета и историю операций/);
+  assert.match(css, /\.rim-finance-head-actions/);
+  assert.match(css, /\.rim-finance-form button:hover/);
   assert.match(css, /\.rim-finance-overlay\{/);
   assert.match(css, /\.rim-finance-transaction\{/);
   assert.match(css, /@media\(max-width:620px\)/);
