@@ -105,31 +105,9 @@ export class E2EScopeRepository {
     const members = await this.client.from(membershipTable).select('user_id').eq(membershipKey, scope.id);
     if (members.error) return Err(members.error);
 
-    let invitationStatus = null;
-    if (scope.type === 'direct') {
-      const invitation = await this.getDirectInvitationStatus(scope.id);
-      if (!invitation.ok) return invitation;
-      invitationStatus = invitation.value;
-      if (invitationStatus.accepted !== true) {
-        const peerUserId = invitationStatus.peer_user_id
-          || (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId))
-          || null;
-        return Ok({
-          scope: { ...scope, ...result.data },
-          enabled: true,
-          pendingSecretRequest: true,
-          invitationStatus,
-          peerUserId,
-          memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))],
-          readiness: Object.freeze({
-            ready: false,
-            transportReady: false,
-            identityVerified: false,
-            reason: 'Секретное приглашение ещё не принято собеседником. Передача сообщений заблокирована.'
-          })
-        });
-      }
-    }
+    // Secret direct chats are created immediately for both members. No peer acceptance
+    // is required; cryptographic readiness is evaluated from registered devices below.
+    const invitationStatus = null;
 
     const devices = await this.client.rpc('rim_e2e_get_scope_device_readiness', {
       p_scope_type: scope.type,
