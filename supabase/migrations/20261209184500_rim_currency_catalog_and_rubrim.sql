@@ -51,7 +51,7 @@ begin
       raise exception 'financial_admin_required_for_rubrim_seed' using errcode = '42501';
     end if;
     perform set_config('request.jwt.claim.sub',v_admin::text,true);
-    perform public.rim_finance_create_currency('RUB-RIM','Рубль RIM','₽R',2,null);
+    perform public.rim_finance_create_currency('RUB-RIM'::text,'Рубль RIM'::text,'₽R'::text,2::smallint,null::bigint);
   end if;
 end
 $seed$;
