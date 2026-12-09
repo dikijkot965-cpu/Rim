@@ -220,15 +220,8 @@ export function bindShellSurface({
     if (!result.ok) notify?.(result.error?.message || 'Не удалось создать чат');
     return result;
   };
-  // Group creation is owned exclusively by GroupsSurface; do not shadow its modal route here.
-  win.newSecretDirectChat = async () => {
-    const result = await composeChat.newSecretDirect();
-    if (!result.ok) notify?.(result.error?.message || 'Не удалось создать секретный чат');
-    return result;
-  };
   lifecycle?.add?.(() => {
     win.__RIM_COMPOSE_CHAT_OWNED = false;
-    try { delete win.newSecretDirectChat; } catch { /* ignore */ }
   });
 
   const imperialCabinet = new ImperialCabinetController({
