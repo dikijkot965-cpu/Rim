@@ -14,8 +14,8 @@ function functionBody(name) {
 }
 
 test('financial core is deployed and remains closed-loop virtual currency', () => {
-  assert.match(migration.slice(0, 500), /PROMOTED TO PRODUCTION/i);
-  assert.match(migration.slice(0, 500), /Canonical executable source: supabase\/migrations\/20261209024610_rim_financial_core_v1\.sql/i);
+  assert.match(migration.slice(0, 500), /production migration/i);
+  assert.match(migration.slice(0, 500), /Applied to the RIM Messenger production database on 2026-12-09/i);
   assert.match(migration.slice(0, 500), /Closed-loop virtual units only/i);
   assert.match(migration.slice(0, 500), /No cash deposits, withdrawals, external settlement/i);
 });
