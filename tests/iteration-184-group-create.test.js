@@ -36,15 +36,20 @@ test('group command calls the atomic RPC rather than creating a member-owned gro
 });
 
 test('direct chats expose lock-free secret creation through menu, profile and create picker', async () => {
-  const app = await read('src/app.js');
-  const info = await read('src/application/chat-info-controller.js');
-  const audience = await read('src/composition/chat-audience.js');
-  assert.match(app, /const visible = conversation\?\.type === 'direct'/);
-  assert.match(app, /window\.startSecretChatWith\(peerId\)/);
-  assert.match(info, /data-rim-info-action="create-secret-chat"/);
-  assert.match(info, /data-peer-id=.*escapeHtml\(peerUserId\)/);
-  assert.match(info, /startSecretChatWith\?\.\(button\.dataset\.peerId/);
-  assert.match(audience, /win\.__RIM_LEGACY_CONTEXT\?\.getActiveConversation\?\.\(\)/);
+  const [app, info, social, creation, html] = await Promise.all([
+    read('src/app.js'),
+    read('src/application/chat-info-controller.js'),
+    read('src/composition/social-surface.js'),
+    read('src/composition/community-creation-surface.js'),
+    read('index.html')
+  ]);
+  assert.match(app, /data-rim-chat-menu-action="secret"/);
+  assert.match(app, /window\\.startSecretChatWith\\(peerId\\)/);
+  assert.doesNotMatch(info, /create-secret-chat|startSecretChatWith/);
+  assert.match(social, /win\\.newSecretDirectChat = openSecretDirectPicker/);
+  assert.match(social, /data-rim-secret-direct-search/);
+  assert.match(creation, /win\\.newSecretDirectChat\\?\\.\\(\\)/);
+  assert.doesNotMatch(html, /rimE2EVerifyBtn/);
 });
 
 test('channel moderation metadata is readable only through a manager-scoped RLS policy', async () => {
