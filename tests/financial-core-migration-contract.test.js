@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/staged/financial-core-v1.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261209024610_rim_financial_core_v1.sql', import.meta.url), 'utf8');
 
 function functionBody(name) {
   const marker = `create or replace function public.${name}(`;
@@ -13,8 +13,9 @@ function functionBody(name) {
   return migration.slice(start, end + 4);
 }
 
-test('financial core remains explicitly staged and closed-loop', () => {
-  assert.match(migration.slice(0, 500), /STAGED ONLY/i);
+test('financial core is deployed and remains closed-loop virtual currency', () => {
+  assert.match(migration.slice(0, 500), /PROMOTED TO PRODUCTION/i);
+  assert.match(migration.slice(0, 500), /Canonical executable source: supabase\/migrations\/20261209024610_rim_financial_core_v1\.sql/i);
   assert.match(migration.slice(0, 500), /Closed-loop virtual units only/i);
   assert.match(migration.slice(0, 500), /No cash deposits, withdrawals, external settlement/i);
 });
