@@ -60,7 +60,7 @@ test('production finance migration is reconciled with the applied Supabase ledge
   assert.match(exchange, /create table if not exists rim_private\.exchange_markets/i);
   assert.ok(ledger.migrations.some(item => item.version === '20261209043314' && item.name === 'rim_exchange_v1' && item.source_path === 'supabase/migrations/20261209043314_rim_exchange_v1.sql'));
   assert.match(mcp, /RIM MCP v1 — production migration/i);
-  assert.match(mcp, /create table if not exists public\\.rim_mcp_connections/i);
+  assert.match(mcp, /create table if not exists public\.rim_mcp_connections/i);
   assert.ok(ledger.migrations.some(item => item.version === '20261209045346' && item.name === 'rim_mcp_v1' && item.source_path === 'supabase/migrations/20261209045346_rim_mcp_v1.sql'));
   assert.doesNotMatch(mcp, /STAGED ONLY/i);
 });
