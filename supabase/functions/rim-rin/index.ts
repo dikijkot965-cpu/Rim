@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { submitRinFeedback } from "./feedback.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -370,18 +371,7 @@ async function handleAction(actor: Actor, body: any) {
     return { saved: mode === "server" && source === "chat" };
   }
   if (action === "feedback_submit") {
-    const messageId = String(body.message_id || "");
-    const rating = Number(body.rating);
-    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : null;
-    const excerpt = String(body.response_excerpt || "").slice(0, 3000);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(messageId) || ![1,-1].includes(rating)) throw new Error("invalid_feedback");
-    if (rating === -1 && !reason) throw new Error("feedback_reason_required");
-    const { error } = await db.from("rim_rin_feedback").upsert({
-      user_id: actor.id, message_id: messageId, conversation_id: body.conversation_id || null,
-      rating, reason, response_excerpt: excerpt, updated_at: new Date().toISOString()
-    }, { onConflict: "user_id,message_id" });
-    if (error) throw error;
-    return { saved: true };
+    return await submitRinFeedback({ db, actor, body });
   }
   if (action === "admin_list_feedback") {
     if (!(await isSuperadmin(actor.id))) throw new Error("owner_only");

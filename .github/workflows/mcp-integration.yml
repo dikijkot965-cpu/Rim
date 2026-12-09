@@ -7,6 +7,8 @@ on:
       - 'tests/sql/mcp.integration.sql'
       - 'supabase/functions/rim-mcp/**'
       - 'supabase/functions/rim-mcp-manage/**'
+      - 'supabase/functions/rim-rin/**'
+      - 'tests/rin-feedback-submit.test.js'
       - 'tests/mcp-tool-arguments.test.js'
       - 'tests/mcp-edge-contract.test.js'
       - '.github/workflows/mcp-integration.yml'
@@ -69,3 +71,4 @@ jobs:
         run: |
           deno check supabase/functions/rim-mcp/index.ts
           deno check supabase/functions/rim-mcp-manage/index.ts
+          deno check supabase/functions/rim-rin/index.ts
