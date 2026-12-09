@@ -48,6 +48,8 @@ export function bindCommunityCreationSurface({
       '<section class="rim-community-create" aria-labelledby="rimCommunityHeading">' +
       '<div class="rim-community-create-kicker">СОЗДАНИЕ СООБЩЕСТВА</div>' +
       '<h2 class="modal-title" id="rimCommunityHeading">' + (initialKind === 'group' ? 'Новая группа' : 'Новый канал') + '</h2>' +
+      '<button class="action-btn" type="button" style="width:100%;margin-bottom:12px" data-rim-community-secret-direct>🔒 Создать секретный чат с пользователем</button>' +
+      '<p class="feature-small">Секретный личный чат создаётся сразу у обоих участников, без подтверждения собеседника.</p>' +
       '<label class="field-label" for="rimCommunityKind">Что создаём</label>' +
       '<select class="field rim-community-select" id="rimCommunityKind"><option value="group" ' + (initialKind === 'group' ? 'selected' : '') + '>Группа</option><option value="channel" ' + (initialKind === 'channel' ? 'selected' : '') + '>Канал</option></select>' +
       '<label class="field-label" for="rimCommunityVisibility">Тип доступа</label>' +
@@ -123,6 +125,13 @@ export function bindCommunityCreationSurface({
     });
   };
   const onClick = event => {
+    const secretDirect = event.target?.closest?.('[data-rim-community-secret-direct]');
+    if (secretDirect && modalRoot?.contains?.(secretDirect)) {
+      event.preventDefault();
+      win.closeModal?.();
+      void win.newSecretDirectChat?.();
+      return;
+    }
     const cancel = event.target?.closest?.('[data-rim-community-cancel]');
     if (cancel && modalRoot?.contains?.(cancel)) { event.preventDefault(); win.closeModal?.(); return; }
     const button = event.target?.closest?.('[data-rim-community-submit]');
