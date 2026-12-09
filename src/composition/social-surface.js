@@ -41,7 +41,7 @@ export function bindSocialSurface({
       <p>${esc(profile.bio || 'Пользователь пока не добавил описание.')}</p>
       <div class="modal-actions"><button class="action-btn" onclick="closeModal()">Закрыть</button>
       <button class="primary-btn" onclick="closeModal();startChatWith('${esc(profile.id)}')">Написать</button>
-      <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile.id)}')">🔒 Секретный чат E2E</button></div>`);
+      <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile.id)}')">Секретный чат E2E</button></div>`);
     },
     reloadConversations: async () => { await win.loadConversations?.(); },
     openConversation: async id => { await win.openConversation?.(id); },
