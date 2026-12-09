@@ -103,7 +103,7 @@ test('open renders members modal', async () => {
   assert.match(modalHtml, /Добавить участника/);
 });
 
-test('ordinary direct chat offers a separate secret E2E conversation with the peer', async () => {
+test('ordinary direct chat info does not create a secret conversation or request peer acceptance', async () => {
   let modalHtml = '';
   const ctrl = new ChatInfoController({
     client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }], profiles: [{ id: 'u2', username: 'alice' }] }),
@@ -114,8 +114,7 @@ test('ordinary direct chat offers a separate secret E2E conversation with the pe
   });
   const result = await ctrl.open();
   assert.equal(result.ok, true);
-  assert.match(modalHtml, /Создать отдельный секретный чат E2E/);
-  assert.match(modalHtml, /data-peer-id="u2"/);
+  assert.doesNotMatch(modalHtml, /Создать отдельный секретный чат E2E|create-secret-chat|accept.*invitation/i);
   assert.doesNotMatch(modalHtml, /onclick=/i);
 });
 
@@ -157,17 +156,17 @@ test('chat-info actions use DOM data attributes rather than interpolated inline 
   const ctrl = new ChatInfoController({
     client: makeClient({ members: [{ user_id: 'u1' }, { user_id: peerId }] }),
     getUser: () => ({ id: 'u1' }),
-    getActiveConversation: () => ({ id: 'c1', type: 'direct', is_secret: false, e2e_mode: 'off' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct', is_secret: true, e2e_mode: 'required' }),
     showModal: html => { modalHtml = html; },
-    windowRef: { document, closeModal() {}, startSecretChatWith(id) { invokedPeer = id; } }
+    windowRef: { document, rimVerifyE2E() { invokedPeer = 'verified'; } }
   });
   await ctrl.open();
   assert.match(modalHtml, /data-rim-info-action=\"create-secret-chat\"/);
   assert.match(modalHtml, /data-peer-id="u2&quot; onmouseover=&quot;alert\(1\)"/);
   assert.doesNotMatch(modalHtml, /onclick=/i);
   assert.equal(typeof clickHandler, 'function');
-  clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'create-secret-chat', peerId } }) } });
-  assert.equal(invokedPeer, peerId);
+  clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'verify-e2e' } }) } });
+  assert.equal(invokedPeer, 'verified');
 });
 
 test('member display names are escaped in both labels and avatar glyphs', async () => {
