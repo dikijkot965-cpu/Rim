@@ -69,7 +69,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 166 applied production migrations; 166 local SQL sources; 166 exact version matches; db push blocked.
+- Production migration ledger: 167 applied production migrations; 167 local SQL sources; 167 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
