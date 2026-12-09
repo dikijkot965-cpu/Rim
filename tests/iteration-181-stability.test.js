@@ -67,8 +67,8 @@ test('private group E2E control lives in chat information without a header lock 
     read('../index.html')
   ]);
   assert.match(info, /data-rim-info-action="enable-group-e2e"/);
-  assert.match(info, /rimEnableE2EScope\\?\\.\\('group'/);
-  assert.match(info, /conversation\\.is_private === true/);
+  assert.ok(info.includes("rimEnableE2EScope?.('group'"));
+  assert.ok(info.includes('conversation.is_private === true'));
   assert.doesNotMatch(app, /rimE2EVerifyBtn/);
   assert.doesNotMatch(html, /rimE2EVerifyBtn/);
 });
