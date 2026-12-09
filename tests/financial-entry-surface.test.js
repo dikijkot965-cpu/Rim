@@ -36,6 +36,14 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /bankingService\.listLoanProducts/);
   assert.match(financeSurface, /bankingService\.createBank/);
   assert.match(financeSurface, /Договоры пока не открываются/);
+  assert.match(financeSurface, /calculateDepositMaturity/);
+  assert.match(financeSurface, /calculateLoanSchedule/);
+  assert.match(financeSurface, /data-deposit-preview/);
+  assert.match(financeSurface, /data-loan-preview/);
+  assert.match(financeSurface, /data-deposit-preview-result/);
+  assert.match(financeSurface, /data-loan-preview-result/);
+  assert.match(financeSurface, /Расчётный график, не одобрение кредита/);
+
 
   assert.match(financeSurface, /announce = false/);
   assert.match(financeSurface, /Обновляем счета и историю операций/);
