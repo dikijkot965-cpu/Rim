@@ -180,7 +180,8 @@ begin
   if not exists(select 1 from auth.users where id=p_user_id) then raise exception 'bank_member_user_not_found' using errcode='P0002'; end if;
   insert into rim_private.bank_members(bank_id,user_id,role,invited_by)
     values(p_bank_id,p_user_id,p_role,v_actor)
-    on conflict(bank_id,user_id) do update set role=excluded.role,invited_by=excluded.invited_by,updated_at=now();
+    on conflict(bank_id,user_id) do update set role=excluded.role,invited_by=excluded.invited_by,updated_at=now()
+    where rim_private.bank_members.role <> 'owner';
   insert into rim_private.bank_audit_events(bank_id,actor_user_id,action,subject_type,subject_id,details)
     values(p_bank_id,v_actor,'member.role_changed','user',p_user_id,jsonb_build_object('role',p_role));
   return true;
@@ -268,7 +269,7 @@ begin
   if p_name is null or length(btrim(p_name)) not between 3 and 80
      or p_minimum_principal_minor_units is null or p_minimum_principal_minor_units<=0
      or p_maximum_principal_minor_units is null or p_maximum_principal_minor_units<p_minimum_principal_minor_units
-     or p_annual_rate_basis_points is null or p_annual_rate_basis_points not between 0 and 100000
+     or p_annual_rate_basis_points not between 0 and 100000
      or p_term_months not between 1 and 360
      or p_repayment_method not in ('annuity','equal_principal')
      or p_origination_fee_basis_points not between 0 and 10000

@@ -39,3 +39,8 @@ test('public bank RPCs are revoked from PUBLIC and anon before authenticated gra
   assert.match(migration, /revoke all on function public\.rim_bank_audit\(uuid,integer\) from public,anon,authenticated/i);
   assert.match(migration, /grant execute on function public\.rim_bank_audit\(uuid,integer\) to authenticated/i);
 });
+
+test('bank owner role is immutable and loan rates are non-null at the database boundary', () => {
+  assert.match(migration, /where rim_private\\.bank_members\\.role <> 'owner'/i);
+  assert.match(migration, /annual_rate_basis_points integer not null/i);
+});

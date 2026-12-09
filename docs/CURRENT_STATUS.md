@@ -1,3 +1,13 @@
+## Production migration parity re-audit — 2026-12-09
+
+- Live Supabase migration inventory: 162 applied versions. Repository executable sources: 162. Exact version matches: 162/162. The ledger records the live bank-directory migration `20261209063034_rim_banking_directory_v1`.
+- Corrected the RIN trigger-runtime source filename to the actual production version `20261208182236_rim_rin_trigger_runtime`. The stored production migration statement and local SQL were compared after removing SQL comments and normalizing formatting; their executable content matches.
+- Reconciled the bank-directory source with the applied production definition: `rim_bank_add_member` preserves the immutable `owner` role in its ON CONFLICT update predicate. The loan-rate column is independently NOT NULL at the table level.
+- Live security catalog: 165 SECURITY DEFINER functions; 95 executable by authenticated; zero executable by anon; all 165 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
+- Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
+
+- Production migration ledger: 162 applied production migrations; 162 local SQL sources; 162 exact version matches; db push blocked.
+
 ## Banking directory v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209063034_rim_banking_directory_v1` to PostgreSQL 17.11.
@@ -75,7 +85,7 @@
 ## Production Supabase security re-audit — 2026-12-08
 
 - Correct production target confirmed: RIM Messenger project `xxvcsaomkyknudoaixbs` (PostgreSQL 17.11). The separate project `rmfjdzlybnuxywnqhcaj` is not the Messenger database; no writes were made to either project during the initial identification check.
-- Production migration ledger: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208230000`.
+- Production migration ledger: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208182236`.
 - Live catalog: 197 public tables, all with RLS enabled. 61 tables have no policies and no `anon`/`authenticated` table grants, so they are default-deny. Do not add blanket policies to these internal tables.
 - Live public function inventory: 134 `SECURITY DEFINER` functions; 69 executable by `authenticated`, 0 executable by `anon` or `PUBLIC`. All 69 authenticated-executable functions are owned by `postgres`, have explicit function-level `search_path` settings and reference `auth.uid()`. Five use `row_security=off`; they remain subject to semantic review, not blanket revocation.
 - New finding: `supabase_admin` default ACLs in `public` and `graphql_public` still grant future tables, sequences and functions to `anon`/`authenticated`. The table defaults include PostgreSQL 17 `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN`. There are currently zero public objects owned by `supabase_admin`; this is a future-object exposure, not evidence that existing RIM tables are presently open.
@@ -101,7 +111,7 @@
 ## RIN integration and runtime repair — 2026-12-08
 
 - Production inspection found a concrete backend gap: the RIN foundation migration had created the settings, chat, bot, consent and quota tables, but the deployed Edge Function also called seven trigger/worker RPCs that did not exist in production. Consequently, shared-chat trigger processing and the internal Edge-to-Worker token path could not complete reliably.
-- Added and applied production migration `20261208230000_rim_rin_trigger_runtime`. It creates the short-lived worker-token registry and trigger-claim ledger, plus the missing RPCs for token issuance/consumption, access checks, claim fencing, guarded context retrieval, completion and failure release. The production ledger is now 158/158; db push remains blocked.
+- Added and applied production migration `20261208182236_rim_rin_trigger_runtime`. It creates the short-lived worker-token registry and trigger-claim ledger, plus the missing RPCs for token issuance/consumption, access checks, claim fencing, guarded context retrieval, completion and failure release. The production ledger is now 158/158; db push remains blocked.
 - Internal token RPCs and trigger RPCs are executable by `service_role` only. Worker capabilities are SHA-256-hashed at rest, bound to one user, limited to 240 seconds by the Edge Function caller, and allow only the prepare/complete pair.
 - The database access helper rejects secret conversations, every E2E mode other than `off`, missing actor/bot membership, inactive bot identity, and any shared conversation where even one non-RIN participant lacks read, write and trigger consent. The user's own installed direct RIN chat is the sole consent-flow exception.
 - Context retrieval revalidates the current claim and unanimous consent before selecting message bodies. It returns at most 20 recent plaintext messages and rejects rows carrying encryption metadata. Completion repeats the access/lease check before inserting a RIN reply. Revocation or lease expiry during generation therefore prevents the reply from being committed.

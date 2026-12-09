@@ -1,3 +1,12 @@
+## Production migration parity re-audit — 2026-12-09
+
+- Verified live Supabase migration history contains 162 entries.
+- Corrected the RIN trigger-runtime source version to the production-applied version `20261208182236`; its executable SQL matches the stored production statement after comment/format normalization.
+- Corrected bank directory source to preserve the immutable bank-owner role, matching the live `rim_bank_add_member` definition. The loan-rate column is independently NOT NULL.
+- Added bank migration `20261209063034` to the production ledger. Ledger and executable migration files are now recorded as 162/162; broad db push remains blocked.
+- Live SECURITY DEFINER catalog: 165 total, 95 authenticated-executable, zero anon-executable, all pinned search_path; 5/5 bank tables have RLS and 12/12 bank RPCs are authenticated-only.
+- CI must pass after this reconciliation before considering the production ledger repair complete.
+
 # MCP tool argument-contract hardening — 2026-12-09
 
 - The base main source was release `4.1.8-iteration.236`, commit `b96935bab2d97377c917836019d0e66d068c1741`; this backend-only change does not alter the browser release marker.
