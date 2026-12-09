@@ -16,6 +16,7 @@ export function bindMessageTimelineSurface({
   storageClient = null,
   getActiveConversation,
   loadLocalMessages = null,
+  e2eMessageStore = null,
   getUser = null,
   getMessages,
   setMessages,
@@ -160,6 +161,7 @@ export function bindMessageTimelineSurface({
 
   const messageSearch = new MessageSearchController({
     repository: messageRepository,
+    e2eMessageStore,
     getConversation: getActiveConversation,
     timeline,
     documentRef,
