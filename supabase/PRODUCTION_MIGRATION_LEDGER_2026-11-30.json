@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-09T10:17:07.959Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 166,
-  "repository_migration_file_count": 166,
-  "exact_version_matches": 166,
+  "production_applied_migration_count": 167,
+  "repository_migration_file_count": 167,
+  "exact_version_matches": 167,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1005,6 +1005,12 @@
       "version": "20261209101443",
       "name": "rim_e2e_primary_device_link_proof",
       "source_path": "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261209183520",
+      "name": "rim_mcp_messages_read_scope",
+      "source_path": "supabase/migrations/20261209183520_rim_mcp_messages_read_scope.sql",
       "source_status": "present"
     }
   ],
