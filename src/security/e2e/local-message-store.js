@@ -306,7 +306,7 @@ export class RimE2ELocalMessageStore {
     const rows = await requestResult(tx.objectStore(MESSAGE_STORE).index('conversationId').getAll(id));
     const key = await this.#getContentKey(userId);
     const messages = [];
-    for (const row of rows.sort((a, b) => Number(a.timestamp) - Number(b.timestamp)).slice(-Math.max(1, Math.min(500, limit)))) {
+    for (const row of rows.sort((a, b) => Number(a.timestamp) - Number(b.timestamp)).slice(-Math.max(1, Math.min(5000, limit)))) {
       if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при чтении локальной E2E-истории.');
       let plaintext;
       try {
