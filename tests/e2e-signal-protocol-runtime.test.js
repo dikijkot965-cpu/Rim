@@ -633,7 +633,7 @@ test('Signal Protocol runtime refuses implicit primary recreation while secondar
     relayFactory: async () => relay,
     importSdk: async () => ({
       createSignalProtocolClient: async options => {
-        calls.push({ sdkDeviceId: options.deviceId });
+        calls.push({ sdkDeviceId: options.identity.deviceId });
         return {};
       }
     }),
