@@ -27,9 +27,9 @@ test('MCP token creation validates least-privilege scopes and bounded expiry',as
  await assert.rejects(()=>service.create({name:'Local AI',scopes:[]}),/разрешённое право/);
  await assert.rejects(()=>service.create({name:'Local AI',scopes:['identity:read'],expiresInDays:366}),/Срок токена/);
  assert.equal(calls.length,0);
- const result=await service.create({name:'Local AI',scopes:['identity:read','identity:read','exchange:read','messages:read','finance:read'],expiresInDays:30});
+ const result=await service.create({name:'Local AI',scopes:['identity:read','identity:read','exchange:read','messages:read','finance:read','conversations:metadata:read'],expiresInDays:30});
  assert.equal(result.token,'rim_mcp_test');
- assert.deepEqual(calls[0].body,{action:'create',name:'Local AI',scopes:['identity:read','exchange:read','messages:read','finance:read'],expires_in_days:30});
+ assert.deepEqual(calls[0].body,{action:'create',name:'Local AI',scopes:['identity:read','exchange:read','messages:read','finance:read','conversations:metadata:read'],expires_in_days:30});
 });
 
 test('MCP revoke and rotation require UUID connection identifiers',async()=>{
