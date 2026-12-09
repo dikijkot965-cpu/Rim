@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261209184500_rim_currency_catalog_and_rubrim.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql', import.meta.url), 'utf8');
 
 test('currency catalogue is authenticated, read-only and exposes only active currency definitions', () => {
   assert.match(migration, /create or replace function public\.rim_finance_list_currencies\(\)/i);
