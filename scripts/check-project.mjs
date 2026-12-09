@@ -160,6 +160,11 @@ const rpcSourceFiles = [
 // intentionally staged under archive/unapplied. Its caller must retain a tested
 // owner-scoped fallback until the migration is reconciled and deployed.
 const optionalRpcFallbacks = new Map([
+  ['rim_music_shared_tracks_ready', {
+    source: 'src/features/local-music.js',
+    marker: 'sharedAccessReady = !readiness?.error && readiness?.data === true',
+    stagedMigration: 'supabase/archive/unapplied/20261208191600_rim_music_track_e2e_share_guard.sql'
+  }],
   ['rim_touch_own_presence', {
     source: 'src/application/own-presence-controller.js',
     marker: '#legacyHeartbeatFallback',
