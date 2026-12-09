@@ -20,7 +20,7 @@ test('primary approval uses a device-bound public key, not the shared account id
 });
 
 test('primary approval key enrollment is restricted to a single active registered primary device', () => {
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /rim_e2e_relay_set_primary_device_link_key/);
   assert.match(sql, /device_id = 1/);
   assert.match(sql, /v_count <> 1/);
@@ -36,7 +36,7 @@ test('primary approval key enrollment is restricted to a single active registere
 });
 
 test('secondary device approval key is bound at begin and copied on redemption', () => {
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /p_device_link_approval_public_key/);
   assert.match(sql, /device_link_approval_public_key,state,created_at,expires_at/);
   assert.match(sql, /v_link\.device_link_approval_public_key/);
@@ -46,7 +46,7 @@ test('secondary device approval key is bound at begin and copied on redemption',
 });
 
 test('secondary device redemption is idempotent but never reactivates revoked slots', () => {
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /if v_link\.state = 'redeemed' then/);
   assert.match(sql, /device_link_approval_public_key = v_link\.device_link_approval_public_key/);
   assert.match(sql, /status = 'active'[\s\S]*enabled = true/);
@@ -82,7 +82,7 @@ test('new device proves possession of its own approval key before redemption', (
   assert.match(register, /device_link_redeem_signature_invalid/);
   assert.match(register, /p_new_device_approval_public_key/);
 
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /drop function if exists public\.rim_e2e_relay_register_linked_device\(uuid,smallint,text,text,text\)/);
   assert.match(sql, /p_new_device_approval_public_key text/);
   assert.match(sql, /v_link\.device_link_approval_public_key is distinct from p_new_device_approval_public_key/);
@@ -102,7 +102,7 @@ test('device-link Edge Function rejects non-canonical base64url values before cr
     'decUrl(proof)'
   ]) assert.ok(edge.includes(fragment), `missing strict decoder use: ${fragment}`);
 
-  const migration = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const migration = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.ok(migration.includes("decode(translate(device_link_approval_public_key, '-_', '+/') || '=', 'base64')"));
   assert.ok(migration.includes("rtrim("));
 });
@@ -117,7 +117,7 @@ test('runtime primary-proof enforcement is feature-gated and fails closed on key
 });
 
 test('pending link requests reserve distinct slots and expiry values are integral milliseconds', () => {
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
   assert.match(sql, /floor\(extract\(epoch from v_row\.expires_at\)\*1000\)::bigint/);
   assert.match(sql, /floor\(extract\(epoch from now\(\)\+interval '10 minutes'\)\*1000\)::bigint/);
@@ -131,7 +131,7 @@ test('client refuses expired or seconds-based device-link expiry values', () => 
 });
 
 test('pending slot allocator rejects duplicate device approval keys', () => {
-  const sql = read('supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql');
+  const sql = read('supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql');
   assert.match(sql, /device_link_approval_key_reused/);
   assert.match(sql, /r\.state in \('pending','approved'\)[\s\S]*r\.expires_at > now\(\)/);
 });
