@@ -83,6 +83,21 @@ export class MessageTimelineController {
     if (!conversation?.id || !target?.id) return [];
     const generation = ++this.generation;
     this.hasOlder = false;
+    const e2eDirect = conversation.type === 'direct' && (conversation.is_secret === true || conversation.e2e_mode === 'required');
+    const e2ePrivateGroup = conversation.type === 'group' && conversation.is_private === true && conversation.e2e_mode === 'required';
+    if (target._rimLocalOnly === true && (e2eDirect || e2ePrivateGroup) && typeof this.loadLocalMessages === 'function') {
+      const localRows = await this.loadLocalMessages(conversation);
+      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
+      const merged = mergeRimE2ETimelineMessages([], localRows || [], this.getUser?.()?.id || '');
+      const index = merged.findIndex(row => String(row.id) === String(target.id));
+      if (index < 0) return [];
+      const halfWindow = Math.max(10, Math.floor(this.pageSize / 2));
+      const rows = merged.slice(Math.max(0, index - halfWindow), Math.min(merged.length, index + halfWindow + 1));
+      this.setMessages(rows);
+      this.hasOlder = false;
+      await this.render();
+      return rows;
+    }
     const result = await this.repository.getAround(conversation.id, target, { limit: Math.max(10, Math.floor(this.pageSize / 2)) });
     if (!result.ok) throw result.error;
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
