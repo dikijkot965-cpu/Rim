@@ -135,6 +135,8 @@ const stopE2EConversationListener = events.on('conversation.opened', payload => 
   const conversation = payload?.conversation;
   const button = document.getElementById('rimE2EVerifyBtn');
   const visible = conversation?.type === 'direct';
+  const moreButton = document.getElementById('rimChatMoreBtn');
+  if (moreButton) moreButton.hidden = !conversation?.id;
   if (button) {
     button.hidden = !visible;
     button.title = conversation?.is_secret === true || ['pending', 'required'].includes(conversation?.e2e_mode)
@@ -629,7 +631,7 @@ window.openPersonalWallpaper = () => {
 window.rimOpenChatMenu = () => {
   const conversation = legacy.getActiveConversation?.();
   if (!conversation?.id) { legacy.notify?.('Сначала открой переписку.'); return; }
-  const secretAction = conversation.type === 'direct'
+  const secretAction = conversation.type === 'direct' && conversation.is_secret !== true
     ? '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="secret">🔒 Создать секретный чат с пользователем</button>'
     : '';
   const html = '<h2 class="modal-title">Действия чата</h2>' + secretAction +
@@ -661,7 +663,7 @@ const handleChatMenuClick = async event => {
   if (action === 'wallpaper') { window.closeModal?.(); window.openPersonalWallpaper?.(); return; }
   if (action === 'search') { window.closeModal?.(); window.rimSearchInConversation?.(); return; }
   if (action === 'secret') {
-    if (conversation.type !== 'direct') return;
+    if (conversation.type !== 'direct' || conversation.is_secret === true) return;
     const user = legacy.getUser?.();
     const members = await legacy.db.from('conversation_members').select('user_id').eq('conversation_id', conversation.id);
     if (members.error) { legacy.notify?.(members.error.message || 'Не удалось определить собеседника.'); return; }
