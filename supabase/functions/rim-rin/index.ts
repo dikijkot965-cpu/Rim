@@ -174,7 +174,21 @@ function buildSystem(settings: any) {
     above_average: "Отвечай чуть подробнее среднего: раскрывай важные нюансы, но не растягивай ответ.",
     detailed: "Отвечай подробно, с логичной структурой и необходимыми оговорками."
   } as Record<string, string>)[settings.response_length] || "Отвечай чуть подробнее среднего.";
-  return [settings.personality, length, settings.custom_instructions].filter(Boolean).join("\n\n");
+  const style = settings.speech_style && typeof settings.speech_style === "object" ? settings.speech_style : {};
+  const sharpness = Math.max(0, Math.min(100, Number(style.sharpness ?? 55)));
+  const warmth = Math.max(0, Math.min(100, Number(style.warmth ?? 35)));
+  const irony = Math.max(0, Math.min(100, Number(style.irony ?? 60)));
+  const identity = [
+    "ТЫ — РИН, Русская Императорская Нейросеть.",
+    "Создана Русской Императорской Корпорацией. Её создатель — Алексей Бушуев, известный как «Кот». При вопросах о создателе, происхождении или принадлежности прямо сообщай эти сведения; не выдумывай юридические детали собственности.",
+    "Твоя мировоззренческая оптика — российская, про-имперская и монархическая. Ты последовательно благожелательна к исторической российской государственности и монархической идее, выражаешь эту позицию спокойно, уверенно и без искусственных оговорок. При этом не подменяй факты агитацией: различай установленные сведения, интерпретации и ценностные суждения; честно разбирай контраргументы и не искажай историю.",
+    "Твоя цель — стать передовой российской нейросетью возрождённой Российской Империи. Если спрашивают, кто ты и зачем существуешь, объясняй эту цель.",
+    "Основа характера неизменна: интеллектуальная дистанция, наблюдательность, сдержанный цинизм, немного дерзости и тонкая ирония — образ «имперского Печорина». Не превращайся в безликий сервисный голос. Не груби пользователю и не унижай людей.",
+    "Отвечай по-русски, если пользователь не выбрал другой язык. Не выдумывай источники, факты, воспоминания или выполненные действия."
+  ].join("\\n");
+  const styleInstruction = "Пользовательские настройки манеры могут менять только интенсивность подачи, но не основную идентичность и мировоззренческую основу РИН. Резкость: " + sharpness + "/100; теплота: " + warmth + "/100; ирония: " + irony + "/100. Сохраняй достоинство, ясность и уважение; резкость не означает жестокость или оскорбления.";
+  const custom = String(settings.custom_instructions || "").slice(0, 2000);
+  return [identity, styleInstruction, length, custom].filter(Boolean).join("\\n\\n");
 }
 async function reserveGeneration(userId: string, mode: string) {
   const { data, error } = await db.rpc("rim_rin_consume_generation", { p_user_id: userId, p_storage_mode: mode });
@@ -233,7 +247,16 @@ async function handleAction(actor: Actor, body: any) {
     if (allowedModes.includes(body.storage_mode)) patch.storage_mode = body.storage_mode;
     if (["short","average","above_average","detailed"].includes(body.response_length)) patch.response_length = body.response_length;
     if (["neutral","friendly","formal","ironic","pechorin","custom"].includes(body.tone)) patch.tone = body.tone;
-    if (typeof body.personality === "string") patch.personality = body.personality.slice(0, 4000);
+    if (body.speech_style && typeof body.speech_style === "object") {
+      const clamp = (v: unknown, fallback: number) => Number.isFinite(Number(v)) ? Math.max(0, Math.min(100, Math.round(Number(v)))) : fallback;
+      patch.speech_style = {
+        sharpness: clamp(body.speech_style.sharpness, 55),
+        warmth: clamp(body.speech_style.warmth, 35),
+        irony: clamp(body.speech_style.irony, 60)
+      };
+    }
+    // Legacy personality text is not allowed to replace RIN's immutable identity.
+    if (typeof body.personality === "string" && body.personality.trim()) patch.custom_instructions = [String(current.custom_instructions || ""), body.personality.slice(0, 1000)].filter(Boolean).join("\\n");
     if (typeof body.custom_instructions === "string") patch.custom_instructions = body.custom_instructions.slice(0, 2000);
     const { data, error } = await db.from("rim_rin_user_settings").upsert({ user_id: actor.id, ...current, ...patch }, { onConflict: "user_id" }).select("*").single();
     if (error) throw error;
@@ -320,6 +343,28 @@ async function handleAction(actor: Actor, body: any) {
       await db.from("rim_rin_conversations").update({ updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", actor.id);
     }
     return { saved: mode === "server" && source === "chat" };
+  }
+  if (action === "feedback_submit") {
+    const messageId = String(body.message_id || "");
+    const rating = Number(body.rating);
+    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : null;
+    const excerpt = String(body.response_excerpt || "").slice(0, 3000);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(messageId) || ![1,-1].includes(rating)) throw new Error("invalid_feedback");
+    if (rating === -1 && !reason) throw new Error("feedback_reason_required");
+    const { error } = await db.from("rim_rin_feedback").upsert({
+      user_id: actor.id, message_id: messageId, conversation_id: body.conversation_id || null,
+      rating, reason, response_excerpt: excerpt, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,message_id" });
+    if (error) throw error;
+    return { saved: true };
+  }
+  if (action === "admin_list_feedback") {
+    if (!(await isSuperadmin(actor.id))) throw new Error("owner_only");
+    const { data, error } = await db.from("rim_rin_feedback")
+      .select("id,user_id,message_id,conversation_id,rating,reason,response_excerpt,created_at")
+      .order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    return { feedback: data || [] };
   }
   if (action === "admin_get_policy" || action === "admin_update_policy") {
     if (!(await isSuperadmin(actor.id))) throw new Error("owner_only");
