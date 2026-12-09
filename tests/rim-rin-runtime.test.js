@@ -18,7 +18,7 @@ test('RIN opens as a true full-viewport overlay and receives the existing RIM se
   assert.match(bridge, /postMessage\(\{ type: 'RIN_AUTH', access_token: token \}/);
   assert.ok(bridge.indexOf('state.frame = frame') < bridge.indexOf('frame.src = RIN_URL'),
     'iframe reference must exist before its first navigation/auth request');
-  assert.match(html, /rim-rin-bridge\\.js\\?v=4\\.1\\.8\\.\\d+-rin-feedback-forward/);
+  assert.match(html, /rim-rin-bridge\.js\\?v=4\.1\.8\.\\d+-rin-feedback-forward/);
   assert.doesNotMatch(bridge, /height:calc\(100dvh - 170px\)|min-height:560px|65vh/);
 });
 
@@ -28,7 +28,7 @@ test('RIN conversation opener is rebound after the application bundle becomes av
   assert.match(bridge, /patchOpenConversation\(\);/);
   assert.match(bridge, /window\.openConversation = wrapped/);
   assert.match(bridge, /window\.rimOpenRinChat = \(\) => openRinChat\('tools'\)/);
-  assert.match(bridge, /embedded=1&v=0\\.3\\.0-20261209/);
+  assert.match(bridge, /embedded=1&v=0\.3\.0-20261209/);
 });
 
 test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
@@ -57,8 +57,8 @@ test('RIN internal RPCs are service-role-only and worker tokens are short-lived'
     'rim_rin_trigger_access_allowed','rim_rin_claim_trigger',
     'rim_rin_get_trigger_context','rim_rin_complete_trigger','rim_rin_fail_trigger'
   ]) {
-    assert.match(migration, new RegExp('revoke all on function public\\.' + name));
-    assert.match(migration, new RegExp('grant execute on function public\\.' + name + '.*to service_role'));
+    assert.match(migration, new RegExp('revoke all on function public\.' + name));
+    assert.match(migration, new RegExp('grant execute on function public\.' + name + '.*to service_role'));
   }
   assert.match(migration, /p_ttl_seconds\s*<\s*30\s+or\s+p_ttl_seconds\s*>\s*600/);
   assert.match(migration, /t\.remaining_uses\s*>\s*0/);
