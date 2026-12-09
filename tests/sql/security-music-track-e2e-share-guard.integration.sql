@@ -215,6 +215,9 @@ begin
   if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='music_files_read_public_or_owner' and permissive='PERMISSIVE') then
     raise exception 'existing permissive music Storage policy was not preserved';
   end if;
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='music_files_shared_track_read' and permissive='PERMISSIVE' and cmd='SELECT') then
+    raise exception 'permissive music Storage share policy is missing';
+  end if;
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_owner_add' and permissive='PERMISSIVE')
      or not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_read' and permissive='PERMISSIVE') then
     raise exception 'existing permissive music access policies were not preserved';
