@@ -358,13 +358,22 @@ export class RimE2ELocalMessageStore {
       .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)));
   }
 
-  async removeConversation(conversationId) {
-    const db = await this.open();
+  async removeConversation(conversationId, { expectedUserId = null } = {}) {
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) {
+      throw new Error('Аккаунт изменился перед очисткой локальной E2E-истории.');
+    }
+    const db = await this.open(userId);
     const tx = db.transaction(MESSAGE_STORE, 'readwrite');
+    const completed = transactionDone(tx);
     const store = tx.objectStore(MESSAGE_STORE);
     const rows = await requestResult(store.index('conversationId').getAllKeys(String(conversationId)));
+    if (expectedUserId && String(await this.#currentUserId()) !== userId) {
+      await completed;
+      throw new Error('Аккаунт изменился во время очистки локальной E2E-истории.');
+    }
     for (const key of rows) store.delete(key);
-    await transactionDone(tx);
+    await completed;
     return rows.length;
   }
 
