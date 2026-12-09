@@ -6,7 +6,7 @@ import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financ
 function fakeRepository() {
   const calls = [];
   const repository = Object.fromEntries([
-    'getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
+    'getCurrencies','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
   ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
 }
@@ -18,6 +18,13 @@ test('financial service fails closed without an authenticated user', async () =>
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Authentication/);
   assert.equal(calls.length, 0);
+});
+
+test('currency catalogue is authenticated and read through the dedicated RPC adapter', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'user-1' }) });
+  assert.equal((await service.getCurrencies()).ok, true);
+  assert.equal(calls[0].name, 'getCurrencies');
 });
 
 test('wallet lookup and open normalize currency codes', async () => {
