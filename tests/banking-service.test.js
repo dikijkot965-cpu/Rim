@@ -5,7 +5,7 @@ import { BankingRepository } from '../src/infrastructure/supabase/banking-reposi
 
 function fakeRepository() {
   const calls = [];
-  const names = ['createBank','listBanks','getMyBanks','addMember','listMembers','setBankStatus',
+  const names = ['createBank','listBanks','listAdminBanks','getMyBanks','addMember','listMembers','setBankStatus',
     'createDepositProduct','createLoanProduct','setProductStatus','listDepositProducts','listLoanProducts','getAudit'];
   const repository = Object.fromEntries(names.map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
@@ -18,6 +18,14 @@ test('banking service fails closed before repository access without an authentic
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Authentication/);
   assert.equal(calls.length, 0);
+});
+
+test('platform bank review directory is requested through its own authenticated service method', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new BankingService({ repository, getUser: () => ({ id: 'admin-1' }) });
+  const result = await service.listAdminBanks();
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].name, 'listAdminBanks');
 });
 
 test('bank creation trims and bounds profile data before calling the repository', async () => {
