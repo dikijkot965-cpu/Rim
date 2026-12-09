@@ -6,6 +6,7 @@ const sql = await readFile(new URL('../supabase/migrations/20261209024610_rim_fi
 const ledger = JSON.parse(await readFile(new URL('../supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json', import.meta.url), 'utf8'));
 const rollback = await readFile(new URL('../supabase/rollback/20261209_financial_core_v1_disable.sql', import.meta.url), 'utf8');
 const exchange = await readFile(new URL('../supabase/migrations/20261209043314_rim_exchange_v1.sql', import.meta.url), 'utf8');
+const mcp = await readFile(new URL('../supabase/migrations/20261209045346_rim_mcp_v1.sql', import.meta.url), 'utf8');
 
 test('production financial migration stays private and denies direct API table writes', () => {
   for (const table of ['financial_currencies','financial_accounts','financial_transactions','financial_entries','financial_holds']) {
@@ -44,9 +45,9 @@ test('production financial migration scopes user operations and admin-only issua
 
 
 test('production finance migration is reconciled with the applied Supabase ledger', () => {
-  assert.equal(ledger.production_applied_migration_count, 160);
-  assert.equal(ledger.repository_migration_file_count, 160);
-  assert.equal(ledger.exact_version_matches, 160);
+  assert.equal(ledger.production_applied_migration_count, 161);
+  assert.equal(ledger.repository_migration_file_count, 161);
+  assert.equal(ledger.exact_version_matches, 161);
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.equal(ledger.db_push_allowed, false);
   assert.ok(ledger.migrations.some(item =>
@@ -58,6 +59,10 @@ test('production finance migration is reconciled with the applied Supabase ledge
   assert.match(exchange, /RIM Exchange v1 — production migration/i);
   assert.match(exchange, /create table if not exists rim_private\.exchange_markets/i);
   assert.ok(ledger.migrations.some(item => item.version === '20261209043314' && item.name === 'rim_exchange_v1' && item.source_path === 'supabase/migrations/20261209043314_rim_exchange_v1.sql'));
+  assert.match(mcp, /RIM MCP v1 — production migration/i);
+  assert.match(mcp, /create table if not exists public\\.rim_mcp_connections/i);
+  assert.ok(ledger.migrations.some(item => item.version === '20261209045346' && item.name === 'rim_mcp_v1' && item.source_path === 'supabase/migrations/20261209045346_rim_mcp_v1.sql'));
+  assert.doesNotMatch(mcp, /STAGED ONLY/i);
 });
 
 test('finance emergency rollback revokes RPC access without deleting ledger data', () => {
