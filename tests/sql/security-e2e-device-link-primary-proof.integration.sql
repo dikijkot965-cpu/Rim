@@ -96,7 +96,7 @@ grant execute on function public.rim_e2e_relay_register_linked_device(uuid,small
 grant execute on function public.rim_e2e_relay_get_device_link_request(uuid,text) to service_role;
 
 \echo 'Applying device-bound primary approval migration'
-\i supabase/archive/unapplied/20261207030000_rim_e2e_primary_device_link_proof.sql
+\i supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql
 
 select set_config('request.jwt.claim.role','service_role',false);
 
