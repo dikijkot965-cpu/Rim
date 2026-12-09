@@ -17,7 +17,7 @@ test('RUB-RIM is seeded as a closed-loop unit without initial monetary issuance'
   assert.match(migration, /RUB-RIM/);
   assert.match(migration, /Рубль RIM/);
   assert.match(migration, /₽R/);
-  assert.match(migration, /rim_finance_create_currency\('RUB-RIM','Рубль RIM','₽R',2,null\)/);
+  assert.match(migration, /rim_finance_create_currency\('RUB-RIM'::text,'Рубль RIM'::text,'₽R'::text,2::smallint,null::bigint\)/);
   assert.match(migration, /issuer_user_id|app_user_roles/);
   assert.doesNotMatch(migration, /rim_finance_issue_to_user/);
   assert.match(migration, /not a claim on or redemption promise for external RUB/i);
