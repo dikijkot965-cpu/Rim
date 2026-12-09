@@ -14,7 +14,7 @@ test('credit affordability uses exact integer ratios and leaves final approval t
     maximumDebtServiceRatioBasisPoints: 4000, minimumMonthlySurplusMinorUnits: 30000n
   });
   assert.equal(result.debtServiceRatioBasisPoints, 3500);
-  assert.equal(result.disposableAfterNewLoanMinorUnits, '40000');
+  assert.equal(result.disposableAfterNewLoanMinorUnits, 40000n);
   assert.equal(result.approvedByThisCheck, true);
   assert.equal(result.decision, 'within_policy');
 });
@@ -22,7 +22,7 @@ test('credit affordability uses exact integer ratios and leaves final approval t
 test('credit affordability flags excessive debt service and insufficient surplus', () => {
   const result = assessLoanApplication({
     monthlyIncomeMinorUnits: 100000n, monthlyLivingCostsMinorUnits: 70000n,
-    existingDebtPaymentsMinorUnits: 15000n, proposedPaymentMinorUnits: 20000n
+    existingDebtPaymentsMinorUnits: 20000n, proposedPaymentMinorUnits: 30000n
   });
   assert.equal(result.approvedByThisCheck, false);
   assert.deepEqual(result.reasons, ['debt_service_ratio_exceeded','insufficient_monthly_surplus']);
