@@ -212,6 +212,13 @@ begin
     raise exception 'authenticated role cannot execute RLS music access helper';
   end if;
 
+  if has_function_privilege('anon', 'public.rim_music_shared_tracks_ready()', 'EXECUTE') then
+    raise exception 'anonymous role can execute music shared-readiness gate';
+  end if;
+  if not has_function_privilege('authenticated', 'public.rim_music_shared_tracks_ready()', 'EXECUTE') then
+    raise exception 'authenticated role cannot execute music shared-readiness gate';
+  end if;
+
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='music_track_access' and policyname='music_access_secret_e2e_scope_select_guard' and permissive='RESTRICTIVE' and cmd='SELECT') then
     raise exception 'restrictive music access SELECT scope guard is missing';
   end if;
@@ -277,6 +284,10 @@ do $read_checks$
 declare
   v_count integer;
 begin
+  if public.rim_music_shared_tracks_ready() is not true then
+    raise exception 'shared music discovery readiness gate did not open after migration';
+  end if;
+
   select count(*) into v_count from public.music_tracks where id='63000000-0000-4000-8000-000000000001';
   if v_count <> 0 then raise exception 'private track shared to E2E conversation was readable'; end if;
 

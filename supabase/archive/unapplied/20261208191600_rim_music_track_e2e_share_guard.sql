@@ -2,6 +2,9 @@
 -- Fail closed if the reviewed production table/policy contract has drifted.
 do $preflight$
 begin
+  if to_regprocedure('public.rim_music_shared_tracks_ready()') is not null then
+    raise exception 'music_track_e2e_guard_readiness_rpc_already_exists';
+  end if;
   if to_regclass('public.music_tracks') is null or to_regclass('public.music_track_access') is null
      or to_regclass('public.conversations') is null or to_regclass('public.conversation_members') is null then
     raise exception 'music_track_e2e_guard_schema_missing';
@@ -82,6 +85,20 @@ $function$;
 
 revoke all on function public.can_access_music_track(uuid) from public, anon;
 grant execute on function public.can_access_music_track(uuid) to authenticated, service_role;
+
+-- Runtime compatibility gate: clients must not query shared rows until this
+-- migration has installed the secret/E2E-aware helper and Storage policies.
+create function public.rim_music_shared_tracks_ready()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $function$
+  select true;
+$function$;
+revoke all on function public.rim_music_shared_tracks_ready() from public, anon;
+grant execute on function public.rim_music_shared_tracks_ready() to authenticated;
 
 -- Restrictive policies are ANDed with every permissive policy. Existing
 -- owner/grantor/direct-user/group semantics and the seed-only gate remain intact.

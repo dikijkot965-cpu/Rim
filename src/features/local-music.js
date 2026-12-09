@@ -121,7 +121,8 @@ export class LocalMusicLibrary {
       req.onsuccess = () => { if (req.result) { localRecord = { ...req.result, ...patch }; store.put(localRecord); } };
     });
     const user = this.getUser?.();
-    if (user?.id && this.client?.from) {
+    const remoteOwnerId = this.remoteTrackOwners?.get(String(id));
+    if (user?.id && this.client?.from && (!remoteOwnerId || remoteOwnerId === String(user.id))) {
       const cloudPatch = {};
       if ('plays' in patch) cloudPatch.play_count = patch.plays;
       if ('completedPlays' in patch) cloudPatch.completed_plays = patch.completedPlays;
@@ -203,10 +204,34 @@ export class LocalMusicLibrary {
     if (!track) throw new Error('Трек не найден.');
     if (!preserveQueue) { this.playbackQueue = tracks.map(item => String(item.id)); this.currentQueueIndex = this.playbackQueue.indexOf(String(id)); }
     else this.currentQueueIndex = this.playbackQueue.indexOf(String(id));
-    if (this.activeTrack && String(this.activeTrack) !== String(id)) await this.finishSession(false);
-    const url = track.remoteUrl || this.objectUrls.get(id) || (track.blob ? URL.createObjectURL(track.blob) : null);
-    if (!url) throw new Error('Файл трека недоступен.');
-    if (!track.remoteUrl && !this.objectUrls.has(id)) this.objectUrls.set(id, url);
+
+    const previousTrack = this.activeTrackRecord;
+    if (this.activeTrack && String(this.activeTrack) !== String(id)) {
+      await this.finishSession(false);
+      if (previousTrack?.remotePath) {
+        const previousUrl = this.objectUrls.get(String(previousTrack.id));
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+        this.objectUrls.delete(String(previousTrack.id));
+      }
+    }
+
+    let url = null;
+    if (track.remotePath) {
+      // Private Storage download uses the current user's JWT and evaluates RLS
+      // at request time. Do not mint long-lived bearer URLs for shared media.
+      if (!this.client?.storage?.from) throw new Error('Облачное хранилище недоступно.');
+      const { data, error } = await this.client.storage.from('music-library').download(track.remotePath);
+      if (error) throw new Error(error.message || 'Нет доступа к аудиофайлу.');
+      if (!data || typeof data.size !== 'number') throw new Error('Хранилище вернуло пустой аудиофайл.');
+      const cached = this.objectUrls.get(String(id));
+      if (cached) URL.revokeObjectURL(cached);
+      url = URL.createObjectURL(data);
+      this.objectUrls.set(String(id), url);
+    } else {
+      url = track.remoteUrl || this.objectUrls.get(String(id)) || (track.blob ? URL.createObjectURL(track.blob) : null);
+      if (!url) throw new Error('Файл трека недоступен.');
+      if (!track.remoteUrl && !this.objectUrls.has(String(id))) this.objectUrls.set(String(id), url);
+    }
     audio.src = url;
     this.audio = audio;
     this.bindAudio(audio);
@@ -360,42 +385,47 @@ const q = this.query.trim().toLocaleLowerCase('ru');
     const client = this.client;
     if (!user?.id || !client?.from) return [];
     try {
-      const { data, error } = await client.from('music_tracks')
-        .select('id,title,artist,file_path,file_size,play_count,completed_plays,listened_seconds,daily_plays,is_favorite,last_played_at')
-        .eq('user_id', user.id)
-        .order('title')
-        .limit(200);
-      if (error || !data?.length) return [];
-      const paths = data.map(row => row.file_path).filter(Boolean);
-      let urlMap = {};
-      if (paths.length) {
-        const { data: signed } = await client.storage.from('music-library').createSignedUrls(paths, 3600);
-        urlMap = Object.fromEntries((signed || []).filter(x => x.path && x.signedUrl).map(x => [x.path, x.signedUrl]));
+      // This RPC is introduced by the matching SQL migration. Until that
+      // migration is installed, keep the old owner-only query: the live
+      // can_access_music_track helper does not yet enforce secret/E2E scope.
+      let sharedAccessReady = false;
+      if (typeof client.rpc === 'function') {
+        const readiness = await client.rpc('rim_music_shared_tracks_ready');
+        sharedAccessReady = !readiness?.error && readiness?.data === true;
       }
-      return data.map(row => ({
-        id: row.id,
-        title: row.title || 'Трек',
-        artist: row.artist || 'Неизвестный исполнитель',
-        fileName: row.file_path,
-        mimeType: 'audio/mpeg',
-        size: Number(row.file_size) || 0,
-        remoteUrl: urlMap[row.file_path] || null,
-        blob: null,
-        addedAt: new Date().toISOString(),
-        plays: Number(row.play_count) || 0,
-        completedPlays: Number(row.completed_plays) || 0,
-        listenedSeconds: Number(row.listened_seconds) || 0,
-        dailyPlays: row.daily_plays && typeof row.daily_plays === 'object' ? row.daily_plays : {},
-        favorite: !!row.is_favorite,
-        lastPlayedAt: row.last_played_at || null,
-        cloudOnly: true
-      })).filter(row => row.remoteUrl);
+      let query = client.from('music_tracks')
+        .select('id,user_id,title,artist,file_path,file_size,play_count,completed_plays,listened_seconds,daily_plays,is_favorite,last_played_at');
+      if (!sharedAccessReady) query = query.eq('user_id', user.id);
+      const { data, error } = await query.order('title').limit(200);
+      if (error || !data?.length) return [];
+      this.remoteTrackOwners ||= new Map();
+      return data.map(row => {
+        this.remoteTrackOwners.set(String(row.id), String(row.user_id));
+        return {
+          id: row.id,
+          userId: row.user_id,
+          title: row.title || 'Трек',
+          artist: row.artist || 'Неизвестный исполнитель',
+          fileName: row.file_path,
+          mimeType: 'audio/mpeg',
+          size: Number(row.file_size) || 0,
+          remotePath: row.file_path,
+          blob: null,
+          addedAt: new Date().toISOString(),
+          plays: Number(row.play_count) || 0,
+          completedPlays: Number(row.completed_plays) || 0,
+          listenedSeconds: Number(row.listened_seconds) || 0,
+          dailyPlays: row.daily_plays && typeof row.daily_plays === 'object' ? row.daily_plays : {},
+          favorite: !!row.is_favorite,
+          lastPlayedAt: row.last_played_at || null,
+          cloudOnly: true
+        };
+      }).filter(row => row.remotePath);
     } catch (error) {
       this.logger?.warn?.('music.cloud.list', { message: error?.message || String(error) });
       return [];
     }
   }
-
   async allMerged() {
     const local = await this.all();
     const remote = await this.remoteTracks();

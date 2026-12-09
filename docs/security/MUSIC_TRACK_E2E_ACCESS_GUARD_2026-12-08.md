@@ -28,6 +28,20 @@ The policies are permissive for authenticated users, with a restrictive seed-onl
 
 The isolated PostgreSQL 17 fixture `tests/sql/security-music-track-e2e-share-guard.integration.sql` applies this exact timestamped migration and exercises both read and write paths, including legacy rows, secret conversations, E2E-required conversations, normal groups and direct user shares. It also asserts that the new policies are restrictive and the existing permissive policies remain present. The workflow is wired into `.github/workflows/security-sql-integration.yml`. Current PostgreSQL 17 run [48143983769](https://github.com/dikijkot965-cpu/Rim/actions/runs/48143983769) passed the exact candidate migration, including restrictive-policy and preserved-policy assertions.
 
+## Client runtime and signed-URL boundary
+
+The modular player previously generated one-hour signed URLs for every remote track. A signed URL is a bearer capability: Storage authorizes URL creation under the caller's current RLS context, but subsequent downloads using that URL do not re-evaluate conversation membership. A URL already issued can therefore remain usable until expiry after a share is revoked.
+
+The client runtime is being changed to:
+- request shared-track discovery only when the migration's authenticated `rim_music_shared_tracks_ready()` compatibility gate exists and returns true; until then it queries only the current user's own tracks, avoiding the still-unsafe legacy helper;
+- select rows through RLS without a client-side owner filter after the gate opens, so direct/group shares can enter the recipient's library;
+- download a single audio object with the recipient's current JWT immediately before playback instead of creating signed URLs;
+- skip cloud-stat updates for tracks owned by another user.
+
+This re-checks Storage RLS when each playback download starts and avoids minting a long-lived URL. It cannot revoke bytes already downloaded into the recipient's browser memory or stop a file that is already playing; access revocation is not retroactive for data already delivered to a client. The player releases the prior remote object URL when switching tracks and releases all object URLs on disposal.
+
+The migration readiness RPC is intentionally a fail-closed rollout gate. If the migration is absent, errors, or returns anything other than `true`, shared discovery stays disabled and the owner-only library remains usable.
+
 ## Deployment status
 
 The timestamped candidate remains under `supabase/archive/unapplied/` because the repository enforces exact parity between `supabase/migrations/` and the production migration ledger. The candidate has a PostgreSQL 17 replay fixture but has **not** been applied to production. The executable migration set remains 158/158. Before promotion, review the candidate against the live catalog, confirm the preflight contract, and apply it through the approved Supabase migration workflow. Until then, do not add conversation-scoped music-track shares to secret or E2E conversations.
