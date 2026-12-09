@@ -626,7 +626,7 @@ window.openPersonalWallpaper = () => {
 window.rimOpenChatMenu = () => {
   const conversation = legacy.getActiveConversation?.();
   if (!conversation?.id) { legacy.notify?.('Сначала открой переписку.'); return; }
-  const secretAction = conversation.type === 'direct' && conversation.is_secret !== true
+  const secretAction = conversation.type === 'direct' && conversation.is_secret !== true && !['pending', 'required'].includes(conversation.e2e_mode)
     ? '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="secret">🔒 Создать секретный чат с пользователем</button>'
     : '';
   const html = '<h2 class="modal-title">Действия чата</h2>' + secretAction +
@@ -658,7 +658,7 @@ const handleChatMenuClick = async event => {
   if (action === 'wallpaper') { window.closeModal?.(); window.openPersonalWallpaper?.(); return; }
   if (action === 'search') { window.closeModal?.(); window.rimSearchInConversation?.(); return; }
   if (action === 'secret') {
-    if (conversation.type !== 'direct' || conversation.is_secret === true) return;
+    if (conversation.type !== 'direct' || conversation.is_secret === true || ['pending', 'required'].includes(conversation.e2e_mode)) return;
     const user = legacy.getUser?.();
     const members = await legacy.db.from('conversation_members').select('user_id').eq('conversation_id', conversation.id);
     if (members.error) { legacy.notify?.(members.error.message || 'Не удалось определить собеседника.'); return; }
@@ -677,10 +677,23 @@ const handleChatMenuClick = async event => {
     const key = isChannel ? 'channel_id' : 'conversation_id';
     const removed = await legacy.db.from(table).delete().eq(key, conversation.id).eq('user_id', user.id);
     if (removed.error) { legacy.notify?.(removed.error.message || 'Не удалось удалить переписку.'); return; }
+    let localHistoryRemoved = true;
+    try {
+      await e2eMessageStore.removeConversation(conversation.id, { expectedUserId: user.id });
+    } catch (error) {
+      localHistoryRemoved = false;
+      logger?.warn?.('chat.delete.local_e2e_history_failed', { message: error?.message || String(error) });
+    }
+    const wallpaperKey = chatWallpaperKey(conversation);
+    try { if (wallpaperKey) window.localStorage.removeItem(wallpaperKey); } catch { /* local preference cleanup is best effort */ }
+    const messagesRoot = document.getElementById('messages');
+    if (messagesRoot) messagesRoot.style.background = 'transparent';
     window.closeModal?.();
     try { await window.loadConversations?.(); } catch { /* list refresh is best effort */ }
     window.backToChats?.();
-    legacy.notify?.('Переписка удалена из твоего списка.');
+    legacy.notify?.(localHistoryRemoved
+      ? 'Переписка удалена из твоего списка вместе с локальной E2E-историей.'
+      : 'Переписка удалена из списка, но локальную E2E-историю очистить не удалось.');
   }
 };
 chatMenuRoot?.addEventListener?.('click', handleChatMenuClick);
