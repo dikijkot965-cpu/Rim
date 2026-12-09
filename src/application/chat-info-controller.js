@@ -125,7 +125,6 @@ export class ChatInfoController {
     const groupAction = conversation.type === 'group'
       ? `<button class="action-btn rim-info-btn" type="button" data-rim-info-action="add-member">＋ Добавить участника</button>`
       : '';
-    const currentUserId = String(this.getUser?.()?.id || '');
     const groupE2ELabel = conversation.e2e_mode === 'required'
       ? 'Проверить личности участников'
       : conversation.e2e_mode === 'pending'
