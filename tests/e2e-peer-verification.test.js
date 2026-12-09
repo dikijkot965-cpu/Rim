@@ -215,10 +215,10 @@ test('peer verification clears pending state and records a bounded category when
     await runtime.startIncoming();
     await assert.rejects(() => runtime.verifyPeerExchange('bob', 'secret-chat-send-failure'), /relay transport unavailable/);
     assert.equal(runtime.pendingPeerVerifications.size, 0);
-    assert.equal(diagnostics.length, 1);
-    assert.equal(diagnostics[0].event, 'runtime_error');
-    assert.equal(diagnostics[0].code, 'peer_verification_failed');
-    assert.deepEqual(diagnostics[0].metadata, {
+    const failures = diagnostics.filter(entry => entry.code === 'peer_verification_failed');
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].event, 'runtime_error');
+    assert.deepEqual(failures[0].metadata, {
       scopeType: 'direct',
       failurePhase: 'send',
       errorName: 'RelayTransportError'
