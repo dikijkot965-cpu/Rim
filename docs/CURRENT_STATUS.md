@@ -1,12 +1,16 @@
 ## Iteration 238 — Signal prekey maintenance and relay lifecycle — 2026-12-10
 
 - The production read-only audit found 3 registered primary devices and no linked secondary devices. One offline primary device had no currently valid EC signed prekey or KEM last-resort prekey; its local private key material cannot be recreated server-side.
-- The relay mailbox contained 13 unexpired envelopes, of which 7 were undelivered (5 ciphertext and 2 prekey bundles). No ciphertext was read, deleted or changed.
+- The relay mailbox contained 13 unexpired envelopes, of which 7 were undelivered (5 ciphertext and 2 prekey bundles). The oldest undelivered envelope was created 2026-12-04 14:45 UTC. No ciphertext was read, deleted or changed.
+- 300 EC one-time prekeys and 300 KEM one-time prekeys remain valid. Two of three devices have valid EC signed and KEM last-resort prekeys; two primary devices have not been seen in seven days.
 - Added SDK 14.7 `rotatePreKeys()` maintenance after startup and on relay reconnection. Reconnect also runs `syncToServer()` and checks bounded one-time-prekey status.
 - Bound browser visibility to the SDK's `bindSignalProtocolRelayLifecycle`: background suspends the subscription; foreground resumes it so retained messages can replay. A safe local fallback is used if the SDK lifecycle module cannot be loaded.
 - Added regression coverage for startup rotation, reconnect maintenance, background suspension and foreground recovery.
+- CI run 48385241119 passed: 1,379/1,379 unit/regression, 6/6 Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and release packaging passed.
+- Pages deployment 48386012908 succeeded. Release `v4.1.8-iteration.238` published; ZIP size 9,535,605 bytes; SHA-256 `64b64af0f51953776efd10750b02d1e394003ffecaf3f45e4b84ed45827e6fc4`.
+- One earlier Pages attempt failed on an OIDC token-request timeout; a subsequent default Pages deployment succeeded. No permanent Pages configuration change was required.
 - No production database, relay data, key material, E2E activation flag, trust decision or Signal wire format was changed.
-- Verification status at commit time: pending. Iteration 237 baseline remains 1,378/1,378 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke; these results do not yet cover Iteration 238.
+- Real Android and production two-account acceptance remain unverified. Secondary-device activation remains disabled.
 
 ## Iteration 237 — Signal peer-verification lifecycle hardening — 2026-12-10
 

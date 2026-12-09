@@ -13,7 +13,7 @@ A cryptographic device-trust handshake is a separate operation: it protects link
 - `rim-e2e-device-link` is ACTIVE V2; `rim-e2e-relay` is ACTIVE V3. Both retain `verify_jwt=true`.
 - The new device-link RPCs are executable by `service_role`; `authenticated` cannot call the begin RPC directly.
 - Live catalog verification: both approval-key columns and all V2 RPC signatures exist; the old chat-invitation RPCs/table are absent.
-- Current device inventory: 3 active registered primary devices, 0 secondary devices, 0 pending link requests.
+- Current device inventory (2026-12-10): 3 active registered primary devices, 0 secondary devices, 0 pending link requests. Two primary devices have not been seen in seven days.
 - The client feature flag `e2eDeviceLinkPrimaryProofEnabled` remains disabled. No secondary device has been enrolled in production.
 
 ## Architecture
@@ -65,8 +65,10 @@ The Supabase Relay integration harness uses the production adapter against a det
 
 ## Operational notes
 
-- The production mailbox currently contains 12 non-expired queued ciphertext envelopes. The oldest is approximately 10.6 days old. No message bodies or user identifiers were read, and no queued envelope was deleted. These may belong to offline devices; reconnect delivery remains the intended recovery path.
-- A single optional peer-identity-verification diagnostic appeared in the last 24-hour window. This does not establish a message-delivery failure; peer verification is separate from the send path and needs a controlled reproduction if it recurs.
+- Production Relay inventory (2026-12-10): 13 unexpired envelopes, 7 undelivered (5 ciphertext and 2 prekey bundles); oldest undelivered envelope created 2026-12-04 14:45 UTC. No message bodies or user identifiers were read, and no queued envelope was deleted. Retained delivery on reconnect remains the intended recovery path.
+- Prekey inventory: 300 valid EC one-time prekeys and 300 valid KEM one-time prekeys; 2 of 3 active devices have valid EC signed prekeys and 2 of 3 have valid KEM last-resort prekeys. One offline device requires local reconnection before it can rotate its own device-held private key material. Server-side key fabrication or forced revocation is not an acceptable recovery.
+- Runtime update in Iteration 238: SDK 14.7 `rotatePreKeys()` runs after startup/device proof and after Relay reconnection; `syncToServer()` runs after reconnect. The SDK's `bindSignalProtocolRelayLifecycle` suspends subscriptions in browser background and resumes them in foreground, allowing retained envelopes to replay. CI passed the reconnect/foreground regression test.
+- Historical optional peer-verification diagnostics: 19 events across 3 users and 2 scopes, first seen 2026-11-28 and last seen 2026-12-08. There were no such events after 2026-12-08 in the audited table. These events do not establish message-delivery failure; peer verification is separate from the send path.
 - Broad `supabase db push` remains disabled pending full schema/function/RLS/policy equivalence review.
 
 ## Historical source

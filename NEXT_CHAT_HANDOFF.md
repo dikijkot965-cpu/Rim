@@ -1,3 +1,17 @@
+# Iteration 238 handoff — 2026-12-10
+
+- Current main: `f49fec200239e0c655933e8029463036cc0a14e7`. Iteration 238 source commit: `e971316608ae71f5b6fc90dcb1b1186aa6cce0d7`; generated browser bundle commit: `fe03da95487870b1c190d09458a5787872a933d6`.
+- Release `v4.1.8-iteration.238` published: `RIM_4.1.8_ITERATION_238.zip`, 9,535,605 bytes, SHA-256 `64b64af0f51953776efd10750b02d1e394003ffecaf3f45e4b84ed45827e6fc4`.
+- CI run 48385241119 passed: 1,379/1,379 unit/regression, 6/6 Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare build and package stages passed. Pages deployment 48386012908 succeeded.
+- Production migration parity: 170 applied / 170 local executable sources / 170 exact version matches. Do not run broad `supabase db push`.
+- Production security snapshot: 166 public SECURITY DEFINER functions, 95 authenticated-executable, zero anon-executable, all pinned search_path; 93 authenticated-executable functions reference auth.uid(). Two catalog readers do not. 67 RLS-enabled tables without policies have zero anon/authenticated table grants. Remaining: 1 duplicate permissive policy group, 119 unindexed FK findings, 156 unused-index findings, 3 supabase_admin public default ACL records, and leaked-password protection disabled.
+- Production E2E: 3 active primary devices, 0 secondary devices. One offline device has no currently valid EC signed/KEM last-resort public prekeys; its local private material can only be rotated when that device reconnects. 13 unexpired Relay envelopes, 7 undelivered (5 ciphertext, 2 prekey bundles); do not delete or inspect ciphertext. 19 historical optional peer-verification diagnostics from 2026-11-28 through 2026-12-08, none after Dec 8.
+- Iteration 238 added startup/reconnect `rotatePreKeys()`, reconnect `syncToServer()`, SDK foreground/background relay lifecycle binding and bounded maintenance diagnostics. No DB or Edge Function changed. Secondary-device activation remains disabled until real device-link and Android acceptance.
+- Next: verify offline-device reconnection and prekey refresh; perform controlled two-account online/offline/reconnect acceptance; complete real Android/browser multi-device acceptance; audit encrypted media paths. Do not fabricate keys server-side, force-revoke the offline device, clear retained envelopes, or enable secondary-device activation without acceptance.
+- After E2E acceptance, continue financial servicing: current production has bank product-definition tables but no deposit contracts or loan contracts. Build servicing with transactional ledger entries, idempotent accrual/repayment, and explicit audit before production activation.
+
+---
+
 ## Production migration parity re-audit — 2026-12-09
 
 - Verified live Supabase migration history contains 162 entries.
