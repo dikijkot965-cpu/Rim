@@ -69,6 +69,7 @@ test('treasury bond cashflows include coupons and principal redemption on maturi
   });
   assert.equal(result.totalCouponMinorUnits, '8000');
   assert.equal(result.totalRedemptionMinorUnits, '108000');
+  assert.equal(result.cashflows[0].dueAt, '2027-06-30T00:00:00.000Z');
   assert.equal(result.cashflows[1].principalMinorUnits, '100000');
 });
 
