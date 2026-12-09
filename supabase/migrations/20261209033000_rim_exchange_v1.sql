@@ -35,7 +35,7 @@ create table if not exists rim_private.exchange_orders (
   hold_id uuid not null unique references rim_private.financial_holds(id) on delete restrict,
   idempotency_key text not null check (idempotency_key ~ '^[A-Za-z0-9._:-]{8,160}$'),
   request_hash text not null check (request_hash ~ '^[0-9a-f]{32}$'),
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default now(),
   expires_at timestamptz not null,
   constraint exchange_order_owner_idempotency_unique unique(owner_user_id,idempotency_key),
@@ -66,7 +66,7 @@ create table if not exists rim_private.exchange_trades (
   quantity_minor_units bigint not null check (quantity_minor_units > 0),
   quote_notional_minor_units bigint not null check (quote_notional_minor_units > 0),
   financial_transaction_id uuid not null unique references rim_private.financial_transactions(id) on delete restrict,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   constraint exchange_trade_distinct_parties check (buyer_user_id <> seller_user_id)
 );
 create index if not exists exchange_trades_market_created_idx
@@ -100,7 +100,7 @@ begin
     update rim_private.exchange_orders o
       set status='expired',updated_at=now()
     where (p_market_id is null or o.market_id=p_market_id)
-      and o.status in ('open','partial') and o.expires_at<=now()
+      and o.status in ('open','partial') and o.expires_at<=clock_timestamp()
     returning o.hold_id
   )
   update rim_private.financial_holds h
@@ -177,7 +177,7 @@ begin
   from (
     select limit_price_minor_units price,sum(quantity_minor_units-filled_quantity_minor_units)::bigint quantity,count(*)::integer orders
     from rim_private.exchange_orders
-    where market_id=p_market_id and side='buy' and status in ('open','partial') and expires_at>now()
+    where market_id=p_market_id and side='buy' and status in ('open','partial') and expires_at>clock_timestamp()
     group by limit_price_minor_units order by limit_price_minor_units desc limit least(greatest(coalesce(p_depth,20),1),50)
   ) levels;
   select coalesce(jsonb_agg(jsonb_build_object('price_minor_units',levels.price,'quantity_minor_units',levels.quantity,'order_count',levels.orders)
@@ -185,7 +185,7 @@ begin
   from (
     select limit_price_minor_units price,sum(quantity_minor_units-filled_quantity_minor_units)::bigint quantity,count(*)::integer orders
     from rim_private.exchange_orders
-    where market_id=p_market_id and side='sell' and status in ('open','partial') and expires_at>now()
+    where market_id=p_market_id and side='sell' and status in ('open','partial') and expires_at>clock_timestamp()
     group by limit_price_minor_units order by limit_price_minor_units asc limit least(greatest(coalesce(p_depth,20),1),50)
   ) levels;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -246,10 +246,10 @@ begin
   if p_side is null or p_side not in ('buy','sell') or p_limit_price_minor_units is null or p_limit_price_minor_units<=0
      or p_quantity_minor_units is null or p_quantity_minor_units<=0
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,160}$'
-     or (p_expires_at is not null and (p_expires_at<=now() or p_expires_at>now()+interval '30 days')) then
+     or (p_expires_at is not null and (p_expires_at<=clock_timestamp() or p_expires_at>clock_timestamp()+interval '30 days')) then
     raise exception 'invalid_exchange_order' using errcode='22023';
   end if;
-  v_expiry:=coalesce(p_expires_at,now()+interval '30 days');
+  v_expiry:=coalesce(p_expires_at,clock_timestamp()+interval '30 days');
   v_hash:=md5(concat_ws('|','limit',p_market_id::text,p_side,p_limit_price_minor_units::text,p_quantity_minor_units::text,coalesce(p_expires_at::text,'default-30d')));
   select * into v_market from rim_private.exchange_markets where id=p_market_id for update;
   if not found then raise exception 'exchange_market_not_found' using errcode='P0002'; end if;
@@ -281,12 +281,12 @@ begin
     select coalesce(array_agg(distinct owner_user_id),'{}'::uuid[]) into v_candidate_owners
     from rim_private.exchange_orders
     where market_id=p_market_id and side='sell' and status in ('open','partial')
-      and expires_at>now() and limit_price_minor_units<=p_limit_price_minor_units;
+      and expires_at>clock_timestamp() and limit_price_minor_units<=p_limit_price_minor_units;
   else
     select coalesce(array_agg(distinct owner_user_id),'{}'::uuid[]) into v_candidate_owners
     from rim_private.exchange_orders
     where market_id=p_market_id and side='buy' and status in ('open','partial')
-      and expires_at>now() and limit_price_minor_units>=p_limit_price_minor_units;
+      and expires_at>clock_timestamp() and limit_price_minor_units>=p_limit_price_minor_units;
   end if;
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     select 'user',owners.user_id,codes.currency_code,'liability'
@@ -315,7 +315,7 @@ begin
   select coalesce(sum(case when side='credit' then amount_minor_units else -amount_minor_units end),0)
     into v_balance from rim_private.financial_entries where account_id=v_reserve_account;
   select coalesce(sum(amount_minor_units),0) into v_reserved
-    from rim_private.financial_holds where account_id=v_reserve_account and status='active' and expires_at>now();
+    from rim_private.financial_holds where account_id=v_reserve_account and status='active' and expires_at>clock_timestamp();
   if v_balance-v_reserved<v_reserve then
     raise exception 'insufficient_available_balance' using errcode='23514';
   end if;
@@ -335,14 +335,14 @@ begin
     if p_side='buy' then
       select * into v_counter from rim_private.exchange_orders
       where market_id=p_market_id and side='sell' and status in ('open','partial')
-        and expires_at>now() and limit_price_minor_units<=p_limit_price_minor_units
+        and expires_at>clock_timestamp() and limit_price_minor_units<=p_limit_price_minor_units
         and quantity_minor_units>filled_quantity_minor_units
       order by limit_price_minor_units asc,created_at asc,id asc
       limit 1 for update;
     else
       select * into v_counter from rim_private.exchange_orders
       where market_id=p_market_id and side='buy' and status in ('open','partial')
-        and expires_at>now() and limit_price_minor_units>=p_limit_price_minor_units
+        and expires_at>clock_timestamp() and limit_price_minor_units>=p_limit_price_minor_units
         and quantity_minor_units>filled_quantity_minor_units
       order by limit_price_minor_units desc,created_at asc,id asc
       limit 1 for update;
