@@ -12,10 +12,20 @@ const required = [
   'approveHostedSignalProtocolRelayDeviceLink',
   'linkHostedSignalProtocolRelayDevice',
   'listHostedSignalProtocolRelayDevices',
-  'removeHostedSignalProtocolRelayDevice'
+  'removeHostedSignalProtocolRelayDevice',
+  'createSignalProtocolClientConfig'
 ];
 const missing = required.filter(name => typeof sdk[name] !== 'function');
 if (missing.length) {
   throw new Error(`Installed Signal SDK ${expectedVersion} is missing device-link exports: ${missing.join(', ')}`);
 }
-console.log(`Signal SDK ${expectedVersion} exposes all required managed multi-device APIs.`);
+
+const secondaryConfig = sdk.createSignalProtocolClientConfig({
+  identity: { userId: 'rim-sdk-contract-check', deviceId: 2 },
+  adapters: { storage: {} }
+});
+if (secondaryConfig.deviceId !== 2) {
+  throw new Error(`Signal SDK ${expectedVersion} did not map identity.deviceId to the protocol device ID.`);
+}
+
+console.log(`Signal SDK ${expectedVersion} exposes the required device-link APIs and maps identity.deviceId correctly.`);
