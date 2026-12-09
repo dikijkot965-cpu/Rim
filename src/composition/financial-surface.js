@@ -1,5 +1,7 @@
 import { FinancialCoreService } from '../application/financial-core-service.js';
 import { FinancialLedgerRepository } from '../infrastructure/supabase/financial-ledger-repository.js';
+import { BankingService } from '../application/banking-service.js';
+import { BankingRepository } from '../infrastructure/supabase/banking-repository.js';
 import { formatDecimalAmount, parseDecimalAmount } from '../domain/money.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -26,7 +28,11 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   const service = client?.rpc
     ? new FinancialCoreService({ repository: new FinancialLedgerRepository(client), getUser })
     : null;
+  const bankingService = client?.rpc
+    ? new BankingService({ repository: new BankingRepository(client), getUser: async () => getUser?.() })
+    : null;
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
+  let bankDirectoryCache = [], myBanksCache = [], activeBankId = null;
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
   let accountsCache = [];
@@ -150,6 +156,85 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     quantity.placeholder = 'Количество ' + market.base_currency_code;
     overlay.querySelector('[data-exchange-submit]').disabled = market.market_status !== 'active';
   }
+  function renderBanks() {
+    const target = overlay?.querySelector('[data-finance-bank-list]');
+    const select = overlay?.querySelector('[data-finance-bank-select]');
+    if (!target || !select) return;
+    const merged = new Map();
+    [...bankDirectoryCache, ...myBanksCache].forEach(bank => merged.set(bank.bank_id, bank));
+    const banks = [...merged.values()];
+    target.innerHTML = banks.length ? banks.map(bank => {
+      const status = { active:'Действует', pending_review:'На проверке', paused:'Приостановлен', resolution:'Санация', closed:'Закрыт' }[bank.status || bank.bank_status] || 'Статус неизвестен';
+      const role = bank.member_role ? ' · роль: ' + bank.member_role : '';
+      return '<article class="rim-finance-account"><div><strong>' + escapeHTML(bank.name) +
+        '</strong><small>' + escapeHTML(bank.short_name || bank.slug || '') + ' · ' + escapeHTML(status + role) +
+        '</small></div><div class="rim-finance-account-meta">' + escapeHTML(bank.description || 'Внутренний банк RIM') +
+        '</div><div class="rim-finance-account-meta">Вкладов: ' + escapeHTML(bank.deposit_product_count ?? '—') +
+        ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div></article>';
+    }).join('') : '<div class="rim-finance-empty">Банков пока нет. Можно зарегистрировать первый банк RIM.</div>';
+    const previous = activeBankId || select.value;
+    select.innerHTML = myBanksCache.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
+      escapeHTML(bank.name + ' · ' + (bank.member_role || bank.bank_status)) + '</option>').join('');
+    activeBankId = myBanksCache.some(bank => bank.bank_id === previous) ? previous : (myBanksCache[0]?.bank_id || null);
+    if (activeBankId) select.value = activeBankId;
+    else select.innerHTML = '<option value="">Нет доступных банков для управления</option>';
+  }
+
+  function renderBankProducts(deposits, loans) {
+    const depositTarget = overlay?.querySelector('[data-bank-deposit-products]');
+    const loanTarget = overlay?.querySelector('[data-bank-loan-products]');
+    if (!depositTarget || !loanTarget) return;
+    const rate = value => (Number(value || 0) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    depositTarget.innerHTML = deposits.length ? deposits.map(item =>
+      '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+      '</strong><small>' + escapeHTML(item.currency_code + ' · ' + item.product_status) + '</small></div>' +
+      '<div class="rim-finance-balance">' + escapeHTML(rate(item.annual_rate_basis_points)) + ' годовых</div>' +
+      '<div class="rim-finance-account-meta">Срок: ' + escapeHTML(item.term_days) + ' дн. · ' +
+      escapeHTML(money(item.minimum_principal_minor_units,item.fraction_digits,item.currency_code)) + ' — ' +
+      escapeHTML(money(item.maximum_principal_minor_units,item.fraction_digits,item.currency_code)) +
+      ' · Начисление: ' + escapeHTML(item.compounding === 'daily' ? 'ежедневное' : 'простое') + '</div></article>'
+    ).join('') : '<div class="rim-finance-empty">Банк пока не опубликовал активные вклады.</div>';
+    loanTarget.innerHTML = loans.length ? loans.map(item =>
+      '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+      '</strong><small>' + escapeHTML(item.currency_code + ' · ' + item.product_status) + '</small></div>' +
+      '<div class="rim-finance-balance">' + escapeHTML(rate(item.annual_rate_basis_points)) + ' годовых</div>' +
+      '<div class="rim-finance-account-meta">Срок: ' + escapeHTML(item.term_months) + ' мес. · ' +
+      escapeHTML(money(item.minimum_principal_minor_units,item.fraction_digits,item.currency_code)) + ' — ' +
+      escapeHTML(money(item.maximum_principal_minor_units,item.fraction_digits,item.currency_code)) +
+      ' · Погашение: ' + escapeHTML(item.repayment_method === 'equal_principal' ? 'равными долями' : 'аннуитет')</div></article>'
+    ).join('') : '<div class="rim-finance-empty">Банк пока не опубликовал активные кредитные продукты.</div>';
+  }
+
+  async function refreshBankProducts() {
+    if (!bankingService || !activeBankId) {
+      renderBankProducts([], []);
+      return;
+    }
+    const [deposits, loans] = await Promise.all([
+      bankingService.listDepositProducts(activeBankId),
+      bankingService.listLoanProducts(activeBankId)
+    ]);
+    if (!deposits.ok) { setStatus('Не удалось загрузить вклады: ' + (deposits.error?.message || 'RPC error'), true); return; }
+    if (!loans.ok) { setStatus('Не удалось загрузить кредиты: ' + (loans.error?.message || 'RPC error'), true); return; }
+    renderBankProducts(deposits.value || [], loans.value || []);
+  }
+
+  async function refreshBanking() {
+    if (!overlay) return;
+    if (!bankingService) {
+      overlay.querySelector('[data-finance-bank-list]').innerHTML = '<div class="rim-finance-empty">Банковский RPC недоступен в этой среде.</div>';
+      renderBankProducts([], []);
+      return;
+    }
+    const [directory, mine] = await Promise.all([bankingService.listBanks(), bankingService.getMyBanks()]);
+    if (!directory.ok) { setStatus('Не удалось загрузить каталог банков: ' + (directory.error?.message || 'RPC error'), true); return; }
+    if (!mine.ok) { setStatus('Не удалось загрузить ваши банки: ' + (mine.error?.message || 'RPC error'), true); return; }
+    bankDirectoryCache = Array.isArray(directory.value) ? directory.value : [];
+    myBanksCache = Array.isArray(mine.value) ? mine.value : [];
+    renderBanks();
+    await refreshBankProducts();
+  }
+
   async function refresh({ announce = false } = {}) {
     if (!overlay || !getUser?.()?.id) return;
     if (!service) {
@@ -188,6 +273,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       setStatus(successMessage || 'Операция выполнена.');
       await refresh();
       await refreshExchange();
+      await refreshBanking();
       return result.value;
     } catch (error) {
       setStatus(error?.message || String(error), true);
@@ -209,7 +295,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     overlay.setAttribute('aria-labelledby','rimFinancePanelTitle');
-    overlay.innerHTML = '<div class="rim-finance-panel"><header class="rim-finance-panel-head"><div><div class="rim-finance-entry-kicker">RIM · INTERNAL LEDGER</div><h2 id="rimFinancePanelTitle">Финансовая система</h2><p>Внутренние виртуальные единицы · без реальных платежей</p></div><div class="rim-finance-head-actions"><button type="button" class="rim-finance-refresh" data-finance-refresh aria-label="Обновить финансовые данные">Обновить</button><button type="button" class="rim-finance-close" data-finance-close aria-label="Закрыть">×</button></div></header><div class="rim-finance-panel-content"><div><div class="rim-finance-section-title">Мои счета</div><div data-finance-accounts><div class="rim-finance-empty">Загружаем счета…</div></div></div><div><div class="rim-finance-section-title">Последние операции</div><div data-finance-transactions><div class="rim-finance-empty">Загружаем историю…</div></div></div><div class="rim-finance-forms"><form data-finance-open-wallet class="rim-finance-form"><h3>Открыть счёт</h3><label>Код валюты<input name="currency" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9_-]{1,11}" placeholder="например, RIM"></label><button type="submit">Открыть внутренний счёт</button></form><form data-finance-transfer class="rim-finance-form"><h3>Перевод пользователю</h3><label>ID получателя<input name="recipient" required autocomplete="off" placeholder="UUID пользователя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="10,00"></label></div><button type="submit">Выполнить перевод</button></form><form data-finance-hold class="rim-finance-form"><h3>Резервирование</h3><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="5,00"></label></div><button type="submit">Создать резерв на 24 часа</button></form><details class="rim-finance-admin"><summary>Управление валютой · только администратор</summary><form data-exchange-create-market class="rim-finance-form"><h3>Открыть торговый рынок</h3><div class="rim-finance-form-row"><label>Базовая валюта<input name="base" required maxlength="12" placeholder="RIM"></label><label>Валюта котировки<input name="quote" required maxlength="12" placeholder="LUNA"></label></div><button type="submit">Создать рынок</button><small>Только администратор. Обе валюты должны быть активны.</small></form><form data-finance-currency class="rim-finance-form"><label>Код<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Название<input name="name" required maxlength="80" placeholder="Римская единица"></label><label>Символ<input name="symbol" required maxlength="12" placeholder="ℛ"></label><label>Лимит выпуска, в основных единицах (необязательно)<input name="cap" inputmode="decimal" placeholder="1000000"></label><button type="submit">Создать внутреннюю валюту</button></form><form data-finance-issue class="rim-finance-form"><h3>Начисление внутренней валюты</h3><label>ID пользователя<input name="user" required autocomplete="off" placeholder="UUID получателя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" placeholder="100,00"></label></div><button type="submit">Начислить средства</button><p class="rim-finance-disclaimer">Только для администратора. Право выпуска повторно проверяется сервером.</p></form></details></div><div class="rim-finance-exchange" data-finance-exchange><div class="rim-exchange-heading"><div><span>RIM EXCHANGE</span><h3>Биржа внутренних валют</h3><p>Лимитные заявки · стакан · расчёты через финансовый реестр</p></div><select data-exchange-market aria-label="Торговый рынок"></select></div><div class="rim-exchange-order-entry"><form data-exchange-order class="rim-finance-form"><h4>Новая лимитная заявка</h4><label>Направление<select name="side"><option value="buy">Купить</option><option value="sell">Продать</option></select></label><label>Цена за 1 базовую единицу<input name="price" data-exchange-price required inputmode="decimal" placeholder="Цена в валюте котировки"></label><label>Количество<input name="quantity" data-exchange-quantity required inputmode="decimal" placeholder="Количество базовой валюты"></label><button type="submit" data-exchange-submit>Разместить заявку</button><small>Средства блокируются до исполнения, отмены или истечения заявки.</small></form><div class="rim-exchange-book-wrap"><h4>Стакан заявок</h4><div data-exchange-book><div class="rim-finance-empty">Загрузка рынка…</div></div></div></div><div class="rim-exchange-lower"><section><h4>Последние сделки</h4><div data-exchange-trades><div class="rim-finance-empty">Загрузка…</div></div></section><section><h4>Мои активные заявки</h4><div data-exchange-orders><div class="rim-finance-empty">Загрузка…</div></div></section></div></div><div class="rim-finance-status" data-finance-status role="status" aria-live="polite">Подключаем финансовый RPC…</div><p class="rim-finance-disclaimer">Операции выполняются серверными Supabase RPC с проверкой прав, баланса и идемпотентности. Модуль не принимает и не выводит реальные деньги.</p></div></div>';
+    overlay.innerHTML = '<div class="rim-finance-panel"><header class="rim-finance-panel-head"><div><div class="rim-finance-entry-kicker">RIM · INTERNAL LEDGER</div><h2 id="rimFinancePanelTitle">Финансовая система</h2><p>Внутренние виртуальные единицы · без реальных платежей</p></div><div class="rim-finance-head-actions"><button type="button" class="rim-finance-refresh" data-finance-refresh aria-label="Обновить финансовые данные">Обновить</button><button type="button" class="rim-finance-close" data-finance-close aria-label="Закрыть">×</button></div></header><div class="rim-finance-panel-content"><div><div class="rim-finance-section-title">Мои счета</div><div data-finance-accounts><div class="rim-finance-empty">Загружаем счета…</div></div></div><div><div class="rim-finance-section-title">Последние операции</div><div data-finance-transactions><div class="rim-finance-empty">Загружаем историю…</div></div></div><div class="rim-finance-forms"><form data-finance-open-wallet class="rim-finance-form"><h3>Открыть счёт</h3><label>Код валюты<input name="currency" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9_-]{1,11}" placeholder="например, RIM"></label><button type="submit">Открыть внутренний счёт</button></form><form data-finance-transfer class="rim-finance-form"><h3>Перевод пользователю</h3><label>ID получателя<input name="recipient" required autocomplete="off" placeholder="UUID пользователя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="10,00"></label></div><button type="submit">Выполнить перевод</button></form><form data-finance-hold class="rim-finance-form"><h3>Резервирование</h3><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?" placeholder="5,00"></label></div><button type="submit">Создать резерв на 24 часа</button></form><details class="rim-finance-admin"><summary>Управление валютой · только администратор</summary><form data-exchange-create-market class="rim-finance-form"><h3>Открыть торговый рынок</h3><div class="rim-finance-form-row"><label>Базовая валюта<input name="base" required maxlength="12" placeholder="RIM"></label><label>Валюта котировки<input name="quote" required maxlength="12" placeholder="LUNA"></label></div><button type="submit">Создать рынок</button><small>Только администратор. Обе валюты должны быть активны.</small></form><form data-finance-currency class="rim-finance-form"><label>Код<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Название<input name="name" required maxlength="80" placeholder="Римская единица"></label><label>Символ<input name="symbol" required maxlength="12" placeholder="ℛ"></label><label>Лимит выпуска, в основных единицах (необязательно)<input name="cap" inputmode="decimal" placeholder="1000000"></label><button type="submit">Создать внутреннюю валюту</button></form><form data-finance-issue class="rim-finance-form"><h3>Начисление внутренней валюты</h3><label>ID пользователя<input name="user" required autocomplete="off" placeholder="UUID получателя"></label><div class="rim-finance-form-row"><label>Валюта<input name="currency" required maxlength="12" placeholder="RIM"></label><label>Сумма<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" placeholder="100,00"></label></div><button type="submit">Начислить средства</button><p class="rim-finance-disclaimer">Только для администратора. Право выпуска повторно проверяется сервером.</p></form></details></div><section class="rim-finance-banking"><div class="rim-finance-section-title">Банковская система RIM</div><div class="rim-finance-forms"><form data-finance-bank-create class="rim-finance-form"><h3>Зарегистрировать банк</h3><label>Название банка<input name="name" required minlength="3" maxlength="80" placeholder="Римский коммерческий банк"></label><label>Краткое название<input name="shortName" required minlength="2" maxlength="24" placeholder="РКБ"></label><label>Описание<input name="description" maxlength="1000" placeholder="Профиль и специализация банка"></label><button type="submit">Подать заявку на регистрацию</button><small>Новый банк получает статус «На проверке» и не может публиковать активные продукты до одобрения.</small></form><div><h3>Банки RIM</h3><div data-finance-bank-list><div class="rim-finance-empty">Загружаем банковский каталог…</div></div></div></div><div class="rim-finance-form"><div class="rim-exchange-heading"><div><h3>Продукты выбранного банка</h3><p>Публичные условия вкладов и кредитов. Договоры пока не открываются.</p></div><select data-finance-bank-select aria-label="Выбрать банк"></select></div><h4>Вклады</h4><div data-bank-deposit-products><div class="rim-finance-empty">Выберите банк.</div></div><h4>Кредиты</h4><div data-bank-loan-products><div class="rim-finance-empty">Выберите банк.</div></div></div></section><div class="rim-finance-exchange" data-finance-exchange><div class="rim-exchange-heading"><div><span>RIM EXCHANGE</span><h3>Биржа внутренних валют</h3><p>Лимитные заявки · стакан · расчёты через финансовый реестр</p></div><select data-exchange-market aria-label="Торговый рынок"></select></div><div class="rim-exchange-order-entry"><form data-exchange-order class="rim-finance-form"><h4>Новая лимитная заявка</h4><label>Направление<select name="side"><option value="buy">Купить</option><option value="sell">Продать</option></select></label><label>Цена за 1 базовую единицу<input name="price" data-exchange-price required inputmode="decimal" placeholder="Цена в валюте котировки"></label><label>Количество<input name="quantity" data-exchange-quantity required inputmode="decimal" placeholder="Количество базовой валюты"></label><button type="submit" data-exchange-submit>Разместить заявку</button><small>Средства блокируются до исполнения, отмены или истечения заявки.</small></form><div class="rim-exchange-book-wrap"><h4>Стакан заявок</h4><div data-exchange-book><div class="rim-finance-empty">Загрузка рынка…</div></div></div></div><div class="rim-exchange-lower"><section><h4>Последние сделки</h4><div data-exchange-trades><div class="rim-finance-empty">Загрузка…</div></div></section><section><h4>Мои активные заявки</h4><div data-exchange-orders><div class="rim-finance-empty">Загрузка…</div></div></section></div></div><div class="rim-finance-status" data-finance-status role="status" aria-live="polite">Подключаем финансовый RPC…</div><p class="rim-finance-disclaimer">Операции выполняются серверными Supabase RPC с проверкой прав, баланса и идемпотентности. Модуль не принимает и не выводит реальные деньги.</p></div></div>';
     overlay.addEventListener('click', event => { if (event.target === overlay || event.target.closest('[data-finance-close]')) close(); });
     overlay.querySelector('[data-exchange-market]').addEventListener('change', event => { activeMarketId = event.currentTarget.value; void refreshExchange(); });
     overlay.querySelector('[data-exchange-order]').addEventListener('submit', event => {
@@ -233,10 +319,22 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const orderId = cancel.getAttribute('data-exchange-cancel');
       void run(() => service.cancelOrder(orderId),'Заявка снята, остаток резерва освобождён.');
     });
+    overlay.querySelector('[data-finance-bank-create]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!bankingService) { setStatus('Банковский RPC недоступен. Заявка не отправлена.', true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      void run(() => bankingService.createBank({ name:data.name, shortName:data.shortName, description:data.description }),
+        'Заявка на создание банка принята. Банк появится в списке после проверки.');
+    });
+    overlay.querySelector('[data-finance-bank-select]').addEventListener('change', event => {
+      activeBankId = event.currentTarget.value || null;
+      void refreshBankProducts();
+    });
     overlay.querySelector('[data-finance-refresh]').addEventListener('click', () => {
       setStatus('Обновляем счета и историю операций…');
       void refresh({ announce: true });
       void refreshExchange();
+      void refreshBanking();
     });
     overlay.querySelector('[data-finance-open-wallet]').addEventListener('submit', event => {
       event.preventDefault();
@@ -305,6 +403,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     documentRef.body.classList.add('rim-finance-open');
     void refresh();
     void refreshExchange();
+    void refreshBanking();
   }
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
