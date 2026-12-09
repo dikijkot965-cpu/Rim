@@ -1,6 +1,6 @@
 import { escapeHtml } from '../core/html.js';
 
-/** Search only the active plaintext conversation. E2E scopes fail closed. */
+/** Searches one conversation; E2E plaintext matching stays on the current device. */
 export class MessageSearchController {
   constructor({ repository, e2eMessageStore = null, getConversation, timeline, documentRef = globalThis.document, windowRef = globalThis.window, logger = null } = {}) {
     this.repository = repository;
