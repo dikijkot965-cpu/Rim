@@ -20,17 +20,17 @@ test('RIM MCP implements stateless JSON-RPC tools over POST and requires scoped 
 });
 
 test('RIM MCP exposes ordinary message bodies only with messages:read and excludes protected conversations',()=>{
- assert.match(mcp,/name: "rim\\.conversations\\.messages"/);
+ assert.match(mcp,/name: "rim\.conversations\.messages"/);
  assert.match(mcp,/scope: "messages:read"/);
- assert.match(mcp,/conversation\\.data\\.is_secret \\|\\| conversation\\.data\\.e2e_mode !== "off"/);
- assert.match(mcp,/\\.is\\("encryption_version", null\\)/);
- assert.match(mcp,/\\.is\\("encrypted_payload", null\\)/);
- assert.match(mcp,/\\.eq\\("user_id", ownerId\\)/);
+ assert.match(mcp,/conversation\.data\.is_secret \|\| conversation\.data\.e2e_mode !== "off"/);
+ assert.match(mcp,/\.is\("encryption_version", null\)/);
+ assert.match(mcp,/\.is\("encrypted_payload", null\)/);
+ assert.match(mcp,/\.eq\("user_id", ownerId\)/);
  assert.match(controller,/messages:read/);
  assert.match(controller,/отдельное разрешение/);
  assert.match(scopeMigration,/messages:read/);
- assert.match(scopeMigration,/cardinality\\(scopes\\) between 1 and 5/);
- assert.doesNotMatch(mcp,/rim\\.messages\\.send/);
+ assert.match(scopeMigration,/cardinality\(scopes\) between 1 and 5/);
+ assert.doesNotMatch(mcp,/rim\.messages\.send/);
 });
 
 test('MCP management only returns the raw token at creation or rotation',()=>{
