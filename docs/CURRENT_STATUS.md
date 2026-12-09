@@ -1,3 +1,12 @@
+## Iteration 237 — Signal peer-verification lifecycle hardening — 2026-12-10
+
+- Replaced the async Promise executor in `RimSignalProtocolRuntime.verifyPeerExchange` with an explicitly observed send promise and a single-settlement state machine.
+- ACK success, challenge-send failure, ACK timeout and runtime disposal now share idempotent settlement. Every terminal path clears the timeout and removes the matching pending nonce entry.
+- Added bounded operational diagnostics: `failurePhase` (`send`, `ack_timeout`, `runtime_cancelled`) and a validated error class name. Raw error messages, message bodies, ciphertext, keys, tokens and nonce values are not added to telemetry.
+- Added regression coverage for immediate Signal send rejection, pending-map cleanup and privacy-safe diagnostic fields.
+- No Signal wire format, key derivation, trust decision, scope authorization, database schema, production data, Edge Function or secondary-device feature flag was changed.
+- Verification status at commit time: pending. Iteration 236 baseline remains 1,377/1,377 unit/regression, 6/6 Relay integration and 3/3 browser smoke tests; these results do not yet cover Iteration 237.
+
 ## Iteration 236 verification and release — 2026-12-09
 
 - Source verification: GitHub Actions run 1877 on commit 3f03f6a9670a81cc5637be8a1c31349cff56428c completed successfully.

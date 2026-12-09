@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.236",
+  "version": "4.1.8-iteration.237",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -262,7 +262,7 @@
     ],
     "legacy_script_tags_remaining": [],
     "runtime_bootstrap": "assets/js/rim-runtime-bootstrap.js",
-    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. The selected device slot is passed as identity.deviceId. Run 1877 passed the six Signal Relay integration tests. Pairwise Signal sessions, offline mailbox recovery, reconnect and multi-device fan-out have automated coverage. Encrypted media coverage and real production two-account/browser/Android acceptance remain outstanding.",
+    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. The selected device slot is passed as identity.deviceId. Run 1877 passed the six Signal Relay integration tests. Pairwise Signal sessions, offline mailbox recovery, reconnect and multi-device fan-out have automated coverage. Encrypted media coverage and real production two-account/browser/Android acceptance remain outstanding. Iteration 237 hardens peer-verification settlement, timer/pending-state cleanup and bounded failure diagnostics; CI verification is pending.",
     "chat_media_loading": "text paints before bounded asynchronous media URL hydration",
     "device_lock": "4-digit PIN, configurable 0/1/5/10/30 minute auto-lock grace, progressive local retry delay; legacy 8-digit PIN remains accepted",
     "e2e_scope_policy": "Direct conversations, private groups and private channels eligible; public channels excluded; required mode is trusted-deployment-only and rejects plaintext writes.",
@@ -786,5 +786,18 @@
       "tests/financial-entry-surface.test.js"
     ],
     "status": "Production admin-only bank directory RPC is applied. Admin/superadmin authorization is checked inside the SECURITY DEFINER function; anon execution is revoked and direct rim_private.banks access remains denied. Finance UI supports approve/pause/resume actions; the existing pending bank was not changed."
+  },
+  "iteration_237": {
+    "status": "implemented_pending_ci",
+    "focus": "Signal peer-verification lifecycle and privacy-preserving diagnostics",
+    "changes": [
+      "Remove async Promise executor and explicitly observe Signal challenge-send rejection.",
+      "Settle ACK, send failure, timeout and runtime cancellation exactly once.",
+      "Clear timer and matching pending nonce on every terminal path.",
+      "Record bounded failurePhase and validated errorName without raw messages or cryptographic data."
+    ],
+    "production_database_changed": false,
+    "e2e_device_link_flag_changed": false,
+    "verification": "Pending GitHub Actions for the Iteration 237 source commit."
   }
 }

@@ -1,47 +1,5 @@
-RIM 4.1.8 — Iteration 236 (client source); production DB financial ledger v1 and exchange v1 deployed
-Focus: continue MCP account-scoped authorization design and two-account exchange acceptance.
-
-Iteration 211 production RPC migration applied. Iteration 212 revoked existing anon table/sequence grants: 0 current anon table grants and 0 anon sequence grants remain. Iterations 213–214 block member removal from E2E-required groups and private channels until atomic key rotation is available. Iteration 215 serializes group owner transfer/removal/leave under a parent-row lock. Iteration 216 serializes group role changes with those mutations. Six owner-managed anon default ACL records remain unresolved (tables, sequences and function EXECUTE defaults). Production migration ledger reconciled at 133/133. Latest full CI for database Iterations 213–216 (commit b97d729c8b393593f155308b60055ddc8ded25f7) passed 981/981 unit/regression tests and 2/2 Signal relay tests, architecture/syntax checks, browser smoke, Cloudflare build and package publication. Artifact: RIM_4.1.8_ITERATION_210 (13,506,622 bytes), SHA-256 6d869b18a8d3528e1e49d841aac3e656a020c8072aa10025d41c92de0424d1d1. [GitHub Actions run 47489158937].
-
-Iteration 209 verification: 948/948 unit/regression tests passed, 2/2 Signal relay integration tests passed, 2/2 Playwright smoke tests passed; Cloudflare Workers and Pages deployment succeeded.
-
-Iteration 209 production-read-only audit:
-- 188/188 public tables have RLS enabled.
-- 76 public tables grant one or more privileges to anon, but no anon/PUBLIC policies were found.
-- 23 public sequences grant USAGE, SELECT and UPDATE to anon.
-- Default ACLs for postgres and supabase_admin grant anon broad table/sequence privileges and EXECUTE on new functions; authenticated and service_role also receive default EXECUTE on new functions.
-- Three existing anon-executable functions are trigger-only; no anon-executable SECURITY DEFINER functions were found.
-- 67 authenticated-executable SECURITY DEFINER functions have pinned search_path and textual auth.uid() checks; individual authorization review remains open.
-
-Historical proposal snapshots (RPC logic promoted to Iteration 211; the broad default-privilege migration remains unapplied):
-- supabase/archive/unapplied/20261205093000_rim_iteration_209_anon_default_privilege_hardening.sql
-- supabase/archive/unapplied/20261205101500_rim_iteration_210_channel_invite_redemption_guard.sql
-- supabase/archive/unapplied/20261205103000_rim_iteration_210_spam_event_rpc_limits.sql
-- supabase/archive/unapplied/20261205110000_rim_iteration_210_admin_analytics_single_pass.sql
-
-
-Iteration 232 financial-core increment: RPC-only application service and Supabase adapter, staged private-schema ledger contract, and SQL contract tests. GitHub Actions run 48117040582 succeeded: 1,257/1,257 unit/regression tests, 2/2 Signal Relay integration tests, browser smoke, architecture/syntax checks, build and package publication. Database migration remains staged; no production financial schema or balances were changed.
-
-
-Iteration 232: interactive financial workspace integrated into the authenticated app shell. The UI calls FinancialCoreService and the Supabase RPC adapter for account snapshots, wallet opening, peer transfers, 24-hour holds and admin currency creation. The SQL schema remains staged and is not deployed to production; RPC calls report this until isolated PostgreSQL 17 validation and production migration gates are completed.
-
-
-Iteration 233: redesigned the authenticated finance workspace with a responsive bank-inspired layout and an explicit refresh control for account snapshots and transaction history. This is a client UI increment only; the finance RPC schema remains staged and production balances/database objects are unchanged.
-
-
-Iteration 234: added the administrator-only virtual-currency issuance workflow to the finance workspace and fixed refresh feedback so a successful financial operation retains its success message. Issuance authorization remains enforced by the database RPC; no client-side role check is trusted.
-
-
-Iteration 234 production database deployment: migration 20261209024610_rim_financial_core_v1 applied. Post-deployment verification found 5 RLS-protected private finance tables, 8 authenticated-only RPCs, zero anon-executable finance RPCs, and zero seeded financial rows. Broad db push remains blocked.
-
-
-Iteration 235: implemented the RIM exchange application/repository adapter and green banking-style market workspace. Added PostgreSQL migration for market pairs, limit orders, price-time matching, self-trade prevention, reservations, cancellation, expiry, order book aggregation, trade tape and atomic double-entry settlement. Migration remains gated on isolated PostgreSQL 17 integration tests; it has not been applied to production.
-
-
-Iteration 235 production deployment: exchange migration 20261209043314_rim_exchange_v1 applied after isolated PostgreSQL 17 integration passed. Catalog verification: 3 RLS-protected exchange tables, 6 authenticated-only RPCs, 0 anon-executable RPCs, 0 direct API table SELECT grants, append-only trade trigger. No markets, orders or trades were seeded. Main CI passed 1,297/1,297 unit/regression tests, 2/2 Signal Relay integration tests, 3/3 Chromium smoke tests, syntax/architecture checks, build/package/release publication; GitHub Pages deployment succeeded.
-
-
-Iteration 236: added RIM MCP v1 as a staged read-only Model Context Protocol service. Per-connection bearer tokens are stored as SHA-256 hashes, scoped to identity/conversation metadata/finance/exchange reads, revocable and expiring; rate limiting and per-tool audit are included. Secret chats, E2E conversations and message bodies are excluded. MCP migration 20261209045346 applied and both Edge Functions deployed ACTIVE v1 after PostgreSQL 17 integration and Deno type-check passed.
-
-
-Iteration 236 MCP production deployment: migration 20261209045346_rim_mcp_v1 applied. Edge Functions rim-mcp (verify_jwt=false; custom SHA-256 bearer validation) and rim-mcp-manage (verify_jwt=true) deployed ACTIVE v1. Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens seeded. Main CI 1,306/1,306 tests, 2/2 Signal Relay, 3/3 browser smoke; MCP PostgreSQL 17 and Deno type-check passed.
+RIM 4.1.8 — Iteration 237 (client source); Signal peer-verification lifecycle hardening
+Focus: exactly-once peer-verification settlement, timer/pending-state cleanup and bounded privacy-preserving failure diagnostics.
+Production database: 170/170 migration versions reconciled with 170 local SQL sources. Broad supabase db push remains blocked pending full schema/function/RLS/policy equivalence.
+E2E: Signal SDK 14.7.0; real production multi-device and Android acceptance remain unverified. Secondary-device activation remains disabled. No production schema, key material, user data or Edge Function changed in this iteration.
+Verification: pending GitHub Actions for Iteration 237. Previous Iteration 236 baseline: 1,377/1,377 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke; Cloudflare/browser build and release packaging passed.

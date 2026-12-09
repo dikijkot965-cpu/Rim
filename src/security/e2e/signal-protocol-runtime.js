@@ -649,16 +649,69 @@ export class RimSignalProtocolRuntime {
     const nonce = nonceBytes ? Array.from(nonceBytes, b => b.toString(16).padStart(2, '0')).join('') : String(this.environment.crypto.randomUUID()).replace(/[^a-f0-9]/gi, '').padEnd(32, '0').slice(0, 48);
     const timeout = Math.max(1000, Math.min(30000, Number(timeoutMs) || 10000));
     const startedAt = Date.now();
+    let failurePhase = 'ack_timeout';
     let result;
-    try { result = await new Promise(async (resolve, reject) => {
-      const timer = setTimeout(() => { this.pendingPeerVerifications.delete(nonce); reject(new Error('Истекло время ожидания зашифрованного подтверждения собеседника.')); }, timeout);
-      this.pendingPeerVerifications.set(nonce, { peerUserId: peer, conversationId: scope, scopeType: normalizedScopeType, deferScopeMark: deferScopeMark === true, timer, resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } });
-      try {
-        const challenge = JSON.stringify({ type: 'rim.e2e.peer-verification.v1', version: 1, phase: 'challenge', nonce, conversationId: scope, scopeType: normalizedScopeType });
-        await client.send(peer, challenge, { clientMessageId: `rim-e2e-challenge-${nonce}`, timestamp: Date.now() });
-      } catch (error) { clearTimeout(timer); this.pendingPeerVerifications.delete(nonce); reject(error); }
-    }); } catch (error) {
-      void this.diagnostics?.record?.('runtime_error', { status: 'error', code: 'peer_verification_failed', conversationId: scope, deviceId: this.deviceId, latencyMs: Date.now() - startedAt, metadata: { scopeType: normalizedScopeType } });
+    try {
+      result = await new Promise((resolve, reject) => {
+        let timer = null;
+        let pending = null;
+        let settled = false;
+        const settle = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
+          if (pending && this.pendingPeerVerifications.get(nonce) === pending) this.pendingPeerVerifications.delete(nonce);
+          callback(value);
+        };
+        timer = setTimeout(() => {
+          failurePhase = 'ack_timeout';
+          settle(reject, new Error('Истекло время ожидания зашифрованного подтверждения собеседника.'));
+        }, timeout);
+        pending = {
+          peerUserId: peer,
+          conversationId: scope,
+          scopeType: normalizedScopeType,
+          deferScopeMark: deferScopeMark === true,
+          timer,
+          resolve: value => settle(resolve, value),
+          reject: error => {
+            failurePhase = 'runtime_cancelled';
+            settle(reject, error);
+          }
+        };
+        this.pendingPeerVerifications.set(nonce, pending);
+        const challenge = JSON.stringify({
+          type: 'rim.e2e.peer-verification.v1',
+          version: 1,
+          phase: 'challenge',
+          nonce,
+          conversationId: scope,
+          scopeType: normalizedScopeType
+        });
+        // Observe the send promise explicitly; async Promise executors discard
+        // their returned promise and can leak late rejections after a timeout.
+        Promise.resolve()
+          .then(() => client.send(peer, challenge, {
+            clientMessageId: `rim-e2e-challenge-${nonce}`,
+            timestamp: Date.now()
+          }))
+          .catch(error => {
+            failurePhase = 'send';
+            settle(reject, error);
+          });
+      });
+    } catch (error) {
+      const errorName = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
+        ? error.name
+        : 'Error';
+      void this.diagnostics?.record?.('runtime_error', {
+        status: 'error',
+        code: 'peer_verification_failed',
+        conversationId: scope,
+        deviceId: this.deviceId,
+        latencyMs: Date.now() - startedAt,
+        metadata: { scopeType: normalizedScopeType, failurePhase, errorName }
+      });
       throw error;
     }
     return result;

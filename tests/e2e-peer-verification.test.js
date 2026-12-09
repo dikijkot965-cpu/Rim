@@ -175,3 +175,55 @@ test('incoming direct verification challenge is not acknowledged or trusted unle
     await Promise.all([alice.dispose(), bob.dispose()]);
   }
 });
+
+
+test('peer verification clears pending state and records a bounded category when encrypted challenge sending fails', async () => {
+  const hub = createProductionRelayHub();
+  const diagnostics = [];
+  let relay;
+  const runtime = new RimSignalProtocolRuntime({
+    getUser: () => ({ id: 'alice' }),
+    environment: makeEnvironment(),
+    diagnostics: {
+      record: async (event, options) => {
+        diagnostics.push({ event, ...options });
+        return true;
+      }
+    },
+    relayFactory: async () => (relay = hub.makeRelay('alice')),
+    importSdk: async () => ({
+      createSignalProtocolClient: async ({ identity }) => ({
+        async syncToServer() {},
+        startRelaySubscription() {
+          relay.subscribe(identity.userId, identity.deviceId, async () => {});
+        },
+        async send() {
+          const error = new Error('relay transport unavailable');
+          error.name = 'RelayTransportError';
+          throw error;
+        },
+        async stopRelaySubscription() {},
+        async stop() {},
+        async close() {}
+      })
+    }),
+    importWebSqliteStore: async () => ({
+      webSqliteStore: async () => ({ close() {}, hasIdentityKey: async () => false })
+    })
+  });
+  try {
+    await runtime.startIncoming();
+    await assert.rejects(() => runtime.verifyPeerExchange('bob', 'secret-chat-send-failure'), /relay transport unavailable/);
+    assert.equal(runtime.pendingPeerVerifications.size, 0);
+    assert.equal(diagnostics.length, 1);
+    assert.equal(diagnostics[0].event, 'runtime_error');
+    assert.equal(diagnostics[0].code, 'peer_verification_failed');
+    assert.deepEqual(diagnostics[0].metadata, {
+      scopeType: 'direct',
+      failurePhase: 'send',
+      errorName: 'RelayTransportError'
+    });
+  } finally {
+    await runtime.dispose();
+  }
+});
