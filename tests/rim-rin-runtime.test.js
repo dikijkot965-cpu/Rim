@@ -34,7 +34,7 @@ test('RIN conversation opener is rebound after the application bundle becomes av
 test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
   const bridge = read('assets/js/rim-rin-bridge.js');
-  const migration = read('supabase/migrations/20261208230000_rim_rin_trigger_runtime.sql');
+  const migration = read('supabase/migrations/20261208182236_rim_rin_trigger_runtime.sql');
   const consentCheck = edge.indexOf('if (!ready) return { ignored: true, reason: "all_members_must_consent" }');
   const messageRead = edge.indexOf('select("id,sender_id,body,created_at")');
   assert.match(edge, /!\[\"direct\", \"group\"\]\.includes\(conversation\.type\)/);
@@ -51,7 +51,7 @@ test('RIN shared-chat trigger does not fetch message text before unanimous conse
 });
 
 test('RIN internal RPCs are service-role-only and worker tokens are short-lived', () => {
-  const migration = read('supabase/migrations/20261208230000_rim_rin_trigger_runtime.sql');
+  const migration = read('supabase/migrations/20261208182236_rim_rin_trigger_runtime.sql');
   for (const name of [
     'rim_rin_issue_worker_token','rim_rin_consume_worker_token',
     'rim_rin_trigger_access_allowed','rim_rin_claim_trigger',
