@@ -10,6 +10,10 @@ const edgeFunction = await readFile(
   new URL('../supabase/functions/rim-rin/index.ts', import.meta.url),
   'utf8'
 );
+const feedbackHandler = await readFile(
+  new URL('../supabase/functions/rim-rin/feedback.js', import.meta.url),
+  'utf8'
+);
 
 test('RIN feedback migration preserves the production table contract', () => {
   assert.match(migration, /create table public\.rim_rin_feedback/i);
@@ -31,8 +35,8 @@ test('RIN feedback remains RLS-enabled and inaccessible to direct API roles', ()
 
 test('RIN feedback writes are account-bound, idempotent and validate negative feedback', () => {
   assert.match(edgeFunction, /if \(action === "feedback_submit"\)/);
-  assert.match(edgeFunction, /user_id: actor\.id/);
-  assert.match(edgeFunction, /if \(rating === -1 && !reason\) throw new Error\("feedback_reason_required"\)/);
-  assert.match(edgeFunction, /onConflict: "user_id,message_id"/);
+  assert.match(feedbackHandler, /user_id: actorId/);
+  assert.match(feedbackHandler, /if \(rating === -1 && !reason\) throw new Error\("feedback_reason_required"\)/);
+  assert.match(feedbackHandler, /onConflict: "user_id,message_id"/);
   assert.match(edgeFunction, /if \(action === "admin_list_feedback"\)[\s\S]*?isSuperadmin\(actor\.id\)/);
 });
