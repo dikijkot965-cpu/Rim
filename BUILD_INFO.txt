@@ -30,3 +30,6 @@ Iteration 233: redesigned the authenticated finance workspace with a responsive 
 
 
 Iteration 234: added the administrator-only virtual-currency issuance workflow to the finance workspace and fixed refresh feedback so a successful financial operation retains its success message. Issuance authorization remains enforced by the database RPC; no client-side role check is trusted.
+
+
+Iteration 234 production database deployment: migration 20261209024610_rim_financial_core_v1 applied. Post-deployment verification found 5 RLS-protected private finance tables, 8 authenticated-only RPCs, zero anon-executable finance RPCs, and zero seeded financial rows. Broad db push remains blocked.

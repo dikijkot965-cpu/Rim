@@ -14,4 +14,4 @@
 ## Production boundary
 
 - This release still does not implement deposits, withdrawals, payment rails, custody or real-world securities.
-- The financial SQL schema is being prepared for a separately verified production migration; this release does not claim that the backend has been deployed.
+- Deployed production migration `20261209024610_rim_financial_core_v1`: five RLS-protected private finance tables and eight authenticated-only RPCs. All tables are empty until the superadmin creates the first internal currency.

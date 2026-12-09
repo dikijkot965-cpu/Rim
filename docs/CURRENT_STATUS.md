@@ -1,3 +1,14 @@
+## Financial core v1 — production deployment — 2026-12-09
+
+- Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
+- Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
+- Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
+- Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
+- All five tables are empty. No currency, supply, account balance or transaction was seeded. A superadmin must create the initial virtual currency in the Finance workspace before users can open wallets.
+- The system is closed-loop virtual currency only. It has no deposits, withdrawals, payment-provider integration, custody, external settlement or real-world securities.
+- Isolated PostgreSQL 17 integration replay passed before deployment. A production transaction/rollback dry-run passed before applying the migration. The exact migration source and ledger are now reconciled at 159/159.
+- Broad `supabase db push` remains disabled; this was a targeted additive migration, not a blanket schema push.
+
 ## Tools navigation correction — 2026-12-09
 
 - Removed the oversized finance announcement block from the authenticated app shell; it no longer consumes the primary conversation viewport.

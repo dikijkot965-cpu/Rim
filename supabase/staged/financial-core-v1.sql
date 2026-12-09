@@ -1,6 +1,7 @@
--- STAGED ONLY. Do not execute against production until local replay, live-schema
--- comparison, security review, and a rollback plan are complete.
--- Closed-loop virtual units only. No cash deposits, withdrawals, external settlement,
+-- PROMOTED TO PRODUCTION.
+-- Canonical executable source: supabase/migrations/20261209024610_rim_financial_core_v1.sql
+-- Keep this staging snapshot for provenance; do not apply it a second time.
+-- Closed-loop virtual units only; no cash deposits, withdrawals, external settlement,
 -- payment-provider integration, custody, or real-world securities are implemented.
 
 begin;
