@@ -47,11 +47,12 @@ test('bank owner role is immutable and loan rates are non-null at the database b
 
 test('platform bank review RPC is admin-only and does not widen public bank discovery', () => {
   const adminMigration = readFileSync(new URL('../supabase/migrations/20261209184013_rim_bank_admin_directory.sql', import.meta.url), 'utf8');
-  assert.match(adminMigration, /auth\.uid\(\) is null/);
+  assert.match(adminMigration, /v_actor uuid := auth\.uid\(\)/);
+  assert.match(adminMigration, /if v_actor is null/);
   assert.match(adminMigration, /r\.role in \('admin','superadmin'\)/);
   assert.match(adminMigration, /security definer/i);
   assert.match(adminMigration, /set search_path = pg_catalog, public, auth, rim_private/i);
   assert.match(adminMigration, /revoke all on function public\.rim_bank_admin_list\(\) from public,anon,authenticated/i);
   assert.match(adminMigration, /grant execute on function public\.rim_bank_admin_list\(\) to authenticated/i);
-  assert.match(migration, /where b\.status='active'/i);
+  assert.match(migration, /from rim_private\.banks b where b\.status='active'/i);
 });
