@@ -38,6 +38,8 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /Договоры пока не открываются/);
   assert.match(financeSurface, /calculateDepositMaturity/);
   assert.match(financeSurface, /calculateLoanSchedule/);
+  assert.match(financeSurface, /depositProductsCache\.filter\(item => item\.product_status === 'active'\)/);
+  assert.match(financeSurface, /loanProductsCache\.filter\(item => item\.product_status === 'active'\)/);
   assert.match(financeSurface, /data-deposit-preview/);
   assert.match(financeSurface, /data-loan-preview/);
   assert.match(financeSurface, /data-deposit-preview-result/);
