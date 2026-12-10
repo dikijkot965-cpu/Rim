@@ -83,3 +83,18 @@ test('financial transfers resolve usernames to immutable UUIDs before confirmati
   assert.match(financeSurface, /windowRef\.confirm\(confirmation\)/);
   assert.match(financeSurface, /@username или UUID/);
 });
+
+
+test('finance panes are siblings so the currency management pane is not hidden by the wallet pane', () => {
+  const walletStart = financeSurface.indexOf('<section data-finance-pane="wallet">');
+  const secondCurrenciesStart = financeSurface.indexOf('<section data-finance-pane="currencies" hidden>', walletStart);
+  const walletEnd = financeSurface.indexOf('</section>', walletStart);
+  assert.ok(walletStart >= 0);
+  assert.ok(secondCurrenciesStart > walletStart);
+  assert.ok(walletEnd > walletStart && walletEnd < secondCurrenciesStart);
+});
+
+test('finance pane selection is allow-listed before building DOM selectors', () => {
+  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','banks','exchange'\]/);
+  assert.match(financeSurface, /activePane = allowedPanes\.includes\(pane\) \? pane : 'wallet'/);
+});

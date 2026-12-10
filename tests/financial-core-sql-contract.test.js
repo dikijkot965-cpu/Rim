@@ -74,3 +74,15 @@ test('finance emergency rollback revokes RPC access without deleting ledger data
   ]) assert.match(rollback, new RegExp('revoke all on function public\\.' + fn));
   assert.doesNotMatch(rollback, /drop schema|drop table|truncate|delete from/i);
 });
+
+
+test('staged financial FK index patch covers all 16 production findings and is additive only', async () => {
+  const stagedIndexes = await readFile(new URL('../supabase/staged/financial-fk-indexes-v1.sql', import.meta.url), 'utf8');
+  const indexStatements = stagedIndexes.match(/create index if not exists [a-z0-9_]+/gi) || [];
+  assert.equal(indexStatements.length, 16);
+  assert.match(stagedIndexes, /financial_accounts_currency_code_idx/);
+  assert.match(stagedIndexes, /financial_entries_currency_code_idx/);
+  assert.match(stagedIndexes, /exchange_markets_quote_currency_code_idx/);
+  assert.doesNotMatch(stagedIndexes, /\b(drop|truncate|delete|update)\s/i);
+  assert.match(stagedIndexes, /NOT APPLIED TO PRODUCTION/);
+});
