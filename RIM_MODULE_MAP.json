@@ -209,7 +209,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1410,
+    "node_tests": 1411,
     "browser_e2e": "Latest full verification run 48564019486 passed: 3/3 Chromium smoke tests and 6/6 Signal Relay integration tests; this is automated browser/relay CI, not physical Android-device acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -225,7 +225,7 @@
     "history_pagination": "Older-page cursor skips local E2E rows and uses the oldest server-backed message; pagination locks and results are scoped to channel identity and request epoch.",
     "realtime_subscription_races": "subscription request sequence prevents stale channel attachment after asynchronous channel removal",
     "typing_presence": "TypingPresenceController clears conversation-scoped idle and peer timers before switching channels, preventing a delayed typing-stop broadcast from leaking into the next conversation.",
-    "own_presence": "OwnPresenceController owns last_seen heartbeat; rim-core startPresence skipped when owned",
+    "own_presence": "OwnPresenceController coalesces overlapping heartbeats, retries after network recovery, binds the online listener idempotently, and cancels queued retries on stop/sign-out or disposal.",
     "read_receipts_dual": "rim-core updateOwnTicks/readChannel/render wrap skipped when __RIM_READ_RECEIPTS_OWNED",
     "message_decorations": "MessageDecorationsController owns advanced actions, forward labels, attachment chips; legacy 06/18/24 wraps skipped when owned",
     "message_list_renderer": "MessageListRenderer owns base message HTML; decorations and receipts remain post-pass",

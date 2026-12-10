@@ -196,3 +196,31 @@ test('disposing during an in-flight heartbeat cancels its queued retry', async (
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls, 1);
 });
+
+
+test('stopping presence cancels a coalesced heartbeat retry', async () => {
+  let releaseFirst;
+  let calls = 0;
+  const controller = new OwnPresenceController({
+    client: {
+      rpc() {
+        calls += 1;
+        return new Promise(resolve => { releaseFirst = resolve; });
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+
+  const first = controller.touch();
+  await Promise.resolve();
+  await controller.touch();
+  assert.equal(controller.pendingTouch, true);
+  controller.stop();
+  assert.equal(controller.pendingTouch, false);
+  releaseFirst({ data: null, error: null });
+  await first;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  controller.dispose();
+});

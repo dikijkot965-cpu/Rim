@@ -115,6 +115,8 @@ export class OwnPresenceController {
   }
 
   stop() {
+    // A sign-out or explicit stop must cancel any coalesced follow-up heartbeat.
+    this.pendingTouch = false;
     this.stopTimerOnly();
     if (this.document && this.visibilityHandler) {
       this.document.removeEventListener('visibilitychange', this.visibilityHandler);
