@@ -1,3 +1,14 @@
+## Current financial production state — 2026-12-10
+
+- Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
+- Migration parity: 172 applied / 172 repository versions / 172 exact matches; `db_push_allowed=false`.
+- Financial domain: 28 guarded finance/bank/exchange RPCs; private ledger and banking schema are deployed.
+- Live usage remains minimal: 2 currencies, 2 accounts, 0 posted transactions, 0 journal entries, 0 holds, 1 bank, 1 deposit product, no loan products or exchange orders/trades.
+- Finance workspaces in Tools are split into Wallet, Currencies, Banks and Exchanges. RCB and financial analytics remain explicitly unavailable.
+- External money rails, customer deposit/loan contracts, securities exchange and RCB are not implemented.
+- Read-only security audit found 0 critical Supabase advisor findings. The broader warning inventory is documented in `supabase/audits/FINANCIAL_PRODUCTION_AUDIT_2026-12-10.md`.
+- Finance FK index candidates are staged only; no production DB changes were made.
+
 ## Financial recipient identity — 2026-12-10
 
 - PR #83 was merged into main as commit 96429064e0b5794a01f0c3f58db2c988578154cb.
@@ -587,19 +598,20 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Added pure deposit-product validation and deterministic simple/daily interest accrual using BigInt minor units and half-even rounding.
 - Added loan-product validation, annuity and equal-principal repayment schedules, UTC month-end date clamping, and explicit repayment allocation order (fees → penalties → interest → principal). Unapplied overpayment is returned, never silently discarded.
 - Added a deterministic limit-order matcher with price-time priority, partial fills, resting-order execution price, expiry filtering, duplicate/order-side/market/currency checks, future-order rejection, and self-trade prevention.
-- The matching engine is deliberately not a settlement engine: it does not reserve balances, transfer securities, charge fees, or persist the order book. Those operations must be integrated atomically with the financial Ledger before any exchange UI can submit orders.
+- The pure domain matcher remains a deterministic reference implementation. The later production PostgreSQL RPC `rim_exchange_place_limit_order` now reserves internal balances, matches price-time orders, supports partial fills, posts double-entry virtual-currency settlement and persists order/trade state atomically. This is a closed-loop currency exchange, not a securities custody/settlement system.
 - Scope remains a closed-loop virtual economy. No external deposits, withdrawals, real payment provider, or production database changes were introduced.
 - Local focused verification: Node.js v22.16.0, 21/21 tests passed across the new banking, order-book and overdraft test files. GitHub Actions PR run #1565 passed: 1246/1246 full unit/regression tests, 2/2 Signal Relay integration tests, browser and Cloudflare builds, architecture/syntax checks, browser smoke tests and source packaging. Deployment was skipped because this is a PR.
 
 
-## Financial core implementation — 2026-12-08
+## Financial core implementation — 2026-12-08 (superseded by production rollout 2026-12-09/10)
 
-- PR #76 merged into main as `0c6dc461`; deterministic banking products, capped overdraft and limit-order matching are now part of main.
-- Added the RPC-only financial application service and Supabase repository adapter with fail-closed user checks and exact decimal-string amount serialization.
-- Added a staged private-schema ledger proposal and static contract tests. It is not in the executable migrations directory and has not been applied to production.
-- Correct production target verified as `xxvcsaomkyknudoaixbs`; the separate `rmfjdzlybnuxywnqhcaj` project is the Studio/render-queue database.
-- Production Messenger database is PostgreSQL 17.11; the live migration inventory and repository ledger both report 158 applied/source migrations. The current schema release gate still blocks db push pending full schema replay and parity review.
-- No production financial tables, currency supply, balances, accounts, or RPCs were created or modified.
+- PR #76 merged into main as `0c6dc461`; deterministic banking products, capped overdraft and limit-order matching are part of main.
+- The RPC-only financial application service and Supabase repository adapter use fail-closed user checks and exact decimal-string amount serialization.
+- The staged ledger proposal was promoted into executable production migrations: `20261209024610_rim_financial_core_v1`, `20261209043314_rim_exchange_v1`, `20261209063034_rim_banking_directory_v1`, `20261209184013_rim_bank_admin_directory`, and `20261209184720_rim_currency_catalog_and_rubrim`.
+- Correct production target is `xxvcsaomkyknudoaixbs`; `rmfjdzlybnuxywnqhcaj` is the separate Studio/render-queue project. Production is PostgreSQL 17.11.
+- Live inventory and repository ledger now report 172 applied/source migrations with 172 exact version matches. `db_push_allowed` remains false pending full schema diff, local migration replay, and function/RLS/policy equivalence checks.
+- The financial schema, 28 RPCs, private tables, two currencies, two accounts and one active bank are present in production. Current live balances/journals remain empty; see `supabase/audits/FINANCIAL_PRODUCTION_AUDIT_2026-12-10.md`.
+- No external cash rails or real-money deposits/withdrawals are implemented.
 
 
 ## Iteration 231 release verification — 2026-12-08
@@ -609,14 +621,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Financial SQL remains staged outside executable migrations pending isolated PostgreSQL 17 replay and security review. No production financial DDL or data changes were applied.
 
 
-## Iteration 232 — financial workspace UI
+## Iteration 232 — financial workspace UI (historical snapshot; backend rollout superseded the old status)
 - Added authenticated-app entry point and interactive wallet workspace.
 - Wired account reads, wallet opening, user-to-user virtual-unit transfers, 24-hour balance holds, and admin-only currency creation to the RPC-backed application service.
 - The panel reports backend/RPC availability rather than simulating success.
 - Amount entry converts major-unit decimals using each account's `fraction_digits`; displayed balances use BigInt-safe minor-unit formatting. `tests/financial-surface-money.test.js` covers precision beyond `Number.MAX_SAFE_INTEGER`.
-- Production currently has 0 `rim_finance_*` RPCs and 0 `rim_finance_*` tables; the financial SQL remains staged.
-- `supabase/staged/financial-core-v1.sql` remains staged, not applied to production. RPCs will return a missing-function/server error until a validated migration is deployed.
-- No real-money payments, deposits, withdrawals, external settlement, or gambling/wagering operations.
+- The old statement that production had zero finance RPCs/tables is obsolete. Production now has 28 financial, exchange and bank RPCs, plus the private ledger/currency/exchange/bank tables. The historical staging snapshot is retained only for provenance; canonical source is the corresponding file under `supabase/migrations/`.
+- No real-money payments, external deposits/withdrawals or external settlement are available.
 
 
 ## Finance workspaces navigation — 2026-12-10
