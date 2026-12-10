@@ -21,6 +21,8 @@ create index if not exists bank_members_invited_by_idx
 
 create index if not exists exchange_markets_created_by_idx
   on rim_private.exchange_markets(created_by);
+create index if not exists exchange_markets_quote_currency_code_idx
+  on rim_private.exchange_markets(quote_currency_code);
 
 create index if not exists exchange_trades_buy_order_id_idx
   on rim_private.exchange_trades(buy_order_id);
@@ -31,8 +33,12 @@ create index if not exists exchange_trades_buyer_user_id_idx
 create index if not exists exchange_trades_seller_user_id_idx
   on rim_private.exchange_trades(seller_user_id);
 
+create index if not exists financial_accounts_currency_code_idx
+  on rim_private.financial_accounts(currency_code);
 create index if not exists financial_currencies_issuer_user_id_idx
   on rim_private.financial_currencies(issuer_user_id);
+create index if not exists financial_entries_currency_code_idx
+  on rim_private.financial_entries(currency_code);
 
 create index if not exists financial_transactions_reversed_by_idx
   on rim_private.financial_transactions(reversed_by);
