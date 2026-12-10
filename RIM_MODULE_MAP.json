@@ -555,7 +555,7 @@
   "latest_ci": {
     "commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
     "generated_assets_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
-    "main_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
+    "main_commit": "952fd27f50680e6f33109f3c32d1074c1e24de8e",
     "verification_run": 48564019486,
     "platform_hardening_run": 48564019360,
     "build_run": 48564019486,
@@ -572,7 +572,8 @@
     "release_asset_size_bytes": 9561715,
     "release_sha256_sidecar": true,
     "release_asset_sha256": "a4ecfae7517d6cb2689aebc02950c334d77d3a790e55af4f51b42983d659aca3",
-    "release_tag_target_commit": "fe03da95487870b1c190d09458a5787872a933d6"
+    "release_tag_target_commit": "fe03da95487870b1c190d09458a5787872a933d6",
+    "verification_source_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
