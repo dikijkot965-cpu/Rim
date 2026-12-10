@@ -89,15 +89,23 @@ try {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Page.navigate', { url: appUrl.toString() });
-  await delay(9000);
-
-  const evaluation = await cdp.send('Runtime.evaluate', {
+  const renderDeadline = Date.now() + 30000;
+  let evaluation;
+  let diagnostics;
+  while (Date.now() < renderDeadline) {
+    evaluation = await cdp.send('Runtime.evaluate', {
     expression: "({ href: location.href, userAgent: navigator.userAgent, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio }, readyState: document.readyState, hasAuthOrApp: !!(document.getElementById('authScreen') || document.getElementById('app')), hasViewportMeta: !!document.querySelector('meta[name=viewport]'), horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2, serviceWorker: 'serviceWorker' in navigator, indexedDB: 'indexedDB' in window, webCrypto: !!(crypto && crypto.subtle), version: document.body?.dataset?.rimVersion || null })",
-    returnByValue: true,
-    awaitPromise: true
-  });
-  const diagnostics = evaluation.result?.value;
+      returnByValue: true,
+      awaitPromise: true
+    });
+    diagnostics = evaluation.result?.value;
+    if (diagnostics?.readyState === 'complete' && diagnostics.hasAuthOrApp) break;
+    await delay(500);
+  }
   if (!diagnostics) throw new Error('Chrome returned no DOM diagnostics.');
+  if (diagnostics.readyState !== 'complete' || !diagnostics.hasAuthOrApp) {
+    throw new Error('RIM did not finish rendering its auth/app root within 30 seconds.');
+  }
   console.log(JSON.stringify({ androidEmulatorSmoke: diagnostics, uncaughtExceptions: cdp.exceptions }, null, 2));
 
   if (!/Android/i.test(diagnostics.userAgent)) throw new Error('The active browser is not Android Chrome.');

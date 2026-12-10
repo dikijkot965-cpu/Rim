@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus } from './load/target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus, parseLoadTestHoldSeconds } from './load/target-guard.js';
 
 const valid = {
   baseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
@@ -53,4 +53,13 @@ test('load profile requires a bounded session fan-out across dedicated staging a
   assert.throws(() => validateTokenPoolForVus(['one-token'], 1000), /at least 100 distinct staging test accounts/);
   assert.equal(validateTokenPoolForVus(['one-token'], 10)[0], 'one-token');
   assert.throws(() => validateTokenPoolForVus(tokens, 10001), /1 to 10000/);
+});
+
+test('load-test hold duration is bounded and rejects malformed values', () => {
+  assert.equal(parseLoadTestHoldSeconds(undefined), 600);
+  assert.equal(parseLoadTestHoldSeconds('60'), 60);
+  assert.equal(parseLoadTestHoldSeconds('900'), 900);
+  for (const value of ['59', '901', '1.5', 'abc', '-1']) {
+    assert.throws(() => parseLoadTestHoldSeconds(value), /integer from 60 to 900/);
+  }
 });
