@@ -625,3 +625,11 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Added direct Tools entry points for those four existing workspaces. RCB and financial analytics are shown as unavailable, non-interactive entries rather than fake actions.
 - Removed the RIN entry from Tools; RIN remains outside this RIM finance delivery scope.
 - This is a UI navigation and separation change only. It does not claim that external payments, customer deposit/loan contracts, securities trading, RCB or financial analytics are implemented.
+
+
+## Finance workspace navigation hardening — 2026-12-10
+
+- Corrected the wallet/currency pane DOM boundary so the second currency pane (owner/admin controls) is a sibling, not a hidden descendant of the wallet pane.
+- Added a strict allow-list for programmatic pane selection before constructing selectors.
+- Added regression contracts for pane hierarchy and pane allow-listing.
+- No database or financial journal data changed.
