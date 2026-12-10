@@ -50,6 +50,7 @@ export class NotificationPreferencesService {
   }
 
   async open() {
+    try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     const { data, error } = await this.client
@@ -73,9 +74,15 @@ export class NotificationPreferencesService {
       <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-notification-action="subscribe">Подключить push на этом устройстве</button>
       <button class="action-btn" style="width:100%;margin-top:6px" type="button" data-rim-notification-action="unsubscribe">Отключить push на этом устройстве</button>`);
     return Ok(prefs);
+    } catch (error) {
+      try {
+        this.logger?.warn?.('notification.preferences.load.failed', { message: error?.message || String(error) });
+      } catch { /* diagnostics must not replace the operation result */ }
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
   }
-
   async subscribePush() {
+    try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется войти в РИМ.'));
     const nav = this.window?.navigator;
@@ -106,9 +113,15 @@ export class NotificationPreferencesService {
     if (pushToggle) pushToggle.checked = true;
     this.notify('Push-уведомления подключены на этом устройстве.');
     return Ok({ endpoint, enabled: true });
+    } catch (error) {
+      try {
+        this.logger?.warn?.('notification.push.subscribe.failed', { message: error?.message || String(error) });
+      } catch { /* diagnostics must not replace the operation result */ }
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
   }
-
   async unsubscribePush() {
+    try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется войти в РИМ.'));
     const registration = await this.window?.navigator?.serviceWorker?.getRegistration?.('/');
@@ -125,9 +138,15 @@ export class NotificationPreferencesService {
     if (pushToggle) pushToggle.checked = false;
     this.notify('Push-уведомления отключены на этом устройстве.');
     return Ok(true);
+    } catch (error) {
+      try {
+        this.logger?.warn?.('notification.push.unsubscribe.failed', { message: error?.message || String(error) });
+      } catch { /* diagnostics must not replace the operation result */ }
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
   }
-
   async saveFromDom() {
+    try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     const payload = {
@@ -142,5 +161,11 @@ export class NotificationPreferencesService {
     this.notify('Настройки уведомлений сохранены.');
     this.closeModal?.();
     return Ok(payload);
+    } catch (error) {
+      try {
+        this.logger?.warn?.('notification.preferences.save.failed', { message: error?.message || String(error) });
+      } catch { /* diagnostics must not replace the operation result */ }
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
   }
 }

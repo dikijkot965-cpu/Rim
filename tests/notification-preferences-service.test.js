@@ -28,3 +28,54 @@ test('notification settings expose delegated save, close, subscribe and unsubscr
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(saved, 1); assert.equal(closed, 1); assert.equal(subscribed, 1); assert.equal(unsubscribed, 1);
 });
+
+
+test('notification preference load converts thrown transport errors into a Result', async () => {
+  const service = new NotificationPreferencesService({
+    client: { from() { throw new Error('network unavailable'); } },
+    getUser: () => ({ id: 'u1' }),
+    showModal() {},
+    windowRef: { document: { getElementById() { return null; } } }
+  });
+  const result = await service.open();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /network unavailable/);
+});
+
+test('push subscribe converts browser permission and server exceptions into a Result', async () => {
+  const service = new NotificationPreferencesService({
+    client: { functions: { invoke: async () => { throw new Error('push endpoint unavailable'); } } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef: {
+      navigator: { serviceWorker: { register: async () => ({ pushManager: {} }), ready: Promise.resolve() } },
+      PushManager: class {},
+      Notification: { requestPermission: async () => 'granted' },
+      isSecureContext: true
+    }
+  });
+  const result = await service.subscribePush();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /push endpoint unavailable/);
+});
+
+test('push unsubscribe converts service-worker transport exceptions into a Result', async () => {
+  const service = new NotificationPreferencesService({
+    client: { functions: { invoke: async () => ({ error: null }) } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef: { navigator: { serviceWorker: { getRegistration: async () => { throw new Error('registration unavailable'); } } } }
+  });
+  const result = await service.unsubscribePush();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /registration unavailable/);
+});
+
+test('notification preference save converts thrown database errors into a Result', async () => {
+  const service = new NotificationPreferencesService({
+    client: { from() { return { upsert: async () => { throw new Error('database connection lost'); } }; } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { getElementById: () => ({ checked: true }) }
+  });
+  const result = await service.saveFromDom();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /database connection lost/);
+});
