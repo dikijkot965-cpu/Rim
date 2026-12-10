@@ -46,7 +46,7 @@ Post-migration catalog verification:
 
 1. **Leaked-password protection is disabled.** This is a Supabase Auth project-level setting and is not exposed by the connected database migration controls. Enable it in Supabase Dashboard → Authentication → Settings → Password Security. It was not possible to change or verify this setting through the available project tools.
 2. **Authenticated SECURITY DEFINER linter warnings remain (95).** The warning is based on EXECUTE grants. Revoking all 95 would break intended RLS helper calls and authenticated RPCs. No blanket revoke was performed. A live read-only review of the 62 in-scope non-E2E/non-financial/non-RIN functions found: 62/62 reference `auth.uid()`, 62/62 pin `search_path`, and 0 use dynamic `EXECUTE`. Five functions set `row_security=off`; their definitions were inspected and contain explicit user ownership/membership checks (the setting is used to avoid recursive RLS evaluation). The remaining 33 authenticated-executable functions belong to explicitly excluded domains. These are static review signals, not proof of correct authorization semantics; each function still needs purpose-level review and, where possible, migration to a private schema or SECURITY INVOKER.
-3. **Supabase-managed default privileges remain.** Three default-ACL records owned by supabase_admin were previously found. The connected migration role cannot alter another role's default privileges. Existing table RLS and current grants were not weakened. Future objects created by that owner need platform-owner review.
+3. **Supabase-managed default privileges remain.** A live catalog query found six `supabase_admin` default-ACL records across `public` and `graphql_public` (tables, sequences and functions). They include default grants to `anon` and `authenticated`; future tables still require explicit RLS enablement. Current `anon` and `authenticated` roles have no `CREATE` privilege on `public`, and all 202 existing public tables have RLS enabled. The connected migration role is `postgres`, is not a member of `supabase_admin`, and cannot alter that managed owner's defaults. This is a future-object governance risk, not evidence that current tables bypass RLS; changes require Supabase platform-owner administration.
 4. **The duplicate permissive policy on rim_e2e_diagnostics remains** because it is E2E scope and explicitly excluded.
 
 ## 10,000-user capacity testing
@@ -61,7 +61,7 @@ The scripts refuse both known production RIM project refs, require an explicit s
 
 **No 10,000-VU test was run against production.** Supabase currently reports zero development branches. Creating a branch for this project is quoted at $0.01344/hour; it was not created without explicit cost approval. A real 10,000-user result is therefore not claimed. A single GitHub-hosted runner may also become the bottleneck; final capacity testing should use a suitably provisioned generator or distributed runners.
 
-The current production database is small (about 33 MB) and its configured PostgreSQL connection limit is 60. Ten thousand app users must not be interpreted as ten thousand direct PostgreSQL connections. Validate PostgREST, Realtime sockets, connection pooling, and database query throughput as separate capacity dimensions.
+The current production database is small (about 34 MB) and its configured PostgreSQL connection limit is 60 (latest observed snapshot: 8 sessions, 1 active, 0 idle-in-transaction). Ten thousand app users must not be interpreted as ten thousand direct PostgreSQL connections. Validate PostgREST, Realtime sockets, connection pooling, and database query throughput as separate capacity dimensions. The current `extensions.pg_stat_statements` sample is not representative of live application load: the highest-mean statements are one-off migration/test statements, and the filtered app-facing SELECT workload returned no rows. Do not infer production latency SLOs from this sample.
 
 ## Android validation
 
@@ -93,8 +93,9 @@ Capacity tests are intentionally manual and staging-only. Android emulator tests
 
 ## Automated verification result — 2026-12-10
 
-- Platform hardening workflow 48568109499: passed, 1,410/1,410 unit and contract tests, Cloudflare build, and protected-artifact exclusion checks.
-- Full RIM build workflow 48568109631: passed; 1,410/1,410 unit tests, 3/3 Chromium smoke tests, 6/6 Relay integration tests, and Cloudflare browser build passed.
-- Pages deployment workflow 48568107696: succeeded.
+- Platform hardening workflow 48569206064: passed, 1,411/1,411 unit and contract tests, Cloudflare build, and protected-artifact exclusion checks.
+- Full RIM build workflow 48569206077: passed; 1,411/1,411 unit tests, 3/3 Chromium smoke tests, 6/6 Relay integration tests, and Cloudflare browser build passed.
+- Pages deployment workflow 48569203506: succeeded.
+- Release `v4.1.8-iteration.238` refreshed to include the latest functional source changes; archive size 9,565,670 bytes, SHA-256 `7e57b4740a619b66be53d1468bf301c8cbefd3e9875c0f477c88923a46919c71`.
 - Staging k6 tests were not run because no isolated Supabase development branch or staging credentials were available. Production project refs are hard-blocked by the harness.
 - Android emulator workflow was added but not dispatched in this session. Physical Android-device acceptance remains outstanding.
