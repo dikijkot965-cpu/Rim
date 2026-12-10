@@ -297,12 +297,12 @@
       "db_push_allowed": false
     },
     "latest_ci": {
-      "commit": "3f03f6a9670a81cc5637be8a1c31349cff56428c",
-      "generated_assets_commit": "399af0192e720c364b3af02a0b16576a5ebfc33c",
-      "main_commit": "399af0192e720c364b3af02a0b16576a5ebfc33c",
-      "verification_run": 48379535328,
-      "build_run": 48379535328,
-      "unit_regression_tests": 1377,
+      "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
+      "generated_assets_commit": "fb472045df3ef8f420ce8cc2647009576677e89f",
+      "main_commit": "fb472045df3ef8f420ce8cc2647009576677e89f",
+      "verification_run": 48569206064,
+      "build_run": 48569206077,
+      "unit_regression_tests": 1411,
       "signal_relay_tests": 6,
       "browser_smoke_tests": 3,
       "result": "success",
@@ -310,18 +310,19 @@
       "security_sql_result": "success",
       "financial_ledger_run": 48378859951,
       "financial_ledger_result": "success",
-      "pages_deploy_run": 48379872365,
+      "pages_deploy_run": 48569203506,
       "pages_deploy_result": "success",
-      "release_tag": null,
-      "release_asset_name": "RIM_4.1.8_ITERATION_236.zip",
-      "release_asset_size_bytes": 9257263,
+      "release_tag": "v4.1.8-iteration.238",
+      "release_asset_name": "RIM_4.1.8_ITERATION_238.zip",
+      "release_asset_size_bytes": 9565670,
       "release_sha256_sidecar": true,
-      "release_asset_sha256": "6e8fdb8cb94c331004c9f9905c665523b81eb2585249eb682630468b7ac3e717",
-      "release_archive_current_commit": true,
+      "release_asset_sha256": "7e57b4740a619b66be53d1468bf301c8cbefd3e9875c0f477c88923a46919c71",
+      "release_archive_current_commit": false,
       "release_archive": "v4.1.8-iteration.236",
       "release_archive_includes_latest_commit": true,
       "artifact_id": 16320354790,
-      "mcp_postgres17_run": 48375716701
+      "mcp_postgres17_run": 48375716701,
+      "release_tag_target_commit": "fe03da95487870b1c190d09458a5787872a933d6"
     },
     "production_security_snapshot": {
       "captured_at": "2026-12-06",
@@ -370,7 +371,7 @@
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
     "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
     "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded.",
-    "platform_hardening_ci": "Follow-up hardening adds stale typing timer cancellation on conversation switches and richer read-only SECURITY DEFINER review diagnostics; CI pending."
+    "platform_hardening_ci": "Passed on 2026-12-10: run 48569206064, 1,411/1,411 unit and contract tests, Cloudflare build, protected-artifact exclusion checks; no failures."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
