@@ -80,6 +80,7 @@ test('connection remains reconnecting after network recovery until transport con
     windowRef
   });
   controller.bind();
+  windowRef.navigator.onLine = false;
   handlers.get('offline')();
   assert.equal(controller.refresh().status, CONNECTION.OFFLINE);
   windowRef.navigator.onLine = true;
