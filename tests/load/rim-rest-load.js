@@ -1,6 +1,6 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { validateLoadTestTarget, parseLoadTestVus } from './target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool } from './target-guard.js';
 
 const baseUrl = validateLoadTestTarget({
   baseUrl: __ENV.RIM_LOAD_TEST_BASE_URL,
@@ -9,8 +9,11 @@ const baseUrl = validateLoadTestTarget({
 });
 const vus = parseLoadTestVus(__ENV.RIM_LOAD_TEST_VUS);
 const anonKey = __ENV.RIM_LOAD_TEST_ANON_KEY;
-const accessToken = __ENV.RIM_LOAD_TEST_ACCESS_TOKEN;
-if (!anonKey || !accessToken) throw new Error('Staging anon key and dedicated test-user access token are required.');
+const tokenPool = parseAccessTokenPool({
+  jsonTokens: __ENV.RIM_LOAD_TEST_ACCESS_TOKENS,
+  singleToken: __ENV.RIM_LOAD_TEST_ACCESS_TOKEN
+});
+if (!anonKey) throw new Error('Staging anon key is required.');
 
 const ramp = [100, 500, 1000, 2500, 5000, 10000].filter(target => target < vus).concat([vus]);
 const stages = ramp.map(target => ({ duration: '30s', target }));
@@ -22,15 +25,23 @@ export const options = {
   thresholds: { http_req_failed: ['rate<0.01'], http_req_duration: ['p(95)<1500'] }
 };
 
+const readEndpoints = [
+  { path: '/rest/v1/profiles?select=id&limit=1', name: 'profile-id-probe' },
+  { path: '/rest/v1/conversation_members?select=conversation_id&limit=50', name: 'membership-read' },
+  { path: '/rest/v1/chat_messages?select=id,conversation_id,created_at&order=created_at.desc&limit=20', name: 'message-history-read' }
+];
+
 export default function () {
-  const response = http.get(baseUrl + '/rest/v1/profiles?select=id&limit=1', {
+  const endpoint = readEndpoints[__ITER % readEndpoints.length];
+  const token = tokenPool[(__VU - 1) % tokenPool.length];
+  const response = http.get(baseUrl + endpoint.path, {
     headers: {
       apikey: anonKey,
-      Authorization: 'Bearer ' + accessToken,
+      Authorization: 'Bearer ' + token,
       Accept: 'application/json'
     },
-    tags: { suite: 'rest-read-only', operation: 'profile-id-probe' }
+    tags: { suite: 'rest-read-only', operation: endpoint.name }
   });
-  check(response, { 'PostgREST responds 200': result => result.status === 200 });
+  check(response, { [endpoint.name + ' responds 200']: result => result.status === 200 });
   sleep(5);
 }

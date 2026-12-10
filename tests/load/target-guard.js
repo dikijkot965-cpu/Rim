@@ -26,3 +26,19 @@ export function parseLoadTestVus(value) {
   if (!Number.isInteger(vus) || vus < 1 || vus > 10000) throw new Error('RIM_LOAD_TEST_VUS must be an integer from 1 to 10000.');
   return vus;
 }
+
+export function parseAccessTokenPool({ jsonTokens, singleToken }) {
+  let tokens = [];
+  if (jsonTokens) {
+    try { tokens = JSON.parse(jsonTokens); }
+    catch { throw new Error('RIM_LOAD_TEST_ACCESS_TOKENS must be a JSON array of access tokens.'); }
+    if (!Array.isArray(tokens) || tokens.some(token => typeof token !== 'string' || !token.trim())) {
+      throw new Error('RIM_LOAD_TEST_ACCESS_TOKENS must contain only non-empty strings.');
+    }
+  } else if (singleToken) {
+    tokens = [singleToken];
+  }
+  tokens = tokens.map(token => token.trim()).filter(Boolean);
+  if (!tokens.length) throw new Error('Provide a staging access-token pool or one dedicated test-user token.');
+  return tokens;
+}

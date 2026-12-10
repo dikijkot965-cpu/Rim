@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateLoadTestTarget, parseLoadTestVus } from './load/target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool } from './load/target-guard.js';
 
 const valid = {
   baseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
@@ -32,4 +32,12 @@ test('virtual user count is bounded to 10000', () => {
   assert.equal(parseLoadTestVus('100'), 100);
   assert.throws(() => parseLoadTestVus('10001'), /1 to 10000/);
   assert.throws(() => parseLoadTestVus('1.5'), /integer/);
+});
+
+test('load harness accepts multiple staging test users and rejects malformed token pools', () => {
+  assert.deepEqual(parseAccessTokenPool({ jsonTokens: '["token-a","token-b"]' }), ['token-a', 'token-b']);
+  assert.deepEqual(parseAccessTokenPool({ singleToken: 'token-one' }), ['token-one']);
+  assert.throws(() => parseAccessTokenPool({ jsonTokens: '{bad json' }), /JSON array/);
+  assert.throws(() => parseAccessTokenPool({ jsonTokens: '["token-a",4]' }), /non-empty strings/);
+  assert.throws(() => parseAccessTokenPool({}), /Provide a staging access-token pool/);
 });

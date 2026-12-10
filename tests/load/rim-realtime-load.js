@@ -1,7 +1,7 @@
 import ws from 'k6/ws';
 import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
-import { validateLoadTestTarget, parseLoadTestVus } from './target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool } from './target-guard.js';
 
 const baseUrl = validateLoadTestTarget({
   baseUrl: __ENV.RIM_LOAD_TEST_BASE_URL,
@@ -10,9 +10,12 @@ const baseUrl = validateLoadTestTarget({
 });
 const vus = parseLoadTestVus(__ENV.RIM_LOAD_TEST_VUS);
 const anonKey = __ENV.RIM_LOAD_TEST_ANON_KEY;
-const accessToken = __ENV.RIM_LOAD_TEST_ACCESS_TOKEN;
+const tokenPool = parseAccessTokenPool({
+  jsonTokens: __ENV.RIM_LOAD_TEST_ACCESS_TOKENS,
+  singleToken: __ENV.RIM_LOAD_TEST_ACCESS_TOKEN
+});
 const holdSeconds = Math.max(60, Math.min(900, Number(__ENV.RIM_LOAD_TEST_HOLD_SECONDS || 600)));
-if (!anonKey || !accessToken) throw new Error('Staging anon key and dedicated test-user access token are required.');
+if (!anonKey) throw new Error('Staging anon key is required.');
 
 const joinSuccess = new Rate('rim_realtime_join_success');
 const joinLatency = new Trend('rim_realtime_join_latency_ms', true);
@@ -31,6 +34,7 @@ export const options = {
 };
 
 export default function () {
+  const accessToken = tokenPool[(__VU - 1) % tokenPool.length];
   const startedAt = Date.now();
   let recorded = false;
   let ref = 1;

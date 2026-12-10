@@ -45,11 +45,12 @@ jobs:
           RIM_LOAD_TEST_PROJECT_REF: ${{ vars.RIM_LOAD_TEST_PROJECT_REF }}
           RIM_LOAD_TEST_ANON_KEY: ${{ secrets.RIM_LOAD_TEST_ANON_KEY }}
           RIM_LOAD_TEST_ACCESS_TOKEN: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKEN }}
+          RIM_LOAD_TEST_ACCESS_TOKENS: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKENS }}
         run: |
           test -n "$RIM_LOAD_TEST_BASE_URL"
           test -n "$RIM_LOAD_TEST_PROJECT_REF"
           test -n "$RIM_LOAD_TEST_ANON_KEY"
-          test -n "$RIM_LOAD_TEST_ACCESS_TOKEN"
+          test -n "$RIM_LOAD_TEST_ACCESS_TOKEN" || test -n "$RIM_LOAD_TEST_ACCESS_TOKENS"
       - name: Run read-only PostgREST and/or Realtime capacity suite
         shell: bash
         env:
@@ -57,6 +58,7 @@ jobs:
           RIM_LOAD_TEST_PROJECT_REF: ${{ vars.RIM_LOAD_TEST_PROJECT_REF }}
           RIM_LOAD_TEST_ANON_KEY: ${{ secrets.RIM_LOAD_TEST_ANON_KEY }}
           RIM_LOAD_TEST_ACCESS_TOKEN: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKEN }}
+          RIM_LOAD_TEST_ACCESS_TOKENS: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKENS }}
           RIM_LOAD_TEST_ALLOW_STAGING: YES
           RIM_LOAD_TEST_VUS: ${{ inputs.vus }}
           RIM_LOAD_TEST_HOLD_SECONDS: '600'
@@ -69,6 +71,7 @@ jobs:
               -e RIM_LOAD_TEST_PROJECT_REF \
               -e RIM_LOAD_TEST_ANON_KEY \
               -e RIM_LOAD_TEST_ACCESS_TOKEN \
+              -e RIM_LOAD_TEST_ACCESS_TOKENS \
               -e RIM_LOAD_TEST_ALLOW_STAGING \
               -e RIM_LOAD_TEST_VUS \
               -e RIM_LOAD_TEST_HOLD_SECONDS \
