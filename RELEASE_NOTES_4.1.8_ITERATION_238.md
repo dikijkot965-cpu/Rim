@@ -2,6 +2,13 @@
 
 Date: 2026-12-10
 
+## Non-E2E platform hardening
+
+- Web Push notification destinations are constrained to same-origin app paths; protocol-relative and external targets fall back to the app root.
+- Notification icons are restricted to same-origin paths, preventing push payloads from causing third-party icon requests.
+- Notification click handling revalidates stored navigation data and recovers when an existing app window can no longer be navigated.
+- Added isolated service-worker regression tests for unsafe URLs, malformed payloads, remote icons and stale-window recovery.
+
 ## Signal prekey lifecycle and relay recovery
 
 - Run SDK 14.7 `rotatePreKeys()` after initial device registration proof and after Relay reconnection.
@@ -19,6 +26,7 @@ Date: 2026-12-10
 
 - No Signal wire format, key derivation, trust decision, plaintext fallback or E2E activation behavior was changed.
 - No production database migration or Edge Function changed.
+- The non-E2E changes are covered by the repository's full unit/regression test workflow; the final CI result is authoritative.
 - Iteration 238 CI run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Relay integration and 3/3 Chromium smoke tests; architecture/syntax, browser/Cloudflare builds and release packaging passed.
 - Pages deployment 48386516980 succeeded.
-- Release asset: `RIM_4.1.8_ITERATION_238.zip`. A `.sha256` sidecar is published alongside it and is the checksum source of truth.
+- Release asset: `RIM_4.1.8_ITERATION_238.zip`. A `.sha256` sidecar is published alongside the ZIP and is the checksum source of truth.
