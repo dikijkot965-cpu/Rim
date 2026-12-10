@@ -14,7 +14,7 @@
 
 - Conversation switches now cancel both local typing-idle and peer-presence timers before the old Realtime channel is replaced. This prevents a delayed `typing=false` broadcast from being sent into a different conversation.
 - Added a regression test that waits beyond the idle timeout after a channel switch and confirms the new channel receives no stale typing event.
-- The read-only capacity audit now reports whether each SECURITY DEFINER function has a pinned search_path, directly references `auth.uid()`, contains dynamic EXECUTE, and belongs to the in-scope or excluded domain. These are review signals, not automated authorization verdicts.
+- The read-only capacity audit now reports whether each SECURITY DEFINER function has a pinned search_path, directly references `auth.uid()`, contains dynamic EXECUTE, and belongs to the in-scope or excluded domain. Production query: all 62 in-scope authenticated SECURITY DEFINER functions have pinned search_path and auth.uid() references; zero contain dynamic EXECUTE. These are review signals, not automated authorization verdicts.
 - Current production connection snapshot: 8/60 sessions, 1 active, 0 idle-in-transaction, 34 MB database. No Supabase development branches exist, so the 10,000-VU test remains blocked pending an isolated staging environment.
 
 ## Iteration 238 — Signal prekey maintenance and relay lifecycle — 2026-12-10
