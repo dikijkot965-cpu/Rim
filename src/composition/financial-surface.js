@@ -437,7 +437,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     overlay?.remove(); overlay = null;
     documentRef.body.classList.remove('rim-finance-open');
   }
-  function open() {
+  function open(pane = 'wallet') {
+    activePane = pane;
     if (!getUser?.()?.id) { notify('Для доступа к финансовому разделу необходимо войти в RIM.'); return; }
     if (overlay) {
       overlay.hidden = false;
@@ -656,8 +657,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
   let activePane = 'wallet';
-  windowRef.rimOpenFinance = () => { activePane = 'wallet'; open(); };
-  windowRef.rimOpenFinanceSection = pane => { activePane = pane; open(); overlay?.querySelector('[data-finance-pane-button="' + pane + '"]')?.click(); };
+  windowRef.rimOpenFinance = open;
+  windowRef.rimOpenFinanceSection = pane => open(pane);
   windowRef.rimOpenExchanges = () => windowRef.rimOpenFinanceSection('exchange');
   windowRef.rimOpenBanks = () => windowRef.rimOpenFinanceSection('banks');
   windowRef.rimOpenCurrencies = () => windowRef.rimOpenFinanceSection('currencies');
