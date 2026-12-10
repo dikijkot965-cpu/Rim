@@ -134,6 +134,11 @@ export class NavigationPagesController {
       { action: 'rimOpenCurrencies', title: '◉ Валюты', sub: 'Каталог валют, эмиссия и параметры обращения' },
       { title: 'РЦБ', sub: 'Центральный банк — модуль ещё не реализован', disabled: true },
       { title: 'Финансовая аналитика', sub: 'Отчётность и показатели — модуль ещё не реализован', disabled: true },
+      { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
+      { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
+      { action: 'openPinnedMessages', title: '📌 Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
+      { action: 'openNotificationSettings', title: '🔔 Уведомления', sub: 'Настройка оповещений' },
+      { action: 'rimOpenBots', title: '⌘ Боты и Царь-бот', sub: 'Создание, настройка и код ботов' },
       { action: 'openMorePage', title: '⋯ Дополнительные инструменты', sub: 'Остальные функции RIM' }
     ];
     if (this.window?.isImperator?.() === true) items.push({ action: 'rimOpenZladenSettings', title: '⚙ Настроить Злыдю', sub: 'Имя, аватар и ссылка системного помощника' });
