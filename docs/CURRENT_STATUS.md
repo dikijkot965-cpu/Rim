@@ -1,3 +1,14 @@
+## Platform hardening — 2026-12-10
+
+- Production migration 20261210135537_rim_non_e2e_definer_search_path_hardening applied. Fifteen eligible non-E2E/non-financial/non-RIN SECURITY DEFINER functions now place pg_temp last in search_path; no function body, grants, or authorization behavior changed.
+- Production migration 20261210135542_rim_non_e2e_fk_index_coverage applied. Supporting indexes were added for 87 eligible foreign keys. Catalog verification reports zero remaining unindexed foreign keys in the remediation scope; 16 remaining findings belong to explicitly excluded E2E, financial, RIN/MCP, wallet or ledger areas.
+- Production catalog verification: 202/202 public tables have RLS enabled; no public SECURITY DEFINER function is executable by anon. The 95 authenticated SECURITY DEFINER linter findings remain under purpose-level review; no blanket EXECUTE revocation was applied.
+- Added a read-only database capacity/reliability audit query, staging-only k6 PostgREST and Realtime load suites with production project-ref hard blocks, and an Android Chrome emulator smoke workflow.
+- Improved reconnect-state accuracy: offline takes precedence over stale reconnecting status, missing navigator.onLine is treated as unknown, Realtime typing-channel status updates the shared connection indicator, and own-presence heartbeats retry when browser connectivity returns.
+- 10,000-user load testing has not yet been executed: the production project is blocked by the harness, no Supabase development branch exists, and a new branch may incur cost. The physical Android device test also remains unverified; the new workflow tests an emulator, not the user's handset.
+- Leaked-password protection remains disabled at the Supabase Auth project setting and requires Dashboard-level activation. Supabase-managed default privileges owned by supabase_admin also remain outside the migration role's authority.
+- Verification follow-up: migration ledger and architecture counters are reconciled at 172/172. The first CI attempt detected the stale snapshot; the corrected run is pending.
+
 ## Iteration 238 — Signal prekey maintenance and relay lifecycle — 2026-12-10
 
 - The production read-only audit found 3 registered primary devices and no linked secondary devices. One offline primary device had no currently valid EC signed prekey or KEM last-resort prekey; its local private key material cannot be recreated server-side.
@@ -120,7 +131,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 170 applied production migrations; 170 local SQL sources; 170 exact version matches; db push blocked.
+- Production migration ledger: 172 applied production migrations; 172 local SQL sources; 172 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 

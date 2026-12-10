@@ -180,7 +180,12 @@
       "tests/financial-rate-parser.test.js",
       "tests/mcp-connection-service.test.js",
       "tests/mcp-edge-contract.test.js",
-      "tests/mcp-tool-arguments.test.js"
+      "tests/mcp-tool-arguments.test.js",
+      "tests/domain-connection-121.test.js",
+      "tests/own-presence-controller.test.js",
+      "tests/typing-presence-transport-recovery.test.js",
+      "tests/load-target-guard.test.js",
+      "tests/non-e2e-hardening-contract.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
@@ -189,7 +194,9 @@
       "supabase/migrations/20261209183520_rim_mcp_messages_read_scope.sql",
       "supabase/migrations/20261209183741_rim_mcp_messages_read_scope.sql",
       "supabase/migrations/20261209184013_rim_bank_admin_directory.sql",
-      "supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql"
+      "supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql",
+      "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
+      "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -202,9 +209,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1379,
+    "node_tests": 1393,
     "browser_e2e": "Iteration 238 verification run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Signal Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and source packaging passed. Pages deployment 48386516980 succeeded. This is automated CI, not real Android-device or production two-account acceptance.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 170 applied versions; repository contains 170 executable migration sources; all 170 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -273,7 +280,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog audit 2026-12-10: 166 public SECURITY DEFINER functions; 95 authenticated-executable; zero anon-executable; all 166 pin search_path. Of the 95 authenticated-executable functions, 93 reference auth.uid(); the two without auth.uid() are rim_exchange_list_markets() and rim_bank_list() catalog readers. This is a catalog/privilege check, not proof of complete authorization correctness.",
+    "security_definer_review": "Live production catalog audit 2026-12-10: 166 public SECURITY DEFINER functions; 95 authenticated-executable; zero anon-executable; all 166 pin search_path. Fifteen eligible non-E2E/non-financial/non-RIN authenticated functions now use pg_catalog, public, pg_temp with pg_temp last; zero eligible functions remain on the old search_path=public. Of the 95 authenticated-executable functions, 93 reference auth.uid(); the two without a direct auth.uid() reference are read-only catalog functions in excluded domains. The 95 linter warnings are review items, not 95 confirmed vulnerabilities.",
     "multiple_permissive_policies": 1,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -281,9 +288,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 170,
-      "repository_sources": 170,
-      "exact_matches": 170,
+      "applied": 172,
+      "repository_sources": 172,
+      "exact_matches": 172,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -362,7 +369,8 @@
     "e2e_direct_message_id_contract": "sendDirect returns the stable sender-prefixed local message ID as messageId and preserves the original Signal transport ID as transportMessageId.",
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
     "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
-    "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded."
+    "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded.",
+    "platform_hardening_ci": "Run 48562521673 initially failed only because the production migration ledger snapshot was not updated alongside the two applied migrations; corrected snapshot and source reconciliation are part of the follow-up commit. Full verification is pending."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
