@@ -8,6 +8,7 @@ Date: 2026-12-10
 - Notification icons are restricted to same-origin paths, preventing push payloads from causing third-party icon requests.
 - Notification click handling revalidates stored navigation data and recovers when an existing app window can no longer be navigated.
 - Added isolated service-worker regression tests for unsafe URLs, malformed payloads, remote icons and stale-window recovery.
+- Private message search now captures the initiating account and discards late results after an account switch; profile avatar signing runs concurrently.
 
 ## Signal prekey lifecycle and relay recovery
 

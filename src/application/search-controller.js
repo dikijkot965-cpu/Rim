@@ -93,6 +93,7 @@ export class SearchController {
   async run() {
     if (this.disposed) return;
     const sequence = ++this.sequence;
+    const userId = this.getUser?.()?.id || null;
     const out = this.document.getElementById('rimSearchResults');
     if (!out) return;
     this.#bindResultsRoot(out);
@@ -115,7 +116,7 @@ export class SearchController {
         parts.push(Promise.resolve(''));
       }
       if (this.kind === 'all' || this.kind === 'messages') {
-        parts.push(this.#searchMessages(q));
+        parts.push(this.#searchMessages(q, userId));
       } else {
         parts.push(Promise.resolve(''));
       }
@@ -131,10 +132,18 @@ export class SearchController {
       }
       const chunks = await Promise.all(parts);
       if (sequence !== this.sequence) return;
+      if ((this.getUser?.()?.id || null) !== userId) {
+        out.innerHTML = '<div class="empty-state">Учётная запись изменилась. Повторите поиск.</div>';
+        return;
+      }
       const html = chunks.join('');
       out.innerHTML = html || '<div class="empty-state">Ничего не найдено.</div>';
     } catch (error) {
       if (sequence !== this.sequence) return;
+      if ((this.getUser?.()?.id || null) !== userId) {
+        out.innerHTML = '<div class="empty-state">Учётная запись изменилась. Повторите поиск.</div>';
+        return;
+      }
       this.logger?.warn?.('search.failed', { message: error?.message });
       out.innerHTML = `<div class="notice">Поиск недоступен: ${escapeHtml(error?.message || error)}</div>`;
     }
@@ -153,37 +162,38 @@ export class SearchController {
       .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
       .limit(15);
     if (error) throw error;
-    const rows = [];
-    for (const profile of data || []) {
+    const rows = await Promise.all((data || []).map(async profile => {
       let url = profile.avatar_url || '';
       if (profile.avatar_path) {
         try {
           const { data: signed } = await this.client.storage.from('avatars').createSignedUrl(profile.avatar_path, 3600);
           url = signed?.signedUrl || url;
-        } catch { /* ignore */ }
+        } catch { /* ignore an unavailable avatar; keep the profile result */ }
       }
       const username = escapeHtml(profile.username || '');
-      rows.push(`<div class="rim-search-result" data-rim-search-user="${username}">
+      return `<div class="rim-search-result" data-rim-search-user="${username}">
         ${avatarMarkup(url, profile.display_name || profile.username)}
         <div><b>${escapeHtml(profile.display_name || profile.username)}</b>
-        <div class="feature-small">@${username}</div></div></div>`);
-    }
+        <div class="feature-small">@${username}</div></div></div>`;
+    }));
     return rows.join('');
   }
 
-  async #searchMessages(q) {
-    const user = this.getUser?.();
-    if (!user?.id) return '';
-    const memberships = await this.client.from('conversation_members').select('conversation_id').eq('user_id', user.id).limit(500);
+  async #searchMessages(q, userId) {
+    if (!userId || this.getUser?.()?.id !== userId) return '';
+    const memberships = await this.client.from('conversation_members').select('conversation_id').eq('user_id', userId).limit(500);
+    if (this.getUser?.()?.id !== userId) return '';
     if (memberships.error) throw memberships.error;
     const ids = [...new Set((memberships.data || []).map(row => String(row.conversation_id)).filter(Boolean))].slice(0, 200);
     if (!ids.length) return '';
     const scopes = await this.client.from('conversations').select('id,type,title,e2e_mode,is_secret').in('id', ids);
+    if (this.getUser?.()?.id !== userId) return '';
     if (scopes.error) throw scopes.error;
     const allowed = (scopes.data || []).filter(row => row.e2e_mode === 'off' && row.is_secret !== true && ['direct','group'].includes(row.type));
     if (!allowed.length) return '';
     const allowedIds = allowed.map(row => String(row.id));
     const result = await this.client.from('chat_messages').select('id,conversation_id,body,created_at').in('conversation_id', allowedIds).ilike('body', '%' + q + '%').order('created_at', { ascending: false }).limit(25);
+    if (this.getUser?.()?.id !== userId) return '';
     if (result.error) throw result.error;
     const titles = new Map(allowed.map(row => [String(row.id), row.title || (row.type === 'direct' ? 'Личный чат' : 'Группа')]));
     return (result.data || []).map(row => '<button type="button" class="rim-search-result" data-rim-search-conversation="' + escapeHtml(row.conversation_id) + '"><b>' + escapeHtml(titles.get(String(row.conversation_id)) || 'Переписка') + '</b><span class="feature-small">' + escapeHtml(String(row.body || 'Вложение').slice(0, 180)) + '</span></button>').join('');
