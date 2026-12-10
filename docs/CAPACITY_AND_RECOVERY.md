@@ -87,3 +87,12 @@ This is an Android emulator test, not a physical-device certification. No physic
     npm run build:cloudflare
 
 Capacity tests are intentionally manual and staging-only. Android emulator tests are intentionally manual and require a deployment URL. Neither suite is silently treated as a successful 10,000-user or physical-device test when it has not been run.
+
+
+## Automated verification result — 2026-12-10
+
+- Platform hardening workflow 48564019360: passed, 1,402/1,402 unit and contract tests, Cloudflare build, and protected-artifact exclusion checks.
+- Full RIM build workflow 48564019486: passed; 3/3 Chromium smoke tests and 6/6 Relay integration tests passed.
+- Pages deployment workflow 48564018373: succeeded.
+- Staging k6 tests were not run because no isolated Supabase development branch or staging credentials were available. Production project refs are hard-blocked by the harness.
+- Android emulator workflow was added but not dispatched in this session. Physical Android-device acceptance remains outstanding.

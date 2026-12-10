@@ -7,7 +7,8 @@
 - Improved reconnect-state accuracy: offline takes precedence over stale reconnecting status, missing navigator.onLine is treated as unknown, Realtime typing-channel status updates the shared connection indicator, and own-presence heartbeats retry when browser connectivity returns.
 - 10,000-user load testing has not yet been executed: the production project is blocked by the harness, no Supabase development branch exists, and a new branch may incur cost. The physical Android device test also remains unverified; the new workflow tests an emulator, not the user's handset.
 - Leaked-password protection remains disabled at the Supabase Auth project setting and requires Dashboard-level activation. Supabase-managed default privileges owned by supabase_admin also remain outside the migration role's authority.
-- Verification follow-up: migration ledger and architecture counters are reconciled at 172/172. The first CI attempt detected the stale snapshot; the corrected run is pending.
+- Final verification passed: platform hardening run 48564019360 completed 1,402/1,402 unit and contract tests; the full build run 48564019486 passed browser/Cloudflare builds, 3/3 Chromium smoke tests and 6/6 Relay integration tests. Pages deployment run 48564018373 succeeded.
+- Release asset RIM_4.1.8_ITERATION_238.zip was refreshed (9,561,715 bytes; SHA-256 a4ecfae7517d6cb2689aebc02950c334d77d3a790e55af4f51b42983d659aca3). The existing release tag still points to commit fe03da95487870b1c190d09458a5787872a933d6 rather than current main 2dc403febaaca44380b70b221a1419bd9bd2dde3. The asset upload succeeded, but the tag was not force-moved because rewriting an existing published tag is a separate release-history operation.
 
 ## Iteration 238 — Signal prekey maintenance and relay lifecycle — 2026-12-10
 
