@@ -23,6 +23,7 @@ const joinTimeouts = new Rate('rim_realtime_join_timeout');
 const joinTimeoutMs = 15000;
 const ramp = [100, 500, 1000, 2500, 5000, 10000].filter(target => target < vus).concat([vus]);
 const stages = ramp.map(target => ({ duration: '30s', target }));
+const scenarioHoldSeconds = holdSeconds + ramp.length * 30 + 60;
 stages.push({ duration: String(holdSeconds) + 's', target: vus });
 stages.push({ duration: '30s', target: 0 });
 
@@ -97,7 +98,7 @@ export default function () {
     joinSuccess.add(0);
     joinTimeouts.add(0);
   }
-  // The socket itself occupies the VU; a short backoff prevents reconnect storms on close.
-  sleep(5);
-  if (!joinedSuccessfully) return;
+  // Keep this VU from starting another iteration; the scenario's ramp-down ends it.
+  // The bound covers the maximum configured scenario duration, not an arbitrary hour.
+  sleep(scenarioHoldSeconds);
 }

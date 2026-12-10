@@ -105,7 +105,7 @@ Capacity tests are intentionally manual and staging-only. Android emulator tests
 ## Load-harness correction — 2026-12-10
 
 - Realtime join attempts now have a 15-second deadline. A socket that upgrades but never acknowledges `phx_join` is counted as a join timeout and closed, rather than occupying a VU for the entire hold period.
-- The previous unconditional 3,600-second post-socket sleep was removed. Failed/short-lived attempts use a bounded five-second backoff, preventing both an hour-long runner hang and hot reconnect loops.
+- The previous 3,600-second post-socket sleep was replaced with a wait derived from the configured scenario duration. This prevents a VU from starting repeated WebSocket iterations while ensuring the wait is bounded by the current ramp/hold profile. The prior fixed sleep did not necessarily hold the workflow for an hour because k6 terminates the ramping scenario at its configured end; the change makes the bound explicit rather than relying on that interaction.
 - Hold duration is parsed as an integer in the 60–900 second range; invalid, fractional, NaN and infinite values fail closed before the load starts.
 - The workflow timeout is 75 minutes to accommodate the maximum 10,000-VU ramp/hold profile when both suites are selected sequentially.
 - REST hold duration is bounded by the same validated setting (up to 120 seconds of steady-state REST traffic).
