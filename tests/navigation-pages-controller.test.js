@@ -11,7 +11,7 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
   };
   const body = {
     innerHTML: '',
-    querySelectorAll(selector) { return selector === '[data-rim-nav]' ? [tile] : []; }
+    querySelectorAll(selector) { return selector === 'button[data-rim-nav]' ? [tile] : []; }
   };
   const section = {
     classList: { toggle() {} },
