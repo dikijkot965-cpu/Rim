@@ -23,6 +23,14 @@ SELECT
 SELECT
   p.oid::regprocedure AS function_signature,
   p.proconfig AS function_settings,
+  coalesce(array_to_string(p.proconfig, ','), '') ILIKE '%search_path%' AS search_path_pinned,
+  pg_get_functiondef(p.oid) ILIKE '%auth.uid()%' AS references_auth_uid,
+  pg_get_functiondef(p.oid) ~* '\\mEXECUTE\\M' AS contains_dynamic_execute,
+  CASE
+    WHEN p.proname ~* '(e2e|bank|finance|rin|exchange|currency|mcp|ledger|wallet)'
+      THEN 'excluded-module'
+    ELSE 'non-e2e-non-financial-candidate'
+  END AS review_scope,
   has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_execute,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_execute
 FROM pg_proc p

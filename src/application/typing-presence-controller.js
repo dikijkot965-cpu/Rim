@@ -46,9 +46,7 @@ export class TypingPresenceController {
     return String(this.activeConversationId || '') === String(conversationId || '');
   }
 
-  async unbind() {
-    this.bindSequence += 1;
-    this.activeConversationId = null;
+  #clearTimers() {
     if (this.localTypingTimer) {
       clearTimeout(this.localTypingTimer);
       this.localTypingTimer = null;
@@ -57,6 +55,12 @@ export class TypingPresenceController {
       clearTimeout(this.peerTypingTimer);
       this.peerTypingTimer = null;
     }
+  }
+
+  async unbind() {
+    this.bindSequence += 1;
+    this.activeConversationId = null;
+    this.#clearTimers();
     const channel = this.typingChannel;
     this.typingChannel = null;
     if (channel && this.client?.removeChannel) {
@@ -75,6 +79,10 @@ export class TypingPresenceController {
     if (this.#conversationMatches(conversationId) && this.typingChannel) return true;
 
     const sequence = ++this.bindSequence;
+    // Timers belong to the previous conversation. In particular, a stale
+    // "typing stopped" timer must never broadcast into the next conversation.
+    this.activeConversationId = null;
+    this.#clearTimers();
     await this.#replaceChannel(null);
     if (sequence !== this.bindSequence) return false;
 

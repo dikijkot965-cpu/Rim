@@ -10,6 +10,13 @@
 - Final verification passed: platform hardening run 48564019360 completed 1,402/1,402 unit and contract tests; the full build run 48564019486 passed browser/Cloudflare builds, 3/3 Chromium smoke tests and 6/6 Relay integration tests. Pages deployment run 48564018373 succeeded.
 - Release asset RIM_4.1.8_ITERATION_238.zip was refreshed (9,561,715 bytes; SHA-256 a4ecfae7517d6cb2689aebc02950c334d77d3a790e55af4f51b42983d659aca3). The existing release tag still points to commit fe03da95487870b1c190d09458a5787872a933d6 rather than the verified source/build commit 2dc403febaaca44380b70b221a1419bd9bd2dde3 (current main subsequently received a documentation-only commit). The asset upload succeeded, but the tag was not force-moved because rewriting an existing published tag is a separate release-history operation.
 
+## Platform recovery follow-up — 2026-12-10
+
+- Conversation switches now cancel both local typing-idle and peer-presence timers before the old Realtime channel is replaced. This prevents a delayed `typing=false` broadcast from being sent into a different conversation.
+- Added a regression test that waits beyond the idle timeout after a channel switch and confirms the new channel receives no stale typing event.
+- The read-only capacity audit now reports whether each SECURITY DEFINER function has a pinned search_path, directly references `auth.uid()`, contains dynamic EXECUTE, and belongs to the in-scope or excluded domain. These are review signals, not automated authorization verdicts.
+- Current production connection snapshot: 8/60 sessions, 1 active, 0 idle-in-transaction, 34 MB database. No Supabase development branches exist, so the 10,000-VU test remains blocked pending an isolated staging environment.
+
 ## Iteration 238 — Signal prekey maintenance and relay lifecycle — 2026-12-10
 
 - The production read-only audit found 3 registered primary devices and no linked secondary devices. One offline primary device had no currently valid EC signed prekey or KEM last-resort prekey; its local private key material cannot be recreated server-side.

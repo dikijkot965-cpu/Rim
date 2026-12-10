@@ -28,6 +28,10 @@ test('capacity audit SQL is read-only', () => {
   assert.match(sql, /pg_stat_activity/);
   assert.match(sql, /pg_stat_statements/);
   assert.match(sql, /pg_policies/);
+  assert.match(sql, /search_path_pinned/);
+  assert.match(sql, /references_auth_uid/);
+  assert.match(sql, /contains_dynamic_execute/);
+  assert.match(sql, /review_scope/);
   assert.doesNotMatch(sql, /\b(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|TRUNCATE|GRANT|REVOKE)\b/i);
 });
 

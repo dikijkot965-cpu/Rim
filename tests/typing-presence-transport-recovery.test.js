@@ -97,3 +97,49 @@ test('unexpected CLOSED status keeps the active transport in reconnecting state'
   assert.equal(transitions.at(-1), true);
   await controller.dispose();
 });
+
+
+test('switching conversations cancels the previous typing-idle timer', async () => {
+  const channels = [];
+  const inputHandlers = new Map();
+  const input = {
+    value: '',
+    addEventListener: (name, handler) => inputHandlers.set(name, handler),
+    removeEventListener: name => inputHandlers.delete(name)
+  };
+  const documentRef = { getElementById: id => id === 'messageInput' ? input : null };
+  const client = {
+    channel(name) {
+      const sent = [];
+      const channel = {
+        name, sent,
+        on() { return this; },
+        subscribe() { return this; },
+        send(payload) { sent.push(payload); return Promise.resolve(); }
+      };
+      channels.push(channel);
+      return channel;
+    },
+    async removeChannel() {}
+  };
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'user-1' }),
+    getActiveConversation: () => ({ id: 'conversation-1' }),
+    documentRef
+  });
+  controller.bindInput();
+  await controller.bind({ id: 'conversation-1', type: 'group' });
+  input.value = 'typing';
+  inputHandlers.get('input')();
+  assert.ok(controller.localTypingTimer);
+  assert.equal(channels[0].sent.length, 1);
+  assert.equal(channels[0].sent[0].payload.is_typing, true);
+
+  await controller.bind({ id: 'conversation-2', type: 'group' });
+  assert.equal(controller.localTypingTimer, null);
+  await new Promise(resolve => setTimeout(resolve, 1800));
+  assert.equal(channels[1].sent.length, 0);
+  assert.equal(channels[0].sent.length, 1);
+  await controller.dispose();
+});

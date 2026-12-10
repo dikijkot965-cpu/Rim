@@ -209,7 +209,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1409,
+    "node_tests": 1410,
     "browser_e2e": "Latest full verification run 48564019486 passed: 3/3 Chromium smoke tests and 6/6 Signal Relay integration tests; this is automated browser/relay CI, not physical Android-device acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -224,7 +224,7 @@
     "conversation_navigation": "active conversation and reply-target state committed through ConversationNavigationController with latest-request tokens and ID validation",
     "history_pagination": "Older-page cursor skips local E2E rows and uses the oldest server-backed message; pagination locks and results are scoped to channel identity and request epoch.",
     "realtime_subscription_races": "subscription request sequence prevents stale channel attachment after asynchronous channel removal",
-    "typing_presence": "modular TypingPresenceController owns typing broadcast and peer presence status; rim-core skips when __RIM_TYPING_PRESENCE_OWNED",
+    "typing_presence": "TypingPresenceController clears conversation-scoped idle and peer timers before switching channels, preventing a delayed typing-stop broadcast from leaking into the next conversation.",
     "own_presence": "OwnPresenceController owns last_seen heartbeat; rim-core startPresence skipped when owned",
     "read_receipts_dual": "rim-core updateOwnTicks/readChannel/render wrap skipped when __RIM_READ_RECEIPTS_OWNED",
     "message_decorations": "MessageDecorationsController owns advanced actions, forward labels, attachment chips; legacy 06/18/24 wraps skipped when owned",
@@ -280,7 +280,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog audit 2026-12-10: 166 public SECURITY DEFINER functions; 95 authenticated-executable; zero anon-executable; all 166 pin search_path. Fifteen eligible non-E2E/non-financial/non-RIN authenticated functions now use pg_catalog, public, pg_temp with pg_temp last; zero eligible functions remain on the old search_path=public. Of the 95 authenticated-executable functions, 93 reference auth.uid(); the two without a direct auth.uid() reference are read-only catalog functions in excluded domains. The 95 linter warnings are review items, not 95 confirmed vulnerabilities.",
+    "security_definer_review": "Live production catalog audit 2026-12-10: 166 public SECURITY DEFINER functions; 95 authenticated-executable; zero anon-executable; all 166 pin search_path. Of the 95 authenticated-executable functions, 62 are in the non-E2E/non-financial/non-RIN review scope: all 62 directly reference auth.uid() and all 62 have a pinned search_path. The remaining 33 belong to explicitly excluded domains; the two without a direct auth.uid() reference are read-only catalog functions in excluded domains. Direct auth.uid() presence is a review signal, not proof of correct authorization semantics. The 95 linter warnings are review items, not 95 confirmed vulnerabilities.",
     "multiple_permissive_policies": 1,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -370,7 +370,7 @@
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
     "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
     "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded.",
-    "platform_hardening_ci": "Follow-up adds heartbeat retry coalescing/idempotent listener coverage, distinct staging-account load profiles, and stricter offline-to-Realtime recovery state transitions. CI verification is pending."
+    "platform_hardening_ci": "Follow-up hardening adds stale typing timer cancellation on conversation switches and richer read-only SECURITY DEFINER review diagnostics; CI pending."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
