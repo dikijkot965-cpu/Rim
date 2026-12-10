@@ -100,3 +100,13 @@ Capacity tests are intentionally manual and staging-only. Android emulator tests
 - Release `v4.1.8-iteration.238` refreshed to include the latest functional source changes; archive size 9,565,670 bytes, SHA-256 `7e57b4740a619b66be53d1468bf301c8cbefd3e9875c0f477c88923a46919c71`.
 - Staging k6 tests were not run because no isolated Supabase development branch or staging credentials were available. Production project refs are hard-blocked by the harness.
 - Android emulator workflow was added but not dispatched in this session. Physical Android-device acceptance remains outstanding.
+
+
+## Load-harness correction — 2026-12-10
+
+- Realtime join attempts now have a 15-second deadline. A socket that upgrades but never acknowledges `phx_join` is counted as a join timeout and closed, rather than occupying a VU for the entire hold period.
+- The previous unconditional 3,600-second post-socket sleep was removed. Failed/short-lived attempts use a bounded five-second backoff, preventing both an hour-long runner hang and hot reconnect loops.
+- Hold duration is parsed as an integer in the 60–900 second range; invalid, fractional, NaN and infinite values fail closed before the load starts.
+- The workflow timeout is 75 minutes to accommodate the maximum 10,000-VU ramp/hold profile when both suites are selected sequentially.
+- REST hold duration is bounded by the same validated setting (up to 120 seconds of steady-state REST traffic).
+- These changes improve the validity of the test harness; they do not constitute a 10,000-VU result. Actual capacity still requires an isolated staging project and the required distinct test-account token pool.

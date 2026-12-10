@@ -19,6 +19,8 @@ if (!anonKey) throw new Error('Staging anon key is required.');
 
 const joinSuccess = new Rate('rim_realtime_join_success');
 const joinLatency = new Trend('rim_realtime_join_latency_ms', true);
+const joinTimeouts = new Rate('rim_realtime_join_timeout');
+const joinTimeoutMs = 15000;
 const ramp = [100, 500, 1000, 2500, 5000, 10000].filter(target => target < vus).concat([vus]);
 const stages = ramp.map(target => ({ duration: '30s', target }));
 stages.push({ duration: String(holdSeconds) + 's', target: vus });
@@ -29,7 +31,8 @@ export const options = {
   thresholds: {
     ws_connecting: ['p(95)<5000'],
     rim_realtime_join_success: ['rate>0.99'],
-    rim_realtime_join_latency_ms: ['p(95)<5000']
+    rim_realtime_join_latency_ms: ['p(95)<5000'],
+    rim_realtime_join_timeout: ['rate<0.01']
   }
 };
 
@@ -37,6 +40,7 @@ export default function () {
   const accessToken = tokenPool[(__VU - 1) % tokenPool.length];
   const startedAt = Date.now();
   let recorded = false;
+  let joinedSuccessfully = false;
   let ref = 1;
   const wsUrl = baseUrl.replace(/^https:/, 'wss:')
     + '/realtime/v1/websocket?apikey=' + encodeURIComponent(anonKey)
@@ -61,13 +65,26 @@ export default function () {
       if (message.event === 'phx_reply' && message.ref === '1' && !recorded) {
         recorded = true;
         const joined = message.payload?.status === 'ok';
+        joinedSuccessfully = joined;
         joinSuccess.add(joined ? 1 : 0);
+        joinTimeouts.add(0);
         if (joined) joinLatency.add(Date.now() - startedAt);
       }
     });
     socket.on('error', () => {
-      if (!recorded) { recorded = true; joinSuccess.add(0); }
+      if (!recorded) {
+        recorded = true;
+        joinSuccess.add(0);
+        joinTimeouts.add(0);
+      }
     });
+    socket.setTimeout(() => {
+      if (recorded) return;
+      recorded = true;
+      joinSuccess.add(0);
+      joinTimeouts.add(1);
+      socket.close();
+    }, joinTimeoutMs);
     socket.setInterval(() => {
       ref += 1;
       socket.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref) }));
@@ -76,7 +93,11 @@ export default function () {
   });
 
   check(response, { 'Realtime websocket upgraded': result => result && result.status === 101 });
-  if (!recorded) joinSuccess.add(0);
-  // Keep the VU occupied after a socket closes; do not reconnect-loop on a failure.
-  sleep(3600);
+  if (!recorded) {
+    joinSuccess.add(0);
+    joinTimeouts.add(0);
+  }
+  // The socket itself occupies the VU; a short backoff prevents reconnect storms on close.
+  sleep(5);
+  if (!joinedSuccessfully) return;
 }

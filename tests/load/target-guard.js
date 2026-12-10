@@ -58,12 +58,9 @@ export function validateTokenPoolForVus(tokens, vus, maxSessionsPerAccount = 10)
   return tokens;
 }
 
-/**
- * Bound the sustained socket hold so a manual workflow cannot accidentally
- * run an unbounded or malformed staging test.
- */
+/** Parse a bounded hold duration so NaN/negative inputs cannot collapse socket timeouts. */
 export function parseLoadTestHoldSeconds(value, fallback = 600) {
-  const seconds = value == null || value === '' ? fallback : Number(value);
+  const seconds = Number(value || fallback);
   if (!Number.isInteger(seconds) || seconds < 60 || seconds > 900) {
     throw new Error('RIM_LOAD_TEST_HOLD_SECONDS must be an integer from 60 to 900.');
   }

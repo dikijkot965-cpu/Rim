@@ -55,11 +55,23 @@ test('load profile requires a bounded session fan-out across dedicated staging a
   assert.throws(() => validateTokenPoolForVus(tokens, 10001), /1 to 10000/);
 });
 
-test('load-test hold duration is bounded and rejects malformed values', () => {
-  assert.equal(parseLoadTestHoldSeconds(undefined), 600);
+
+test('load-test hold duration is bounded and rejects NaN or fractional input', () => {
+  assert.equal(parseLoadTestHoldSeconds('600'), 600);
+  assert.equal(parseLoadTestHoldSeconds(''), 600);
   assert.equal(parseLoadTestHoldSeconds('60'), 60);
   assert.equal(parseLoadTestHoldSeconds('900'), 900);
-  for (const value of ['59', '901', '1.5', 'abc', '-1']) {
+  for (const value of ['0', '-1', '901', 'NaN', '1.5', 'Infinity']) {
     assert.throws(() => parseLoadTestHoldSeconds(value), /integer from 60 to 900/);
   }
+});
+
+test('Realtime load runner has bounded join waits and no post-test hour-long sleep', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const realtime = await readFile(new URL('./load/rim-realtime-load.js', import.meta.url), 'utf8');
+  const workflow = await readFile(new URL('../.github/workflows/rim-staging-capacity-test.yml', import.meta.url), 'utf8');
+  assert.match(realtime, /parseLoadTestHoldSeconds/);
+  assert.match(realtime, /joinTimeoutMs/);
+  assert.doesNotMatch(realtime, /sleep\(3600\)/);
+  assert.match(workflow, /timeout-minutes: 75/);
 });

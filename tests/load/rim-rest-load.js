@@ -1,6 +1,6 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus } from './target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus, parseLoadTestHoldSeconds } from './target-guard.js';
 
 const baseUrl = validateLoadTestTarget({
   baseUrl: __ENV.RIM_LOAD_TEST_BASE_URL,
@@ -14,10 +14,11 @@ const tokenPool = validateTokenPoolForVus(parseAccessTokenPool({
   singleToken: __ENV.RIM_LOAD_TEST_ACCESS_TOKEN
 }), vus);
 if (!anonKey) throw new Error('Staging anon key is required.');
+const holdSeconds = parseLoadTestHoldSeconds(__ENV.RIM_LOAD_TEST_HOLD_SECONDS);
 
 const ramp = [100, 500, 1000, 2500, 5000, 10000].filter(target => target < vus).concat([vus]);
 const stages = ramp.map(target => ({ duration: '30s', target }));
-stages.push({ duration: '2m', target: vus });
+stages.push({ duration: String(Math.min(holdSeconds, 120)) + 's', target: vus });
 stages.push({ duration: '30s', target: 0 });
 
 export const options = {
