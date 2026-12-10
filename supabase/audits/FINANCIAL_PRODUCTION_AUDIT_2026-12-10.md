@@ -36,7 +36,7 @@ All `rim_private` finance tables have RLS enabled. The authenticated and anon AP
 
 ## Financial foreign-key index gap
 
-The live catalog check identified 13 foreign keys in `rim_private` without a covering leading-column index. A candidate additive index set is staged in `supabase/staged/financial-fk-indexes-v1.sql`. It is not applied to production. Review plans and workload impact, then apply only through a versioned migration after the existing schema release gate is satisfied.
+The live catalog check identified 16 foreign keys in `rim_private` without a covering leading-column index. A candidate additive index set is staged in `supabase/staged/financial-fk-indexes-v1.sql`. It is not applied to production. Review plans and workload impact, then apply only through a versioned migration after the existing schema release gate is satisfied.
 
 ## Explicit non-claims
 
