@@ -45,7 +45,7 @@ Post-migration catalog verification:
 ## Security findings that remain open
 
 1. **Leaked-password protection is disabled.** This is a Supabase Auth project-level setting and is not exposed by the connected database migration controls. Enable it in Supabase Dashboard → Authentication → Settings → Password Security. It was not possible to change or verify this setting through the available project tools.
-2. **Authenticated SECURITY DEFINER linter warnings remain (95).** The warning is based on EXECUTE grants. Revoking all 95 would break intended RLS helper calls and authenticated RPCs. No blanket revoke was performed. Each function still needs a purpose-level audit and, where possible, migration to a private schema or SECURITY INVOKER.
+2. **Authenticated SECURITY DEFINER linter warnings remain (95).** The warning is based on EXECUTE grants. Revoking all 95 would break intended RLS helper calls and authenticated RPCs. No blanket revoke was performed. A live read-only review of the 62 in-scope non-E2E/non-financial/non-RIN functions found: 62/62 reference `auth.uid()`, 62/62 pin `search_path`, and 0 use dynamic `EXECUTE`. Five functions set `row_security=off`; their definitions were inspected and contain explicit user ownership/membership checks (the setting is used to avoid recursive RLS evaluation). The remaining 33 authenticated-executable functions belong to explicitly excluded domains. These are static review signals, not proof of correct authorization semantics; each function still needs purpose-level review and, where possible, migration to a private schema or SECURITY INVOKER.
 3. **Supabase-managed default privileges remain.** Three default-ACL records owned by supabase_admin were previously found. The connected migration role cannot alter another role's default privileges. Existing table RLS and current grants were not weakened. Future objects created by that owner need platform-owner review.
 4. **The duplicate permissive policy on rim_e2e_diagnostics remains** because it is E2E scope and explicitly excluded.
 
@@ -59,7 +59,7 @@ The workflow accepts a JSON array of dedicated staging access tokens. The harnes
 
 The scripts refuse both known production RIM project refs, require an explicit staging opt-in, require an exact project-ref/hostname match, and perform no writes. The manual GitHub workflow expects an isolated Supabase staging branch/project and a dedicated test-user token in the rim-load-test GitHub Environment.
 
-**No 10,000-VU test was run against production.** There is no existing Supabase development branch, and creating one can incur additional charges. A real 10,000-user result is therefore not claimed. A single GitHub-hosted runner may also become the bottleneck; final capacity testing should use a suitably provisioned generator or distributed runners.
+**No 10,000-VU test was run against production.** Supabase currently reports zero development branches. Creating a branch for this project is quoted at $0.01344/hour; it was not created without explicit cost approval. A real 10,000-user result is therefore not claimed. A single GitHub-hosted runner may also become the bottleneck; final capacity testing should use a suitably provisioned generator or distributed runners.
 
 The current production database is small (about 33 MB) and its configured PostgreSQL connection limit is 60. Ten thousand app users must not be interpreted as ten thousand direct PostgreSQL connections. Validate PostgREST, Realtime sockets, connection pooling, and database query throughput as separate capacity dimensions.
 
@@ -76,8 +76,10 @@ This is an Android emulator test, not a physical-device certification. No physic
 - Browser online/offline status no longer treats a missing navigator.onLine value as proof of connectivity.
 - Offline state takes precedence over a stale reconnecting flag. After the browser returns online, the indicator stays in reconnecting state until the active Realtime channel confirms `SUBSCRIBED`; unexpected channel `CLOSED` status is treated as a transport failure.
 - The connection status controller binds listeners idempotently and removes them on disposal.
-- The active typing Realtime channel now drives the shared reconnecting indicator on SUBSCRIBED, CHANNEL_ERROR and TIMED_OUT.
-- Own-presence heartbeats are skipped while the browser is offline and retried immediately when the browser reports network recovery.
+- The active typing Realtime channel drives the shared reconnecting indicator on SUBSCRIBED, CHANNEL_ERROR, TIMED_OUT and unexpected CLOSED.
+- Conversation switches cancel local typing-idle and peer-presence timers before replacing the old channel, preventing stale events from crossing conversations.
+- Own-presence heartbeats are skipped while the browser is offline and retried immediately when the browser reports network recovery; overlapping triggers coalesce into one follow-up request.
+- Repeated starts do not duplicate online listeners, and disposal suppresses queued heartbeat retries.
 - Existing periodic and foreground heartbeats remain in place.
 
 ## Reproducible checks
@@ -91,8 +93,8 @@ Capacity tests are intentionally manual and staging-only. Android emulator tests
 
 ## Automated verification result — 2026-12-10
 
-- Platform hardening workflow 48564019360: passed, 1,402/1,402 unit and contract tests, Cloudflare build, and protected-artifact exclusion checks.
-- Full RIM build workflow 48564019486: passed; 3/3 Chromium smoke tests and 6/6 Relay integration tests passed.
-- Pages deployment workflow 48564018373: succeeded.
+- Platform hardening workflow 48568109499: passed, 1,410/1,410 unit and contract tests, Cloudflare build, and protected-artifact exclusion checks.
+- Full RIM build workflow 48568109631: passed; 1,410/1,410 unit tests, 3/3 Chromium smoke tests, 6/6 Relay integration tests, and Cloudflare browser build passed.
+- Pages deployment workflow 48568107696: succeeded.
 - Staging k6 tests were not run because no isolated Supabase development branch or staging credentials were available. Production project refs are hard-blocked by the harness.
 - Android emulator workflow was added but not dispatched in this session. Physical Android-device acceptance remains outstanding.
