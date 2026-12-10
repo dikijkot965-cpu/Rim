@@ -1,0 +1,78 @@
+import ws from 'k6/ws';
+import { check, sleep } from 'k6';
+import { Rate, Trend } from 'k6/metrics';
+import { validateLoadTestTarget, parseLoadTestVus } from './target-guard.js';
+
+const baseUrl = validateLoadTestTarget({
+  baseUrl: __ENV.RIM_LOAD_TEST_BASE_URL,
+  projectRef: __ENV.RIM_LOAD_TEST_PROJECT_REF,
+  allowStaging: __ENV.RIM_LOAD_TEST_ALLOW_STAGING
+});
+const vus = parseLoadTestVus(__ENV.RIM_LOAD_TEST_VUS);
+const anonKey = __ENV.RIM_LOAD_TEST_ANON_KEY;
+const accessToken = __ENV.RIM_LOAD_TEST_ACCESS_TOKEN;
+const holdSeconds = Math.max(60, Math.min(900, Number(__ENV.RIM_LOAD_TEST_HOLD_SECONDS || 600)));
+if (!anonKey || !accessToken) throw new Error('Staging anon key and dedicated test-user access token are required.');
+
+const joinSuccess = new Rate('rim_realtime_join_success');
+const joinLatency = new Trend('rim_realtime_join_latency_ms', true);
+const ramp = [100, 500, 1000, 2500, 5000, 10000].filter(target => target < vus).concat([vus]);
+const stages = ramp.map(target => ({ duration: '30s', target }));
+stages.push({ duration: String(holdSeconds) + 's', target: vus });
+stages.push({ duration: '30s', target: 0 });
+
+export const options = {
+  scenarios: { realtime_connections: { executor: 'ramping-vus', startVUs: 0, stages, gracefulRampDown: '30s' } },
+  thresholds: {
+    ws_connecting: ['p(95)<5000'],
+    rim_realtime_join_success: ['rate>0.99'],
+    rim_realtime_join_latency_ms: ['p(95)<5000']
+  }
+};
+
+export default function () {
+  const startedAt = Date.now();
+  let recorded = false;
+  let ref = 1;
+  const wsUrl = baseUrl.replace(/^https:/, 'wss:')
+    + '/realtime/v1/websocket?apikey=' + encodeURIComponent(anonKey)
+    + '&vsn=1.0.0';
+
+  const response = ws.connect(wsUrl, {
+    headers: { Authorization: 'Bearer ' + accessToken },
+    tags: { suite: 'realtime-connections' }
+  }, socket => {
+    socket.on('open', () => {
+      socket.send(JSON.stringify({
+        topic: 'realtime:public:rim-load-test',
+        event: 'phx_join',
+        payload: { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, private: false } },
+        ref: '1',
+        join_ref: '1'
+      }));
+    });
+    socket.on('message', raw => {
+      let message;
+      try { message = JSON.parse(raw); } catch { return; }
+      if (message.event === 'phx_reply' && message.ref === '1' && !recorded) {
+        recorded = true;
+        const joined = message.payload?.status === 'ok';
+        joinSuccess.add(joined ? 1 : 0);
+        if (joined) joinLatency.add(Date.now() - startedAt);
+      }
+    });
+    socket.on('error', () => {
+      if (!recorded) { recorded = true; joinSuccess.add(0); }
+    });
+    socket.setInterval(() => {
+      ref += 1;
+      socket.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref) }));
+    }, 25000);
+    socket.setTimeout(() => socket.close(), holdSeconds * 1000);
+  });
+
+  check(response, { 'Realtime websocket upgraded': result => result && result.status === 101 });
+  if (!recorded) joinSuccess.add(0);
+  // Keep the VU occupied after a socket closes; do not reconnect-loop on a failure.
+  sleep(3600);
+}

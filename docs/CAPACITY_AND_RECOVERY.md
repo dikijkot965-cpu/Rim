@@ -1,0 +1,87 @@
+# RIM — Capacity, Security and Recovery Validation
+
+Date: 2026-12-10
+Scope: non-E2E, non-financial, non-RIN platform hardening.
+
+## Production database findings
+
+The audited Supabase project is the RIM Messenger project (project ref xxvcsaomkyknudoaixbs), not the separate RIM Animation Studio database.
+
+Before this iteration:
+- PostgreSQL 17.11, 60 configured maximum connections, 14 current sessions and 1 active session.
+- Database size approximately 33 MB; 202 public tables.
+- All 202 public tables had RLS enabled.
+- No public SECURITY DEFINER function was executable by anon.
+- 95 public SECURITY DEFINER functions were executable by authenticated; this is a Supabase linter warning, not 95 confirmed vulnerabilities. The functions must be reviewed by purpose and authorization contract. The user-facing helpers and RPCs are deliberately used by RLS and authenticated app workflows.
+- The non-E2E/non-financial/non-RIN authenticated SECURITY DEFINER functions selected for this migration all had an authenticated user context check in their function body. Fifteen functions had search_path=public.
+- The performance linter identified 119 foreign keys without a supporting left-prefix index. Eighty-seven were eligible for this remediation after excluding E2E, banking/finance, RIN/MCP, and wallet/ledger scopes.
+- One remaining duplicate permissive-policy warning belongs to public.rim_e2e_diagnostics and was intentionally left untouched.
+
+## Changes applied to production
+
+### SECURITY DEFINER search-path hardening
+
+Migration: 20261210135537_rim_non_e2e_definer_search_path_hardening
+
+Fifteen eligible non-E2E/non-financial/non-RIN functions now use:
+
+    SET search_path = pg_catalog, public, pg_temp
+
+This keeps built-ins first, keeps the application schema explicit in the path, and puts the temporary schema last so temporary objects cannot shadow application relations during SECURITY DEFINER execution. No function body, grants, or authorization behavior was changed.
+
+### Foreign-key index coverage
+
+Migration: 20261210135542_rim_non_e2e_fk_index_coverage
+
+Added supporting indexes for all 87 eligible foreign keys using the exact foreign-key column order. The migration is catalog-driven and idempotent. It deliberately excludes E2E, banking/financial, RIN/MCP, wallet and ledger tables.
+
+Post-migration catalog verification:
+- Eligible unindexed foreign keys: 0.
+- Remaining unindexed foreign keys: 16, all in excluded scopes.
+- Eligible SECURITY DEFINER functions still using the old search_path=public: 0.
+- Hardened functions: 15.
+- Public tables with RLS: 202/202.
+
+## Security findings that remain open
+
+1. **Leaked-password protection is disabled.** This is a Supabase Auth project-level setting and is not exposed by the connected database migration controls. Enable it in Supabase Dashboard → Authentication → Settings → Password Security. It was not possible to change or verify this setting through the available project tools.
+2. **Authenticated SECURITY DEFINER linter warnings remain (95).** The warning is based on EXECUTE grants. Revoking all 95 would break intended RLS helper calls and authenticated RPCs. No blanket revoke was performed. Each function still needs a purpose-level audit and, where possible, migration to a private schema or SECURITY INVOKER.
+3. **Supabase-managed default privileges remain.** Three default-ACL records owned by supabase_admin were previously found. The connected migration role cannot alter another role's default privileges. Existing table RLS and current grants were not weakened. Future objects created by that owner need platform-owner review.
+4. **The duplicate permissive policy on rim_e2e_diagnostics remains** because it is E2E scope and explicitly excluded.
+
+## 10,000-user capacity testing
+
+Two k6 suites are included:
+- tests/load/rim-rest-load.js: read-only authenticated PostgREST probe with staged ramping and think time.
+- tests/load/rim-realtime-load.js: authenticated Realtime WebSocket joins to a public test channel, held open to measure concurrent sockets.
+
+The scripts refuse both known production RIM project refs, require an explicit staging opt-in, require an exact project-ref/hostname match, and perform no writes. The manual GitHub workflow expects an isolated Supabase staging branch/project and a dedicated test-user token in the rim-load-test GitHub Environment.
+
+**No 10,000-VU test was run against production.** There is no existing Supabase development branch, and creating one can incur additional charges. A real 10,000-user result is therefore not claimed. A single GitHub-hosted runner may also become the bottleneck; final capacity testing should use a suitably provisioned generator or distributed runners.
+
+The current production database is small (about 33 MB) and its configured PostgreSQL connection limit is 60. Ten thousand app users must not be interpreted as ten thousand direct PostgreSQL connections. Validate PostgREST, Realtime sockets, connection pooling, and database query throughput as separate capacity dimensions.
+
+## Android validation
+
+scripts/android-emulator-smoke.mjs uses Android Chrome's DevTools Protocol to inspect the rendered app DOM, Android user agent, responsive viewport, horizontal overflow, service-worker support, IndexedDB, WebCrypto and uncaught exceptions.
+
+The manual RIM Android emulator smoke workflow uses a pinned Android emulator action and can be dispatched with a deployment URL.
+
+This is an Android emulator test, not a physical-device certification. No physical Android device is attached to the GitHub runner or this session. A real-device pass still requires testing on actual devices and browser versions, especially the target Xiaomi/Android handset.
+
+## Recovery improvements
+
+- Browser online/offline status no longer treats a missing navigator.onLine value as proof of connectivity.
+- Offline state takes precedence over a stale reconnecting flag.
+- The connection status controller binds listeners idempotently and removes them on disposal.
+- The active typing Realtime channel now drives the shared reconnecting indicator on SUBSCRIBED, CHANNEL_ERROR and TIMED_OUT.
+- Own-presence heartbeats are skipped while the browser is offline and retried immediately when the browser reports network recovery.
+- Existing periodic and foreground heartbeats remain in place.
+
+## Reproducible checks
+
+    npm ci
+    npm run verify
+    npm run build:cloudflare
+
+Capacity tests are intentionally manual and staging-only. Android emulator tests are intentionally manual and require a deployment URL. Neither suite is silently treated as a successful 10,000-user or physical-device test when it has not been run.

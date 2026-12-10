@@ -15,17 +15,22 @@ export class OwnPresenceController {
     getUser,
     logger = null,
     intervalMs = 60000,
-    documentRef = globalThis.document
+    documentRef = globalThis.document,
+    windowRef = globalThis.window
   } = {}) {
     this.client = client;
     this.getUser = getUser;
     this.logger = logger;
     this.intervalMs = intervalMs;
     this.document = documentRef;
+    this.window = windowRef;
     this.timer = null;
     this.busy = false;
     this.disposed = false;
     this.visibilityHandler = null;
+    this.networkHandler = () => {
+      if (this.window?.navigator?.onLine !== false) void this.touch();
+    };
     this.legacyFallbackWarned = false;
   }
 
@@ -34,6 +39,7 @@ export class OwnPresenceController {
     const user = this.getUser?.();
     if (!this.client || !user?.id) return;
     if (this.document?.visibilityState === 'hidden') return;
+    if (this.window?.navigator?.onLine === false) return;
 
     this.busy = true;
     try {
@@ -84,6 +90,9 @@ export class OwnPresenceController {
       };
       this.document.addEventListener('visibilitychange', this.visibilityHandler);
     }
+    if (this.window?.addEventListener) {
+      this.window.addEventListener('online', this.networkHandler);
+    }
   }
 
   stopTimerOnly() {
@@ -99,6 +108,7 @@ export class OwnPresenceController {
       this.document.removeEventListener('visibilitychange', this.visibilityHandler);
       this.visibilityHandler = null;
     }
+    this.window?.removeEventListener?.('online', this.networkHandler);
   }
 
   dispose() {

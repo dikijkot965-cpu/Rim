@@ -14,11 +14,11 @@ export const CONNECTION = Object.freeze({
  * @returns {{ status: string, label: string, severity: 'ok'|'warn'|'bad' }}
  */
 export function resolveConnectionStatus(snap = {}) {
-  if (snap.reconnecting) {
-    return { status: CONNECTION.RECONNECTING, label: 'Восстановление связи…', severity: 'warn' };
-  }
   if (snap.online === false) {
     return { status: CONNECTION.OFFLINE, label: 'Нет сети', severity: 'bad' };
+  }
+  if (snap.reconnecting) {
+    return { status: CONNECTION.RECONNECTING, label: 'Восстановление связи…', severity: 'warn' };
   }
   if (snap.online === true) {
     return { status: CONNECTION.ONLINE, label: 'На связи', severity: 'ok' };

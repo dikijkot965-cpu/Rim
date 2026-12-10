@@ -1,8 +1,8 @@
 import { resolveConnectionStatus } from '../domain/connection.js';
 
 /**
- * Keeps a compact transport status on the chat header (or toast fallback).
- * Does not invent network truth — mirrors browser online/offline + optional flags.
+ * Mirrors browser connectivity and the active Realtime channel lifecycle.
+ * navigator.onLine is only a network hint; channel status is the transport signal.
  */
 export class ConnectionStatusController {
   constructor({
@@ -16,8 +16,9 @@ export class ConnectionStatusController {
     this.statusElementId = statusElementId;
     this.logger = logger;
     this.reconnecting = false;
+    this.bound = false;
     this._onOnline = () => {
-      this.reconnecting = false;
+      // The browser is reachable again, but the Realtime channel must confirm recovery.
       this.refresh();
     };
     this._onOffline = () => {
@@ -27,13 +28,13 @@ export class ConnectionStatusController {
   }
 
   snapshot() {
-    let online = true;
+    let online = null;
     try {
-      if (this.window?.navigator && typeof this.window.navigator.onLine === 'boolean') {
+      if (typeof this.window?.navigator?.onLine === 'boolean') {
         online = this.window.navigator.onLine;
       }
     } catch {
-      online = true;
+      online = null;
     }
     return { online, reconnecting: this.reconnecting };
   }
@@ -55,9 +56,11 @@ export class ConnectionStatusController {
   }
 
   bind() {
+    if (this.bound) return this.refresh();
     try {
       this.window?.addEventListener?.('online', this._onOnline);
       this.window?.addEventListener?.('offline', this._onOffline);
+      this.bound = true;
     } catch (error) {
       this.logger?.warn?.('connection.bind.failed', error);
     }
@@ -65,9 +68,11 @@ export class ConnectionStatusController {
   }
 
   dispose() {
+    if (!this.bound) return;
     try {
       this.window?.removeEventListener?.('online', this._onOnline);
       this.window?.removeEventListener?.('offline', this._onOffline);
     } catch { /* ignore */ }
+    this.bound = false;
   }
 }

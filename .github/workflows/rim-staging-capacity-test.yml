@@ -1,0 +1,83 @@
+name: RIM staging capacity test
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Load-test suite
+        required: true
+        type: choice
+        options:
+          - rest
+          - realtime
+          - both
+      vus:
+        description: Peak virtual users (staging only; maximum 10000)
+        required: true
+        default: '1000'
+        type: choice
+        options:
+          - '100'
+          - '500'
+          - '1000'
+          - '2500'
+          - '5000'
+          - '10000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rim-staging-capacity-test
+  cancel-in-progress: false
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: rim-load-test
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Validate isolated staging configuration
+        shell: bash
+        env:
+          RIM_LOAD_TEST_BASE_URL: ${{ vars.RIM_LOAD_TEST_BASE_URL }}
+          RIM_LOAD_TEST_PROJECT_REF: ${{ vars.RIM_LOAD_TEST_PROJECT_REF }}
+          RIM_LOAD_TEST_ANON_KEY: ${{ secrets.RIM_LOAD_TEST_ANON_KEY }}
+          RIM_LOAD_TEST_ACCESS_TOKEN: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKEN }}
+        run: |
+          test -n "$RIM_LOAD_TEST_BASE_URL"
+          test -n "$RIM_LOAD_TEST_PROJECT_REF"
+          test -n "$RIM_LOAD_TEST_ANON_KEY"
+          test -n "$RIM_LOAD_TEST_ACCESS_TOKEN"
+      - name: Run read-only PostgREST and/or Realtime capacity suite
+        shell: bash
+        env:
+          RIM_LOAD_TEST_BASE_URL: ${{ vars.RIM_LOAD_TEST_BASE_URL }}
+          RIM_LOAD_TEST_PROJECT_REF: ${{ vars.RIM_LOAD_TEST_PROJECT_REF }}
+          RIM_LOAD_TEST_ANON_KEY: ${{ secrets.RIM_LOAD_TEST_ANON_KEY }}
+          RIM_LOAD_TEST_ACCESS_TOKEN: ${{ secrets.RIM_LOAD_TEST_ACCESS_TOKEN }}
+          RIM_LOAD_TEST_ALLOW_STAGING: YES
+          RIM_LOAD_TEST_VUS: ${{ inputs.vus }}
+          RIM_LOAD_TEST_HOLD_SECONDS: '600'
+          SUITE: ${{ inputs.suite }}
+        run: |
+          set -euo pipefail
+          run_k6() {
+            docker run --rm \
+              -e RIM_LOAD_TEST_BASE_URL \
+              -e RIM_LOAD_TEST_PROJECT_REF \
+              -e RIM_LOAD_TEST_ANON_KEY \
+              -e RIM_LOAD_TEST_ACCESS_TOKEN \
+              -e RIM_LOAD_TEST_ALLOW_STAGING \
+              -e RIM_LOAD_TEST_VUS \
+              -e RIM_LOAD_TEST_HOLD_SECONDS \
+              -v "$PWD:/work" -w /work \
+              grafana/k6:0.54.0 run "$1"
+          }
+          if [[ "$SUITE" == "rest" || "$SUITE" == "both" ]]; then
+            run_k6 tests/load/rim-rest-load.js
+          fi
+          if [[ "$SUITE" == "realtime" || "$SUITE" == "both" ]]; then
+            run_k6 tests/load/rim-realtime-load.js
+          fi

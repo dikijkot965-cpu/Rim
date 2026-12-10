@@ -95,3 +95,29 @@ test('own presence start and stop clear interval', () => {
   assert.equal(controller.timer, null);
   controller.dispose();
 });
+
+test('own presence retries immediately when the browser reports network recovery', async () => {
+  const listeners = new Map();
+  let calls = 0;
+  const windowRef = {
+    navigator: { onLine: false },
+    addEventListener: (name, handler) => listeners.set(name, handler),
+    removeEventListener: name => listeners.delete(name)
+  };
+  const controller = new OwnPresenceController({
+    client: { async rpc() { calls += 1; return { data: null, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef,
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  controller.start();
+  await Promise.resolve();
+  assert.equal(calls, 0);
+  windowRef.navigator.onLine = true;
+  listeners.get('online')();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  controller.stop();
+  assert.equal(listeners.has('online'), false);
+  controller.dispose();
+});

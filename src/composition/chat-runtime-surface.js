@@ -129,6 +129,7 @@ export function bindChatRuntimeSurface({
 
   const typingPresence = new TypingPresenceController({
     client,
+    connectionStatus: container?.get?.('connectionStatus') || null,
     getUser,
     getActiveConversation,
     logger

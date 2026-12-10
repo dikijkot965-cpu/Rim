@@ -1,0 +1,59 @@
+name: RIM platform hardening verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/application/connection-status-controller.js'
+      - 'src/application/own-presence-controller.js'
+      - 'src/application/typing-presence-controller.js'
+      - 'src/composition/chat-runtime-surface.js'
+      - 'src/domain/connection.js'
+      - 'tests/**'
+      - 'scripts/android-emulator-smoke.mjs'
+      - 'supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql'
+      - 'supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql'
+      - 'supabase/diagnostics/rim_capacity_reliability_audit.sql'
+      - '.github/workflows/rim-platform-hardening-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/application/connection-status-controller.js'
+      - 'src/application/own-presence-controller.js'
+      - 'src/application/typing-presence-controller.js'
+      - 'src/composition/chat-runtime-surface.js'
+      - 'src/domain/connection.js'
+      - 'tests/**'
+      - 'scripts/android-emulator-smoke.mjs'
+      - 'supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql'
+      - 'supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql'
+      - 'supabase/diagnostics/rim_capacity_reliability_audit.sql'
+      - '.github/workflows/rim-platform-hardening-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rim-platform-hardening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify architecture, syntax, unit and contract tests
+        run: npm run verify
+      - name: Build Cloudflare public assets
+        run: npm run build:cloudflare
+      - name: Ensure protected code and test fixtures are not published
+        run: test ! -e dist/supabase && test ! -e dist/tests && test ! -e dist/docs

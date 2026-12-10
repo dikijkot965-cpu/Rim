@@ -9,6 +9,7 @@ export class TypingPresenceController {
     getUser,
     getActiveConversation,
     setStatus = null,
+    connectionStatus = null,
     documentRef = globalThis.document,
     logger = null,
     typingIdleMs = 1700,
@@ -22,6 +23,7 @@ export class TypingPresenceController {
       const node = documentRef?.getElementById?.('chatHeadStatus');
       if (node) node.textContent = String(text ?? '');
     });
+    this.connectionStatus = connectionStatus;
     this.document = documentRef;
     this.logger = logger;
     this.typingIdleMs = typingIdleMs;
@@ -61,6 +63,7 @@ export class TypingPresenceController {
       try { await this.client.removeChannel(channel); }
       catch (error) { this.logger?.warn?.('typing.channel.remove.failed', { message: error?.message }); }
     }
+    this.connectionStatus?.markReconnecting?.(false);
   }
 
   async bind(conversation) {
@@ -72,12 +75,12 @@ export class TypingPresenceController {
     if (this.#conversationMatches(conversationId) && this.typingChannel) return true;
 
     const sequence = ++this.bindSequence;
-    await this.#replaceChannel(null); // clear previous before switch
+    await this.#replaceChannel(null);
     if (sequence !== this.bindSequence) return false;
 
     this.activeConversationId = conversationId;
+    this.connectionStatus?.markReconnecting?.(true);
 
-    // Presence status for direct chats; groups keep whatever header already shows.
     if (conversation.type === 'direct') {
       await this.refreshPeerPresence(conversation, sequence);
       if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return false;
@@ -105,7 +108,12 @@ export class TypingPresenceController {
 
     channel.subscribe((status) => {
       if (sequence !== this.bindSequence) return;
+      if (status === 'SUBSCRIBED') {
+        this.connectionStatus?.markReconnecting?.(false);
+        return;
+      }
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        this.connectionStatus?.markReconnecting?.(true);
         this.logger?.warn?.('typing.channel.status', { status, conversationId });
       }
     });
