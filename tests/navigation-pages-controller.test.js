@@ -11,7 +11,7 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
   };
   const body = {
     innerHTML: '',
-    querySelectorAll(selector) { return selector === '[data-rim-nav]' ? [tile] : []; }
+    querySelectorAll(selector) { return selector === 'button[data-rim-nav]' ? [tile] : []; }
   };
   const section = {
     classList: { toggle() {} },
@@ -40,4 +40,46 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
   clickHandler();
 
   assert.equal(openCount, 1);
+});
+
+
+test('Tools exposes only implemented economic workspaces and never routes into RIN', () => {
+  const handlers = new Map();
+  const tiles = [];
+  const body = {
+    innerHTML: '',
+    querySelectorAll(selector) { return selector === 'button[data-rim-nav]' ? tiles : []; }
+  };
+  const section = {
+    classList: { toggle() {} },
+    style: {},
+    querySelector(selector) { return selector === '.rim-section-body' ? body : null; }
+  };
+  const elements = new Map([
+    ['toolsSection', section],
+    ['tabToolsFull', { classList: { add() {}, remove() {} } }]
+  ]);
+  const documentRef = {
+    getElementById(id) { return elements.get(id) || null; },
+    querySelector() { return null; }
+  };
+  const windowRef = {
+    rimOpenFinance() {},
+    rimOpenExchanges() {},
+    rimOpenBanks() {},
+    rimOpenCurrencies() {},
+    openMorePage() {},
+    isImperator() { return false; }
+  };
+  const controller = new NavigationPagesController({ documentRef, windowRef });
+  controller.openTools();
+
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenCurrencies"/);
+  assert.match(body.innerHTML, /РЦБ/);
+  assert.match(body.innerHTML, /модуль ещё не реализован/);
+  assert.doesNotMatch(body.innerHTML, /rimOpenRinChat|Русская Императорская Нейросеть/);
+  assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });

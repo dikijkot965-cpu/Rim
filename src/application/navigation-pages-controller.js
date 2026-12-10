@@ -54,17 +54,19 @@ export class NavigationPagesController {
   }
 
   #gridHtml(items) {
-    return `<div class="rim-page-grid">${items.map(it =>
-      `<button class="rim-page-tile" type="button" data-rim-nav="${escapeAttr(it.action)}"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></button>`
+    return `<div class="rim-page-grid">${items.map(it => it.disabled
+      ? `<div class="rim-page-tile rim-page-tile-disabled" aria-disabled="true"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></div>`
+      : `<button class="rim-page-tile" type="button" data-rim-nav="${escapeAttr(it.action)}"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></button>`
     ).join('')}</div>`;
   }
 
   #paintGrid(container, items) {
     if (!container) return;
-    container.innerHTML = `<div class="rim-page-grid">${items.map(it =>
-      `<button class="rim-page-tile" type="button" data-rim-nav="${escapeAttr(it.action)}"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></button>`
+    container.innerHTML = `<div class="rim-page-grid">${items.map(it => it.disabled
+      ? `<div class="rim-page-tile rim-page-tile-disabled" aria-disabled="true"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></div>`
+      : `<button class="rim-page-tile" type="button" data-rim-nav="${escapeAttr(it.action)}"><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}</small></button>`
     ).join('')}</div>`;
-    container.querySelectorAll('[data-rim-nav]').forEach(node => {
+    container.querySelectorAll('button[data-rim-nav]').forEach(node => {
       node.addEventListener('click', () => {
         const action = node.getAttribute('data-rim-nav');
         const fn = this.window?.[action];
@@ -126,13 +128,18 @@ export class NavigationPagesController {
     const section = this.#ensureSection('toolsSection', 'Инструменты');
     this.#showOnly('toolsSection');
     const items = [
-      { action: 'rimOpenFinance', title: '◈ Финансы', sub: 'Кошелёк, внутренние счета, переводы и финансовый журнал' },
-      { action: 'rimOpenRinChat', title: '✦ РИН', sub: 'Русская Императорская Нейросеть · отдельные диалоги и настройки' },
+      { action: 'rimOpenFinance', title: '◈ Финансы', sub: 'Кошелёк, балансы, переводы и история операций' },
+      { action: 'rimOpenExchanges', title: '▥ Биржи', sub: 'Торговля внутренними валютами и рыночные заявки' },
+      { action: 'rimOpenBanks', title: '▤ Банки', sub: 'Каталог банков и доступные банковские продукты' },
+      { action: 'rimOpenCurrencies', title: '◉ Валюты', sub: 'Каталог валют, эмиссия и параметры обращения' },
+      { title: 'РЦБ', sub: 'Центральный банк — модуль ещё не реализован', disabled: true },
+      { title: 'Финансовая аналитика', sub: 'Отчётность и показатели — модуль ещё не реализован', disabled: true },
       { action: 'newDirectChat', title: '✉ Новый чат', sub: 'Найти пользователя' },
       { action: 'rimSearch', title: '⌕ Поиск', sub: 'Поиск по всему РИМу' },
       { action: 'openPinnedMessages', title: '📌 Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
       { action: 'openNotificationSettings', title: '🔔 Уведомления', sub: 'Настройка оповещений' },
-      { action: 'rimOpenBots', title: '⌘ Боты и Царь-бот', sub: 'Создание, настройка и код ботов' }
+      { action: 'rimOpenBots', title: '⌘ Боты и Царь-бот', sub: 'Создание, настройка и код ботов' },
+      { action: 'openMorePage', title: '⋯ Дополнительные инструменты', sub: 'Остальные функции RIM' }
     ];
     if (this.window?.isImperator?.() === true) items.push({ action: 'rimOpenZladenSettings', title: '⚙ Настроить Злыдю', sub: 'Имя, аватар и ссылка системного помощника' });
     if (!section) {
