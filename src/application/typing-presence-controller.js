@@ -112,7 +112,7 @@ export class TypingPresenceController {
         this.connectionStatus?.markReconnecting?.(false);
         return;
       }
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         this.connectionStatus?.markReconnecting?.(true);
         this.logger?.warn?.('typing.channel.status', { status, conversationId });
       }

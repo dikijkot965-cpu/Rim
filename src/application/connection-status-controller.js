@@ -22,7 +22,8 @@ export class ConnectionStatusController {
       this.refresh();
     };
     this._onOffline = () => {
-      this.reconnecting = false;
+      // Stay in reconnecting state after the browser comes back online until Realtime confirms SUBSCRIBED.
+      this.reconnecting = true;
       this.refresh();
     };
   }

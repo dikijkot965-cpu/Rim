@@ -158,7 +158,7 @@ test('overlapping own-presence triggers coalesce into one retry after the active
       }
     },
     getUser: () => ({ id: 'u1' }),
-    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() }
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   });
 
   const first = controller.touch();

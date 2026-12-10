@@ -73,3 +73,27 @@ test('late channel status callbacks are ignored after conversation unbind', asyn
   assert.equal(transitions.length, afterUnbind);
   await controller.dispose();
 });
+
+
+test('unexpected CLOSED status keeps the active transport in reconnecting state', async () => {
+  let statusHandler = null;
+  const transitions = [];
+  const channel = {
+    on() { return this; },
+    subscribe(callback) { statusHandler = callback; return this; },
+    send() { return Promise.resolve(); }
+  };
+  const controller = new TypingPresenceController({
+    client: { channel: () => channel, async removeChannel() {} },
+    getUser: () => ({ id: 'user-1' }),
+    getActiveConversation: () => ({ id: 'conversation-1' }),
+    setStatus() {},
+    connectionStatus: { markReconnecting: value => transitions.push(value) },
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'conversation-1', type: 'group' });
+  statusHandler('SUBSCRIBED');
+  statusHandler('CLOSED');
+  assert.equal(transitions.at(-1), true);
+  await controller.dispose();
+});

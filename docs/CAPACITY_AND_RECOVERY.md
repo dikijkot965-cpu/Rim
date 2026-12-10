@@ -74,7 +74,7 @@ This is an Android emulator test, not a physical-device certification. No physic
 ## Recovery improvements
 
 - Browser online/offline status no longer treats a missing navigator.onLine value as proof of connectivity.
-- Offline state takes precedence over a stale reconnecting flag.
+- Offline state takes precedence over a stale reconnecting flag. After the browser returns online, the indicator stays in reconnecting state until the active Realtime channel confirms `SUBSCRIBED`; unexpected channel `CLOSED` status is treated as a transport failure.
 - The connection status controller binds listeners idempotently and removes them on disposal.
 - The active typing Realtime channel now drives the shared reconnecting indicator on SUBSCRIBED, CHANNEL_ERROR and TIMED_OUT.
 - Own-presence heartbeats are skipped while the browser is offline and retried immediately when the browser reports network recovery.

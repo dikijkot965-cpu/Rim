@@ -65,3 +65,27 @@ test('controller binds browser events once and releases them on dispose', () => 
   controller.dispose();
   assert.equal(removed.length, 2);
 });
+
+
+test('connection remains reconnecting after network recovery until transport confirms subscription', () => {
+  const handlers = new Map();
+  const element = { textContent: '', dataset: {} };
+  const windowRef = {
+    navigator: { onLine: true },
+    addEventListener(name, handler) { handlers.set(name, handler); },
+    removeEventListener(name) { handlers.delete(name); }
+  };
+  const controller = new ConnectionStatusController({
+    documentRef: { getElementById: () => element },
+    windowRef
+  });
+  controller.bind();
+  handlers.get('offline')();
+  assert.equal(controller.refresh().status, CONNECTION.OFFLINE);
+  windowRef.navigator.onLine = true;
+  handlers.get('online')();
+  assert.equal(controller.refresh().status, CONNECTION.RECONNECTING);
+  controller.markReconnecting(false);
+  assert.equal(controller.refresh().status, CONNECTION.ONLINE);
+  controller.dispose();
+});

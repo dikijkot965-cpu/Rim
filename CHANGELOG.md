@@ -10,7 +10,8 @@
 - Resolve profile avatar URLs concurrently instead of serially blocking the complete search result.
 - Harden 15 non-E2E/non-financial/non-RIN SECURITY DEFINER functions against temporary-schema shadowing by putting pg_temp last in search_path.
 - Add supporting indexes for 87 eligible foreign keys; leave E2E, banking/finance, RIN/MCP, wallet and ledger scopes unchanged.
-- Track actual Realtime channel subscription state in the connection indicator and retry own-presence heartbeat after browser network recovery.
+- Keep the connection indicator in reconnecting state until Realtime confirms subscription after network recovery; treat unexpected channel closure as a transport failure.
+- Retry own-presence heartbeat after browser network recovery.
 - Coalesce overlapping own-presence heartbeat triggers into one follow-up, make online-listener binding idempotent, and suppress queued retries after disposal.
 - Require distinct staging-account token pools for k6 load profiles (maximum ten VUs per test account), rejecting duplicate tokens so 10,000-VU tests cannot silently become single-account stress tests.
 - Add staging-only k6 REST/Realtime load suites and an Android Chrome emulator smoke workflow; neither is represented as a completed 10,000-user or physical-device test.
