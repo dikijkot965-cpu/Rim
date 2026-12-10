@@ -617,3 +617,11 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Production currently has 0 `rim_finance_*` RPCs and 0 `rim_finance_*` tables; the financial SQL remains staged.
 - `supabase/staged/financial-core-v1.sql` remains staged, not applied to production. RPCs will return a missing-function/server error until a validated migration is deployed.
 - No real-money payments, deposits, withdrawals, external settlement, or gambling/wagering operations.
+
+
+## Finance workspaces navigation — 2026-12-10
+
+- Split the existing finance overlay into independent Wallet, Currencies, Banks and Exchanges workspaces without changing their underlying RPC services or database contracts.
+- Added direct Tools entry points for those four existing workspaces. RCB and financial analytics are shown as unavailable, non-interactive entries rather than fake actions.
+- Removed the RIN entry from Tools; RIN remains outside this RIM finance delivery scope.
+- This is a UI navigation and separation change only. It does not claim that external payments, customer deposit/loan contracts, securities trading, RCB or financial analytics are implemented.
