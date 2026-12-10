@@ -125,54 +125,78 @@ export class MessageOutboxService {
     if (this.window?.navigator && this.window.navigator.onLine === false) {
       return Ok({ offline: true });
     }
+
     this.flushing = true;
     try {
-      let items = this.#read(ownerId);
-      const retryable = listRetryable(items);
-      let sent = 0;
-      for (const item of retryable) {
-        if (this.#ownerId() !== ownerId) break;
-        const sending = markOutboxSending(item);
-        if (!sending.ok) continue;
-        items = items.map(i => (i.id === item.id ? sending.value : i));
-        if (!this.#write(items, ownerId)) return Err(new Error('Не удалось обновить локальную очередь. Отправка остановлена.'));
-        try {
-          const result = await this.sendText(item.body, {
-            conversationId: item.conversationId,
-            conversationType: item.conversationType,
-            conversationIsPrivate: item.conversationIsPrivate,
-            replyToMessageId: item.replyToMessageId,
-            topicId: item.topicId,
-            fromOutbox: true,
-            outboxId: item.id,
-            skipPolicy: true,
-            expectedUserId: ownerId
-          });
-          if (result && result.ok === false) {
-            throw result.error || new Error('Не удалось отправить из outbox.');
-          }
-          markOutboxSent(sending.value);
-          items = items.filter(i => i.id !== item.id);
-          if (!this.#write(items, ownerId)) return Err(new Error('Сообщение отправлено, но локальную очередь не удалось обновить.'));
-          sent += 1;
-          this.logger?.info?.('outbox.sent', { id: item.id });
-        } catch (error) {
-          const failed = markOutboxFailed(sending.value, error?.message || error);
-          items = items.map(i => (i.id === item.id ? failed.value : i));
-          this.#write(items, ownerId);
-          this.logger?.warn?.('outbox.item.failed', { id: item.id, message: error?.message });
-          if (!isNetworkLikeError(error)) {
-            // permanent-ish failure: keep failed for manual retry, continue others
-            continue;
-          }
-          // network: stop flush to avoid tight loop
-          break;
-        }
+      // Web Locks coordinate independent tabs/windows that share this account's
+      // localStorage queue. Waiting (rather than ifAvailable) ensures a second
+      // tab re-reads the queue after the first tab has finished.
+      const locks = this.window?.navigator?.locks;
+      if (typeof locks?.request === 'function') {
+        return await locks.request(
+          `rim-message-outbox:${encodeURIComponent(ownerId)}`,
+          { mode: 'exclusive' },
+          () => this.#flushOwner(ownerId)
+        );
       }
-      return Ok({ sent, remaining: listRetryable(this.#read(ownerId)).length });
+      // Older browsers retain the original per-instance protection. The
+      // server-side client_message_id remains the final idempotency boundary.
+      return await this.#flushOwner(ownerId);
+    } catch (error) {
+      this.logger?.warn?.('outbox.flush.lock.failed', {
+        ownerId,
+        message: error?.message || String(error)
+      });
+      return Err(new Error('Не удалось безопасно синхронизировать очередь между вкладками. Повторите попытку.'));
     } finally {
       this.flushing = false;
     }
+  }
+
+  async #flushOwner(ownerId) {
+    let items = this.#read(ownerId);
+    const retryable = listRetryable(items);
+    let sent = 0;
+    for (const item of retryable) {
+      if (this.#ownerId() !== ownerId) break;
+      const sending = markOutboxSending(item);
+      if (!sending.ok) continue;
+      items = items.map(i => (i.id === item.id ? sending.value : i));
+      if (!this.#write(items, ownerId)) return Err(new Error('Не удалось обновить локальную очередь. Отправка остановлена.'));
+      try {
+        const result = await this.sendText(item.body, {
+          conversationId: item.conversationId,
+          conversationType: item.conversationType,
+          conversationIsPrivate: item.conversationIsPrivate,
+          replyToMessageId: item.replyToMessageId,
+          topicId: item.topicId,
+          fromOutbox: true,
+          outboxId: item.id,
+          skipPolicy: true,
+          expectedUserId: ownerId
+        });
+        if (result && result.ok === false) {
+          throw result.error || new Error('Не удалось отправить из outbox.');
+        }
+        markOutboxSent(sending.value);
+        items = items.filter(i => i.id !== item.id);
+        if (!this.#write(items, ownerId)) return Err(new Error('Сообщение отправлено, но локальную очередь не удалось обновить.'));
+        sent += 1;
+        this.logger?.info?.('outbox.sent', { id: item.id });
+      } catch (error) {
+        const failed = markOutboxFailed(sending.value, error?.message || error);
+        items = items.map(i => (i.id === item.id ? failed.value : i));
+        this.#write(items, ownerId);
+        this.logger?.warn?.('outbox.item.failed', { id: item.id, message: error?.message });
+        if (!isNetworkLikeError(error)) {
+          // permanent-ish failure: keep failed for manual retry, continue others
+          continue;
+        }
+        // network: stop flush to avoid tight loop
+        break;
+      }
+    }
+    return Ok({ sent, remaining: listRetryable(this.#read(ownerId)).length });
   }
 
   bindOnlineListener() {

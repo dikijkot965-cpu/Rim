@@ -121,3 +121,72 @@ test('outbox preserves private-group status for safe E2E scope checks on retry',
   assert.equal(received.conversationType, 'group');
   assert.equal(received.conversationIsPrivate, false);
 });
+
+
+test('separate tabs serialize outbox flushes with the same account-scoped Web Lock', async () => {
+  const mem = {
+    data: {},
+    getItem(k) { return this.data[k] ?? null; },
+    setItem(k, v) { this.data[k] = String(v); }
+  };
+  let tail = Promise.resolve();
+  const lockCalls = [];
+  const locks = {
+    request(name, options, callback) {
+      lockCalls.push({ name, options });
+      const run = tail.then(() => callback({ name }));
+      tail = run.then(() => undefined, () => undefined);
+      return run;
+    }
+  };
+  let sends = 0;
+  const makeWindow = () => ({
+    navigator: { onLine: true, locks },
+    addEventListener() {},
+    removeEventListener() {}
+  });
+  const first = new MessageOutboxService({
+    storage: mem,
+    getUserId: () => 'user-a',
+    windowRef: makeWindow(),
+    sendText: async () => {
+      sends += 1;
+      await new Promise(resolve => setTimeout(resolve, 5));
+      return { ok: true, value: { id: 'server-message' } };
+    }
+  });
+  const second = new MessageOutboxService({
+    storage: mem,
+    getUserId: () => 'user-a',
+    windowRef: makeWindow(),
+    sendText: async () => {
+      sends += 1;
+      return { ok: true, value: { id: 'duplicate-server-message' } };
+    }
+  });
+
+  assert.equal(first.enqueueText({ conversationId: 'c1', body: 'once' }).ok, true);
+  const results = await Promise.all([first.flush(), second.flush()]);
+
+  assert.ok(results.every(result => result.ok));
+  assert.equal(sends, 1, 'the second tab must re-read the queue after the first tab drains it');
+  assert.equal(first.list().length, 0);
+  assert.equal(lockCalls.length, 2);
+  assert.ok(lockCalls.every(call => call.name === 'rim-message-outbox:user-a'));
+  assert.ok(lockCalls.every(call => call.options.mode === 'exclusive'));
+});
+
+test('outbox retains per-tab fallback when Web Locks API is unavailable', async () => {
+  const mem = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = String(v); } };
+  let sends = 0;
+  const service = new MessageOutboxService({
+    storage: mem,
+    getUserId: () => 'user-a',
+    windowRef: { navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} },
+    sendText: async () => { sends += 1; return { ok: true }; }
+  });
+  service.enqueueText({ conversationId: 'c1', body: 'fallback' });
+  const result = await service.flush();
+  assert.equal(result.ok, true);
+  assert.equal(sends, 1);
+});

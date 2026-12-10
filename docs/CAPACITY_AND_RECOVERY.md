@@ -81,6 +81,7 @@ This is an Android emulator test, not a physical-device certification. No physic
 - Conversation switches cancel local typing-idle and peer-presence timers before replacing the old channel, preventing stale events from crossing conversations.
 - Own-presence heartbeats are skipped while the browser is offline and retried immediately when the browser reports network recovery; overlapping triggers coalesce into one follow-up request.
 - Repeated starts do not duplicate online listeners, and disposal suppresses queued heartbeat retries.
+- Offline text outbox flushes use an account-scoped exclusive Web Lock where supported, so two open tabs serialize queue processing and the later tab re-reads the queue after the earlier flush. Browsers without Web Locks retain per-instance protection and server-side `client_message_id` idempotency.
 - Existing periodic and foreground heartbeats remain in place.
 
 ## Reproducible checks
