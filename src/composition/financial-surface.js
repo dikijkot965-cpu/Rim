@@ -572,7 +572,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
             ? (recipient.displayName + ' · @' + recipient.username)
             : recipient.displayName;
           const confirmation = 'Перевести ' + money(amountMinorUnits, account.fraction_digits ?? 2, account.currency_symbol || currencyCode) +
-            ' получателю ' + recipientLabel + '?\\nUUID: ' + recipient.userId;
+            ' получателю ' + recipientLabel + '?\nUUID: ' + recipient.userId;
           if (typeof windowRef.confirm === 'function' && !windowRef.confirm(confirmation)) {
             setStatus('Перевод отменён.');
             return;
