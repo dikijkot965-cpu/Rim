@@ -66,9 +66,10 @@ test('late channel status callbacks are ignored after conversation unbind', asyn
     documentRef: { getElementById() { return null; } }
   });
   await controller.bind({ id: 'conversation-1', type: 'group' });
-  const before = transitions.length;
   await controller.unbind();
+  const afterUnbind = transitions.length;
+  assert.equal(transitions.at(-1), false);
   statusHandler('TIMED_OUT');
-  assert.equal(transitions.length, before);
+  assert.equal(transitions.length, afterUnbind);
   await controller.dispose();
 });

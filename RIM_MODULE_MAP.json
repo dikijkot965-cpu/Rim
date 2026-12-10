@@ -209,7 +209,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1393,
+    "node_tests": 1401,
     "browser_e2e": "Iteration 238 verification run 48386523601 passed: 1,379/1,379 unit/regression, 6/6 Signal Relay integration, 3/3 Chromium smoke; architecture/syntax, browser/Cloudflare builds and source packaging passed. Pages deployment 48386516980 succeeded. This is automated CI, not real Android-device or production two-account acceptance.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -370,7 +370,7 @@
     "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry journals, account balances/holds, currency issuance caps and exact FX quote calculations implemented as pure domain logic; persistence, RPCs, production schema and UI are not implemented.",
     "exchange_postgres17": "Passed isolated PostgreSQL 17 workflow 48229114000. Production migration 20261209043314_rim_exchange_v1 applied and catalog-verified: 3 RLS-protected tables, 6 authenticated-only RPCs, zero anon EXECUTE, zero direct anon/authenticated table access, append-only trade trigger, and no seeded market/order/trade rows.",
     "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded.",
-    "platform_hardening_ci": "Run 48562521673 initially failed only because the production migration ledger snapshot was not updated alongside the two applied migrations; corrected snapshot and source reconciliation are part of the follow-up commit. Full verification is pending."
+    "platform_hardening_ci": "The first verification attempt exposed two test-contract issues: the architecture map's top-level migration counters were stale, and the Realtime unbind test counted the intentional reconnect reset as a late callback. Both were corrected; the next CI run is authoritative."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -481,9 +481,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 170,
-    "repository_sources": 170,
-    "exact_matches": 170,
+    "applied": 172,
+    "repository_sources": 172,
+    "exact_matches": 172,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
