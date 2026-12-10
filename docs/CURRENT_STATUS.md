@@ -1,3 +1,11 @@
+## Financial recipient identity — 2026-12-10
+
+- Added an application-level recipient resolver for wallet transfers. A typed @username is normalized and looked up through the existing authenticated profile repository; the returned immutable auth UUID is retained for confirmation and the transfer RPC.
+- The confirmation names the resolved profile and shows its UUID. A username change after lookup cannot redirect the submitted transfer to a different account.
+- Direct UUID input remains supported for compatibility. Invalid handles, missing profiles, mismatched lookup results and malformed UUIDs fail closed.
+- The transfer RPC still receives only the UUID; the existing ledger and its transaction semantics are unchanged.
+- Verification is pending the branch CI run. No production schema, external payment rail, E2E code or RIN code was changed.
+
 ## Platform hardening — 2026-12-10
 
 - Production migration 20261210135537_rim_non_e2e_definer_search_path_hardening applied. Fifteen eligible non-E2E/non-financial/non-RIN SECURITY DEFINER functions now place pg_temp last in search_path; no function body, grants, or authorization behavior changed.
