@@ -75,3 +75,11 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(css, /\.rim-finance-transaction\{/);
   assert.match(css, /@media\(max-width:620px\)/);
 });
+
+test('financial transfers resolve usernames to immutable UUIDs before confirmation and RPC', () => {
+  assert.match(financeSurface, /new FinancialRecipientResolver/);
+  assert.match(financeSurface, /recipientResolver\.resolve\(data\.recipient\)/);
+  assert.match(financeSurface, /recipientUserId: recipient\.userId/);
+  assert.match(financeSurface, /windowRef\.confirm\(confirmation\)/);
+  assert.match(financeSurface, /@username или UUID/);
+});

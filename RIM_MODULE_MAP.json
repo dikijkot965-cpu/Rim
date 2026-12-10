@@ -110,7 +110,8 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/composition/feed-surface.js"
+      "src/composition/feed-surface.js",
+      "src/application/financial-recipient-resolver.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
@@ -185,7 +186,8 @@
       "tests/own-presence-controller.test.js",
       "tests/typing-presence-transport-recovery.test.js",
       "tests/load-target-guard.test.js",
-      "tests/non-e2e-hardening-contract.test.js"
+      "tests/non-e2e-hardening-contract.test.js",
+      "tests/financial-recipient-resolver.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
