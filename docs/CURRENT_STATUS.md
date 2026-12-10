@@ -1,10 +1,18 @@
 ## Financial recipient identity — 2026-12-10
 
-- Added an application-level recipient resolver for wallet transfers. A typed @username is normalized and looked up through the existing authenticated profile repository; the returned immutable auth UUID is retained for confirmation and the transfer RPC.
-- The confirmation names the resolved profile and shows its UUID. A username change after lookup cannot redirect the submitted transfer to a different account.
-- Direct UUID input remains supported for compatibility. Invalid handles, missing profiles, mismatched lookup results and malformed UUIDs fail closed.
-- The transfer RPC still receives only the UUID; the existing ledger and its transaction semantics are unchanged.
-- Verification is pending the branch CI run. No production schema, external payment rail, E2E code or RIN code was changed.
+- PR #83 was merged into main as commit 96429064e0b5794a01f0c3f58db2c988578154cb.
+- A typed @username is normalized and resolved through the authenticated profile repository; the immutable auth UUID is retained through explicit confirmation and passed to the existing transfer RPC.
+- Confirmation displays the resolved profile and UUID. Username changes after resolution cannot redirect the submitted transfer. Direct UUID input remains supported; invalid, missing, mismatched or malformed identities fail closed.
+- PR validation passed: RIM platform hardening verification, RIM build and verification, and RIM non-E2E security regression. Post-merge platform hardening passed; post-merge full build/verification is still running as of this status update.
+- No financial schema, external payment rail, E2E code or RIN code was changed by this PR.
+
+## Financial economy implementation boundary — 2026-12-10
+
+- Production has a closed-loop virtual-currency ledger with append-only double-entry journal entries, idempotent transfers, account holds, internal currency issuance, account-scoped history, currency catalogue and private-currency limit-order execution.
+- The wallet UI explicitly identifies its units as internal and states that real payments are not available. There are no deposit or withdrawal request flows, payment-provider integrations, external settlement or reconciliation.
+- Bank creation, staff roles and deposit/loan product catalogues exist. Deposit and loan calculators are projections only; there are no persisted customer contracts, scheduled accrual jobs, loan origination, disbursement, repayment or bank-level financial statements.
+- The private-currency order book is not the Perm securities exchange. No securities custody/settlement, issuer share registry, bonds, RCB monetary-policy engine, username marketplace, channel dividends or advertising marketplace were found in the implemented finance surface.
+- Treat these as implementation gaps, not completed features. No external cash backing or guaranteed RUB/LUNA conversion is implied by internal supply or quotes.
 
 ## Platform hardening — 2026-12-10
 
