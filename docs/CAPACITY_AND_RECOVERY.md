@@ -55,7 +55,7 @@ Two k6 suites are included:
 - tests/load/rim-rest-load.js: read-only authenticated PostgREST probes rotated across profile lookup, conversation membership and recent message-history reads, with staged ramping and think time.
 - tests/load/rim-realtime-load.js: authenticated Realtime WebSocket joins to a public test channel, held open to measure concurrent sockets.
 
-The workflow accepts a JSON array of dedicated staging access tokens (recommended for distributing load across test accounts) or one dedicated test-user token as a fallback. All REST operations are GET-only; the Realtime suite joins an isolated public test channel and does not publish messages.
+The workflow accepts a JSON array of dedicated staging access tokens. The harness requires at least one distinct test-account token per ten virtual users (for example, at least 1,000 distinct staging accounts for 10,000 VUs) and rejects duplicate tokens. A single token is accepted only for profiles of ten VUs or fewer. This prevents a nominal 10,000-VU run from silently becoming a single-account stress test. All REST operations are GET-only; the Realtime suite joins an isolated public test channel and does not publish messages.
 
 The scripts refuse both known production RIM project refs, require an explicit staging opt-in, require an exact project-ref/hostname match, and perform no writes. The manual GitHub workflow expects an isolated Supabase staging branch/project and a dedicated test-user token in the rim-load-test GitHub Environment.
 

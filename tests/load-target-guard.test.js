@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool } from './load/target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus } from './load/target-guard.js';
 
 const valid = {
   baseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
@@ -40,4 +40,17 @@ test('load harness accepts multiple staging test users and rejects malformed tok
   assert.throws(() => parseAccessTokenPool({ jsonTokens: '{bad json' }), /JSON array/);
   assert.throws(() => parseAccessTokenPool({ jsonTokens: '["token-a",4]' }), /non-empty strings/);
   assert.throws(() => parseAccessTokenPool({}), /Provide a staging access-token pool/);
+});
+
+
+test('load harness rejects duplicate tokens rather than overstating identity diversity', () => {
+  assert.throws(() => parseAccessTokenPool({ jsonTokens: '["same-token","same-token"]' }), /duplicate tokens/);
+});
+
+test('load profile requires a bounded session fan-out across dedicated staging accounts', () => {
+  const tokens = Array.from({ length: 100 }, (_, index) => 'token-' + index);
+  assert.equal(validateTokenPoolForVus(tokens, 1000), tokens);
+  assert.throws(() => validateTokenPoolForVus(['one-token'], 1000), /at least 100 distinct staging test accounts/);
+  assert.equal(validateTokenPoolForVus(['one-token'], 10)[0], 'one-token');
+  assert.throws(() => validateTokenPoolForVus(tokens, 10001), /1 to 10000/);
 });

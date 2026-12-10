@@ -40,5 +40,20 @@ export function parseAccessTokenPool({ jsonTokens, singleToken }) {
   }
   tokens = tokens.map(token => token.trim()).filter(Boolean);
   if (!tokens.length) throw new Error('Provide a staging access-token pool or one dedicated test-user token.');
+  if (new Set(tokens).size !== tokens.length) throw new Error('Staging access-token pool must not contain duplicate tokens.');
+  return tokens;
+}
+
+/**
+ * Keep the load model from accidentally representing thousands of sessions
+ * with one test identity. Allow at most ten VUs per dedicated staging account.
+ */
+export function validateTokenPoolForVus(tokens, vus, maxSessionsPerAccount = 10) {
+  if (!Array.isArray(tokens) || !tokens.length) throw new Error('A non-empty staging access-token pool is required.');
+  if (!Number.isInteger(vus) || vus < 1 || vus > 10000) throw new Error('VU count must be an integer from 1 to 10000.');
+  const minimumAccounts = Math.ceil(vus / maxSessionsPerAccount);
+  if (tokens.length < minimumAccounts) {
+    throw new Error('This load profile requires at least ' + minimumAccounts + ' distinct staging test accounts for ' + vus + ' VUs (maximum ' + maxSessionsPerAccount + ' sessions per account).');
+  }
   return tokens;
 }

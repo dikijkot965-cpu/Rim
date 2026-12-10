@@ -1,7 +1,7 @@
 import ws from 'k6/ws';
 import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
-import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool } from './target-guard.js';
+import { validateLoadTestTarget, parseLoadTestVus, parseAccessTokenPool, validateTokenPoolForVus } from './target-guard.js';
 
 const baseUrl = validateLoadTestTarget({
   baseUrl: __ENV.RIM_LOAD_TEST_BASE_URL,
@@ -10,10 +10,10 @@ const baseUrl = validateLoadTestTarget({
 });
 const vus = parseLoadTestVus(__ENV.RIM_LOAD_TEST_VUS);
 const anonKey = __ENV.RIM_LOAD_TEST_ANON_KEY;
-const tokenPool = parseAccessTokenPool({
+const tokenPool = validateTokenPoolForVus(parseAccessTokenPool({
   jsonTokens: __ENV.RIM_LOAD_TEST_ACCESS_TOKENS,
   singleToken: __ENV.RIM_LOAD_TEST_ACCESS_TOKEN
-});
+}), vus);
 const holdSeconds = Math.max(60, Math.min(900, Number(__ENV.RIM_LOAD_TEST_HOLD_SECONDS || 600)));
 if (!anonKey) throw new Error('Staging anon key is required.');
 

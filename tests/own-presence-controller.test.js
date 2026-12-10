@@ -121,3 +121,78 @@ test('own presence retries immediately when the browser reports network recovery
   assert.equal(listeners.has('online'), false);
   controller.dispose();
 });
+
+
+test('own presence start is idempotent for the browser online listener', () => {
+  const added = [];
+  const removed = [];
+  const windowRef = {
+    navigator: { onLine: false },
+    addEventListener(name, handler) { added.push([name, handler]); },
+    removeEventListener(name, handler) { removed.push([name, handler]); }
+  };
+  const controller = new OwnPresenceController({
+    client: { async rpc() { return { data: null, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef,
+    documentRef: null
+  });
+  controller.start();
+  controller.start();
+  assert.equal(added.filter(([name]) => name === 'online').length, 1);
+  controller.stop();
+  assert.equal(removed.filter(([name]) => name === 'online').length, 1);
+  assert.equal(controller.timer, null);
+  controller.dispose();
+});
+
+test('overlapping own-presence triggers coalesce into one retry after the active request', async () => {
+  let releaseFirst;
+  const calls = [];
+  const controller = new OwnPresenceController({
+    client: {
+      rpc() {
+        calls.push('rim_touch_own_presence');
+        if (calls.length === 1) return new Promise(resolve => { releaseFirst = resolve; });
+        return Promise.resolve({ data: null, error: null });
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() }
+  });
+
+  const first = controller.touch();
+  await Promise.resolve();
+  assert.equal(calls.length, 1);
+  await controller.touch();
+  await controller.touch();
+  releaseFirst({ data: null, error: null });
+  await first;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 2);
+  controller.dispose();
+});
+
+test('disposing during an in-flight heartbeat cancels its queued retry', async () => {
+  let releaseFirst;
+  let calls = 0;
+  const controller = new OwnPresenceController({
+    client: {
+      rpc() {
+        calls += 1;
+        return new Promise(resolve => { releaseFirst = resolve; });
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+
+  const first = controller.touch();
+  await Promise.resolve();
+  await controller.touch();
+  controller.dispose();
+  releaseFirst({ data: null, error: null });
+  await first;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+});

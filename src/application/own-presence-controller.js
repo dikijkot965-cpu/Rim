@@ -26,6 +26,8 @@ export class OwnPresenceController {
     this.window = windowRef;
     this.timer = null;
     this.busy = false;
+    this.pendingTouch = false;
+    this.networkBound = false;
     this.disposed = false;
     this.visibilityHandler = null;
     this.networkHandler = () => {
@@ -35,7 +37,12 @@ export class OwnPresenceController {
   }
 
   async touch() {
-    if (this.disposed || this.busy) return;
+    if (this.disposed) return;
+    if (this.busy) {
+      // Coalesce overlapping triggers into one retry after the active request settles.
+      this.pendingTouch = true;
+      return;
+    }
     const user = this.getUser?.();
     if (!this.client || !user?.id) return;
     if (this.document?.visibilityState === 'hidden') return;
@@ -54,6 +61,10 @@ export class OwnPresenceController {
       else this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
     } finally {
       this.busy = false;
+      if (this.pendingTouch) {
+        this.pendingTouch = false;
+        if (!this.disposed) queueMicrotask(() => { void this.touch(); });
+      }
     }
   }
 
@@ -90,8 +101,9 @@ export class OwnPresenceController {
       };
       this.document.addEventListener('visibilitychange', this.visibilityHandler);
     }
-    if (this.window?.addEventListener) {
+    if (this.window?.addEventListener && !this.networkBound) {
       this.window.addEventListener('online', this.networkHandler);
+      this.networkBound = true;
     }
   }
 
@@ -108,7 +120,10 @@ export class OwnPresenceController {
       this.document.removeEventListener('visibilitychange', this.visibilityHandler);
       this.visibilityHandler = null;
     }
-    this.window?.removeEventListener?.('online', this.networkHandler);
+    if (this.networkBound) {
+      this.window?.removeEventListener?.('online', this.networkHandler);
+      this.networkBound = false;
+    }
   }
 
   dispose() {
