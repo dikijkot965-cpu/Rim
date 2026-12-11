@@ -30,6 +30,14 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-refresh/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
+  assert.match(financeSurface, /data-finance-fraction-digits/);
+  assert.match(financeSurface, /fractionDigits = Number\(data\.fractionDigits\)/);
+  assert.match(financeSurface, /parseFinancialAmount\(data\.cap, fractionDigits\)/);
+  assert.match(financeSurface, /fractionDigits,maxSupplyMinorUnits/);
+  assert.match(financeSurface, /currenciesCache\.find\(item => String\(item\.currency_code/);
+  assert.match(financeSurface, /parseFinancialAmount\(data\.amount, fractionDigits\)/);
+  assert.match(financeSurface, /Выберите активную валюту из загруженного каталога/);
+  assert.match(financeSurface, /pattern="\[0-9\]\+\(\[\.,\]\[0-9\]\{1,6\}\)\?" placeholder="100,00"/);
   assert.match(financeSurface, /new BankingService/);
   assert.match(financeSurface, /new BankingRepository/);
   assert.match(financeSurface, /data-finance-bank-create/);
