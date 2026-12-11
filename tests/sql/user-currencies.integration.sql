@@ -45,7 +45,7 @@ begin
     perform public.rim_finance_issue_my_currency(
       '00000000-0000-4000-8000-000000000003','USR2',1,'non-issuer-attempt-01'
     );
-    raise exception 'non-issuer was allowed to issue another user's currency';
+    raise exception 'non-issuer was allowed to issue another user''s currency';
   exception when insufficient_privilege then null;
   end;
 end
