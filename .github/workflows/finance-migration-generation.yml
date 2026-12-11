@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - finance/iteration-242-operational-banking
     paths:
       - 'supabase/staged/bank-contracts-v1.sql'
