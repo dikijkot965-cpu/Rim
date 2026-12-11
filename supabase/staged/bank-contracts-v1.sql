@@ -12,6 +12,14 @@ create table if not exists rim_private.bank_deposit_contracts (
   user_id uuid not null references auth.users(id) on delete restrict,
   currency_code text not null references rim_private.financial_currencies(currency_code) on delete restrict,
   principal_minor_units bigint not null check (principal_minor_units > 0),
+  -- Contract terms are snapshotted at opening; later product edits must not
+  -- retroactively change an existing customer's rate, maturity or exit rules.
+  annual_rate_basis_points integer not null check (annual_rate_basis_points between 0 and 100000),
+  term_days integer not null check (term_days between 1 and 3650),
+  day_count_basis smallint not null check (day_count_basis in (360,365,366)),
+  compounding text not null check (compounding in ('simple','daily')),
+  early_withdrawal_allowed boolean not null,
+  early_withdrawal_penalty_basis_points integer not null check (early_withdrawal_penalty_basis_points between 0 and 10000),
   status text not null default 'active' check (status in ('active','closed')),
   opened_at timestamptz not null default now(),
   maturity_at timestamptz not null,
@@ -258,8 +266,14 @@ begin
           (v_tx,v_bank_account,v_product.currency_code,'credit',p_amount_minor_units);
   update rim_private.financial_transactions set status='posted',posted_at=now() where id=v_tx;
   insert into rim_private.bank_deposit_contracts(
-    bank_id,product_id,user_id,currency_code,principal_minor_units,maturity_at,opening_transaction_id
+    bank_id,product_id,user_id,currency_code,principal_minor_units,
+    annual_rate_basis_points,term_days,day_count_basis,compounding,
+    early_withdrawal_allowed,early_withdrawal_penalty_basis_points,
+    maturity_at,opening_transaction_id
   ) values(v_product.bank_id,p_product_id,v_actor,v_product.currency_code,p_amount_minor_units,
+    v_product.annual_rate_basis_points,v_product.term_days,v_product.day_count_basis,
+    v_product.compounding,v_product.early_withdrawal_allowed,
+    v_product.early_withdrawal_penalty_basis_points,
     now()+make_interval(days=>v_product.term_days),v_tx) returning id into v_contract;
   insert into rim_private.bank_audit_events(bank_id,actor_user_id,action,subject_type,subject_id,details)
     values(v_product.bank_id,v_actor,'deposit.opened','deposit_contract',v_contract,
@@ -312,26 +326,27 @@ begin
     return jsonb_build_object('contract_id',v_contract.id,'status','closed',
       'payout_minor_units',v_contract.payout_minor_units,'replayed',true);
   end if;
-  select * into v_product from rim_private.bank_deposit_products where id=v_contract.product_id;
-  v_days:=least(v_product.term_days,greatest(0,current_date-v_contract.opened_at::date));
-  if v_days<v_product.term_days and not v_product.early_withdrawal_allowed then
+  -- Use the immutable terms accepted when this contract was opened. The
+  -- catalogue row may have changed since then and is not contract authority.
+  v_days:=least(v_contract.term_days,greatest(0,current_date-v_contract.opened_at::date));
+  if v_days<v_contract.term_days and not v_contract.early_withdrawal_allowed then
     raise exception 'early_deposit_withdrawal_not_allowed' using errcode='55000';
   end if;
-  if v_product.compounding='daily' then
+  if v_contract.compounding='daily' then
     v_balance:=v_contract.principal_minor_units;
     for i in 1..v_days loop
-      v_factor:=10000::numeric*v_product.day_count_basis+v_product.annual_rate_basis_points;
-      v_balance:=rim_private.bank_round_half_even(v_balance::numeric*v_factor/(10000::numeric*v_product.day_count_basis));
+      v_factor:=10000::numeric*v_contract.day_count_basis+v_contract.annual_rate_basis_points;
+      v_balance:=rim_private.bank_round_half_even(v_balance::numeric*v_factor/(10000::numeric*v_contract.day_count_basis));
     end loop;
     v_interest:=greatest(0,v_balance-v_contract.principal_minor_units);
   else
     v_interest:=rim_private.bank_round_half_even(
-      v_contract.principal_minor_units::numeric*v_product.annual_rate_basis_points*v_days/
-      (10000::numeric*v_product.day_count_basis)
+      v_contract.principal_minor_units::numeric*v_contract.annual_rate_basis_points*v_days/
+      (10000::numeric*v_contract.day_count_basis)
     );
   end if;
   if v_days<v_product.term_days then
-    v_penalty:=rim_private.bank_round_half_even(v_interest::numeric*v_product.early_withdrawal_penalty_basis_points/10000);
+    v_penalty:=rim_private.bank_round_half_even(v_interest::numeric*v_contract.early_withdrawal_penalty_basis_points/10000);
   end if;
   v_payout:=v_contract.principal_minor_units+v_interest-v_penalty;
   v_hash:=md5(concat_ws('|','bank-deposit-close',p_contract_id::text,v_payout::text));
