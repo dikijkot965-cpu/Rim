@@ -663,3 +663,6 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Maturity settlement uses the accepted contract snapshot rather than the mutable public product catalogue, preventing retroactive changes to customer terms.
 - Added a disposable PostgreSQL integration scenario that edits the source product after deposit opening and then verifies settlement still succeeds under the original accepted terms.
 - The staged SQL and tests are committed to the open finance PR branch. Required GitHub Actions validation is running; no production migration, production database write or deployment is claimed.
+
+- Loan applications now snapshot the offered rate, term, repayment method, origination fee and late-fee limits. Loan contracts retain the accepted values; schedule generation and repayments use those snapshots instead of mutable catalogue values.
+- Added PostgreSQL integration coverage that edits a loan product after application and verifies that approval and repayment retain the original terms. Validation for these latest commits has not yet been observed; no production migration or deployment is claimed.
