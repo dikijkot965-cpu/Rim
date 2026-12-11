@@ -52,6 +52,27 @@ test('deposit lifecycle uses the immutable financial journal and currency-specif
   assert.match(sql, /idempotency_key_payload_mismatch/i);
 });
 
+test('deposit contracts preserve the exact product terms accepted at opening', () => {
+  for (const column of [
+    'annual_rate_basis_points','term_days','day_count_basis','compounding',
+    'early_withdrawal_allowed','early_withdrawal_penalty_basis_points'
+  ]) {
+    assert.match(sql, new RegExp(column, 'i'));
+  }
+  const openStart = sql.indexOf('create or replace function public.rim_bank_open_deposit');
+  const openEnd = sql.indexOf('\\n$;', openStart);
+  const openBody = sql.slice(openStart, openEnd);
+  assert.match(openBody, /v_product\\.annual_rate_basis_points/);
+  assert.match(openBody, /v_product\\.early_withdrawal_penalty_basis_points/);
+  const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
+  const closeEnd = sql.indexOf('\\n$;', closeStart);
+  const closeBody = sql.slice(closeStart, closeEnd);
+  assert.match(closeBody, /v_contract\\.annual_rate_basis_points/);
+  assert.match(closeBody, /v_contract\\.term_days/);
+  assert.match(closeBody, /v_contract\\.early_withdrawal_allowed/);
+  assert.doesNotMatch(closeBody, /v_product\\.(annual_rate_basis_points|term_days|day_count_basis|compounding|early_withdrawal_allowed|early_withdrawal_penalty_basis_points)/);
+});
+
 test('loan application, disbursement and repayment have bounded state transitions and balanced postings', () => {
   assert.match(sql, /status text not null default 'pending' check \(status in \('pending','approved','declined','cancelled'\)\)/i);
   assert.match(sql, /loan_application_already_reviewed/i);
