@@ -75,9 +75,13 @@ jobs:
           echo "Generated: $migration"
           git diff --check
 
+      - name: Start isolated local Supabase stack
+        run: |
+          supabase start
+
       - name: Replay every repository migration against local Supabase PostgreSQL
         run: |
-          supabase db reset --local
+          supabase db reset
 
       - name: Commit generated migration to the feature branch
         if: steps.migration.outputs.migration_exists != 'true'
