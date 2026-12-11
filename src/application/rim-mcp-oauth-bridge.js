@@ -1,0 +1,225 @@
+const STORAGE_KEY = 'rim.mcp.oauth.request.v1';
+const DECISION_URL = 'https://rim-studio-mcp-oauth.dikijkot965.workers.dev/mcp/oauth/authorize/decision';
+const ALLOWED_SCOPES = new Set(['studio:read', 'studio:write', 'studio:render']);
+const LABELS = {
+  'studio:read': ['Чтение проектов', 'Просмотр проектов, сцен, персонажей и статуса экспорта.'],
+  'studio:write': ['Изменение проектов', 'Создание и изменение проектов, объектов, слоёв и анимации.'],
+  'studio:render': ['Рендеринг', 'Запуск и отмена MP4-рендера.']
+};
+
+function decodeRequest(value, windowRef) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const binary = windowRef.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Некорректный запрос подключения MCP.');
+  for (const key of ['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource']) {
+    if (typeof parsed[key] !== 'string' || !parsed[key]) throw new Error('В запросе MCP отсутствует обязательный параметр: ' + key);
+  }
+  if (parsed.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(parsed.code_challenge)) {
+    throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
+  }
+  const scopes = String(parsed.scope || 'studio:read').split(/\\s+/).filter(Boolean);
+  if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
+  parsed.scope = [...new Set(scopes)].join(' ');
+  return parsed;
+}
+
+function element(documentRef, tag, text, className) {
+  const node = documentRef.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+/**
+ * Bridges an external MCP authorization request into the existing RIM Auth
+ * session. The Supabase access token never enters a URL, query string or
+ * postMessage; it is sent only in the Authorization header to the RIM MCP
+ * authorization-decision endpoint.
+ */
+export function installRimMcpOAuthBridge({
+  client,
+  windowRef = globalThis.window,
+  documentRef = globalThis.document,
+  fetchRef = null,
+  logger = console
+} = {}) {
+  if (!client?.auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false };
+
+  let request = null;
+  let overlay = null;
+  let submitting = false;
+  const storage = windowRef.sessionStorage;
+  const currentUrl = new URL(windowRef.location.href);
+  const incoming = currentUrl.searchParams.get('rim_mcp_oauth');
+
+  if (incoming) {
+    try {
+      request = decodeRequest(incoming, windowRef);
+      storage?.setItem(STORAGE_KEY, JSON.stringify(request));
+      currentUrl.searchParams.delete('rim_mcp_oauth');
+      windowRef.history?.replaceState?.({}, documentRef.title, currentUrl.pathname + currentUrl.search + currentUrl.hash);
+    } catch (error) {
+      logger?.warn?.('[RIM MCP] Invalid authorization request', error);
+      request = null;
+      storage?.removeItem(STORAGE_KEY);
+    }
+  }
+
+  if (!request && storage?.getItem) {
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw) request = decodeRequest(windowRef.btoa(unescape(encodeURIComponent(raw))).replace(/=+$/g, ''), windowRef);
+    } catch {
+      try { request = JSON.parse(storage.getItem(STORAGE_KEY) || 'null'); } catch { request = null; }
+      if (!request || typeof request !== 'object' || !request.client_id || !request.redirect_uri) {
+        storage?.removeItem(STORAGE_KEY);
+        request = null;
+      }
+    }
+  }
+
+  if (!request) return { active: false, onAuthenticated: async () => false };
+
+  const fetcher = typeof fetchRef === 'function'
+    ? fetchRef
+    : typeof windowRef.fetch === 'function'
+      ? windowRef.fetch.bind(windowRef)
+      : globalThis.fetch?.bind(globalThis);
+
+  function close() {
+    overlay?.remove?.();
+    overlay = null;
+  }
+
+  async function decide(session, approve, approvedScopes) {
+    if (submitting) return;
+    submitting = true;
+    const buttons = overlay?.querySelectorAll?.('button') || [];
+    buttons.forEach(button => { button.disabled = true; });
+    const status = overlay?.querySelector?.('[data-rim-mcp-status]');
+    if (status) status.textContent = approve ? 'Подтверждаем подключение…' : 'Отправляем отказ…';
+    try {
+      if (!session?.access_token) throw new Error('Сессия RIM не найдена. Выполните вход заново.');
+      if (!fetcher) throw new Error('Браузер не поддерживает сетевые запросы.');
+      const response = await fetcher(DECISION_URL, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + session.access_token,
+          'content-type': 'application/json',
+          accept: 'application/json'
+        },
+        body: JSON.stringify({
+          ...request,
+          approve,
+          approved_scope: approve ? approvedScopes.join(' ') : ''
+        }),
+        cache: 'no-store',
+        credentials: 'omit'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.redirectUrl !== 'string') {
+        throw new Error(data.error_description || data.error || 'Не удалось завершить подключение RIM Studio.');
+      }
+      storage?.removeItem(STORAGE_KEY);
+      request = null;
+      windowRef.location.assign(data.redirectUrl);
+    } catch (error) {
+      if (status) status.textContent = error?.message || String(error);
+      buttons.forEach(button => { button.disabled = false; });
+      submitting = false;
+    }
+  }
+
+  function showConsent(session) {
+    if (!request || overlay || !session) return;
+    overlay = element(documentRef, 'div', undefined, 'rim-mcp-oauth-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'rim-mcp-oauth-title');
+    const style = element(documentRef, 'style');
+    style.textContent = '.rim-mcp-oauth-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(3,8,18,.82);backdrop-filter:blur(8px);font:16px/1.5 system-ui,sans-serif;color:#eef3ff}.rim-mcp-oauth-card{width:min(560px,100%);max-height:min(90vh,760px);overflow:auto;padding:26px;border:1px solid #394967;border-radius:20px;background:#111b2b;box-shadow:0 24px 80px #000b}.rim-mcp-oauth-card h2{margin:0 0 8px;font-size:24px}.rim-mcp-oauth-muted{color:#aab8cf}.rim-mcp-oauth-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #2a3850}.rim-mcp-oauth-item input{width:19px;height:19px;flex:none;margin-top:3px;accent-color:#7488ff}.rim-mcp-oauth-actions{display:flex;gap:10px;margin-top:20px}.rim-mcp-oauth-actions button{flex:1;padding:13px;border:0;border-radius:10px;background:#7185f6;color:white;font:inherit;font-weight:700}.rim-mcp-oauth-actions button[data-deny]{background:#29384f;border:1px solid #43536c}.rim-mcp-oauth-actions button:disabled{opacity:.55}.rim-mcp-oauth-status{min-height:24px;color:#ffb4b4;margin-top:12px}';
+    const card = element(documentRef, 'section', undefined, 'rim-mcp-oauth-card');
+    const title = element(documentRef, 'h2', 'Подключение RIM Studio', '');
+    title.id = 'rim-mcp-oauth-title';
+    card.append(title);
+    card.append(element(documentRef, 'p', 'Вы вошли через RIM Auth. Подтвердите, какие действия разрешить этому приложению.', 'rim-mcp-oauth-muted'));
+    const clientName = element(documentRef, 'p', 'Приложение: ' + String(request.client_name || 'Grok / MCP-клиент'), 'rim-mcp-oauth-muted');
+    card.append(clientName);
+    const list = element(documentRef, 'div');
+    const requested = request.scope.split(/\\s+/).filter(Boolean);
+    const checkboxes = [];
+    for (const scope of requested) {
+      const row = element(documentRef, 'label', undefined, 'rim-mcp-oauth-item');
+      const checkbox = element(documentRef, 'input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = true;
+      checkbox.value = scope;
+      const copy = element(documentRef, 'span');
+      copy.append(element(documentRef, 'strong', LABELS[scope]?.[0] || scope));
+      copy.append(element(documentRef, 'small', LABELS[scope]?.[1] || '', 'rim-mcp-oauth-muted'));
+      row.append(checkbox, copy);
+      list.append(row);
+      checkboxes.push(checkbox);
+    }
+    card.append(list);
+    const status = element(documentRef, 'p', '', 'rim-mcp-oauth-status');
+    status.setAttribute('data-rim-mcp-status', 'true');
+    card.append(status);
+    const actions = element(documentRef, 'div', undefined, 'rim-mcp-oauth-actions');
+    const approve = element(documentRef, 'button', 'Разрешить');
+    const deny = element(documentRef, 'button', 'Отказать');
+    deny.setAttribute('data-deny', 'true');
+    approve.addEventListener('click', () => {
+      const selected = checkboxes.filter(input => input.checked).map(input => input.value);
+      if (!selected.length) {
+        status.textContent = 'Выберите хотя бы одно разрешение или нажмите «Отказать».';
+        return;
+      }
+      void decide(session, true, selected);
+    });
+    deny.addEventListener('click', () => void decide(session, false, []));
+    actions.append(approve, deny);
+    card.append(actions);
+    overlay.append(style, card);
+    documentRef.body.append(overlay);
+  }
+
+  async function onAuthenticated(providedSession = null) {
+    if (!request) return false;
+    try {
+      let session = providedSession;
+      if (!session) {
+        const result = await client.auth.getSession();
+        session = result?.data?.session || null;
+      }
+      if (!session?.access_token) return false;
+      showConsent(session);
+      return Boolean(overlay);
+    } catch (error) {
+      logger?.warn?.('[RIM MCP] Could not read RIM Auth session', error);
+      return false;
+    }
+  }
+
+  let authSubscription = null;
+  try {
+    const subscription = client.auth.onAuthStateChange?.((_event, session) => {
+      if (session?.access_token) queueMicrotask(() => { void onAuthenticated(session); });
+    });
+    authSubscription = subscription?.data?.subscription || null;
+  } catch (error) {
+    logger?.warn?.('[RIM MCP] Auth state listener failed', error);
+  }
+
+  void onAuthenticated();
+  return {
+    active: true,
+    onAuthenticated,
+    destroy() {
+      close();
+      authSubscription?.unsubscribe?.();
+    }
+  };
+}
