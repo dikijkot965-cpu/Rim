@@ -78,6 +78,13 @@ reset role;
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
 update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days',maturity_at=now()-interval '1 day'
 where id=(select id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
+-- Changing the catalogue after a customer has opened a deposit must not alter
+-- the customer's accepted rate, term, compounding or early-exit rules.
+update rim_private.bank_deposit_products
+set annual_rate_basis_points=0,term_days=365,day_count_basis=360,
+    compounding='simple',early_withdrawal_allowed=false,
+    early_withdrawal_penalty_basis_points=10000
+where id=(select product_id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
 update rim_private.bank_loan_installments set due_at=current_date-1
 where contract_id=(select id from rim_private.bank_loan_contracts order by created_at desc limit 1)
   and sequence=1;
