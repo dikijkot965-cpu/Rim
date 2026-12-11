@@ -51,6 +51,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
   let depositProductsCache = [], loanProductsCache = [], bankLoanApplicationsCache = [], myLoansCache = [];
+  let bankContractsAvailable = null;
   const loanInstallmentsCache = new Map();
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
@@ -319,8 +320,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     fillProductSelect(applyLoanSelect, activeLoans);
     overlay.querySelector('[data-deposit-preview-submit]').disabled = !activeDeposits.length;
     overlay.querySelector('[data-loan-preview-submit]').disabled = !activeLoans.length;
-    overlay.querySelector('[data-bank-open-deposit-submit]')?.toggleAttribute('disabled', !activeDeposits.length);
-    overlay.querySelector('[data-bank-apply-loan-submit]')?.toggleAttribute('disabled', !activeLoans.length);
+    overlay.querySelector('[data-bank-open-deposit-submit]')?.toggleAttribute('disabled', !activeDeposits.length || bankContractsAvailable === false);
+    overlay.querySelector('[data-bank-apply-loan-submit]')?.toggleAttribute('disabled', !activeLoans.length || bankContractsAvailable === false);
   }
 
   function renderBankContracts({ deposits = [], applications = [], loans = [], bankApplications = [] } = {}) {
@@ -398,9 +399,26 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       bankingService.listMyLoanApplications(),
       bankingService.listMyLoans()
     ]);
-    if (!deposits.ok) { setStatus('Не удалось загрузить вклады: ' + (deposits.error?.message || 'RPC error'),true); return; }
-    if (!applications.ok) { setStatus('Не удалось загрузить заявки: ' + (applications.error?.message || 'RPC error'),true); return; }
-    if (!loans.ok) { setStatus('Не удалось загрузить кредиты: ' + (loans.error?.message || 'RPC error'),true); return; }
+    const contractResults = [deposits,applications,loans];
+    const contractError = contractResults.find(result => !result.ok)?.error;
+    if (contractError) {
+      const message = String(contractError.message || contractError);
+      const missingRpc = /PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message);
+      if (missingRpc) {
+        bankContractsAvailable = false;
+        const unavailable = '<div class="rim-finance-empty">Серверные договоры вкладов и кредитов ещё не установлены в этой базе. Интерфейс подключён, но операции отключены до установки проверенной миграции.</div>';
+        ['[data-my-deposits]','[data-my-loan-applications]','[data-my-loans]','[data-bank-loan-applications]']
+          .forEach(selector => { const target = overlay.querySelector(selector); if (target) target.innerHTML = unavailable; });
+        overlay.querySelector('[data-bank-open-deposit-submit]')?.setAttribute('disabled','disabled');
+        overlay.querySelector('[data-bank-apply-loan-submit]')?.setAttribute('disabled','disabled');
+        setStatus('Банковские договоры не включены в текущей базе данных. Никаких операций не имитируем.',true);
+        return;
+      }
+      setStatus('Не удалось загрузить банковские договоры: ' + message,true);
+      return;
+    }
+    bankContractsAvailable = true;
+    renderBankProducts(depositProductsCache,loanProductsCache);
     const loanRows = Array.isArray(loans.value) ? loans.value : [];
     loanInstallmentsCache.clear();
     const installmentResults = await Promise.all(loanRows.map(item =>
