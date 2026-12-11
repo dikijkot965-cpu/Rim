@@ -610,6 +610,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (!overlay || !getUser?.()?.id) return;
     if (!service) {
       renderAccounts([]);
+      myCurrencyFeatureAvailable = false;
+      renderMyIssuedCurrencies([]);
       setStatus('Финансовый сервер не подключён в этой среде. Авторизация RIM доступна; операции отключены.', true);
       return;
     }
