@@ -56,21 +56,19 @@ test('deposit contracts preserve the exact product terms accepted at opening', (
   for (const column of [
     'annual_rate_basis_points','term_days','day_count_basis','compounding',
     'early_withdrawal_allowed','early_withdrawal_penalty_basis_points'
-  ]) {
-    assert.match(sql, new RegExp(column, 'i'));
-  }
+  ]) assert.ok(sql.includes(column), column);
   const openStart = sql.indexOf('create or replace function public.rim_bank_open_deposit');
-  const openEnd = sql.indexOf('$;', openStart);
+  const openEnd = sql.indexOf('$$;', openStart);
   const openBody = sql.slice(openStart, openEnd);
-  assert.match(openBody, /v_product\\.annual_rate_basis_points/);
-  assert.match(openBody, /v_product\\.early_withdrawal_penalty_basis_points/);
+  assert.ok(openBody.includes('v_product.annual_rate_basis_points'));
+  assert.ok(openBody.includes('v_product.early_withdrawal_penalty_basis_points'));
   const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
-  const closeEnd = sql.indexOf('$;', closeStart);
+  const closeEnd = sql.indexOf('$$;', closeStart);
   const closeBody = sql.slice(closeStart, closeEnd);
-  assert.match(closeBody, /v_contract\\.annual_rate_basis_points/);
-  assert.match(closeBody, /v_contract\\.term_days/);
-  assert.match(closeBody, /v_contract\\.early_withdrawal_allowed/);
-  assert.doesNotMatch(closeBody, /v_product\\.(annual_rate_basis_points|term_days|day_count_basis|compounding|early_withdrawal_allowed|early_withdrawal_penalty_basis_points)/);
+  assert.ok(closeBody.includes('v_contract.annual_rate_basis_points'));
+  assert.ok(closeBody.includes('v_contract.term_days'));
+  assert.ok(closeBody.includes('v_contract.early_withdrawal_allowed'));
+  assert.equal(closeBody.includes('v_product.'), false);
 });
 
 test('loan application, disbursement and repayment have bounded state transitions and balanced postings', () => {
@@ -89,23 +87,22 @@ test('loan applications and contracts retain accepted pricing and repayment term
   for (const column of [
     'annual_rate_basis_points','term_months','repayment_method',
     'origination_fee_basis_points','late_fee_basis_points','maximum_late_fee_minor_units'
-  ]) {
-    assert.match(sql, new RegExp(column, 'i'));
-  }
+  ]) assert.ok(sql.includes(column), column);
   const applyStart = sql.indexOf('create or replace function public.rim_bank_apply_for_loan');
-  const applyEnd = sql.indexOf('$;', applyStart);
+  const applyEnd = sql.indexOf('$$;', applyStart);
   const applyBody = sql.slice(applyStart, applyEnd);
-  assert.match(applyBody, /v_product\\.annual_rate_basis_points/);
+  assert.ok(applyBody.includes('v_product.annual_rate_basis_points'));
   const reviewStart = sql.indexOf('create or replace function public.rim_bank_review_loan_application');
-  const reviewEnd = sql.indexOf('$;', reviewStart);
+  const reviewEnd = sql.indexOf('$$;', reviewStart);
   const reviewBody = sql.slice(reviewStart, reviewEnd);
-  assert.match(reviewBody, /v_app\\.annual_rate_basis_points/);
-  assert.match(reviewBody, /v_app\\.origination_fee_basis_points/);
+  assert.ok(reviewBody.includes('v_app.annual_rate_basis_points'));
+  assert.ok(reviewBody.includes('v_app.origination_fee_basis_points'));
   const repayStart = sql.indexOf('create or replace function public.rim_bank_repay_loan');
-  const repayEnd = sql.indexOf('$;', repayStart);
+  const repayEnd = sql.indexOf('$$;', repayStart);
   const repayBody = sql.slice(repayStart, repayEnd);
-  assert.match(repayBody, /v_contract\\.late_fee_basis_points/);
-  assert.doesNotMatch(repayBody, /v_product\\.(late_fee_basis_points|maximum_late_fee_minor_units)/);
+  assert.ok(repayBody.includes('v_contract.late_fee_basis_points'));
+  assert.equal(repayBody.includes('v_product.late_fee_basis_points'), false);
+  assert.equal(repayBody.includes('v_product.maximum_late_fee_minor_units'), false);
 });
 
 test('integration workflow executes the staged contract SQL in disposable PostgreSQL 17', () => {
