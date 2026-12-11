@@ -71,6 +71,13 @@ export class FinancialCoreService {
     });
   }
 
+  async getMyHolds() {
+    return capture(async () => {
+      this.requireUser();
+      return this.repository.getMyHolds();
+    });
+  }
+
   async openWallet(currencyCode) {
     return capture(async () => {
       this.requireUser();
