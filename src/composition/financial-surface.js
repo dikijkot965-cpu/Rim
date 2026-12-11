@@ -173,6 +173,24 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }).join('');
   };
 
+  function renderHolds(holds) {
+    const target = overlay?.querySelector('[data-finance-holds]');
+    if (!target) return;
+    const rows = Array.isArray(holds) ? holds : [];
+    const statuses = { active:'Активен',released:'Освобождён',captured:'Списан',expired:'Истёк' };
+    target.innerHTML = rows.length ? rows.map(item => {
+      const expired = new Date(item.expires_at).getTime() <= Date.now();
+      return '<article class="rim-finance-account"><div><strong>' +
+        escapeHTML(money(item.amount_minor_units,item.fraction_digits,item.currency_symbol || item.currency_code)) +
+        '</strong><small>' + escapeHTML(item.currency_name + ' · ' +
+          (expired && item.hold_status === 'active' ? 'Срок истёк; средства больше не блокируются' : (statuses[item.hold_status] || item.hold_status))) +
+        '</small></div><div class="rim-finance-account-meta">До: ' +
+        escapeHTML(new Date(item.expires_at).toLocaleString('ru-RU')) + '</div>' +
+        (item.hold_status === 'active' ? '<button type="button" data-finance-hold-release="' +
+          escapeHTML(item.hold_id) + '">Освободить резерв</button>' : '') + '</article>';
+    }).join('') : '<div class="rim-finance-empty">Активных и завершённых резервов пока нет.</div>';
+  }
+
   function renderExchangeBook(market, book, orders) {
     const target = overlay?.querySelector('[data-exchange-book]');
     if (!target) return;
@@ -640,6 +658,16 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       return;
     }
     renderAccounts(result.value || []);
+    const holds = await service.getMyHolds();
+    if (holds.ok) renderHolds(holds.value || []);
+    else {
+      const message = String(holds.error?.message || holds.error || '');
+      const missingRpc = /PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message);
+      const target = overlay?.querySelector('[data-finance-holds]');
+      if (target) target.innerHTML = '<div class="rim-finance-empty">' +
+        (missingRpc ? 'История резервов будет доступна после установки проверенной миграции.' : 'Не удалось загрузить резервы: ' + escapeHTML(message)) +
+        '</div>';
+    }
     const history = await service.getMyTransactions({ limit: 50 });
     if (!history.ok) {
       renderTransactions([]);
@@ -731,6 +759,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       } catch (error) { setStatus(error?.message || String(error),true); }
     });
     overlay.addEventListener('click', event => {
+      const holdRelease = event.target.closest('[data-finance-hold-release]');
+      if (holdRelease) {
+        const holdId = holdRelease.getAttribute('data-finance-hold-release');
+        void run(() => service.releaseHold(holdId),'Резерв освобождён. Доступный остаток пересчитан.');
+        return;
+      }
       const depositClose = event.target.closest('[data-deposit-close]');
       if (depositClose) {
         const contractId = depositClose.getAttribute('data-deposit-close');
