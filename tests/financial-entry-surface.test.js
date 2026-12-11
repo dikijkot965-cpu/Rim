@@ -34,7 +34,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /fractionDigits = Number\(data\.fractionDigits\)/);
   assert.match(financeSurface, /parseFinancialAmount\(data\.cap, fractionDigits\)/);
   assert.match(financeSurface, /fractionDigits,maxSupplyMinorUnits/);
-  assert.ok(financeSurface.includes('currenciesCache.find(item => item.currency_code === data.currencyCode'));
+  assert.ok(financeSurface.includes('currenciesCache.find(item => String(item.currency_code'));
   assert.match(financeSurface, /parseFinancialAmount\(data\.amount, fractionDigits\)/);
   assert.match(financeSurface, /Выберите активную валюту из загруженного каталога/);
   assert.match(financeSurface, /pattern="\[0-9\]\+\(\[\.,\]\[0-9\]\{1,6\}\)\?" placeholder="100,00"/);
