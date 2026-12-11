@@ -1,4 +1,4 @@
--- STAGED ONLY — bank contracts v1.
+-- STAGED ONLY — bank contracts v1; full local replay is required before promotion.
 -- This file is intentionally outside supabase/migrations until CLI-generated migration,
 -- isolated replay, production schema parity and the db_push_allowed gate are approved.
 -- Virtual RIM balances only. No external deposits, cash withdrawals or payment rails.
