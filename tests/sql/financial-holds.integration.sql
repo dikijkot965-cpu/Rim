@@ -10,13 +10,13 @@ declare
 begin
   perform set_config('request.jwt.claim.sub',borrower::text,false);
   hold_id:=public.rim_finance_create_hold('QTE',100,'hold-history-test-01',now()+interval '1 day');
-  if (select count(*) from public.rim_finance_my_holds() where public.rim_finance_my_holds.hold_id=hold_id and hold_status='active')<>1 then
+  if (select count(*) from public.rim_finance_my_holds() as h where h.hold_id=hold_id and hold_status='active')<>1 then
     raise exception 'owner cannot read newly created hold';
   end if;
   if public.rim_finance_release_my_hold(hold_id) is distinct from true then
     raise exception 'owner could not release active hold';
   end if;
-  if (select count(*) from public.rim_finance_my_holds() where public.rim_finance_my_holds.hold_id=hold_id and hold_status='released')<>1 then
+  if (select count(*) from public.rim_finance_my_holds() as h where h.hold_id=hold_id and hold_status='released')<>1 then
     raise exception 'released hold state is not visible';
   end if;
   perform set_config('request.jwt.claim.sub',other_user::text,false);
