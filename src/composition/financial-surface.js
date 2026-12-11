@@ -424,6 +424,49 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
   }
 
+  async function refreshBankGovernance() {
+    if (!overlay || !bankingService) return;
+    const membersTarget = overlay.querySelector('[data-bank-members]');
+    const auditTarget = overlay.querySelector('[data-bank-audit]');
+    const memberForm = overlay.querySelector('[data-bank-member-add]');
+    const selected = myBanksCache.find(bank => bank.bank_id === activeBankId);
+    const role = selected?.member_role;
+    if (memberForm) memberForm.hidden = role !== 'owner';
+    const memberRoles = ['owner','chair','director','analyst','auditor'];
+    const auditRoles = ['owner','chair','director','auditor'];
+    if (!activeBankId || !memberRoles.includes(role)) {
+      if (membersTarget) membersTarget.innerHTML = '<div class="rim-finance-empty">Состав доступен сотрудникам банка с соответствующими полномочиями.</div>';
+    } else {
+      const result = await bankingService.listMembers(activeBankId);
+      if (!result.ok) {
+        membersTarget.innerHTML = '<div class="rim-finance-empty">Не удалось загрузить состав: ' + escapeHTML(result.error?.message || 'RPC error') + '</div>';
+      } else {
+        const members = Array.isArray(result.value) ? result.value : [];
+        membersTarget.innerHTML = members.length ? members.map(item =>
+          '<article class="rim-finance-account"><strong>' + escapeHTML(item.member_role) +
+          '</strong><small>' + escapeHTML(item.user_id) + '</small></article>'
+        ).join('') : '<div class="rim-finance-empty">Состав банка пуст.</div>';
+      }
+    }
+    if (!activeBankId || !auditRoles.includes(role)) {
+      if (auditTarget) auditTarget.innerHTML = '<div class="rim-finance-empty">Журнал доступен владельцу, руководителям и аудитору.</div>';
+    } else {
+      const result = await bankingService.getAudit(activeBankId,50);
+      if (!result.ok) {
+        auditTarget.innerHTML = '<div class="rim-finance-empty">Не удалось загрузить аудит: ' + escapeHTML(result.error?.message || 'RPC error') + '</div>';
+      } else {
+        const rows = Array.isArray(result.value) ? result.value : [];
+        auditTarget.innerHTML = rows.length ? rows.map(item =>
+          '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.action) +
+          '</strong><small>' + escapeHTML(new Date(item.created_at).toLocaleString('ru-RU')) +
+          ' · ' + escapeHTML(item.actor_user_id) + '</small></div><div class="rim-finance-account-meta">' +
+          escapeHTML(item.subject_type) + ' · ' + escapeHTML(item.subject_id || '') +
+          '</div><small>' + escapeHTML(JSON.stringify(item.details || {})) + '</small></article>'
+        ).join('') : '<div class="rim-finance-empty">Событий аудита пока нет.</div>';
+      }
+    }
+  }
+
   function previewProduct(item, type) {
     const common = {
       id: item.product_id, bankId: item.bank_id, currencyCode: item.currency_code,
@@ -505,6 +548,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     renderBanks();
     await refreshBankProducts();
     await refreshBankContracts();
+    await refreshBankGovernance();
   }
 
   async function refresh({ announce = false } = {}) {
@@ -755,6 +799,14 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
           lateFeeBasisPoints, maximumLateFeeMinorUnits
         }), 'Кредитный продукт создан как черновик.');
       } catch (error) { setStatus(error?.message || String(error), true); }
+    });
+    overlay.querySelector('[data-bank-member-add]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!bankingService || !activeBankId) { setStatus('Выберите банк, которым вы владеете.',true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      void run(() => bankingService.addMember({
+        bankId:activeBankId,userId:data.userId,role:data.role
+      }),'Сотрудник назначен. Изменение записано в аудит банка.');
     });
     overlay.querySelector('[data-finance-bank-select]').addEventListener('change', event => {
       activeBankId = event.currentTarget.value || null;
