@@ -13,7 +13,8 @@ test('staged finance SQL is converted into a CLI-generated migration, not hand-n
 });
 
 test('generated migration must replay every repository migration locally before it is committed', () => {
-  assert.match(workflow,/supabase db reset --local/);
+  assert.match(workflow,/supabase start/);
+  assert.match(workflow,/supabase db reset/);
   assert.match(workflow,/git push origin/);
   assert.doesNotMatch(workflow,/supabase db push|--linked|SUPABASE_ACCESS_TOKEN/i);
   assert.match(workflow,/supabase\/setup-cli@[a-f0-9]{40}/);
