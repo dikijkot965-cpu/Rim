@@ -74,3 +74,8 @@ The SQL is staged at `supabase/staged/bank-contracts-v1.sql`, with a disposable 
 The same branch adds issuer-owned private virtual currencies: an authenticated user can create up to ten currencies, choose 0–6 fractional digits and an optional supply cap, view their own issued-currency catalogue, and issue units to another account. Issuer ownership, supply caps, idempotency and double-entry postings are enforced by PostgreSQL; ordinary users cannot issue another user's currency. The SQL proposal is staged at `supabase/staged/user-currencies-v1.sql`, with a disposable PostgreSQL 17 integration fixture at `tests/sql/user-currencies.integration.sql`. The user-currency controls also fail closed when these RPCs are missing.
 
 This remains a closed-loop virtual banking simulation. It does not move real funds or represent a licensed deposit-taking or lending institution.
+
+
+### Deposit contract term immutability — 2026-12-12
+
+A deposit contract snapshots its annual rate, term length, day-count basis, compounding mode, early-withdrawal permission and penalty basis points at opening. Maturity settlement reads only these contract fields; subsequent edits to the bank's public deposit-product catalogue cannot retroactively alter an accepted customer's contract. The disposable PostgreSQL integration test mutates the source product after opening and verifies settlement still uses the original terms. The schema and settlement change remain staged with the rest of bank-contract v1 until the migration-generation and production-parity gates pass.
