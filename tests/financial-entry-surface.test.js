@@ -28,6 +28,11 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /data-finance-refresh/);
+  assert.match(financeSurface, /data-finance-holds/);
+  assert.match(financeSurface, /data-finance-hold-release/);
+  assert.match(financeSurface, /service\.getMyHolds/);
+  assert.match(financeSurface, /service\.releaseHold/);
+  assert.match(financeSurface, /renderHolds/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
   assert.match(financeSurface, /data-finance-user-currency-create/);
