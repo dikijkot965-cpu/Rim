@@ -66,6 +66,7 @@
       "src/application/direct-chat-service.js",
       "src/application/feed-post-command-service.js",
       "src/application/financial-core-service.js",
+      "src/application/financial-recipient-resolver.js",
       "src/application/forward-message-service.js",
       "src/application/group-command-service.js",
       "src/application/group-settings-controller.js",
@@ -97,6 +98,7 @@
       "src/application/reply-target-controller.js",
       "src/application/report-service.js",
       "src/application/resolve-chat-header.js",
+      "src/application/rim-mcp-oauth-bridge.js",
       "src/application/search-controller.js",
       "src/application/session-lifecycle-service.js",
       "src/application/settings-shell-controller.js",
@@ -110,8 +112,7 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/composition/feed-surface.js",
-      "src/application/financial-recipient-resolver.js"
+      "src/composition/feed-surface.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
@@ -176,18 +177,19 @@
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
       "tests/currency-catalog-migration-contract.test.js",
+      "tests/domain-connection-121.test.js",
       "tests/financial-core-service.test.js",
       "tests/financial-entry-surface.test.js",
       "tests/financial-rate-parser.test.js",
+      "tests/financial-recipient-resolver.test.js",
+      "tests/load-target-guard.test.js",
       "tests/mcp-connection-service.test.js",
       "tests/mcp-edge-contract.test.js",
       "tests/mcp-tool-arguments.test.js",
-      "tests/domain-connection-121.test.js",
-      "tests/own-presence-controller.test.js",
-      "tests/typing-presence-transport-recovery.test.js",
-      "tests/load-target-guard.test.js",
       "tests/non-e2e-hardening-contract.test.js",
-      "tests/financial-recipient-resolver.test.js"
+      "tests/own-presence-controller.test.js",
+      "tests/rim-mcp-oauth-bridge.test.js",
+      "tests/typing-presence-transport-recovery.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
