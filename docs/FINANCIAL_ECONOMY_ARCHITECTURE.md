@@ -79,3 +79,8 @@ This remains a closed-loop virtual banking simulation. It does not move real fun
 ### Deposit contract term immutability — 2026-12-12
 
 A deposit contract snapshots its annual rate, term length, day-count basis, compounding mode, early-withdrawal permission and penalty basis points at opening. Maturity settlement reads only these contract fields; subsequent edits to the bank's public deposit-product catalogue cannot retroactively alter an accepted customer's contract. The disposable PostgreSQL integration test mutates the source product after opening and verifies settlement still uses the original terms. The schema and settlement change remain staged with the rest of bank-contract v1 until the migration-generation and production-parity gates pass.
+
+
+### Loan offer and contract term immutability — 2026-12-12
+
+Loan applications snapshot the rate, term, repayment method, origination fee and late-fee limits displayed when the application is submitted. Approval builds the amortization schedule from that application snapshot and copies the accepted terms into the resulting loan contract. Repayment uses the contract's stored late-fee rules, not the current catalogue row. This prevents a bank product edit between application, approval and repayment from silently repricing an existing applicant or borrower. The PostgreSQL integration fixture changes the loan product after application and verifies that the original schedule, origination fee and late-fee rules remain effective.
