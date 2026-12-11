@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 
-function createWorker() {
+function createWorker({ failMatchAll = false } = {}) {
   const listeners = new Map();
   const notifications = [];
   const opened = [];
@@ -18,7 +18,10 @@ function createWorker() {
       }
     },
     clients: {
-      matchAll: async () => clients,
+      matchAll: async () => {
+        if (failMatchAll) throw new Error('client enumeration unavailable');
+        return clients;
+      },
       openWindow: async url => {
         opened.push(url);
         return { url };
@@ -37,6 +40,18 @@ function pushEvent(payload, { malformed = false } = {}) {
         if (malformed) throw new Error('invalid JSON');
         return payload;
       }
+    },
+    waitUntil(promise) {
+      this.pending = promise;
+    }
+  };
+}
+
+function notificationClickEvent(url) {
+  return {
+    notification: {
+      data: { url },
+      close() {}
     },
     waitUntil(promise) {
       this.pending = promise;
@@ -85,15 +100,7 @@ test('malformed push payload falls back to a safe generic notification', async (
 
 test('notification click revalidates stored URL before opening a window', async () => {
   const worker = createWorker();
-  const event = {
-    notification: {
-      data: { url: '//attacker.example/landing' },
-      close() {}
-    },
-    waitUntil(promise) {
-      this.pending = promise;
-    }
-  };
+  const event = notificationClickEvent('//attacker.example/landing');
   worker.listeners.get('notificationclick')(event);
   await event.pending;
   assert.deepEqual(worker.opened, ['/']);
@@ -106,15 +113,7 @@ test('notification click navigates an existing app window to a safe route', asyn
     navigate: async url => calls.push(['navigate', url]),
     focus: async () => calls.push(['focus'])
   });
-  const event = {
-    notification: {
-      data: { url: '/settings/privacy' },
-      close() {}
-    },
-    waitUntil(promise) {
-      this.pending = promise;
-    }
-  };
+  const event = notificationClickEvent('/settings/privacy');
   worker.listeners.get('notificationclick')(event);
   await event.pending;
   assert.deepEqual(calls, [['navigate', '/settings/privacy'], ['focus']]);
@@ -127,16 +126,27 @@ test('a stale window that rejects navigation does not block opening a fresh wind
     navigate: async () => { throw new Error('client closed'); },
     focus: async () => { throw new Error('client closed'); }
   });
-  const event = {
-    notification: {
-      data: { url: '/chats' },
-      close() {}
-    },
-    waitUntil(promise) {
-      this.pending = promise;
-    }
-  };
+  const event = notificationClickEvent('/chats');
   worker.listeners.get('notificationclick')(event);
   await event.pending;
   assert.deepEqual(worker.opened, ['/chats']);
+});
+
+test('a focus-only window is not reused without navigating to the notification route', async () => {
+  const worker = createWorker();
+  let focusCalls = 0;
+  worker.clients.push({ focus: async () => { focusCalls += 1; } });
+  const event = notificationClickEvent('/settings/privacy');
+  worker.listeners.get('notificationclick')(event);
+  await event.pending;
+  assert.equal(focusCalls, 0);
+  assert.deepEqual(worker.opened, ['/settings/privacy']);
+});
+
+test('notification click opens a safe destination if window enumeration fails', async () => {
+  const worker = createWorker({ failMatchAll: true });
+  const event = notificationClickEvent('/messages?chat=7');
+  worker.listeners.get('notificationclick')(event);
+  await event.pending;
+  assert.deepEqual(worker.opened, ['/messages?chat=7']);
 });
