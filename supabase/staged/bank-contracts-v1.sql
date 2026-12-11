@@ -46,6 +46,14 @@ create table if not exists rim_private.bank_loan_applications (
   applicant_user_id uuid not null references auth.users(id) on delete restrict,
   currency_code text not null references rim_private.financial_currencies(currency_code) on delete restrict,
   requested_principal_minor_units bigint not null check (requested_principal_minor_units > 0),
+  -- Freeze the terms shown to the applicant; product edits while review is pending
+  -- must not silently change the offer being considered.
+  annual_rate_basis_points integer not null check (annual_rate_basis_points between 0 and 100000),
+  term_months integer not null check (term_months between 1 and 360),
+  repayment_method text not null check (repayment_method in ('annuity','equal_principal')),
+  origination_fee_basis_points integer not null check (origination_fee_basis_points between 0 and 10000),
+  late_fee_basis_points integer not null check (late_fee_basis_points between 0 and 10000),
+  maximum_late_fee_minor_units bigint not null check (maximum_late_fee_minor_units >= 0),
   first_due_at date not null,
   status text not null default 'pending' check (status in ('pending','approved','declined','cancelled')),
   review_note text not null default '' check (char_length(review_note) <= 1000),
@@ -73,6 +81,13 @@ create table if not exists rim_private.bank_loan_contracts (
   outstanding_principal_minor_units bigint not null check (outstanding_principal_minor_units >= 0),
   total_interest_minor_units bigint not null check (total_interest_minor_units >= 0),
   origination_fee_minor_units bigint not null default 0 check (origination_fee_minor_units >= 0),
+  -- Final accepted terms are retained independently of the mutable product row.
+  annual_rate_basis_points integer not null check (annual_rate_basis_points between 0 and 100000),
+  term_months integer not null check (term_months between 1 and 360),
+  repayment_method text not null check (repayment_method in ('annuity','equal_principal')),
+  origination_fee_basis_points integer not null check (origination_fee_basis_points between 0 and 10000),
+  late_fee_basis_points integer not null check (late_fee_basis_points between 0 and 10000),
+  maximum_late_fee_minor_units bigint not null check (maximum_late_fee_minor_units >= 0),
   status text not null default 'active' check (status in ('active','paid','cancelled')),
   first_due_at date not null,
   maturity_at date not null,
@@ -425,8 +440,13 @@ begin
   end if;
   v_hash:=md5(concat_ws('|','bank-loan-application',p_product_id::text,p_amount_minor_units::text,p_first_due_at::text));
   insert into rim_private.bank_loan_applications(bank_id,product_id,applicant_user_id,currency_code,
-    requested_principal_minor_units,first_due_at,idempotency_key,request_hash)
-    values(v_product.bank_id,p_product_id,v_actor,v_product.currency_code,p_amount_minor_units,p_first_due_at,p_idempotency_key,v_hash)
+    requested_principal_minor_units,annual_rate_basis_points,term_months,repayment_method,
+    origination_fee_basis_points,late_fee_basis_points,maximum_late_fee_minor_units,
+    first_due_at,idempotency_key,request_hash)
+    values(v_product.bank_id,p_product_id,v_actor,v_product.currency_code,p_amount_minor_units,
+      v_product.annual_rate_basis_points,v_product.term_months,v_product.repayment_method,
+      v_product.origination_fee_basis_points,v_product.late_fee_basis_points,
+      v_product.maximum_late_fee_minor_units,p_first_due_at,p_idempotency_key,v_hash)
     on conflict(applicant_user_id,idempotency_key) do nothing returning id into v_id;
   if v_id is null then
     select * into v_existing from rim_private.bank_loan_applications where applicant_user_id=v_actor and idempotency_key=p_idempotency_key;
@@ -522,7 +542,7 @@ begin
     raise exception 'loan_product_not_available' using errcode='55000';
   end if;
   v_schedule:=rim_private.bank_build_loan_schedule(v_app.requested_principal_minor_units,
-    v_product.annual_rate_basis_points,v_product.term_months,v_product.repayment_method,v_app.first_due_at);
+    v_app.annual_rate_basis_points,v_app.term_months,v_app.repayment_method,v_app.first_due_at);
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('user',v_app.applicant_user_id,v_app.currency_code,'liability')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
@@ -542,7 +562,7 @@ begin
     raise exception 'currency_supply_cap_exceeded' using errcode='23514';
   end if;
   v_origination_fee:=rim_private.bank_round_half_even(
-    v_app.requested_principal_minor_units::numeric*v_product.origination_fee_basis_points/10000
+    v_app.requested_principal_minor_units::numeric*v_app.origination_fee_basis_points/10000
   );
   if v_origination_fee>=v_app.requested_principal_minor_units then
     raise exception 'loan_origination_fee_exceeds_principal' using errcode='22023';
@@ -570,11 +590,17 @@ begin
   update rim_private.financial_currencies set total_supply_minor_units=total_supply_minor_units+v_app.requested_principal_minor_units,updated_at=now()
     where currency_code=v_app.currency_code;
   insert into rim_private.bank_loan_contracts(application_id,bank_id,product_id,borrower_user_id,currency_code,
-    original_principal_minor_units,outstanding_principal_minor_units,total_interest_minor_units,origination_fee_minor_units,first_due_at,maturity_at,disbursement_transaction_id)
+    original_principal_minor_units,outstanding_principal_minor_units,total_interest_minor_units,origination_fee_minor_units,
+    annual_rate_basis_points,term_months,repayment_method,origination_fee_basis_points,
+    late_fee_basis_points,maximum_late_fee_minor_units,
+    first_due_at,maturity_at,disbursement_transaction_id)
   values(p_application_id,v_app.bank_id,v_app.product_id,v_app.applicant_user_id,v_app.currency_code,
     v_app.requested_principal_minor_units,v_app.requested_principal_minor_units,
-    (v_schedule->>'total_interest_minor_units')::bigint,v_origination_fee,v_app.first_due_at,
-    ((v_app.first_due_at::timestamp+make_interval(months=>v_product.term_months-1))::date),v_tx)
+    (v_schedule->>'total_interest_minor_units')::bigint,v_origination_fee,
+    v_app.annual_rate_basis_points,v_app.term_months,v_app.repayment_method,
+    v_app.origination_fee_basis_points,v_app.late_fee_basis_points,v_app.maximum_late_fee_minor_units,
+    v_app.first_due_at,
+    ((v_app.first_due_at::timestamp+make_interval(months=>v_app.term_months-1))::date),v_tx)
   returning id into v_contract;
   for v_item in select value from jsonb_array_elements(v_schedule->'installments') loop
     insert into rim_private.bank_loan_installments(contract_id,sequence,due_at,principal_due_minor_units,interest_due_minor_units)
@@ -637,7 +663,7 @@ set search_path = pg_catalog, auth, rim_private
 as $$
 declare
   v_actor uuid:=auth.uid(); v_contract rim_private.bank_loan_contracts%rowtype;
-  v_product rim_private.bank_loan_products%rowtype; v_installment rim_private.bank_loan_installments%rowtype;
+  v_installment rim_private.bank_loan_installments%rowtype;
   v_user_account uuid; v_bank_asset_account uuid; v_bank_income_account uuid; v_tx uuid;
   v_existing rim_private.financial_transactions%rowtype; v_hash text; v_balance numeric; v_reserved numeric;
   v_fee bigint; v_fee_due bigint; v_interest_due bigint; v_principal_due bigint;
@@ -659,17 +685,16 @@ begin
     return jsonb_build_object('transaction_id',v_existing.id,'status',v_existing.status,'replayed',true);
   end if;
   if v_contract.status<>'active' then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
-  select * into v_product from rim_private.bank_loan_products where id=v_contract.product_id;
   select * into v_installment from rim_private.bank_loan_installments
     where contract_id=p_contract_id and status<>'paid' order by sequence limit 1 for update;
   if not found then raise exception 'loan_has_no_due_installments' using errcode='55000'; end if;
   v_fee:=v_installment.late_fee_assessed_minor_units;
-  if v_installment.due_at<current_date and v_fee=0 and v_product.late_fee_basis_points>0 then
-    v_fee:=least(v_product.maximum_late_fee_minor_units,
+  if v_installment.due_at<current_date and v_fee=0 and v_contract.late_fee_basis_points>0 then
+    v_fee:=least(v_contract.maximum_late_fee_minor_units,
       rim_private.bank_round_half_even(
         (v_installment.principal_due_minor_units-v_installment.principal_paid_minor_units+
          v_installment.interest_due_minor_units-v_installment.interest_paid_minor_units)::numeric*
-        v_product.late_fee_basis_points/10000
+        v_contract.late_fee_basis_points/10000
       ));
   end if;
   v_fee_due:=greatest(0,v_fee-v_installment.late_fee_paid_minor_units);
