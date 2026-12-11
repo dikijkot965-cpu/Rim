@@ -52,4 +52,36 @@ export class BankingRepository {
   listDepositProducts(bankId) { return this.#rpc('rim_bank_list_deposit_products', { p_bank_id: bankId }); }
   listLoanProducts(bankId) { return this.#rpc('rim_bank_list_loan_products', { p_bank_id: bankId }); }
   getAudit(bankId, limit = 50) { return this.#rpc('rim_bank_audit', { p_bank_id: bankId, p_limit: limit }); }
+
+  openDeposit({ productId, amountMinorUnits, idempotencyKey }) {
+    return this.#rpc('rim_bank_open_deposit', {
+      p_product_id: productId, p_amount_minor_units: String(amountMinorUnits), p_idempotency_key: idempotencyKey
+    });
+  }
+  listMyDeposits() { return this.#rpc('rim_bank_my_deposits'); }
+  closeDeposit({ contractId, idempotencyKey }) {
+    return this.#rpc('rim_bank_close_deposit', { p_contract_id: contractId, p_idempotency_key: idempotencyKey });
+  }
+  applyForLoan({ productId, amountMinorUnits, firstDueAt, idempotencyKey }) {
+    return this.#rpc('rim_bank_apply_for_loan', {
+      p_product_id: productId, p_amount_minor_units: String(amountMinorUnits),
+      p_first_due_at: firstDueAt, p_idempotency_key: idempotencyKey
+    });
+  }
+  listMyLoanApplications() { return this.#rpc('rim_bank_my_loan_applications'); }
+  listLoanApplications(bankId) { return this.#rpc('rim_bank_list_loan_applications', { p_bank_id: bankId }); }
+  reviewLoanApplication({ applicationId, decision, note = '', idempotencyKey }) {
+    return this.#rpc('rim_bank_review_loan_application', {
+      p_application_id: applicationId, p_decision: decision, p_note: note, p_idempotency_key: idempotencyKey
+    });
+  }
+  listMyLoans() { return this.#rpc('rim_bank_my_loans'); }
+  listLoanInstallments(contractId) {
+    return this.#rpc('rim_bank_loan_installments', { p_contract_id: contractId });
+  }
+  repayLoan({ contractId, amountMinorUnits, idempotencyKey }) {
+    return this.#rpc('rim_bank_repay_loan', {
+      p_contract_id: contractId, p_amount_minor_units: String(amountMinorUnits), p_idempotency_key: idempotencyKey
+    });
+  }
 }
