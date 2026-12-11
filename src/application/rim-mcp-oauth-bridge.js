@@ -15,7 +15,7 @@ function validateRequest(parsed) {
   if (parsed.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(parsed.code_challenge)) {
     throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
   }
-  const scopes = String(parsed.scope || 'studio:read').split(/\\s+/).filter(Boolean);
+  const scopes = String(parsed.scope || 'studio:read').split(/\s+/).filter(Boolean);
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   parsed.scope = [...new Set(scopes)].join(' ');
   return parsed;
@@ -148,7 +148,7 @@ export function installRimMcpOAuthBridge({
     const clientName = element(documentRef, 'p', 'Приложение: ' + String(request.client_name || 'Grok / MCP-клиент'), 'rim-mcp-oauth-muted');
     card.append(clientName);
     const list = element(documentRef, 'div');
-    const requested = request.scope.split(/\\s+/).filter(Boolean);
+    const requested = request.scope.split(/\s+/).filter(Boolean);
     const checkboxes = [];
     for (const scope of requested) {
       const row = element(documentRef, 'label', undefined, 'rim-mcp-oauth-item');
