@@ -7,11 +7,14 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'supabase/staged/bank-contracts-v1.sql'
+      - 'supabase/staged/user-currencies-v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/bank-contracts.integration.sql'
+      - 'tests/sql/user-currencies.integration.sql'
       - 'tests/banking-directory-migration-contract.test.js'
       - 'tests/banking-contracts-migration-contract.test.js'
       - 'tests/banking-contract-service.test.js'
+      - 'tests/user-currency-migration-contract.test.js'
       - '.github/workflows/financial-ledger-integration.yml'
   push:
     branches:
@@ -73,3 +76,11 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/bank-contracts.integration.sql
+
+      - name: Run issuer-owned virtual currency integration tests in the same disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/user-currencies.integration.sql
