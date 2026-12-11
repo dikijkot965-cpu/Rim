@@ -217,6 +217,14 @@ begin
     where currency_code=v_product.currency_code and status='active' and allow_transfers for update;
   if not found then raise exception 'deposit_currency_not_available' using errcode='55000'; end if;
   v_hash:=md5(concat_ws('|','bank-deposit-open',p_product_id::text,p_amount_minor_units::text));
+  select * into v_existing from rim_private.financial_transactions
+    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    select id into v_contract from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
+    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status','active','replayed',true); end if;
+    raise exception 'idempotent_deposit_incomplete' using errcode='55000';
+  end if;
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('user',v_actor,v_product.currency_code,'liability')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
@@ -610,7 +618,15 @@ begin
   end if;
   select * into v_contract from rim_private.bank_loan_contracts
     where id=p_contract_id and borrower_user_id=v_actor for update;
-  if not found or v_contract.status<>'active' then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  if not found then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  v_hash:=md5(concat_ws('|','bank-loan-repayment',p_contract_id::text,p_amount_minor_units::text));
+  select * into v_existing from rim_private.financial_transactions
+    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    return jsonb_build_object('transaction_id',v_existing.id,'status',v_existing.status,'replayed',true);
+  end if;
+  if v_contract.status<>'active' then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
   select * into v_product from rim_private.bank_loan_products where id=v_contract.product_id;
   select * into v_installment from rim_private.bank_loan_installments
     where contract_id=p_contract_id and status<>'paid' order by sequence limit 1 for update;
@@ -648,7 +664,6 @@ begin
   select coalesce(sum(amount_minor_units),0) into v_reserved from rim_private.financial_holds
     where account_id=v_user_account and status='active' and expires_at>now();
   if v_balance-v_reserved<p_amount_minor_units then raise exception 'insufficient_available_balance' using errcode='23514'; end if;
-  v_hash:=md5(concat_ws('|','bank-loan-repayment',p_contract_id::text,p_amount_minor_units::text));
   insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
     values(v_actor,p_idempotency_key,v_hash,'adjustment','Bank loan installment repayment')
     on conflict(actor_user_id,idempotency_key) do nothing returning id into v_tx;
