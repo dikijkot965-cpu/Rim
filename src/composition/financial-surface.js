@@ -50,7 +50,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     : null;
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
-  let depositProductsCache = [], loanProductsCache = [], bankLoanApplicationsCache = [];
+  let depositProductsCache = [], loanProductsCache = [], bankLoanApplicationsCache = [], myLoansCache = [];
   const loanInstallmentsCache = new Map();
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
@@ -324,6 +324,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   }
 
   function renderBankContracts({ deposits = [], applications = [], loans = [], bankApplications = [] } = {}) {
+    myLoansCache = Array.isArray(loans) ? loans : [];
     const depositTarget = overlay?.querySelector('[data-my-deposits]');
     const applicationTarget = overlay?.querySelector('[data-my-loan-applications]');
     const loanTarget = overlay?.querySelector('[data-my-loans]');
@@ -614,6 +615,26 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       } catch (error) { setStatus(error?.message || String(error),true); }
     });
     overlay.addEventListener('click', event => {
+      const depositClose = event.target.closest('[data-deposit-close]');
+      if (depositClose) {
+        const contractId = depositClose.getAttribute('data-deposit-close');
+        void run(() => bankingService.closeDeposit({ contractId,idempotencyKey:makeKey('deposit-close') }),
+          'Вклад закрыт. Выплата зачислена на внутренний счёт.');
+        return;
+      }
+      const loanReview = event.target.closest('[data-loan-application-review]');
+      if (loanReview) {
+        const applicationId = loanReview.getAttribute('data-application-id');
+        const decision = loanReview.getAttribute('data-decision');
+        const prompt = decision === 'approve'
+          ? 'Одобрить заявку и провести выдачу виртуального кредита?'
+          : 'Отклонить заявку на кредит?';
+        if (typeof windowRef.confirm === 'function' && !windowRef.confirm(prompt)) return;
+        void run(() => bankingService.reviewLoanApplication({
+          applicationId,decision,note:'',idempotencyKey:makeKey('loan-review')
+        }),decision === 'approve' ? 'Кредит одобрен, средства зачислены.' : 'Заявка отклонена.');
+        return;
+      }
       const bankStatusAction = event.target.closest('[data-bank-status-update]');
       if (bankStatusAction) {
         const bankId = bankStatusAction.getAttribute('data-bank-id');
@@ -635,6 +656,48 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!cancel) return;
       const orderId = cancel.getAttribute('data-exchange-cancel');
       void run(() => service.cancelOrder(orderId),'Заявка снята, остаток резерва освобождён.');
+    });
+    overlay.querySelector('[data-bank-open-deposit]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!bankingService) { setStatus('Банковский RPC недоступен. Вклад не открыт.',true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        const product = depositProductsCache.find(item => item.product_id === data.product && item.product_status === 'active');
+        if (!product) throw new Error('Выберите активный депозитный продукт.');
+        const amountMinorUnits = BigInt(parseFinancialAmount(data.amount,Number(product.fraction_digits)));
+        void run(() => bankingService.openDeposit({
+          productId:product.product_id,amountMinorUnits,idempotencyKey:makeKey('deposit-open')
+        }),'Вклад открыт. Сумма переведена на депозитный счёт.');
+      } catch (error) { setStatus(error?.message || String(error),true); }
+    });
+    overlay.querySelector('[data-bank-apply-loan]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!bankingService) { setStatus('Банковский RPC недоступен. Заявка не отправлена.',true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        const product = loanProductsCache.find(item => item.product_id === data.product && item.product_status === 'active');
+        if (!product) throw new Error('Выберите активный кредитный продукт.');
+        const amountMinorUnits = BigInt(parseFinancialAmount(data.amount,Number(product.fraction_digits)));
+        void run(() => bankingService.applyForLoan({
+          productId:product.product_id,amountMinorUnits,firstDueAt:data.firstDueAt,
+          idempotencyKey:makeKey('loan-application')
+        }),'Заявка на кредит отправлена в выбранный банк.');
+      } catch (error) { setStatus(error?.message || String(error),true); }
+    });
+    overlay.querySelector('[data-my-loans]').addEventListener('submit', event => {
+      const form = event.target.closest('[data-loan-repay]');
+      if (!form) return;
+      event.preventDefault();
+      if (!bankingService) { setStatus('Банковский RPC недоступен. Платёж не проведён.',true); return; }
+      const data = Object.fromEntries(new FormData(form));
+      try {
+        const contract = myLoansCache.find(item => item.contract_id === data.contractId);
+        if (!contract) throw new Error('Кредитный договор не найден.');
+        const amountMinorUnits = BigInt(parseFinancialAmount(data.amount,Number(contract.fraction_digits)));
+        void run(() => bankingService.repayLoan({
+          contractId:contract.contract_id,amountMinorUnits,idempotencyKey:makeKey('loan-repayment')
+        }),'Платёж по кредиту проведён.');
+      } catch (error) { setStatus(error?.message || String(error),true); }
     });
     overlay.querySelector('[data-deposit-preview]').addEventListener('submit', event => {
       event.preventDefault();
