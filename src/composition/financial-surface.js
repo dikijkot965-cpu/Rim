@@ -124,8 +124,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }
     const createButton = overlay?.querySelector('[data-finance-user-currency-create-submit]');
     const issueButton = overlay?.querySelector('[data-finance-user-currency-issue-submit]');
-    if (createButton) createButton.disabled = myCurrencyFeatureAvailable === false;
-    if (issueButton) issueButton.disabled = myCurrencyFeatureAvailable === false || !myIssuedCurrenciesCache.length;
+    if (createButton) createButton.disabled = myCurrencyFeatureAvailable !== true;
+    if (issueButton) issueButton.disabled = myCurrencyFeatureAvailable !== true || !myIssuedCurrenciesCache.length;
   };
 
   const renderAccounts = accounts => {
