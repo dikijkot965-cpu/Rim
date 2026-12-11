@@ -360,7 +360,7 @@ begin
       (10000::numeric*v_contract.day_count_basis)
     );
   end if;
-  if v_days<v_product.term_days then
+  if v_days<v_contract.term_days then
     v_penalty:=rim_private.bank_round_half_even(v_interest::numeric*v_contract.early_withdrawal_penalty_basis_points/10000);
   end if;
   v_payout:=v_contract.principal_minor_units+v_interest-v_penalty;
