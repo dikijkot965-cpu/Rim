@@ -40,7 +40,7 @@ test('only the authenticated issuer can issue, and supply cap/idempotency are se
 });
 
 test('issuer list returns only currencies owned by auth.uid and API roles cannot read private tables', () => {
-  assert.match(sql,/where c\.issuer_user_id=auth\(\)\.uid\(\)/i);
+  assert.ok(sql.includes('where c.issuer_user_id=auth.uid()'));
   assert.match(sql,/revoke all on function public\.rim_finance_create_my_currency\(/i);
   assert.match(sql,/revoke all on function public\.rim_finance_my_issued_currencies\(/i);
   assert.match(sql,/revoke all on function public\.rim_finance_issue_my_currency\(/i);
