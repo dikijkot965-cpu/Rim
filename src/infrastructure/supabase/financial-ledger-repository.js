@@ -4,6 +4,7 @@ const RPC = Object.freeze({
   accounts: 'rim_finance_my_accounts',
   currencies: 'rim_finance_list_currencies',
   transactions: 'rim_finance_my_transactions',
+  holds: 'rim_finance_my_holds',
   openWallet: 'rim_finance_open_my_wallet',
   transfer: 'rim_finance_transfer',
   createHold: 'rim_finance_create_hold',
@@ -52,6 +53,12 @@ export class FinancialLedgerRepository {
 
   async getMyTransactions(limit = 50) {
     const result = await this.call(RPC.transactions, { p_limit: limit });
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+
+  async getMyHolds() {
+    const result = await this.call(RPC.holds);
     if (!result.ok) throw result.error;
     return Array.isArray(result.value) ? result.value : [];
   }
