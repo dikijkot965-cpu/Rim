@@ -64,6 +64,7 @@ create table if not exists rim_private.bank_loan_contracts (
   original_principal_minor_units bigint not null check (original_principal_minor_units > 0),
   outstanding_principal_minor_units bigint not null check (outstanding_principal_minor_units >= 0),
   total_interest_minor_units bigint not null check (total_interest_minor_units >= 0),
+  origination_fee_minor_units bigint not null default 0 check (origination_fee_minor_units >= 0),
   status text not null default 'active' check (status in ('active','paid','cancelled')),
   first_due_at date not null,
   maturity_at date not null,
@@ -470,8 +471,8 @@ as $$
 declare
   v_actor uuid:=auth.uid(); v_app rim_private.bank_loan_applications%rowtype;
   v_product rim_private.bank_loan_products%rowtype; v_schedule jsonb; v_contract uuid;
-  v_user_account uuid; v_bank_asset_account uuid; v_tx uuid; v_existing rim_private.financial_transactions%rowtype;
-  v_hash text; v_supply bigint; v_cap bigint; v_item jsonb;
+  v_user_account uuid; v_bank_asset_account uuid; v_bank_income_account uuid; v_tx uuid; v_existing rim_private.financial_transactions%rowtype;
+  v_hash text; v_supply bigint; v_cap bigint; v_item jsonb; v_origination_fee bigint; v_net_disbursement bigint;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_application_id is null or p_decision not in ('approve','decline')
@@ -513,14 +514,25 @@ begin
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('bank',v_app.bank_id,v_app.currency_code,'asset')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
+  insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
+    values('bank',v_app.bank_id,v_app.currency_code,'income')
+    on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
   select id into v_user_account from rim_private.financial_accounts where owner_type='user' and owner_id=v_app.applicant_user_id and currency_code=v_app.currency_code and account_type='liability';
   select id into v_bank_asset_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_app.bank_id and currency_code=v_app.currency_code and account_type='asset';
-  perform id from rim_private.financial_accounts where id in (v_user_account,v_bank_asset_account) order by id for update;
+  select id into v_bank_income_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_app.bank_id and currency_code=v_app.currency_code and account_type='income';
+  perform id from rim_private.financial_accounts where id in (v_user_account,v_bank_asset_account,v_bank_income_account) order by id for update;
   select total_supply_minor_units,max_supply_minor_units into v_supply,v_cap from rim_private.financial_currencies
     where currency_code=v_app.currency_code and status='active' for update;
   if v_cap is not null and v_supply+v_app.requested_principal_minor_units>v_cap then
     raise exception 'currency_supply_cap_exceeded' using errcode='23514';
   end if;
+  v_origination_fee:=rim_private.bank_round_half_even(
+    v_app.requested_principal_minor_units::numeric*v_product.origination_fee_basis_points/10000
+  );
+  if v_origination_fee>=v_app.requested_principal_minor_units then
+    raise exception 'loan_origination_fee_exceeds_principal' using errcode='22023';
+  end if;
+  v_net_disbursement:=v_app.requested_principal_minor_units-v_origination_fee;
   v_hash:=md5(concat_ws('|','bank-loan-disbursement',p_application_id::text,v_app.requested_principal_minor_units::text));
   insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
     values(v_actor,p_idempotency_key,v_hash,'adjustment','Bank loan disbursement')
@@ -534,15 +546,19 @@ begin
   end if;
   insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
     values(v_tx,v_bank_asset_account,v_app.currency_code,'debit',v_app.requested_principal_minor_units),
-          (v_tx,v_user_account,v_app.currency_code,'credit',v_app.requested_principal_minor_units);
+          (v_tx,v_user_account,v_app.currency_code,'credit',v_net_disbursement);
+  if v_origination_fee>0 then
+    insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
+      values(v_tx,v_bank_income_account,v_app.currency_code,'credit',v_origination_fee);
+  end if;
   update rim_private.financial_transactions set status='posted',posted_at=now() where id=v_tx;
   update rim_private.financial_currencies set total_supply_minor_units=total_supply_minor_units+v_app.requested_principal_minor_units,updated_at=now()
     where currency_code=v_app.currency_code;
   insert into rim_private.bank_loan_contracts(application_id,bank_id,product_id,borrower_user_id,currency_code,
-    original_principal_minor_units,outstanding_principal_minor_units,total_interest_minor_units,first_due_at,maturity_at,disbursement_transaction_id)
+    original_principal_minor_units,outstanding_principal_minor_units,total_interest_minor_units,origination_fee_minor_units,first_due_at,maturity_at,disbursement_transaction_id)
   values(p_application_id,v_app.bank_id,v_app.product_id,v_app.applicant_user_id,v_app.currency_code,
     v_app.requested_principal_minor_units,v_app.requested_principal_minor_units,
-    (v_schedule->>'total_interest_minor_units')::bigint,v_app.first_due_at,
+    (v_schedule->>'total_interest_minor_units')::bigint,v_origination_fee,v_app.first_due_at,
     ((v_app.first_due_at::timestamp+make_interval(months=>v_product.term_months-1))::date),v_tx)
   returning id into v_contract;
   for v_item in select value from jsonb_array_elements(v_schedule->'installments') loop
@@ -555,14 +571,15 @@ begin
   insert into rim_private.bank_audit_events(bank_id,actor_user_id,action,subject_type,subject_id,details)
     values(v_app.bank_id,v_actor,'loan.disbursed','loan_contract',v_contract,
       jsonb_build_object('application_id',p_application_id,'principal_minor_units',v_app.requested_principal_minor_units));
-  return jsonb_build_object('application_id',p_application_id,'contract_id',v_contract,'status','approved','replayed',false);
+  return jsonb_build_object('application_id',p_application_id,'contract_id',v_contract,'status','approved',
+    'disbursed_minor_units',v_net_disbursement,'origination_fee_minor_units',v_origination_fee,'replayed',false);
 end;
 $$;
 
 create or replace function public.rim_bank_my_loans()
 returns table(contract_id uuid,bank_id uuid,bank_name text,product_id uuid,product_name text,
   currency_code text,fraction_digits smallint,original_principal_minor_units bigint,
-  outstanding_principal_minor_units bigint,total_interest_minor_units bigint,
+  outstanding_principal_minor_units bigint,total_interest_minor_units bigint,origination_fee_minor_units bigint,
   loan_status text,first_due_at date,maturity_at date,created_at timestamptz)
 language plpgsql stable security definer
 set search_path = pg_catalog, auth, rim_private
@@ -571,7 +588,7 @@ begin
   if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
   return query select l.id,l.bank_id,b.name,l.product_id,p.name,l.currency_code,c.fraction_digits,
     l.original_principal_minor_units,l.outstanding_principal_minor_units,l.total_interest_minor_units,
-    l.status,l.first_due_at,l.maturity_at,l.created_at
+    l.origination_fee_minor_units,l.status,l.first_due_at,l.maturity_at,l.created_at
   from rim_private.bank_loan_contracts l join rim_private.banks b on b.id=l.bank_id
   join rim_private.bank_loan_products p on p.id=l.product_id
   join rim_private.financial_currencies c on c.currency_code=l.currency_code
