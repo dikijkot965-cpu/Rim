@@ -60,12 +60,12 @@ test('deposit contracts preserve the exact product terms accepted at opening', (
     assert.match(sql, new RegExp(column, 'i'));
   }
   const openStart = sql.indexOf('create or replace function public.rim_bank_open_deposit');
-  const openEnd = sql.indexOf('\\n$;', openStart);
+  const openEnd = sql.indexOf('$;', openStart);
   const openBody = sql.slice(openStart, openEnd);
   assert.match(openBody, /v_product\\.annual_rate_basis_points/);
   assert.match(openBody, /v_product\\.early_withdrawal_penalty_basis_points/);
   const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
-  const closeEnd = sql.indexOf('\\n$;', closeStart);
+  const closeEnd = sql.indexOf('$;', closeStart);
   const closeBody = sql.slice(closeStart, closeEnd);
   assert.match(closeBody, /v_contract\\.annual_rate_basis_points/);
   assert.match(closeBody, /v_contract\\.term_days/);
