@@ -7,11 +7,7 @@ const LABELS = {
   'studio:render': ['Рендеринг', 'Запуск и отмена MP4-рендера.']
 };
 
-function decodeRequest(value, windowRef) {
-  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
-  const binary = windowRef.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
-  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+function validateRequest(parsed) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Некорректный запрос подключения MCP.');
   for (const key of ['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource']) {
     if (typeof parsed[key] !== 'string' || !parsed[key]) throw new Error('В запросе MCP отсутствует обязательный параметр: ' + key);
@@ -23,6 +19,13 @@ function decodeRequest(value, windowRef) {
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   parsed.scope = [...new Set(scopes)].join(' ');
   return parsed;
+}
+
+function decodeRequest(value, windowRef) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const binary = windowRef.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return validateRequest(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
 function element(documentRef, tag, text, className) {
@@ -70,13 +73,10 @@ export function installRimMcpOAuthBridge({
   if (!request && storage?.getItem) {
     try {
       const raw = storage.getItem(STORAGE_KEY);
-      if (raw) request = decodeRequest(windowRef.btoa(unescape(encodeURIComponent(raw))).replace(/=+$/g, ''), windowRef);
+      if (raw) request = validateRequest(JSON.parse(raw));
     } catch {
-      try { request = JSON.parse(storage.getItem(STORAGE_KEY) || 'null'); } catch { request = null; }
-      if (!request || typeof request !== 'object' || !request.client_id || !request.redirect_uri) {
-        storage?.removeItem(STORAGE_KEY);
-        request = null;
-      }
+      storage?.removeItem(STORAGE_KEY);
+      request = null;
     }
   }
 
