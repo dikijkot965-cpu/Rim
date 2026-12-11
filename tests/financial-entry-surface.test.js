@@ -30,6 +30,15 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-refresh/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
+  assert.match(financeSurface, /data-finance-user-currency-create/);
+  assert.match(financeSurface, /data-finance-user-currency-issue/);
+  assert.match(financeSurface, /data-finance-my-currency-select/);
+  assert.match(financeSurface, /data-finance-my-currencies/);
+  assert.match(financeSurface, /service\.createMyCurrency/);
+  assert.match(financeSurface, /service\.issueMyCurrency/);
+  assert.match(financeSurface, /service\.getMyIssuedCurrencies/);
+  assert.match(financeSurface, /currency_issuer_required/);
+  assert.match(financeSurface, /myCurrencyFeatureAvailable === false/);
   assert.match(financeSurface, /data-finance-fraction-digits/);
   assert.match(financeSurface, /fractionDigits = Number\(data\.fractionDigits\)/);
   assert.match(financeSurface, /parseFinancialAmount\(data\.cap, fractionDigits\)/);
