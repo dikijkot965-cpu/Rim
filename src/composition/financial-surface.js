@@ -377,6 +377,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         '<div class="rim-finance-balance">' + escapeHTML(money(item.outstanding_principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
         '<div class="rim-finance-account-meta">Первоначально: ' + escapeHTML(money(item.original_principal_minor_units,item.fraction_digits,item.currency_code)) +
         ' · Проценты по графику: ' + escapeHTML(money(item.total_interest_minor_units,item.fraction_digits,item.currency_code)) +
+        ' · Комиссия при выдаче: ' + escapeHTML(money(item.origination_fee_minor_units,item.fraction_digits,item.currency_code)) +
         ' · Срок до: ' + escapeHTML(item.maturity_at) + '</div>' + schedule + repay + '</article>';
     }).join('') : '<div class="rim-finance-empty">Кредитных договоров пока нет.</div>';
 
