@@ -1,0 +1,146 @@
+\set ON_ERROR_STOP on
+\i supabase/staged/bank-contracts-v1.sql
+
+-- All fixtures run in the disposable PostgreSQL 17 CI database.
+set role authenticated;
+do $bank_contract_setup$
+declare
+  bank uuid; deposit_product uuid; loan_product uuid;
+  deposit jsonb; application uuid; approved jsonb;
+  admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
+  borrower constant uuid:='00000000-0000-4000-8000-000000000002';
+begin
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  bank:=public.rim_bank_create('RIM Contract Test Bank','RCTB','Disposable integration fixture');
+  if not public.rim_bank_set_status(bank,'active') then raise exception 'bank activation failed'; end if;
+  deposit_product:=public.rim_bank_create_deposit_product(
+    bank,'30 day test deposit','QTE',1000,100000,1000,30,365,'simple',true,1000
+  );
+  if not public.rim_bank_set_product_status(deposit_product,'deposit','active') then
+    raise exception 'deposit product activation failed';
+  end if;
+  loan_product:=public.rim_bank_create_loan_product(
+    bank,'3 month test loan','QTE',1000,100000,1200,3,'annuity',0,true,50,5000
+  );
+  if not public.rim_bank_set_product_status(loan_product,'loan','active') then
+    raise exception 'loan product activation failed';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
+  deposit:=public.rim_bank_open_deposit(deposit_product,1000,'contract-deposit-open-01');
+  if deposit->>'status'<>'active' or (deposit->>'contract_id') is null then
+    raise exception 'deposit did not open: %',deposit;
+  end if;
+  if (public.rim_bank_open_deposit(deposit_product,1000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
+    raise exception 'deposit opening idempotency failed';
+  end if;
+  application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
+  if application is null then raise exception 'loan application not created'; end if;
+  if public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01')<>application then
+    raise exception 'loan application idempotency failed';
+  end if;
+  if (select count(*) from public.rim_bank_my_deposits() where contract_id=(deposit->>'contract_id')::uuid)<>1 then
+    raise exception 'borrower deposit listing failed';
+  end if;
+  if (select count(*) from public.rim_bank_my_loan_applications() where application_id=application)<>1 then
+    raise exception 'borrower loan application listing failed';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if (select count(*) from public.rim_bank_list_loan_applications(bank) where application_id=application)<>1 then
+    raise exception 'bank manager application queue failed';
+  end if;
+  approved:=public.rim_bank_review_loan_application(application,'approve','approved in integration test','contract-loan-approve-01');
+  if approved->>'status'<>'approved' or (approved->>'contract_id') is null then
+    raise exception 'loan application was not approved/disbursed: %',approved;
+  end if;
+  if (public.rim_bank_review_loan_application(application,'approve','approved in integration test','contract-loan-approve-01')->>'replayed')::boolean is distinct from true then
+    raise exception 'loan approval idempotency failed';
+  end if;
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
+  if (select count(*) from public.rim_bank_my_loans() where contract_id=(approved->>'contract_id')::uuid)<>1 then
+    raise exception 'borrower loan listing failed';
+  end if;
+  if (select count(*) from public.rim_bank_loan_installments((approved->>'contract_id')::uuid))<>3 then
+    raise exception 'loan schedule was not persisted';
+  end if;
+end
+$bank_contract_setup$;
+reset role;
+
+-- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
+update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days'
+where id=(select id from rim_private.bank_deposit_contracts order by created_at desc limit 1);
+update rim_private.bank_loan_installments set due_at=current_date-1
+where contract_id=(select id from rim_private.bank_loan_contracts order by created_at desc limit 1)
+  and sequence=1;
+
+set role authenticated;
+do $bank_contract_settlement$
+declare
+  deposit_id uuid; loan_id uuid; close_result jsonb; repay_result jsonb; replay jsonb;
+  paid_principal bigint; paid_interest bigint; paid_fee bigint;
+  borrower constant uuid:='00000000-0000-4000-8000-000000000002';
+begin
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
+  select id into deposit_id from rim_private.bank_deposit_contracts order by created_at desc limit 1;
+  select id into loan_id from rim_private.bank_loan_contracts order by created_at desc limit 1;
+  close_result:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
+  if close_result->>'status'<>'closed' or (close_result->>'payout_minor_units')::bigint<=1000 then
+    raise exception 'deposit maturity settlement failed: %',close_result;
+  end if;
+  replay:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
+  if (replay->>'replayed')::boolean is distinct from true then raise exception 'deposit close replay failed'; end if;
+  repay_result:=public.rim_bank_repay_loan(loan_id,100,'contract-loan-repay-01');
+  if repay_result->>'status'<>'posted' or (repay_result->>'replayed')::boolean is distinct from false then
+    raise exception 'loan installment repayment failed: %',repay_result;
+  end if;
+  replay:=public.rim_bank_repay_loan(loan_id,100,'contract-loan-repay-01');
+  if (replay->>'replayed')::boolean is distinct from true then raise exception 'loan repayment idempotency failed'; end if;
+  paid_principal:=(repay_result->>'principal_paid_minor_units')::bigint;
+  paid_interest:=(repay_result->>'interest_paid_minor_units')::bigint;
+  paid_fee:=(repay_result->>'late_fee_paid_minor_units')::bigint;
+  if paid_principal+paid_interest+paid_fee<>100 then raise exception 'loan repayment allocation does not reconcile'; end if;
+  if not exists(select 1 from public.rim_bank_my_loans() where contract_id=loan_id and outstanding_principal_minor_units<2000) then
+    raise exception 'loan outstanding principal was not reduced';
+  end if;
+  if not exists(select 1 from public.rim_bank_my_deposits() where contract_id=deposit_id and status='closed') then
+    raise exception 'closed deposit is not reflected in borrower view';
+  end if;
+end
+$bank_contract_settlement$;
+reset role;
+
+do $bank_contract_acl$
+begin
+  if has_table_privilege('authenticated','rim_private.bank_deposit_contracts','select')
+     or has_table_privilege('authenticated','rim_private.bank_loan_applications','select')
+     or has_table_privilege('anon','rim_private.bank_loan_contracts','select') then
+    raise exception 'bank contract tables are directly exposed';
+  end if;
+  if has_function_privilege('anon','public.rim_bank_open_deposit(uuid,bigint,text)','execute')
+     or has_function_privilege('anon','public.rim_bank_review_loan_application(uuid,text,text,text)','execute') then
+    raise exception 'anonymous bank contract RPC execution is allowed';
+  end if;
+  if not has_function_privilege('authenticated','public.rim_bank_open_deposit(uuid,bigint,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_bank_repay_loan(uuid,bigint,text)','execute') then
+    raise exception 'authenticated bank contract RPC grants are missing';
+  end if;
+end
+$bank_contract_acl$;
+
+do $bank_contract_journal$
+begin
+  if exists (
+    select t.id
+    from rim_private.financial_transactions t
+    join rim_private.financial_entries e on e.transaction_id=t.id
+    where t.description in ('Bank deposit opened','Bank deposit closed','Bank loan disbursement','Bank loan installment repayment')
+    group by t.id,e.currency_code
+    having sum(e.amount_minor_units) filter(where e.side='debit')
+      <> sum(e.amount_minor_units) filter(where e.side='credit')
+  ) then raise exception 'bank contract journal is not balanced'; end if;
+end
+$bank_contract_journal$;
+
+select 'RIM bank deposit and loan contract integration passed' as result;
