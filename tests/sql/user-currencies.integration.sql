@@ -9,7 +9,7 @@ declare
   recipient constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
   perform set_config('request.jwt.claim.sub',issuer::text,false);
-  created_code:=public.rim_finance_create_my_currency('USR2','Private Unit Two','U2',3,50000);
+  created_code:=public.rim_finance_create_my_currency('USR2','Private Unit Two','U2',3::smallint,50000::bigint);
   if created_code<>'USR2' then raise exception 'user currency code not returned'; end if;
   first_issue:=public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01');
   if first_issue->>'status'<>'posted' or (first_issue->>'replayed')::boolean then
