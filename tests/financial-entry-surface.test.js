@@ -65,6 +65,13 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /canManageLoans =/);
   assert.match(financeSurface, /currenciesCache\\.find\\(item => item\\.currency_code === data\\.currencyCode/);
   assert.match(financeSurface, /buttonStates\\.forEach/);
+  assert.match(financeSurface, /data-bank-member-add/);
+  assert.match(financeSurface, /data-bank-members/);
+  assert.match(financeSurface, /data-bank-audit/);
+  assert.match(financeSurface, /bankingService\\.addMember/);
+  assert.match(financeSurface, /bankingService\\.listMembers/);
+  assert.match(financeSurface, /bankingService\\.getAudit/);
+  assert.match(financeSurface, /refreshBankGovernance/);
   assert.match(financeSurface, /calculateDepositMaturity/);
   assert.match(financeSurface, /calculateLoanSchedule/);
   assert.match(financeSurface, /depositProductsCache\.filter\(item => item\.product_status === 'active'\)/);
