@@ -74,7 +74,6 @@ test('late channel status callbacks are ignored after conversation unbind', asyn
   await controller.dispose();
 });
 
-
 test('unexpected CLOSED status keeps the active transport in reconnecting state', async () => {
   let statusHandler = null;
   const transitions = [];
@@ -97,7 +96,6 @@ test('unexpected CLOSED status keeps the active transport in reconnecting state'
   assert.equal(transitions.at(-1), true);
   await controller.dispose();
 });
-
 
 test('switching conversations cancels the previous typing-idle timer', async () => {
   const channels = [];
@@ -141,5 +139,82 @@ test('switching conversations cancels the previous typing-idle timer', async () 
   await new Promise(resolve => setTimeout(resolve, 1800));
   assert.equal(channels[1].sent.length, 0);
   assert.equal(channels[0].sent.length, 1);
+  await controller.dispose();
+});
+
+test('first typing event is not throttled after switching to another conversation', async () => {
+  const channels = [];
+  const client = {
+    channel(name) {
+      const sent = [];
+      const channel = {
+        name, sent,
+        on() { return this; },
+        subscribe() { return this; },
+        send(payload) { sent.push(payload); return Promise.resolve(); }
+      };
+      channels.push(channel);
+      return channel;
+    },
+    async removeChannel() {}
+  };
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'user-1' }),
+    documentRef: { getElementById() { return null; } }
+  });
+
+  await controller.bind({ id: 'conversation-1', type: 'group' });
+  controller.sendTyping(true);
+  assert.equal(channels[0].sent.length, 1);
+
+  await controller.bind({ id: 'conversation-2', type: 'group' });
+  controller.sendTyping(true);
+  assert.equal(channels[1].sent.length, 1);
+  assert.equal(channels[1].sent[0].payload.is_typing, true);
+  await controller.dispose();
+});
+
+test('a late unbind cannot clear reconnecting state owned by a newer conversation bind', async () => {
+  const transitions = [];
+  const channels = [];
+  let releaseRemoval;
+  const removalGate = new Promise(resolve => { releaseRemoval = resolve; });
+  let holdNextRemoval = false;
+  const client = {
+    channel(name) {
+      const channel = {
+        name,
+        on() { return this; },
+        subscribe() { return this; },
+        send() { return Promise.resolve(); }
+      };
+      channels.push(channel);
+      return channel;
+    },
+    removeChannel() {
+      if (holdNextRemoval) {
+        holdNextRemoval = false;
+        return removalGate;
+      }
+      return Promise.resolve();
+    }
+  };
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'user-1' }),
+    connectionStatus: { markReconnecting: value => transitions.push(value) },
+    documentRef: { getElementById() { return null; } }
+  });
+
+  await controller.bind({ id: 'conversation-1', type: 'group' });
+  holdNextRemoval = true;
+  const unbinding = controller.unbind();
+  await controller.bind({ id: 'conversation-2', type: 'group' });
+  assert.equal(transitions.at(-1), true);
+
+  releaseRemoval();
+  await unbinding;
+  assert.equal(transitions.at(-1), true);
   await controller.dispose();
 });
