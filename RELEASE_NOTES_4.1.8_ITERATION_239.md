@@ -20,6 +20,6 @@ Date: 2026-12-11
 ## Scope and verification
 
 - No E2E/Signal implementation, financial subsystem, RIN subsystem, production SQL migration, or Supabase Edge Function was changed.
-- The code-only changes were verified by GitHub Actions: 1,433/1,433 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, and platform-hardening verification passed.
+- The code-only changes were verified by GitHub Actions: 1,434/1,434 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, and platform-hardening verification passed.
 - The Iteration 239 release is published only after its own main-branch verification and packaging workflow succeeds.
 - No physical Android device acceptance or 10,000-VU staging capacity run is claimed.

@@ -2,5 +2,5 @@ RIM 4.1.8 — Iteration 239 (client source); non-E2E Realtime and Web Push recov
 Focus: preserve notification destinations when existing-window navigation is unavailable; recover safely when client enumeration fails; isolate typing throttles and connection-state transitions across rapid conversation switches.
 Scope boundary: no E2E/Signal implementation, financial subsystem, RIN subsystem, production SQL migration, or Supabase Edge Function was changed in this iteration.
 Operational note: production database and Signal operational observations are inherited from the Iteration 238 audit snapshot and were not re-audited as part of this non-E2E code iteration.
-Verification: the code changes passed 1,433/1,433 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, platform-hardening verification, and Cloudflare build. The Iteration 239 release is gated on its own main-branch CI run.
+Verification: the code changes passed 1,434/1,434 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, platform-hardening verification, and Cloudflare build. The Iteration 239 release is gated on its own main-branch CI run.
 Release: v4.1.8-iteration.239; the source ZIP and SHA-256 sidecar are published only by the verified main-branch release workflow.
