@@ -19,6 +19,7 @@ begin
      or (p_max_supply_minor_units is not null and p_max_supply_minor_units<=0) then
     raise exception 'invalid_currency_definition' using errcode='22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_actor::text,0));
   select count(*) into v_count from rim_private.financial_currencies where issuer_user_id=v_actor;
   if v_count>=10 then raise exception 'currency_issuer_limit_reached' using errcode='23514'; end if;
   insert into rim_private.financial_currencies(
