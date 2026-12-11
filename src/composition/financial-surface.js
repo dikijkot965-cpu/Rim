@@ -50,7 +50,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     : null;
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
-  let depositProductsCache = [], loanProductsCache = [];
+  let depositProductsCache = [], loanProductsCache = [], bankLoanApplicationsCache = [];
+  const loanInstallmentsCache = new Map();
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
   let accountsCache = [], currenciesCache = [];
@@ -322,6 +323,106 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     overlay.querySelector('[data-bank-apply-loan-submit]')?.toggleAttribute('disabled', !activeLoans.length);
   }
 
+  function renderBankContracts({ deposits = [], applications = [], loans = [], bankApplications = [] } = {}) {
+    const depositTarget = overlay?.querySelector('[data-my-deposits]');
+    const applicationTarget = overlay?.querySelector('[data-my-loan-applications]');
+    const loanTarget = overlay?.querySelector('[data-my-loans]');
+    const bankApplicationTarget = overlay?.querySelector('[data-bank-loan-applications]');
+    if (!depositTarget || !applicationTarget || !loanTarget || !bankApplicationTarget) return;
+    const depositStatuses = { active:'Действует', closed:'Закрыт' };
+    depositTarget.innerHTML = deposits.length ? deposits.map(item =>
+      '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+      '</strong><small>' + escapeHTML(item.bank_name + ' · ' + (depositStatuses[item.status] || item.status)) + '</small></div>' +
+      '<div class="rim-finance-balance">' + escapeHTML(money(item.principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
+      '<div class="rim-finance-account-meta">Открыт: ' + escapeHTML(new Date(item.opened_at).toLocaleDateString('ru-RU')) +
+      ' · До: ' + escapeHTML(new Date(item.maturity_at).toLocaleDateString('ru-RU')) +
+      (item.status === 'closed' ? ' · Выплачено: ' + escapeHTML(money(item.payout_minor_units,item.fraction_digits,item.currency_code)) : '') +
+      '</div>' + (item.status === 'active' ? '<button type="button" data-deposit-close="' + escapeHTML(item.contract_id) + '">Закрыть вклад</button>' : '') +
+      '</article>'
+    ).join('') : '<div class="rim-finance-empty">У вас пока нет открытых вкладов.</div>';
+
+    const applicationStatuses = { pending:'На рассмотрении', approved:'Одобрена', declined:'Отклонена', cancelled:'Отменена' };
+    applicationTarget.innerHTML = applications.length ? applications.map(item =>
+      '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+      '</strong><small>' + escapeHTML(item.bank_name + ' · ' + (applicationStatuses[item.application_status] || item.application_status)) + '</small></div>' +
+      '<div class="rim-finance-balance">' + escapeHTML(money(item.requested_principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
+      '<div class="rim-finance-account-meta">Первый платёж: ' + escapeHTML(item.first_due_at) +
+      (item.review_note ? ' · Решение: ' + escapeHTML(item.review_note) : '') + '</div></article>'
+    ).join('') : '<div class="rim-finance-empty">Заявок на кредит пока нет.</div>';
+
+    loanTarget.innerHTML = loans.length ? loans.map(item => {
+      const installments = loanInstallmentsCache.get(item.contract_id) || [];
+      const next = installments.find(row => row.installment_status !== 'paid');
+      const remainingDue = next
+        ? BigInt(next.principal_due_minor_units) - BigInt(next.principal_paid_minor_units) +
+          BigInt(next.interest_due_minor_units) - BigInt(next.interest_paid_minor_units) +
+          BigInt(next.late_fee_assessed_minor_units) - BigInt(next.late_fee_paid_minor_units)
+        : 0n;
+      const schedule = installments.length ? '<details><summary>График платежей (' + installments.length + ')</summary><div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Оплачено</th><th>Статус</th></tr></thead><tbody>' +
+        installments.map(row => '<tr><td>' + escapeHTML(row.sequence) + '</td><td>' + escapeHTML(row.due_at) +
+          '</td><td>' + escapeHTML(money(row.principal_due_minor_units,item.fraction_digits,item.currency_code)) +
+          '</td><td>' + escapeHTML(money(row.interest_due_minor_units,item.fraction_digits,item.currency_code)) +
+          '</td><td>' + escapeHTML(money(BigInt(row.principal_paid_minor_units)+BigInt(row.interest_paid_minor_units)+BigInt(row.late_fee_paid_minor_units),item.fraction_digits,item.currency_code)) +
+          '</td><td>' + escapeHTML(row.installment_status) + '</td></tr>').join('') +
+        '</tbody></table></div></details>' : '';
+      const repay = item.loan_status === 'active' && next
+        ? '<form data-loan-repay class="rim-finance-form"><input type="hidden" name="contractId" value="' + escapeHTML(item.contract_id) +
+          '"><label>Платёж по ближайшему взносу<input name="amount" required inputmode="decimal" placeholder="' +
+          escapeHTML(formatFinancialAmount(remainingDue,item.fraction_digits)) + '"></label><button type="submit">Внести платёж</button><small>Разрешена полная или частичная оплата ближайшего взноса. Досрочное погашение всего кредита пока не включено.</small></form>'
+        : '';
+      return '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+        '</strong><small>' + escapeHTML(item.bank_name + ' · ' + item.loan_status) + '</small></div>' +
+        '<div class="rim-finance-balance">' + escapeHTML(money(item.outstanding_principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
+        '<div class="rim-finance-account-meta">Первоначально: ' + escapeHTML(money(item.original_principal_minor_units,item.fraction_digits,item.currency_code)) +
+        ' · Проценты по графику: ' + escapeHTML(money(item.total_interest_minor_units,item.fraction_digits,item.currency_code)) +
+        ' · Срок до: ' + escapeHTML(item.maturity_at) + '</div>' + schedule + repay + '</article>';
+    }).join('') : '<div class="rim-finance-empty">Кредитных договоров пока нет.</div>';
+
+    bankApplicationTarget.innerHTML = bankApplications.length ? bankApplications.map(item =>
+      '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
+      '</strong><small>' + escapeHTML(item.applicant_user_id + ' · ' + item.application_status) + '</small></div>' +
+      '<div class="rim-finance-balance">' + escapeHTML(money(item.requested_principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
+      '<div class="rim-finance-account-meta">Первый платёж: ' + escapeHTML(item.first_due_at) + '</div>' +
+      (item.application_status === 'pending' ? '<div class="rim-finance-form-row"><button type="button" data-loan-application-review data-application-id="' +
+        escapeHTML(item.application_id) + '" data-decision="approve">Одобрить и выдать</button><button type="button" data-loan-application-review data-application-id="' +
+        escapeHTML(item.application_id) + '" data-decision="decline">Отклонить</button></div>' : '') +
+      (item.review_note ? '<small>' + escapeHTML(item.review_note) + '</small>' : '') + '</article>'
+    ).join('') : '<div class="rim-finance-empty">Новых заявок в выбранном банке нет или у вас нет прав на их рассмотрение.</div>';
+  }
+
+  async function refreshBankContracts() {
+    if (!overlay || !bankingService) return;
+    const [deposits, applications, loans] = await Promise.all([
+      bankingService.listMyDeposits(),
+      bankingService.listMyLoanApplications(),
+      bankingService.listMyLoans()
+    ]);
+    if (!deposits.ok) { setStatus('Не удалось загрузить вклады: ' + (deposits.error?.message || 'RPC error'),true); return; }
+    if (!applications.ok) { setStatus('Не удалось загрузить заявки: ' + (applications.error?.message || 'RPC error'),true); return; }
+    if (!loans.ok) { setStatus('Не удалось загрузить кредиты: ' + (loans.error?.message || 'RPC error'),true); return; }
+    const loanRows = Array.isArray(loans.value) ? loans.value : [];
+    loanInstallmentsCache.clear();
+    const installmentResults = await Promise.all(loanRows.map(item =>
+      bankingService.listLoanInstallments(item.contract_id).then(result => ({ id:item.contract_id,result }))
+    ));
+    for (const item of installmentResults) {
+      if (!item.result.ok) { setStatus('Не удалось загрузить график кредита: ' + (item.result.error?.message || 'RPC error'),true); return; }
+      loanInstallmentsCache.set(item.id,Array.isArray(item.result.value) ? item.result.value : []);
+    }
+    bankLoanApplicationsCache = [];
+    const selectedBank = myBanksCache.find(bank => bank.bank_id === activeBankId);
+    if (activeBankId && ['owner','chair','director','credit_manager','analyst','auditor'].includes(selectedBank?.member_role)) {
+      const queue = await bankingService.listLoanApplications(activeBankId);
+      if (queue.ok) bankLoanApplicationsCache = Array.isArray(queue.value) ? queue.value : [];
+      else setStatus('Не удалось загрузить очередь заявок банка: ' + (queue.error?.message || 'RPC error'),true);
+    }
+    renderBankContracts({
+      deposits:Array.isArray(deposits.value) ? deposits.value : [],
+      applications:Array.isArray(applications.value) ? applications.value : [],
+      loans:loanRows,bankApplications:bankLoanApplicationsCache
+    });
+  }
+
   function previewProduct(item, type) {
     const common = {
       id: item.product_id, bankId: item.bank_id, currencyCode: item.currency_code,
@@ -402,6 +503,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     adminBanksCache = admin?.ok && Array.isArray(admin.value) ? admin.value : [];
     renderBanks();
     await refreshBankProducts();
+    await refreshBankContracts();
   }
 
   async function refresh({ announce = false } = {}) {
