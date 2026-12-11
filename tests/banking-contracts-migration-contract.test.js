@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const sql = readFileSync(new URL('../supabase/staged/bank-contracts-v1.sql', import.meta.url), 'utf8');
+
+const publicFunctions = [
+  'rim_bank_open_deposit','rim_bank_my_deposits','rim_bank_close_deposit',
+  'rim_bank_apply_for_loan','rim_bank_my_loan_applications','rim_bank_list_loan_applications',
+  'rim_bank_review_loan_application','rim_bank_my_loans','rim_bank_loan_installments',
+  'rim_bank_repay_loan'
+];
+
+test('bank contract proposal is explicitly staged and never silently presented as deployed', () => {
+  assert.match(sql.slice(0, 500), /STAGED ONLY/i);
+  assert.match(sql, /outside supabase\/migrations/i);
+  assert.doesNotMatch(sql, /create extension/i);
+  assert.doesNotMatch(sql, /service_role.*secret|service_role.*key/i);
+});
+
+test('contract tables are private, RLS-enabled and not directly granted to API roles', () => {
+  for (const table of ['bank_deposit_contracts','bank_loan_applications','bank_loan_contracts','bank_loan_installments']) {
+    assert.match(sql, new RegExp('alter table rim_private\\.' + table + ' enable row level security','i'));
+    assert.match(sql, new RegExp('rim_private\\.' + table,'i'));
+  }
+  assert.match(sql, /revoke all on rim_private\.bank_deposit_contracts[\s\S]*from public,anon,authenticated/i);
+  assert.match(sql, /revoke all on function rim_private\.bank_round_half_even\(numeric\) from public,anon,authenticated/i);
+});
+
+test('all public contract RPCs are authenticated-only with pinned search_path', () => {
+  for (const name of publicFunctions) {
+    const start = sql.indexOf('create or replace function public.' + name);
+    assert.ok(start >= 0, name + ' missing');
+    const end = sql.indexOf('\n$$;', start);
+    const body = sql.slice(start, end);
+    assert.match(body, /security definer/i, name);
+    assert.match(body, /set search_path = pg_catalog, auth, rim_private/i, name);
+    assert.match(sql, new RegExp('revoke all on function public\\.' + name + '\\('));
+    assert.match(sql, new RegExp('grant execute on function public\\.' + name + '\\([^;]+ to authenticated', 'i'));
+  }
+  assert.match(sql, /bank_has_permission\(v_app\.bank_id,array\['owner','chair','director','credit_manager'\]/i);
+  assert.match(sql, /where d\.user_id=auth\(\)\.uid\(\)/i);
+});
+
+test('deposit lifecycle uses the immutable financial journal and currency-specific integer units', () => {
+  assert.match(sql, /financial_entries\(transaction_id,account_id,currency_code,side,amount_minor_units\)/i);
+  assert.match(sql, /'debit',p_amount_minor_units/i);
+  assert.match(sql, /'credit',p_amount_minor_units/i);
+  assert.match(sql, /bank_round_half_even/i);
+  assert.match(sql, /early_deposit_withdrawal_not_allowed/i);
+  assert.match(sql, /currency_supply_cap_exceeded/i);
+  assert.match(sql, /idempotency_key_payload_mismatch/i);
+});
+
+test('loan application, disbursement and repayment have bounded state transitions and balanced postings', () => {
+  assert.match(sql, /status text not null default 'pending' check \(status in \('pending','approved','declined','cancelled'\)\)/i);
+  assert.match(sql, /loan_application_already_reviewed/i);
+  assert.match(sql, /bank_credit_management_required/i);
+  assert.match(sql, /bank_build_loan_schedule/i);
+  assert.match(sql, /repayment_exceeds_next_installment/i);
+  assert.match(sql, /insufficient_available_balance/i);
+  assert.match(sql, /late_fee_assessed_minor_units/i);
+  assert.match(sql, /loan\.disbursed/i);
+  assert.match(sql, /loan\.repayment_posted/i);
+});
+
+test('integration workflow executes the staged contract SQL in disposable PostgreSQL 17', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/financial-ledger-integration.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /postgres:17/);
+  assert.match(workflow, /supabase\/staged\/bank-contracts-v1\.sql/);
+  assert.match(workflow, /tests\/sql\/bank-contracts\.integration\.sql/);
+});
