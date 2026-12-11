@@ -27,11 +27,11 @@ begin
   end if;
 
   perform set_config('request.jwt.claim.sub',borrower::text,false);
-  deposit:=public.rim_bank_open_deposit(deposit_product,1000,'contract-deposit-open-01');
+  deposit:=public.rim_bank_open_deposit(deposit_product,9000,'contract-deposit-open-01');
   if deposit->>'status'<>'active' or (deposit->>'contract_id') is null then
     raise exception 'deposit did not open: %',deposit;
   end if;
-  if (public.rim_bank_open_deposit(deposit_product,1000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
+  if (public.rim_bank_open_deposit(deposit_product,9000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
     raise exception 'deposit opening idempotency failed';
   end if;
   application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
@@ -86,7 +86,7 @@ begin
   select id into deposit_id from rim_private.bank_deposit_contracts order by created_at desc limit 1;
   select id into loan_id from rim_private.bank_loan_contracts order by created_at desc limit 1;
   close_result:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
-  if close_result->>'status'<>'closed' or (close_result->>'payout_minor_units')::bigint<=1000 then
+  if close_result->>'status'<>'closed' or (close_result->>'payout_minor_units')::bigint<=9000 then
     raise exception 'deposit maturity settlement failed: %',close_result;
   end if;
   replay:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
