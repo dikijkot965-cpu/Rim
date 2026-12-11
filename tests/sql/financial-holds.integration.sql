@@ -16,11 +16,11 @@ begin
   if public.rim_finance_release_my_hold(v_hold_id) is distinct from true then
     raise exception 'owner could not release active hold';
   end if;
-  if (select count(*) from public.rim_finance_my_holds() as h where h.hold_id=hold_id and hold_status='released')<>1 then
+  if (select count(*) from public.rim_finance_my_holds() as h where h.hold_id=v_hold_id and hold_status='released')<>1 then
     raise exception 'released hold state is not visible';
   end if;
   perform set_config('request.jwt.claim.sub',other_user::text,false);
-  if public.rim_finance_release_my_hold(hold_id) is distinct from false then
+  if public.rim_finance_release_my_hold(v_hold_id) is distinct from false then
     raise exception 'non-owner released another user hold';
   end if;
   if exists(select 1 from public.rim_finance_my_holds() as h where h.hold_id=v_hold_id) then
