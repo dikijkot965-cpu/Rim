@@ -20,7 +20,7 @@ begin
     raise exception 'deposit product activation failed';
   end if;
   loan_product:=public.rim_bank_create_loan_product(
-    bank,'3 month test loan','QTE',1000::bigint,100000::bigint,1200,3,'annuity',0,true,50,5000::bigint
+    bank,'3 month test loan','QTE',1000::bigint,100000::bigint,1200,3,'annuity',100,true,50,5000::bigint
   );
   if not public.rim_bank_set_product_status(loan_product,'loan','active') then
     raise exception 'loan product activation failed';
@@ -53,6 +53,13 @@ begin
   approved:=public.rim_bank_review_loan_application(application,'approve','approved in integration test','contract-loan-approve-01');
   if approved->>'status'<>'approved' or (approved->>'contract_id') is null then
     raise exception 'loan application was not approved/disbursed: %',approved;
+  end if;
+  if (approved->>'disbursed_minor_units')::bigint<>1980
+     or (approved->>'origination_fee_minor_units')::bigint<>20 then
+    raise exception 'loan origination fee was not withheld and journaled: %',approved;
+  end if;
+  if (select balance_minor_units from public.rim_finance_my_accounts() where currency_code='QTE')<>2780 then
+    raise exception 'borrower net loan proceeds are incorrect';
   end if;
   if (public.rim_bank_review_loan_application(application,'approve','approved in integration test','contract-loan-approve-01')->>'replayed')::boolean is distinct from true then
     raise exception 'loan approval idempotency failed';
