@@ -55,7 +55,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   const loanInstallmentsCache = new Map();
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
-  let accountsCache = [], currenciesCache = [];
+  let accountsCache = [], currenciesCache = [], myIssuedCurrenciesCache = [];
+  let myCurrencyFeatureAvailable = null;
   const setStatus = (message, isError = false) => {
     const status = overlay?.querySelector('[data-finance-status]');
     if (status) { status.textContent = message; status.dataset.error = isError ? 'true' : 'false'; }
@@ -92,6 +93,41 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       else select.innerHTML = '<option value="">Нет доступных валют</option>';
     });
   };
+  const renderMyIssuedCurrencies = currencies => {
+    myIssuedCurrenciesCache = Array.isArray(currencies) ? currencies : [];
+    const target = overlay?.querySelector('[data-finance-my-currencies]');
+    const select = overlay?.querySelector('[data-finance-my-currency-select]');
+    if (target) {
+      target.innerHTML = myIssuedCurrenciesCache.length ? myIssuedCurrenciesCache.map(currency => {
+        const supply = money(currency.total_supply_minor_units,currency.fraction_digits,currency.symbol);
+        const cap = currency.max_supply_minor_units == null
+          ? 'без лимита' : money(currency.max_supply_minor_units,currency.fraction_digits,currency.symbol);
+        return '<article class="rim-finance-account"><div><strong>' + escapeHTML(currency.name) +
+          '</strong><small>' + escapeHTML(currency.currency_code + ' · ' + currency.symbol + ' · точность ' + currency.fraction_digits) +
+          '</small></div><div class="rim-finance-balance">' + escapeHTML(supply) +
+          '</div><div class="rim-finance-account-meta">Эмиссия: ' + escapeHTML(supply) + ' · Максимум: ' +
+          escapeHTML(cap) + ' · Переводы: ' + (currency.allow_transfers ? 'разрешены' : 'отключены') +
+          ' · Торговля: ' + (currency.allow_trading ? 'разрешена' : 'отключена') + '</div></article>';
+      }).join('') : (myCurrencyFeatureAvailable === false
+        ? '<div class="rim-finance-empty">Серверные RPC частных валют ещё не установлены. Создание и выпуск отключены, пока не установлена проверенная миграция.</div>'
+        : '<div class="rim-finance-empty">Вы ещё не создали собственную валюту.</div>');
+    }
+    if (select) {
+      const previous = select.value;
+      select.innerHTML = myIssuedCurrenciesCache.map(currency =>
+        '<option value="' + escapeHTML(currency.currency_code) + '">' +
+        escapeHTML(currency.name + ' · ' + currency.currency_code) + '</option>'
+      ).join('');
+      if (myIssuedCurrenciesCache.some(currency => currency.currency_code === previous)) select.value = previous;
+      else if (!myIssuedCurrenciesCache.length) select.innerHTML = '<option value="">Сначала создайте свою валюту</option>';
+      select.disabled = !myIssuedCurrenciesCache.length || myCurrencyFeatureAvailable === false;
+    }
+    const createButton = overlay?.querySelector('[data-finance-user-currency-create-submit]');
+    const issueButton = overlay?.querySelector('[data-finance-user-currency-issue-submit]');
+    if (createButton) createButton.disabled = myCurrencyFeatureAvailable === false;
+    if (issueButton) issueButton.disabled = myCurrencyFeatureAvailable === false || !myIssuedCurrenciesCache.length;
+  };
+
   const renderAccounts = accounts => {
     accountsCache = Array.isArray(accounts) ? accounts : [];
     const target = overlay?.querySelector('[data-finance-accounts]');
@@ -580,6 +616,21 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const currencies = await service.getCurrencies();
     if (currencies.ok) renderCurrencies(currencies.value || []);
     else renderCurrencies([]);
+    const myIssued = await service.getMyIssuedCurrencies();
+    if (myIssued.ok) {
+      myCurrencyFeatureAvailable = true;
+      renderMyIssuedCurrencies(myIssued.value || []);
+    } else {
+      const message = String(myIssued.error?.message || myIssued.error || '');
+      if (/PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message)) {
+        myCurrencyFeatureAvailable = false;
+        renderMyIssuedCurrencies([]);
+        setStatus('Частные валюты не включены в текущей базе данных. Никаких выпусков не имитируем.',true);
+      } else {
+        renderMyIssuedCurrencies([]);
+        setStatus('Не удалось загрузить ваши валюты: ' + message,true);
+      }
+    }
     const result = await service.getMyAccounts();
     if (!result.ok) {
       renderAccounts([]);
@@ -892,6 +943,44 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const data = Object.fromEntries(new FormData(event.currentTarget));
       void run(() => service.createMarket({baseCurrencyCode:data.base,quoteCurrencyCode:data.quote}),
         'Торговый рынок создан. Теперь можно размещать лимитные заявки.');
+    });
+    overlay.querySelector('[data-finance-user-currency-create]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!service || myCurrencyFeatureAvailable === false) {
+        setStatus('Серверная поддержка частных валют не установлена. Создание отключено.',true);
+        return;
+      }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        const fractionDigits = Number(data.fractionDigits);
+        if (!Number.isInteger(fractionDigits) || fractionDigits < 0 || fractionDigits > 6) {
+          throw new RangeError('Точность валюты должна быть от 0 до 6 знаков.');
+        }
+        const maxSupplyMinorUnits = String(data.cap ?? '').trim()
+          ? parseFinancialAmount(data.cap,fractionDigits)
+          : null;
+        void run(() => service.createMyCurrency({
+          currencyCode:data.currencyCode,name:data.name,symbol:data.symbol,
+          fractionDigits,maxSupplyMinorUnits
+        }),'Ваша внутренняя валюта создана. Теперь можно выпускать единицы другим пользователям.');
+      } catch (error) { setStatus(error?.message || String(error),true); }
+    });
+    overlay.querySelector('[data-finance-user-currency-issue]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!service || myCurrencyFeatureAvailable === false) {
+        setStatus('Серверная поддержка частных валют не установлена. Выпуск отключён.',true);
+        return;
+      }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        const currency = myIssuedCurrenciesCache.find(item => item.currency_code === data.currency);
+        if (!currency) throw new Error('Выберите валюту, которую выпустили вы.');
+        const amountMinorUnits = parseFinancialAmount(data.amount,Number(currency.fraction_digits));
+        void run(() => service.issueMyCurrency({
+          userId:data.user,currencyCode:currency.currency_code,
+          amountMinorUnits,idempotencyKey:makeKey('private-issue')
+        }),'Частная валюта выпущена и зачислена получателю.');
+      } catch (error) { setStatus(error?.message || String(error),true); }
     });
     overlay.querySelector('[data-finance-currency]').addEventListener('submit', event => {
       event.preventDefault();
