@@ -556,8 +556,9 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!bankingService || !activeBankId) { setStatus('Сначала выберите банк, которым вы управляете.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
-        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, 2));
-        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, 2));
+        const fractionDigits = Number(currenciesCache.find(item => item.currency_code === data.currencyCode)?.fraction_digits ?? 2);
+        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, fractionDigits));
+        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, fractionDigits));
         const annualRateBasisPoints = parseFinancialRateBasisPoints(data.rate);
         const earlyWithdrawalPenaltyBasisPoints = parseFinancialRateBasisPoints(data.earlyWithdrawalPenalty || '0');
         void run(() => bankingService.createDepositProduct({
@@ -574,12 +575,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!bankingService || !activeBankId) { setStatus('Сначала выберите банк, которым вы управляете.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
-        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, 2));
-        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, 2));
+        const fractionDigits = Number(currenciesCache.find(item => item.currency_code === data.currencyCode)?.fraction_digits ?? 2);
+        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, fractionDigits));
+        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, fractionDigits));
         const annualRateBasisPoints = parseFinancialRateBasisPoints(data.rate);
         const originationFeeBasisPoints = parseFinancialRateBasisPoints(data.originationFee || '0');
         const lateFeeBasisPoints = parseFinancialRateBasisPoints(data.lateFee || '0');
-        const maximumLateFeeMinorUnits = BigInt(parseFinancialAmount(data.maximumLateFee || '0', 2));
+        const maximumLateFeeMinorUnits = BigInt(parseFinancialAmount(data.maximumLateFee || '0', fractionDigits));
         void run(() => bankingService.createLoanProduct({
           bankId: activeBankId, name: data.name, currencyCode: data.currencyCode,
           minimumPrincipalMinorUnits, maximumPrincipalMinorUnits, annualRateBasisPoints,
