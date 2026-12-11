@@ -21,7 +21,7 @@ test('generated migration must replay every repository migration locally before 
 });
 
 test('generation is restricted to the feature branch and staged SQL changes', () => {
-  assert.match(workflow,/branches:\s*\n\s*- finance\/iteration-242-operational-banking/);
+  assert.match(workflow,/branches:\s*\n\s*- main\s*\n\s*- finance\/iteration-242-operational-banking/);
   assert.match(workflow,/paths:[\s\S]*supabase\/staged\/bank-contracts-v1\.sql/);
   assert.match(workflow,/contents: write/);
 });
