@@ -58,7 +58,7 @@ export class TypingPresenceController {
   }
 
   async unbind() {
-    this.bindSequence += 1;
+    const sequence = ++this.bindSequence;
     this.activeConversationId = null;
     this.#clearTimers();
     const channel = this.typingChannel;
@@ -67,7 +67,10 @@ export class TypingPresenceController {
       try { await this.client.removeChannel(channel); }
       catch (error) { this.logger?.warn?.('typing.channel.remove.failed', { message: error?.message }); }
     }
-    this.connectionStatus?.markReconnecting?.(false);
+    // removeChannel may be asynchronous. A newer bind owns the indicator now.
+    if (sequence === this.bindSequence) {
+      this.connectionStatus?.markReconnecting?.(false);
+    }
   }
 
   async bind(conversation) {
@@ -79,10 +82,11 @@ export class TypingPresenceController {
     if (this.#conversationMatches(conversationId) && this.typingChannel) return true;
 
     const sequence = ++this.bindSequence;
-    // Timers belong to the previous conversation. In particular, a stale
-    // "typing stopped" timer must never broadcast into the next conversation.
+    // Timers and throttle state belong to the previous conversation. A recent
+    // typing event in chat A must not suppress the first event in chat B.
     this.activeConversationId = null;
     this.#clearTimers();
+    this.typingSentAt = 0;
     await this.#replaceChannel(null);
     if (sequence !== this.bindSequence) return false;
 
