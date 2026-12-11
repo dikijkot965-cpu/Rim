@@ -37,7 +37,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /service\.createMyCurrency/);
   assert.match(financeSurface, /service\.issueMyCurrency/);
   assert.match(financeSurface, /service\.getMyIssuedCurrencies/);
-  assert.match(financeSurface, /currency_issuer_required/);
+  assert.match(financeSurface, /Выпуск доступен только владельцу валюты/);
   assert.match(financeSurface, /myCurrencyFeatureAvailable === false/);
   assert.match(financeSurface, /data-finance-fraction-digits/);
   assert.match(financeSurface, /fractionDigits = Number\(data\.fractionDigits\)/);
