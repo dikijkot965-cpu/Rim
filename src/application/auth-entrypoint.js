@@ -1,4 +1,5 @@
 import { AuthFormController } from './auth-form-controller.js';
+import { installRimMcpOAuthBridge } from './rim-mcp-oauth-bridge.js';
 
 /**
  * Connect the tested modular auth controller to the classic HTML entrypoints.
@@ -14,6 +15,8 @@ export function installAuthEntrypoint({
 } = {}) {
   if (!windowRef || !documentRef) throw new Error('RIM auth: browser window/document are unavailable.');
   if (!client?.auth) throw new Error('RIM auth: Supabase client is unavailable.');
+
+  const mcpOAuthBridge = installRimMcpOAuthBridge({ client, windowRef, documentRef, logger });
 
   const controller = new AuthFormController({
     client,
@@ -37,6 +40,7 @@ export function installAuthEntrypoint({
       }
       await windowRef.initializeApp();
       await windowRef.rimMaybeShowSecurityOnboarding?.();
+      await mcpOAuthBridge.onAuthenticated();
     }
   });
 
@@ -44,6 +48,7 @@ export function installAuthEntrypoint({
   // existing inline HTML handlers (signIn/signUp/recovery) to this controller.
   controller.bindGlobals();
   windowRef.__RIM_AUTH_FORM_CONTROLLER = controller;
+  windowRef.__RIM_MCP_OAUTH_BRIDGE = mcpOAuthBridge;
   windowRef.__RIM_AUTH_FORM_READY = true;
   return controller;
 }
