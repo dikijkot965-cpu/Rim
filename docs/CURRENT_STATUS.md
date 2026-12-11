@@ -1,3 +1,13 @@
+## Financial economy implementation — 2026-12-11 (iteration 242 working branch)
+
+- Merged PR #87: currency creation and issuance now respect the selected currency's 0–6 fraction digits.
+- Current branch fixes the bank catalogue selector so customers can browse active public banks, not only banks they own. Bank product creation now parses limits using each currency's configured precision; credit managers can access loan-product creation without receiving deposit-product permissions.
+- Added bank staff assignment and bank audit views using the existing authenticated RPCs.
+- Added customer deposit open/close, loan application, bank review/disbursement, installment schedule and repayment application flows. Added service/repository methods and disposable PostgreSQL 17 integration tests.
+- The corresponding SQL is in `supabase/staged/bank-contracts-v1.sql`, outside executable migrations. It is NOT deployed. The UI will report the contract RPCs as unavailable until a CLI-generated migration passes isolated replay, production schema parity and the existing `db_push_allowed=false` gate.
+- The contract implementation currently supports partial/full payment of the next scheduled installment; full early payoff/re-amortization and background daily accrual are not implemented. External cash rails, securities exchange, RCB, username market and channel monetization remain open work.
+- No production database writes, E2E changes, RIN/MCP changes or real-money settlement were performed in this iteration.
+
 ## Current financial production state — 2026-12-10
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
