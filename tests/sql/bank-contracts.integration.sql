@@ -14,13 +14,13 @@ begin
   bank:=public.rim_bank_create('RIM Contract Test Bank','RCTB','Disposable integration fixture');
   if not public.rim_bank_set_status(bank,'active') then raise exception 'bank activation failed'; end if;
   deposit_product:=public.rim_bank_create_deposit_product(
-    bank,'30 day test deposit','QTE',1000,100000,1000,30,365,'simple',true,1000
+    bank,'30 day test deposit','QTE',1000::bigint,100000::bigint,1000,30,365::smallint,'simple',true,1000
   );
   if not public.rim_bank_set_product_status(deposit_product,'deposit','active') then
     raise exception 'deposit product activation failed';
   end if;
   loan_product:=public.rim_bank_create_loan_product(
-    bank,'3 month test loan','QTE',1000,100000,1200,3,'annuity',0,true,50,5000
+    bank,'3 month test loan','QTE',1000::bigint,100000::bigint,1200,3,'annuity',0,true,50,5000::bigint
   );
   if not public.rim_bank_set_product_status(loan_product,'loan','active') then
     raise exception 'loan product activation failed';
