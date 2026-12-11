@@ -5,7 +5,7 @@ Baseline: `main`; financial-domain implementation is additive. RIN/model orchest
 
 ## Decision
 
-RIM's economy is a separate modular domain inside the existing messenger. Its source of truth will be an append-only double-entry journal, not independently mutable wallet balances. The initial code increment implements pure exact-arithmetic and journal invariants only; it does not yet create persistent accounts, issue currencies, expose financial RPCs, or alter production Supabase.
+RIM's economy is a separate modular domain inside the existing messenger. Its production source of truth is the private append-only double-entry journal, not independently mutable wallet balances. The production baseline includes internal currencies, user accounts, transfers, holds, issuance, currency order-book trading, bank directory and bank product catalogues. Customer deposit/loan contracts are implemented in a staged PostgreSQL proposal and wired application/UI code, but are not production-enabled until the migration is generated, replayed and approved.
 
 ## Scope
 
@@ -54,7 +54,7 @@ The existing Zladen wallet/ledger is a separate game-points subsystem and remain
 
 ## Current limitations
 
-This increment implements only pure money, journal, account/hold, currency-definition, issuance-policy and FX-quote domain rules. It does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.
+Production already contains the private ledger, currencies, accounts, transfers, holds, issuance, internal FX order book, bank directory and product catalogues. The bank contract v1 work adds deposit opening/closure, loan applications, manager review/disbursement, installment schedules and repayments to the application layer, with corresponding SQL staged outside the executable migrations directory. These contract RPCs are not live in production until the migration gate is cleared. External cash funding/withdrawal, payment providers, bank settlement/reconciliation, securities, RCB policy, username marketplace and channel monetization remain unimplemented. No economy throughput or overall RIM capacity claim is made.
 
 
 ## Financial core application boundary — 2026-12-08
@@ -63,3 +63,12 @@ The application service and Supabase repository adapter are now implemented. The
 ## Banking, treasury and risk calculation models — 2026-12-09
 
 `src/domain/banking-operations.js` adds pure domain calculations for affordability screening, payment calendar status, reserve adequacy, collateralized central-bank refinancing capacity, treasury bond cashflows, exchange fees, deterministic dividend apportionment, interbank net positions and bank risk metrics. Money remains integer minor units and ratios are returned in basis points. The functions do not imply that contracts, automatic accrual, payments, settlement or securities custody are already live: those require transactional persistence, database-side authorization, idempotency, append-only journal postings, scheduled execution, reconciliation and operational controls.
+
+
+## Operational banking contracts — 2026-12-11
+
+The current branch adds authenticated customer flows for opening/closing virtual deposits, submitting loan applications, bank-staff review and disbursement, persisted installment schedules, late-fee assessment and partial installment repayments. Amounts remain bigint minor units; postings use the existing immutable financial journal and idempotency keys. Bank staff and audit controls are exposed in the bank workspace, and public active bank products can be browsed by customers rather than only by bank owners.
+
+The SQL is staged at `supabase/staged/bank-contracts-v1.sql`, with a disposable PostgreSQL 17 integration fixture at `tests/sql/bank-contracts.integration.sql`. It is deliberately not in `supabase/migrations/`: the repository's Supabase CLI migration-generation prerequisite and production schema parity gate have not been satisfied. Do not treat the new contract RPCs as deployed. The current installment repayment path supports full or partial payment of the next scheduled installment; full early payoff/re-amortization is not implemented. Deposit interest is settled on close; there is no background daily accrual worker.
+
+This remains a closed-loop virtual banking simulation. It does not move real funds or represent a licensed deposit-taking or lending institution.
