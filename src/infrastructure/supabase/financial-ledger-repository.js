@@ -10,6 +10,9 @@ const RPC = Object.freeze({
   releaseHold: 'rim_finance_release_my_hold',
   createCurrency: 'rim_finance_create_currency',
   issue: 'rim_finance_issue_to_user',
+  myIssuedCurrencies: 'rim_finance_my_issued_currencies',
+  createMyCurrency: 'rim_finance_create_my_currency',
+  issueMyCurrency: 'rim_finance_issue_my_currency',
   markets: 'rim_exchange_list_markets',
   orderBook: 'rim_exchange_order_book',
   myOrders: 'rim_exchange_my_orders',
@@ -105,6 +108,30 @@ export class FinancialLedgerRepository {
       p_currency_code: currencyCode,
       p_amount_minor_units: amountMinorUnits,
       p_idempotency_key: idempotencyKey
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+  async getMyIssuedCurrencies() {
+    const result = await this.call(RPC.myIssuedCurrencies);
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+
+  async createMyCurrency({ currencyCode, name, symbol, fractionDigits, maxSupplyMinorUnits }) {
+    const result = await this.call(RPC.createMyCurrency, {
+      p_currency_code:currencyCode,p_name:name,p_symbol:symbol,
+      p_fraction_digits:fractionDigits,p_max_supply_minor_units:maxSupplyMinorUnits
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+  async issueMyCurrency({ userId, currencyCode, amountMinorUnits, idempotencyKey }) {
+    const result = await this.call(RPC.issueMyCurrency, {
+      p_user_id:userId,p_currency_code:currencyCode,
+      p_amount_minor_units:amountMinorUnits,p_idempotency_key:idempotencyKey
     });
     if (!result.ok) throw result.error;
     return result.value;
