@@ -51,27 +51,26 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = safeAppPath(event.notification.data?.url);
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    let windows = [];
+    try {
+      windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    } catch {
+      // A failed client enumeration must not discard the notification destination.
+    }
+
     for (const client of windows) {
-      if (typeof client.navigate === 'function') {
-        try {
-          await client.navigate(target);
-          await client.focus();
-          return;
-        } catch {
-          // A stale or closed client must not prevent another window from opening.
-          continue;
-        }
-      }
-      if (typeof client.focus === 'function') {
-        try {
-          await client.focus();
-          return;
-        } catch {
-          // Continue to another client or open a new window.
-        }
+      // Focusing without navigating leaves the user on an unrelated screen.
+      // Only a successful same-origin navigation is a reason to reuse a window.
+      if (typeof client.navigate !== 'function') continue;
+      try {
+        await client.navigate(target);
+        if (typeof client.focus === 'function') await client.focus();
+        return;
+      } catch {
+        // A stale or closed client must not prevent another window from opening.
       }
     }
+
     if (typeof self.clients.openWindow === 'function') await self.clients.openWindow(target);
   })());
 });
