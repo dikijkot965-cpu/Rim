@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — non-E2E platform hardening
+## 4.1.8-iteration.239 — 2026-12-11
 
 ### Security
 - Validate Web Push navigation targets against the app origin before storing or opening them; reject protocol-relative, external, malformed and backslash-based URLs.

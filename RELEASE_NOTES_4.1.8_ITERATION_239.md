@@ -1,0 +1,25 @@
+# RIM 4.1.8 — Iteration 239
+
+Date: 2026-12-11
+
+## Non-E2E reliability hardening
+
+- Fixed Web Push notification clicks when an existing app window cannot navigate. A focus-only window is no longer treated as a successful destination; RIM opens the requested safe same-origin route instead.
+- Added a fallback when Service Worker window enumeration fails, preserving the notification destination.
+- Retained same-origin validation for notification routes and icons, including validation again at click time.
+- Fixed a Realtime lifecycle race: a delayed completion of an old conversation's channel removal can no longer clear the reconnecting state owned by a newer conversation.
+- Reset the typing-event throttle when switching conversations so the first typing event in the new chat is not suppressed.
+- Added regression tests for focus-only windows, failed window enumeration, conversation-switch throttling, and asynchronous unbind/bind races.
+
+## Release pipeline reliability
+
+- Added `CHANGELOG.md` to the main release workflow's path filters. A changelog-only commit now starts a fresh build instead of allowing an older publisher job to attempt to push generated assets over a newer main commit.
+- Added a publisher-side branch-head check. If `main` advances while a build is running, the job refuses to publish a stale browser bundle rather than overwriting or force-updating the branch.
+- Bumped the package, lockfile, module map, visible application marker, and cache-busting asset versions together to Iteration 239.
+
+## Scope and verification
+
+- No E2E/Signal implementation, financial subsystem, RIN subsystem, production SQL migration, or Supabase Edge Function was changed.
+- The code-only changes were verified by GitHub Actions: 1,433/1,433 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, and platform-hardening verification passed.
+- The Iteration 239 release is published only after its own main-branch verification and packaging workflow succeeds.
+- No physical Android device acceptance or 10,000-VU staging capacity run is claimed.

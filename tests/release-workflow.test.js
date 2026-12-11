@@ -57,3 +57,13 @@ test('existing release tags are advanced to the exact commit packaged by the wor
   const releaseStep = workflow.split('      - name: Publish downloadable GitHub release')[1] ?? '';
   assert.match(releaseStep, /gh release edit "\$TAG" --notes-file "\$NOTES" --target "\$\(git rev-parse HEAD\)"/);
 });
+
+
+test('release workflow rebuilds after changelog-only commits and refuses stale publisher pushes', () => {
+  assert.ok(workflow.includes("      - 'CHANGELOG.md'"), 'CHANGELOG.md must trigger a fresh release build');
+  const publishStep = workflow.split('      - name: Publish generated browser bundle')[1]?.split('      - name: Publish downloadable GitHub release')[0] ?? '';
+  assert.match(publishStep, /git fetch origin main/);
+  assert.match(publishStep, /REMOTE_MAIN=/);
+  assert.match(publishStep, /REMOTE_MAIN.*GITHUB_SHA/s);
+  assert.match(publishStep, /Refusing to publish stale browser assets/);
+});

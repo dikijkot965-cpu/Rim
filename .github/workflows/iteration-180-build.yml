@@ -24,6 +24,7 @@ on:
       - 'cloudflare-pages/**'
       - 'RELEASE_NOTES_*.md'
       - 'README.md'
+      - 'CHANGELOG.md'
       - 'NEXT_CHAT_HANDOFF.md'
       - 'docs/**'
       - 'scripts/**'
@@ -147,6 +148,13 @@ jobs:
           else
             VERSION="$(node -p "require('./package.json').version")"
             git commit -m "Build RIM ${VERSION} browser assets"
+            git fetch origin main
+            REMOTE_MAIN="$(git rev-parse origin/main)"
+            if [[ "$REMOTE_MAIN" != "$GITHUB_SHA" ]]; then
+              echo "Refusing to publish stale browser assets: main advanced from $GITHUB_SHA to $REMOTE_MAIN while this build was running." >&2
+              echo "A new build must verify and package the current main commit." >&2
+              exit 1
+            fi
             git push origin HEAD:main
           fi
       - name: Publish downloadable GitHub release
