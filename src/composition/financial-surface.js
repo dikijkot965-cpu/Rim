@@ -236,13 +236,15 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         '</div><div class="rim-finance-account-meta">Вкладов: ' + escapeHTML(bank.deposit_product_count ?? '—') +
         ' · Кредитов: ' + escapeHTML(bank.loan_product_count ?? '—') + '</div>' + action + '</article>';
     }).join('') : '<div class="rim-finance-empty">Банков пока нет. Можно зарегистрировать первый банк RIM.</div>';
-    const managedBanks = banks.filter(bank => myBanksCache.some(mine => mine.bank_id === bank.bank_id));
+    const selectableBanks = banks.filter(bank =>
+      (bank.status || bank.bank_status) === 'active' || myBanksCache.some(mine => mine.bank_id === bank.bank_id)
+    );
     const previous = activeBankId || select.value;
-    select.innerHTML = managedBanks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
+    select.innerHTML = selectableBanks.map(bank => '<option value="' + escapeHTML(bank.bank_id) + '">' +
       escapeHTML(bank.name + ' · ' + (bank.member_role || bank.status || bank.bank_status || 'банк')) + '</option>').join('');
-    activeBankId = managedBanks.some(bank => bank.bank_id === previous) ? previous : (managedBanks[0]?.bank_id || null);
+    activeBankId = selectableBanks.some(bank => bank.bank_id === previous) ? previous : (selectableBanks[0]?.bank_id || null);
     if (activeBankId) select.value = activeBankId;
-    else select.innerHTML = '<option value="">Нет банков под вашим управлением</option>';
+    else select.innerHTML = '<option value="">Нет доступных банков</option>';
   }
 
   function renderBankProducts(deposits, loans) {
@@ -252,13 +254,22 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const loanTarget = overlay?.querySelector('[data-bank-loan-products]');
     if (!depositTarget || !loanTarget) return;
     const selectedBank = myBanksCache.find(bank => bank.bank_id === activeBankId);
-    const canManage = ['owner','chair','director'].includes(selectedBank?.member_role);
+    const role = selectedBank?.member_role;
+    const canManageDeposits = ['owner','chair','director'].includes(role);
+    const canManageLoans = [...['owner','chair','director'],'credit_manager'].includes(role);
+    const canManageProductStatus = canManageDeposits;
     const bankIsActive = (selectedBank?.bank_status || selectedBank?.status) === 'active';
     const management = overlay.querySelector('[data-bank-product-management]');
-    if (management) management.hidden = !canManage;
+    if (management) {
+      management.hidden = !canManageDeposits && !canManageLoans;
+      const depositForm = management.querySelector('[data-bank-deposit-create]');
+      const loanForm = management.querySelector('[data-bank-loan-create]');
+      if (depositForm) depositForm.hidden = !canManageDeposits;
+      if (loanForm) loanForm.hidden = !canManageLoans;
+    }
     const rate = value => (Number(value || 0) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     const statusAction = (item, type) => {
-      if (!canManage || item.product_status === 'retired') return '';
+      if (!canManageProductStatus || item.product_status === 'retired') return '';
       const next = item.product_status === 'active' ? 'paused' : 'active';
       const label = next === 'active' ? 'Опубликовать' : 'Приостановить';
       const disabled = next === 'active' && !bankIsActive ? ' disabled title="Банк должен иметь статус «Действует»"' : '';
@@ -288,16 +299,27 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     ).join('') : '<div class="rim-finance-empty">Банк пока не создал кредитные продукты.</div>';
     const depositSelect = overlay.querySelector('[data-deposit-preview-product]');
     const loanSelect = overlay.querySelector('[data-loan-preview-product]');
+    const openDepositSelect = overlay.querySelector('[data-bank-open-deposit-product]');
+    const applyLoanSelect = overlay.querySelector('[data-bank-apply-loan-product]');
     const activeDeposits = depositProductsCache.filter(item => item.product_status === 'active');
     const activeLoans = loanProductsCache.filter(item => item.product_status === 'active');
-    depositSelect.innerHTML = activeDeposits.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
-      escapeHTML(item.product_name + ' · ' + item.currency_code) + '</option>').join('');
-    loanSelect.innerHTML = activeLoans.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
-      escapeHTML(item.product_name + ' · ' + item.currency_code) + '</option>').join('');
-    depositSelect.disabled = !activeDeposits.length;
-    loanSelect.disabled = !activeLoans.length;
+    const fillProductSelect = (select, items) => {
+      if (!select) return;
+      const previous = select.value;
+      select.innerHTML = items.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
+        escapeHTML(item.product_name + ' · ' + item.currency_code) + '</option>').join('');
+      select.disabled = !items.length;
+      if (items.some(item => item.product_id === previous)) select.value = previous;
+      else if (!items.length) select.innerHTML = '<option value="">Нет активных продуктов</option>';
+    };
+    fillProductSelect(depositSelect, activeDeposits);
+    fillProductSelect(openDepositSelect, activeDeposits);
+    fillProductSelect(loanSelect, activeLoans);
+    fillProductSelect(applyLoanSelect, activeLoans);
     overlay.querySelector('[data-deposit-preview-submit]').disabled = !activeDeposits.length;
     overlay.querySelector('[data-loan-preview-submit]').disabled = !activeLoans.length;
+    overlay.querySelector('[data-bank-open-deposit-submit]')?.toggleAttribute('disabled', !activeDeposits.length);
+    overlay.querySelector('[data-bank-apply-loan-submit]')?.toggleAttribute('disabled', !activeLoans.length);
   }
 
   function previewProduct(item, type) {
@@ -415,7 +437,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       return;
     }
     busy = true;
-    overlay?.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    const buttonStates = new Map();
+    overlay?.querySelectorAll('button').forEach(button => {
+      buttonStates.set(button, button.disabled);
+      button.disabled = true;
+    });
+    overlay?.setAttribute('aria-busy','true');
     setStatus('Обрабатываем запрос…');
     try {
       const result = await operation();
@@ -430,7 +457,10 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       return null;
     } finally {
       busy = false;
-      overlay?.querySelectorAll('button').forEach(button => { button.disabled = false; });
+      overlay?.removeAttribute('aria-busy');
+      buttonStates.forEach((wasDisabled, button) => {
+        if (button.isConnected) button.disabled = wasDisabled;
+      });
     }
   }
   function close() {
