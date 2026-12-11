@@ -85,6 +85,29 @@ test('loan application, disbursement and repayment have bounded state transition
   assert.match(sql, /loan\.repayment_posted/i);
 });
 
+test('loan applications and contracts retain accepted pricing and repayment terms', () => {
+  for (const column of [
+    'annual_rate_basis_points','term_months','repayment_method',
+    'origination_fee_basis_points','late_fee_basis_points','maximum_late_fee_minor_units'
+  ]) {
+    assert.match(sql, new RegExp(column, 'i'));
+  }
+  const applyStart = sql.indexOf('create or replace function public.rim_bank_apply_for_loan');
+  const applyEnd = sql.indexOf('$;', applyStart);
+  const applyBody = sql.slice(applyStart, applyEnd);
+  assert.match(applyBody, /v_product\\.annual_rate_basis_points/);
+  const reviewStart = sql.indexOf('create or replace function public.rim_bank_review_loan_application');
+  const reviewEnd = sql.indexOf('$;', reviewStart);
+  const reviewBody = sql.slice(reviewStart, reviewEnd);
+  assert.match(reviewBody, /v_app\\.annual_rate_basis_points/);
+  assert.match(reviewBody, /v_app\\.origination_fee_basis_points/);
+  const repayStart = sql.indexOf('create or replace function public.rim_bank_repay_loan');
+  const repayEnd = sql.indexOf('$;', repayStart);
+  const repayBody = sql.slice(repayStart, repayEnd);
+  assert.match(repayBody, /v_contract\\.late_fee_basis_points/);
+  assert.doesNotMatch(repayBody, /v_product\\.(late_fee_basis_points|maximum_late_fee_minor_units)/);
+});
+
 test('integration workflow executes the staged contract SQL in disposable PostgreSQL 17', () => {
   const workflow = readFileSync(new URL('../.github/workflows/financial-ledger-integration.yml', import.meta.url), 'utf8');
   assert.match(workflow, /postgres:17/);
