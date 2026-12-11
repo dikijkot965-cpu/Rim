@@ -655,3 +655,11 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Added a strict allow-list for programmatic pane selection before constructing selectors.
 - Added regression contracts for pane hierarchy and pane allow-listing.
 - No database or financial journal data changed.
+
+
+## Deposit contract immutability hardening — 2026-12-12
+
+- Deposit contracts now snapshot the annual rate, term, day-count basis, compounding mode, early-withdrawal permission and penalty at opening.
+- Maturity settlement uses the accepted contract snapshot rather than the mutable public product catalogue, preventing retroactive changes to customer terms.
+- Added a disposable PostgreSQL integration scenario that edits the source product after deposit opening and then verifies settlement still succeeds under the original accepted terms.
+- The staged SQL and tests are committed to the open finance PR branch. Required GitHub Actions validation is running; no production migration, production database write or deployment is claimed.
