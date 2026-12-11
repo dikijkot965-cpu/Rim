@@ -39,7 +39,7 @@ test('all public contract RPCs are authenticated-only with pinned search_path', 
     assert.match(sql, new RegExp('grant execute on function public\\.' + name + '\\([^;]+ to authenticated', 'i'));
   }
   assert.match(sql, /bank_has_permission\(v_app\.bank_id,array\['owner','chair','director','credit_manager'\]/i);
-  assert.match(sql, /where d\\.user_id=auth\\.uid\\(\\)/i);
+  assert.ok(sql.includes('where d.user_id=auth.uid()'));
 });
 
 test('deposit lifecycle uses the immutable financial journal and currency-specific integer units', () => {
