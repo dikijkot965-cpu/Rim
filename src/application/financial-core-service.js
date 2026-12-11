@@ -47,6 +47,13 @@ export class FinancialCoreService {
     });
   }
 
+  async getMyIssuedCurrencies() {
+    return capture(async () => {
+      this.requireUser();
+      return this.repository.getMyIssuedCurrencies();
+    });
+  }
+
   async getMyAccounts() {
     return capture(async () => {
       this.requireUser();
@@ -134,6 +141,35 @@ export class FinancialCoreService {
         currencyCode: normalizeCurrencyCode(currencyCode),
         amountMinorUnits: positiveMinor(amountMinorUnits, 'Issuance amount'),
         idempotencyKey: key(idempotencyKey)
+      });
+    });
+  }
+
+  async createMyCurrency({ currencyCode, name, symbol, fractionDigits = 2, maxSupplyMinorUnits = null }) {
+    return capture(async () => {
+      this.requireUser();
+      const code = normalizeCurrencyCode(currencyCode);
+      const label = requiredId(name, 'Currency name');
+      const sign = requiredId(symbol, 'Currency symbol');
+      if (label.length > 80 || sign.length > 12) throw new RangeError('Currency name or symbol is too long.');
+      if (!Number.isInteger(fractionDigits) || fractionDigits < 0 || fractionDigits > 6) {
+        throw new RangeError('Currency fraction digits must be between 0 and 6.');
+      }
+      const cap = maxSupplyMinorUnits == null ? null : positiveMinor(maxSupplyMinorUnits, 'Maximum supply');
+      return this.repository.createMyCurrency({
+        currencyCode:code,name:label,symbol:sign,fractionDigits,maxSupplyMinorUnits:cap
+      });
+    });
+  }
+
+  async issueMyCurrency({ userId, currencyCode, amountMinorUnits, idempotencyKey }) {
+    return capture(async () => {
+      this.requireUser();
+      return this.repository.issueMyCurrency({
+        userId:requiredId(userId,'Target user ID'),
+        currencyCode:normalizeCurrencyCode(currencyCode),
+        amountMinorUnits:positiveMinor(amountMinorUnits,'Issuance amount'),
+        idempotencyKey:key(idempotencyKey)
       });
     });
   }
