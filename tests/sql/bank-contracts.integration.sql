@@ -76,7 +76,7 @@ $bank_contract_setup$;
 reset role;
 
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
-update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days'
+update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days',maturity_at=now()-interval '1 day'
 where id=(select id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
 update rim_private.bank_loan_installments set due_at=current_date-1
 where contract_id=(select id from rim_private.bank_loan_contracts order by created_at desc limit 1)
@@ -90,8 +90,8 @@ declare
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
 begin
   perform set_config('request.jwt.claim.sub',borrower::text,false);
-  select id into deposit_id from rim_private.bank_deposit_contracts order by created_at desc limit 1;
-  select id into loan_id from rim_private.bank_loan_contracts order by created_at desc limit 1;
+  select contract_id into deposit_id from public.rim_bank_my_deposits() order by opened_at desc limit 1;
+  select contract_id into loan_id from public.rim_bank_my_loans() order by created_at desc limit 1;
   close_result:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
   if close_result->>'status'<>'closed' or (close_result->>'payout_minor_units')::bigint<=9000 then
     raise exception 'deposit maturity settlement failed: %',close_result;
