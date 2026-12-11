@@ -13,10 +13,12 @@
 - Keep the connection indicator in reconnecting state until Realtime confirms subscription after network recovery; treat unexpected channel closure as a transport failure.
 - Retry own-presence heartbeat after browser network recovery.
 - Coalesce overlapping own-presence heartbeat triggers into one follow-up, make online-listener binding idempotent, and suppress queued retries after disposal.
+- Reset the typing-event throttle when changing conversations and prevent a delayed channel-unbind completion from overwriting the connection state of a newer conversation.
 - Require distinct staging-account token pools for k6 load profiles (maximum ten VUs per test account), rejecting duplicate tokens so 10,000-VU tests cannot silently become single-account stress tests.
 - Add staging-only k6 REST/Realtime load suites and an Android Chrome emulator smoke workflow; neither is represented as a completed 10,000-user or physical-device test.
 
 ### Tests
-- Add isolated service-worker tests for unsafe URLs, same-origin routing, remote icons, malformed payloads and stale-window recovery.
+- Add isolated service-worker tests for unsafe URLs, same-origin routing, remote icons, malformed payloads, stale-window recovery, focus-only windows and client-enumeration failure.
+- Add Realtime typing tests for conversation-switch throttling and asynchronous unbind/bind races.
 
 ## 4.1.8-iteration.236 — 2026-12-09
