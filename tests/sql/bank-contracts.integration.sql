@@ -75,6 +75,14 @@ end
 $bank_contract_setup$;
 reset role;
 
+-- A loan application must retain the offer shown to the borrower even if the
+-- bank edits its public product before a manager reviews the application.
+update rim_private.bank_loan_products
+set annual_rate_basis_points=0,term_months=12,repayment_method='equal_principal',
+    origination_fee_basis_points=0,late_fee_basis_points=0,
+    maximum_late_fee_minor_units=0
+where id=(select product_id from rim_private.bank_loan_applications order by created_at desc limit 1);
+
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
 update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days',maturity_at=now()-interval '1 day'
 where id=(select id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
@@ -115,6 +123,7 @@ begin
   paid_interest:=(repay_result->>'interest_paid_minor_units')::bigint;
   paid_fee:=(repay_result->>'late_fee_paid_minor_units')::bigint;
   if paid_principal+paid_interest+paid_fee<>100 then raise exception 'loan repayment allocation does not reconcile'; end if;
+  if paid_fee<=0 then raise exception 'loan repayment did not use the late-fee terms accepted in the application'; end if;
   if not exists(select 1 from public.rim_bank_my_loans() where contract_id=loan_id and outstanding_principal_minor_units<2000) then
     raise exception 'loan outstanding principal was not reduced';
   end if;
