@@ -77,7 +77,7 @@ reset role;
 
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
 update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days'
-where id=(select id from rim_private.bank_deposit_contracts order by created_at desc limit 1);
+where id=(select id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
 update rim_private.bank_loan_installments set due_at=current_date-1
 where contract_id=(select id from rim_private.bank_loan_contracts order by created_at desc limit 1)
   and sequence=1;
