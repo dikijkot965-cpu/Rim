@@ -99,3 +99,8 @@ The ledger enforces strictly positive entry amounts. Deposit closure now writes 
 ### Banking command replay after catalogue changes — 2026-12-12
 
 Deposit-opening and loan-application idempotency checks now run before current product-availability validation. A retry of an already accepted command returns its original contract/application result even if the bank has since paused the catalogue product. New commands still require an active bank and product. PostgreSQL integration coverage pauses each product after the first successful command, retries with the same key and payload, and then restores product availability for subsequent lifecycle tests.
+
+
+### Deposit-open replay state accuracy — 2026-12-12
+
+An idempotent retry of the original deposit-opening command now returns the contract's current persisted status. Replaying the opening key after the deposit has already been closed reports `closed`, not a stale hard-coded `active` status. The PostgreSQL lifecycle test closes a deposit and then replays its opening command to verify the response remains consistent with the contract row.
