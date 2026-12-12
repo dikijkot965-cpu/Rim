@@ -687,3 +687,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 ### Banking follow-up — early payoff proposal (2026-12-12)
 
 Added staged borrower payoff quote and early settlement RPCs. The payoff amount is computed server-side from outstanding principal, contractually due interest and overdue fees; future scheduled interest is waived. Settlement is atomic, hold-aware, journal-balanced, audited and idempotent. PostgreSQL integration coverage verifies quote reconciliation, waived future interest, final paid state and replay. This remains a staged SQL proposal until full migration generation/replay and production schema parity gates pass.
+
+Early payoff is permitted only when the bank's accepted product terms allow it. That permission is snapshotted on the loan application and final contract, so later catalogue edits cannot change an existing borrower's rights.
