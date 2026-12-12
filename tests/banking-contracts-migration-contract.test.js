@@ -201,3 +201,18 @@ test('loan early repayment permission is snapshotted and enforced by quote and s
   assert.match(integration, /early_repayment_allowed=false/i);
   assert.match(integration, /did not preserve the accepted early repayment permission/i);
 });
+
+
+test('early payoff records waived interest on installments and exposes it in the borrower schedule', () => {
+  assert.match(sql, /interest_waived_minor_units bigint not null default 0/i);
+  assert.match(sql, /interest_paid_minor_units\+interest_waived_minor_units <= interest_due_minor_units/i);
+  const scheduleStart = sql.indexOf('create or replace function public.rim_bank_loan_installments');
+  const scheduleEnd = sql.indexOf('$$;', scheduleStart);
+  const scheduleBody = sql.slice(scheduleStart, scheduleEnd);
+  assert.match(scheduleBody, /i\.interest_waived_minor_units/i);
+  const payoffStart = sql.indexOf('create or replace function public.rim_bank_payoff_loan');
+  const payoffEnd = sql.indexOf('$$;', payoffStart);
+  assert.match(sql.slice(payoffStart, payoffEnd), /interest_waived_minor_units=case when due_at>current_date/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /installment interest waivers do not reconcile/i);
+});
