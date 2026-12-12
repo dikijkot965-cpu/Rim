@@ -94,3 +94,8 @@ Deposit maturity is measured using complete elapsed 24-hour periods capped at th
 ### Zero-interest deposit settlement — 2026-12-12
 
 The ledger enforces strictly positive entry amounts. Deposit closure now writes principal and payout entries unconditionally but writes interest-expense and penalty-income entries only when their amounts are positive. This supports zero-rate deposits and small balances whose rounded interest is zero without attempting an invalid zero-value posting. A PostgreSQL integration case opens and closes a 0% deposit and verifies the principal payout.
+
+
+### Banking command replay after catalogue changes — 2026-12-12
+
+Deposit-opening and loan-application idempotency checks now run before current product-availability validation. A retry of an already accepted command returns its original contract/application result even if the bank has since paused the catalogue product. New commands still require an active bank and product. PostgreSQL integration coverage pauses each product after the first successful command, retries with the same key and payload, and then restores product availability for subsequent lifecycle tests.
