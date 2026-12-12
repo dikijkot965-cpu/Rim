@@ -25,6 +25,8 @@ test('RCB policy decisions are append-only, currency-scoped and serialized', () 
   assert.match(sql, /rcb_reject_mutation/);
   assert.match(sql, /before update or delete on rim_private\.rcb_policy_decisions/i);
   assert.match(sql, /previous_policy_rate_basis_points/);
+  assert.match(sql, /rcb_policy_effective_time_not_monotonic/);
+  assert.match(sql, /max\(effective_at\)/);
 });
 
 test('policy writes require the active RCB chair and a valid interest-rate corridor', () => {
