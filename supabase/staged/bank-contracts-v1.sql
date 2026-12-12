@@ -239,9 +239,25 @@ begin
     if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true); end if;
     raise exception 'idempotent_deposit_incomplete' using errcode='55000';
   end if;
+  -- Lock the product row before the second idempotency read. Concurrent retries
+  -- that waited behind the original command must see its committed transaction,
+  -- even if the product was paused immediately afterwards.
   select p.* into v_product from rim_private.bank_deposit_products p
-    join rim_private.banks b on b.id=p.bank_id
-    where p.id=p_product_id and p.status='active' and b.status='active' for update of p;
+    where p.id=p_product_id for update;
+  if not found then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
+  select * into v_existing from rim_private.financial_transactions
+    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    select id,status into v_contract,v_contract_status from rim_private.bank_deposit_contracts
+      where opening_transaction_id=v_existing.id;
+    if v_contract is not null then
+      return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true);
+    end if;
+    raise exception 'idempotent_deposit_incomplete' using errcode='55000';
+  end if;
+  if v_product.status<>'active' then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
+  perform 1 from rim_private.banks where id=v_product.bank_id and status='active' for share;
   if not found then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
   if p_amount_minor_units not between v_product.minimum_principal_minor_units and v_product.maximum_principal_minor_units then
     raise exception 'deposit_amount_outside_product_limits' using errcode='22023';
