@@ -51,6 +51,7 @@ create table if not exists rim_private.bank_loan_applications (
   annual_rate_basis_points integer not null check (annual_rate_basis_points between 0 and 100000),
   term_months integer not null check (term_months between 1 and 360),
   repayment_method text not null check (repayment_method in ('annuity','equal_principal')),
+  early_repayment_allowed boolean not null,
   origination_fee_basis_points integer not null check (origination_fee_basis_points between 0 and 10000),
   late_fee_basis_points integer not null check (late_fee_basis_points between 0 and 10000),
   maximum_late_fee_minor_units bigint not null check (maximum_late_fee_minor_units >= 0),
@@ -85,6 +86,7 @@ create table if not exists rim_private.bank_loan_contracts (
   annual_rate_basis_points integer not null check (annual_rate_basis_points between 0 and 100000),
   term_months integer not null check (term_months between 1 and 360),
   repayment_method text not null check (repayment_method in ('annuity','equal_principal')),
+  early_repayment_allowed boolean not null,
   origination_fee_basis_points integer not null check (origination_fee_basis_points between 0 and 10000),
   late_fee_basis_points integer not null check (late_fee_basis_points between 0 and 10000),
   maximum_late_fee_minor_units bigint not null check (maximum_late_fee_minor_units >= 0),
@@ -483,11 +485,11 @@ begin
   end if;
 
   insert into rim_private.bank_loan_applications(bank_id,product_id,applicant_user_id,currency_code,
-    requested_principal_minor_units,annual_rate_basis_points,term_months,repayment_method,
+    requested_principal_minor_units,annual_rate_basis_points,term_months,repayment_method,early_repayment_allowed,
     origination_fee_basis_points,late_fee_basis_points,maximum_late_fee_minor_units,
     first_due_at,idempotency_key,request_hash)
     values(v_product.bank_id,p_product_id,v_actor,v_product.currency_code,p_amount_minor_units,
-      v_product.annual_rate_basis_points,v_product.term_months,v_product.repayment_method,
+      v_product.annual_rate_basis_points,v_product.term_months,v_product.repayment_method,v_product.early_repayment_allowed,
       v_product.origination_fee_basis_points,v_product.late_fee_basis_points,
       v_product.maximum_late_fee_minor_units,p_first_due_at,p_idempotency_key,v_hash)
     on conflict(applicant_user_id,idempotency_key) do nothing returning id into v_id;
@@ -634,13 +636,13 @@ begin
     where currency_code=v_app.currency_code;
   insert into rim_private.bank_loan_contracts(application_id,bank_id,product_id,borrower_user_id,currency_code,
     original_principal_minor_units,outstanding_principal_minor_units,total_interest_minor_units,origination_fee_minor_units,
-    annual_rate_basis_points,term_months,repayment_method,origination_fee_basis_points,
+    annual_rate_basis_points,term_months,repayment_method,early_repayment_allowed,origination_fee_basis_points,
     late_fee_basis_points,maximum_late_fee_minor_units,
     first_due_at,maturity_at,disbursement_transaction_id)
   values(p_application_id,v_app.bank_id,v_app.product_id,v_app.applicant_user_id,v_app.currency_code,
     v_app.requested_principal_minor_units,v_app.requested_principal_minor_units,
     (v_schedule->>'total_interest_minor_units')::bigint,v_origination_fee,
-    v_app.annual_rate_basis_points,v_app.term_months,v_app.repayment_method,
+    v_app.annual_rate_basis_points,v_app.term_months,v_app.repayment_method,v_app.early_repayment_allowed,
     v_app.origination_fee_basis_points,v_app.late_fee_basis_points,v_app.maximum_late_fee_minor_units,
     v_app.first_due_at,
     ((v_app.first_due_at::timestamp+make_interval(months=>v_app.term_months-1))::date),v_tx)
@@ -832,6 +834,12 @@ begin
   select * into v_contract from rim_private.bank_loan_contracts
     where id=p_contract_id and borrower_user_id=v_actor;
   if not found then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  if not v_contract.early_repayment_allowed then
+    return jsonb_build_object('contract_id',p_contract_id,'status',v_contract.status,
+      'early_repayment_allowed',false,'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units::text,
+      'interest_due_minor_units','0','late_fee_due_minor_units','0','payoff_total_minor_units','0',
+      'future_interest_waived_minor_units','0');
+  end if;
   if v_contract.status<>'active' then
     return jsonb_build_object('contract_id',p_contract_id,'status',v_contract.status,
       'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units::text,
@@ -853,7 +861,7 @@ begin
       filter(where due_at>current_date),0)
     into v_interest,v_late_fee,v_future_interest_waived
     from rim_private.bank_loan_installments where contract_id=p_contract_id;
-  return jsonb_build_object('contract_id',p_contract_id,'status','active',
+  return jsonb_build_object('contract_id',p_contract_id,'status','active','early_repayment_allowed',true,
     'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units,
     'interest_due_minor_units',v_interest::text,'late_fee_due_minor_units',v_late_fee::text,
     'payoff_total_minor_units',(v_contract.outstanding_principal_minor_units+v_interest+v_late_fee)::text,
@@ -922,6 +930,9 @@ commit;
     return jsonb_build_object('transaction_id',v_existing.id,'status',v_existing.status,'replayed',true);
   end if;
   if v_contract.status<>'active' then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  if not v_contract.early_repayment_allowed then
+    raise exception 'early_loan_repayment_not_allowed' using errcode='55000';
+  end if;
 
   perform id from rim_private.bank_loan_installments
     where contract_id=p_contract_id order by sequence for update;
