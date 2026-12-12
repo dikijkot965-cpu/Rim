@@ -22,6 +22,8 @@ test('user currency creation is authenticated, bounded and issuer-owned', () => 
   assert.match(body,/currency_issuer_limit_reached/i);
   assert.match(body,/issuer_user_id,max_supply_minor_units/i);
   assert.match(body,/owner_type,owner_id,currency_code,account_type/i);
+  assert.match(body,/values\('issuer',v_actor,p_currency_code,'asset'\)/i);
+  assert.doesNotMatch(body,/values\('central_bank',v_actor,p_currency_code,'asset'\)/i);
 });
 
 test('only the authenticated issuer can issue, and supply cap/idempotency are server-enforced', () => {
@@ -33,6 +35,8 @@ test('only the authenticated issuer can issue, and supply cap/idempotency are se
   assert.match(body,/set search_path = pg_catalog, auth, rim_private/i);
   assert.match(body,/v_issuer is distinct from v_actor/i);
   assert.match(body,/currency_issuer_required/i);
+  assert.match(body,/owner_type='issuer' and owner_id=v_actor/i);
+  assert.doesNotMatch(body,/owner_type='central_bank' and owner_id=v_actor/i);
   assert.match(body,/currency_supply_cap_exceeded/i);
   assert.match(body,/idempotency_key_payload_mismatch/i);
   assert.match(body,/financial_entries\(transaction_id,account_id,currency_code,side,amount_minor_units\)/i);
