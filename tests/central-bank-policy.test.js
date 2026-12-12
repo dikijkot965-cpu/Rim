@@ -122,5 +122,5 @@ test('standing facility quote uses exact minor-unit arithmetic and explicit day-
   assert.equal(quote.totalRepaymentMinorUnits, '101250');
   assert.throws(() => calculateStandingFacilityQuote({
     principalMinorUnits: '100', annualRateBasisPoints: 100, termDays: 1, dayCountBasis: 364
-  }), /day-count basis/);
+  }), /day-count basis/i);
 });
