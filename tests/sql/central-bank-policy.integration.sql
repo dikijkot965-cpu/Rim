@@ -6,6 +6,15 @@ update public.app_user_roles
 set role='superadmin'
 where user_id='00000000-0000-4000-8000-000000000001';
 
+do $rcb_currency_seed$
+begin
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN') then
+    perform public.rim_finance_create_currency('LUN','Римская Луна','L',2::smallint,1000000000::bigint);
+  end if;
+end
+$rcb_currency_seed$;
+
 set role authenticated;
 do $rcb_setup$
 declare
@@ -23,10 +32,6 @@ declare
   history_count bigint;
 begin
   perform set_config('request.jwt.claim.sub',admin::text,false);
-  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN') then
-    perform public.rim_finance_create_currency('LUN','Римская Луна','L',2::smallint,1000000000::bigint);
-  end if;
-
   appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   replayed_appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   if appointment_id is distinct from replayed_appointment_id then
