@@ -43,18 +43,38 @@ begin
   if deposit->>'status'<>'active' or (deposit->>'contract_id') is null then
     raise exception 'deposit did not open: %',deposit;
   end if;
-  if (public.rim_bank_open_deposit(deposit_product,8000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
-    raise exception 'deposit opening idempotency failed';
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if not public.rim_bank_set_product_status(deposit_product,'deposit','paused') then
+    raise exception 'deposit product pause failed';
   end if;
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
+  if (public.rim_bank_open_deposit(deposit_product,8000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
+    raise exception 'deposit idempotency replay failed after product pause';
+  end if;
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if not public.rim_bank_set_product_status(deposit_product,'deposit','active') then
+    raise exception 'deposit product reactivation failed';
+  end if;
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
   early_deposit:=public.rim_bank_open_deposit(early_deposit_product,1000,'contract-deposit-early-open-01');
   if early_deposit->>'status'<>'active' then
     raise exception 'no-early-exit deposit did not open: %',early_deposit;
   end if;
   application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
   if application is null then raise exception 'loan application not created'; end if;
-  if public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01')<>application then
-    raise exception 'loan application idempotency failed';
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if not public.rim_bank_set_product_status(loan_product,'loan','paused') then
+    raise exception 'loan product pause failed';
   end if;
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
+  if public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01')<>application then
+    raise exception 'loan application idempotency replay failed after product pause';
+  end if;
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if not public.rim_bank_set_product_status(loan_product,'loan','active') then
+    raise exception 'loan product reactivation failed';
+  end if;
+  perform set_config('request.jwt.claim.sub',borrower::text,false);
   if (select count(*) from public.rim_bank_my_deposits() where contract_id=(deposit->>'contract_id')::uuid)<>1 then
     raise exception 'borrower deposit listing failed';
   end if;
