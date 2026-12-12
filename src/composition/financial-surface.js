@@ -429,7 +429,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
           escapeHTML(formatFinancialAmount(remainingDue,item.fraction_digits)) + '"></label><button type="submit">Внести платёж</button><small>Полная или частичная оплата ближайшего взноса.</small></form>'
         : '';
       const payoffQuote = loanPayoffQuotesCache.get(item.contract_id);
-      const payoff = item.loan_status === 'active' && loanPayoffAvailable && payoffQuote
+      const payoff = item.loan_status === 'active' && loanPayoffAvailable && payoffQuote?.early_repayment_allowed === true
         && BigInt(payoffQuote.payoff_total_minor_units ?? '0') > 0n
         ? '<div class="rim-finance-account-meta">Досрочное погашение: ' +
           escapeHTML(money(payoffQuote.payoff_total_minor_units,item.fraction_digits,item.currency_code)) +
