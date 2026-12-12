@@ -254,11 +254,14 @@ begin
     raise exception 'bank contract tables are directly exposed';
   end if;
   if has_function_privilege('anon','public.rim_bank_open_deposit(uuid,bigint,text)','execute')
-     or has_function_privilege('anon','public.rim_bank_review_loan_application(uuid,text,text,text)','execute') then
+     or has_function_privilege('anon','public.rim_bank_review_loan_application(uuid,text,text,text)','execute')
+     or has_function_privilege('anon','public.rim_bank_loan_payoff_quote(uuid)','execute')
+     or has_function_privilege('anon','public.rim_bank_payoff_loan(uuid,text)','execute') then
     raise exception 'anonymous bank contract RPC execution is allowed';
   end if;
   if not has_function_privilege('authenticated','public.rim_bank_open_deposit(uuid,bigint,text)','execute')
      or not has_function_privilege('authenticated','public.rim_bank_repay_loan(uuid,bigint,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_bank_loan_payoff_quote(uuid)','execute')
      or not has_function_privilege('authenticated','public.rim_bank_payoff_loan(uuid,text)','execute') then
     raise exception 'authenticated bank contract RPC grants are missing';
   end if;
