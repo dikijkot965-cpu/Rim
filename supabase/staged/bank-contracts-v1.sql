@@ -111,6 +111,7 @@ create table if not exists rim_private.bank_loan_installments (
   interest_due_minor_units bigint not null check (interest_due_minor_units >= 0),
   principal_paid_minor_units bigint not null default 0 check (principal_paid_minor_units >= 0),
   interest_paid_minor_units bigint not null default 0 check (interest_paid_minor_units >= 0),
+  interest_waived_minor_units bigint not null default 0 check (interest_waived_minor_units >= 0),
   late_fee_assessed_minor_units bigint not null default 0 check (late_fee_assessed_minor_units >= 0),
   late_fee_paid_minor_units bigint not null default 0 check (late_fee_paid_minor_units >= 0),
   status text not null default 'pending' check (status in ('pending','partial','paid')),
@@ -119,6 +120,7 @@ create table if not exists rim_private.bank_loan_installments (
   unique(contract_id,sequence),
   check (principal_paid_minor_units <= principal_due_minor_units),
   check (interest_paid_minor_units <= interest_due_minor_units),
+  check (interest_paid_minor_units+interest_waived_minor_units <= interest_due_minor_units),
   check (late_fee_paid_minor_units <= late_fee_assessed_minor_units)
 );
 create index if not exists bank_loan_installments_due_idx
@@ -684,8 +686,8 @@ $$;
 
 create or replace function public.rim_bank_loan_installments(p_contract_id uuid)
 returns table(sequence integer,due_at date,principal_due_minor_units bigint,interest_due_minor_units bigint,
-  principal_paid_minor_units bigint,interest_paid_minor_units bigint,late_fee_assessed_minor_units bigint,
-  late_fee_paid_minor_units bigint,installment_status text)
+  principal_paid_minor_units bigint,interest_paid_minor_units bigint,interest_waived_minor_units bigint,
+  late_fee_assessed_minor_units bigint,late_fee_paid_minor_units bigint,installment_status text)
 language plpgsql stable security definer
 set search_path = pg_catalog, auth, rim_private
 as $$
@@ -695,8 +697,8 @@ begin
     raise exception 'loan_contract_not_found' using errcode='P0002';
   end if;
   return query select i.sequence,i.due_at,i.principal_due_minor_units,i.interest_due_minor_units,
-    i.principal_paid_minor_units,i.interest_paid_minor_units,i.late_fee_assessed_minor_units,
-    i.late_fee_paid_minor_units,i.status
+    i.principal_paid_minor_units,i.interest_paid_minor_units,i.interest_waived_minor_units,
+    i.late_fee_assessed_minor_units,i.late_fee_paid_minor_units,i.status
   from rim_private.bank_loan_installments i where i.contract_id=p_contract_id order by i.sequence;
 end;
 $$;
@@ -993,6 +995,8 @@ begin
       else late_fee_paid_minor_units end,
     interest_paid_minor_units=case when due_at<=current_date
       then interest_due_minor_units else interest_paid_minor_units end,
+    interest_waived_minor_units=case when due_at>current_date
+      then interest_due_minor_units-interest_paid_minor_units else interest_waived_minor_units end,
     principal_paid_minor_units=principal_due_minor_units,
     status='paid',updated_at=now()
     where contract_id=p_contract_id;
