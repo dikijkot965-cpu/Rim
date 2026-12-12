@@ -176,7 +176,7 @@ test('early loan payoff is owner-scoped, idempotent and waives future scheduled 
   assert.match(payoffBody, /outstanding_principal_minor_units=0/i);
   assert.match(payoffBody, /future_interest_waived_minor_units/i);
   const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
-  assert.match(integration, /early loan payoff did not waive future scheduled interest/i);
+  assert.match(integration, /early payoff did not waive future scheduled interest/i);
   assert.match(integration, /early loan payoff idempotency replay failed/i);
 });
 
