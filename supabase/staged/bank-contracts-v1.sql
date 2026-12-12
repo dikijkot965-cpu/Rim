@@ -834,9 +834,9 @@ begin
   if not found then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
   if v_contract.status<>'active' then
     return jsonb_build_object('contract_id',p_contract_id,'status',v_contract.status,
-      'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units,
-      'interest_due_minor_units',0,'late_fee_due_minor_units',0,'payoff_total_minor_units',0,
-      'future_interest_waived_minor_units',0);
+      'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units::text,
+      'interest_due_minor_units','0','late_fee_due_minor_units','0','payoff_total_minor_units','0',
+      'future_interest_waived_minor_units','0');
   end if;
   select
     coalesce(sum(case when due_at<=current_date
@@ -855,9 +855,9 @@ begin
     from rim_private.bank_loan_installments where contract_id=p_contract_id;
   return jsonb_build_object('contract_id',p_contract_id,'status','active',
     'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units,
-    'interest_due_minor_units',v_interest,'late_fee_due_minor_units',v_late_fee,
-    'payoff_total_minor_units',v_contract.outstanding_principal_minor_units+v_interest+v_late_fee,
-    'future_interest_waived_minor_units',v_future_interest_waived);
+    'interest_due_minor_units',v_interest::text,'late_fee_due_minor_units',v_late_fee::text,
+    'payoff_total_minor_units',(v_contract.outstanding_principal_minor_units+v_interest+v_late_fee)::text,
+    'future_interest_waived_minor_units',v_future_interest_waived::text);
 end;
 $$;
 
@@ -1024,14 +1024,14 @@ commit;
   end if;
   insert into rim_private.bank_audit_events(bank_id,actor_user_id,action,subject_type,subject_id,details)
     values(v_contract.bank_id,v_actor,'loan.early_payoff_posted','loan_contract',p_contract_id,
-      jsonb_build_object('transaction_id',v_tx,'principal_paid_minor_units',v_contract.outstanding_principal_minor_units,
-        'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
+      jsonb_build_object('transaction_id',v_tx,'principal_paid_minor_units',v_contract.outstanding_principal_minor_units::text,
+        'interest_paid_minor_units',v_interest::text,'late_fee_paid_minor_units',v_late_fee::text,
         'future_interest_waived_minor_units',v_future_interest_waived));
   return jsonb_build_object('transaction_id',v_tx,'status','paid','replayed',false,
     'principal_paid_minor_units',v_contract.outstanding_principal_minor_units,
     'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
     'future_interest_waived_minor_units',v_future_interest_waived,
-    'payoff_total_minor_units',v_total);
+    'payoff_total_minor_units',v_total::text);
 end;
 $$;
 
