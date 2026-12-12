@@ -666,3 +666,10 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Loan applications now snapshot the offered rate, term, repayment method, origination fee and late-fee limits. Loan contracts retain the accepted values; schedule generation and repayments use those snapshots instead of mutable catalogue values.
 - Added PostgreSQL integration coverage that edits a loan product after application and verifies that approval and repayment retain the original terms. Validation for these latest commits has not yet been observed; no production migration or deployment is claimed.
+
+
+## Deposit maturity boundary correction — 2026-12-12
+
+- Replaced calendar-date subtraction in deposit settlement with complete elapsed 24-hour periods, capped at the contract's stored maturity instant.
+- Added a PostgreSQL integration case for a one-day deposit opened one second before midnight; closing after midnight but before the exact maturity instant must fail and leave the contract active.
+- Added a static contract assertion and documented the maturity semantics. Latest CI for this change is pending; the staged SQL remains outside executable migrations and no production deployment is claimed.
