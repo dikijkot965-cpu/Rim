@@ -11,7 +11,7 @@ import {
 const decision = (overrides = {}) => createMonetaryPolicyDecision({
   id: 'rcb-decision-2026-001',
   version: 1,
-  currencyCode: 'LUNA',
+  currencyCode: 'LUN',
   previousPolicyRateBasisPoints: 800,
   policyRateBasisPoints: 900,
   reserveRatioBasisPoints: 500,
@@ -86,8 +86,8 @@ test('policy-rate pass-through uses half-even rounding and reports floor/cap con
 
 test('policy transmission produces stable, currency-scoped proposals without mutating contracts', () => {
   const products = [
-    { productId: 'loan-b', productType: 'loan', currencyCode: 'LUNA', annualRateBasisPoints: 1200, passThroughBasisPoints: 10000 },
-    { productId: 'deposit-a', productType: 'deposit', currencyCode: 'LUNA', annualRateBasisPoints: 500, passThroughBasisPoints: 5000 }
+    { productId: 'loan-b', productType: 'loan', currencyCode: 'LUN', annualRateBasisPoints: 1200, passThroughBasisPoints: 10000 },
+    { productId: 'deposit-a', productType: 'deposit', currencyCode: 'LUN', annualRateBasisPoints: 500, passThroughBasisPoints: 5000 }
   ];
   const result = derivePolicyRateProductUpdates({ decision: decision(), products });
   assert.deepEqual(result.map(row => row.productId), ['deposit-a', 'loan-b']);
