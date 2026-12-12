@@ -95,14 +95,20 @@ where id=(select product_id from rim_private.bank_loan_applications order by cre
 
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
 update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days',maturity_at=now()-interval '1 day'
-where id=(select id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
+where product_id=(select id from rim_private.bank_deposit_products where name='30 day test deposit' limit 1);
+-- Simulate a one-day contract opened one second before midnight. The calendar
+-- date has advanced, but its exact 24-hour maturity instant is still ahead.
+update rim_private.bank_deposit_contracts
+set opened_at=date_trunc('day',now())-interval '1 second',
+    maturity_at=date_trunc('day',now())+interval '1 day'-interval '1 second'
+where product_id=(select id from rim_private.bank_deposit_products where name='1 day no early exit' limit 1);
 -- Changing the catalogue after a customer has opened a deposit must not alter
 -- the customer's accepted rate, term, compounding or early-exit rules.
 update rim_private.bank_deposit_products
 set annual_rate_basis_points=0,term_days=365,day_count_basis=360,
     compounding='simple',early_withdrawal_allowed=false,
     early_withdrawal_penalty_basis_points=10000
-where id=(select product_id from rim_private.bank_deposit_contracts order by opened_at desc limit 1);
+where id=(select id from rim_private.bank_deposit_products where name='30 day test deposit' limit 1);
 update rim_private.bank_loan_installments set due_at=current_date-1
 where contract_id=(select id from rim_private.bank_loan_contracts order by created_at desc limit 1)
   and sequence=1;
@@ -110,13 +116,24 @@ where contract_id=(select id from rim_private.bank_loan_contracts order by creat
 set role authenticated;
 do $bank_contract_settlement$
 declare
-  deposit_id uuid; loan_id uuid; close_result jsonb; repay_result jsonb; replay jsonb;
+  deposit_id uuid; early_deposit_id uuid; loan_id uuid; close_result jsonb; repay_result jsonb; replay jsonb;
   paid_principal bigint; paid_interest bigint; paid_fee bigint;
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
 begin
   perform set_config('request.jwt.claim.sub',borrower::text,false);
   select contract_id into deposit_id from public.rim_bank_my_deposits() order by opened_at desc limit 1;
-  select contract_id into loan_id from public.rim_bank_my_loans() order by created_at desc limit 1;
+  select contract_id into early_deposit_id from public.rim_bank_my_deposits()
+    where product_name='1 day no early exit' order by opened_at desc limit 1;
+  begin
+    perform public.rim_bank_close_deposit(early_deposit_id,'contract-deposit-premature-close-01');
+    raise exception using errcode='P0001',message='premature_deposit_close_was_allowed';
+  exception when sqlstate '55000' then
+    null; -- Expected: a calendar-date boundary must not count as a full 24 hours.
+  end;
+  if not exists(select 1 from public.rim_bank_my_deposits()
+      where contract_id=early_deposit_id and status='active') then
+    raise exception 'premature deposit close changed contract state';
+  end if;
   close_result:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
   if close_result->>'status'<>'closed' or (close_result->>'payout_minor_units')::bigint<=9000 then
     raise exception 'deposit maturity settlement failed: %',close_result;
