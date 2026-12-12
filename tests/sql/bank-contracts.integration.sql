@@ -124,6 +124,18 @@ end
 $bank_contract_setup$;
 reset role;
 
+-- Enforce separation of duties at the table boundary as well as in the RPC.
+do $loan_review_separation$
+begin
+  begin
+    update rim_private.bank_loan_applications
+    set reviewed_by=applicant_user_id
+    where idempotency_key='contract-loan-self-apply-01';
+    raise exception 'database accepted self-review of a loan application';
+  exception when check_violation then null; end;
+end
+$loan_review_separation$;
+
 -- A loan application must retain the offer shown to the borrower even if the
 -- bank edits its public product before a manager reviews the application.
 update rim_private.bank_loan_products
