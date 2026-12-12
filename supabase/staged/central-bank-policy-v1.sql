@@ -52,7 +52,7 @@ create index if not exists rcb_policy_decisions_history
 create table if not exists rim_private.rcb_audit_events (
   id bigint generated always as identity primary key,
   actor_user_id uuid not null references auth.users(id) on delete restrict,
-  action text not null check (action in ('official_appointed','official_revoked','policy_decision_recorded')),
+  event_action text not null check (event_action in ('official_appointed','official_revoked','policy_decision_recorded')),
   subject_type text not null,
   subject_id uuid not null,
   reason text not null,
@@ -125,7 +125,7 @@ begin
     insert into rim_private.rcb_official_appointments(user_id,role,appointed_by,appointment_reason)
     values(p_user_id,p_role,v_actor,p_reason)
     returning id into v_appointment_id;
-    insert into rim_private.rcb_audit_events(actor_user_id,action,subject_type,subject_id,reason,after_state)
+    insert into rim_private.rcb_audit_events(actor_user_id,event_action,subject_type,subject_id,reason,after_state)
     values(v_actor,'official_appointed','rcb_official_appointment',v_appointment_id,p_reason,
       jsonb_build_object('user_id',p_user_id,'role',p_role,'active',true));
     return v_appointment_id;
