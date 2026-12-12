@@ -93,6 +93,68 @@ begin
 end
 $acl$;
 
+-- Audit every private finance/bank/exchange table and every exposed finance RPC,
+-- not just representative objects. A future migration must not widen the API ACL.
+do $finance_acl_inventory$
+declare
+  v_object record;
+  v_privilege text;
+begin
+  if has_schema_privilege('anon','rim_private','usage')
+     or has_schema_privilege('authenticated','rim_private','usage') then
+    raise exception 'private financial schema is exposed to API roles';
+  end if;
+
+  for v_object in
+    select c.oid,c.relname,c.relrowsecurity
+    from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='rim_private'
+      and c.relkind in ('r','p')
+      and (
+        c.relname like 'financial_%'
+        or c.relname like 'exchange_%'
+        or c.relname like 'bank_%'
+        or c.relname='banks'
+      )
+  loop
+    if not v_object.relrowsecurity then
+      raise exception 'RLS is disabled on rim_private.%',v_object.relname;
+    end if;
+    foreach v_privilege in array array['select','insert','update','delete','truncate','references','trigger'] loop
+      if has_table_privilege('anon',v_object.oid,v_privilege)
+         or has_table_privilege('authenticated',v_object.oid,v_privilege) then
+        raise exception 'API role has % privilege on rim_private.%',v_privilege,v_object.relname;
+      end if;
+    end loop;
+  end loop;
+
+  for v_object in
+    select p.oid,p.proname,p.proconfig,p.prosecdef
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and (
+        p.proname like 'rim_finance_%'
+        or p.proname like 'rim_exchange_%'
+        or p.proname like 'rim_bank_%'
+      )
+  loop
+    if not v_object.prosecdef then
+      raise exception 'financial RPC % is not SECURITY DEFINER',v_object.proname;
+    end if;
+    if v_object.proconfig is null
+       or not exists(select 1 from unnest(v_object.proconfig) setting where setting like 'search_path=%') then
+      raise exception 'financial RPC % has no pinned search_path',v_object.proname;
+    end if;
+    if not has_function_privilege('authenticated',v_object.oid,'execute')
+       or has_function_privilege('anon',v_object.oid,'execute') then
+      raise exception 'financial RPC % has an incorrect API role ACL',v_object.proname;
+    end if;
+  end loop;
+end
+$finance_acl_inventory$;
+
 update rim_private.financial_accounts set status='frozen'
  where owner_type='user' and owner_id='00000000-0000-4000-8000-000000000002' and currency_code='TST';
 set role authenticated;

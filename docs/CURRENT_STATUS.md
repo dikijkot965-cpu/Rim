@@ -1,3 +1,14 @@
+## Financial economy implementation — 2026-12-11 (iteration 242 working branch)
+
+- Merged PR #87: currency creation and issuance now respect the selected currency's 0–6 fraction digits.
+- Current branch fixes the bank catalogue selector so customers can browse active public banks, not only banks they own. Bank product creation now parses limits using each currency's configured precision; credit managers can access loan-product creation without receiving deposit-product permissions.
+- Added bank staff assignment and bank audit views using the existing authenticated RPCs.
+- Added customer deposit open/close, loan application, bank review/disbursement, installment schedule and repayment application flows.
+- Added issuer-owned private virtual currencies: users can create up to 10 currencies, set 0–6 fractional digits and a supply cap, view their own currencies, and issue units to another user. Issuer checks, idempotency, supply caps and double-entry postings are server-side. SQL is staged in `supabase/staged/user-currencies-v1.sql`; it is not deployed. Added service/repository methods and disposable PostgreSQL 17 integration tests.
+- The corresponding SQL is in `supabase/staged/bank-contracts-v1.sql`, outside executable migrations. It is NOT deployed. The UI will report the contract RPCs as unavailable until a CLI-generated migration passes isolated replay, production schema parity and the existing `db_push_allowed=false` gate.
+- The contract implementation currently supports partial/full payment of the next scheduled installment; full early payoff/re-amortization and background daily accrual are not implemented. External cash rails, securities exchange, RCB, username market and channel monetization remain open work.
+- No production database writes, E2E changes, RIN/MCP changes or real-money settlement were performed in this iteration.
+
 ## Current financial production state — 2026-12-10
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
@@ -644,3 +655,49 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Added a strict allow-list for programmatic pane selection before constructing selectors.
 - Added regression contracts for pane hierarchy and pane allow-listing.
 - No database or financial journal data changed.
+
+
+## Deposit contract immutability hardening — 2026-12-12
+
+- Deposit contracts now snapshot the annual rate, term, day-count basis, compounding mode, early-withdrawal permission and penalty at opening.
+- Maturity settlement uses the accepted contract snapshot rather than the mutable public product catalogue, preventing retroactive changes to customer terms.
+- Added a disposable PostgreSQL integration scenario that edits the source product after deposit opening and then verifies settlement still succeeds under the original accepted terms.
+- The staged SQL and tests are committed to the open finance PR branch. Required GitHub Actions validation is running; no production migration, production database write or deployment is claimed.
+
+- Loan applications now snapshot the offered rate, term, repayment method, origination fee and late-fee limits. Loan contracts retain the accepted values; schedule generation and repayments use those snapshots instead of mutable catalogue values.
+- Added PostgreSQL integration coverage that edits a loan product after application and verifies that approval and repayment retain the original terms. Validation for these latest commits has not yet been observed; no production migration or deployment is claimed.
+
+
+## Deposit maturity boundary correction — 2026-12-12
+
+- Replaced calendar-date subtraction in deposit settlement with complete elapsed 24-hour periods, capped at the contract's stored maturity instant.
+- Added a PostgreSQL integration case for a one-day deposit opened one second before midnight; closing after midnight but before the exact maturity instant must fail and leave the contract active.
+- Added a static contract assertion and documented the maturity semantics. Latest CI for this change is pending; the staged SQL remains outside executable migrations and no production deployment is claimed.
+
+- Corrected deposit settlement journal construction for 0% rates and rounded-to-zero interest: no zero-amount journal rows are inserted. Added disposable PostgreSQL coverage for opening and closing a 0% deposit after returning the matured principal.
+- The current follow-up package also covers exact 24-hour maturity boundaries across midnight. CI is being rerun against the latest branch head.
+
+- Banking idempotency is now checked before mutable catalogue availability: retries of a previously accepted deposit opening or loan application still resolve after the bank pauses the product. Disposable PostgreSQL tests exercise both pause/retry/reactivate sequences.
+- Finance migration generation now refreshes an existing CLI-generated migration from the current staged SQL on every run, then replays the full local migration history before committing. This closes a stale-generated-migration gap in the previous workflow.
+
+- Deposit-open idempotent retries now return the contract's actual current state; retrying the opening command after closure reports `closed` rather than incorrectly reporting `active`. Added PostgreSQL coverage for the closed-contract replay.
+- Duplicate deposit-opening and loan-application commands now repeat the idempotency lookup after acquiring the product-row lock, so concurrent retries observe the committed original result before mutable availability checks. Bank active-state checks are protected by a share lock.
+
+
+### Banking follow-up — early payoff proposal (2026-12-12)
+
+Added staged borrower payoff quote and early settlement RPCs. The payoff amount is computed server-side from outstanding principal, contractually due interest and overdue fees; future scheduled interest is waived. Settlement is atomic, hold-aware, journal-balanced, audited and idempotent. PostgreSQL integration coverage verifies quote reconciliation, waived future interest, final paid state and replay. This remains a staged SQL proposal until full migration generation/replay and production schema parity gates pass.
+
+Early payoff is permitted only when the bank's accepted product terms allow it. That permission is snapshotted on the loan application and final contract, so later catalogue edits cannot change an existing borrower's rights.
+
+Future interest waived by early payoff is recorded on each installment and displayed separately in the loan schedule; it is not misrepresented as cash paid. The quote is informational and the server recomputes the settlement amount while holding the relevant locks.
+
+
+## Finance iteration 242 — validation and audit update (2026-12-12)
+
+- Corrected private virtual-currency ledger account ownership: issuer funding accounts use `owner_type='issuer'`, not `central_bank`. This preserves the distinction between private issuers and the Roman Central Bank in ledger queries and institutional reporting.
+- Added static SQL contract assertions and a disposable PostgreSQL lifecycle assertion proving that a private issuer receives exactly an issuer-owned account and no central-bank account for the private currency.
+- Verified on commit `1ff554704d22038da25b3c852366134cd1e2c1dc`: financial-ledger PostgreSQL integration, SQL security integration, non-E2E security regression, platform hardening, and full build/package verification all passed. Browser smoke, architecture/syntax checks, unit/regression suite, and Signal relay integration also passed.
+- The separate full-history migration-generation workflow failed during `supabase start` / local `db reset`, before it reached the new finance SQL. The first historical migration (`20261031195853_rim_privacy_and_locales_v2.sql`) alters `public.profiles`, but a clean local database has no baseline migration creating that pre-existing production table. The live production project confirms `public.profiles` exists; this is a missing historical baseline/replayability issue, not a finance SQL failure.
+- No production migration, schema write, external payment integration, or deployment was performed. `db_push_allowed=false` remains in force. Do not promote staged banking SQL until the initial schema baseline is reconstructed and the complete migration history replays cleanly.
+\n## Finance continuation — production ACL and migration-baseline audit (2026-12-12)\n\n- Re-queried the live PostgreSQL catalog read-only. All 13 private finance/bank/exchange tables have RLS enabled; anon/authenticated have no direct table privileges. The 28 public finance/exchange/bank RPCs are authenticated-only SECURITY DEFINER endpoints with pinned search_path values.\n- Current production ledger snapshot: 2 currencies, 2 accounts, 0 journal entries, 0 posted transactions and 0 holds. The four bank contract/application/installment tables from staged banking SQL are not present in production.\n- Supabase critical issues: 0. Warning inventory still includes leaked-password protection disabled, 95 authenticated-executable public SECURITY DEFINER functions application-wide, and one duplicate permissive SELECT policy on E2E diagnostics. The latter is unrelated to finance and was not changed.\n- A catalog comparison of all 2026-12-12 production public tables against CREATE TABLE statements retained in the applied migration ledger found 64 pre-migration baseline candidates and 138 tables created by tracked migrations. The earliest tracked migrations already alter six pre-existing public tables: profiles, user_settings, user_reports, conversations, chat_messages and chat_message_attachments. Other referenced tables in those early migration files are created by tracked migrations.\n- Added read-only diagnostic supabase/diagnostics/rim_migration_baseline_audit.sql to reproduce this classification and list early migration dependencies. It performs no DDL/DML and must not be used as a substitute for a reviewed schema baseline.\n- Expanded tests/sql/financial-core-ledger.integration.sql to audit every private finance/bank/exchange table for RLS and denied API-role privileges, and every finance RPC for SECURITY DEFINER, pinned search_path and authenticated-only execution.\n- No production writes, migration applications, payment integrations, or deployments were performed. The staged bank contract SQL remains gated until a complete baseline and clean full-history replay are available.\n\n## Finance continuation — reviewer separation and full validation (2026-12-12)\n\n- Added separation-of-duties protection to staged bank loan review: the applicant cannot review their own application even when they also hold an owner/chair/director/credit-manager role.\n- Added a PostgreSQL CHECK constraint preventing reviewed_by from equalling applicant_user_id, so the invariant also holds for privileged direct writes. The disposable lifecycle test verifies both the RPC rejection and direct database constraint.\n- Expanded financial ACL integration coverage across every private finance/bank/exchange table and every finance RPC: RLS enabled, no direct anon/authenticated table privileges, pinned SECURITY DEFINER search_path, authenticated execution and no anon execution.\n- Latest exact branch head c425389362ab216086f64b8a98f51b41a8910447 passed all five GitHub Actions workflows: financial PostgreSQL lifecycle, security SQL integration, non-E2E security regression, platform hardening, and build/package verification. Build included browser smoke, architecture/syntax checks, full unit/regression suite, Signal relay integration and source packaging.\n- Full-history migration generation remains blocked at the first tracked migration: clean local Supabase applies 20261031195853_rim_privacy_and_locales_v2.sql, which alters public.profiles before any tracked migration creates it. The generator stops before db reset and does not commit the generated staged finance migration.\n- The read-only baseline diagnostic was executed against production; all three statements ran successfully. It reports 64 pre-migration baseline candidate tables, 138 tables created by tracked migrations, and identifies the first migration dependencies. No baseline DDL was generated or applied.\n- Production remains unchanged: no DDL/DML, migration push, external payment integration or deployment. E2E/auth/RIN/MCP implementation was not modified.\n

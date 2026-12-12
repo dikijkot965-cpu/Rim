@@ -6,7 +6,7 @@ import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financ
 function fakeRepository() {
   const calls = [];
   const repository = Object.fromEntries([
-    'getCurrencies','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser'
+    'getCurrencies','getMyIssuedCurrencies','getMyHolds','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser','createMyCurrency','issueMyCurrency'
   ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
 }
@@ -140,4 +140,76 @@ test('repository surfaces Supabase errors without swallowing them', async () => 
   const failure = new Error('rpc unavailable');
   const repository = new FinancialLedgerRepository({ rpc: async () => ({ data: null, error: failure }) });
   await assert.rejects(() => repository.openWallet('LUNA'), failure);
+});
+
+
+test('issuer-owned currency creation validates precision and caps before RPC', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id:'issuer-1' }) });
+  assert.equal((await service.createMyCurrency({
+    currencyCode:'mine',name:'Private Coin',symbol:'MC',fractionDigits:3,maxSupplyMinorUnits:50000n
+  })).ok,true);
+  assert.equal(calls[0].name,'createMyCurrency');
+  assert.equal(calls[0].value.currencyCode,'MINE');
+  assert.equal(calls[0].value.maxSupplyMinorUnits,'50000');
+  assert.equal((await service.createMyCurrency({
+    currencyCode:'BAD',name:'Bad',symbol:'B',fractionDigits:7
+  })).ok,false);
+  assert.equal(calls.length,1);
+});
+
+test('issuer-owned currency listing and issuance use dedicated repository methods', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id:'issuer-1' }) });
+  assert.equal((await service.getMyIssuedCurrencies()).ok,true);
+  assert.equal((await service.issueMyCurrency({
+    userId:'recipient-1',currencyCode:'mine',amountMinorUnits:12345n,idempotencyKey:'private-issue-01'
+  })).ok,true);
+  assert.deepEqual(calls.map(x=>x.name),['getMyIssuedCurrencies','issueMyCurrency']);
+  assert.deepEqual(calls[1].value,{
+    userId:'recipient-1',currencyCode:'MINE',amountMinorUnits:'12345',idempotencyKey:'private-issue-01'
+  });
+  assert.equal((await service.issueMyCurrency({
+    userId:'recipient-1',currencyCode:'MINE',amountMinorUnits:0n,idempotencyKey:'private-issue-02'
+  })).ok,false);
+  assert.equal(calls.length,2);
+});
+
+test('private currency RPC repository adapters use dedicated authenticated function names', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name,args) => { calls.push({name,args}); return {data:[],error:null}; }
+  });
+  await repository.getMyIssuedCurrencies();
+  await repository.createMyCurrency({
+    currencyCode:'MINE',name:'Mine',symbol:'M',fractionDigits:3,maxSupplyMinorUnits:'50000'
+  });
+  await repository.issueMyCurrency({
+    userId:'recipient-1',currencyCode:'MINE',amountMinorUnits:'12345',idempotencyKey:'private-issue-03'
+  });
+  assert.deepEqual(calls.map(x=>x.name),[
+    'rim_finance_my_issued_currencies','rim_finance_create_my_currency','rim_finance_issue_my_currency'
+  ]);
+  assert.equal(calls[1].args.p_fraction_digits,3);
+  assert.equal(calls[2].args.p_amount_minor_units,'12345');
+});
+
+
+test('hold history is authenticated and fetched through a dedicated repository operation', async () => {
+  const { repository, calls } = fakeRepository();
+  const signedOut = new FinancialCoreService({ repository, getUser:() => null });
+  assert.equal((await signedOut.getMyHolds()).ok,false);
+  const service = new FinancialCoreService({ repository, getUser:() => ({id:'u1'}) });
+  assert.equal((await service.getMyHolds()).ok,true);
+  assert.deepEqual(calls,[{name:'getMyHolds',value:undefined}]);
+});
+
+test('hold history repository uses the owner-scoped RPC without direct table access', async () => {
+  const calls=[];
+  const repository = new FinancialLedgerRepository({
+    rpc:async (name,args)=>{calls.push({name,args});return {data:[{hold_id:'h1',hold_status:'active'}],error:null};}
+  });
+  const rows=await repository.getMyHolds();
+  assert.equal(rows[0].hold_id,'h1');
+  assert.deepEqual(calls,[{name:'rim_finance_my_holds',args:undefined}]);
 });
