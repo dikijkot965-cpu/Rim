@@ -7,7 +7,7 @@ function setup(user = { id: 'user-1' }) {
   const calls = [];
   const repository = Object.fromEntries([
     'openDeposit','listMyDeposits','closeDeposit','applyForLoan','listMyLoanApplications',
-    'listLoanApplications','reviewLoanApplication','listMyLoans','listLoanInstallments','repayLoan'
+    'listLoanApplications','reviewLoanApplication','listMyLoans','listLoanInstallments','repayLoan','getLoanPayoffQuote','payoffLoan'
   ].map(name => [name, async value => { calls.push({ name, value }); return { ok: true }; }]));
   return { service: new BankingService({ repository, getUser: () => user }), calls };
 }
@@ -73,4 +73,25 @@ test('banking contract repository maps every command to a dedicated RPC and seri
   assert.equal(calls[0].args.p_amount_minor_units,'9007199254740993');
   assert.equal(calls[1].args.p_amount_minor_units,'9007199254740994');
   assert.equal(calls[3].args.p_amount_minor_units,'9007199254740995');
+});
+
+
+test('early payoff quote and settlement validate contract and idempotency key', async () => {
+  const { service, calls } = setup();
+  assert.equal((await service.getLoanPayoffQuote('')).ok,false);
+  assert.equal((await service.payoffLoan({ contractId:'c1',idempotencyKey:'x' })).ok,false);
+  assert.equal((await service.getLoanPayoffQuote('c1')).ok,true);
+  assert.equal((await service.payoffLoan({ contractId:'c1',idempotencyKey:'loan-payoff-01' })).ok,true);
+  assert.deepEqual(calls.slice(-2).map(item=>item.name),['getLoanPayoffQuote','payoffLoan']);
+});
+
+test('banking repository maps payoff quote and command to authenticated RPC names', async () => {
+  const calls = [];
+  const repository = new BankingRepository({ rpc: async (name,args) => { calls.push({name,args}); return { data: {}, error:null }; } });
+  await repository.getLoanPayoffQuote('contract-1');
+  await repository.payoffLoan({ contractId:'contract-1',idempotencyKey:'loan-payoff-01' });
+  assert.deepEqual(calls,[
+    {name:'rim_bank_loan_payoff_quote',args:{p_contract_id:'contract-1'}},
+    {name:'rim_bank_payoff_loan',args:{p_contract_id:'contract-1',p_idempotency_key:'loan-payoff-01'}}
+  ]);
 });
