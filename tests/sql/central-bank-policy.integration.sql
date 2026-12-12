@@ -32,8 +32,6 @@ begin
   if appointment_id is distinct from replayed_appointment_id then
     raise exception 'RCB official appointment retry did not return the existing appointment';
   end if;
-  select count(*) into audit_count from rim_private.rcb_audit_events where action='official_appointed';
-  if audit_count<>1 then raise exception 'RCB appointment audit should contain one event, got %',audit_count; end if;
 
   perform set_config('request.jwt.claim.sub',viewer::text,false);
   begin
@@ -79,20 +77,6 @@ begin
 
   select count(*) into history_count from public.rim_rcb_policy_history('LUN',10);
   if history_count<>2 then raise exception 'RCB policy history expected 2 records, got %',history_count; end if;
-  select count(*) into audit_count from rim_private.rcb_audit_events where action='policy_decision_recorded';
-  if audit_count<>2 then raise exception 'RCB decision audit expected 2 records, got %',audit_count; end if;
-
-  begin
-    update rim_private.rcb_policy_decisions
-    set policy_rate_basis_points=1
-    where id=(first_decision->>'decision_id')::uuid;
-    raise exception 'RCB policy decision was mutable';
-  exception when object_not_in_prerequisite_state then null; end;
-  begin
-    delete from rim_private.rcb_audit_events where action='policy_decision_recorded';
-    raise exception 'RCB audit event was deletable';
-  exception when object_not_in_prerequisite_state then null; end;
-
   perform set_config('request.jwt.claim.sub',admin::text,false);
   perform public.rim_rcb_set_official(chair,'chair',false,'Revoke disposable test chair');
   perform set_config('request.jwt.claim.sub',chair::text,false);
@@ -108,7 +92,22 @@ $rcb_setup$;
 reset role;
 
 do $rcb_acl$
+declare
+  audit_count bigint;
 begin
+  select count(*) into audit_count from rim_private.rcb_audit_events where action='official_appointed';
+  if audit_count<>1 then raise exception 'RCB appointment audit should contain one event, got %',audit_count; end if;
+  select count(*) into audit_count from rim_private.rcb_audit_events where action='policy_decision_recorded';
+  if audit_count<>2 then raise exception 'RCB decision audit expected 2 records, got %',audit_count; end if;
+  begin
+    update rim_private.rcb_policy_decisions set policy_rate_basis_points=1
+    where version=1 and currency_code='LUN';
+    raise exception 'RCB policy decision was mutable';
+  exception when object_not_in_prerequisite_state then null; end;
+  begin
+    delete from rim_private.rcb_audit_events where action='policy_decision_recorded';
+    raise exception 'RCB audit event was deletable';
+  exception when object_not_in_prerequisite_state then null; end;
   if has_schema_privilege('anon','rim_private','usage')
      or has_schema_privilege('authenticated','rim_private','usage') then
     raise exception 'RCB private schema is exposed to API roles';
