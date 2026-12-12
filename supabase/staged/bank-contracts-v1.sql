@@ -438,6 +438,13 @@ begin
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_loan_application' using errcode='22023';
   end if;
+  v_hash:=md5(concat_ws('|','bank-loan-application',p_product_id::text,p_amount_minor_units::text,p_first_due_at::text));
+  select * into v_existing from rim_private.bank_loan_applications
+    where applicant_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    return v_existing.id;
+  end if;
   select p.* into v_product from rim_private.bank_loan_products p join rim_private.banks b on b.id=p.bank_id
     where p.id=p_product_id and p.status='active' and b.status='active';
   if not found then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
@@ -447,7 +454,7 @@ begin
   if not exists(select 1 from rim_private.financial_currencies where currency_code=v_product.currency_code and status='active') then
     raise exception 'loan_currency_not_available' using errcode='55000';
   end if;
-  v_hash:=md5(concat_ws('|','bank-loan-application',p_product_id::text,p_amount_minor_units::text,p_first_due_at::text));
+
   insert into rim_private.bank_loan_applications(bank_id,product_id,applicant_user_id,currency_code,
     requested_principal_minor_units,annual_rate_basis_points,term_months,repayment_method,
     origination_fee_basis_points,late_fee_basis_points,maximum_late_fee_minor_units,
