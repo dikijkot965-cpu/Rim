@@ -885,36 +885,7 @@ declare
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_contract_id is null or p_idempotency_key is null
-     or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}
-revoke all on function rim_private.bank_build_loan_schedule(bigint,integer,integer,text,date) from public,anon,authenticated;
-revoke all on function public.rim_bank_open_deposit(uuid,bigint,text) from public,anon,authenticated;
-revoke all on function public.rim_bank_my_deposits() from public,anon,authenticated;
-revoke all on function public.rim_bank_close_deposit(uuid,text) from public,anon,authenticated;
-revoke all on function public.rim_bank_apply_for_loan(uuid,bigint,date,text) from public,anon,authenticated;
-revoke all on function public.rim_bank_my_loan_applications() from public,anon,authenticated;
-revoke all on function public.rim_bank_list_loan_applications(uuid) from public,anon,authenticated;
-revoke all on function public.rim_bank_review_loan_application(uuid,text,text,text) from public,anon,authenticated;
-revoke all on function public.rim_bank_my_loans() from public,anon,authenticated;
-revoke all on function public.rim_bank_loan_installments(uuid) from public,anon,authenticated;
-revoke all on function public.rim_bank_repay_loan(uuid,bigint,text) from public,anon,authenticated;
-revoke all on function public.rim_bank_loan_payoff_quote(uuid) from public,anon,authenticated;
-revoke all on function public.rim_bank_payoff_loan(uuid,text) from public,anon,authenticated;
-
-grant execute on function public.rim_bank_open_deposit(uuid,bigint,text) to authenticated;
-grant execute on function public.rim_bank_my_deposits() to authenticated;
-grant execute on function public.rim_bank_close_deposit(uuid,text) to authenticated;
-grant execute on function public.rim_bank_apply_for_loan(uuid,bigint,date,text) to authenticated;
-grant execute on function public.rim_bank_my_loan_applications() to authenticated;
-grant execute on function public.rim_bank_list_loan_applications(uuid) to authenticated;
-grant execute on function public.rim_bank_review_loan_application(uuid,text,text,text) to authenticated;
-grant execute on function public.rim_bank_my_loans() to authenticated;
-grant execute on function public.rim_bank_loan_installments(uuid) to authenticated;
-grant execute on function public.rim_bank_repay_loan(uuid,bigint,text) to authenticated;
-grant execute on function public.rim_bank_loan_payoff_quote(uuid) to authenticated;
-grant execute on function public.rim_bank_payoff_loan(uuid,text) to authenticated;
-
-commit;
- then
+     or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_loan_payoff' using errcode='22023';
   end if;
   select * into v_contract from rim_private.bank_loan_contracts
@@ -1039,9 +1010,9 @@ commit;
         'interest_paid_minor_units',v_interest::text,'late_fee_paid_minor_units',v_late_fee::text,
         'future_interest_waived_minor_units',v_future_interest_waived));
   return jsonb_build_object('transaction_id',v_tx,'status','paid','replayed',false,
-    'principal_paid_minor_units',v_contract.outstanding_principal_minor_units,
+    'principal_paid_minor_units',v_contract.outstanding_principal_minor_units::text,
     'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
-    'future_interest_waived_minor_units',v_future_interest_waived,
+    'future_interest_waived_minor_units',v_future_interest_waived::text,
     'payoff_total_minor_units',v_total::text);
 end;
 $$;
