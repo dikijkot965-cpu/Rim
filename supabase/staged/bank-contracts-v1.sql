@@ -461,8 +461,19 @@ begin
     if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
     return v_existing.id;
   end if;
-  select p.* into v_product from rim_private.bank_loan_products p join rim_private.banks b on b.id=p.bank_id
-    where p.id=p_product_id and p.status='active' and b.status='active';
+  -- Serialize duplicate submissions on the product row, then recheck the
+  -- idempotency record before evaluating mutable catalogue availability.
+  select p.* into v_product from rim_private.bank_loan_products p
+    where p.id=p_product_id for update;
+  if not found then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
+  select * into v_existing from rim_private.bank_loan_applications
+    where applicant_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    return v_existing.id;
+  end if;
+  if v_product.status<>'active' then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
+  perform 1 from rim_private.banks where id=v_product.bank_id and status='active' for share;
   if not found then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
   if p_amount_minor_units not between v_product.minimum_principal_minor_units and v_product.maximum_principal_minor_units then
     raise exception 'loan_amount_outside_product_limits' using errcode='22023';
