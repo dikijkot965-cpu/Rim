@@ -214,6 +214,10 @@ begin
     return jsonb_build_object('decision_id',v_existing.id,'version',v_existing.version,'replayed',true);
   end if;
 
+  if p_effective_at < clock_timestamp() then
+    raise exception 'rcb_policy_effective_time_in_past' using errcode='22023';
+  end if;
+
   select coalesce(max(version),0),coalesce((array_agg(policy_rate_basis_points order by version desc))[1],0)
   into v_version,v_previous
   from rim_private.rcb_policy_decisions
