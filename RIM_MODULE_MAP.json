@@ -47,6 +47,7 @@
       "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
+      "src/application/central-bank-policy-service.js",
       "src/application/channel-command-service.js",
       "src/application/channel-directory-controller.js",
       "src/application/channel-feed-controller.js",
@@ -117,6 +118,7 @@
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
+      "src/infrastructure/supabase/central-bank-policy-repository.js",
       "src/infrastructure/supabase/channel-feed-repository.js",
       "src/infrastructure/supabase/channel-repository.js",
       "src/infrastructure/supabase/channel-settings-repository.js",
@@ -178,6 +180,7 @@
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
       "tests/central-bank-policy-migration-contract.test.js",
+      "tests/central-bank-policy-service.test.js",
       "tests/central-bank-policy.test.js",
       "tests/currency-catalog-migration-contract.test.js",
       "tests/domain-connection-121.test.js",
