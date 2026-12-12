@@ -8,7 +8,7 @@ const publicFunctions = [
   'rim_bank_open_deposit','rim_bank_my_deposits','rim_bank_close_deposit',
   'rim_bank_apply_for_loan','rim_bank_my_loan_applications','rim_bank_list_loan_applications',
   'rim_bank_review_loan_application','rim_bank_my_loans','rim_bank_loan_installments',
-  'rim_bank_repay_loan'
+  'rim_bank_repay_loan','rim_bank_loan_payoff_quote','rim_bank_payoff_loan'
 ];
 
 test('bank contract proposal is explicitly staged and never silently presented as deployed', () => {
@@ -156,4 +156,26 @@ test('integration workflow executes the staged contract SQL in disposable Postgr
   assert.match(workflow, /postgres:17/);
   assert.match(workflow, /supabase\/staged\/bank-contracts-v1\.sql/);
   assert.match(workflow, /tests\/sql\/bank-contracts\.integration\.sql/);
+});
+
+
+test('early loan payoff is owner-scoped, idempotent and waives future scheduled interest', () => {
+  const quoteStart = sql.indexOf('create or replace function public.rim_bank_loan_payoff_quote');
+  const quoteEnd = sql.indexOf('$$;', quoteStart);
+  const quoteBody = sql.slice(quoteStart, quoteEnd);
+  assert.match(quoteBody, /borrower_user_id=v_actor/i);
+  assert.match(quoteBody, /due_at<=current_date/i);
+  assert.match(quoteBody, /future_interest_waived_minor_units/i);
+  const payoffStart = sql.indexOf('create or replace function public.rim_bank_payoff_loan');
+  const payoffEnd = sql.indexOf('$$;', payoffStart);
+  const payoffBody = sql.slice(payoffStart, payoffEnd);
+  assert.match(payoffBody, /for update/i);
+  assert.match(payoffBody, /idempotency_key_payload_mismatch/i);
+  assert.match(payoffBody, /insufficient_available_balance/i);
+  assert.match(payoffBody, /loan\.early_payoff_posted/i);
+  assert.match(payoffBody, /outstanding_principal_minor_units=0/i);
+  assert.match(payoffBody, /future_interest_waived_minor_units/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /early loan payoff did not waive future scheduled interest/i);
+  assert.match(integration, /early loan payoff idempotency replay failed/i);
 });
