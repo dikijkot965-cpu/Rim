@@ -115,7 +115,7 @@ reset role;
 -- bank edits its public product before a manager reviews the application.
 update rim_private.bank_loan_products
 set annual_rate_basis_points=0,term_months=12,repayment_method='equal_principal',
-    origination_fee_basis_points=0,late_fee_basis_points=0,
+    early_repayment_allowed=false,origination_fee_basis_points=0,late_fee_basis_points=0,
     maximum_late_fee_minor_units=0
 where id=(select product_id from rim_private.bank_loan_applications order by created_at desc limit 1);
 
@@ -212,6 +212,9 @@ begin
   -- Early payoff settles principal plus interest and fees already due, while
   -- waiving all future scheduled interest. The borrower has sufficient funds.
   payoff_quote:=public.rim_bank_loan_payoff_quote(loan_id);
+  if (payoff_quote->>'early_repayment_allowed')::boolean is distinct from true then
+    raise exception 'loan contract did not preserve the accepted early repayment permission';
+  end if;
   if (payoff_quote->>'payoff_total_minor_units')::bigint <>
        (payoff_quote->>'outstanding_principal_minor_units')::bigint+
        (payoff_quote->>'interest_due_minor_units')::bigint+
