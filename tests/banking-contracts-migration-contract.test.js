@@ -52,6 +52,17 @@ test('deposit lifecycle uses the immutable financial journal and currency-specif
   assert.match(sql, /idempotency_key_payload_mismatch/i);
 });
 
+test('zero-interest deposit closure never writes zero-value ledger entries', () => {
+  const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
+  const closeEnd = sql.indexOf('$;', closeStart);
+  const closeBody = sql.slice(closeStart, closeEnd);
+  assert.match(closeBody, /if v_interest>0 then[\s\S]*'debit',v_interest/i);
+  assert.match(closeBody, /if v_penalty>0 then[\s\S]*'credit',v_penalty/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /0 percent test deposit/i);
+  assert.match(integration, /zero-interest deposit failed to settle/i);
+});
+
 test('deposit contracts preserve the exact product terms accepted at opening', () => {
   for (const column of [
     'annual_rate_basis_points','term_days','day_count_basis','compounding',
