@@ -107,7 +107,7 @@ begin
     select 1 from public.app_user_roles r
     where r.user_id=v_actor and r.role='superadmin'
   ) then raise exception 'rcb_appointment_owner_required' using errcode='42501'; end if;
-  if p_user_id is null or p_role not in ('chair','policy_member','supervisor')
+  if p_user_id is null or p_role is null or p_role not in ('chair','policy_member','supervisor')
      or p_active is null or p_reason is null or length(btrim(p_reason)) not between 3 and 1000 then
     raise exception 'invalid_rcb_appointment' using errcode='22023';
   end if;
@@ -171,12 +171,124 @@ begin
     select 1 from rim_private.rcb_official_appointments a
     where a.user_id=v_actor and a.role='chair' and a.revoked_at is null
   ) then raise exception 'rcb_chair_required' using errcode='42501'; end if;
-  if v_currency !~ '^[A-Z][A-Z0-9_-]{1,11}$'
-     or p_policy_rate_basis_points not between 0 and 100000
-     or p_reserve_ratio_basis_points not between 0 and 10000
-     or p_deposit_facility_rate_basis_points not between 0 and p_policy_rate_basis_points
-     or p_lending_facility_rate_basis_points not between p_policy_rate_basis_points and 100000
-     or p_effective_at is null or p_effective_at < clock_timestamp()
+  if v_currency !~ '^[A-Z][A-Z0-9_-]{1,11}
+     or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
+    raise exception 'invalid_rcb_policy_decision' using errcode='22023';
+  end if;
+
+  v_hash := md5(concat_ws('|',v_currency,p_policy_rate_basis_points,p_reserve_ratio_basis_points,
+    p_deposit_facility_rate_basis_points,p_lending_facility_rate_basis_points,
+    (p_effective_at at time zone 'UTC')::text,btrim(p_reason)));
+
+  select * into v_existing from rim_private.rcb_policy_decisions
+  where decided_by=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then
+      raise exception 'idempotency_key_payload_mismatch' using errcode='22023';
+    end if;
+    return jsonb_build_object('decision_id',v_existing.id,'version',v_existing.version,'replayed',true);
+  end if;
+
+  if p_effective_at < clock_timestamp() then
+    raise exception 'rcb_policy_effective_time_in_past' using errcode='22023';
+  end if;
+
+  perform 1 from rim_private.financial_currencies c
+  where c.currency_code=v_currency and c.status='active'
+  for update;
+  if not found then raise exception 'rcb_currency_not_active' using errcode='P0002'; end if;
+
+  -- Recheck after the currency lock so concurrent idempotent retries serialize.
+  select * into v_existing from rim_private.rcb_policy_decisions
+  where decided_by=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then
+      raise exception 'idempotency_key_payload_mismatch' using errcode='22023';
+    end if;
+    return jsonb_build_object('decision_id',v_existing.id,'version',v_existing.version,'replayed',true);
+  end if;
+
+  select coalesce(max(version),0),coalesce((array_agg(policy_rate_basis_points order by version desc))[1],0)
+  into v_version,v_previous
+  from rim_private.rcb_policy_decisions
+  where currency_code=v_currency;
+  v_version := v_version+1;
+
+  insert into rim_private.rcb_policy_decisions(
+    currency_code,version,previous_policy_rate_basis_points,policy_rate_basis_points,
+    reserve_ratio_basis_points,deposit_facility_rate_basis_points,lending_facility_rate_basis_points,
+    effective_at,reason,decided_by,idempotency_key,request_hash
+  ) values (
+    v_currency,v_version,v_previous,p_policy_rate_basis_points,p_reserve_ratio_basis_points,
+    p_deposit_facility_rate_basis_points,p_lending_facility_rate_basis_points,
+    p_effective_at,btrim(p_reason),v_actor,p_idempotency_key,v_hash
+  ) returning id into v_decision_id;
+
+  insert into rim_private.rcb_audit_events(actor_user_id,action,subject_type,subject_id,reason,before_state,after_state)
+  values(v_actor,'policy_decision_recorded','rcb_policy_decision',v_decision_id,btrim(p_reason),
+    jsonb_build_object('currency_code',v_currency,'policy_rate_basis_points',v_previous),
+    jsonb_build_object('currency_code',v_currency,'version',v_version,
+      'policy_rate_basis_points',p_policy_rate_basis_points,
+      'reserve_ratio_basis_points',p_reserve_ratio_basis_points,
+      'deposit_facility_rate_basis_points',p_deposit_facility_rate_basis_points,
+      'lending_facility_rate_basis_points',p_lending_facility_rate_basis_points,
+      'effective_at',p_effective_at));
+  return jsonb_build_object('decision_id',v_decision_id,'version',v_version,'replayed',false);
+end;
+$$;
+
+create or replace function public.rim_rcb_policy_history(
+  p_currency_code text,
+  p_limit integer default 50
+) returns table(
+  decision_id uuid,
+  currency_code text,
+  version bigint,
+  previous_policy_rate_basis_points integer,
+  policy_rate_basis_points integer,
+  reserve_ratio_basis_points integer,
+  deposit_facility_rate_basis_points integer,
+  lending_facility_rate_basis_points integer,
+  effective_at timestamptz,
+  reason text,
+  decided_by uuid,
+  created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, auth, rim_private
+as $$
+begin
+  if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if p_currency_code is null or p_limit is null or p_limit not between 1 and 100 then
+    raise exception 'invalid_rcb_history_query' using errcode='22023';
+  end if;
+  return query
+    select d.id,d.currency_code,d.version,d.previous_policy_rate_basis_points,d.policy_rate_basis_points,
+      d.reserve_ratio_basis_points,d.deposit_facility_rate_basis_points,d.lending_facility_rate_basis_points,
+      d.effective_at,d.reason,d.decided_by,d.created_at
+    from rim_private.rcb_policy_decisions d
+    where d.currency_code=upper(btrim(p_currency_code))
+    order by d.version desc
+    limit p_limit;
+end;
+$$;
+
+revoke all on function public.rim_rcb_set_official(uuid,text,boolean,text) from public,anon,authenticated;
+revoke all on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) from public,anon,authenticated;
+revoke all on function public.rim_rcb_policy_history(text,integer) from public,anon,authenticated;
+grant execute on function public.rim_rcb_set_official(uuid,text,boolean,text) to authenticated;
+grant execute on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) to authenticated;
+grant execute on function public.rim_rcb_policy_history(text,integer) to authenticated;
+
+commit;
+
+     or p_policy_rate_basis_points is null or p_policy_rate_basis_points not between 0 and 100000
+     or p_reserve_ratio_basis_points is null or p_reserve_ratio_basis_points not between 0 and 10000
+     or p_deposit_facility_rate_basis_points is null or p_deposit_facility_rate_basis_points not between 0 and p_policy_rate_basis_points
+     or p_lending_facility_rate_basis_points is null or p_lending_facility_rate_basis_points not between p_policy_rate_basis_points and 100000
+     or p_effective_at is null
      or p_reason is null or length(btrim(p_reason)) not between 3 and 1000
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_rcb_policy_decision' using errcode='22023';
