@@ -242,6 +242,10 @@ begin
   if exists(select 1 from public.rim_bank_loan_installments(loan_id) where installment_status<>'paid') then
       raise exception 'early payoff left an installment open';
   end if;
+  if (select coalesce(sum(interest_waived_minor_units),0) from public.rim_bank_loan_installments(loan_id))
+       <> (payoff_result->>'future_interest_waived_minor_units')::bigint then
+    raise exception 'installment interest waivers do not reconcile to payoff audit result';
+  end if;
 end
 $bank_contract_settlement$;
 reset role;
