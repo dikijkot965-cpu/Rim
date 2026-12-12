@@ -682,3 +682,8 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Deposit-open idempotent retries now return the contract's actual current state; retrying the opening command after closure reports `closed` rather than incorrectly reporting `active`. Added PostgreSQL coverage for the closed-contract replay.
 - Duplicate deposit-opening and loan-application commands now repeat the idempotency lookup after acquiring the product-row lock, so concurrent retries observe the committed original result before mutable availability checks. Bank active-state checks are protected by a share lock.
+
+
+### Banking follow-up — early payoff proposal (2026-12-12)
+
+Added staged borrower payoff quote and early settlement RPCs. The payoff amount is computed server-side from outstanding principal, contractually due interest and overdue fees; future scheduled interest is waived. Settlement is atomic, hold-aware, journal-balanced, audited and idempotent. PostgreSQL integration coverage verifies quote reconciliation, waived future interest, final paid state and replay. This remains a staged SQL proposal until full migration generation/replay and production schema parity gates pass.
