@@ -100,9 +100,9 @@ do $rcb_acl$
 declare
   audit_count bigint;
 begin
-  select count(*) into audit_count from rim_private.rcb_audit_events where action='official_appointed';
+  select count(*) into audit_count from rim_private.rcb_audit_events where event_action='official_appointed';
   if audit_count<>1 then raise exception 'RCB appointment audit should contain one event, got %',audit_count; end if;
-  select count(*) into audit_count from rim_private.rcb_audit_events where action='policy_decision_recorded';
+  select count(*) into audit_count from rim_private.rcb_audit_events where event_action='policy_decision_recorded';
   if audit_count<>2 then raise exception 'RCB decision audit expected 2 records, got %',audit_count; end if;
   begin
     update rim_private.rcb_policy_decisions set policy_rate_basis_points=1
@@ -110,7 +110,7 @@ begin
     raise exception 'RCB policy decision was mutable';
   exception when object_not_in_prerequisite_state then null; end;
   begin
-    delete from rim_private.rcb_audit_events where action='policy_decision_recorded';
+    delete from rim_private.rcb_audit_events where event_action='policy_decision_recorded';
     raise exception 'RCB audit event was deletable';
   exception when object_not_in_prerequisite_state then null; end;
   if has_schema_privilege('anon','rim_private','usage')
