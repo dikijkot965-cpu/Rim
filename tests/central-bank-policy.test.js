@@ -39,6 +39,9 @@ test('policy decision rejects invalid authority, rates, corridor and timestamp',
   assert.throws(() => decision({ lendingFacilitySpreadBasisPoints: 100000 }), /maximum/);
   assert.throws(() => decision({ reserveRatioBasisPoints: 10001 }), /integer/);
   assert.throws(() => decision({ effectiveAt: 'not-a-date' }), /timestamp/);
+  assert.throws(() => decision({ effectiveAt: null }), /timestamp/);
+  assert.throws(() => decision({ effectiveAt: '2030-02-31T00:00:00.000Z' }), /calendar/);
+  assert.throws(() => decision({ effectiveAt: '2030-01-01' }), /timestamp/);
 });
 
 test('policy-rate pass-through applies a proportional increase and decrease exactly', () => {
