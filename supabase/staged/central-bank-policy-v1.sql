@@ -39,7 +39,7 @@ create table if not exists rim_private.rcb_policy_decisions (
   reason text not null check (length(btrim(reason)) between 3 and 1000),
   decided_by uuid not null references auth.users(id) on delete restrict,
   idempotency_key text not null check (idempotency_key ~ '^[A-Za-z0-9._:-]{8,200}$'),
-  request_hash text not null check (request_hash ~ '^[a-f0-9]{64},
+  request_hash text not null check (request_hash ~ '^[a-f0-9]{64}$'),
   created_at timestamptz not null default clock_timestamp(),
   unique(currency_code,version),
   unique(decided_by,idempotency_key),
