@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CentralBankPolicyService } from '../src/application/central-bank-policy-service.js';
+import { CentralBankPolicyRepository } from '../src/infrastructure/supabase/central-bank-policy-repository.js';
+
+const valid = (overrides = {}) => ({
+  currencyCode: 'LUN',
+  policyRateBasisPoints: 900,
+  reserveRatioBasisPoints: 500,
+  depositFacilityRateBasisPoints: 800,
+  lendingFacilityRateBasisPoints: 1100,
+  effectiveAt: '2030-01-01T00:00:00.000Z',
+  reason: 'Policy committee decision',
+  idempotencyKey: 'rcb-policy-2026-001',
+  ...overrides
+});
+
+test('policy service fails closed before repository access without authentication', async () => {
+  let calls = 0;
+  const service = new CentralBankPolicyService({
+    repository: { recordPolicyDecision: async () => { calls++; } },
+    getUser: async () => null
+  });
+  const result = await service.recordDecision(valid());
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Authentication/);
+  assert.equal(calls, 0);
+});
+
+test('policy service validates the interest-rate corridor and bounded integer basis points', async () => {
+  const calls = [];
+  const service = new CentralBankPolicyService({
+    repository: { recordPolicyDecision: async input => { calls.push(input); return { decision_id: 'd1' }; } },
+    getUser: async () => ({ id: 'chair-user' })
+  });
+  assert.equal((await service.recordDecision(valid())).ok, true);
+  assert.equal(calls[0].currencyCode, 'LUN');
+  assert.equal(calls[0].policyRateBasisPoints, 900);
+  assert.equal('decidedBy' in calls[0], false);
+  assert.equal((await service.recordDecision(valid({ depositFacilityRateBasisPoints: 901 }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ reserveRatioBasisPoints: 10001 }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ policyRateBasisPoints: 100001 }))).ok, false);
+});
+
+test('policy service requires a timezone-qualified timestamp, reason and idempotency key', async () => {
+  const service = new CentralBankPolicyService({
+    repository: { recordPolicyDecision: async () => ({}) },
+    getUser: async () => ({ id: 'chair-user' })
+  });
+  assert.equal((await service.recordDecision(valid({ effectiveAt: '2030-01-01' }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ reason: '  ' }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ idempotencyKey: 'x' }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ currencyCode: 'bad code' }))).ok, false);
+});
+
+test('policy history is currency-scoped and bounded', async () => {
+  const calls = [];
+  const service = new CentralBankPolicyService({
+    repository: { listPolicyHistory: async (...args) => { calls.push(args); return []; } },
+    getUser: async () => ({ id: 'viewer' })
+  });
+  assert.equal((await service.listHistory('LUN', 25)).ok, true);
+  assert.deepEqual(calls, [['LUN', 25]]);
+  assert.equal((await service.listHistory('LUN', 101)).ok, false);
+});
+
+test('policy repository calls only the named RPCs and preserves integer basis-point values', async () => {
+  const calls = [];
+  const repository = new CentralBankPolicyRepository({
+    rpc: async (name, args) => { calls.push({ name, args }); return { data: { ok: true }, error: null }; }
+  });
+  await repository.recordPolicyDecision(valid());
+  await repository.listPolicyHistory('LUN', 10);
+  assert.equal(calls[0].name, 'rim_rcb_record_policy_decision');
+  assert.equal(calls[0].args.p_policy_rate_basis_points, 900);
+  assert.equal(calls[0].args.p_reserve_ratio_basis_points, 500);
+  assert.equal(calls[1].name, 'rim_rcb_policy_history');
+  assert.deepEqual(calls[1].args, { p_currency_code: 'LUN', p_limit: 10 });
+});
+
+test('policy repository propagates server-side authorization and RPC failures', async () => {
+  const failure = new Error('rcb_chair_required');
+  const repository = new CentralBankPolicyRepository({
+    rpc: async () => ({ data: null, error: failure })
+  });
+  await assert.rejects(() => repository.recordPolicyDecision(valid()), failure);
+});
