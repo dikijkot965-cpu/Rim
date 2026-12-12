@@ -36,7 +36,17 @@ function roundHalfEven(numerator, denominator) {
 }
 
 function isoTimestamp(value, label) {
-  const date = new Date(value);
+  const input = String(value ?? '');
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$/.exec(input);
+  if (!match) throw new TypeError(`${label} must be an ISO-8601 timestamp with timezone.`);
+  const [, year, month, day, hour, minute, second] = match.map((part, index) => index ? Number(part) : part);
+  const calendar = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1
+      || calendar.getUTCDate() !== day || calendar.getUTCHours() !== hour
+      || calendar.getUTCMinutes() !== minute || calendar.getUTCSeconds() !== second) {
+    throw new TypeError(`${label} must be a valid calendar timestamp.`);
+  }
+  const date = new Date(input);
   if (!Number.isFinite(date.getTime())) throw new TypeError(`${label} must be a valid timestamp.`);
   return date.toISOString();
 }
