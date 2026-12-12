@@ -84,3 +84,8 @@ A deposit contract snapshots its annual rate, term length, day-count basis, comp
 ### Loan offer and contract term immutability — 2026-12-12
 
 Loan applications snapshot the rate, term, repayment method, origination fee and late-fee limits displayed when the application is submitted. Approval builds the amortization schedule from that application snapshot and copies the accepted terms into the resulting loan contract. Repayment uses the contract's stored late-fee rules, not the current catalogue row. This prevents a bank product edit between application, approval and repayment from silently repricing an existing applicant or borrower. The PostgreSQL integration fixture changes the loan product after application and verifies that the original schedule, origination fee and late-fee rules remain effective.
+
+
+### Exact deposit maturity boundary — 2026-12-12
+
+Deposit maturity is measured using complete elapsed 24-hour periods capped at the contract's stored maturity timestamp. Calendar-date changes no longer count as elapsed term: a one-day deposit opened one second before midnight cannot be closed as matured one second after midnight. Early-withdrawal eligibility and interest day-count use the same elapsed-time basis. A PostgreSQL integration case creates this boundary condition and verifies that the attempted early close fails without changing contract state.
