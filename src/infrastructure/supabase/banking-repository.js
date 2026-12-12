@@ -79,6 +79,14 @@ export class BankingRepository {
   listLoanInstallments(contractId) {
     return this.#rpc('rim_bank_loan_installments', { p_contract_id: contractId });
   }
+  getLoanPayoffQuote(contractId) {
+    return this.#rpc('rim_bank_loan_payoff_quote', { p_contract_id: contractId });
+  }
+  payoffLoan({ contractId, idempotencyKey }) {
+    return this.#rpc('rim_bank_payoff_loan', {
+      p_contract_id: contractId, p_idempotency_key: idempotencyKey
+    });
+  }
   repayLoan({ contractId, amountMinorUnits, idempotencyKey }) {
     return this.#rpc('rim_bank_repay_loan', {
       p_contract_id: contractId, p_amount_minor_units: String(amountMinorUnits), p_idempotency_key: idempotencyKey
