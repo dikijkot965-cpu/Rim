@@ -207,6 +207,47 @@ begin
   if not exists(select 1 from public.rim_bank_my_deposits() where contract_id=deposit_id and status='closed') then
     raise exception 'closed deposit is not reflected in borrower view';
   end if;
+
+  -- Early payoff settles principal plus interest and fees already due, while
+  -- waiving all future scheduled interest. The borrower has sufficient funds.
+  declare
+    payoff_quote jsonb;
+    payoff_result jsonb;
+    payoff_replay jsonb;
+    payoff_contract uuid;
+  begin
+    payoff_contract:=loan_id;
+    payoff_quote:=public.rim_bank_loan_payoff_quote(payoff_contract);
+    if (payoff_quote->>'payoff_total_minor_units')::bigint <>
+       (payoff_quote->>'outstanding_principal_minor_units')::bigint+
+       (payoff_quote->>'interest_due_minor_units')::bigint+
+       (payoff_quote->>'late_fee_due_minor_units')::bigint then
+      raise exception 'payoff quote components do not reconcile: %',payoff_quote;
+    end if;
+    if (payoff_quote->>'future_interest_waived_minor_units')::bigint<=0 then
+      raise exception 'early payoff did not waive future scheduled interest: %',payoff_quote;
+    end if;
+    payoff_result:=public.rim_bank_payoff_loan(payoff_contract,'contract-loan-payoff-01');
+    if payoff_result->>'status'<>'paid'
+       or (payoff_result->>'replayed')::boolean is distinct from false
+       or (payoff_result->>'payoff_total_minor_units')::bigint <>
+          (payoff_quote->>'payoff_total_minor_units')::bigint then
+      raise exception 'early loan payoff failed or differed from quote: %, %',payoff_quote,payoff_result;
+    end if;
+    payoff_replay:=public.rim_bank_payoff_loan(payoff_contract,'contract-loan-payoff-01');
+    if (payoff_replay->>'replayed')::boolean is distinct from true then
+      raise exception 'early loan payoff idempotency replay failed';
+    end if;
+    if not exists(select 1 from public.rim_bank_my_loans()
+      where contract_id=payoff_contract and status='paid' and outstanding_principal_minor_units=0) then
+      raise exception 'early payoff did not close the loan contract';
+    end if;
+    if exists(select 1 from rim_private.bank_loan_installments
+      where contract_id=payoff_contract and status<>'paid') then
+      raise exception 'early payoff left an installment open';
+    end if;
+  end;
+
 end
 $bank_contract_settlement$;
 reset role;
@@ -223,7 +264,8 @@ begin
     raise exception 'anonymous bank contract RPC execution is allowed';
   end if;
   if not has_function_privilege('authenticated','public.rim_bank_open_deposit(uuid,bigint,text)','execute')
-     or not has_function_privilege('authenticated','public.rim_bank_repay_loan(uuid,bigint,text)','execute') then
+     or not has_function_privilege('authenticated','public.rim_bank_repay_loan(uuid,bigint,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_bank_payoff_loan(uuid,text)','execute') then
     raise exception 'authenticated bank contract RPC grants are missing';
   end if;
 end
@@ -235,7 +277,7 @@ begin
     select t.id
     from rim_private.financial_transactions t
     join rim_private.financial_entries e on e.transaction_id=t.id
-    where t.description in ('Bank deposit opened','Bank deposit closed','Bank loan disbursement','Bank loan installment repayment')
+    where t.description in ('Bank deposit opened','Bank deposit closed','Bank loan disbursement','Bank loan installment repayment','Bank loan early payoff')
     group by t.id,e.currency_code
     having sum(e.amount_minor_units) filter(where e.side='debit')
       <> sum(e.amount_minor_units) filter(where e.side='credit')
