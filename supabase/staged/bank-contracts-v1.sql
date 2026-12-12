@@ -1008,10 +1008,10 @@ begin
     values(v_contract.bank_id,v_actor,'loan.early_payoff_posted','loan_contract',p_contract_id,
       jsonb_build_object('transaction_id',v_tx,'principal_paid_minor_units',v_contract.outstanding_principal_minor_units::text,
         'interest_paid_minor_units',v_interest::text,'late_fee_paid_minor_units',v_late_fee::text,
-        'future_interest_waived_minor_units',v_future_interest_waived));
+        'future_interest_waived_minor_units',v_future_interest_waived::text));
   return jsonb_build_object('transaction_id',v_tx,'status','paid','replayed',false,
     'principal_paid_minor_units',v_contract.outstanding_principal_minor_units::text,
-    'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
+    'interest_paid_minor_units',v_interest::text,'late_fee_paid_minor_units',v_late_fee::text,
     'future_interest_waived_minor_units',v_future_interest_waived::text,
     'payoff_total_minor_units',v_total::text);
 end;
