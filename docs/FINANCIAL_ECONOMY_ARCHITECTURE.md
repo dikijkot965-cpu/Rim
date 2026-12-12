@@ -118,3 +118,12 @@ The staged bank-contract proposal now includes a borrower-only payoff quote and 
 The payoff path also preserves the bank product's early-repayment permission as an immutable application and contract snapshot. A product catalogue edit after application cannot revoke or grant the accepted borrower's payoff right; quote and settlement both enforce the stored contract flag.
 
 The payoff operation records future unearned interest as an explicit per-installment waiver, with a database check preventing interest paid plus interest waived from exceeding the scheduled amount. The borrower schedule exposes the waived amount separately; the aggregate waiver also remains in the audit record. The quote is indicative only: the payoff RPC recomputes all amounts under the contract and installment locks at settlement time.
+
+
+### Private issuer account classification — 2026-12-12
+
+Private virtual-currency issuance uses an account whose owner principal is `issuer`, not `central_bank`. The issuer UUID remains the owner ID, while the central-bank principal is reserved for the actual RCB institution. This distinction is required for correct central-bank balance aggregation, institutional reporting and future issuer controls. The disposable PostgreSQL integration test asserts both the expected issuer account and the absence of a central-bank account for that issuer/currency pair.
+
+### Local migration replay blocker — 2026-12-12
+
+The current full-history replay is not yet reproducible from an empty local Supabase stack. The first tracked migration attempts to alter `public.profiles` and `public.user_settings`, but those base tables predate the tracked migration history and are not created by any earlier migration. They exist in the live project. Reconstruct the initial production schema baseline (including constraints, indexes, triggers, grants and RLS) before allowing the full-history migration-generation workflow to promote staged finance SQL. This does not authorize applying a reconstructed baseline to production; production schema parity and the existing deployment gate remain mandatory.
