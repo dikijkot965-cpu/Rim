@@ -171,7 +171,13 @@ begin
     select 1 from rim_private.rcb_official_appointments a
     where a.user_id=v_actor and a.role='chair' and a.revoked_at is null
   ) then raise exception 'rcb_chair_required' using errcode='42501'; end if;
-  if v_currency !~ '^[A-Z][A-Z0-9_-]{1,11}
+  if v_currency !~ '^[A-Z][A-Z0-9_-]{1,11}$'
+     or p_policy_rate_basis_points is null or p_policy_rate_basis_points not between 0 and 100000
+     or p_reserve_ratio_basis_points is null or p_reserve_ratio_basis_points not between 0 and 10000
+     or p_deposit_facility_rate_basis_points is null or p_deposit_facility_rate_basis_points not between 0 and p_policy_rate_basis_points
+     or p_lending_facility_rate_basis_points is null or p_lending_facility_rate_basis_points not between p_policy_rate_basis_points and 100000
+     or p_effective_at is null
+     or p_reason is null or length(btrim(p_reason)) not between 3 and 1000
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_rcb_policy_decision' using errcode='22023';
   end if;
