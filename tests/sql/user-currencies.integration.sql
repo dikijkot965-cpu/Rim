@@ -52,6 +52,21 @@ end
 $non_issuer_cannot_issue$;
 reset role;
 
+do $issuer_account_classification$
+begin
+  if (select count(*) from rim_private.financial_accounts
+      where owner_type='issuer' and owner_id='00000000-0000-4000-8000-000000000002'
+        and currency_code='USR2' and account_type='asset')<>1 then
+    raise exception 'private currency issuer account is not classified as issuer';
+  end if;
+  if exists(select 1 from rim_private.financial_accounts
+      where owner_type='central_bank' and owner_id='00000000-0000-4000-8000-000000000002'
+        and currency_code='USR2') then
+    raise exception 'private currency issuer was incorrectly classified as central bank';
+  end if;
+end
+$issuer_account_classification$;
+
 do $user_currency_acl$
 begin
   if has_function_privilege('anon','public.rim_finance_create_my_currency(text,text,text,smallint,bigint)','execute')
