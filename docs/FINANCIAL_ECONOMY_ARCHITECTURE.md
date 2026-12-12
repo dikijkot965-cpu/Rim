@@ -109,3 +109,8 @@ An idempotent retry of the original deposit-opening command now returns the cont
 ### Concurrent banking retries — 2026-12-12
 
 Deposit opening and loan application now lock the referenced product row and repeat the idempotency lookup after acquiring that lock. This closes the race where two identical requests begin together and the second waits behind the first: after the first commits, the second observes and returns the original record before a concurrent product pause can reject the retry. Bank status is checked under a share lock for new commands, preventing status changes from racing the availability decision.
+
+
+### Early loan payoff — 2026-12-12
+
+The staged bank-contract proposal now includes a borrower-only payoff quote and atomic early-settlement RPC. The quote includes outstanding principal, scheduled interest already due (through the current date), and late fees due under the accepted contract terms. Future scheduled interest is explicitly waived rather than charged as if earned. Settlement locks the contract, installments and ledger accounts; checks spendable funds after active holds; posts one balanced journal transaction; closes the contract and installment states; reduces currency supply by repaid principal; and records the waived future interest in the audit event. The payoff command is idempotent and does not accept a client-supplied amount. These RPCs remain staged and are not production-enabled.
