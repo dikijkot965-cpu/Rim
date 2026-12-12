@@ -398,8 +398,13 @@ begin
   end if;
   insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
     values(v_tx,v_bank_account,v_contract.currency_code,'debit',v_contract.principal_minor_units),
-          (v_tx,v_expense_account,v_contract.currency_code,'debit',v_interest),
           (v_tx,v_user_account,v_contract.currency_code,'credit',v_payout);
+  -- Ledger entries require strictly positive amounts. A zero-rate or rounded-to-zero
+  -- deposit must still close successfully without inserting a zero-value expense row.
+  if v_interest>0 then
+    insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
+      values(v_tx,v_expense_account,v_contract.currency_code,'debit',v_interest);
+  end if;
   if v_penalty>0 then
     insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
       values(v_tx,v_income_account,v_contract.currency_code,'credit',v_penalty);
