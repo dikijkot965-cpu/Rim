@@ -177,6 +177,7 @@
     "tests": [
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
+      "tests/central-bank-policy-migration-contract.test.js",
       "tests/central-bank-policy.test.js",
       "tests/currency-catalog-migration-contract.test.js",
       "tests/domain-connection-121.test.js",
@@ -202,7 +203,8 @@
       "supabase/migrations/20261209184013_rim_bank_admin_directory.sql",
       "supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql",
       "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
-      "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql"
+      "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
+      "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
