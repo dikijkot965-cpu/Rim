@@ -89,3 +89,8 @@ Loan applications snapshot the rate, term, repayment method, origination fee and
 ### Exact deposit maturity boundary — 2026-12-12
 
 Deposit maturity is measured using complete elapsed 24-hour periods capped at the contract's stored maturity timestamp. Calendar-date changes no longer count as elapsed term: a one-day deposit opened one second before midnight cannot be closed as matured one second after midnight. Early-withdrawal eligibility and interest day-count use the same elapsed-time basis. A PostgreSQL integration case creates this boundary condition and verifies that the attempted early close fails without changing contract state.
+
+
+### Zero-interest deposit settlement — 2026-12-12
+
+The ledger enforces strictly positive entry amounts. Deposit closure now writes principal and payout entries unconditionally but writes interest-expense and penalty-income entries only when their amounts are positive. This supports zero-rate deposits and small balances whose rounded interest is zero without attempting an invalid zero-value posting. A PostgreSQL integration case opens and closes a 0% deposit and verifies the principal payout.
