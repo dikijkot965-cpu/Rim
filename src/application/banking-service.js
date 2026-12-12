@@ -201,6 +201,25 @@ export class BankingService {
     });
   }
 
+  getLoanPayoffQuote(contractId) {
+    return this.#run(() => {
+      const id = String(contractId ?? '').trim();
+      if (!id) throw new TypeError('Loan contract identifier is required.');
+      return this.repository.getLoanPayoffQuote(id);
+    });
+  }
+
+  payoffLoan(input = {}) {
+    return this.#run(() => {
+      const contractId = String(input.contractId ?? '').trim();
+      const idempotencyKey = String(input.idempotencyKey ?? '');
+      if (!contractId || !/^[A-Za-z0-9._:-]{8,200}$/.test(idempotencyKey)) {
+        throw new TypeError('Loan payoff requires a contract and valid idempotency key.');
+      }
+      return this.repository.payoffLoan({ contractId, idempotencyKey });
+    });
+  }
+
   repayLoan(input = {}) {
     return this.#run(() => {
       const contractId = String(input.contractId ?? '').trim();
