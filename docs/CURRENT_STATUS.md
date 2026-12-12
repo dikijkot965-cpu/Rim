@@ -673,3 +673,6 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Replaced calendar-date subtraction in deposit settlement with complete elapsed 24-hour periods, capped at the contract's stored maturity instant.
 - Added a PostgreSQL integration case for a one-day deposit opened one second before midnight; closing after midnight but before the exact maturity instant must fail and leave the contract active.
 - Added a static contract assertion and documented the maturity semantics. Latest CI for this change is pending; the staged SQL remains outside executable migrations and no production deployment is claimed.
+
+- Corrected deposit settlement journal construction for 0% rates and rounded-to-zero interest: no zero-amount journal rows are inserted. Added disposable PostgreSQL coverage for opening and closing a 0% deposit after returning the matured principal.
+- The current follow-up package also covers exact 24-hour maturity boundaries across midnight. CI is being rerun against the latest branch head.
