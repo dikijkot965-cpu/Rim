@@ -163,6 +163,7 @@ declare
   v_existing rim_private.rcb_policy_decisions%rowtype;
   v_previous integer := 0;
   v_version bigint;
+  v_previous_effective_at timestamptz;
   v_hash text;
   v_decision_id uuid;
 begin
@@ -218,10 +219,13 @@ begin
     raise exception 'rcb_policy_effective_time_in_past' using errcode='22023';
   end if;
 
-  select coalesce(max(version),0),coalesce((array_agg(policy_rate_basis_points order by version desc))[1],0)
-  into v_version,v_previous
+  select coalesce(max(version),0),coalesce((array_agg(policy_rate_basis_points order by version desc))[1],0),max(effective_at)
+  into v_version,v_previous,v_previous_effective_at
   from rim_private.rcb_policy_decisions
   where currency_code=v_currency;
+  if v_previous_effective_at is not null and p_effective_at <= v_previous_effective_at then
+    raise exception 'rcb_policy_effective_time_not_monotonic' using errcode='22023';
+  end if;
   v_version := v_version+1;
 
   insert into rim_private.rcb_policy_decisions(
