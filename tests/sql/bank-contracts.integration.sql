@@ -236,7 +236,7 @@ begin
       where contract_id=loan_id and status='paid' and outstanding_principal_minor_units=0) then
       raise exception 'early payoff did not close the loan contract';
     end if;
-  if exists(select 1 from public.rim_bank_loan_installments(loan_id) where status<>'paid') then
+  if exists(select 1 from public.rim_bank_loan_installments(loan_id) where installment_status<>'paid') then
       raise exception 'early payoff left an installment open';
   end if;
 end
