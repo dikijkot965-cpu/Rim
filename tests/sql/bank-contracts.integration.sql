@@ -122,7 +122,7 @@ where contract_id=(select id from rim_private.bank_loan_contracts order by creat
 set role authenticated;
 do $bank_contract_settlement$
 declare
-  deposit_id uuid; early_deposit_id uuid; zero_deposit_id uuid; loan_id uuid;
+  deposit_id uuid; early_deposit_id uuid; zero_deposit_id uuid; zero_product_id uuid; loan_id uuid;
   close_result jsonb; zero_close_result jsonb; zero_deposit_result jsonb; repay_result jsonb; replay jsonb;
   paid_principal bigint; paid_interest bigint; paid_fee bigint;
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
@@ -148,9 +148,14 @@ begin
   end if;
   replay:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
   if (replay->>'replayed')::boolean is distinct from true then raise exception 'deposit close replay failed'; end if;
+  select p.product_id into zero_product_id
+  from public.rim_bank_my_deposits() d
+  cross join lateral public.rim_bank_list_deposit_products(d.bank_id) p
+  where d.product_name='30 day test deposit' and p.product_name='0 percent test deposit'
+  limit 1;
+  if zero_product_id is null then raise exception 'zero-interest product was not discoverable'; end if;
   zero_deposit_result:=public.rim_bank_open_deposit(
-    (select id from rim_private.bank_deposit_products where name='0 percent test deposit' limit 1),
-    1000,'contract-deposit-zero-open-01'
+    zero_product_id,1000,'contract-deposit-zero-open-01'
   );
   zero_deposit_id:=(zero_deposit_result->>'contract_id')::uuid;
   zero_close_result:=public.rim_bank_close_deposit(zero_deposit_id,'contract-deposit-zero-close-01');
