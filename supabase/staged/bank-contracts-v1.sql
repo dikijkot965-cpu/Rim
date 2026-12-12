@@ -1029,6 +1029,8 @@ revoke all on function public.rim_bank_review_loan_application(uuid,text,text,te
 revoke all on function public.rim_bank_my_loans() from public,anon,authenticated;
 revoke all on function public.rim_bank_loan_installments(uuid) from public,anon,authenticated;
 revoke all on function public.rim_bank_repay_loan(uuid,bigint,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_loan_payoff_quote(uuid) from public,anon,authenticated;
+revoke all on function public.rim_bank_payoff_loan(uuid,text) from public,anon,authenticated;
 
 grant execute on function public.rim_bank_open_deposit(uuid,bigint,text) to authenticated;
 grant execute on function public.rim_bank_my_deposits() to authenticated;
@@ -1040,5 +1042,7 @@ grant execute on function public.rim_bank_review_loan_application(uuid,text,text
 grant execute on function public.rim_bank_my_loans() to authenticated;
 grant execute on function public.rim_bank_loan_installments(uuid) to authenticated;
 grant execute on function public.rim_bank_repay_loan(uuid,bigint,text) to authenticated;
+grant execute on function public.rim_bank_loan_payoff_quote(uuid) to authenticated;
+grant execute on function public.rim_bank_payoff_loan(uuid,text) to authenticated;
 
 commit;
