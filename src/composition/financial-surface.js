@@ -53,6 +53,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   let depositProductsCache = [], loanProductsCache = [], bankLoanApplicationsCache = [], myLoansCache = [];
   let bankContractsAvailable = null;
   const loanInstallmentsCache = new Map();
+  const loanPayoffQuotesCache = new Map();
+  let loanPayoffAvailable = true;
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
   let accountsCache = [], currenciesCache = [], myIssuedCurrenciesCache = [];
@@ -424,7 +426,16 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const repay = item.loan_status === 'active' && next
         ? '<form data-loan-repay class="rim-finance-form"><input type="hidden" name="contractId" value="' + escapeHTML(item.contract_id) +
           '"><label>Платёж по ближайшему взносу<input name="amount" required inputmode="decimal" placeholder="' +
-          escapeHTML(formatFinancialAmount(remainingDue,item.fraction_digits)) + '"></label><button type="submit">Внести платёж</button><small>Разрешена полная или частичная оплата ближайшего взноса. Досрочное погашение всего кредита пока не включено.</small></form>'
+          escapeHTML(formatFinancialAmount(remainingDue,item.fraction_digits)) + '"></label><button type="submit">Внести платёж</button><small>Полная или частичная оплата ближайшего взноса.</small></form>'
+        : '';
+      const payoffQuote = loanPayoffQuotesCache.get(item.contract_id);
+      const payoff = item.loan_status === 'active' && loanPayoffAvailable && payoffQuote
+        && BigInt(payoffQuote.payoff_total_minor_units ?? '0') > 0n
+        ? '<div class="rim-finance-account-meta">Досрочное погашение: ' +
+          escapeHTML(money(payoffQuote.payoff_total_minor_units,item.fraction_digits,item.currency_code)) +
+          ' · Будущие проценты к списанию: ' +
+          escapeHTML(money(payoffQuote.future_interest_waived_minor_units,item.fraction_digits,item.currency_code)) +
+          '</div><button type="button" data-loan-payoff="' + escapeHTML(item.contract_id) + '">Погасить кредит досрочно</button>'
         : '';
       return '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
         '</strong><small>' + escapeHTML(item.bank_name + ' · ' + item.loan_status) + '</small></div>' +
@@ -432,7 +443,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         '<div class="rim-finance-account-meta">Первоначально: ' + escapeHTML(money(item.original_principal_minor_units,item.fraction_digits,item.currency_code)) +
         ' · Проценты по графику: ' + escapeHTML(money(item.total_interest_minor_units,item.fraction_digits,item.currency_code)) +
         ' · Комиссия при выдаче: ' + escapeHTML(money(item.origination_fee_minor_units,item.fraction_digits,item.currency_code)) +
-        ' · Срок до: ' + escapeHTML(item.maturity_at) + '</div>' + schedule + repay + '</article>';
+        ' · Срок до: ' + escapeHTML(item.maturity_at) + '</div>' + schedule + repay + payoff + '</article>';
     }).join('') : '<div class="rim-finance-empty">Кредитных договоров пока нет.</div>';
 
     bankApplicationTarget.innerHTML = bankApplications.length ? bankApplications.map(item =>
@@ -476,12 +487,30 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     renderBankProducts(depositProductsCache,loanProductsCache);
     const loanRows = Array.isArray(loans.value) ? loans.value : [];
     loanInstallmentsCache.clear();
+    loanPayoffQuotesCache.clear();
+    loanPayoffAvailable = true;
     const installmentResults = await Promise.all(loanRows.map(item =>
       bankingService.listLoanInstallments(item.contract_id).then(result => ({ id:item.contract_id,result }))
     ));
     for (const item of installmentResults) {
       if (!item.result.ok) { setStatus('Не удалось загрузить график кредита: ' + (item.result.error?.message || 'RPC error'),true); return; }
       loanInstallmentsCache.set(item.id,Array.isArray(item.result.value) ? item.result.value : []);
+    }
+    const activeLoans = loanRows.filter(item => item.loan_status === 'active');
+    const payoffResults = await Promise.all(activeLoans.map(item =>
+      bankingService.getLoanPayoffQuote(item.contract_id).then(result => ({ id:item.contract_id,result }))
+    ));
+    for (const item of payoffResults) {
+      if (!item.result.ok) {
+        const message = String(item.result.error?.message || item.result.error || '');
+        if (/PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message)) {
+          loanPayoffAvailable = false;
+          break;
+        }
+        setStatus('Не удалось рассчитать досрочное погашение: ' + message,true);
+        return;
+      }
+      loanPayoffQuotesCache.set(item.id,item.result.value);
     }
     bankLoanApplicationsCache = [];
     const selectedBank = myBanksCache.find(bank => bank.bank_id === activeBankId);
@@ -833,6 +862,24 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
           idempotencyKey:makeKey('loan-application')
         }),'Заявка на кредит отправлена в выбранный банк.');
       } catch (error) { setStatus(error?.message || String(error),true); }
+    });
+    overlay.querySelector('[data-my-loans]').addEventListener('click', event => {
+      const button = event.target.closest('[data-loan-payoff]');
+      if (!button) return;
+      const contractId = button.getAttribute('data-loan-payoff');
+      const contract = myLoansCache.find(item => item.contract_id === contractId);
+      const quote = loanPayoffQuotesCache.get(contractId);
+      if (!contract || !quote || !bankingService) {
+        setStatus('Котировка досрочного погашения недоступна. Обновите банковские данные.',true);
+        return;
+      }
+      const amount = money(quote.payoff_total_minor_units,contract.fraction_digits,contract.currency_code);
+      const waived = money(quote.future_interest_waived_minor_units,contract.fraction_digits,contract.currency_code);
+      const confirmation = 'Погасить кредит полностью за ' + amount + '?\nБудущие проценты по графику будут списаны: ' + waived + '.';
+      if (typeof windowRef.confirm === 'function' && !windowRef.confirm(confirmation)) return;
+      void run(() => bankingService.payoffLoan({
+        contractId,idempotencyKey:makeKey('loan-payoff')
+      }),'Кредит погашен досрочно. Будущие проценты по графику списаны.');
     });
     overlay.querySelector('[data-my-loans]').addEventListener('submit', event => {
       const form = event.target.closest('[data-loan-repay]');
