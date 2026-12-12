@@ -160,6 +160,7 @@ begin
     raise exception using errcode='P0001',message='premature_deposit_close_was_allowed';
   exception when sqlstate '55000' then
     null; -- Expected: a calendar-date boundary must not count as a full 24 hours.
+  end;
   if not exists(select 1 from public.rim_bank_my_deposits()
       where contract_id=early_deposit_id and status='active') then
     raise exception 'premature deposit close changed contract state';
