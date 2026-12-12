@@ -26,7 +26,7 @@ begin
     currency_code,name,symbol,fraction_digits,status,issuer_user_id,max_supply_minor_units
   ) values(p_currency_code,trim(p_name),trim(p_symbol),p_fraction_digits,'active',v_actor,p_max_supply_minor_units);
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
-    values('central_bank',v_actor,p_currency_code,'asset');
+    values('issuer',v_actor,p_currency_code,'asset');
   return p_currency_code;
 end;
 $$;
@@ -85,7 +85,7 @@ begin
     raise exception 'currency_supply_cap_exceeded' using errcode='23514';
   end if;
   select id into v_issuer_account from rim_private.financial_accounts
-    where owner_type='central_bank' and owner_id=v_actor and currency_code=p_currency_code and account_type='asset' for update;
+    where owner_type='issuer' and owner_id=v_actor and currency_code=p_currency_code and account_type='asset' for update;
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('user',p_user_id,p_currency_code,'liability')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
