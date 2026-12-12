@@ -104,3 +104,8 @@ Deposit-opening and loan-application idempotency checks now run before current p
 ### Deposit-open replay state accuracy — 2026-12-12
 
 An idempotent retry of the original deposit-opening command now returns the contract's current persisted status. Replaying the opening key after the deposit has already been closed reports `closed`, not a stale hard-coded `active` status. The PostgreSQL lifecycle test closes a deposit and then replays its opening command to verify the response remains consistent with the contract row.
+
+
+### Concurrent banking retries — 2026-12-12
+
+Deposit opening and loan application now lock the referenced product row and repeat the idempotency lookup after acquiring that lock. This closes the race where two identical requests begin together and the second waits behind the first: after the first commits, the second observes and returns the original record before a concurrent product pause can reject the retry. Bank status is checked under a share lock for new commands, preventing status changes from racing the availability decision.
