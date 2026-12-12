@@ -815,6 +815,226 @@ begin
 end;
 $$;
 
+
+create or replace function public.rim_bank_loan_payoff_quote(p_contract_id uuid)
+returns jsonb language plpgsql security definer
+set search_path = pg_catalog, auth, rim_private
+as $
+declare
+  v_actor uuid:=auth.uid();
+  v_contract rim_private.bank_loan_contracts%rowtype;
+  v_interest bigint;
+  v_late_fee bigint;
+  v_future_interest_waived bigint;
+begin
+  if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if p_contract_id is null then raise exception 'loan_contract_required' using errcode='22023'; end if;
+  select * into v_contract from rim_private.bank_loan_contracts
+    where id=p_contract_id and borrower_user_id=v_actor;
+  if not found then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  if v_contract.status<>'active' then
+    return jsonb_build_object('contract_id',p_contract_id,'status',v_contract.status,
+      'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units,
+      'interest_due_minor_units',0,'late_fee_due_minor_units',0,'payoff_total_minor_units',0,
+      'future_interest_waived_minor_units',0);
+  end if;
+  select
+    coalesce(sum(case when due_at<=current_date
+      then interest_due_minor_units-interest_paid_minor_units else 0 end),0),
+    coalesce(sum(case when due_at<current_date then greatest(0,
+      (case when late_fee_assessed_minor_units=0 and v_contract.late_fee_basis_points>0
+        then least(v_contract.maximum_late_fee_minor_units,
+          rim_private.bank_round_half_even(
+            (principal_due_minor_units-principal_paid_minor_units+
+             interest_due_minor_units-interest_paid_minor_units)::numeric*
+            v_contract.late_fee_basis_points/10000))
+        else late_fee_assessed_minor_units end)-late_fee_paid_minor_units) else 0 end),0),
+    coalesce(sum(interest_due_minor_units-interest_paid_minor_units)
+      filter(where due_at>current_date),0)
+    into v_interest,v_late_fee,v_future_interest_waived
+    from rim_private.bank_loan_installments where contract_id=p_contract_id;
+  return jsonb_build_object('contract_id',p_contract_id,'status','active',
+    'outstanding_principal_minor_units',v_contract.outstanding_principal_minor_units,
+    'interest_due_minor_units',v_interest,'late_fee_due_minor_units',v_late_fee,
+    'payoff_total_minor_units',v_contract.outstanding_principal_minor_units+v_interest+v_late_fee,
+    'future_interest_waived_minor_units',v_future_interest_waived);
+end;
+$;
+
+create or replace function public.rim_bank_payoff_loan(
+  p_contract_id uuid,p_idempotency_key text
+) returns jsonb language plpgsql security definer
+set search_path = pg_catalog, auth, rim_private
+as $
+declare
+  v_actor uuid:=auth.uid();
+  v_contract rim_private.bank_loan_contracts%rowtype;
+  v_existing rim_private.financial_transactions%rowtype;
+  v_user_account uuid; v_bank_asset_account uuid; v_bank_income_account uuid;
+  v_tx uuid; v_hash text; v_balance numeric; v_reserved numeric;
+  v_interest bigint; v_late_fee bigint; v_future_interest_waived bigint;
+  v_total bigint; v_fee bigint;
+begin
+  if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if p_contract_id is null or p_idempotency_key is null
+     or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}
+revoke all on function rim_private.bank_build_loan_schedule(bigint,integer,integer,text,date) from public,anon,authenticated;
+revoke all on function public.rim_bank_open_deposit(uuid,bigint,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_my_deposits() from public,anon,authenticated;
+revoke all on function public.rim_bank_close_deposit(uuid,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_apply_for_loan(uuid,bigint,date,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_my_loan_applications() from public,anon,authenticated;
+revoke all on function public.rim_bank_list_loan_applications(uuid) from public,anon,authenticated;
+revoke all on function public.rim_bank_review_loan_application(uuid,text,text,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_my_loans() from public,anon,authenticated;
+revoke all on function public.rim_bank_loan_installments(uuid) from public,anon,authenticated;
+revoke all on function public.rim_bank_repay_loan(uuid,bigint,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_loan_payoff_quote(uuid) from public,anon,authenticated;
+revoke all on function public.rim_bank_payoff_loan(uuid,text) from public,anon,authenticated;
+
+grant execute on function public.rim_bank_open_deposit(uuid,bigint,text) to authenticated;
+grant execute on function public.rim_bank_my_deposits() to authenticated;
+grant execute on function public.rim_bank_close_deposit(uuid,text) to authenticated;
+grant execute on function public.rim_bank_apply_for_loan(uuid,bigint,date,text) to authenticated;
+grant execute on function public.rim_bank_my_loan_applications() to authenticated;
+grant execute on function public.rim_bank_list_loan_applications(uuid) to authenticated;
+grant execute on function public.rim_bank_review_loan_application(uuid,text,text,text) to authenticated;
+grant execute on function public.rim_bank_my_loans() to authenticated;
+grant execute on function public.rim_bank_loan_installments(uuid) to authenticated;
+grant execute on function public.rim_bank_repay_loan(uuid,bigint,text) to authenticated;
+grant execute on function public.rim_bank_loan_payoff_quote(uuid) to authenticated;
+grant execute on function public.rim_bank_payoff_loan(uuid,text) to authenticated;
+
+commit;
+ then
+    raise exception 'invalid_loan_payoff' using errcode='22023';
+  end if;
+  select * into v_contract from rim_private.bank_loan_contracts
+    where id=p_contract_id and borrower_user_id=v_actor for update;
+  if not found then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+  v_hash:=md5(concat_ws('|','bank-loan-payoff',p_contract_id::text));
+  select * into v_existing from rim_private.financial_transactions
+    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then
+      raise exception 'idempotency_key_payload_mismatch' using errcode='22023';
+    end if;
+    return jsonb_build_object('transaction_id',v_existing.id,'status',v_existing.status,'replayed',true);
+  end if;
+  if v_contract.status<>'active' then raise exception 'active_loan_not_found' using errcode='P0002'; end if;
+
+  perform id from rim_private.bank_loan_installments
+    where contract_id=p_contract_id order by sequence for update;
+  select
+    coalesce(sum(case when due_at<=current_date
+      then interest_due_minor_units-interest_paid_minor_units else 0 end),0),
+    coalesce(sum(case when due_at<current_date then greatest(0,
+      (case when late_fee_assessed_minor_units=0 and v_contract.late_fee_basis_points>0
+        then least(v_contract.maximum_late_fee_minor_units,
+          rim_private.bank_round_half_even(
+            (principal_due_minor_units-principal_paid_minor_units+
+             interest_due_minor_units-interest_paid_minor_units)::numeric*
+            v_contract.late_fee_basis_points/10000))
+        else late_fee_assessed_minor_units end)-late_fee_paid_minor_units) else 0 end),0),
+    coalesce(sum(interest_due_minor_units-interest_paid_minor_units)
+      filter(where due_at>current_date),0)
+    into v_interest,v_late_fee,v_future_interest_waived
+    from rim_private.bank_loan_installments where contract_id=p_contract_id;
+  v_total:=v_contract.outstanding_principal_minor_units+v_interest+v_late_fee;
+  if v_total<=0 then raise exception 'loan_payoff_amount_invalid' using errcode='23514'; end if;
+
+  insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
+    values('user',v_actor,v_contract.currency_code,'liability')
+    on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
+  insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
+    values('bank',v_contract.bank_id,v_contract.currency_code,'asset')
+    on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
+  insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
+    values('bank',v_contract.bank_id,v_contract.currency_code,'income')
+    on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
+  select id into v_user_account from rim_private.financial_accounts
+    where owner_type='user' and owner_id=v_actor and currency_code=v_contract.currency_code and account_type='liability';
+  select id into v_bank_asset_account from rim_private.financial_accounts
+    where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='asset';
+  select id into v_bank_income_account from rim_private.financial_accounts
+    where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='income';
+  perform id from rim_private.financial_accounts
+    where id in (v_user_account,v_bank_asset_account,v_bank_income_account) order by id for update;
+  select coalesce(sum(case when side='credit' then amount_minor_units else -amount_minor_units end),0)
+    into v_balance from rim_private.financial_entries where account_id=v_user_account;
+  select coalesce(sum(amount_minor_units),0) into v_reserved from rim_private.financial_holds
+    where account_id=v_user_account and status='active' and expires_at>now();
+  if v_balance-v_reserved<v_total then
+    raise exception 'insufficient_available_balance' using errcode='23514';
+  end if;
+
+  insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
+    values(v_actor,p_idempotency_key,v_hash,'adjustment','Bank loan early payoff')
+    on conflict(actor_user_id,idempotency_key) do nothing returning id into v_tx;
+  if v_tx is null then
+    select * into v_existing from rim_private.financial_transactions
+      where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+    if v_existing.request_hash<>v_hash then
+      raise exception 'idempotency_key_payload_mismatch' using errcode='22023';
+    end if;
+    return jsonb_build_object('transaction_id',v_existing.id,'status',v_existing.status,'replayed',true);
+  end if;
+
+  insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
+    values(v_tx,v_user_account,v_contract.currency_code,'debit',v_total);
+  if v_contract.outstanding_principal_minor_units>0 then
+    insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
+      values(v_tx,v_bank_asset_account,v_contract.currency_code,'credit',v_contract.outstanding_principal_minor_units);
+  end if;
+  if v_interest+v_late_fee>0 then
+    insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
+      values(v_tx,v_bank_income_account,v_contract.currency_code,'credit',v_interest+v_late_fee);
+  end if;
+  update rim_private.financial_transactions set status='posted',posted_at=now() where id=v_tx;
+
+  update rim_private.bank_loan_installments set
+    late_fee_assessed_minor_units=case when due_at<current_date and late_fee_assessed_minor_units=0
+      then least(v_contract.maximum_late_fee_minor_units,
+        rim_private.bank_round_half_even(
+          (principal_due_minor_units-principal_paid_minor_units+
+           interest_due_minor_units-interest_paid_minor_units)::numeric*
+          v_contract.late_fee_basis_points/10000))
+      else late_fee_assessed_minor_units end,
+    late_fee_paid_minor_units=case when due_at<current_date then
+      case when late_fee_assessed_minor_units=0 and v_contract.late_fee_basis_points>0
+        then least(v_contract.maximum_late_fee_minor_units,
+          rim_private.bank_round_half_even(
+            (principal_due_minor_units-principal_paid_minor_units+
+             interest_due_minor_units-interest_paid_minor_units)::numeric*
+            v_contract.late_fee_basis_points/10000))
+        else late_fee_assessed_minor_units end
+      else late_fee_paid_minor_units end,
+    interest_paid_minor_units=case when due_at<=current_date
+      then interest_due_minor_units else interest_paid_minor_units end,
+    principal_paid_minor_units=principal_due_minor_units,
+    status='paid',updated_at=now()
+    where contract_id=p_contract_id;
+  update rim_private.bank_loan_contracts set outstanding_principal_minor_units=0,
+    status='paid',updated_at=now() where id=p_contract_id;
+  if v_contract.outstanding_principal_minor_units>0 then
+    update rim_private.financial_currencies
+      set total_supply_minor_units=greatest(0,total_supply_minor_units-v_contract.outstanding_principal_minor_units),
+          updated_at=now()
+      where currency_code=v_contract.currency_code;
+  end if;
+  insert into rim_private.bank_audit_events(bank_id,actor_user_id,action,subject_type,subject_id,details)
+    values(v_contract.bank_id,v_actor,'loan.early_payoff_posted','loan_contract',p_contract_id,
+      jsonb_build_object('transaction_id',v_tx,'principal_paid_minor_units',v_contract.outstanding_principal_minor_units,
+        'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
+        'future_interest_waived_minor_units',v_future_interest_waived));
+  return jsonb_build_object('transaction_id',v_tx,'status','paid','replayed',false,
+    'principal_paid_minor_units',v_contract.outstanding_principal_minor_units,
+    'interest_paid_minor_units',v_interest,'late_fee_paid_minor_units',v_late_fee,
+    'future_interest_waived_minor_units',v_future_interest_waived,
+    'payoff_total_minor_units',v_total);
+end;
+$;
+
 revoke all on function rim_private.bank_round_half_even(numeric) from public,anon,authenticated;
 revoke all on function rim_private.bank_build_loan_schedule(bigint,integer,integer,text,date) from public,anon,authenticated;
 revoke all on function public.rim_bank_open_deposit(uuid,bigint,text) from public,anon,authenticated;
