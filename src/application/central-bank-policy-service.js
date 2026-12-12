@@ -70,6 +70,20 @@ export class CentralBankPolicyService {
     });
   }
 
+  setOfficial({ userId, role, active, reason } = {}) {
+    return this.#run(() => {
+      const target = String(userId ?? '').trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target)) {
+        throw new TypeError('A valid target user UUID is required.');
+      }
+      if (!['chair', 'policy_member', 'supervisor'].includes(role)) {
+        throw new TypeError('Unsupported RCB appointment role.');
+      }
+      if (typeof active !== 'boolean') throw new TypeError('Appointment active state must be explicit.');
+      return this.repository.setOfficial({ userId: target, role, active, reason: reasonText(reason) });
+    });
+  }
+
   listHistory(currencyCode, limit = 50) {
     return this.#run(() => {
       const currency = normalizeCurrencyCode(currencyCode);
