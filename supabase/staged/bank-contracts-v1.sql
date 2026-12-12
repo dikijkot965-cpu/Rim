@@ -564,6 +564,11 @@ begin
   end if;
   select * into v_app from rim_private.bank_loan_applications where id=p_application_id for update;
   if not found then raise exception 'loan_application_not_found' using errcode='P0002'; end if;
+  -- Enforce separation of duties: a borrower cannot review their own application,
+  -- even when they also hold an owner/chair/director/credit-manager bank role.
+  if v_actor=v_app.applicant_user_id then
+    raise exception 'loan_applicant_cannot_review_own_application' using errcode='42501';
+  end if;
   if not rim_private.bank_has_permission(v_app.bank_id,array['owner','chair','director','credit_manager']::text[]) then
     raise exception 'bank_credit_management_required' using errcode='42501';
   end if;
