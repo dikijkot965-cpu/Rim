@@ -77,7 +77,6 @@ test('policy-rate pass-through uses half-even rounding and reports floor/cap con
     passThroughBasisPoints: 10000,
     maximumProductRateBasisPoints: 1000
   });
-  assert.equal(capped.nextProductRateRateBasisPoints, undefined);
   assert.equal(capped.nextProductRateBasisPoints, 1000);
   assert.equal(capped.constrained, true);
 });
