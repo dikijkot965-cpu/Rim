@@ -20,6 +20,9 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
+      - 'supabase/staged/central-bank-policy-v1.sql'
+      - 'tests/sql/central-bank-policy.integration.sql'
+      - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
       - '.github/workflows/financial-ledger-integration.yml'
 
