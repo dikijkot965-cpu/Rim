@@ -71,6 +71,17 @@ test('deposit contracts preserve the exact product terms accepted at opening', (
   assert.equal(closeBody.includes('v_product.'), false);
 });
 
+test('deposit maturity is measured in complete elapsed 24-hour periods, not calendar dates', () => {
+  const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
+  const closeEnd = sql.indexOf('$;', closeStart);
+  const closeBody = sql.slice(closeStart, closeEnd);
+  assert.match(closeBody, /floor\(extract\(epoch from \(least\(now\(\),v_contract\.maturity_at\)-v_contract\.opened_at\)\)\/86400\)::integer/i);
+  assert.match(closeBody, /v_days<v_contract\.term_days[\s\S]*early_deposit_withdrawal_not_allowed/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /date_trunc\('day',now\(\)\)-interval '1 second'/i);
+  assert.match(integration, /premature_deposit_close_was_allowed/i);
+});
+
 test('loan application, disbursement and repayment have bounded state transitions and balanced postings', () => {
   assert.match(sql, /status text not null default 'pending' check \(status in \('pending','approved','declined','cancelled'\)\)/i);
   assert.match(sql, /loan_application_already_reviewed/i);
