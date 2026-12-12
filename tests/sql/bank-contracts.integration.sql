@@ -142,7 +142,7 @@ where contract_id=(select id from rim_private.bank_loan_contracts order by creat
 set role authenticated;
 do $bank_contract_settlement$
 declare
-  deposit_id uuid; early_deposit_id uuid; zero_deposit_id uuid; zero_product_id uuid; loan_id uuid;
+  deposit_id uuid; deposit_product_id uuid; early_deposit_id uuid; zero_deposit_id uuid; zero_product_id uuid; loan_id uuid;
   close_result jsonb; zero_close_result jsonb; zero_deposit_result jsonb; repay_result jsonb; replay jsonb;
   paid_principal bigint; paid_interest bigint; paid_fee bigint;
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
@@ -170,6 +170,11 @@ begin
   end if;
   replay:=public.rim_bank_close_deposit(deposit_id,'contract-deposit-close-01');
   if (replay->>'replayed')::boolean is distinct from true then raise exception 'deposit close replay failed'; end if;
+  select product_id into deposit_product_id from public.rim_bank_my_deposits() where contract_id=deposit_id;
+  replay:=public.rim_bank_open_deposit(deposit_product_id,8000,'contract-deposit-open-01');
+  if replay->>'status'<>'closed' or (replay->>'replayed')::boolean is distinct from true then
+    raise exception 'deposit opening replay did not return the current closed contract state: %',replay;
+  end if;
   select p.product_id into zero_product_id
   from public.rim_bank_my_deposits() d
   cross join lateral public.rim_bank_list_deposit_products(d.bank_id) p
