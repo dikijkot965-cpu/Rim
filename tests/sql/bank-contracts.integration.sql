@@ -43,7 +43,7 @@ begin
   if deposit->>'status'<>'active' or (deposit->>'contract_id') is null then
     raise exception 'deposit did not open: %',deposit;
   end if;
-  if (public.rim_bank_open_deposit(deposit_product,9000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
+  if (public.rim_bank_open_deposit(deposit_product,8000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
     raise exception 'deposit opening idempotency failed';
   end if;
   early_deposit:=public.rim_bank_open_deposit(early_deposit_product,1000,'contract-deposit-early-open-01');
