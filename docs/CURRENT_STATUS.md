@@ -681,3 +681,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Finance migration generation now refreshes an existing CLI-generated migration from the current staged SQL on every run, then replays the full local migration history before committing. This closes a stale-generated-migration gap in the previous workflow.
 
 - Deposit-open idempotent retries now return the contract's actual current state; retrying the opening command after closure reports `closed` rather than incorrectly reporting `active`. Added PostgreSQL coverage for the closed-contract replay.
+- Duplicate deposit-opening and loan-application commands now repeat the idempotency lookup after acquiring the product-row lock, so concurrent retries observe the committed original result before mutable availability checks. Bank active-state checks are protected by a share lock.
