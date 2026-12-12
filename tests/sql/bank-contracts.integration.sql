@@ -144,6 +144,7 @@ do $bank_contract_settlement$
 declare
   deposit_id uuid; deposit_product_id uuid; early_deposit_id uuid; zero_deposit_id uuid; zero_product_id uuid; loan_id uuid;
   close_result jsonb; zero_close_result jsonb; zero_deposit_result jsonb; repay_result jsonb; replay jsonb;
+  payoff_quote jsonb; payoff_result jsonb; payoff_replay jsonb;
   paid_principal bigint; paid_interest bigint; paid_fee bigint;
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
 begin
@@ -159,7 +160,6 @@ begin
     raise exception using errcode='P0001',message='premature_deposit_close_was_allowed';
   exception when sqlstate '55000' then
     null; -- Expected: a calendar-date boundary must not count as a full 24 hours.
-  end;
   if not exists(select 1 from public.rim_bank_my_deposits()
       where contract_id=early_deposit_id and status='active') then
     raise exception 'premature deposit close changed contract state';
@@ -210,14 +210,7 @@ begin
 
   -- Early payoff settles principal plus interest and fees already due, while
   -- waiving all future scheduled interest. The borrower has sufficient funds.
-  declare
-    payoff_quote jsonb;
-    payoff_result jsonb;
-    payoff_replay jsonb;
-    payoff_contract uuid;
-  begin
-    payoff_contract:=loan_id;
-    payoff_quote:=public.rim_bank_loan_payoff_quote(payoff_contract);
+  payoff_quote:=public.rim_bank_loan_payoff_quote(loan_id);
     if (payoff_quote->>'payoff_total_minor_units')::bigint <>
        (payoff_quote->>'outstanding_principal_minor_units')::bigint+
        (payoff_quote->>'interest_due_minor_units')::bigint+
@@ -227,23 +220,22 @@ begin
     if (payoff_quote->>'future_interest_waived_minor_units')::bigint<=0 then
       raise exception 'early payoff did not waive future scheduled interest: %',payoff_quote;
     end if;
-    payoff_result:=public.rim_bank_payoff_loan(payoff_contract,'contract-loan-payoff-01');
+    payoff_result:=public.rim_bank_payoff_loan(loan_id,'contract-loan-payoff-01');
     if payoff_result->>'status'<>'paid'
        or (payoff_result->>'replayed')::boolean is distinct from false
        or (payoff_result->>'payoff_total_minor_units')::bigint <>
           (payoff_quote->>'payoff_total_minor_units')::bigint then
       raise exception 'early loan payoff failed or differed from quote: %, %',payoff_quote,payoff_result;
     end if;
-    payoff_replay:=public.rim_bank_payoff_loan(payoff_contract,'contract-loan-payoff-01');
+    payoff_replay:=public.rim_bank_payoff_loan(loan_id,'contract-loan-payoff-01');
     if (payoff_replay->>'replayed')::boolean is distinct from true then
       raise exception 'early loan payoff idempotency replay failed';
     end if;
     if not exists(select 1 from public.rim_bank_my_loans()
-      where contract_id=payoff_contract and status='paid' and outstanding_principal_minor_units=0) then
+      where contract_id=loan_id and status='paid' and outstanding_principal_minor_units=0) then
       raise exception 'early payoff did not close the loan contract';
     end if;
-    if exists(select 1 from rim_private.bank_loan_installments
-      where contract_id=payoff_contract and status<>'paid') then
+    if exists(select 1 from public.rim_bank_loan_installments(loan_id) where status<>'paid') then
       raise exception 'early payoff left an installment open';
     end if;
   end;
