@@ -64,7 +64,9 @@ create table if not exists rim_private.bank_loan_applications (
   request_hash text not null check (request_hash ~ '^[0-9a-f]{32}$'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique(applicant_user_id,idempotency_key)
+  unique(applicant_user_id,idempotency_key),
+  constraint bank_loan_application_review_separation
+    check (reviewed_by is null or reviewed_by<>applicant_user_id)
 );
 create index if not exists bank_loan_applications_user_idx
   on rim_private.bank_loan_applications(applicant_user_id,status,created_at desc);
