@@ -78,3 +78,8 @@ The application service and Supabase repository adapter are now implemented. The
 ## RCB application and repository boundary — 2026-12-12
 
 `CentralBankPolicyService` validates authenticated command input, currency codes, integer basis-point bounds, rate-corridor ordering, timezone-qualified effective timestamps, reasons and idempotency keys. `CentralBankPolicyRepository` uses only the two named RCB RPCs; it never writes private tables directly and never accepts a caller-supplied actor identity. PostgreSQL appointment checks remain authoritative. The adapter will return an RPC-unavailable error until the staged SQL is safely promoted through the migration process; no RCB UI currently exposes it.
+
+
+## RCB reserve compliance assessment — 2026-12-12
+
+The RCB domain now aggregates reserve compliance for multiple banks against a single currency-scoped policy decision. It deliberately reuses the existing exact-arithmetic `calculateReserveRequirement` banking primitive, sorts results deterministically, reports per-bank and aggregate required/actual reserves, shortfalls and surpluses, and rejects duplicate bank IDs or mixed currencies. Input balances and deposit liabilities must come from posted ledger-derived positions; the calculation does not create reserves or persist regulatory reports.
