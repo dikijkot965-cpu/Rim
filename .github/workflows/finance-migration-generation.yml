@@ -59,7 +59,7 @@ jobs:
                 -e '/^-- STAGED ONLY/d' \
                 -e '/^-- This file is intentionally outside/d' \
                 -e '/^-- Not an executable migration/d' \
-                -e '/^-- The ledger.s create\\/release operations/d' \
+                -e '/^-- The ledger.s create/d' \
                 -e '/^-- the missing customer-visible lifecycle view/d' \
                 -e '/^-- Currency units remain internal/d' \
                 -e '/^begin;$/d' \
