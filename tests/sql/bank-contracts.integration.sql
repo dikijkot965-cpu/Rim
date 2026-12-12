@@ -6,7 +6,7 @@ set role authenticated;
 do $bank_contract_setup$
 declare
   bank uuid; deposit_product uuid; early_deposit_product uuid; zero_interest_product uuid; loan_product uuid;
-  deposit jsonb; early_deposit jsonb; application uuid; approved jsonb;
+  deposit jsonb; early_deposit jsonb; application uuid; self_application uuid; approved jsonb;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
 begin
@@ -62,6 +62,19 @@ begin
   end if;
   application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
   if application is null then raise exception 'loan application not created'; end if;
+
+  -- Bank owners may also be customers, but cannot approve their own borrowing.
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  self_application:=public.rim_bank_apply_for_loan(
+    loan_product,2000,current_date+1,'contract-loan-self-apply-01'
+  );
+  begin
+    perform public.rim_bank_review_loan_application(
+      self_application,'approve','self-review must be rejected','contract-loan-self-review-01'
+    );
+    raise exception 'bank owner approved their own loan application';
+  exception when insufficient_privilege then null; end;
+
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   if not public.rim_bank_set_product_status(loan_product,'loan','paused') then
     raise exception 'loan product pause failed';
