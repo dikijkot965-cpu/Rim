@@ -236,7 +236,7 @@ begin
       raise exception 'early loan payoff idempotency replay failed';
     end if;
   if not exists(select 1 from public.rim_bank_my_loans()
-      where contract_id=loan_id and status='paid' and outstanding_principal_minor_units=0) then
+      where contract_id=loan_id and loan_status='paid' and outstanding_principal_minor_units=0) then
       raise exception 'early payoff did not close the loan contract';
     end if;
   if exists(select 1 from public.rim_bank_loan_installments(loan_id) where installment_status<>'paid') then
