@@ -179,3 +179,25 @@ test('early loan payoff is owner-scoped, idempotent and waives future scheduled 
   assert.match(integration, /early loan payoff did not waive future scheduled interest/i);
   assert.match(integration, /early loan payoff idempotency replay failed/i);
 });
+
+
+test('loan early repayment permission is snapshotted and enforced by quote and settlement', () => {
+  assert.match(sql, /early_repayment_allowed boolean not null/i);
+  const applyStart = sql.indexOf('create or replace function public.rim_bank_apply_for_loan');
+  const applyEnd = sql.indexOf('$$;', applyStart);
+  const applyBody = sql.slice(applyStart, applyEnd);
+  assert.match(applyBody, /v_product\.early_repayment_allowed/i);
+  const reviewStart = sql.indexOf('create or replace function public.rim_bank_review_loan_application');
+  const reviewEnd = sql.indexOf('$$;', reviewStart);
+  const reviewBody = sql.slice(reviewStart, reviewEnd);
+  assert.match(reviewBody, /v_app\.early_repayment_allowed/i);
+  const quoteStart = sql.indexOf('create or replace function public.rim_bank_loan_payoff_quote');
+  const quoteEnd = sql.indexOf('$$;', quoteStart);
+  assert.match(sql.slice(quoteStart, quoteEnd), /not v_contract\.early_repayment_allowed/i);
+  const payoffStart = sql.indexOf('create or replace function public.rim_bank_payoff_loan');
+  const payoffEnd = sql.indexOf('$$;', payoffStart);
+  assert.match(sql.slice(payoffStart, payoffEnd), /early_loan_repayment_not_allowed/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /early_repayment_allowed=false/i);
+  assert.match(integration, /did not preserve the accepted early repayment permission/i);
+});
