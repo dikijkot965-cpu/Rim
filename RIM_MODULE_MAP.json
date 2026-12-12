@@ -17,6 +17,7 @@
       "src/domain/auth-credentials.js",
       "src/domain/banking-operations.js",
       "src/domain/banking.js",
+      "src/domain/central-bank-policy.js",
       "src/domain/channel.js",
       "src/domain/connection.js",
       "src/domain/conversation.js",
@@ -176,6 +177,7 @@
     "tests": [
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
+      "tests/central-bank-policy.test.js",
       "tests/currency-catalog-migration-contract.test.js",
       "tests/domain-connection-121.test.js",
       "tests/financial-core-service.test.js",
