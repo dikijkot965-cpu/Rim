@@ -230,6 +230,15 @@ begin
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_deposit_request' using errcode='22023';
   end if;
+  v_hash:=md5(concat_ws('|','bank-deposit-open',p_product_id::text,p_amount_minor_units::text));
+  select * into v_existing from rim_private.financial_transactions
+    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
+    select id into v_contract from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
+    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status','active','replayed',true); end if;
+    raise exception 'idempotent_deposit_incomplete' using errcode='55000';
+  end if;
   select p.* into v_product from rim_private.bank_deposit_products p
     join rim_private.banks b on b.id=p.bank_id
     where p.id=p_product_id and p.status='active' and b.status='active' for update of p;
@@ -240,15 +249,6 @@ begin
   select * into v_currency from rim_private.financial_currencies
     where currency_code=v_product.currency_code and status='active' and allow_transfers for update;
   if not found then raise exception 'deposit_currency_not_available' using errcode='55000'; end if;
-  v_hash:=md5(concat_ws('|','bank-deposit-open',p_product_id::text,p_amount_minor_units::text));
-  select * into v_existing from rim_private.financial_transactions
-    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
-  if found then
-    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    select id into v_contract from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
-    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status','active','replayed',true); end if;
-    raise exception 'idempotent_deposit_incomplete' using errcode='55000';
-  end if;
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('user',v_actor,v_product.currency_code,'liability')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
