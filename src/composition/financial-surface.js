@@ -416,11 +416,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
           BigInt(next.interest_due_minor_units) - BigInt(next.interest_paid_minor_units) +
           BigInt(next.late_fee_assessed_minor_units) - BigInt(next.late_fee_paid_minor_units)
         : 0n;
-      const schedule = installments.length ? '<details><summary>График платежей (' + installments.length + ')</summary><div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Оплачено</th><th>Статус</th></tr></thead><tbody>' +
+      const schedule = installments.length ? '<details><summary>График платежей (' + installments.length + ')</summary><div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Оплачено</th><th>Проценты списаны</th><th>Статус</th></tr></thead><tbody>' +
         installments.map(row => '<tr><td>' + escapeHTML(row.sequence) + '</td><td>' + escapeHTML(row.due_at) +
           '</td><td>' + escapeHTML(money(row.principal_due_minor_units,item.fraction_digits,item.currency_code)) +
           '</td><td>' + escapeHTML(money(row.interest_due_minor_units,item.fraction_digits,item.currency_code)) +
           '</td><td>' + escapeHTML(money(BigInt(row.principal_paid_minor_units)+BigInt(row.interest_paid_minor_units)+BigInt(row.late_fee_paid_minor_units),item.fraction_digits,item.currency_code)) +
+          '</td><td>' + escapeHTML(money(row.interest_waived_minor_units,item.fraction_digits,item.currency_code)) +
           '</td><td>' + escapeHTML(row.installment_status) + '</td></tr>').join('') +
         '</tbody></table></div></details>' : '';
       const repay = item.loan_status === 'active' && next
