@@ -66,6 +66,16 @@ test('deposit and loan application retries resolve before mutable catalogue avai
   assert.match(integration, /loan application idempotency replay failed after product pause/i);
 });
 
+test('deposit-open idempotent replay reports the current contract state', () => {
+  const start = sql.indexOf('create or replace function public.rim_bank_open_deposit');
+  const end = sql.indexOf('$;', start);
+  const body = sql.slice(start, end);
+  assert.match(body, /select id,status into v_contract,v_contract_status from rim_private\.bank_deposit_contracts/i);
+  assert.match(body, /'status',v_contract_status,'replayed',true/i);
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /opening replay did not return the current closed contract state/i);
+});
+
 test('zero-interest deposit closure never writes zero-value ledger entries', () => {
   const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
   const closeEnd = sql.indexOf('$;', closeStart);
