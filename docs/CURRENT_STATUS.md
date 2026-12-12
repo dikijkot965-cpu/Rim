@@ -676,3 +676,6 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Corrected deposit settlement journal construction for 0% rates and rounded-to-zero interest: no zero-amount journal rows are inserted. Added disposable PostgreSQL coverage for opening and closing a 0% deposit after returning the matured principal.
 - The current follow-up package also covers exact 24-hour maturity boundaries across midnight. CI is being rerun against the latest branch head.
+
+- Banking idempotency is now checked before mutable catalogue availability: retries of a previously accepted deposit opening or loan application still resolve after the bank pauses the product. Disposable PostgreSQL tests exercise both pause/retry/reactivate sequences.
+- Finance migration generation now refreshes an existing CLI-generated migration from the current staged SQL on every run, then replays the full local migration history before committing. This closes a stale-generated-migration gap in the previous workflow.
