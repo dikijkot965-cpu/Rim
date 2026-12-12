@@ -12,7 +12,7 @@ test('RCB persistence remains explicitly staged and separate from executable mig
 
 test('RCB authority is appointed only by the existing platform superadmin role', () => {
   assert.match(sql, /public\.app_user_roles[\s\S]*r\.role='superadmin'/);
-  assert.match(sql, /role in \('chair','policy_member','supervisor'\)/);
+  assert.match(sql, /p_role not in \\('chair','policy_member','supervisor'\\)/);
   assert.match(sql, /rcb_one_active_chair/);
   assert.match(sql, /rcb_appointment_owner_required/);
   assert.doesNotMatch(sql, /p_role\s*=\s*'superadmin'/i);
