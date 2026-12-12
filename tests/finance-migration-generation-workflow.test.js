@@ -12,6 +12,13 @@ test('staged finance SQL is converted into a CLI-generated migration, not hand-n
   assert.match(workflow,/steps\.migration\.outputs\.migration_path/);
 });
 
+test('existing generated migration is refreshed from staged SQL on every run', () => {
+  assert.match(workflow, /Rebuild from staged sources every run/);
+  assert.match(workflow, /migration=.*find supabase\/migrations/);
+  assert.match(workflow, /git diff --cached --quiet/);
+  assert.doesNotMatch(workflow, /migration_exists/);
+});
+
 test('generated migration must replay every repository migration locally before it is committed', () => {
   assert.match(workflow,/supabase start/);
   assert.match(workflow,/supabase db reset/);
