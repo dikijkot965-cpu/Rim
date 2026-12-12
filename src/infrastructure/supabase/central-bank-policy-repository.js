@@ -24,6 +24,15 @@ export class CentralBankPolicyRepository {
     });
   }
 
+  setOfficial({ userId, role, active, reason }) {
+    return this.#rpc('rim_rcb_set_official', {
+      p_user_id: userId,
+      p_role: role,
+      p_active: active,
+      p_reason: reason
+    });
+  }
+
   listPolicyHistory(currencyCode, limit = 50) {
     return this.#rpc('rim_rcb_policy_history', {
       p_currency_code: currencyCode,
