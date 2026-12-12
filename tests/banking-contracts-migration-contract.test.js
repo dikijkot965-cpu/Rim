@@ -52,6 +52,20 @@ test('deposit lifecycle uses the immutable financial journal and currency-specif
   assert.match(sql, /idempotency_key_payload_mismatch/i);
 });
 
+test('deposit and loan application retries resolve before mutable catalogue availability checks', () => {
+  const depositStart = sql.indexOf('create or replace function public.rim_bank_open_deposit');
+  const depositEnd = sql.indexOf('$;', depositStart);
+  const depositBody = sql.slice(depositStart, depositEnd);
+  assert.ok(depositBody.indexOf("'bank-deposit-open'") < depositBody.indexOf('select p.* into v_product'));
+  const loanStart = sql.indexOf('create or replace function public.rim_bank_apply_for_loan');
+  const loanEnd = sql.indexOf('$;', loanStart);
+  const loanBody = sql.slice(loanStart, loanEnd);
+  assert.ok(loanBody.indexOf("'bank-loan-application'") < loanBody.indexOf('select p.* into v_product'));
+  const integration = readFileSync(new URL('../tests/sql/bank-contracts.integration.sql', import.meta.url), 'utf8');
+  assert.match(integration, /deposit idempotency replay failed after product pause/i);
+  assert.match(integration, /loan application idempotency replay failed after product pause/i);
+});
+
 test('zero-interest deposit closure never writes zero-value ledger entries', () => {
   const closeStart = sql.indexOf('create or replace function public.rim_bank_close_deposit');
   const closeEnd = sql.indexOf('$;', closeStart);
