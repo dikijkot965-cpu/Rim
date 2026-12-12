@@ -53,6 +53,24 @@ test('policy service requires a timezone-qualified timestamp, reason and idempot
   assert.equal((await service.recordDecision(valid({ currencyCode: 'bad code' }))).ok, false);
 });
 
+test('official appointments validate target identity and role before server authorization', async () => {
+  const calls = [];
+  const service = new CentralBankPolicyService({
+    repository: { setOfficial: async input => { calls.push(input); return 'appointment-1'; } },
+    getUser: async () => ({ id: 'platform-admin' })
+  });
+  const result = await service.setOfficial({
+    userId: '00000000-0000-4000-8000-000000000001',
+    role: 'chair', active: true, reason: 'Appoint independent chair'
+  });
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].role, 'chair');
+  assert.equal((await service.setOfficial({ userId: 'not-a-uuid', role: 'chair', active: true, reason: 'Valid reason' })).ok, false);
+  assert.equal((await service.setOfficial({ userId: '00000000-0000-4000-8000-000000000001', role: 'superadmin', active: true, reason: 'Valid reason' })).ok, false);
+  assert.equal((await service.setOfficial({ userId: '00000000-0000-4000-8000-000000000001', role: 'chair', active: 'true', reason: 'Valid reason' })).ok, false);
+  assert.equal(calls.length, 1);
+});
+
 test('policy history is currency-scoped and bounded', async () => {
   const calls = [];
   const service = new CentralBankPolicyService({
@@ -70,12 +88,15 @@ test('policy repository calls only the named RPCs and preserves integer basis-po
     rpc: async (name, args) => { calls.push({ name, args }); return { data: { ok: true }, error: null }; }
   });
   await repository.recordPolicyDecision(valid());
+  await repository.setOfficial({ userId: 'u1', role: 'chair', active: true, reason: 'Appoint chair' });
   await repository.listPolicyHistory('LUN', 10);
   assert.equal(calls[0].name, 'rim_rcb_record_policy_decision');
   assert.equal(calls[0].args.p_policy_rate_basis_points, 900);
   assert.equal(calls[0].args.p_reserve_ratio_basis_points, 500);
-  assert.equal(calls[1].name, 'rim_rcb_policy_history');
-  assert.deepEqual(calls[1].args, { p_currency_code: 'LUN', p_limit: 10 });
+  assert.equal(calls[1].name, 'rim_rcb_set_official');
+  assert.deepEqual(calls[1].args, { p_user_id: 'u1', p_role: 'chair', p_active: true, p_reason: 'Appoint chair' });
+  assert.equal(calls[2].name, 'rim_rcb_policy_history');
+  assert.deepEqual(calls[2].args, { p_currency_code: 'LUN', p_limit: 10 });
 });
 
 test('policy repository propagates server-side authorization and RPC failures', async () => {
