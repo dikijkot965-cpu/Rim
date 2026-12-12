@@ -132,6 +132,8 @@ begin
     where product_name='30 day test deposit' order by opened_at desc limit 1;
   select contract_id into early_deposit_id from public.rim_bank_my_deposits()
     where product_name='1 day no early exit' order by opened_at desc limit 1;
+  select contract_id into loan_id from public.rim_bank_my_loans() order by created_at desc limit 1;
+  if loan_id is null then raise exception 'borrower loan contract was not discoverable'; end if;
   begin
     perform public.rim_bank_close_deposit(early_deposit_id,'contract-deposit-premature-close-01');
     raise exception using errcode='P0001',message='premature_deposit_close_was_allowed';
