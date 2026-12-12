@@ -21,6 +21,14 @@ function timestamp(value) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(input)) {
     throw new TypeError('Policy effective time must be an ISO-8601 timestamp with timezone.');
   }
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})/.exec(input);
+  const [, year, month, day, hour, minute, second] = match.map((part, index) => index ? Number(part) : part);
+  const calendar = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1
+      || calendar.getUTCDate() !== day || calendar.getUTCHours() !== hour
+      || calendar.getUTCMinutes() !== minute || calendar.getUTCSeconds() !== second) {
+    throw new TypeError('Policy effective time must be a valid calendar timestamp.');
+  }
   const parsed = new Date(input);
   if (!Number.isFinite(parsed.getTime()) || parsed.getTime() < Date.now()) {
     throw new RangeError('Policy effective time must be a valid present or future timestamp.');
