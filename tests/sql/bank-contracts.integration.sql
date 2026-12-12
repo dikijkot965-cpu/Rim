@@ -5,8 +5,8 @@
 set role authenticated;
 do $bank_contract_setup$
 declare
-  bank uuid; deposit_product uuid; loan_product uuid;
-  deposit jsonb; application uuid; approved jsonb;
+  bank uuid; deposit_product uuid; early_deposit_product uuid; loan_product uuid;
+  deposit jsonb; early_deposit jsonb; application uuid; approved jsonb;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
   borrower constant uuid:='00000000-0000-4000-8000-000000000002';
 begin
@@ -18,6 +18,12 @@ begin
   );
   if not public.rim_bank_set_product_status(deposit_product,'deposit','active') then
     raise exception 'deposit product activation failed';
+  end if;
+  early_deposit_product:=public.rim_bank_create_deposit_product(
+    bank,'1 day no early exit','QTE',1000::bigint,100000::bigint,1000,1,365::smallint,'simple',false,0
+  );
+  if not public.rim_bank_set_product_status(early_deposit_product,'deposit','active') then
+    raise exception 'no-early-exit deposit product activation failed';
   end if;
   loan_product:=public.rim_bank_create_loan_product(
     bank,'3 month test loan','QTE',1000::bigint,100000::bigint,1200,3,'annuity',100,true,50,5000::bigint
@@ -33,6 +39,10 @@ begin
   end if;
   if (public.rim_bank_open_deposit(deposit_product,9000,'contract-deposit-open-01')->>'replayed')::boolean is distinct from true then
     raise exception 'deposit opening idempotency failed';
+  end if;
+  early_deposit:=public.rim_bank_open_deposit(early_deposit_product,1000,'contract-deposit-early-open-01');
+  if early_deposit->>'status'<>'active' then
+    raise exception 'no-early-exit deposit did not open: %',early_deposit;
   end if;
   application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
   if application is null then raise exception 'loan application not created'; end if;
