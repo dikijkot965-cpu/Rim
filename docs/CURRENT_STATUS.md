@@ -691,3 +691,12 @@ Added staged borrower payoff quote and early settlement RPCs. The payoff amount 
 Early payoff is permitted only when the bank's accepted product terms allow it. That permission is snapshotted on the loan application and final contract, so later catalogue edits cannot change an existing borrower's rights.
 
 Future interest waived by early payoff is recorded on each installment and displayed separately in the loan schedule; it is not misrepresented as cash paid. The quote is informational and the server recomputes the settlement amount while holding the relevant locks.
+
+
+## Finance iteration 242 — validation and audit update (2026-12-12)
+
+- Corrected private virtual-currency ledger account ownership: issuer funding accounts use `owner_type='issuer'`, not `central_bank`. This preserves the distinction between private issuers and the Roman Central Bank in ledger queries and institutional reporting.
+- Added static SQL contract assertions and a disposable PostgreSQL lifecycle assertion proving that a private issuer receives exactly an issuer-owned account and no central-bank account for the private currency.
+- Verified on commit `1ff554704d22038da25b3c852366134cd1e2c1dc`: financial-ledger PostgreSQL integration, SQL security integration, non-E2E security regression, platform hardening, and full build/package verification all passed. Browser smoke, architecture/syntax checks, unit/regression suite, and Signal relay integration also passed.
+- The separate full-history migration-generation workflow failed during `supabase start` / local `db reset`, before it reached the new finance SQL. The first historical migration (`20261031195853_rim_privacy_and_locales_v2.sql`) alters `public.profiles`, but a clean local database has no baseline migration creating that pre-existing production table. The live production project confirms `public.profiles` exists; this is a missing historical baseline/replayability issue, not a finance SQL failure.
+- No production migration, schema write, external payment integration, or deployment was performed. `db_push_allowed=false` remains in force. Do not promote staged banking SQL until the initial schema baseline is reconstructed and the complete migration history replays cleanly.
