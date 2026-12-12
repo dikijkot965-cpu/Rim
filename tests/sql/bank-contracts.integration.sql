@@ -94,7 +94,7 @@ set annual_rate_basis_points=0,term_months=12,repayment_method='equal_principal'
 where id=(select product_id from rim_private.bank_loan_applications order by created_at desc limit 1);
 
 -- Move only disposable test fixtures into the past to exercise maturity/late-fee paths.
-update rim_private.bank_deposit_contracts set opened_at=now()-interval '30 days',maturity_at=now()-interval '1 day'
+update rim_private.bank_deposit_contracts set opened_at=now()-interval '31 days',maturity_at=now()-interval '1 day'
 where product_id=(select id from rim_private.bank_deposit_products where name='30 day test deposit' limit 1);
 -- Simulate a one-day contract opened one second before midnight. The calendar
 -- date has advanced, but its exact 24-hour maturity instant is still ahead.
