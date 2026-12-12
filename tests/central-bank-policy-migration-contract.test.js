@@ -38,6 +38,8 @@ test('policy writes require the active RCB chair and a valid interest-rate corri
 });
 
 test('RCB commands are idempotent and journal every privileged action', () => {
+  assert.match(sql, /encode\(sha256\(convert_to/);
+  assert.match(sql, /request_hash ~ '\^\[a-f0-9\]\{64\}\$'/);
   assert.match(sql, /idempotency_key_payload_mismatch/);
   assert.match(sql, /policy_decision_recorded/);
   assert.match(sql, /official_appointed/);
