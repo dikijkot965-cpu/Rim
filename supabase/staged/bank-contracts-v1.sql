@@ -819,7 +819,7 @@ $$;
 create or replace function public.rim_bank_loan_payoff_quote(p_contract_id uuid)
 returns jsonb language plpgsql security definer
 set search_path = pg_catalog, auth, rim_private
-as $
+as $$
 declare
   v_actor uuid:=auth.uid();
   v_contract rim_private.bank_loan_contracts%rowtype;
@@ -859,13 +859,13 @@ begin
     'payoff_total_minor_units',v_contract.outstanding_principal_minor_units+v_interest+v_late_fee,
     'future_interest_waived_minor_units',v_future_interest_waived);
 end;
-$;
+$$;
 
 create or replace function public.rim_bank_payoff_loan(
   p_contract_id uuid,p_idempotency_key text
 ) returns jsonb language plpgsql security definer
 set search_path = pg_catalog, auth, rim_private
-as $
+as $$
 declare
   v_actor uuid:=auth.uid();
   v_contract rim_private.bank_loan_contracts%rowtype;
@@ -1033,7 +1033,7 @@ commit;
     'future_interest_waived_minor_units',v_future_interest_waived,
     'payoff_total_minor_units',v_total);
 end;
-$;
+$$;
 
 revoke all on function rim_private.bank_round_half_even(numeric) from public,anon,authenticated;
 revoke all on function rim_private.bank_build_loan_schedule(bigint,integer,integer,text,date) from public,anon,authenticated;
