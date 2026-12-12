@@ -343,7 +343,11 @@ begin
   end if;
   -- Use the immutable terms accepted when this contract was opened. The
   -- catalogue row may have changed since then and is not contract authority.
-  v_days:=least(v_contract.term_days,greatest(0,current_date-v_contract.opened_at::date));
+  -- Count complete elapsed 24-hour periods, not calendar-date boundaries.
+  -- A deposit opened shortly before midnight must not mature at the next midnight.
+  v_days:=least(v_contract.term_days,greatest(0,
+    floor(extract(epoch from (least(now(),v_contract.maturity_at)-v_contract.opened_at))/86400)::integer
+  ));
   if v_days<v_contract.term_days and not v_contract.early_withdrawal_allowed then
     raise exception 'early_deposit_withdrawal_not_allowed' using errcode='55000';
   end if;
