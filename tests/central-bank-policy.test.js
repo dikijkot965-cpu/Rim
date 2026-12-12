@@ -127,3 +127,39 @@ test('standing facility quote uses exact minor-unit arithmetic and explicit day-
     principalMinorUnits: '100', annualRateBasisPoints: 100, termDays: 1, dayCountBasis: 364
   }), /day-count basis/i);
 });
+
+
+test('reserve compliance aggregates ledger-derived bank positions with exact minor-unit arithmetic', async () => {
+  const { assessBankReserveCompliance } = await import('../src/domain/central-bank-policy.js');
+  const positions = [
+    { bankId: 'bank-b', currencyCode: 'LUN', depositLiabilitiesMinorUnits: '200000', reserveBalanceMinorUnits: '8000' },
+    { bankId: 'bank-a', currencyCode: 'LUN', depositLiabilitiesMinorUnits: '100000', reserveBalanceMinorUnits: '5000' },
+    { bankId: 'bank-c', currencyCode: 'LUN', depositLiabilitiesMinorUnits: '50000', reserveBalanceMinorUnits: '4000' }
+  ];
+  const assessment = assessBankReserveCompliance({ decision: decision(), bankPositions: positions });
+  assert.deepEqual(assessment.banks.map(row => row.bankId), ['bank-a', 'bank-b', 'bank-c']);
+  assert.equal(assessment.banks[0].requiredReserveMinorUnits, '5000');
+  assert.equal(assessment.banks[0].compliant, true);
+  assert.equal(assessment.banks[1].requiredReserveMinorUnits, '10000');
+  assert.equal(assessment.banks[1].shortfallMinorUnits, '2000');
+  assert.equal(assessment.totals.requiredReserveMinorUnits, '17500');
+  assert.equal(assessment.totals.actualReserveMinorUnits, '17000');
+  assert.equal(assessment.totals.shortfallMinorUnits, '2000');
+  assert.equal(assessment.totals.surplusMinorUnits, '1500');
+  assert.equal(assessment.totals.compliant, false);
+  assert.equal(positions[0].reserveBalanceMinorUnits, '8000');
+});
+
+test('reserve compliance rejects duplicate banks, mixed currencies and negative ledger balances', async () => {
+  const { assessBankReserveCompliance } = await import('../src/domain/central-bank-policy.js');
+  const position = { bankId: 'bank-a', currencyCode: 'LUN', depositLiabilitiesMinorUnits: '100', reserveBalanceMinorUnits: '5' };
+  assert.throws(() => assessBankReserveCompliance({
+    decision: decision(), bankPositions: [position, position]
+  }), /unique/);
+  assert.throws(() => assessBankReserveCompliance({
+    decision: decision(), bankPositions: [{ ...position, currencyCode: 'RUB-RIM' }]
+  }), /currencies must match/);
+  assert.throws(() => assessBankReserveCompliance({
+    decision: decision(), bankPositions: [{ ...position, reserveBalanceMinorUnits: '-1' }]
+  }), /non-negative/);
+});
