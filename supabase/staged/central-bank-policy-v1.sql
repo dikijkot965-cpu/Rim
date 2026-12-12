@@ -135,7 +135,7 @@ begin
   update rim_private.rcb_official_appointments
   set revoked_at=clock_timestamp(),revoked_by=v_actor,revoke_reason=p_reason
   where id=v_existing.id;
-  insert into rim_private.rcb_audit_events(actor_user_id,action,subject_type,subject_id,reason,before_state,after_state)
+  insert into rim_private.rcb_audit_events(actor_user_id,event_action,subject_type,subject_id,reason,before_state,after_state)
   values(v_actor,'official_revoked','rcb_official_appointment',v_existing.id,p_reason,
     jsonb_build_object('user_id',p_user_id,'role',p_role,'active',true),
     jsonb_build_object('user_id',p_user_id,'role',p_role,'active',false));
@@ -238,7 +238,7 @@ begin
     p_effective_at,btrim(p_reason),v_actor,p_idempotency_key,v_hash
   ) returning id into v_decision_id;
 
-  insert into rim_private.rcb_audit_events(actor_user_id,action,subject_type,subject_id,reason,before_state,after_state)
+  insert into rim_private.rcb_audit_events(actor_user_id,event_action,subject_type,subject_id,reason,before_state,after_state)
   values(v_actor,'policy_decision_recorded','rcb_policy_decision',v_decision_id,btrim(p_reason),
     jsonb_build_object('currency_code',v_currency,'policy_rate_basis_points',v_previous),
     jsonb_build_object('currency_code',v_currency,'version',v_version,
