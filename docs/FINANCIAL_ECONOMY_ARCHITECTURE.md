@@ -63,3 +63,8 @@ The application service and Supabase repository adapter are now implemented. The
 ## Banking, treasury and risk calculation models — 2026-12-09
 
 `src/domain/banking-operations.js` adds pure domain calculations for affordability screening, payment calendar status, reserve adequacy, collateralized central-bank refinancing capacity, treasury bond cashflows, exchange fees, deterministic dividend apportionment, interbank net positions and bank risk metrics. Money remains integer minor units and ratios are returned in basis points. The functions do not imply that contracts, automatic accrual, payments, settlement or securities custody are already live: those require transactional persistence, database-side authorization, idempotency, append-only journal postings, scheduled execution, reconciliation and operational controls.
+
+
+## Central-bank monetary-policy domain — 2026-12-12
+
+`src/domain/central-bank-policy.js` adds deterministic, exact-arithmetic policy decision snapshots, an interest-rate corridor, bounded policy-rate pass-through proposals for bank deposit/loan products, open-market liquidity direction calculations, and standing-facility interest quotes. All amounts use integer minor units and all rates use basis points. Product-rate proposals are sorted and immutable; they do not mutate product catalogues or existing customer contracts. This is a pure domain layer only: it does not persist RCB decisions, authorize issuance, post Ledger entries, or expose a central-bank administration UI. Those operations require separate server-authorized RPCs, append-only audit events, migration replay and production schema-parity gates.
