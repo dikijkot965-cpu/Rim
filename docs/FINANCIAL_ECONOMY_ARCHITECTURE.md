@@ -83,3 +83,8 @@ The application service and Supabase repository adapter are now implemented. The
 ## RCB reserve compliance assessment — 2026-12-12
 
 The RCB domain now aggregates reserve compliance for multiple banks against a single currency-scoped policy decision. It deliberately reuses the existing exact-arithmetic `calculateReserveRequirement` banking primitive, sorts results deterministically, reports per-bank and aggregate required/actual reserves, shortfalls and surpluses, and rejects duplicate bank IDs or mixed currencies. Input balances and deposit liabilities must come from posted ledger-derived positions; the calculation does not create reserves or persist regulatory reports.
+
+
+## Production ledger boundary for RCB reserve reporting — 2026-12-12
+
+The read-only production schema audit found one bank-directory record, but no bank-owned rows in `rim_private.financial_accounts`. The only current financial accounts are two `central_bank` asset accounts (LUN and RUB-RIM). The Ledger does contain the double-entry `financial_entries` table, but there are not yet bank-owned account balances or posted deposit-liability accounts from which a genuine reserve position can be derived. Consequently, `assessBankReserveCompliance` is a tested exact-arithmetic domain calculation only; no live RCB reserve report or regulatory compliance claim is exposed. A server-side report must wait for bank chart-of-accounts creation and actual deposit/loan contract posting through the Ledger.
