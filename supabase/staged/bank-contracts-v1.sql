@@ -223,7 +223,7 @@ declare
   v_actor uuid:=auth.uid(); v_product rim_private.bank_deposit_products%rowtype;
   v_currency rim_private.financial_currencies%rowtype;
   v_user_account uuid; v_bank_account uuid; v_tx uuid; v_existing rim_private.financial_transactions%rowtype;
-  v_contract uuid; v_hash text; v_balance numeric; v_reserved numeric;
+  v_contract uuid; v_contract_status text; v_hash text; v_balance numeric; v_reserved numeric;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_product_id is null or p_amount_minor_units is null or p_amount_minor_units<=0
@@ -235,8 +235,8 @@ begin
     where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
   if found then
     if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    select id into v_contract from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
-    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status','active','replayed',true); end if;
+    select id,status into v_contract,v_contract_status from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
+    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true); end if;
     raise exception 'idempotent_deposit_incomplete' using errcode='55000';
   end if;
   select p.* into v_product from rim_private.bank_deposit_products p
@@ -272,8 +272,8 @@ begin
     select * into v_existing from rim_private.financial_transactions
       where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
     if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    select id into v_contract from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
-    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status','active','replayed',true); end if;
+    select id,status into v_contract,v_contract_status from rim_private.bank_deposit_contracts where opening_transaction_id=v_existing.id;
+    if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true); end if;
     raise exception 'idempotent_deposit_incomplete' using errcode='55000';
   end if;
   insert into rim_private.financial_entries(transaction_id,account_id,currency_code,side,amount_minor_units)
