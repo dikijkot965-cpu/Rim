@@ -1,3 +1,4 @@
+import { calculateReserveRequirement } from './banking-operations.js';
 import { normalizeCurrencyCode, toMinorUnits } from './money.js';
 
 const BPS = 10_000n;
@@ -195,5 +196,72 @@ export function calculateStandingFacilityQuote({
     totalRepaymentMinorUnits: (principal + interest + fee).toString(),
     termDays: days,
     dayCountBasis
+  });
+}
+
+
+/**
+ * Computes a currency-scoped, ledger-input reserve assessment for banks.
+ * The caller must supply balances and liabilities derived from posted ledger
+ * entries; this function never treats catalogue figures as financial assets.
+ */
+export function assessBankReserveCompliance({ decision, bankPositions }) {
+  if (!decision || !Array.isArray(bankPositions)) {
+    throw new TypeError('A central-bank policy decision and bank positions are required.');
+  }
+  const currencyCode = normalizeCurrencyCode(decision.currencyCode);
+  const reserveRatioBasisPoints = integer(
+    decision.reserveRatioBasisPoints, 'Policy reserve ratio', 0, 10_000
+  );
+  const seen = new Set();
+  let totalRequired = 0n;
+  let totalActual = 0n;
+  let totalShortfall = 0n;
+  let totalSurplus = 0n;
+
+  const banks = bankPositions.map(position => {
+    const bankId = text(position?.bankId, 'Bank ID');
+    if (seen.has(bankId)) throw new TypeError('Bank IDs must be unique in a reserve assessment.');
+    seen.add(bankId);
+    if (normalizeCurrencyCode(position.currencyCode) !== currencyCode) {
+      throw new TypeError('Policy decision and bank position currencies must match.');
+    }
+    const result = calculateReserveRequirement({
+      depositLiabilitiesMinorUnits: position.depositLiabilitiesMinorUnits,
+      reserveRatioBasisPoints,
+      reserveBalanceMinorUnits: position.reserveBalanceMinorUnits
+    });
+    const shortfall = result.surplusOrShortfallMinorUnits < 0n
+      ? -result.surplusOrShortfallMinorUnits : 0n;
+    const surplus = result.surplusOrShortfallMinorUnits > 0n
+      ? result.surplusOrShortfallMinorUnits : 0n;
+    totalRequired += result.requiredReserveMinorUnits;
+    totalActual += result.actualReserveMinorUnits;
+    totalShortfall += shortfall;
+    totalSurplus += surplus;
+    return Object.freeze({
+      bankId,
+      currencyCode,
+      requiredReserveMinorUnits: result.requiredReserveMinorUnits.toString(),
+      actualReserveMinorUnits: result.actualReserveMinorUnits.toString(),
+      surplusOrShortfallMinorUnits: result.surplusOrShortfallMinorUnits.toString(),
+      shortfallMinorUnits: shortfall.toString(),
+      surplusMinorUnits: surplus.toString(),
+      compliant: result.compliant
+    });
+  }).sort((a, b) => a.bankId.localeCompare(b.bankId));
+
+  return Object.freeze({
+    currencyCode,
+    policyVersion: decision.version ?? null,
+    reserveRatioBasisPoints,
+    banks: Object.freeze(banks),
+    totals: Object.freeze({
+      requiredReserveMinorUnits: totalRequired.toString(),
+      actualReserveMinorUnits: totalActual.toString(),
+      shortfallMinorUnits: totalShortfall.toString(),
+      surplusMinorUnits: totalSurplus.toString(),
+      compliant: totalShortfall === 0n
+    })
   });
 }
