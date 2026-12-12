@@ -73,3 +73,8 @@ The application service and Supabase repository adapter are now implemented. The
 ## RCB authority and policy persistence proposal — 2026-12-12
 
 `supabase/staged/central-bank-policy-v1.sql` defines a not-yet-deployed persistence proposal for RCB official appointments, a single active chair, immutable per-currency policy decision history, policy-rate corridor constraints, idempotent decision recording and append-only administrative audit events. The existing platform `superadmin` role is the only authority allowed to appoint/revoke RCB officials; only the separately appointed active RCB chair may record monetary-policy decisions. Authenticated users can read policy history through a bounded RPC, while direct table access is revoked and RLS is enabled. The SQL remains staged because the repository's complete migration replay is currently blocked by pre-migration baseline objects; it must not be copied into executable migrations or applied to production until a complete isolated replay and exact production schema/permission parity are established.
+
+
+## RCB application and repository boundary — 2026-12-12
+
+`CentralBankPolicyService` validates authenticated command input, currency codes, integer basis-point bounds, rate-corridor ordering, timezone-qualified effective timestamps, reasons and idempotency keys. `CentralBankPolicyRepository` uses only the two named RCB RPCs; it never writes private tables directly and never accepts a caller-supplied actor identity. PostgreSQL appointment checks remain authoritative. The adapter will return an RPC-unavailable error until the staged SQL is safely promoted through the migration process; no RCB UI currently exposes it.
