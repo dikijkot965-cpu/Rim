@@ -679,3 +679,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Banking idempotency is now checked before mutable catalogue availability: retries of a previously accepted deposit opening or loan application still resolve after the bank pauses the product. Disposable PostgreSQL tests exercise both pause/retry/reactivate sequences.
 - Finance migration generation now refreshes an existing CLI-generated migration from the current staged SQL on every run, then replays the full local migration history before committing. This closes a stale-generated-migration gap in the previous workflow.
+
+- Deposit-open idempotent retries now return the contract's actual current state; retrying the opening command after closure reports `closed` rather than incorrectly reporting `active`. Added PostgreSQL coverage for the closed-contract replay.
