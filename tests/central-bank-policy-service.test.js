@@ -48,6 +48,7 @@ test('policy service requires a timezone-qualified timestamp, reason and idempot
     getUser: async () => ({ id: 'chair-user' })
   });
   assert.equal((await service.recordDecision(valid({ effectiveAt: '2030-01-01' }))).ok, false);
+  assert.equal((await service.recordDecision(valid({ effectiveAt: '2030-02-31T00:00:00.000Z' }))).ok, false);
   assert.equal((await service.recordDecision(valid({ reason: '  ' }))).ok, false);
   assert.equal((await service.recordDecision(valid({ idempotencyKey: 'x' }))).ok, false);
   assert.equal((await service.recordDecision(valid({ currencyCode: 'bad code' }))).ok, false);
