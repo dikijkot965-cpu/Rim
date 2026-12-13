@@ -103,7 +103,7 @@ test('finance panes are siblings so the currency management pane is not hidden b
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
-  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','banks','exchange'\]/);
+  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','issuance','banks','exchange'\]/);
   assert.match(financeSurface, /activePane = allowedPanes\.includes\(pane\) \? pane : 'wallet'/);
 });
 
