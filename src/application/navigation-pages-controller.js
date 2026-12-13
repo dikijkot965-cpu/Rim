@@ -129,7 +129,8 @@ export class NavigationPagesController {
     this.#showOnly('toolsSection');
     const items = [
       { action: 'rimOpenFinance', title: 'Финансы', sub: 'Кошелёк, счета, переводы, пополнение и история операций' },
-      { action: 'rimOpenExchanges', title: 'Биржи', sub: 'Ассигнационный рынок и торговые площадки' },
+      { action: 'rimOpenExchanges', title: 'Ассигнационный рынок', sub: 'Частные валюты, стакан заявок и сделки' },
+      { title: 'Пермская биржа', sub: 'Акции, облигации и инвестиционный портфель', disabled: true },
       { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковский каталог, вклады и кредитные продукты' },
       { action: 'rimOpenCurrencies', title: 'Валюты', sub: 'RUB, LUNA и частные валюты' },
       { title: 'Римский Центральный Банк', sub: 'Ключевая ставка, эмиссия и денежная политика', disabled: true },
