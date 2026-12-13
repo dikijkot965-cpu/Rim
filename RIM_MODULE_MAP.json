@@ -65,8 +65,8 @@
       "src/application/conversation-shell-controller.js",
       "src/application/conversation-state-controller.js",
       "src/application/device-lock-service.js",
-      "src/application/e2e-message-outbox-service.js",
       "src/application/direct-chat-service.js",
+      "src/application/e2e-message-outbox-service.js",
       "src/application/feed-post-command-service.js",
       "src/application/financial-core-service.js",
       "src/application/financial-recipient-resolver.js",
@@ -282,7 +282,7 @@
     ],
     "legacy_script_tags_remaining": [],
     "runtime_bootstrap": "assets/js/rim-runtime-bootstrap.js",
-    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. Iteration 237 hardens peer-verification settlement and bounded diagnostics. Iteration 238 rotates signed EC/KEM prekeys after startup and relay reconnection, resynchronizes public prekeys after reconnect, and uses the SDK lifecycle binding to suspend/resume relay subscriptions with browser visibility. Automated CI passed 1,379 unit/regression tests and 6 Relay integration tests. Production Android and two-account acceptance remain outstanding; the secondary-device feature flag remains disabled.",
+    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. Production Storage guard migration 20261213075856 is applied; encrypted media and primary-device proof client flags are enabled. The E2E runtime binds incoming envelopes to sender membership, local recipient and scope epoch. Encrypted offline text outbox is being integrated into the send path; 326/326 E2E tests passed before this integration batch. Production Android and real two-account acceptance remain outstanding.",
     "chat_media_loading": "text paints before bounded asynchronous media URL hydration",
     "device_lock": "4-digit PIN, configurable 0/1/5/10/30 minute auto-lock grace, progressive local retry delay; legacy 8-digit PIN remains accepted",
     "e2e_scope_policy": "Direct conversations, private groups and private channels eligible; public channels excluded; required mode is trusted-deployment-only and rejects plaintext writes.",
@@ -698,7 +698,7 @@
     "production_migration": "20261209024610"
   },
   "e2e_multi_device": {
-    "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production schema and server functions deployed, client rollout remains disabled pending real browser/Android acceptance.",
+    "scope": "RIM-native trusted secondary-device linking for Signal SDK 14.7.0; production schema and server functions deployed; client feature flag enabled with primary-device proof required.",
     "runtime": [
       "src/security/e2e/signal-protocol-runtime.js"
     ],
@@ -720,16 +720,25 @@
       "tests/e2e-device-link-primary-proof.test.js",
       "tests/supabase-e2e-device-link-client.test.js",
       "tests/e2e-device-link-settings-gate.test.js",
-      "tests/e2e-signal-protocol-two-account.test.js"
+      "tests/e2e-signal-protocol-two-account.test.js",
+      "tests/e2e-message-outbox.test.js",
+      "tests/e2e-local-message-store.test.js",
+      "tests/e2e-timeline-adapter.test.js",
+      "tests/message-command-service.test.js"
     ],
-    "status": "SDK 14.7.0 device identity fix is on main and full CI run 1877 passed browser smoke, unit/regression and Signal Relay integration tests. Production schema, keys, device inventory and relay functions were not changed in this session. Client rollout remains gated on real Android and multi-device acceptance.",
+    "status": "Client rollout flag is enabled. Production inventory at rollout: 3 active primary devices, 0 active secondary devices; the primary approval key is enrolled locally and registered with the relay on the next E2E runtime startup. Real Android and two-account acceptance remain outstanding.",
     "production_status_document": "docs/security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md",
     "production_migration": "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
     "production_edge_functions": {
       "rim-e2e-device-link": "V2 ACTIVE, verify_jwt=true",
       "rim-e2e-relay": "V3 ACTIVE, verify_jwt=true"
     },
-    "rollout_feature_flag": "disabled pending real device acceptance"
+    "rollout_feature_flag": "enabled; primary-device proof required",
+    "outbox": [
+      "src/application/e2e-message-outbox-service.js",
+      "src/security/e2e/local-message-store.js",
+      "src/security/e2e/e2e-timeline-adapter.js"
+    ]
   },
   "staged_security": {
     "music_track_e2e_share_guard": {
@@ -862,5 +871,16 @@
     "note": "Linter findings are review queues, not automatic proof of exploitable access or safe index deletion. All 67 RLS-enabled tables without policies have zero anon/authenticated SELECT/INSERT/UPDATE/DELETE grants; no public table without RLS was found with anon/authenticated table grants.",
     "unindexed_foreign_key_warnings": 119,
     "high_value_composite_fk_indexes_added": 3
+  },
+  "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited. Direct, group and private-channel payloads carry scope epochs; incoming delivery verifies sender membership, local recipient and current epoch before local persistence.",
+  "e2e_encrypted_offline_outbox": {
+    "status": "Integrated on main; verification pending.",
+    "storage": "Pending E2E text is AES-GCM encrypted by the account-scoped IndexedDB local-message store. No E2E plaintext is written to the generic localStorage outbox.",
+    "delivery": "On reconnect, queued messages re-check current E2E mode, account ownership and the stored scope epoch before using Signal transport. Plaintext fallback is forbidden.",
+    "tests": [
+      "tests/e2e-message-outbox.test.js",
+      "tests/e2e-local-message-store.test.js",
+      "tests/message-command-service.test.js"
+    ]
   }
 }
