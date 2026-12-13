@@ -48,6 +48,7 @@ test('Signal Protocol runtime refuses missing authentication and insecure browse
 
 test('Signal Protocol runtime can use an injected relay but still waits for RIM transport verification', async () => {
   const calls = [];
+  let relayConnectionListener = null;
   const client = {
     syncToServer: async () => calls.push('sync'),
     startRelaySubscription: () => calls.push('subscribe'),
@@ -63,6 +64,7 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
       'getEcSignedPreKeyMetadata','getKemLastResortPreKeyMetadata'
     ].map(name => [name, async () => ({ messageId: 'relay-id' })])), {
       getDevices: async () => [], registerDevice: async () => 1, setCurrentDevice: () => 1,
+      subscribeRelayConnectionState: listener => { relayConnectionListener = listener; return () => { relayConnectionListener = null; }; },
       relayConnectionState: { state: 'stopped', since: Date.now() }
     }),
     importSdk: async () => ({ createSignalProtocolClient: async () => client }),
@@ -71,7 +73,12 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     messageStore: { put: async message => message, getConversation: async () => [] }
   });
   try {
+    const observedRelayStates = [];
+    const unsubscribeRelayObserver = runtime.subscribeRelayConnectionState(state => observedRelayStates.push(state.state));
     const state = await runtime.startIncoming();
+    relayConnectionListener?.({ state: 'connected', since: Date.now() });
+    assert.deepEqual(observedRelayStates, ['connected']);
+    unsubscribeRelayObserver();
     assert.deepEqual(calls, ['sync', 'subscribe']);
     assert.equal(state.protocolReady, false);
     const sent = await runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1', scopeEpoch: 7 });
