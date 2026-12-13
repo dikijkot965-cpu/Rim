@@ -377,4 +377,73 @@ begin
 end
 $bank_acl$;
 
-select 'RIM financial, exchange and bank directory PostgreSQL 17 integration passed' as result;
+-- Exercise the staged RUB settlement-currency exchange guard in disposable PostgreSQL.
+-- Create one legacy pair before installing the guard so the migration must retire it.
+do $rub_fixture$
+declare
+  v_market_id uuid;
+  v_admin constant uuid := '00000000-0000-4000-8000-000000000001';
+begin
+  perform set_config('request.jwt.claim.sub',v_admin::text,false);
+  perform public.rim_finance_create_currency('RUB-RIM','Russian Ruble','₽',2::smallint,null);
+  insert into rim_private.exchange_markets(base_currency_code,quote_currency_code,created_by)
+    values('RUB-RIM','TST',v_admin)
+    returning id into v_market_id;
+  create temporary table finance_rub_guard_fixture(market_id uuid) on commit preserve rows;
+  insert into finance_rub_guard_fixture values(v_market_id);
+end
+$rub_fixture$;
+
+\i supabase/archive/unapplied/20261213120000_rim_rub_not_exchange_tradable.sql
+
+do $rub_guard$
+declare
+  v_market_id uuid;
+  v_status text;
+  v_allow_trading boolean;
+  v_admin constant uuid := '00000000-0000-4000-8000-000000000001';
+begin
+  select market_id into v_market_id from finance_rub_guard_fixture;
+  select status into v_status from rim_private.exchange_markets where id=v_market_id;
+  if v_status is distinct from 'retired' then
+    raise exception 'legacy RUB market was not retired';
+  end if;
+  select allow_trading into v_allow_trading
+    from rim_private.financial_currencies where currency_code='RUB-RIM';
+  if v_allow_trading is distinct from false then
+    raise exception 'RUB-RIM currency trading flag was not disabled';
+  end if;
+
+  begin
+    insert into rim_private.exchange_markets(base_currency_code,quote_currency_code,created_by)
+      values('RUB-RIM','TST',v_admin);
+    raise exception 'RUB-RIM market creation was accepted';
+  exception when check_violation then
+    if sqlerrm <> 'rub_is_not_exchange_tradable' then raise; end if;
+  end;
+
+  begin
+    insert into rim_private.exchange_markets(base_currency_code,quote_currency_code,created_by)
+      values('RUB','TST',v_admin);
+    raise exception 'RUB market creation was accepted';
+  exception when check_violation then
+    if sqlerrm <> 'rub_is_not_exchange_tradable' then raise; end if;
+  end;
+
+  begin
+    insert into rim_private.exchange_orders(market_id) values(v_market_id);
+    raise exception 'RUB exchange order was accepted';
+  exception when check_violation then
+    if sqlerrm <> 'rub_is_not_exchange_tradable' then raise; end if;
+  end;
+
+  begin
+    insert into rim_private.exchange_trades(market_id) values(v_market_id);
+    raise exception 'RUB exchange trade was accepted';
+  exception when check_violation then
+    if sqlerrm <> 'rub_is_not_exchange_tradable' then raise; end if;
+  end;
+end
+$rub_guard$;
+
+select 'RIM financial, exchange, bank and RUB guard PostgreSQL 17 integration passed' as result;
