@@ -42,7 +42,7 @@ test('deposit history RPC is authenticated, bounded and exposes only the caller 
   assert.notEqual(start, -1);
   assert.match(body, /stable security definer/i);
   assert.match(body, /set search_path = pg_catalog, auth, rim_private/i);
-  assert.match(body, /where d\\.customer_user_id=auth\\.uid\\(\\)/i);
+  assert.match(body, /where d\.customer_user_id\s*=\s*auth\.uid\(\)/i);
   assert.match(body, /limit least\\(greatest\\(coalesce\\(p_limit,50\\),1\\),100\\)/i);
   assert.match(migration, /revoke all on function public\\.rim_bank_my_deposits\\(integer\\) from public,anon,authenticated/i);
   assert.match(migration, /grant execute on function public\\.rim_bank_my_deposits\\(integer\\) to authenticated/i);
