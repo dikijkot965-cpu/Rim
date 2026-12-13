@@ -408,3 +408,18 @@ test('encrypted pending E2E outbox rejects a missing scope epoch', async () => {
     scopeType: 'direct', scopeEpoch: null
   }, { expectedUserId: 'user-outbox' }), /scope epoch/i);
 });
+
+
+test('E2E scope metadata survives reload encrypted at rest and is excluded from visible history', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'scope-owner' });
+  await store.putScopeMetadata({ conversationId: 'direct-scope', scopeType: 'direct', scopeEpoch: 31 }, { expectedUserId: 'scope-owner' });
+  const metadata = await store.getScopeMetadata('direct-scope', { expectedUserId: 'scope-owner' });
+  assert.deepEqual(metadata, { conversationId: 'direct-scope', scopeType: 'direct', scopeEpoch: 31 });
+  const history = await store.getConversation('direct-scope', { expectedUserId: 'scope-owner' });
+  assert.deepEqual(history, []);
+  const raw = indexedDBRef.dbs.values().next().value.stores.get('messages').rows.get('__rim_e2e_scope__:direct-scope');
+  assert.ok(raw.ciphertext);
+  assert.equal(JSON.stringify(raw).includes('scopeEpoch'), false);
+  assert.equal(JSON.stringify(raw).includes('scopeType'), false);
+});

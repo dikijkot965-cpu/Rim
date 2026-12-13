@@ -110,6 +110,14 @@ export class MessageCommandService {
         return Err(new Error('Не удалось подтвердить режим E2E; открытый текст не отправлен.'));
       }
       this.lastKnownE2EScopes.set(String(conversation.id), { userId: String(user?.id || ''), value: result.value });
+      if (result.value.enabled === true && typeof this.e2eMessageStore?.putScopeMetadata === 'function') {
+        const scopeType = conversation.type === 'direct' ? 'direct' : (conversation.type === 'group' && conversation.is_private === true ? 'group' : null);
+        const scopeEpoch = Number(result.value.scope?.e2e_epoch ?? 0);
+        if (scopeType && Number.isSafeInteger(scopeEpoch) && scopeEpoch >= 0) {
+          try { await this.e2eMessageStore.putScopeMetadata({ conversationId: String(conversation.id), scopeType, scopeEpoch }, { expectedUserId: String(user?.id || '') }); }
+          catch (error) { this.logger?.warn?.('e2e.scope_metadata.persist_failed', { conversationId: String(conversation.id), message: error?.message || String(error) }); }
+        }
+      }
       if (result.value.pendingActivation === true && result.value.enabled !== true) {
         return Err(new Error('Состояние ожидания E2E противоречиво; открытый текст не отправлен.'));
       }
@@ -134,6 +142,10 @@ export class MessageCommandService {
       if (Number.isSafeInteger(scopeEpoch) && scopeEpoch >= 0) return Ok({ scopeType, scopeEpoch });
     }
     try {
+      const metadata = await this.e2eMessageStore.getScopeMetadata?.(String(conversation.id), { expectedUserId: String(user.id) });
+      if (metadata?.scopeType === scopeType && Number.isSafeInteger(Number(metadata.scopeEpoch)) && Number(metadata.scopeEpoch) >= 0) {
+        return Ok({ scopeType, scopeEpoch: Number(metadata.scopeEpoch) });
+      }
       const rows = await this.e2eMessageStore.getConversation(String(conversation.id), { limit: 500, expectedUserId: String(user.id) });
       const previous = [...(rows || [])].reverse().find(row =>
         row.scopeType === scopeType && row.scopeEpoch != null && Number.isSafeInteger(Number(row.scopeEpoch))

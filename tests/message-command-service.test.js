@@ -698,3 +698,19 @@ test('E2E outbox retries reject a stale scope epoch before invoking Signal', asy
   assert.equal(state.sends, 0);
   assert.equal(state.inserted.length, 0);
 });
+
+
+test('E2E offline queue policy recovers scope epoch from encrypted scope metadata without prior messages', async () => {
+  const store = {
+    putPendingOutgoing: async () => ({}),
+    getScopeMetadata: async () => ({ conversationId: 'direct-new', scopeType: 'direct', scopeEpoch: 37 }),
+    getConversation: async () => []
+  };
+  const { service } = fixture({
+    e2eRuntime: { messageStore: store },
+    e2eScopeRepository: { getScope: async () => { throw new Error('offline'); } }
+  });
+  const result = await service.canQueueE2EOutbox({ id: 'direct-new', type: 'direct' }, { id: 'user-1' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { scopeType: 'direct', scopeEpoch: 37 });
+});

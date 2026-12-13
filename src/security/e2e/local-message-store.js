@@ -242,6 +242,10 @@ export class RimE2ELocalMessageStore {
       content.deliveryState = deliveryState;
     }
     if (message.lastDeliveryError != null) content.lastDeliveryError = String(message.lastDeliveryError).slice(0, 240);
+    if (message.recordType != null) {
+      if (String(message.recordType) !== 'scope') throw new Error('E2E local message has an invalid record type.');
+      content.recordType = 'scope';
+    }
     if (message.media !== undefined) {
       const logicalMessageId = messageId.startsWith(`${content.senderId}:`)
         ? messageId.slice(content.senderId.length + 1)
@@ -318,6 +322,49 @@ export class RimE2ELocalMessageStore {
       ...(content.scopeEpoch != null ? { scopeEpoch: Number(content.scopeEpoch) } : {}),
       ...(content.clientMessageId ? { clientMessageId: String(content.clientMessageId) } : {}),
     }, { expectedUserId });
+  }
+
+  async putScopeMetadata({ conversationId, scopeType, scopeEpoch }, { expectedUserId = null } = {}) {
+    const id = String(conversationId || '');
+    const type = String(scopeType || '');
+    const epoch = Number(scopeEpoch);
+    if (!id || !['direct', 'group'].includes(type) || scopeEpoch == null || !Number.isSafeInteger(epoch) || epoch < 0) {
+      throw new Error('E2E scope metadata requires a valid conversation, scope type and epoch.');
+    }
+    const userId = await this.#currentUserId();
+    return this.put({
+      messageId: `__rim_e2e_scope__:${id}`, conversationId: id,
+      body: '', senderId: userId, recipientId: '', direction: 'incoming',
+      scopeType: type, scopeEpoch: epoch, recordType: 'scope', timestamp: 0
+    }, { expectedUserId: expectedUserId || userId });
+  }
+
+  async getScopeMetadata(conversationId, { expectedUserId = null } = {}) {
+    const id = String(conversationId || '');
+    if (!id) return null;
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) throw new Error('Аккаунт не совпадает с владельцем E2E scope metadata.');
+    const db = await this.open(userId);
+    const tx = db.transaction(MESSAGE_STORE, 'readonly');
+    const completed = transactionDone(tx);
+    const row = await requestResult(tx.objectStore(MESSAGE_STORE).get(`__rim_e2e_scope__:${id}`));
+    await completed;
+    if (!row) return null;
+    const key = await this.#getContentKey(userId);
+    try {
+      const plaintext = await this.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(row.iv), additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+        key,
+        fromBase64(row.ciphertext),
+      );
+      const content = JSON.parse(decoder.decode(plaintext));
+      if (content.recordType !== 'scope' || !['direct', 'group'].includes(content.scopeType) || !Number.isSafeInteger(Number(content.scopeEpoch))) return null;
+      if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при чтении E2E scope metadata.');
+      return { conversationId: id, scopeType: content.scopeType, scopeEpoch: Number(content.scopeEpoch) };
+    } catch (error) {
+      if (error?.message?.includes('Аккаунт изменился')) throw error;
+      return null;
+    }
   }
 
   async putPendingOutgoing(message, { expectedUserId = null } = {}) {
@@ -428,7 +475,9 @@ export class RimE2ELocalMessageStore {
         continue;
       }
       if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при расшифровке локальной E2E-истории.');
-      messages.push({ messageId: row.messageId, conversationId: row.conversationId, ...JSON.parse(decoder.decode(plaintext)) });
+      const content = JSON.parse(decoder.decode(plaintext));
+      if (content.recordType === 'scope') continue;
+      messages.push({ messageId: row.messageId, conversationId: row.conversationId, ...content });
     }
     return messages;
   }
@@ -455,7 +504,9 @@ export class RimE2ELocalMessageStore {
           key,
           fromBase64(row.ciphertext),
         );
-        const message = { messageId: row.messageId, conversationId: row.conversationId, ...JSON.parse(decoder.decode(plaintext)) };
+        const content = JSON.parse(decoder.decode(plaintext));
+        if (content.recordType === 'scope') continue;
+        const message = { messageId: row.messageId, conversationId: row.conversationId, ...content };
         if (String(message.body || '').toLocaleLowerCase().includes(query)) matches.push(message);
       } catch {
         // Corrupt local rows are skipped; they are never searched as raw bytes.
