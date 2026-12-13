@@ -156,8 +156,12 @@ export class FinancialCoreService {
       if (!['bank_transfer','phone_transfer'].includes(method)) throw new TypeError('Choose a supported transfer method.');
       const details = requiredId(payoutDetails, 'Payment details');
       if (details.length > 200) throw new RangeError('Payment details are too long.');
+      const requestedCurrency = normalizeCurrencyCode(currencyCode);
+      if (!['RUB','RUB-RIM'].includes(requestedCurrency)) {
+        throw new TypeError('External cash operations are available only in RUB.');
+      }
       return this.repository.createCashRequest({
-        direction, currencyCode: normalizeCurrencyCode(currencyCode),
+        direction, currencyCode: 'RUB-RIM',
         amountMinorUnits: positiveMinor(amountMinorUnits, 'Cash request amount'),
         method, payoutDetails: details, idempotencyKey: key(idempotencyKey)
       });
@@ -168,8 +172,12 @@ export class FinancialCoreService {
       this.requireUser();
       const text = requiredId(details, 'Payment instructions');
       if (text.length > 1000) throw new RangeError('Payment instructions are too long.');
+      const requestedCurrency = normalizeCurrencyCode(currencyCode);
+      if (!['RUB','RUB-RIM'].includes(requestedCurrency)) {
+        throw new TypeError('External payment instructions can be configured only for RUB.');
+      }
       return this.repository.adminSetPaymentInstructions({
-        currencyCode: normalizeCurrencyCode(currencyCode), method, details: text,
+        currencyCode: 'RUB-RIM', method, details: text,
         recipientLabel: requiredId(recipientLabel, 'Recipient label')
       });
     });
