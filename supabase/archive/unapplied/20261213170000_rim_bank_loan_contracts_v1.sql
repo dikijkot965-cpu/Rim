@@ -83,6 +83,9 @@ begin
   if new.currency_code in ('RUB','RUB-RIM') then
     raise exception 'rub_bank_loan_requires_external_settlement' using errcode='23514';
   end if;
+  if new.early_repayment_allowed then
+    raise exception 'early_repayment_not_available_in_v1' using errcode='23514';
+  end if;
   return new;
 end;
 $function$;
@@ -159,6 +162,9 @@ begin
   end if;
   if v_product.currency_code in ('RUB','RUB-RIM') then
     raise exception 'rub_bank_loan_requires_external_settlement' using errcode='55000';
+  end if;
+  if v_product.early_repayment_allowed then
+    raise exception 'early_repayment_not_available_in_v1' using errcode='55000';
   end if;
   if not exists(select 1 from rim_private.financial_currencies
     where currency_code=v_product.currency_code and status='active') then
