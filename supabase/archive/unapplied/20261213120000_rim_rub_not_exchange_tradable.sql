@@ -82,7 +82,10 @@ where base_currency_code in ('RUB', 'RUB-RIM')
    or quote_currency_code in ('RUB', 'RUB-RIM');
 
 update rim_private.financial_currencies
-set allow_trading = false, updated_at = now()
+set name = 'Российский рубль',
+    symbol = '₽',
+    allow_trading = false,
+    updated_at = now()
 where currency_code in ('RUB', 'RUB-RIM');
 
 comment on function rim_private.reject_rub_exchange_instrument() is
