@@ -299,3 +299,6 @@
 .rim-finance-payment-instruction strong{font-size:11px}
 .rim-finance-form textarea{width:100%;min-height:78px;resize:vertical;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
 @media(max-width:620px){.rim-finance-cash-request{flex-direction:column}.rim-finance-request-actions{width:100%}.rim-finance-request-actions button{flex:1}}
+
+[data-finance-enable-admin-push]{width:100%;margin-top:8px;min-height:36px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:11px}
+[data-finance-enable-admin-push]:hover{background:var(--panel2)}
