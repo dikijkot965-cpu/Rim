@@ -25,7 +25,7 @@ RUB and legacy RUB-RIM are rejected by the loan product trigger and by loan orig
 
 ## Repayment allocation
 
-Repayment is accepted only against installments due on or before the current date. The v1 intentionally rejects amounts above the currently due total; it does not yet execute early principal prepayment or recast future installments, even when the product's early-repayment metadata is true. Do not present early repayment as available until that separate behavior is implemented and tested.
+Repayment is accepted only against installments due on or before the current date. The v1 intentionally rejects amounts above the currently due total; it does not yet execute early principal prepayment or recast future installments. Loan products that set early repayment to true are rejected by the staged product guard, so the catalogue cannot promise a feature that the repayment engine does not yet implement.
 
 For a payment against due installments, allocation order is:
 
