@@ -47,6 +47,26 @@ alter table rim_private.bank_deposit_contracts enable row level security;
 revoke all on rim_private.bank_deposit_contracts from public,anon,authenticated;
 grant select,insert,update,delete on rim_private.bank_deposit_contracts to service_role;
 
+
+create or replace function rim_private.guard_rub_bank_deposit_product()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, rim_private
+as $function$
+begin
+  if new.currency_code in ('RUB','RUB-RIM') then
+    raise exception 'rub_bank_deposit_requires_external_settlement' using errcode='23514';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function rim_private.guard_rub_bank_deposit_product() from public,anon,authenticated;
+drop trigger if exists bank_deposit_products_reject_rub on rim_private.bank_deposit_products;
+create trigger bank_deposit_products_reject_rub
+before insert or update of currency_code on rim_private.bank_deposit_products
+for each row execute function rim_private.guard_rub_bank_deposit_product();
+
 create or replace function rim_private.round_half_even(p_value numeric)
 returns bigint
 language plpgsql immutable strict
@@ -120,6 +140,9 @@ begin
   if p_principal_minor_units < v_product.minimum_principal_minor_units
      or p_principal_minor_units > v_product.maximum_principal_minor_units then
     raise exception 'bank_deposit_amount_out_of_range' using errcode='22023';
+  end if;
+  if v_product.currency_code in ('RUB','RUB-RIM') then
+    raise exception 'rub_bank_deposit_requires_external_settlement' using errcode='55000';
   end if;
   if not exists(select 1 from rim_private.financial_currencies
     where currency_code=v_product.currency_code and status='active') then
@@ -267,6 +290,9 @@ begin
   where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code
     and account_type='liability' for update;
   if v_wallet is null or v_bank_liability is null then raise exception 'bank_deposit_ledger_account_missing' using errcode='55000'; end if;
+  if not exists(select 1 from rim_private.financial_accounts where id=v_wallet and status='active') then
+    raise exception 'financial_account_not_active' using errcode='55000';
+  end if;
 
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
   values('bank',v_contract.bank_id,v_contract.currency_code,'expense')
