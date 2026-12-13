@@ -16,6 +16,8 @@ test('RUB is excluded from new exchange markets, orders and trades at the databa
 test('legacy RUB-RIM market pairs are retired and currency trading is disabled', () => {
   assert.match(migration, /set status = 'retired'/);
   assert.match(migration, /set allow_trading = false/);
+  assert.match(migration, /name = 'Российский рубль'/);
+  assert.match(migration, /symbol = '₽'/);
   assert.match(migration, /'RUB-RIM'/);
   assert.match(migration, /'RUB'/);
 });
