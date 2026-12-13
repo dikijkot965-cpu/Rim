@@ -29,6 +29,8 @@ export class E2EMessageOutboxService {
     this.authSource = null;
     this.authSubscription = null;
     this.onlineBound = false;
+    this.relaySource = null;
+    this.relayUnsubscribe = null;
   }
 
   #userId() {
@@ -125,6 +127,25 @@ export class E2EMessageOutboxService {
     return this.flushPromise;
   }
 
+  bindRelayListener(relay) {
+    if (!relay?.subscribeRelayConnectionState || this.relaySource === relay) return false;
+    try { this.relayUnsubscribe?.(); } catch { /* best effort */ }
+    this.relayUnsubscribe = null;
+    this.relaySource = relay;
+    try {
+      this.relayUnsubscribe = relay.subscribeRelayConnectionState(state => {
+        if (state?.state === 'connected' && this.#online() && this.#userId()) {
+          queueMicrotask(() => { void this.flush(); });
+        }
+      }) || null;
+      return Boolean(this.relayUnsubscribe);
+    } catch (error) {
+      this.relaySource = null;
+      this.logger?.warn?.('e2e.outbox.relay.subscribe.failed', { message: error?.message || String(error) });
+      return false;
+    }
+  }
+
   bindOnlineListener() {
     if (this.onlineBound) return false;
     this.windowRef?.addEventListener?.('online', this.onlineHandler);
@@ -162,5 +183,8 @@ export class E2EMessageOutboxService {
     try { this.authSubscription?.unsubscribe?.(); } catch { /* best effort */ }
     this.authSubscription = null;
     this.authSource = null;
+    try { this.relayUnsubscribe?.(); } catch { /* best effort */ }
+    this.relayUnsubscribe = null;
+    this.relaySource = null;
   }
 }

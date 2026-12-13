@@ -76,3 +76,26 @@ test('E2E outbox binds auth listeners idempotently and flushes restored sessions
   service.dispose();
   assert.equal(unsubscribed, 1);
 });
+
+
+test('E2E outbox flushes after relay reconnect even when browser remains online', async () => {
+  const rows = [{ messageId: 'user-a:relay-1', clientMessageId: 'relay-1', conversationId: 'direct-1', body: 'relay retry', scopeType: 'direct', scopeEpoch: 4, deliveryState: 'pending' }];
+  let callback = null;
+  let sends = 0;
+  const store = {
+    async listPendingOutgoing() { return rows.filter(row => row.deliveryState === 'pending'); },
+    async updateOutgoingDeliveryState(id, state) { const row = rows.find(item => item.messageId === id); if (row) row.deliveryState = state; return true; }
+  };
+  const relay = { subscribeRelayConnectionState(fn) { callback = fn; return () => { callback = null; }; } };
+  const windowRef = { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} };
+  const service = new E2EMessageOutboxService({ store, getUser: () => ({ id: 'user-a' }), windowRef, sendText: async () => { sends++; return { ok: true }; } });
+  assert.equal(service.bindRelayListener(relay), true);
+  callback({ state: 'reconnecting' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sends, 0);
+  callback({ state: 'connected' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sends, 1);
+  assert.equal(rows[0].deliveryState, 'sent');
+  service.dispose();
+});

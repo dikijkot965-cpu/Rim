@@ -166,6 +166,7 @@ export function bindMessageCommandsSurface({
   });
   e2eOutbox.bindOnlineListener();
   e2eOutbox.bindAuthListener(client?.auth);
+  e2eOutbox.bindRelayListener(e2eRuntime?.relay);
   container?.value?.('e2eMessageOutbox', e2eOutbox);
   win.__rimE2EMessageOutbox = e2eOutbox;
   win.rimFlushOutbox = async () => {
