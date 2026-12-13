@@ -1,11 +1,11 @@
-## Current financial production state — 2026-12-10
+## Current financial production state — 2026-12-13
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
-- Migration parity: 172 applied / 172 repository versions / 172 exact matches; `db_push_allowed=false`.
+- Migration parity: 173 applied / 173 repository versions / 173 exact matches; `db_push_allowed=false`.
 - Financial domain: 28 guarded finance/bank/exchange RPCs; private ledger and banking schema are deployed.
 - Live usage remains minimal: 2 currencies, 2 accounts, 0 posted transactions, 0 journal entries, 0 holds, 1 bank, 1 deposit product, no loan products or exchange orders/trades.
-- Finance workspaces in Tools are split into Wallet, Currencies, Banks and Exchanges. RCB and financial analytics remain explicitly unavailable.
-- External money rails, customer deposit/loan contracts, securities exchange and RCB are not implemented.
+- Finance workspaces in Tools are split into Wallet, Currencies, Emission, Banks and Exchanges. A manual deposit/withdrawal request queue is now deployed; it does not process payments automatically. RCB and financial analytics remain explicitly unavailable.
+- External payment rails and automatic settlement are not implemented. Manual cash-request review is available; actual transfers remain an administrator-controlled external process. Full card PAN/CVV/PIN storage is prohibited.
 - Read-only security audit found 0 critical Supabase advisor findings. The broader warning inventory is documented in `supabase/audits/FINANCIAL_PRODUCTION_AUDIT_2026-12-10.md`.
 - Finance FK index candidates are staged only; no production DB changes were made.
 
@@ -166,7 +166,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 172 applied production migrations; 172 local SQL sources; 172 exact version matches; db push blocked.
+- Production migration ledger: 173 applied production migrations; 173 local SQL sources; 173 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
