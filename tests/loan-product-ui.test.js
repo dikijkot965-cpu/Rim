@@ -9,9 +9,9 @@ test('bank loan product form does not advertise unsupported early repayment by d
   const end = source.indexOf('</form>', start);
   assert.notEqual(start, -1);
   const form = source.slice(start, end);
-  assert.match(form, /name="earlyRepaymentAllowed" type="checkbox"/);
+  assert.match(form, /name="earlyRepaymentAllowed" type="checkbox" disabled/);
   assert.doesNotMatch(form, /name="earlyRepaymentAllowed" type="checkbox" checked/);
-  assert.match(form, /Досрочное погашение отключено в текущей версии/);
+  assert.match(form, /Досрочное погашение недоступно в этой версии/);
 });
 
 test('loan product submission maps an unchecked early repayment option to false', () => {
