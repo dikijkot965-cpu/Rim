@@ -186,6 +186,8 @@ test('RIM runtime delivers encrypted fan-out to every private-group participant'
   const members = ['rim-group-a', 'rim-group-b', 'rim-group-c'];
   assert.ok(accounts.every(account => account.runtime.protocolReady === false), 'the in-memory relay must not be promoted to production readiness');
 
+  // This integration fixture focuses on encrypted fan-out; seed the already-verified scope.
+  accounts[0].runtime.verifiedScopes.add('group:private-group-174');
   const sent = await accounts[0].runtime.sendGroup(members, 'Private group E2E test payload', {
     conversationId: 'private-group-174', scopeType: 'group', clientMessageId: 'group-174-message-1'
   });
