@@ -113,7 +113,8 @@ const e2eSignalRuntime = new RimSignalProtocolRuntime({
       const authorization = await e2eScopeRepository.authorizeIncomingMessage({
         conversationId: payload.conversationId, scopeType: payload.scopeType,
         scopeEpoch: payload.scopeEpoch,
-        senderUserId: envelope?.senderId || envelope?.senderUserId, localUserId
+        senderUserId: envelope?.senderId || envelope?.senderUserId,
+        recipientId: payload.recipientId, localUserId
       });
       if (!authorization.ok) {
         void e2eDiagnostics.record('message_received', {

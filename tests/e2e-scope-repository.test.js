@@ -426,23 +426,30 @@ test('incoming E2E messages require current membership of both sender and receiv
   };
   const repository = new E2EScopeRepository(client, { isTransportReady: () => true });
   const accepted = await repository.authorizeIncomingMessage({
-    conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 7,
-    senderUserId: 'user-b', localUserId: 'user-a'
+    conversationId: 'secret-direct', scopeEpoch: 7,
+    senderUserId: 'user-b', recipientId: 'user-a', localUserId: 'user-a'
   });
   assert.equal(accepted.ok, true);
   assert.equal(accepted.value.scopeType, 'direct');
 
   const stale = await repository.authorizeIncomingMessage({
     conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 6,
-    senderUserId: 'user-b', localUserId: 'user-a'
+    senderUserId: 'user-b', recipientId: 'user-a', localUserId: 'user-a'
   });
   assert.equal(stale.ok, false);
   assert.match(stale.error.message, /версия E2E-переписки изменилась/i);
 
   const removedSender = await repository.authorizeIncomingMessage({
     conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 7,
-    senderUserId: 'user-c', localUserId: 'user-a'
+    senderUserId: 'user-c', recipientId: 'user-a', localUserId: 'user-a'
   });
   assert.equal(removedSender.ok, false);
   assert.match(removedSender.error.message, /больше не является участником/i);
+
+  const wrongRecipient = await repository.authorizeIncomingMessage({
+    conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 7,
+    senderUserId: 'user-b', recipientId: 'user-c', localUserId: 'user-a'
+  });
+  assert.equal(wrongRecipient.ok, false);
+  assert.match(wrongRecipient.error.message, /не адресован этому участнику/i);
 });

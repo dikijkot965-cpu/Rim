@@ -137,18 +137,32 @@ export class E2EScopeRepository {
    * Authorize decrypted application messages against the live RIM scope.
    * Signal authenticates the sender; this check confirms current membership.
    */
-  async authorizeIncomingMessage({ conversationId, scopeType = null, senderUserId, localUserId, scopeEpoch = null } = {}) {
+  async authorizeIncomingMessage({ conversationId, scopeType = null, senderUserId, recipientId = null, localUserId, scopeEpoch = null } = {}) {
     const id = String(conversationId || '');
     const sender = String(senderUserId || '');
     const local = String(localUserId || '');
     if (!id || id.length > 128 || !sender || !local || sender === local) {
       return Err(new Error('Входящее E2E-сообщение не прошло проверку отправителя и переписки.'));
     }
-    const normalizedType = scopeType == null || scopeType === '' ? null : String(scopeType);
-    const candidates = normalizedType ? [normalizedType] : ['direct', 'group', 'private_channel'];
+    let normalizedType = scopeType == null || scopeType === '' ? null : String(scopeType);
+    if (!normalizedType) {
+      const conversation = await this.client.from('conversations').select('id,type').eq('id', id).maybeSingle();
+      if (conversation.error) return Err(conversation.error);
+      if (conversation.data?.type === 'direct' || conversation.data?.type === 'group') {
+        normalizedType = conversation.data.type;
+      } else {
+        const channel = await this.client.from('channels').select('id').eq('id', id).maybeSingle();
+        if (channel.error) return Err(channel.error);
+        if (channel.data?.id) normalizedType = 'private_channel';
+      }
+      if (!normalizedType) return Err(new Error('Не удалось определить тип E2E-переписки для входящего сообщения.'));
+    }
+    const candidates = [normalizedType];
     if (candidates.some(type => !['direct', 'group', 'private_channel'].includes(type))) {
       return Err(new Error('Входящее E2E-сообщение содержит неизвестный тип переписки.'));
     }
+    const recipients = String(recipientId || '').split(',').map(value => value.trim()).filter(Boolean);
+    if (!recipients.includes(local)) return Err(new Error('Зашифрованный конверт не адресован этому участнику переписки.'));
     const expectedEpoch = scopeEpoch == null ? null : Number(scopeEpoch);
     if (expectedEpoch !== null && (!Number.isSafeInteger(expectedEpoch) || expectedEpoch < 0)) {
       return Err(new Error('Входящее E2E-сообщение содержит некорректную версию переписки.'));
