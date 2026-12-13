@@ -29,6 +29,7 @@ declare
   bank_id uuid;
   product_id uuid;
   v_contract_id uuid;
+  v_first_due_date date;
   replay_id uuid;
   user_balance record;
   schedule_count bigint;
@@ -69,8 +70,12 @@ begin
   exception when check_violation then null; end;
 
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  v_contract_id:=public.rim_bank_open_loan(product_id,10000,'open-loan-fixture-01');
-  replay_id:=public.rim_bank_open_loan(product_id,10000,'open-loan-fixture-01');
+  perform set_config('TimeZone','Etc/GMT+12',false);
+  v_first_due_date:=current_date;
+  v_contract_id:=public.rim_bank_open_loan(product_id,10000,v_first_due_date,'open-loan-fixture-01');
+  replay_id:=public.rim_bank_open_loan(product_id,10000,v_first_due_date,'open-loan-fixture-01');
+  -- Shift the test session calendar forward by one day; do not mutate immutable contract dates.
+  perform set_config('TimeZone','Etc/GMT-14',false);
   if replay_id is distinct from v_contract_id then raise exception 'loan opening idempotency failed'; end if;
 
   select * into user_balance from public.rim_finance_my_accounts() where currency_code='TST';
@@ -102,7 +107,7 @@ begin
     );
     perform public.rim_bank_set_product_status(v_equal_product,'loan','active');
     perform set_config('request.jwt.claim.sub',u3::text,false);
-    v_equal_contract:=public.rim_bank_open_loan(v_equal_product,10001,'open-equal-loan-fixture-01');
+    v_equal_contract:=public.rim_bank_open_loan(v_equal_product,10001,current_date,'open-equal-loan-fixture-01');
     select principal_due_minor_units into v_first from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=1;
     select principal_due_minor_units into v_second from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=2;
     select principal_due_minor_units into v_last from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=3;
@@ -137,10 +142,6 @@ begin
 end
 $immutable_contracts$;
 reset role;
-
-update rim_private.bank_loan_installments
-set due_date=current_date-1
-where contract_id=current_setting('test.loan_contract_id')::uuid and installment_number=1;
 
 select set_config('test.loan_principal_due',principal_due_minor_units::text,false),
        set_config('test.loan_interest_due',interest_due_minor_units::text,false),
