@@ -26,6 +26,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-currency-catalog/);
   assert.doesNotMatch(financeSurface, /Валюты RIM — внутренние единицы закрытого реестра/);
   assert.match(financeSurface, /use === 'cash' \? \['RUB','RUB-RIM'\]/);
+  assert.match(financeSurface, /marketsCache = \(marketResult\.value \|\| \[\]\)\.filter/);
   assert.match(financeSurface, /data-finance-currency-select/);
   assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /service\.getCurrencies/);
