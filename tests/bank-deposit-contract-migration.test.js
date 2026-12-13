@@ -35,6 +35,19 @@ test('deposit open and close are authenticated, pinned RPCs with serialized idem
   }
 });
 
+test('deposit history RPC is authenticated, bounded and exposes only the caller contract rows', () => {
+  const start = migration.indexOf('create or replace function public.rim_bank_my_deposits');
+  const end = migration.indexOf('$function$;', start);
+  const body = migration.slice(start, end);
+  assert.notEqual(start, -1);
+  assert.match(body, /stable security definer/i);
+  assert.match(body, /set search_path = pg_catalog, auth, rim_private/i);
+  assert.match(body, /where d\\.customer_user_id=auth\\.uid\\(\\)/i);
+  assert.match(body, /limit least\\(greatest\\(coalesce\\(p_limit,50\\),1\\),100\\)/i);
+  assert.match(migration, /revoke all on function public\\.rim_bank_my_deposits\\(integer\\) from public,anon,authenticated/i);
+  assert.match(migration, /grant execute on function public\\.rim_bank_my_deposits\\(integer\\) to authenticated/i);
+});
+
 test('deposit opening checks available balance after locking wallet and posts balanced ledger entries', () => {
   assert.match(migration, /for update;[\s\S]*?v_balance[\s\S]*?v_reserved[\s\S]*?insufficient_available_balance/i);
   assert.match(migration, /'bank_deposit_open','Bank deposit opened'/i);
