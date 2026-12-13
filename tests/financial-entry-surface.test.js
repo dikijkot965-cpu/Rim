@@ -126,7 +126,8 @@ test('bank product amounts use the selected currency precision', () => {
 
 
 test('internal issuance is exposed as a dedicated finance workspace, not buried in currency settings', () => {
-  assert.match(financeSurface, /data-finance-pane-button="issuance">Эмиссия/);
+  assert.match(financeSurface, /data-finance-pane-button="issuance"/);
+  assert.match(financeSurface, /<span>Эмиссия<\/span>/);
   assert.match(financeSurface, /data-finance-pane="issuance"/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
