@@ -121,3 +121,12 @@ test('bank product amounts use the selected currency precision', () => {
   assert.match(financeSurface, /parseFinancialAmount\(data\.maximum, digits\)/);
   assert.match(financeSurface, /parseFinancialAmount\(data\.maximumLateFee \|\| '0', digits\)/);
 });
+
+
+test('internal issuance is exposed as a dedicated finance workspace, not buried in currency settings', () => {
+  assert.match(financeSurface, /data-finance-pane-button="issuance">Эмиссия/);
+  assert.match(financeSurface, /data-finance-pane="issuance"/);
+  assert.match(financeSurface, /data-finance-issue/);
+  assert.match(financeSurface, /service\.issueToUser/);
+  assert.match(financeSurface, /PostgreSQL повторно проверяет полномочия/);
+});
