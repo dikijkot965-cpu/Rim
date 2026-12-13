@@ -94,6 +94,52 @@ Deno.serve(async request => {
       return json({ unsubscribed: true });
     }
 
+    if (action === "send_financial_request") {
+      const requestId = String(body.request_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "invalid_request_id" }, 400);
+      if (!configured()) return json({ error: "push_not_configured" }, 503);
+      const { data: claims, error: claimError } = await admin.rpc("rim_finance_claim_cash_request_push", {
+        p_request_id: requestId,
+        p_actor_user_id: user.id
+      });
+      if (claimError) throw new Error("financial_request_notification_claim_failed");
+      const claim = Array.isArray(claims) ? claims[0] : claims;
+      if (!claim) return json({ sent: 0, skipped: true, reason: "request_not_found_or_already_notified" });
+      const recipients = [...new Set((claim.admin_user_ids || []).map((id: unknown) => String(id)))];
+      if (!recipients.length) return json({ sent: 0, skipped: true, reason: "no_financial_admins" });
+      const [preferences, subscriptions] = await Promise.all([
+        admin.from("notification_preferences").select("user_id,push_enabled").in("user_id", recipients),
+        admin.from("push_subscriptions").select("id,user_id,subscription_data").in("user_id", recipients)
+      ]);
+      if (preferences.error || subscriptions.error) throw new Error("financial_push_recipients_lookup_failed");
+      const enabled = new Set((preferences.data || []).filter(row => row.push_enabled === true).map(row => String(row.user_id)));
+      const targets = (subscriptions.data || []).filter(row => enabled.has(String(row.user_id)) && row.subscription_data);
+      if (!targets.length) return json({ sent: 0, skipped: true, reason: "no_enabled_admin_subscriptions" });
+      const direction = claim.request_direction === "deposit" ? "пополнение" : "вывод средств";
+      const payload = JSON.stringify({
+        title: "RIM · Финансы",
+        body: "Новая заявка на " + direction + " · " + String(claim.currency_code || "RIM"),
+        url: "/",
+        tag: "rim-finance-request-" + requestId,
+        icon: "/icons/icon-192.png",
+        event_type: "financial_cash_request"
+      });
+      webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+      let sent = 0;
+      let failed = 0;
+      await Promise.all(targets.map(async target => {
+        try {
+          await webpush.sendNotification(target.subscription_data, payload, { TTL: 300, urgency: "high" });
+          sent += 1;
+        } catch (error) {
+          failed += 1;
+          const status = Number((error as { statusCode?: number })?.statusCode || 0);
+          if (status === 404 || status === 410) await admin.from("push_subscriptions").delete().eq("id", target.id);
+        }
+      }));
+      return json({ sent, failed, attempted: targets.length });
+    }
+
     if (action === "send_message" || action === "send_channel_post") {
       const itemId = String(body.message_id || body.post_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(itemId)) return json({ error: "invalid_item_id" }, 400);
