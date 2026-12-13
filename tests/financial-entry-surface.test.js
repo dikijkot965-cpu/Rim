@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../assets/css/rim-architecture.css', import.meta.url), 'utf8');
+const financeCss = await readFile(new URL('../assets/css/rim-finance-workspace.css', import.meta.url), 'utf8');
 const navigation = await readFile(new URL('../src/application/navigation-pages-controller.js', import.meta.url), 'utf8');
 const financeSurface = await readFile(new URL('../src/composition/financial-surface.js', import.meta.url), 'utf8');
 
@@ -153,3 +154,10 @@ test('financial admin can enable push notifications for cash-request alerts', ()
 
 
 test('RUB customer-facing label is canonicalized', () => { assert.match(financeSurface, /Российский рубль/); assert.match(financeSurface, /RIM · FINANCE/); assert.match(financeSurface, /Ассигнационный рынок/); });
+
+
+test('finance workspace uses a responsive sidebar layout and full-width operation panels', () => {
+  assert.match(financeCss, /grid-template-columns:238px minmax\(0,1fr\)/);
+  assert.match(financeCss, /\.rim-finance-panel-content>section\[data-finance-pane=wallet\]>\.rim-finance-forms/);
+  assert.match(financeCss, /@media\(max-width:620px\)/);
+});
