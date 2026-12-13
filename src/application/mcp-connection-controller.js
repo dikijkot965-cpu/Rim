@@ -17,9 +17,12 @@ export class MCPConnectionController {
     this.click = this.#onClick.bind(this);
     this.submit = this.#onSubmit.bind(this);
     this.busy = false;
+    this.modalGeneration = 0;
   }
 
   open() {
+    this.dispose();
+    const generation = ++this.modalGeneration;
     const html = `
       <section class="rim-mcp-settings">
         <header><span class="eyebrow">RIM DEVELOPER PLATFORM</span><h2 class="modal-title">MCP-подключения</h2>
@@ -39,6 +42,7 @@ export class MCPConnectionController {
       </section>`;
     this.window?.showModal?.(html);
     queueMicrotask(() => {
+      if (generation !== this.modalGeneration) return;
       this.modal = this.document?.querySelector?.('#modalRoot .modal') || null;
       if (!this.modal) return;
       this.modal.removeEventListener('click', this.click);
@@ -50,11 +54,14 @@ export class MCPConnectionController {
   }
 
   async refresh() {
-    const host = this.modal?.querySelector?.('[data-mcp-connections]');
+    const modal = this.modal;
+    const generation = this.modalGeneration;
+    const host = modal?.querySelector?.('[data-mcp-connections]');
     if (!host) return;
     host.innerHTML = '<div class="rim-mcp-empty">Загрузка подключений…</div>';
     try {
       const connections = await this.service.list();
+      if (this.modal !== modal || generation !== this.modalGeneration) return;
       host.innerHTML = connections.length ? connections.map(item => {
         const revoked = !!item.revoked_at || Date.parse(item.expires_at) <= Date.now();
         const scopes = (item.scopes || []).map(scope => SCOPE_LABELS[scope] || scope).map(esc).join(' · ');
@@ -68,20 +75,25 @@ export class MCPConnectionController {
         </article>`;
       }).join('') : '<div class="rim-mcp-empty">Подключений пока нет. Создайте первое выше.</div>';
     } catch (error) {
+      if (this.modal !== modal || generation !== this.modalGeneration) return;
       host.innerHTML = '<div class="rim-mcp-empty">Не удалось загрузить подключения: ' + esc(error?.message || '') + '</div>';
     }
   }
 
-  #showToken(token, title) {
-    const host = this.modal?.querySelector?.('[data-mcp-token]');
-    if (!host) return;
+  #showToken(token, title, modal = this.modal, generation = this.modalGeneration) {
+    if (!modal || this.modal !== modal || generation !== this.modalGeneration) return false;
+    const host = modal.querySelector?.('[data-mcp-token]');
+    if (!host) return false;
     host.hidden = false;
     host.innerHTML = `<b>${esc(title)}</b><p>Токен виден только сейчас. Скопируйте его в настройку MCP-клиента; после закрытия окна RIM не сможет показать его повторно.</p><code data-mcp-token-value>${esc(token)}</code><button type="button" data-mcp-action="copy">Копировать токен</button>`;
+    return true;
   }
 
   async #onSubmit(event) {
     const form = event.target?.closest?.('[data-mcp-create]');
     if (!form || this.busy) return;
+    const modal = this.modal;
+    const generation = this.modalGeneration;
     event.preventDefault();
     this.busy = true;
     const button = form.querySelector('button[type="submit"]');
@@ -93,35 +105,59 @@ export class MCPConnectionController {
         scopes: data.getAll('scopes'),
         expiresInDays: Number(data.get('expires_in_days'))
       });
-      this.#showToken(result.token, 'MCP-подключение создано');
+      if (this.modal !== modal || generation !== this.modalGeneration) return;
+      this.#showToken(result.token, 'MCP-подключение создано', modal, generation);
       form.reset();
       await this.refresh();
-      this.notify('MCP-токен создан. Сохраните его сейчас.');
+      if (this.modal === modal && generation === this.modalGeneration) {
+        this.notify('MCP-токен создан. Сохраните его сейчас.');
+      }
     } catch (error) {
-      this.notify('Не удалось создать MCP-подключение: ' + (error?.message || 'ошибка'));
+      if (this.modal === modal && generation === this.modalGeneration) {
+        this.notify('Не удалось создать MCP-подключение: ' + (error?.message || 'ошибка'));
+      }
     } finally {
       this.busy = false;
-      if (button) { button.disabled = false; button.textContent = '＋ Создать MCP-токен'; }
+      if (this.modal === modal && generation === this.modalGeneration && button) {
+        button.disabled = false;
+        button.textContent = '＋ Создать MCP-токен';
+      }
     }
   }
 
   async #onClick(event) {
     const button = event.target?.closest?.('[data-mcp-action]');
     if (!button) return;
+    const modal = this.modal;
+    const generation = this.modalGeneration;
+    const isCurrent = () => this.modal === modal && this.modalGeneration === generation;
     const action = button.dataset.mcpAction;
     if (action === 'close') { this.window?.closeModal?.(); this.dispose(); return; }
     if (action === 'copy') {
-      const token = this.modal?.querySelector?.('[data-mcp-token-value]')?.textContent || '';
-      try { await this.window?.navigator?.clipboard?.writeText(token); this.notify('Токен скопирован.'); }
-      catch { this.notify('Автокопирование недоступно. Выделите токен и скопируйте вручную.'); }
+      const token = modal?.querySelector?.('[data-mcp-token-value]')?.textContent || '';
+      try {
+        await this.window?.navigator?.clipboard?.writeText(token);
+        if (isCurrent()) this.notify('Токен скопирован.');
+      } catch {
+        if (isCurrent()) this.notify('Автокопирование недоступно. Выделите токен и скопируйте вручную.');
+      }
       return;
     }
     const id = button.dataset.connectionId;
     if (action === 'revoke') {
       if (!this.window?.confirm?.('Немедленно отозвать MCP-токен? Все клиенты с ним потеряют доступ.')) return;
       button.disabled = true;
-      try { await this.service.revoke(id); await this.refresh(); this.notify('MCP-токен отозван.'); }
-      catch (error) { button.disabled = false; this.notify('Не удалось отозвать токен: ' + (error?.message || '')); }
+      try {
+        await this.service.revoke(id);
+        if (!isCurrent()) return;
+        await this.refresh();
+        if (isCurrent()) this.notify('MCP-токен отозван.');
+      } catch (error) {
+        if (isCurrent()) {
+          button.disabled = false;
+          this.notify('Не удалось отозвать токен: ' + (error?.message || ''));
+        }
+      }
       return;
     }
     if (action === 'rotate') {
@@ -129,16 +165,29 @@ export class MCPConnectionController {
       button.disabled = true;
       try {
         const result = await this.service.rotate(id);
-        this.#showToken(result.token, 'Токен ротирован');
+        if (!isCurrent()) return;
+        this.#showToken(result.token, 'Токен ротирован', modal, generation);
         await this.refresh();
-        this.notify('Старый MCP-токен отозван, новый создан.');
-      } catch (error) { button.disabled = false; this.notify('Не удалось ротировать токен: ' + (error?.message || '')); }
+        if (isCurrent()) this.notify('Старый MCP-токен отозван, новый создан.');
+      } catch (error) {
+        if (isCurrent()) {
+          button.disabled = false;
+          this.notify('Не удалось ротировать токен: ' + (error?.message || ''));
+        }
+      }
     }
   }
 
   dispose() {
-    this.modal?.removeEventListener?.('click', this.click);
-    this.modal?.removeEventListener?.('submit', this.submit);
+    const modal = this.modal;
+    this.modalGeneration += 1;
+    modal?.removeEventListener?.('click', this.click);
+    modal?.removeEventListener?.('submit', this.submit);
+    const tokenHost = modal?.querySelector?.('[data-mcp-token]');
+    if (tokenHost) {
+      tokenHost.textContent = '';
+      tokenHost.hidden = true;
+    }
     this.modal = null;
   }
 }
