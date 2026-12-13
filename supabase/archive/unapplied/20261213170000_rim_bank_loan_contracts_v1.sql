@@ -38,6 +38,13 @@ create table if not exists rim_private.bank_loan_contracts (
   constraint bank_loan_contract_close_state check (
     (status='active' and closed_at is null)
     or (status<>'active' and closed_at is not null)
+  ),
+  constraint bank_loan_contract_principal_state check (
+    (status='paid_off' and principal_outstanding_minor_units=0)
+    or (status<>'paid_off' and principal_outstanding_minor_units>0)
+  ),
+  constraint bank_loan_contract_late_fee_cap check (
+    late_fees_assessed_minor_units<=maximum_late_fee_minor_units
   )
 );
 create index if not exists bank_loan_contract_borrower_history
@@ -73,6 +80,93 @@ alter table rim_private.bank_loan_contracts enable row level security;
 alter table rim_private.bank_loan_installments enable row level security;
 revoke all on rim_private.bank_loan_contracts,rim_private.bank_loan_installments from public,anon,authenticated;
 grant select,insert,update,delete on rim_private.bank_loan_contracts,rim_private.bank_loan_installments to service_role;
+
+create or replace function rim_private.guard_bank_loan_contract_mutation()
+returns trigger
+language plpgsql security invoker
+set search_path = pg_catalog, rim_private
+as $function$
+begin
+  if tg_op='DELETE' then
+    raise exception 'bank_loan_contracts_are_not_deletable' using errcode='55000';
+  end if;
+  if row(
+    new.bank_id,new.product_id,new.borrower_user_id,new.currency_code,
+    new.principal_minor_units,new.annual_rate_basis_points,new.term_months,
+    new.repayment_method,new.origination_fee_basis_points,new.origination_fee_minor_units,
+    new.late_fee_basis_points,new.maximum_late_fee_minor_units,
+    new.early_repayment_allowed,new.opened_at,new.opened_transaction_id
+  ) is distinct from row(
+    old.bank_id,old.product_id,old.borrower_user_id,old.currency_code,
+    old.principal_minor_units,old.annual_rate_basis_points,old.term_months,
+    old.repayment_method,old.origination_fee_basis_points,old.origination_fee_minor_units,
+    old.late_fee_basis_points,old.maximum_late_fee_minor_units,
+    old.early_repayment_allowed,old.opened_at,old.opened_transaction_id
+  ) then
+    raise exception 'bank_loan_contract_terms_are_immutable' using errcode='55000';
+  end if;
+  if old.status<>'active' then
+    raise exception 'closed_bank_loan_contract_is_immutable' using errcode='55000';
+  end if;
+  if new.principal_outstanding_minor_units>old.principal_outstanding_minor_units
+     or new.late_fees_assessed_minor_units<old.late_fees_assessed_minor_units
+     or new.late_fees_assessed_minor_units>new.maximum_late_fee_minor_units then
+    raise exception 'bank_loan_contract_balance_cannot_increase' using errcode='55000';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function rim_private.guard_bank_loan_contract_mutation() from public,anon,authenticated;
+drop trigger if exists bank_loan_contracts_immutable_terms on rim_private.bank_loan_contracts;
+create trigger bank_loan_contracts_immutable_terms
+before update or delete on rim_private.bank_loan_contracts
+for each row execute function rim_private.guard_bank_loan_contract_mutation();
+
+create or replace function rim_private.guard_bank_loan_installment_mutation()
+returns trigger
+language plpgsql security invoker
+set search_path = pg_catalog, rim_private
+as $function$
+begin
+  if tg_op='DELETE' then
+    raise exception 'bank_loan_installments_are_not_deletable' using errcode='55000';
+  end if;
+  if row(new.contract_id,new.installment_number,new.due_date,
+         new.principal_due_minor_units,new.interest_due_minor_units)
+     is distinct from
+     row(old.contract_id,old.installment_number,old.due_date,
+         old.principal_due_minor_units,old.interest_due_minor_units) then
+    raise exception 'bank_loan_schedule_terms_are_immutable' using errcode='55000';
+  end if;
+  if new.principal_paid_minor_units<old.principal_paid_minor_units
+     or new.interest_paid_minor_units<old.interest_paid_minor_units
+     or new.late_fee_paid_minor_units<old.late_fee_paid_minor_units then
+    raise exception 'bank_loan_installment_payments_cannot_decrease' using errcode='55000';
+  end if;
+  if old.late_fee_assessed_at is not null and
+     row(new.late_fee_minor_units,new.late_fee_assessed_at)
+     is distinct from row(old.late_fee_minor_units,old.late_fee_assessed_at) then
+    raise exception 'bank_loan_late_fee_assessment_is_immutable' using errcode='55000';
+  end if;
+  if old.late_fee_assessed_at is null and new.late_fee_assessed_at is null
+     and new.late_fee_minor_units<>old.late_fee_minor_units then
+    raise exception 'bank_loan_late_fee_requires_assessment_timestamp' using errcode='55000';
+  end if;
+  if new.status='paid' and (
+    new.principal_paid_minor_units<>new.principal_due_minor_units
+    or new.interest_paid_minor_units<>new.interest_due_minor_units
+    or new.late_fee_paid_minor_units<>new.late_fee_minor_units
+  ) then
+    raise exception 'bank_loan_installment_paid_state_mismatch' using errcode='23514';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function rim_private.guard_bank_loan_installment_mutation() from public,anon,authenticated;
+drop trigger if exists bank_loan_installments_immutable_terms on rim_private.bank_loan_installments;
+create trigger bank_loan_installments_immutable_terms
+before update or delete on rim_private.bank_loan_installments
+for each row execute function rim_private.guard_bank_loan_installment_mutation();
 
 create or replace function rim_private.guard_rub_bank_loan_product()
 returns trigger
@@ -204,6 +298,9 @@ begin
     select id into v_bank_income from rim_private.financial_accounts
     where owner_type='bank' and owner_id=v_product.bank_id
       and currency_code=v_product.currency_code and account_type='income' for update;
+    if v_bank_income is null or not exists(select 1 from rim_private.financial_accounts where id=v_bank_income and status='active') then
+      raise exception 'bank_loan_income_account_not_active' using errcode='55000';
+    end if;
   end if;
 
   insert into rim_private.financial_transactions(
@@ -497,6 +594,9 @@ begin
     select id into v_bank_interest_income from rim_private.financial_accounts
     where owner_type='bank' and owner_id=v_contract.bank_id
       and currency_code=v_contract.currency_code and account_type='income' for update;
+    if v_bank_interest_income is null or not exists(select 1 from rim_private.financial_accounts where id=v_bank_interest_income and status='active') then
+      raise exception 'bank_loan_income_account_not_active' using errcode='55000';
+    end if;
   end if;
   if v_fee_paid>0 then
     insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
@@ -505,6 +605,9 @@ begin
     select id into v_bank_late_income from rim_private.financial_accounts
     where owner_type='bank' and owner_id=v_contract.bank_id
       and currency_code=v_contract.currency_code and account_type='income' for update;
+    if v_bank_late_income is null or not exists(select 1 from rim_private.financial_accounts where id=v_bank_late_income and status='active') then
+      raise exception 'bank_loan_income_account_not_active' using errcode='55000';
+    end if;
   end if;
 
   insert into rim_private.financial_transactions(
