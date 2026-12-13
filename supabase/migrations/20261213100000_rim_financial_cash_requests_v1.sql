@@ -324,7 +324,7 @@ begin
 end;
 $;
 revoke all on function public.rim_finance_claim_cash_request_push(uuid,uuid) from public,anon,authenticated;
-grant execute on function public.rim_finance_claim_cash_request_push(uuid) to service_role;
+grant execute on function public.rim_finance_claim_cash_request_push(uuid,uuid) to service_role;
 
 revoke all on function public.rim_finance_get_payment_instructions() from public,anon,authenticated;
 revoke all on function public.rim_finance_create_cash_request(text,text,bigint,text,text,text) from public,anon,authenticated;
