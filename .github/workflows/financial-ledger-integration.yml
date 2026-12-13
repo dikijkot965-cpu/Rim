@@ -8,6 +8,9 @@ on:
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/bank-deposit-contracts.integration.sql'
+      - 'tests/sql/bank-loan-contracts.integration.sql'
+      - 'supabase/archive/unapplied/20261213170000_rim_bank_loan_contracts_v1.sql'
+      - 'tests/bank-loan-contract-migration.test.js'
       - 'supabase/archive/unapplied/20261213150000_rim_bank_deposit_contracts_v1.sql'
       - 'tests/bank-deposit-contract-migration.test.js'
       - 'supabase/staged/central-bank-policy-v1.sql'
@@ -24,6 +27,9 @@ on:
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/bank-deposit-contracts.integration.sql'
+      - 'tests/sql/bank-loan-contracts.integration.sql'
+      - 'supabase/archive/unapplied/20261213170000_rim_bank_loan_contracts_v1.sql'
+      - 'tests/bank-loan-contract-migration.test.js'
       - 'supabase/archive/unapplied/20261213150000_rim_bank_deposit_contracts_v1.sql'
       - 'tests/bank-deposit-contract-migration.test.js'
       - 'supabase/staged/central-bank-policy-v1.sql'
@@ -79,6 +85,15 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_bank_deposit_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/bank-deposit-contracts.integration.sql
+
+      - name: Exercise staged bank loan lifecycle on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_bank_loan_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_bank_loan_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/bank-loan-contracts.integration.sql
 
       - name: Run staged RCB appointment, policy history and audit tests in the same disposable database
         env:
