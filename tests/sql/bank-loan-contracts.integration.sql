@@ -77,6 +77,10 @@ begin
   -- Shift the test session calendar forward by one day; do not mutate immutable contract dates.
   perform set_config('TimeZone','Etc/GMT-14',false);
   if replay_id is distinct from v_contract_id then raise exception 'loan opening idempotency failed'; end if;
+  if not exists(select 1 from public.rim_bank_loan_schedule(v_contract_id)
+    where installment_number=1 and due_date=v_first_due_date) then
+    raise exception 'loan schedule did not preserve the agreed first payment date';
+  end if;
 
   select * into user_balance from public.rim_finance_my_accounts() where currency_code='TST';
   if user_balance.balance_minor_units<>109900 then
