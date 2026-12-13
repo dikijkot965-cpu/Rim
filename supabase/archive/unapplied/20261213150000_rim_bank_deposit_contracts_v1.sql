@@ -95,6 +95,7 @@ begin
   end if;
 
   v_key := 'bank-deposit-open:' || p_idempotency_key;
+  perform pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || v_key,0));
   v_hash := md5(concat_ws('|','bank_deposit_open',p_product_id::text,p_principal_minor_units::text));
 
   select * into v_existing from rim_private.financial_transactions
@@ -214,6 +215,7 @@ begin
   end if;
 
   v_key := 'bank-deposit-close:' || p_idempotency_key;
+  perform pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || v_key,0));
   v_hash := md5(concat_ws('|','bank_deposit_close',p_contract_id::text));
   select * into v_existing from rim_private.financial_transactions
   where actor_user_id=v_actor and idempotency_key=v_key;
@@ -316,11 +318,37 @@ begin
 end;
 $function$;
 
+
+create or replace function public.rim_bank_my_deposits(p_limit integer default 50)
+returns table(
+  contract_id uuid,bank_id uuid,bank_name text,product_id uuid,product_name text,
+  currency_code text,currency_symbol text,fraction_digits smallint,
+  principal_minor_units bigint,annual_rate_basis_points integer,
+  opened_at timestamptz,maturity_at timestamptz,contract_status text,closed_at timestamptz
+)
+language sql stable security definer
+set search_path = pg_catalog, auth, rim_private
+as $function$
+  select d.id,d.bank_id,b.name,d.product_id,p.name,d.currency_code,c.symbol,c.fraction_digits,
+    d.principal_minor_units,d.annual_rate_basis_points,d.opened_at,d.maturity_at,d.status,d.closed_at
+  from rim_private.bank_deposit_contracts d
+  join rim_private.banks b on b.id=d.bank_id
+  join rim_private.bank_deposit_products p on p.id=d.product_id
+  join rim_private.financial_currencies c on c.currency_code=d.currency_code
+  where d.customer_user_id=auth.uid()
+  order by d.created_at desc,d.id desc
+  limit least(greatest(coalesce(p_limit,50),1),100)
+$function$;
+
+revoke all on function public.rim_bank_my_deposits(integer) from public,anon,authenticated;
+grant execute on function public.rim_bank_my_deposits(integer) to authenticated;
 revoke all on function public.rim_bank_open_deposit(uuid,bigint,text) from public,anon,authenticated;
 revoke all on function public.rim_bank_close_deposit(uuid,text) from public,anon,authenticated;
 grant execute on function public.rim_bank_open_deposit(uuid,bigint,text) to authenticated;
 grant execute on function public.rim_bank_close_deposit(uuid,text) to authenticated;
 
+comment on function public.rim_bank_my_deposits(integer) is
+  'Returns only the authenticated customer own deposit contracts with bank and currency display metadata.';
 comment on table rim_private.bank_deposit_contracts is
   'Bank deposit contracts funded and closed through immutable double-entry financial journal entries.';
 comment on function public.rim_bank_open_deposit(uuid,bigint,text) is
