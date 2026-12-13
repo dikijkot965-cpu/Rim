@@ -50,7 +50,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',u2::text,false);
   product_id:=public.rim_bank_create_loan_product(
-    bank_id,'Two month test loan','TST',5000,50000,1200,2,'annuity',100,true,500,5000
+    bank_id,'Two month test loan','TST',5000,50000,1200,2,'annuity',100,false,500,5000
   );
   perform public.rim_bank_set_product_status(product_id,'loan','active');
 
