@@ -77,7 +77,7 @@ begin
     raise exception 'loan amortization schedule does not reconcile: count %, principal %',schedule_count,principal_sum;
   end if;
 
-  if not exists(select 1 from public.rim_bank_my_loans(10) where contract_id=contract_id and contract_status='active') then
+  if not exists(select 1 from public.rim_bank_my_loans(10) as loan_row where loan_row.contract_id=contract_id and loan_row.contract_status='active') then
     raise exception 'borrower loan history missing own contract';
   end if;
 
