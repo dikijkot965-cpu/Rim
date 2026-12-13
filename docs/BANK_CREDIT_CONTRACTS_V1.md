@@ -20,7 +20,7 @@ RUB and legacy RUB-RIM are rejected by the loan product trigger and by loan orig
 2. The server validates product bounds, currency, fee, and the request's idempotency key.
 3. The server creates/locks the borrower's internal wallet and the bank's loan-receivable asset account.
 4. A single pending financial transaction posts the principal receivable and credits the borrower with principal less the origination fee. The fee is posted to bank income.
-5. The server validates and snapshots the first payment date (from today through two months ahead), then generates all monthly installments from that date.
+5. The server validates and snapshots the first payment date (from today through one month ahead), then generates all monthly installments from that date.
 6. Each installment separates principal and interest. The final installment absorbs integer-rounding remainder so the schedule principal totals exactly to the contract principal.
 
 ## Repayment allocation
