@@ -77,11 +77,11 @@ begin
     raise exception 'loan amortization schedule does not reconcile: count %, principal %',schedule_count,principal_sum;
   end if;
 
-  if not exists(select 1 from public.rim_bank_my_loans(10) as loan_row where loan_row.v_contract_id=v_contract_id and loan_row.contract_status='active') then
+  if not exists(select 1 from public.rim_bank_my_loans(10) as loan_row where loan_row.contract_id=v_contract_id and loan_row.contract_status='active') then
     raise exception 'borrower loan history missing own contract';
   end if;
 
-  perform set_config('test.loan_v_contract_id',v_contract_id::text,false);
+  perform set_config('test.loan_contract_id',v_contract_id::text,false);
 end
 $originate$;
 reset role;
@@ -105,7 +105,7 @@ where contract_id=current_setting('test.loan_contract_id')::uuid and installment
 set role authenticated;
 do $repayment$
 declare
-  v_contract_id uuid:=current_setting('test.loan_v_contract_id')::uuid;
+  v_contract_id uuid:=current_setting('test.loan_contract_id')::uuid;
   due_amount bigint:=current_setting('test.loan_due_amount')::bigint;
   result jsonb;
   replay jsonb;
