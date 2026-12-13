@@ -457,6 +457,13 @@ begin
   end;
 
   begin
+    perform public.rim_exchange_create_market('RUB-RIM','TST');
+    raise exception 'RUB-RIM exchange RPC market creation was accepted';
+  exception when check_violation then
+    if sqlerrm <> 'rub_is_not_exchange_tradable' then raise; end if;
+  end;
+
+  begin
     insert into rim_private.exchange_orders(market_id) values(v_market_id);
     raise exception 'RUB exchange order was accepted';
   exception when check_violation then
