@@ -113,7 +113,7 @@ begin
     where user_id=v_actor and status='pending';
   if v_pending>=5 then raise exception 'too_many_pending_cash_requests' using errcode='54000'; end if;
   if p_direction='deposit' and not exists(
-    select 1 from rim_private.financial_payment_instructions where currency_code=p_currency_code
+    select 1 from rim_private.financial_payment_instructions where currency_code=p_currency_code and method=p_method
   ) then
     raise exception 'payment_instructions_not_configured' using errcode='55000';
   end if;
@@ -182,6 +182,9 @@ begin
   if p_method not in ('bank_transfer','phone_transfer') or length(btrim(coalesce(p_details,''))) not between 3 and 1000
     or length(btrim(coalesce(p_recipient_label,''))) not between 1 and 80 then
     raise exception 'invalid_payment_instructions' using errcode='22023';
+  end if;
+  if rim_private.looks_like_card_number(p_details) then
+    raise exception 'raw_card_pan_not_allowed_use_tokenized_provider' using errcode='22023';
   end if;
   if not exists(select 1 from rim_private.financial_currencies where currency_code=p_currency_code and status='active') then
     raise exception 'currency_not_active' using errcode='22023';
