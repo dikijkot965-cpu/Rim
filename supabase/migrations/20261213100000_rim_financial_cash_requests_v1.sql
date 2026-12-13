@@ -107,6 +107,11 @@ begin
   if rim_private.looks_like_card_number(p_payout_details) then
     raise exception 'card_pan_not_supported_use_tokenized_payment_provider' using errcode='22023';
   end if;
+  if p_direction='deposit' and not exists(
+    select 1 from rim_private.financial_payment_instructions where currency_code=p_currency_code
+  ) then
+    raise exception 'payment_instructions_not_configured' using errcode='55000';
+  end if;
   if not exists(select 1 from rim_private.financial_currencies where currency_code=p_currency_code and status='active') then
     raise exception 'currency_not_active' using errcode='22023';
   end if;
@@ -263,6 +268,9 @@ begin
     from rim_private.financial_currencies where currency_code=v_request.currency_code and status='active' for update;
   if not found then raise exception 'currency_not_active' using errcode='22023'; end if;
   if v_request.direction='deposit' then
+    if v_supply::numeric+v_request.amount_minor_units::numeric>9223372036854775807 then
+      raise exception 'currency_supply_overflow' using errcode='22003';
+    end if;
     if v_cap is not null and v_supply::numeric+v_request.amount_minor_units::numeric>v_cap then
       raise exception 'currency_supply_cap_exceeded' using errcode='23514';
     end if;
