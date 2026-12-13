@@ -14,6 +14,19 @@ The implementation models credit inside RIM's existing internal ledger. It does 
 
 RUB and legacy RUB-RIM are rejected by the loan product trigger and by loan origination. The internal ledger cannot create the impression that a real-ruble loan has been paid out.
 
+## Production activation gate
+
+Keep this migration under `archive/unapplied` until all of the following are complete:
+
+- a reviewed production-schema diff and a clean replay against a production-shaped database;
+- bank liquidity, reserve and capital limits with an auditable funding source;
+- borrower eligibility/underwriting rules and product-level exposure limits;
+- early principal repayment with an exact payoff quote and future-schedule recast;
+- customer-facing RPC integration, including the first-payment date and clear confirmation of internal-only settlement;
+- operational monitoring, reconciliation and rollback procedures.
+
+The current staged engine is a tested internal ledger prototype, not a production-ready lending service. Passing the disposable PostgreSQL fixture does not authorize applying this migration to the live database.
+
 ## Contract lifecycle
 
 1. A borrower selects an active loan product of an active bank.
