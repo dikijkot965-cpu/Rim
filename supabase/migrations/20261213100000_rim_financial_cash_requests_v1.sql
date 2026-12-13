@@ -100,7 +100,7 @@ begin
       raise exception 'insufficient_available_balance' using errcode='23514';
     end if;
     insert into rim_private.financial_holds(account_id,actor_user_id,idempotency_key,request_hash,amount_minor_units,status,expires_at)
-      values(v_account,v_actor,'cash-'||md5(p_idempotency_key),v_hash,p_amount_minor_units,'active',clock_timestamp()+interval '30 days')
+      values(v_account,v_actor,'cash-'||md5(p_idempotency_key),v_hash,p_amount_minor_units,'active','infinity'::timestamptz)
       returning id into v_hold;
   end if;
   insert into rim_private.financial_cash_requests(user_id,direction,currency_code,amount_minor_units,method,payout_details,hold_id,idempotency_key)
@@ -188,7 +188,7 @@ set search_path=pg_catalog,public,auth,rim_private
 as $$
 declare
   v_actor uuid:=auth.uid(); v_request rim_private.financial_cash_requests%rowtype;
-  v_user_account uuid; v_clearing_account uuid; v_tx uuid; v_hash text;
+  v_user_account uuid; v_clearing_account uuid; v_tx uuid; v_hash text; v_supply bigint; v_cap bigint;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if not exists(select 1 from public.app_user_roles r where r.user_id=v_actor and r.role in ('admin','superadmin')) then
@@ -231,6 +231,21 @@ begin
     update rim_private.financial_holds set status='captured',updated_at=now()
       where id=v_request.hold_id and status='active';
     if not found then raise exception 'withdrawal_hold_not_active' using errcode='55000'; end if;
+  end if;
+
+  select total_supply_minor_units,max_supply_minor_units into v_supply,v_cap
+    from rim_private.financial_currencies where currency_code=v_request.currency_code and status='active' for update;
+  if not found then raise exception 'currency_not_active' using errcode='22023'; end if;
+  if v_request.direction='deposit' then
+    if v_cap is not null and v_supply::numeric+v_request.amount_minor_units::numeric>v_cap then
+      raise exception 'currency_supply_cap_exceeded' using errcode='23514';
+    end if;
+    update rim_private.financial_currencies set total_supply_minor_units=total_supply_minor_units+v_request.amount_minor_units,updated_at=now()
+      where currency_code=v_request.currency_code;
+  else
+    if v_supply<v_request.amount_minor_units then raise exception 'currency_supply_underflow' using errcode='23514'; end if;
+    update rim_private.financial_currencies set total_supply_minor_units=total_supply_minor_units-v_request.amount_minor_units,updated_at=now()
+      where currency_code=v_request.currency_code;
   end if;
 
   v_hash:=md5(concat_ws('|','cash_settlement',v_request.id::text,p_decision));
