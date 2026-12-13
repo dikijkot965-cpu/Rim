@@ -88,7 +88,7 @@ test('staged financial FK index patch covers all 16 production findings and is a
 });
 
 test('manual cash requests are server-authorized and settle only through balanced ledger entries', async () => {
-  const migration = await readFile(new URL('../supabase/migrations/20261213100000_rim_financial_cash_requests_v1.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261213044742_rim_financial_cash_requests_v1.sql', import.meta.url), 'utf8');
   assert.match(migration, /financial_cash_requests/);
   assert.match(migration, /rim_finance_create_cash_request/);
   assert.match(migration, /rim_finance_admin_list_cash_requests/);
