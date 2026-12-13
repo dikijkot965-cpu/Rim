@@ -17,6 +17,7 @@
       "src/domain/auth-credentials.js",
       "src/domain/banking-operations.js",
       "src/domain/banking.js",
+      "src/domain/central-bank-policy.js",
       "src/domain/channel.js",
       "src/domain/connection.js",
       "src/domain/conversation.js",
@@ -46,6 +47,7 @@
       "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
+      "src/application/central-bank-policy-service.js",
       "src/application/channel-command-service.js",
       "src/application/channel-directory-controller.js",
       "src/application/channel-feed-controller.js",
@@ -116,6 +118,7 @@
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
+      "src/infrastructure/supabase/central-bank-policy-repository.js",
       "src/infrastructure/supabase/channel-feed-repository.js",
       "src/infrastructure/supabase/channel-repository.js",
       "src/infrastructure/supabase/channel-settings-repository.js",
@@ -176,6 +179,9 @@
     "tests": [
       "tests/banking-directory-migration-contract.test.js",
       "tests/banking-service.test.js",
+      "tests/central-bank-policy-migration-contract.test.js",
+      "tests/central-bank-policy-service.test.js",
+      "tests/central-bank-policy.test.js",
       "tests/currency-catalog-migration-contract.test.js",
       "tests/domain-connection-121.test.js",
       "tests/financial-core-service.test.js",
@@ -200,7 +206,8 @@
       "supabase/migrations/20261209184013_rim_bank_admin_directory.sql",
       "supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql",
       "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
-      "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql"
+      "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
+      "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -209,7 +216,8 @@
   "check_command": "npm run check",
   "capacity_claim": "10,000 concurrent users remains a design target only; no load test has established capacity.",
   "tests": [
-    "tests/*.test.js"
+    "tests/*.test.js",
+    "tests/bank-reserve-readiness-audit.test.js"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",

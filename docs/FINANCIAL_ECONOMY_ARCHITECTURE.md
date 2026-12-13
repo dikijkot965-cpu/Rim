@@ -63,3 +63,33 @@ The application service and Supabase repository adapter are now implemented. The
 ## Banking, treasury and risk calculation models — 2026-12-09
 
 `src/domain/banking-operations.js` adds pure domain calculations for affordability screening, payment calendar status, reserve adequacy, collateralized central-bank refinancing capacity, treasury bond cashflows, exchange fees, deterministic dividend apportionment, interbank net positions and bank risk metrics. Money remains integer minor units and ratios are returned in basis points. The functions do not imply that contracts, automatic accrual, payments, settlement or securities custody are already live: those require transactional persistence, database-side authorization, idempotency, append-only journal postings, scheduled execution, reconciliation and operational controls.
+
+
+## Central-bank monetary-policy domain — 2026-12-12
+
+`src/domain/central-bank-policy.js` adds deterministic, exact-arithmetic policy decision snapshots, an interest-rate corridor, bounded policy-rate pass-through proposals for bank deposit/loan products, open-market liquidity direction calculations, and standing-facility interest quotes. All amounts use integer minor units and all rates use basis points. Product-rate proposals are sorted and immutable; they do not mutate product catalogues or existing customer contracts. This is a pure domain layer only: it does not persist RCB decisions, authorize issuance, post Ledger entries, or expose a central-bank administration UI. Those operations require separate server-authorized RPCs, append-only audit events, migration replay and production schema-parity gates.
+
+
+## RCB authority and policy persistence proposal — 2026-12-12
+
+`supabase/staged/central-bank-policy-v1.sql` defines a not-yet-deployed persistence proposal for RCB official appointments, a single active chair, immutable per-currency policy decision history, policy-rate corridor constraints, idempotent decision recording and append-only administrative audit events. The existing platform `superadmin` role is the only authority allowed to appoint/revoke RCB officials; only the separately appointed active RCB chair may record monetary-policy decisions. Authenticated users can read policy history through a bounded RPC, while direct table access is revoked and RLS is enabled. The SQL remains staged because the repository's complete migration replay is currently blocked by pre-migration baseline objects; it must not be copied into executable migrations or applied to production until a complete isolated replay and exact production schema/permission parity are established.
+
+
+## RCB application and repository boundary — 2026-12-12
+
+`CentralBankPolicyService` validates authenticated command input, currency codes, integer basis-point bounds, rate-corridor ordering, timezone-qualified effective timestamps, reasons and idempotency keys. `CentralBankPolicyRepository` uses only the two named RCB RPCs; it never writes private tables directly and never accepts a caller-supplied actor identity. PostgreSQL appointment checks remain authoritative. The adapter will return an RPC-unavailable error until the staged SQL is safely promoted through the migration process; no RCB UI currently exposes it.
+
+
+## RCB reserve compliance assessment — 2026-12-12
+
+The RCB domain now aggregates reserve compliance for multiple banks against a single currency-scoped policy decision. It deliberately reuses the existing exact-arithmetic `calculateReserveRequirement` banking primitive, sorts results deterministically, reports per-bank and aggregate required/actual reserves, shortfalls and surpluses, and rejects duplicate bank IDs or mixed currencies. Input balances and deposit liabilities must come from posted ledger-derived positions; the calculation does not create reserves or persist regulatory reports.
+
+
+## Production ledger boundary for RCB reserve reporting — 2026-12-12
+
+The read-only production schema audit found one bank-directory record, but no bank-owned rows in `rim_private.financial_accounts`. The only current financial accounts are two `central_bank` asset accounts (LUN and RUB-RIM). The Ledger does contain the double-entry `financial_entries` table, but there are not yet bank-owned account balances or posted deposit-liability accounts from which a genuine reserve position can be derived. Consequently, `assessBankReserveCompliance` is a tested exact-arithmetic domain calculation only; no live RCB reserve report or regulatory compliance claim is exposed. A server-side report must wait for bank chart-of-accounts creation and actual deposit/loan contract posting through the Ledger.
+
+
+## Bank and RCB reserve-readiness diagnostic — 2026-12-13
+
+`supabase/diagnostics/bank_reserve_readiness_audit.sql` is a read-only production diagnostic for the next bank-accounting integration. It reports posted Ledger normal-side balances by owner/account type/currency, bank-directory and posted-transaction counts, and whether the staged deposit, loan and RCB persistence tables exist. The matching static test prevents DDL/DML or permission changes from entering this diagnostic. It does not create reserve accounts or infer reserves from generic bank assets: an actual reserve report still requires a separately classified bank reserve asset and its corresponding central-bank liability/settlement postings. The diagnostic is not an executable migration and has not been applied to production.

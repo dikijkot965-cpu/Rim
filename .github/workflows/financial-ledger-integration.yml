@@ -7,6 +7,9 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
+      - 'supabase/staged/central-bank-policy-v1.sql'
+      - 'tests/sql/central-bank-policy.integration.sql'
+      - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
       - '.github/workflows/financial-ledger-integration.yml'
   push:
@@ -17,6 +20,9 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
+      - 'supabase/staged/central-bank-policy-v1.sql'
+      - 'tests/sql/central-bank-policy.integration.sql'
+      - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
       - '.github/workflows/financial-ledger-integration.yml'
 
@@ -57,3 +63,11 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/financial-core-ledger.integration.sql
+
+      - name: Run staged RCB appointment, policy history and audit tests in the same disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/central-bank-policy.integration.sql
