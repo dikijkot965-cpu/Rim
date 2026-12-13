@@ -23,7 +23,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /aria-labelledby','rimFinancePanelTitle'/);
   assert.match(financeSurface, /data-finance-transactions/);
   assert.match(financeSurface, /data-finance-currency-catalog/);
-  assert.match(financeSurface, /фиксированный курс 1:1/);
+  assert.doesNotMatch(financeSurface, /Валюты RIM — внутренние единицы закрытого реестра/);
   assert.match(financeSurface, /data-finance-currency-select/);
   assert.match(financeSurface, /service\.getCurrencies/);
   assert.match(financeSurface, /service\.getCurrencies/);
@@ -149,3 +149,6 @@ test('financial admin can enable push notifications for cash-request alerts', ()
   assert.match(financeSurface, /push_enabled: true/);
   assert.match(css, /\[data-finance-enable-admin-push\]/);
 });
+
+
+test('RUB customer-facing label is canonicalized', () => { assert.match(financeSurface, /Российский рубль/); assert.match(financeSurface, /RIM · FINANCE/); assert.match(financeSurface, /Ассигнационный рынок/); });
