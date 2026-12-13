@@ -115,6 +115,7 @@ export class RimSignalProtocolRuntime {
     this.lifecycleGeneration = 0;
     this.pendingPeerVerifications = new Map();
     this.relayStateUnsubscribe = null;
+    this.relayConnectionListeners = new Set();
     this.relayLifecycleUnsubscribe = null;
     this.preKeyMaintenancePromise = null;
     this.verifiedScopes = new Set();
@@ -597,6 +598,7 @@ export class RimSignalProtocolRuntime {
     try { this.relayStateUnsubscribe?.(); } catch { /* best effort */ }
     this.relayStateUnsubscribe = this.relay?.subscribeRelayConnectionState?.(state => {
       if (this.incomingClient !== client) return;
+      this.#notifyRelayConnectionState(state);
       if (state?.state !== 'connected') {
         this.protocolReady = false;
         this.verifiedScopes.clear();
@@ -612,6 +614,7 @@ export class RimSignalProtocolRuntime {
         void this.#maintainPreKeys(client, userId, generation, 'relay_reconnected', { sync: true });
       }
     }) || null;
+    this.#notifyRelayConnectionState(this.relay?.relayConnectionState);
     // Keep the socket lifecycle aligned with browser foreground/background.
     // The SDK helper stops delivery in background and resumes it on foreground;
     // reconnect then triggers the same prekey maintenance path as a network loss.
@@ -765,6 +768,27 @@ export class RimSignalProtocolRuntime {
       return true;
     }
     return true;
+  }
+
+  subscribeRelayConnectionState(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this.relayConnectionListeners.add(listener);
+    const current = this.relay?.relayConnectionState;
+    if (current && typeof current.state === 'string') {
+      try { listener(current); } catch (error) {
+        this.logger?.warn?.('e2e.relay.external_listener_failed', { message: error?.message || String(error) });
+      }
+    }
+    return () => this.relayConnectionListeners.delete(listener);
+  }
+
+  #notifyRelayConnectionState(state) {
+    if (!state || typeof state.state !== 'string') return;
+    for (const listener of this.relayConnectionListeners) {
+      try { listener(state); } catch (error) {
+        this.logger?.warn?.('e2e.relay.external_listener_failed', { message: error?.message || String(error) });
+      }
+    }
   }
 
   isTransportReady() {
