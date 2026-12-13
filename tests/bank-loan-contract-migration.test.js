@@ -43,7 +43,7 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   assert.match(body, /pg_advisory_xact_lock/i);
   assert.match(body, /where id=p_product_id and status='active'/i);
   assert.match(body, /p_first_payment_due_date<current_date/i);
-  assert.match(body, /p_first_payment_due_date>\(current_date\+interval '2 months'\)::date/i);
+  assert.match(body, /p_first_payment_due_date>\(current_date\+interval '1 month'\)::date/i);
   assert.match(body, /v_bank\.status<>'active'/i);
   assert.match(body, /rub_bank_loan_requires_external_settlement/i);
   assert.match(body, /early_repayment_not_available_in_v1/i);
