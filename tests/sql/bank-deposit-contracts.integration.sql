@@ -39,8 +39,8 @@ declare
   u3 constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
   perform set_config('request.jwt.claim.sub',u1::text,false);
-  perform public.rim_finance_create_currency('TST','RIM Deposit Test','T',2,1000000);
-  perform public.rim_finance_create_currency('RUB','Russian Ruble Test','₽',2,null);
+  perform public.rim_finance_create_currency('TST','RIM Deposit Test','T',2::smallint,1000000::bigint);
+  perform public.rim_finance_create_currency('RUB','Russian Ruble Test','₽',2::smallint,null);
   perform public.rim_finance_issue_to_user(u3,'TST',50000,'deposit-fixture-funds-01');
 
   perform set_config('request.jwt.claim.sub',u2::text,false);
@@ -51,7 +51,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',u2::text,false);
   product_id:=public.rim_bank_create_deposit_product(
-    bank_id,'Ten day test deposit','TST',5000,50000,3650,10,365,'simple',true,1000
+    bank_id,'Ten day test deposit','TST',5000,50000,3650,10,365::smallint,'simple',true,1000
   );
   perform public.rim_bank_set_product_status(product_id,'deposit','active');
 
@@ -82,13 +82,30 @@ begin
     raise exception 'non-owner closed customer deposit';
   exception when no_data_found then null; end;
 
-  reset role;
-  update rim_private.bank_deposit_contracts
-  set maturity_at=clock_timestamp()-interval '1 second'
-  where id=contract_id;
+end
+$deposit$;
+reset role;
 
-  set role authenticated;
+update rim_private.bank_deposit_contracts
+set opened_at=clock_timestamp()-interval '11 days',
+    maturity_at=clock_timestamp()-interval '1 second'
+where customer_user_id='00000000-0000-4000-8000-000000000003'
+  and status='active';
+
+set role authenticated;
+do $close_deposit$
+declare
+  result jsonb;
+  wallet record;
+  tx uuid;
+  debit_total numeric;
+  credit_total numeric;
+  contract_id uuid;
+  u3 constant uuid:='00000000-0000-4000-8000-000000000003';
+begin
   perform set_config('request.jwt.claim.sub',u3::text,false);
+  select d.id into contract_id from rim_private.bank_deposit_contracts d
+  where d.customer_user_id=u3 and d.status='active';
   result:=public.rim_bank_close_deposit(contract_id,'close-deposit-fixture-01');
   if result->>'status'<>'posted' or (result->>'credited_minor_units')::bigint<>10100 then
     raise exception 'deposit maturity payout incorrect: %',result;
@@ -113,7 +130,7 @@ begin
     raise exception 'deposit lifecycle audit events missing';
   end if;
 end
-$deposit$;
+$close_deposit$;
 reset role;
 
 do $acl$
