@@ -213,10 +213,10 @@ begin
   end if;
 
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
-    values('clearing',v_request.id,v_request.currency_code,'liability')
+    values('clearing',v_request.id,v_request.currency_code,'asset')
     on conflict(owner_type,owner_id,currency_code,account_type) do nothing;
   select id into v_clearing_account from rim_private.financial_accounts
-    where owner_type='clearing' and owner_id=v_request.id and currency_code=v_request.currency_code and account_type='liability';
+    where owner_type='clearing' and owner_id=v_request.id and currency_code=v_request.currency_code and account_type='asset';
   if v_request.direction='deposit' then
     insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
       values('user',v_request.user_id,v_request.currency_code,'liability')
