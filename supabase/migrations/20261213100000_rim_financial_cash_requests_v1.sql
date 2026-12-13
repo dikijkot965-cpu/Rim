@@ -6,7 +6,7 @@ begin;
 create or replace function rim_private.looks_like_card_number(p_value text)
 returns boolean language plpgsql immutable
 set search_path=pg_catalog
-as $
+as $card$
 declare
   v_digits text:=regexp_replace(coalesce(p_value,''),'[^0-9]','','g');
   v_sum integer:=0; v_digit integer; v_double boolean:=false; v_i integer;
@@ -23,7 +23,7 @@ begin
   end loop;
   return v_sum%10=0;
 end;
-$;
+$card$;
 revoke all on function rim_private.looks_like_card_number(text) from public,anon,authenticated;
 
 create table if not exists rim_private.financial_payment_instructions (
@@ -316,7 +316,7 @@ create or replace function public.rim_finance_claim_cash_request_push(p_request_
 returns table(request_owner_id uuid,request_direction text,currency_code text,amount_minor_units bigint,admin_user_ids uuid[])
 language plpgsql security definer
 set search_path=pg_catalog,public,auth,rim_private
-as $
+as $push$
 declare v_request rim_private.financial_cash_requests%rowtype;
 begin
   if coalesce(auth.jwt()->>'role','')<>'service_role' then
@@ -329,7 +329,7 @@ begin
   return query select v_request.user_id,v_request.direction,v_request.currency_code,v_request.amount_minor_units,
     coalesce(array(select r.user_id from public.app_user_roles r where r.role in ('admin','superadmin') order by r.user_id),'{}'::uuid[]);
 end;
-$;
+$push$;
 revoke all on function public.rim_finance_claim_cash_request_push(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.rim_finance_claim_cash_request_push(uuid,uuid) to service_role;
 
