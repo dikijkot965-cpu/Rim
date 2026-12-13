@@ -226,7 +226,7 @@ begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_product_id is null or p_principal_minor_units is null or p_principal_minor_units<=0
      or p_first_payment_due_date is null or p_first_payment_due_date<current_date
-     or p_first_payment_due_date>(current_date+interval '2 months')::date
+     or p_first_payment_due_date>(current_date+interval '1 month')::date
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,160}$' then
     raise exception 'invalid_bank_loan_request' using errcode='22023';
   end if;
