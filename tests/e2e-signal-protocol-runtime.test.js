@@ -74,6 +74,11 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     const state = await runtime.startIncoming();
     assert.deepEqual(calls, ['sync', 'subscribe']);
     assert.equal(state.protocolReady, false);
+    await assert.rejects(
+      () => runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1' }),
+      /защищённый обмен .* ещё не подтверждён/
+    );
+    runtime.verifiedScopes.add('direct:conversation-1');
     const sent = await runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1' });
     assert.equal(sent.recipient, 'user-b');
     assert.equal(JSON.parse(sent.content).body, 'ciphertext test');
@@ -85,6 +90,11 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     assert.equal(sent.transportMessageId, 'relay-message-1');
 
     const groupSends = [];
+    await assert.rejects(
+      () => runtime.sendGroup(['user-a', 'user-b', 'user-c'], 'group secret', { conversationId: 'group-1', clientMessageId: 'group-send-1' }),
+      /защищённый обмен .* ещё не подтверждён/
+    );
+    runtime.verifiedScopes.add('group:group-1');
     client.send = async (recipient, content, options) => {
       groupSends.push({ recipient, content: JSON.parse(content), options });
       return { messageId: `relay-${recipient}`, clientTimestamp: options.timestamp };
