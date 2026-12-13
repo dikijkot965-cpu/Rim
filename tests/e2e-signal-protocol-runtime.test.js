@@ -276,6 +276,8 @@ test('Signal Protocol runtime never writes an accepted old-account message into 
   });
   try {
     await runtime.initialize();
+    // Isolate the account-switch persistence invariant from the peer handshake.
+    runtime.verifiedScopes.add('direct:direct-1');
     const result = await runtime.sendDirect('peer-b', 'secret', { conversationId: 'direct-1', clientMessageId: 'switch-send-1' });
     assert.equal(result.accountChanged, true);
     assert.equal(result.localPersisted, false);
