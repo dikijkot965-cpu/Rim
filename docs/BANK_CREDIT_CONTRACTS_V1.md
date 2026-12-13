@@ -41,6 +41,7 @@ Late fees are assessed once per overdue installment, use integer minor units wit
 - Repayment: debit borrower wallet liability; credit bank loan-receivable asset for principal; credit bank income for interest and any assessed late fee.
 - Every transaction is required to balance by currency before commit.
 - Posted transactions and financial entries remain append-only under the existing ledger guards.
+- Contract terms and scheduled principal/interest/due dates are immutable after origination; paid-to-date amounts can only increase, late-fee assessments cannot be rewritten, and contract/schedule rows cannot be deleted. These guards also protect against accidental privileged-service updates.
 - Contract and installment tables are private. Authenticated access is only through owner-scoped RPCs.
 
 ## RPC surface
