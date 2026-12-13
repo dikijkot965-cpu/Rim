@@ -16,7 +16,8 @@ window.RIM_SUPABASE_PUBLISHABLE_KEY = SUPABASE_KEY;
 // This flag only enables the client media path; server policies remain authoritative.
 window.__RIM_CONFIG__ = Object.freeze({
   ...window.__RIM_CONFIG__,
-  e2eEncryptedMediaStorageEnabled: true
+  e2eEncryptedMediaStorageEnabled: true,
+  e2eDeviceLinkPrimaryProofEnabled: true
 });
 
 // The classic bootstrap can finish Supabase getSession() before the large

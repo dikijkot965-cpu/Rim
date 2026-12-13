@@ -96,4 +96,5 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
 test('E2E encrypted media client path is enabled only alongside the installed Storage guard', async () => {
   const bootstrap = await readFile(new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url), 'utf8');
   assert.match(bootstrap, /e2eEncryptedMediaStorageEnabled:\s*true/);
+  assert.match(bootstrap, /e2eDeviceLinkPrimaryProofEnabled:\s*true/);
 });
