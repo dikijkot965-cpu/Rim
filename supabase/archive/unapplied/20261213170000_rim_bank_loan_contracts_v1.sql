@@ -29,6 +29,7 @@ create table if not exists rim_private.bank_loan_contracts (
   maximum_late_fee_minor_units bigint not null check (maximum_late_fee_minor_units >= 0),
   late_fees_assessed_minor_units bigint not null default 0 check (late_fees_assessed_minor_units >= 0),
   early_repayment_allowed boolean not null,
+  first_payment_due_date date not null,
   status text not null default 'active' check (status in ('active','paid_off','cancelled')),
   opened_at timestamptz not null default clock_timestamp(),
   opened_transaction_id uuid not null unique references rim_private.financial_transactions(id) on delete restrict,
@@ -95,13 +96,13 @@ begin
     new.principal_minor_units,new.annual_rate_basis_points,new.term_months,
     new.repayment_method,new.origination_fee_basis_points,new.origination_fee_minor_units,
     new.late_fee_basis_points,new.maximum_late_fee_minor_units,
-    new.early_repayment_allowed,new.opened_at,new.opened_transaction_id
+    new.early_repayment_allowed,new.first_payment_due_date,new.opened_at,new.opened_transaction_id
   ) is distinct from row(
     old.bank_id,old.product_id,old.borrower_user_id,old.currency_code,
     old.principal_minor_units,old.annual_rate_basis_points,old.term_months,
     old.repayment_method,old.origination_fee_basis_points,old.origination_fee_minor_units,
     old.late_fee_basis_points,old.maximum_late_fee_minor_units,
-    old.early_repayment_allowed,old.opened_at,old.opened_transaction_id
+    old.early_repayment_allowed,old.first_payment_due_date,old.opened_at,old.opened_transaction_id
   ) then
     raise exception 'bank_loan_contract_terms_are_immutable' using errcode='55000';
   end if;
@@ -192,6 +193,7 @@ for each row execute function rim_private.guard_rub_bank_loan_product();
 create or replace function public.rim_bank_open_loan(
   p_product_id uuid,
   p_principal_minor_units bigint,
+  p_first_payment_due_date date,
   p_idempotency_key text
 ) returns uuid
 language plpgsql security definer
@@ -223,13 +225,15 @@ declare
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_product_id is null or p_principal_minor_units is null or p_principal_minor_units<=0
+     or p_first_payment_due_date is null or p_first_payment_due_date<current_date
+     or p_first_payment_due_date>(current_date+interval '2 months')::date
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,160}$' then
     raise exception 'invalid_bank_loan_request' using errcode='22023';
   end if;
 
   v_key:='bank-loan-open:'||p_idempotency_key;
   perform pg_advisory_xact_lock(hashtextextended(v_actor::text||':'||v_key,0));
-  v_hash:=md5(concat_ws('|','bank_loan_open',p_product_id::text,p_principal_minor_units::text));
+  v_hash:=md5(concat_ws('|','bank_loan_open',p_product_id::text,p_principal_minor_units::text,p_first_payment_due_date::text));
 
   select * into v_existing from rim_private.financial_transactions
   where actor_user_id=v_actor and idempotency_key=v_key;
@@ -326,13 +330,13 @@ begin
     principal_outstanding_minor_units,annual_rate_basis_points,term_months,
     repayment_method,origination_fee_basis_points,origination_fee_minor_units,
     late_fee_basis_points,maximum_late_fee_minor_units,early_repayment_allowed,
-    opened_at,opened_transaction_id
+    first_payment_due_date,opened_at,opened_transaction_id
   ) values (
     v_product.bank_id,v_product.id,v_actor,v_product.currency_code,p_principal_minor_units,
     p_principal_minor_units,v_product.annual_rate_basis_points,v_product.term_months,
     v_product.repayment_method,v_product.origination_fee_basis_points,v_fee,
     v_product.late_fee_basis_points,v_product.maximum_late_fee_minor_units,
-    v_product.early_repayment_allowed,v_opened_at,v_tx
+    v_product.early_repayment_allowed,p_first_payment_due_date,v_opened_at,v_tx
   ) returning id into v_contract;
 
   v_rate:=v_product.annual_rate_basis_points::numeric/120000;
@@ -362,7 +366,7 @@ begin
     if v_principal_due<=0 and v_i<v_product.term_months then
       raise exception 'bank_loan_amortization_not_convergent' using errcode='22023';
     end if;
-    v_due_date:=(v_opened_at+make_interval(months=>v_i))::date;
+    v_due_date:=(p_first_payment_due_date+make_interval(months=>v_i-1))::date;
     insert into rim_private.bank_loan_installments(
       contract_id,installment_number,due_date,principal_due_minor_units,interest_due_minor_units
     ) values(v_contract,v_i,v_due_date,v_principal_due,v_interest);
@@ -650,11 +654,11 @@ begin
 end;
 $function$;
 
-revoke all on function public.rim_bank_open_loan(uuid,bigint,text) from public,anon,authenticated;
+revoke all on function public.rim_bank_open_loan(uuid,bigint,date,text) from public,anon,authenticated;
 revoke all on function public.rim_bank_my_loans(integer) from public,anon,authenticated;
 revoke all on function public.rim_bank_loan_schedule(uuid) from public,anon,authenticated;
 revoke all on function public.rim_bank_repay_loan(uuid,bigint,text) from public,anon,authenticated;
-grant execute on function public.rim_bank_open_loan(uuid,bigint,text) to authenticated;
+grant execute on function public.rim_bank_open_loan(uuid,bigint,date,text) to authenticated;
 grant execute on function public.rim_bank_my_loans(integer) to authenticated;
 grant execute on function public.rim_bank_loan_schedule(uuid) to authenticated;
 grant execute on function public.rim_bank_repay_loan(uuid,bigint,text) to authenticated;
@@ -663,8 +667,8 @@ comment on table rim_private.bank_loan_contracts is
   'Internal RIM credit contracts. Disbursement and repayment are journaled; this is not external cash lending.';
 comment on table rim_private.bank_loan_installments is
   'Immutable-term monthly amortization schedule with partial payments and capped late-fee assessment.';
-comment on function public.rim_bank_open_loan(uuid,bigint,text) is
-  'Opens an internal bank loan, credits the borrower wallet and posts a balanced loan receivable journal.';
+comment on function public.rim_bank_open_loan(uuid,bigint,date,text) is
+  'Opens an internal bank loan with a validated first-payment date, credits the borrower wallet and posts a balanced loan receivable journal.';
 comment on function public.rim_bank_repay_loan(uuid,bigint,text) is
   'Collects due installments only, allocating late fees, interest and principal in that order.';
 
