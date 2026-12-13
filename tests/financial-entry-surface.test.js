@@ -103,6 +103,30 @@ test('finance panes are siblings so the currency management pane is not hidden b
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
-  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','banks','exchange'\]/);
+  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','issuance','banks','exchange'\]/);
   assert.match(financeSurface, /activePane = allowedPanes\.includes\(pane\) \? pane : 'wallet'/);
+});
+
+
+test('finance operation runner preserves intentionally disabled controls and keeps close available', () => {
+  assert.match(financeSurface, /const buttonStates = new Map/);
+  assert.match(financeSurface, /button\.matches\('\[data-finance-close\]'\)/);
+  assert.match(financeSurface, /buttonStates\.forEach\(\(wasDisabled, button\)/);
+  assert.match(financeSurface, /Другая финансовая операция ещё выполняется/);
+});
+
+test('bank product amounts use the selected currency precision', () => {
+  assert.match(financeSurface, /const currencyFractionDigits = currencyCode =>/);
+  assert.match(financeSurface, /parseFinancialAmount\(data\.minimum, digits\)/);
+  assert.match(financeSurface, /parseFinancialAmount\(data\.maximum, digits\)/);
+  assert.match(financeSurface, /parseFinancialAmount\(data\.maximumLateFee \|\| '0', digits\)/);
+});
+
+
+test('internal issuance is exposed as a dedicated finance workspace, not buried in currency settings', () => {
+  assert.match(financeSurface, /data-finance-pane-button="issuance">Эмиссия/);
+  assert.match(financeSurface, /data-finance-pane="issuance"/);
+  assert.match(financeSurface, /data-finance-issue/);
+  assert.match(financeSurface, /service\.issueToUser/);
+  assert.match(financeSurface, /PostgreSQL повторно проверяет полномочия/);
 });
