@@ -116,3 +116,54 @@ test('sendTyping throttles rapid true events', async () => {
   assert.equal(sent.length, 1);
   await controller.dispose();
 });
+
+
+test('typing channel setup failure releases the partial channel and clears reconnecting state', async () => {
+  const removed = [];
+  const statuses = [];
+  const warnings = [];
+  const partialChannel = {
+    on() { throw new Error('Realtime subscription setup failed'); },
+    subscribe() { return this; }
+  };
+  const client = {
+    channel() { return partialChannel; },
+    async removeChannel(channel) { removed.push(channel); }
+  };
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1' }),
+    setStatus() {},
+    connectionStatus: { markReconnecting(value) { statuses.push(value); } },
+    logger: { warn(event) { warnings.push(event); } },
+    documentRef: { getElementById() { return null; } }
+  });
+
+  assert.equal(await controller.bind({ id: 'c1', type: 'group' }), false);
+  assert.deepEqual(removed, [partialChannel]);
+  assert.equal(controller.typingChannel, null);
+  assert.equal(controller.activeConversationId, null);
+  assert.deepEqual(statuses, [true, false]);
+  assert.ok(warnings.includes('typing.channel.bind.failed'));
+  await controller.dispose();
+});
+
+test('synchronous typing transport errors do not escape into the composer', async () => {
+  const warnings = [];
+  const client = createClient();
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1' }),
+    setStatus() {},
+    logger: { warn(event) { warnings.push(event); } },
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  client.channels[0].send = () => { throw new Error('Realtime transport is unavailable'); };
+
+  assert.doesNotThrow(() => controller.sendTyping(true));
+  assert.ok(warnings.includes('typing.broadcast.failed'));
+  await controller.dispose();
+});

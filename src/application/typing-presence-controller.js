@@ -98,37 +98,62 @@ export class TypingPresenceController {
       if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return false;
     }
 
-    const channel = this.client.channel(`rim-typing-${conversationId}`, {
-      config: { broadcast: { self: false } }
-    });
-
-    channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
-      if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
-      if (!payload || String(payload.user_id) === String(user.id)) return;
-      if (payload.is_typing) {
-        this.setStatus('Печатает…');
-        if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
-        this.peerTypingTimer = setTimeout(() => {
-          if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
-            void this.refreshPeerPresence(conversation, sequence);
-          }
-        }, this.peerTypingHoldMs);
-      } else {
-        void this.refreshPeerPresence(conversation, sequence);
+    let channel = null;
+    try {
+      channel = this.client.channel(`rim-typing-${conversationId}`, {
+        config: { broadcast: { self: false } }
+      });
+      if (!channel || typeof channel.on !== 'function' || typeof channel.subscribe !== 'function') {
+        throw new Error('Realtime channel does not expose the required subscription API.');
       }
-    });
 
-    channel.subscribe((status) => {
-      if (sequence !== this.bindSequence) return;
-      if (status === 'SUBSCRIBED') {
+      channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
+        if (!payload || String(payload.user_id) === String(user.id)) return;
+        if (payload.is_typing) {
+          this.setStatus('Печатает…');
+          if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
+          this.peerTypingTimer = setTimeout(() => {
+            if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
+              void this.refreshPeerPresence(conversation, sequence);
+            }
+          }, this.peerTypingHoldMs);
+        } else {
+          void this.refreshPeerPresence(conversation, sequence);
+        }
+      });
+
+      channel.subscribe((status) => {
+        if (sequence !== this.bindSequence) return;
+        if (status === 'SUBSCRIBED') {
+          this.connectionStatus?.markReconnecting?.(false);
+          return;
+        }
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          this.connectionStatus?.markReconnecting?.(true);
+          this.logger?.warn?.('typing.channel.status', { status, conversationId });
+        }
+      });
+    } catch (error) {
+      if (channel && this.client?.removeChannel) {
+        try { await this.client.removeChannel(channel); }
+        catch (cleanupError) {
+          this.logger?.warn?.('typing.channel.bind_cleanup.failed', {
+            conversationId,
+            message: cleanupError?.message || String(cleanupError)
+          });
+        }
+      }
+      if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
+        this.activeConversationId = null;
         this.connectionStatus?.markReconnecting?.(false);
-        return;
       }
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        this.connectionStatus?.markReconnecting?.(true);
-        this.logger?.warn?.('typing.channel.status', { status, conversationId });
-      }
-    });
+      this.logger?.warn?.('typing.channel.bind.failed', {
+        conversationId,
+        message: error?.message || String(error)
+      });
+      return false;
+    }
 
     if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) {
       try { await this.client.removeChannel(channel); } catch { /* ignore */ }
@@ -198,13 +223,27 @@ export class TypingPresenceController {
     const now = Date.now();
     if (isTyping && now - this.typingSentAt < this.sendThrottleMs) return;
     this.typingSentAt = now;
-    this.typingChannel
-      .send({
+    try {
+      const result = this.typingChannel.send?.({
         type: 'broadcast',
         event: 'typing',
         payload: { user_id: user.id, is_typing: !!isTyping }
-      })
-      .catch(() => {});
+      });
+      // Realtime adapters may return a Promise or a thenable; neither a
+      // synchronous transport exception nor an asynchronous rejection should
+      // interrupt the message composer.
+      Promise.resolve(result).catch(error => {
+        this.logger?.warn?.('typing.broadcast.failed', {
+          conversationId: this.activeConversationId,
+          message: error?.message || String(error)
+        });
+      });
+    } catch (error) {
+      this.logger?.warn?.('typing.broadcast.failed', {
+        conversationId: this.activeConversationId,
+        message: error?.message || String(error)
+      });
+    }
   }
 
   bindInput() {
