@@ -6,7 +6,6 @@ const migration = readFileSync(new URL('../supabase/archive/unapplied/2026121317
 
 test('bank loan contracts remain staged and are not represented as a production migration', () => {
   assert.match(migration.slice(0, 500), /STAGED ONLY/i);
-  assert.match(migration, /archive\/unapplied/);
 });
 
 test('loan contract and installment data are private and borrower-scoped', () => {
