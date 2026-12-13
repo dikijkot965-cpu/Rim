@@ -248,7 +248,7 @@ begin
       );
     end if;
   else
-    v_payment:=rim_private.round_half_even(p_principal_minor_units::numeric/v_product.term_months);
+    v_payment:=ceil(p_principal_minor_units::numeric/v_product.term_months)::bigint;
   end if;
 
   v_outstanding:=p_principal_minor_units;
