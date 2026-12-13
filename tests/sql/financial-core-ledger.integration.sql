@@ -379,6 +379,7 @@ $bank_acl$;
 
 -- Exercise the staged RUB settlement-currency exchange guard in disposable PostgreSQL.
 -- Create one legacy pair before installing the guard so the migration must retire it.
+create temporary table finance_rub_guard_fixture(market_id uuid) on commit preserve rows;
 do $rub_fixture$
 declare
   v_market_id uuid;
@@ -389,7 +390,6 @@ begin
   insert into rim_private.exchange_markets(base_currency_code,quote_currency_code,created_by)
     values('RUB-RIM','TST',v_admin)
     returning id into v_market_id;
-  create temporary table finance_rub_guard_fixture(market_id uuid) on commit preserve rows;
   insert into finance_rub_guard_fixture values(v_market_id);
 end
 $rub_fixture$;
