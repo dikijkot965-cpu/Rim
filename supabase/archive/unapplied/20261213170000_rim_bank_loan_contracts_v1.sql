@@ -92,7 +92,7 @@ $function$;
 revoke all on function rim_private.guard_rub_bank_loan_product() from public,anon,authenticated;
 drop trigger if exists bank_loan_products_reject_rub on rim_private.bank_loan_products;
 create trigger bank_loan_products_reject_rub
-before insert or update of currency_code on rim_private.bank_loan_products
+before insert or update of currency_code,early_repayment_allowed on rim_private.bank_loan_products
 for each row execute function rim_private.guard_rub_bank_loan_product();
 
 create or replace function public.rim_bank_open_loan(
