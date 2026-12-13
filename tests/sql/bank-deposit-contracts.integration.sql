@@ -27,8 +27,8 @@ do $deposit$
 declare
   bank_id uuid;
   product_id uuid;
-  contract_id uuid;
-  replay_id uuid;
+  v_contract_id uuid;
+  v_replay_id uuid;
   result jsonb;
   wallet record;
   tx uuid;
@@ -63,22 +63,22 @@ begin
   exception when check_violation then null; end;
 
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  contract_id:=public.rim_bank_open_deposit(product_id,10000,'open-deposit-fixture-01');
-  replay_id:=public.rim_bank_open_deposit(product_id,10000,'open-deposit-fixture-01');
-  if replay_id is distinct from contract_id then raise exception 'deposit open idempotency failed'; end if;
+  v_contract_id:=public.rim_bank_open_deposit(product_id,10000,'open-deposit-fixture-01');
+  v_replay_id:=public.rim_bank_open_deposit(product_id,10000,'open-deposit-fixture-01');
+  if v_replay_id is distinct from v_contract_id then raise exception 'deposit open idempotency failed'; end if;
 
   select * into wallet from public.rim_finance_my_accounts() where currency_code='TST';
   if wallet.balance_minor_units<>40000 then
     raise exception 'deposit principal was not debited from wallet: %',wallet.balance_minor_units;
   end if;
 
-  if not exists(select 1 from public.rim_bank_my_deposits(10) where contract_id=contract_id and contract_status='active') then
+  if not exists(select 1 from public.rim_bank_my_deposits(10) where v_contract_id=v_contract_id and contract_status='active') then
     raise exception 'customer deposit history missing own contract';
   end if;
 
   perform set_config('request.jwt.claim.sub',u2::text,false);
   begin
-    perform public.rim_bank_close_deposit(contract_id,'unauthorized-close-01');
+    perform public.rim_bank_close_deposit(v_contract_id,'unauthorized-close-01');
     raise exception 'non-owner closed customer deposit';
   exception when no_data_found then null; end;
 
