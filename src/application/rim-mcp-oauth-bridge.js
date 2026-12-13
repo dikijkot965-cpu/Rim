@@ -15,6 +15,9 @@ function validateRequest(parsed) {
     if (typeof parsed[key] !== 'string' || !parsed[key]) throw new Error('В запросе MCP отсутствует обязательный параметр: ' + key);
   }
   if (!CLIENT_ID_PATTERN.test(parsed.client_id)) throw new Error('Некорректный идентификатор MCP-клиента.');
+  if (parsed.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(parsed.code_challenge)) {
+    throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
+  }
   if (typeof parsed.state !== 'string' || parsed.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
   if (parsed.resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
   if (parsed.redirect_uri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
