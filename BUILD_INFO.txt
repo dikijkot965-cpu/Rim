@@ -1,6 +1,6 @@
 RIM 4.1.8 — Iteration 239 (client source); non-E2E Realtime and Web Push recovery hardening
-Focus: Web Push destination integrity, Realtime lifecycle isolation, Outbox auth-subscription lifecycle, MCP OAuth redirect integrity, and resilient typing-channel setup.
+Focus: Web Push destination integrity, Realtime lifecycle isolation, Outbox auth-subscription lifecycle, MCP OAuth redirect integrity, resilient typing-channel setup, and account-bound MCP token management.
 Scope boundary: no E2E/Signal implementation, financial subsystem, RIN subsystem, production SQL migration, or Supabase Edge Function was changed in this iteration.
 Operational note: production database and Signal operational observations are inherited from the Iteration 238 audit snapshot and were not re-audited as part of this non-E2E code iteration.
-Verification: post-release maintenance passed 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, platform-hardening verification, Cloudflare build, protected-output checks, and Pages deployment.
+Verification: post-release maintenance passed 1,484/1,484 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, platform-hardening verification, Cloudflare build, protected-output checks, and Pages deployment.
 Release: v4.1.8-iteration.239; the source ZIP and SHA-256 sidecar are published only by the verified main-branch release workflow.

@@ -25,6 +25,7 @@
 - Harden 15 non-E2E/non-financial/non-RIN SECURITY DEFINER functions against temporary-schema shadowing by putting pg_temp last in search_path.
 - Add supporting indexes for 87 eligible foreign keys; leave E2E, banking/finance, RIN/MCP, wallet and ledger scopes unchanged.
 - Keep the connection indicator in reconnecting state until Realtime confirms subscription after network recovery; treat unexpected channel closure as a transport failure.
+- Bind asynchronous MCP token creation, rotation and management responses to the originating modal and authenticated account; revoke tokens created or rotated after the originating window is closed so undisclosed credentials do not remain active.
 - Retry own-presence heartbeat after browser network recovery.
 - Coalesce overlapping own-presence heartbeat triggers into one follow-up, make online-listener binding idempotent, and suppress queued retries after disposal.
 - Reset the typing-event throttle when changing conversations and prevent a delayed channel-unbind completion from overwriting the connection state of a newer conversation.

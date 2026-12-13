@@ -31,5 +31,6 @@ Date: 2026-12-11
 - Hardened the RIM Studio MCP OAuth handoff: the browser now verifies the returned redirect origin, path, original query parameters and OAuth state before navigating. Restricted sessionStorage failures no longer abort RIM Auth startup.
 - Hardened Realtime typing setup: partially created channels are removed if subscription setup throws, and synchronous/asynchronous broadcast failures are contained.
 - Added regression coverage for all three lifecycle boundaries.
-- Verification: 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment passed.
+- Bound asynchronous MCP connection management to the originating modal and account. A late create/rotate result is never displayed in a newly opened modal; an undisclosed token is revoked when possible.
+- Verification: 1,484/1,484 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment passed.
 - Scope boundary: no financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed.
