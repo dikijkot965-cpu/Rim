@@ -1,4 +1,4 @@
--- Historical staging copy. Promoted to supabase/migrations/20261213130000_rim_e2e_plaintext_media_guard.sql.
+-- Historical staging copy. Promoted to supabase/migrations/20261213075856_rim_e2e_plaintext_media_guard.sql.
 -- Do not apply this archived copy; tests and production deployment use the migration above.
 --
 -- Historical messages/reactions in pending scopes are retained unchanged.

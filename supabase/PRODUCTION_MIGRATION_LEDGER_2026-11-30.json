@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-13T04:47:42.000Z",
+  "captured_at": "2026-12-13T07:58:56Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 173,
-  "repository_migration_file_count": 173,
-  "exact_version_matches": 173,
+  "production_applied_migration_count": 174,
+  "repository_migration_file_count": 174,
+  "exact_version_matches": 174,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": [],
+  "duplicate_local_versions": 0,
   "db_push_allowed": false,
   "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
   "migrations": [
@@ -1047,6 +1047,12 @@
       "version": "20261213044742",
       "name": "rim_financial_cash_requests_v1",
       "source_path": "supabase/migrations/20261213044742_rim_financial_cash_requests_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261213075856",
+      "name": "rim_e2e_plaintext_media_guard",
+      "source_path": "supabase/migrations/20261213075856_rim_e2e_plaintext_media_guard.sql",
       "source_status": "present"
     }
   ],
