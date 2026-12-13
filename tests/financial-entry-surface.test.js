@@ -157,6 +157,15 @@ test('financial admin can enable push notifications for cash-request alerts', ()
 
 test('RUB customer-facing label is canonicalized', () => { assert.match(financeSurface, /Российский рубль/); assert.match(financeSurface, /RIM · FINANCE/); assert.match(financeSurface, /Ассигнационный рынок/); });
 
+test('wallet creation remains available for supported currencies while cash operations are RUB-only', () => {
+  const start = financeSurface.indexOf('data-finance-open-wallet');
+  const end = financeSurface.indexOf('</form>', start);
+  assert.ok(start >= 0 && end > start);
+  assert.match(financeSurface.slice(start, end), /data-currency-use="wallet"/);
+  assert.match(financeSurface, /data-finance-cash-deposit[\\s\\S]*?data-currency-use="cash"/);
+  assert.match(financeSurface, /data-finance-cash-withdrawal[\\s\\S]*?data-currency-use="cash"/);
+});
+
 
 test('finance workspace uses a responsive sidebar layout and full-width operation panels', () => {
   assert.match(financeCss, /grid-template-columns:238px minmax\(0,1fr\)/);
