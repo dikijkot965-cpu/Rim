@@ -142,3 +142,10 @@ test('finance surface exposes manual deposit and withdrawal request flows with a
   assert.match(financeSurface, /Полный номер карты не принимается/);
   assert.match(css, /\.rim-finance-cash-request/);
 });
+
+test('financial admin can enable push notifications for cash-request alerts', () => {
+  assert.match(financeSurface, /data-finance-enable-admin-push/);
+  assert.match(financeSurface, /notificationService\.subscribePush/);
+  assert.match(financeSurface, /push_enabled: true/);
+  assert.match(css, /\[data-finance-enable-admin-push\]/);
+});
