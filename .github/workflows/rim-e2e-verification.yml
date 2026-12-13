@@ -19,6 +19,7 @@ on:
       - 'tests/message-list-renderer.test.js'
       - 'tests/voice-message-controller.test.js'
       - 'tests/app-composition-e2e-scope.test.js'
+      - '.github/workflows/rim-e2e-verification.yml'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
