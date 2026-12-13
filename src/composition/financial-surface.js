@@ -191,7 +191,10 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       setStatus('Не удалось загрузить рынки: ' + (marketResult.error?.message || 'RPC error'), true);
       return;
     }
-    marketsCache = marketResult.value || [];
+    marketsCache = (marketResult.value || []).filter(market =>
+      !['RUB','RUB-RIM'].includes(String(market.base_currency_code ?? '').toUpperCase()) &&
+      !['RUB','RUB-RIM'].includes(String(market.quote_currency_code ?? '').toUpperCase())
+    );
     const select = overlay.querySelector('[data-exchange-market]');
     const preferred = activeMarketId || select.value;
     select.innerHTML = marketsCache.map(item => '<option value="' + escapeHTML(item.market_id) + '">' +
