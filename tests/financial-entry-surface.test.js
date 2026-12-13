@@ -130,3 +130,15 @@ test('internal issuance is exposed as a dedicated finance workspace, not buried 
   assert.match(financeSurface, /service\.issueToUser/);
   assert.match(financeSurface, /PostgreSQL повторно проверяет полномочия/);
 });
+
+test('finance surface exposes manual deposit and withdrawal request flows with an admin review queue', () => {
+  assert.match(financeSurface, /data-finance-cash-deposit/);
+  assert.match(financeSurface, /data-finance-cash-withdrawal/);
+  assert.match(financeSurface, /data-finance-payment-instructions/);
+  assert.match(financeSurface, /data-finance-my-cash-requests/);
+  assert.match(financeSurface, /data-finance-admin-cash-requests/);
+  assert.match(financeSurface, /service\.createCashRequest/);
+  assert.match(financeSurface, /service\.adminReviewCashRequest/);
+  assert.match(financeSurface, /Полный номер карты не принимается/);
+  assert.match(css, /\.rim-finance-cash-request/);
+});
