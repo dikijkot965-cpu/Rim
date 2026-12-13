@@ -36,7 +36,7 @@ This module adds a manual-review workflow for external deposit and withdrawal re
 
 ## Deployment
 
-Migration: `20261213100000_rim_financial_cash_requests_v1.sql`.
+Migration: `20261213044742_rim_financial_cash_requests_v1.sql`.
 
 The migration is committed to the repository but is **not confirmed applied to production**. Apply it through the project's reviewed Supabase migration process before enabling the UI in production. No claim of production database deployment is made by this commit.
 
