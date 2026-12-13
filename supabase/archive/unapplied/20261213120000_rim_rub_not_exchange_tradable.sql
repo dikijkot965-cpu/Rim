@@ -57,6 +57,25 @@ before insert
 on rim_private.exchange_trades
 for each row execute function rim_private.reject_rub_exchange_instrument();
 
+-- Cancel outstanding orders on RUB markets and release their reservations
+-- in the same migration transaction. This prevents a retired market from
+-- leaving user funds permanently unavailable.
+with rub_markets as (
+  select id from rim_private.exchange_markets
+  where base_currency_code in ('RUB', 'RUB-RIM')
+     or quote_currency_code in ('RUB', 'RUB-RIM')
+), cancelled_orders as (
+  update rim_private.exchange_orders o
+  set status = 'cancelled', updated_at = now()
+  where o.market_id in (select id from rub_markets)
+    and o.status in ('open', 'partial')
+  returning o.hold_id
+)
+update rim_private.financial_holds h
+set status = 'released', updated_at = now()
+where h.id in (select hold_id from cancelled_orders)
+  and h.status = 'active';
+
 update rim_private.exchange_markets
 set status = 'retired', updated_at = now()
 where base_currency_code in ('RUB', 'RUB-RIM')
