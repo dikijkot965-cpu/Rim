@@ -24,7 +24,7 @@ test('legacy RUB-RIM market pairs are retired and currency trading is disabled',
 
 
 test('staged RUB guard is exercised by isolated PostgreSQL 17 integration', () => {
-  assert.match(integration, /\\i supabase\\/archive\\/unapplied\\/20261213120000_rim_rub_not_exchange_tradable\\.sql/);
+  assert.ok(integration.includes('\\\\i supabase/archive/unapplied/20261213120000_rim_rub_not_exchange_tradable.sql'));
   assert.match(integration, /rub_is_not_exchange_tradable/);
   assert.match(integration, /RUB exchange trade was accepted/);
 });
