@@ -154,3 +154,69 @@ test('blocked sessionStorage does not crash RIM Auth or discard a valid in-memor
   });
   assert.equal(bridge.active, true);
 });
+
+
+test('blocked sessionStorage cleanup cannot abort startup when both storage methods throw', () => {
+  const windowRef = {
+    location: { href: 'https://dikijkot965-cpu.github.io/Rim/', pathname: '/Rim/', search: '', hash: '' },
+    get sessionStorage() {
+      return {
+        getItem() { throw new Error('SecurityError: read blocked'); },
+        removeItem() { throw new Error('SecurityError: remove blocked'); }
+      };
+    }
+  };
+  const bridge = installRimMcpOAuthBridge({
+    client: { auth: {} },
+    windowRef,
+    documentRef: { title: 'RIM' },
+    logger: { warn() {} }
+  });
+  assert.equal(bridge.active, false);
+});
+
+test('MCP OAuth bridge refuses authorization redirects with a different origin or state', async () => {
+  for (const redirectUrl of [
+    'https://attacker.example/steal?code=one-time&state=test-state',
+    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=wrong-state'
+  ]) {
+    const payload = requestPayload();
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const nodes = [];
+    const assigned = [];
+    const documentRef = {
+      title: 'RIM',
+      body: { append(node) { this.node = node; } },
+      createElement(tag) { const node = fakeNode(tag); nodes.push(node); return node; }
+    };
+    const session = { access_token: 'rim-session-access-token', user: { id: 'user-1' } };
+    const windowRef = {
+      location: {
+        href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded,
+        pathname: '/Rim/', search: '', hash: '',
+        assign(url) { assigned.push(url); }
+      },
+      history: { replaceState() {} },
+      sessionStorage: { setItem() {}, getItem() { return null; }, removeItem() {} },
+      atob: globalThis.atob,
+      fetch: async () => new Response(JSON.stringify({ redirectUrl }), {
+        status: 200, headers: { 'content-type': 'application/json' }
+      })
+    };
+    const bridge = installRimMcpOAuthBridge({
+      client: { auth: { async getSession() { return { data: { session } }; } } },
+      windowRef,
+      documentRef,
+      logger: { warn() {} }
+    });
+    assert.equal(bridge.active, true);
+    await bridge.onAuthenticated(session);
+    const approve = nodes.find(node => node.tagName === 'button' && node.textContent === 'Разрешить');
+    assert.ok(approve);
+    approve.listeners.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(assigned, [], 'untrusted authorization redirect must never be followed');
+    assert.equal(approve.disabled, false, 'consent remains retryable after a rejected redirect');
+    bridge.destroy();
+  }
+});

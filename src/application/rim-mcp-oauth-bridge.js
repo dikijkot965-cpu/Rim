@@ -18,7 +18,7 @@ function validateRequest(parsed) {
   if (parsed.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(parsed.code_challenge)) {
     throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
   }
-  if (typeof parsed.state !== 'string' || parsed.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
+  if (typeof parsed.state !== 'string' || !parsed.state.trim() || parsed.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
   if (parsed.resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
   if (parsed.redirect_uri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
   let redirect;
@@ -36,6 +36,35 @@ function validateRequest(parsed) {
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   parsed.scope = [...new Set(scopes)].join(' ');
   return parsed;
+}
+
+function validateAuthorizationRedirect(value, request) {
+  let destination;
+  let expected;
+  try {
+    destination = new URL(value);
+    expected = new URL(request.redirect_uri);
+  } catch {
+    throw new Error('Сервер авторизации вернул некорректный адрес перенаправления.');
+  }
+
+  const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(destination.hostname);
+  if (destination.username || destination.password || destination.hash ||
+      !(destination.protocol === 'https:' || (destination.protocol === 'http:' && localHost))) {
+    throw new Error('Сервер авторизации вернул небезопасный адрес перенаправления.');
+  }
+  if (destination.origin !== expected.origin || destination.pathname !== expected.pathname) {
+    throw new Error('Сервер авторизации вернул адрес, не совпадающий с запросом MCP.');
+  }
+  for (const [key, value] of expected.searchParams) {
+    if (!destination.searchParams.getAll(key).includes(value)) {
+      throw new Error('Сервер авторизации изменил параметры исходного адреса перенаправления.');
+    }
+  }
+  if (destination.searchParams.get('state') !== request.state) {
+    throw new Error('Сервер авторизации вернул несовпадающий OAuth state.');
+  }
+  return destination.href;
 }
 
 function decodeRequest(value, windowRef) {
@@ -97,8 +126,14 @@ export function installRimMcpOAuthBridge({
     try {
       const raw = storage.getItem(STORAGE_KEY);
       if (raw) request = validateRequest(JSON.parse(raw));
-    } catch {
-      storage?.removeItem(STORAGE_KEY);
+    } catch (error) {
+      // Storage implementations may throw from both getItem and removeItem
+      // (for example, in restricted browser contexts). Neither may abort boot.
+      try { storage?.removeItem(STORAGE_KEY); }
+      catch (storageError) {
+        logger?.warn?.('[RIM MCP] Could not clear an invalid persisted request.', storageError);
+      }
+      logger?.warn?.('[RIM MCP] Could not restore a persisted authorization request.', error);
       request = null;
     }
   }
@@ -145,11 +180,12 @@ export function installRimMcpOAuthBridge({
       if (!response.ok || typeof data.redirectUrl !== 'string') {
         throw new Error(data.error_description || data.error || 'Не удалось завершить подключение RIM Studio.');
       }
+      const safeRedirectUrl = validateAuthorizationRedirect(data.redirectUrl, request);
       try { storage?.removeItem(STORAGE_KEY); } catch (error) {
         logger?.warn?.('[RIM MCP] Could not clear the completed request.', error);
       }
       request = null;
-      windowRef.location.assign(data.redirectUrl);
+      windowRef.location.assign(safeRedirectUrl);
     } catch (error) {
       if (status) status.textContent = error?.message || String(error);
       buttons.forEach(button => { button.disabled = false; });
