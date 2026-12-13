@@ -56,7 +56,14 @@ begin
 
   begin
     perform public.rim_bank_create_loan_product(
-      bank_id,'RUB must remain external','RUB',100,10000,500,12,'annuity',0,true,0,0
+      bank_id,'Unsupported early repayment','TST',100,10000,500,12,'annuity',0,true,0,0
+    );
+    raise exception 'loan product advertised unsupported early repayment';
+  exception when check_violation then null; end;
+
+  begin
+    perform public.rim_bank_create_loan_product(
+      bank_id,'RUB must remain external','RUB',100,10000,500,12,'annuity',0,false,0,0
     );
     raise exception 'RUB loan product bypassed external settlement guard';
   exception when check_violation then null; end;
