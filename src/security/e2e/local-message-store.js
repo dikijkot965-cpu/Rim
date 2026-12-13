@@ -324,7 +324,7 @@ export class RimE2ELocalMessageStore {
     if (!['direct', 'group'].includes(String(message?.scopeType || ''))) {
       throw new Error('Encrypted offline outbox supports only E2E direct chats and private groups.');
     }
-    if (!message?.clientMessageId || !Number.isSafeInteger(Number(message.scopeEpoch)) || Number(message.scopeEpoch) < 0) {
+    if (!message?.clientMessageId || message.scopeEpoch == null || !Number.isSafeInteger(Number(message.scopeEpoch)) || Number(message.scopeEpoch) < 0) {
       throw new Error('Encrypted offline outbox requires a stable client ID and scope epoch.');
     }
     return this.put({ ...message, direction: 'outgoing', deliveryState: 'pending' }, { expectedUserId });
@@ -338,6 +338,7 @@ export class RimE2ELocalMessageStore {
     const completed = transactionDone(tx);
     const rows = await requestResult(tx.objectStore(MESSAGE_STORE).getAll());
     await completed;
+    if (rows.length > 5000) throw new Error('E2E local history exceeds the safe encrypted outbox scan limit.');
     const key = await this.#getContentKey(userId);
     const pending = [];
     for (const row of rows) {

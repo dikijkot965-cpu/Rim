@@ -50,3 +50,29 @@ test('E2E outbox never flushes while offline and remains account-bound', async (
   assert.equal(sends, 1);
   service.dispose();
 });
+
+
+test('E2E outbox binds auth listeners idempotently and flushes restored sessions', async () => {
+  const rows = [{ messageId: 'user-a:q1', clientMessageId: 'q1', conversationId: 'direct-1', body: 'queued', scopeType: 'direct', scopeEpoch: 1, deliveryState: 'pending' }];
+  let currentUser = 'user-a';
+  let sends = 0;
+  let callback = null;
+  let unsubscribed = 0;
+  const store = {
+    async listPendingOutgoing() { return rows.filter(row => row.deliveryState === 'pending'); },
+    async updateOutgoingDeliveryState(id, state) { const row = rows.find(item => item.messageId === id); if (row) row.deliveryState = state; return true; }
+  };
+  const auth = { onAuthStateChange(fn) { callback = fn; return { data: { subscription: { unsubscribe() { unsubscribed++; } } } }; } };
+  const windowRef = { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} };
+  const service = new E2EMessageOutboxService({ store, getUser: () => ({ id: currentUser }), windowRef, sendText: async () => { sends++; return { ok: true }; } });
+  assert.equal(service.bindAuthListener(auth), true);
+  assert.equal(service.bindAuthListener(auth), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sends, 1);
+  rows[0].deliveryState = 'pending';
+  callback('SIGNED_IN', { user: { id: 'user-a' } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sends, 2);
+  service.dispose();
+  assert.equal(unsubscribed, 1);
+});

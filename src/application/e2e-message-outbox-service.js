@@ -26,7 +26,9 @@ export class E2EMessageOutboxService {
     this.flushPromise = null;
     this.disposed = false;
     this.onlineHandler = () => { void this.flush(); };
-    this.authUnsubscribe = null;
+    this.authSource = null;
+    this.authSubscription = null;
+    this.onlineBound = false;
   }
 
   #userId() {
@@ -42,7 +44,8 @@ export class E2EMessageOutboxService {
     const id = String(conversationId || '');
     const type = String(scopeType || '');
     const epoch = Number(scopeEpoch);
-    if (!userId || !id || !['direct', 'group'].includes(type) || !Number.isSafeInteger(epoch) || epoch < 0) {
+    const text = String(body ?? '');
+    if (!userId || !id || !['direct', 'group'].includes(type) || scopeEpoch == null || !Number.isSafeInteger(epoch) || epoch < 0 || !text.trim() || text.length > 10000) {
       return Err(new Error('Недостаточно проверенных данных для зашифрованной офлайн-очереди.'));
     }
     if (typeof this.store?.putPendingOutgoing !== 'function') return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
@@ -50,7 +53,7 @@ export class E2EMessageOutboxService {
       const clientMessageId = createClientMessageId(this.crypto);
       const messageId = `${userId}:${clientMessageId}`;
       const queued = await this.store.putPendingOutgoing({
-        messageId, clientMessageId, conversationId: id, body: String(body ?? ''),
+        messageId, clientMessageId, conversationId: id, body: text,
         senderId: userId, recipientId: '', direction: 'outgoing',
         scopeType: type, scopeEpoch: epoch, replyTo: replyToMessageId,
         timestamp: Date.now()
@@ -123,28 +126,41 @@ export class E2EMessageOutboxService {
   }
 
   bindOnlineListener() {
+    if (this.onlineBound) return false;
     this.windowRef?.addEventListener?.('online', this.onlineHandler);
-    return () => this.windowRef?.removeEventListener?.('online', this.onlineHandler);
+    this.onlineBound = true;
+    return true;
   }
 
   bindAuthListener(auth) {
-    const result = auth?.onAuthStateChange?.((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        if (session?.user?.id && String(session.user.id) === this.#userId()) void this.flush();
-      }
-    });
-    this.authUnsubscribe = result?.data?.subscription?.unsubscribe || null;
-    return () => {
-      try { this.authUnsubscribe?.(); } catch { /* best effort */ }
-      this.authUnsubscribe = null;
-    };
+    if (!auth?.onAuthStateChange || this.authSource === auth) return false;
+    try { this.authSubscription?.unsubscribe?.(); } catch { /* best effort */ }
+    this.authSubscription = null;
+    this.authSource = null;
+    let registration;
+    try {
+      registration = auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user?.id && String(session.user.id) === this.#userId()) {
+          queueMicrotask(() => { void this.flush(); });
+        }
+      });
+    } catch (error) {
+      this.logger?.warn?.('e2e.outbox.auth.subscribe.failed', { message: error?.message || String(error) });
+      return false;
+    }
+    this.authSource = auth;
+    this.authSubscription = registration?.data?.subscription || null;
+    if (this.#userId()) queueMicrotask(() => { void this.flush(); });
+    return true;
   }
 
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.windowRef?.removeEventListener?.('online', this.onlineHandler);
-    try { this.authUnsubscribe?.(); } catch { /* best effort */ }
-    this.authUnsubscribe = null;
+    if (this.onlineBound) this.windowRef?.removeEventListener?.('online', this.onlineHandler);
+    this.onlineBound = false;
+    try { this.authSubscription?.unsubscribe?.(); } catch { /* best effort */ }
+    this.authSubscription = null;
+    this.authSource = null;
   }
 }

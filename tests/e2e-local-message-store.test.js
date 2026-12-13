@@ -398,3 +398,13 @@ test('encrypted pending E2E outbox stores ciphertext only and removes items from
   const history = await store.getConversation('direct-outbox', { expectedUserId: 'user-outbox' });
   assert.equal(history[0].deliveryState, 'sent');
 });
+
+
+test('encrypted pending E2E outbox rejects a missing scope epoch', async () => {
+  const store = new RimE2ELocalMessageStore({ indexedDBRef: new FakeIndexedDB(), cryptoRef: webcrypto, userId: 'user-outbox' });
+  await assert.rejects(() => store.putPendingOutgoing({
+    messageId: 'user-outbox:missing-epoch', clientMessageId: 'missing-epoch',
+    conversationId: 'direct-outbox', body: 'secret', senderId: 'user-outbox',
+    scopeType: 'direct', scopeEpoch: null
+  }, { expectedUserId: 'user-outbox' }), /scope epoch/i);
+});
