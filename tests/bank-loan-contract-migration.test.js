@@ -44,6 +44,7 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   assert.match(body, /where id=p_product_id and status='active'/i);
   assert.match(body, /v_bank\.status<>'active'/i);
   assert.match(body, /rub_bank_loan_requires_external_settlement/i);
+  assert.match(body, /early_repayment_not_available_in_v1/i);
   assert.match(body, /bank_loan_amount_out_of_range/i);
   assert.match(body, /bank_loan_fee_exceeds_disbursement/i);
 });
