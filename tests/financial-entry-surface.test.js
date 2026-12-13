@@ -162,8 +162,10 @@ test('wallet creation remains available for supported currencies while cash oper
   const end = financeSurface.indexOf('</form>', start);
   assert.ok(start >= 0 && end > start);
   assert.match(financeSurface.slice(start, end), /data-currency-use="wallet"/);
-  assert.match(financeSurface, /data-finance-cash-deposit[\\s\\S]*?data-currency-use="cash"/);
-  assert.match(financeSurface, /data-finance-cash-withdrawal[\\s\\S]*?data-currency-use="cash"/);
+  const depositStart = financeSurface.indexOf('data-finance-cash-deposit');
+  const withdrawalStart = financeSurface.indexOf('data-finance-cash-withdrawal');
+  assert.match(financeSurface.slice(depositStart, financeSurface.indexOf('</form>', depositStart)), /data-currency-use="cash"/);
+  assert.match(financeSurface.slice(withdrawalStart, financeSurface.indexOf('</form>', withdrawalStart)), /data-currency-use="cash"/);
 });
 
 
