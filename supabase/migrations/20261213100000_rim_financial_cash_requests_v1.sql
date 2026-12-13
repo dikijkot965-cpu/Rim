@@ -75,7 +75,7 @@ declare
   v_balance numeric; v_reserved numeric; v_hash text;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
-  if p_direction not in ('deposit','withdrawal') or p_method not in ('bank_transfer','phone_transfer')
+  if p_direction is null or p_method is null or p_currency_code is null or p_direction not in ('deposit','withdrawal') or p_method not in ('bank_transfer','phone_transfer')
     or p_currency_code is null or p_amount_minor_units is null or p_amount_minor_units<=0
     or p_payout_details is null or length(btrim(p_payout_details)) not between 3 and 200
     or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
@@ -100,7 +100,7 @@ begin
       raise exception 'insufficient_available_balance' using errcode='23514';
     end if;
     insert into rim_private.financial_holds(account_id,actor_user_id,idempotency_key,request_hash,amount_minor_units,status,expires_at)
-      values(v_account,v_actor,'cash-'||p_idempotency_key,v_hash,p_amount_minor_units,'active',clock_timestamp()+interval '30 days')
+      values(v_account,v_actor,'cash-'||md5(p_idempotency_key),v_hash,p_amount_minor_units,'active',clock_timestamp()+interval '30 days')
       returning id into v_hold;
   end if;
   insert into rim_private.financial_cash_requests(user_id,direction,currency_code,amount_minor_units,method,payout_details,hold_id,idempotency_key)
@@ -170,7 +170,7 @@ begin
   if not exists(select 1 from public.app_user_roles r where r.user_id=v_actor and r.role in ('admin','superadmin')) then
     raise exception 'financial_admin_required' using errcode='42501';
   end if;
-  if p_status not in ('pending','rejected','settled','all') then raise exception 'invalid_request_status' using errcode='22023'; end if;
+  if p_status is null or p_status not in ('pending','rejected','settled','all') then raise exception 'invalid_request_status' using errcode='22023'; end if;
   return query select r.id,r.user_id,r.direction,r.currency_code,r.amount_minor_units,r.method,r.payout_details,
     r.status,r.admin_note,r.external_reference,r.created_at
     from rim_private.financial_cash_requests r
@@ -194,7 +194,7 @@ begin
   if not exists(select 1 from public.app_user_roles r where r.user_id=v_actor and r.role in ('admin','superadmin')) then
     raise exception 'financial_admin_required' using errcode='42501';
   end if;
-  if p_decision not in ('settle','reject') or length(coalesce(p_admin_note,''))>500
+  if p_decision is null or p_decision not in ('settle','reject') or length(coalesce(p_admin_note,''))>500
     or length(coalesce(p_external_reference,''))>120 then raise exception 'invalid_review_action' using errcode='22023'; end if;
   select * into v_request from rim_private.financial_cash_requests where id=p_request_id for update;
   if not found then raise exception 'cash_request_not_found' using errcode='P0002'; end if;
