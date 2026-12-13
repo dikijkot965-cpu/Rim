@@ -3,6 +3,29 @@
 -- Never collect full card PAN, CVV, PIN, passwords or one-time codes.
 begin;
 
+create or replace function rim_private.looks_like_card_number(p_value text)
+returns boolean language plpgsql immutable
+set search_path=pg_catalog
+as $
+declare
+  v_digits text:=regexp_replace(coalesce(p_value,''),'[^0-9]','','g');
+  v_sum integer:=0; v_digit integer; v_double boolean:=false; v_i integer;
+begin
+  if length(v_digits) not between 13 and 19 then return false; end if;
+  for v_i in reverse length(v_digits)..1 loop
+    v_digit:=substring(v_digits,v_i,1)::integer;
+    if v_double then
+      v_digit:=v_digit*2;
+      if v_digit>9 then v_digit:=v_digit-9; end if;
+    end if;
+    v_sum:=v_sum+v_digit;
+    v_double:=not v_double;
+  end loop;
+  return v_sum%10=0;
+end;
+$;
+revoke all on function rim_private.looks_like_card_number(text) from public,anon,authenticated;
+
 create table if not exists rim_private.financial_payment_instructions (
   currency_code text primary key references rim_private.financial_currencies(currency_code) on delete restrict,
   method text not null check (method in ('bank_transfer','phone_transfer')),
@@ -80,6 +103,9 @@ begin
     or p_payout_details is null or length(btrim(p_payout_details)) not between 3 and 200
     or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
     raise exception 'invalid_cash_request' using errcode='22023';
+  end if;
+  if rim_private.looks_like_card_number(p_payout_details) then
+    raise exception 'card_pan_not_supported_use_tokenized_payment_provider' using errcode='22023';
   end if;
   if not exists(select 1 from rim_private.financial_currencies where currency_code=p_currency_code and status='active') then
     raise exception 'currency_not_active' using errcode='22023';
