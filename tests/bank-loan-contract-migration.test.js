@@ -19,7 +19,7 @@ test('loan contract and installment data are private and borrower-scoped', () =>
 
 test('loan open, schedule, history and repayment RPCs have pinned search paths and least privilege', () => {
   const functions = [
-    ['rim_bank_open_loan','uuid,bigint,text'],
+    ['rim_bank_open_loan','uuid,bigint,date,text'],
     ['rim_bank_my_loans','integer'],
     ['rim_bank_loan_schedule','uuid'],
     ['rim_bank_repay_loan','uuid,bigint,text']
@@ -42,6 +42,8 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   const body = migration.slice(start, end);
   assert.match(body, /pg_advisory_xact_lock/i);
   assert.match(body, /where id=p_product_id and status='active'/i);
+  assert.match(body, /p_first_payment_due_date<current_date/i);
+  assert.match(body, /p_first_payment_due_date>\(current_date\+interval '2 months'\)::date/i);
   assert.match(body, /v_bank\.status<>'active'/i);
   assert.match(body, /rub_bank_loan_requires_external_settlement/i);
   assert.match(body, /early_repayment_not_available_in_v1/i);
@@ -72,7 +74,7 @@ test('loan product guard rejects RUB and unsupported early-repayment promises at
 test('loan amortization uses integer minor units, half-even rounding and exact final principal', () => {
   assert.match(migration, /rim_private\.round_half_even/i);
   assert.match(migration, /v_rate:=v_product\.annual_rate_basis_points::numeric\/120000/i);
-  assert.match(migration, /v_due_date:=\(v_opened_at\+make_interval\(months=>v_i\)\)::date/i);
+  assert.match(migration, /v_due_date:=\(p_first_payment_due_date\+make_interval\(months=>v_i-1\)\)::date/i);
   assert.match(migration, /if v_i=v_product\.term_months then\s+v_principal_due:=v_outstanding/i);
   assert.match(migration, /v_payment:=ceil\(p_principal_minor_units::numeric\/v_product\.term_months\)::bigint/i);
   assert.match(migration, /unique\(contract_id,installment_number\)/i);
