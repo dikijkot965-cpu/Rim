@@ -28,7 +28,7 @@ do $originate$
 declare
   bank_id uuid;
   product_id uuid;
-  contract_id uuid;
+  v_contract_id uuid;
   replay_id uuid;
   user_balance record;
   schedule_count bigint;
@@ -62,9 +62,9 @@ begin
   exception when check_violation then null; end;
 
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  contract_id:=public.rim_bank_open_loan(product_id,10000,'open-loan-fixture-01');
+  v_contract_id:=public.rim_bank_open_loan(product_id,10000,'open-loan-fixture-01');
   replay_id:=public.rim_bank_open_loan(product_id,10000,'open-loan-fixture-01');
-  if replay_id is distinct from contract_id then raise exception 'loan opening idempotency failed'; end if;
+  if replay_id is distinct from v_contract_id then raise exception 'loan opening idempotency failed'; end if;
 
   select * into user_balance from public.rim_finance_my_accounts() where currency_code='TST';
   if user_balance.balance_minor_units<>109900 then
@@ -72,16 +72,16 @@ begin
   end if;
 
   select count(*),sum(principal_due_minor_units) into schedule_count,principal_sum
-  from public.rim_bank_loan_schedule(contract_id);
+  from public.rim_bank_loan_schedule(v_contract_id);
   if schedule_count<>2 or principal_sum<>10000 then
     raise exception 'loan amortization schedule does not reconcile: count %, principal %',schedule_count,principal_sum;
   end if;
 
-  if not exists(select 1 from public.rim_bank_my_loans(10) as loan_row where loan_row.contract_id=contract_id and loan_row.contract_status='active') then
+  if not exists(select 1 from public.rim_bank_my_loans(10) as loan_row where loan_row.v_contract_id=v_contract_id and loan_row.contract_status='active') then
     raise exception 'borrower loan history missing own contract';
   end if;
 
-  perform set_config('test.loan_contract_id',contract_id::text,false);
+  perform set_config('test.loan_v_contract_id',v_contract_id::text,false);
 end
 $originate$;
 reset role;
@@ -105,7 +105,7 @@ where contract_id=current_setting('test.loan_contract_id')::uuid and installment
 set role authenticated;
 do $repayment$
 declare
-  contract_id uuid:=current_setting('test.loan_contract_id')::uuid;
+  v_contract_id uuid:=current_setting('test.loan_v_contract_id')::uuid;
   due_amount bigint:=current_setting('test.loan_due_amount')::bigint;
   result jsonb;
   replay jsonb;
@@ -118,19 +118,19 @@ declare
 begin
   perform set_config('request.jwt.claim.sub',u2::text,false);
   begin
-    perform * from public.rim_bank_loan_schedule(contract_id);
+    perform * from public.rim_bank_loan_schedule(v_contract_id);
     raise exception 'non-owner read borrower loan schedule';
   exception when no_data_found then null; end;
 
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  result:=public.rim_bank_repay_loan(contract_id,due_amount,'loan-repay-fixture-01');
+  result:=public.rim_bank_repay_loan(v_contract_id,due_amount,'loan-repay-fixture-01');
   if result->>'status'<>'posted'
      or (result->>'principal_paid_minor_units')::bigint<>principal_due
      or (result->>'interest_paid_minor_units')::bigint<>interest_due
      or (result->>'late_fee_paid_minor_units')::bigint<>late_fee then
     raise exception 'loan repayment allocation incorrect: %',result;
   end if;
-  replay:=public.rim_bank_repay_loan(contract_id,due_amount,'loan-repay-fixture-01');
+  replay:=public.rim_bank_repay_loan(v_contract_id,due_amount,'loan-repay-fixture-01');
   if (replay->>'replayed')::boolean is distinct from true then
     raise exception 'loan repayment idempotency failed';
   end if;
@@ -139,7 +139,7 @@ begin
   if balance.balance_minor_units<>109900-due_amount then
     raise exception 'loan repayment wallet debit incorrect: %',balance.balance_minor_units;
   end if;
-  if not exists(select 1 from public.rim_bank_loan_schedule(contract_id)
+  if not exists(select 1 from public.rim_bank_loan_schedule(v_contract_id)
     where installment_number=1 and installment_status='paid') then
     raise exception 'loan installment was not marked paid';
   end if;
