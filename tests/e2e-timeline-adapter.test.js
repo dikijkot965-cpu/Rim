@@ -83,3 +83,15 @@ test('timeline local-history failure preserves server history', async () => {
   await controller.loadLatest();
   assert.deepEqual(messages.map(row => row.id), ['plain-1']);
 });
+
+
+test('E2E timeline marks encrypted queued messages as pending without server delivery ticks', () => {
+  const row = toRimE2ETimelineMessage({
+    messageId: 'user-a:queue-1', conversationId: 'direct-1', body: 'queued secret',
+    senderId: 'user-a', timestamp: 1700000000000, direction: 'outgoing',
+    scopeType: 'direct', scopeEpoch: 4, deliveryState: 'pending'
+  }, 'user-a');
+  assert.equal(row._rimOutboxPending, true);
+  assert.equal(row._rimE2EOutboxPending, true);
+  assert.equal(row._rimLocalOnly, true);
+});

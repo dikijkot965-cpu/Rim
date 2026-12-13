@@ -221,6 +221,27 @@ export class RimE2ELocalMessageStore {
       replyTo: message.replyTo ? String(message.replyTo) : null,
       timestamp: Number.isFinite(message.timestamp) ? Number(message.timestamp) : Date.now(),
     };
+    if (message.scopeType != null) {
+      const scopeType = String(message.scopeType);
+      if (!['direct', 'group', 'private_channel'].includes(scopeType)) throw new Error('E2E local message has an invalid scope type.');
+      content.scopeType = scopeType;
+    }
+    if (message.scopeEpoch != null) {
+      const scopeEpoch = Number(message.scopeEpoch);
+      if (!Number.isSafeInteger(scopeEpoch) || scopeEpoch < 0) throw new Error('E2E local message has an invalid scope epoch.');
+      content.scopeEpoch = scopeEpoch;
+    }
+    if (message.clientMessageId != null) {
+      const clientMessageId = String(message.clientMessageId);
+      if (!clientMessageId || clientMessageId.length > 128) throw new Error('E2E local message has an invalid client message ID.');
+      content.clientMessageId = clientMessageId;
+    }
+    if (message.deliveryState != null) {
+      const deliveryState = String(message.deliveryState);
+      if (!['pending', 'sent', 'failed'].includes(deliveryState)) throw new Error('E2E local message has an invalid delivery state.');
+      content.deliveryState = deliveryState;
+    }
+    if (message.lastDeliveryError != null) content.lastDeliveryError = String(message.lastDeliveryError).slice(0, 240);
     if (message.media !== undefined) {
       const logicalMessageId = messageId.startsWith(`${content.senderId}:`)
         ? messageId.slice(content.senderId.length + 1)
@@ -293,7 +314,93 @@ export class RimE2ELocalMessageStore {
       replyTo: content.replyTo || null,
       timestamp: Number(content.timestamp || envelope.timestamp || Date.now()),
       direction: senderId === userId ? 'outgoing' : 'incoming',
+      ...(typeof content.scopeType === 'string' ? { scopeType: content.scopeType } : {}),
+      ...(content.scopeEpoch != null ? { scopeEpoch: Number(content.scopeEpoch) } : {}),
+      ...(content.clientMessageId ? { clientMessageId: String(content.clientMessageId) } : {}),
     }, { expectedUserId });
+  }
+
+  async putPendingOutgoing(message, { expectedUserId = null } = {}) {
+    if (!['direct', 'group'].includes(String(message?.scopeType || ''))) {
+      throw new Error('Encrypted offline outbox supports only E2E direct chats and private groups.');
+    }
+    if (!message?.clientMessageId || !Number.isSafeInteger(Number(message.scopeEpoch)) || Number(message.scopeEpoch) < 0) {
+      throw new Error('Encrypted offline outbox requires a stable client ID and scope epoch.');
+    }
+    return this.put({ ...message, direction: 'outgoing', deliveryState: 'pending' }, { expectedUserId });
+  }
+
+  async listPendingOutgoing({ limit = 100, expectedUserId = null } = {}) {
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) throw new Error('Аккаунт не совпадает с владельцем E2E-очереди.');
+    const db = await this.open(userId);
+    const tx = db.transaction(MESSAGE_STORE, 'readonly');
+    const completed = transactionDone(tx);
+    const rows = await requestResult(tx.objectStore(MESSAGE_STORE).getAll());
+    await completed;
+    const key = await this.#getContentKey(userId);
+    const pending = [];
+    for (const row of rows) {
+      if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился при чтении E2E-очереди.');
+      let content;
+      try {
+        const plaintext = await this.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: fromBase64(row.iv), additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+          key,
+          fromBase64(row.ciphertext),
+        );
+        content = JSON.parse(decoder.decode(plaintext));
+      } catch {
+        continue;
+      }
+      if (content.direction === 'outgoing' && content.deliveryState === 'pending' && content.clientMessageId) {
+        pending.push({ messageId: row.messageId, conversationId: row.conversationId, ...content });
+      }
+    }
+    return pending.sort((a, b) => Number(a.timestamp) - Number(b.timestamp)).slice(0, Math.max(1, Math.min(500, Number(limit) || 100)));
+  }
+
+  async updateOutgoingDeliveryState(messageId, deliveryState, { expectedUserId = null, lastError = null } = {}) {
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) throw new Error('Аккаунт не совпадает с владельцем E2E-очереди.');
+    if (!['pending', 'sent', 'failed'].includes(String(deliveryState))) throw new Error('Invalid E2E outbox delivery state.');
+    const db = await this.open(userId);
+    const readTx = db.transaction(MESSAGE_STORE, 'readonly');
+    const readDone = transactionDone(readTx);
+    const row = await requestResult(readTx.objectStore(MESSAGE_STORE).get(String(messageId)));
+    await readDone;
+    if (!row) return false;
+    const key = await this.#getContentKey(userId);
+    let content;
+    try {
+      const plaintext = await this.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(row.iv), additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+        key,
+        fromBase64(row.ciphertext),
+      );
+      content = JSON.parse(decoder.decode(plaintext));
+    } catch {
+      return false;
+    }
+    if (content.direction !== 'outgoing') return false;
+    content.deliveryState = String(deliveryState);
+    if (lastError != null) content.lastDeliveryError = String(lastError).slice(0, 240);
+    else delete content.lastDeliveryError;
+    const iv = this.crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await this.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+      key,
+      encoder.encode(JSON.stringify(content)),
+    );
+    if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился перед обновлением статуса E2E-очереди.');
+    const writeTx = db.transaction(MESSAGE_STORE, 'readwrite');
+    const writeDone = transactionDone(writeTx);
+    writeTx.objectStore(MESSAGE_STORE).put({
+      ...row, iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)), createdAt: Date.now()
+    });
+    await writeDone;
+    if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился после обновления статуса E2E-очереди.');
+    return true;
   }
 
   async getConversation(conversationId, { limit = 200, expectedUserId = null } = {}) {

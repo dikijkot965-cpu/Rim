@@ -22,6 +22,8 @@ export function toRimE2ETimelineMessage(message, currentUserId) {
     _rimLocalOnly: true,
     _rimEncrypted: true,
     _rimE2EDirection: String(currentUserId || '') === senderId ? 'outgoing' : 'incoming',
+    ...(message.deliveryState === 'pending' ? { _rimOutboxPending: true, _rimE2EOutboxPending: true } : {}),
+    ...(message.deliveryState === 'failed' ? { _rimOutboxPending: true, _rimE2EOutboxFailed: true } : {}),
   };
 }
 

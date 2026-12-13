@@ -374,3 +374,27 @@ test('removeConversation deletes only the selected account-local conversation hi
   );
   assert.equal((await store.getConversation('keep-chat'))[0].body, 'keep me');
 });
+
+
+test('encrypted pending E2E outbox stores ciphertext only and removes items from retry list after delivery', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const store = new RimE2ELocalMessageStore({ indexedDBRef, cryptoRef: webcrypto, userId: 'user-outbox' });
+  const queued = await store.putPendingOutgoing({
+    messageId: 'user-outbox:client-queue-1', clientMessageId: 'client-queue-1',
+    conversationId: 'direct-outbox', body: 'plaintext must stay encrypted',
+    senderId: 'user-outbox', recipientId: '', direction: 'outgoing',
+    scopeType: 'direct', scopeEpoch: 12, timestamp: 1700000000000
+  }, { expectedUserId: 'user-outbox' });
+  assert.equal(queued.deliveryState, 'pending');
+  const raw = indexedDBRef.dbs.values().next().value.stores.get('messages').rows.get('user-outbox:client-queue-1');
+  assert.ok(raw.ciphertext);
+  assert.equal(JSON.stringify(raw).includes('plaintext must stay encrypted'), false);
+  const pending = await store.listPendingOutgoing({ expectedUserId: 'user-outbox' });
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].body, 'plaintext must stay encrypted');
+  assert.equal(pending[0].scopeEpoch, 12);
+  assert.equal(await store.updateOutgoingDeliveryState(queued.messageId, 'sent', { expectedUserId: 'user-outbox' }), true);
+  assert.deepEqual(await store.listPendingOutgoing({ expectedUserId: 'user-outbox' }), []);
+  const history = await store.getConversation('direct-outbox', { expectedUserId: 'user-outbox' });
+  assert.equal(history[0].deliveryState, 'sent');
+});

@@ -920,6 +920,7 @@ export class RimSignalProtocolRuntime {
       messageId: localMessageId, conversationId: conversation,
       body: content, ...(media ? { media } : {}), senderId: this.userId, recipientId: recipient,
       replyTo: replyTo ? String(replyTo) : null, direction: 'outgoing',
+      scopeType: 'direct', scopeEpoch: epoch, clientMessageId: operationId,
       timestamp: Number(result.clientTimestamp || timestamp),
     };
     if (String(this.getUser?.()?.id || '') !== senderUserId || this.userId !== senderUserId) {
@@ -993,7 +994,7 @@ export class RimSignalProtocolRuntime {
     const localMessage = {
       messageId: localMessageId, conversationId: conversation, body: content, ...(media ? { media } : {}),
       senderId: senderUserId, recipientId: recipients.join(','), replyTo: replyTo ? String(replyTo) : null,
-      direction: 'outgoing', timestamp
+      direction: 'outgoing', scopeType, scopeEpoch: epoch, clientMessageId: operationId, timestamp
     };
     if (String(this.getUser?.()?.id || '') !== senderUserId || this.userId !== senderUserId) return { messageId: operationId, acceptedRecipientCount: accepted.length, failedRecipientCount: failed.length, failedRecipients: failed, localMessage, localPersisted: false, accountChanged: true };
     let localPersisted = false;
