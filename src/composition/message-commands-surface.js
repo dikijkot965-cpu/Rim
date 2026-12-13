@@ -169,6 +169,18 @@ export function bindMessageCommandsSurface({
   e2eOutbox.bindRelayListener(e2eRuntime);
   container?.value?.('e2eMessageOutbox', e2eOutbox);
   win.__rimE2EMessageOutbox = e2eOutbox;
+  const onE2EOutboxRetry = event => {
+    const button = event.target?.closest?.('[data-rim-e2e-outbox-retry]');
+    if (!button) return;
+    event.preventDefault?.();
+    const messageId = button.getAttribute('data-rim-e2e-outbox-retry');
+    void e2eOutbox.retry(messageId).then(result => {
+      if (!result?.ok) notify?.(result?.error?.message || 'Не удалось повторить отправку E2E-сообщения.');
+      else if (result.value?.sent) notify?.('E2E-сообщение отправлено.');
+    });
+  };
+  doc.addEventListener?.('click', onE2EOutboxRetry);
+  lifecycle?.add?.(() => doc.removeEventListener?.('click', onE2EOutboxRetry));
   win.rimFlushOutbox = async () => {
     const [plain, encrypted] = await Promise.all([outbox.flush(), e2eOutbox.flush()]);
     return { plain, encrypted };

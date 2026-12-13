@@ -98,6 +98,13 @@ export class E2EMessageOutboxService {
           const error = result?.error || new Error('E2E outbox send failed.');
           this.logger?.warn?.('e2e.outbox.delivery_failed', { conversationId: item.conversationId, messageId: item.messageId, message: error.message || String(error) });
           if (isNetworkLikeError(error) || !this.#online()) break;
+          try {
+            await this.store.updateOutgoingDeliveryState(item.messageId, 'failed', {
+              expectedUserId: userId, expectedCurrentState: 'pending', lastError: error.message || String(error)
+            });
+          } catch (stateError) {
+            this.logger?.warn?.('e2e.outbox.mark_failed_failed', { messageId: item.messageId, message: stateError?.message || String(stateError) });
+          }
           continue;
         }
         if (this.#userId() !== userId) break;
@@ -143,6 +150,21 @@ export class E2EMessageOutboxService {
       this.relaySource = null;
       this.logger?.warn?.('e2e.outbox.relay.subscribe.failed', { message: error?.message || String(error) });
       return false;
+    }
+  }
+
+  async retry(messageId) {
+    const userId = this.#userId();
+    if (!userId || !messageId) return Err(new Error('Требуется активный аккаунт и сообщение для повтора.'));
+    if (!this.#online()) return Ok({ sent: 0, offline: true });
+    try {
+      const restored = await this.store.updateOutgoingDeliveryState(String(messageId), 'pending', {
+        expectedUserId: userId, expectedCurrentState: 'failed'
+      });
+      if (!restored) return Err(new Error('Сообщение не найдено или уже не ожидает ручного повтора.'));
+      return this.flush();
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
     }
   }
 

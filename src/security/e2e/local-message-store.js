@@ -408,7 +408,7 @@ export class RimE2ELocalMessageStore {
     return pending.sort((a, b) => Number(a.timestamp) - Number(b.timestamp)).slice(0, Math.max(1, Math.min(500, Number(limit) || 100)));
   }
 
-  async updateOutgoingDeliveryState(messageId, deliveryState, { expectedUserId = null, lastError = null } = {}) {
+  async updateOutgoingDeliveryState(messageId, deliveryState, { expectedUserId = null, lastError = null, expectedCurrentState = null } = {}) {
     const userId = await this.#currentUserId();
     if (expectedUserId && userId !== String(expectedUserId)) throw new Error('Аккаунт не совпадает с владельцем E2E-очереди.');
     if (!['pending', 'sent', 'failed'].includes(String(deliveryState))) throw new Error('Invalid E2E outbox delivery state.');
@@ -431,6 +431,7 @@ export class RimE2ELocalMessageStore {
       return false;
     }
     if (content.direction !== 'outgoing') return false;
+    if (expectedCurrentState != null && content.deliveryState !== String(expectedCurrentState)) return false;
     content.deliveryState = String(deliveryState);
     if (lastError != null) content.lastDeliveryError = String(lastError).slice(0, 240);
     else delete content.lastDeliveryError;

@@ -47,7 +47,9 @@ export function buildMessageArticleHtml(message, {
   const body = renderMentionsHtml(message.body || '');
   const id = escapeHtml(message.id);
   const image = imageUrls[message.id] || imageUrls[String(message.id)];
-  const e2eOutboxHint = message._rimE2EOutboxPending ? '<span class="rim-e2e-outbox-status" role="status"> · ожидает отправки</span>' : '';
+  const e2eOutboxHint = message._rimE2EOutboxPending
+    ? '<span class="rim-e2e-outbox-status" role="status"> · ожидает отправки</span>'
+    : (message._rimE2EOutboxFailed ? `<span class="rim-e2e-outbox-status" role="status" title="${escapeHtml(message.lastDeliveryError || 'Не удалось отправить E2E-сообщение')}"> · не отправлено <button type="button" class="rim-e2e-outbox-retry" data-rim-e2e-outbox-retry="${id}">Повторить</button></span>` : '');
 
   return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
     ${!mine ? `<div class="message-author">${author}</div>` : ''}

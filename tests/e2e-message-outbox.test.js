@@ -99,3 +99,34 @@ test('E2E outbox flushes after relay reconnect even when browser remains online'
   assert.equal(rows[0].deliveryState, 'sent');
   service.dispose();
 });
+
+test('E2E outbox marks permanent failures and permits an explicit retry', async () => {
+  const rows = [];
+  let attempt = 0;
+  const store = {
+    async putPendingOutgoing(row) { rows.push({ ...row, deliveryState: 'pending' }); return rows.at(-1); },
+    async listPendingOutgoing() { return rows.filter(row => row.deliveryState === 'pending'); },
+    async updateOutgoingDeliveryState(id, state, options = {}) {
+      const row = rows.find(item => item.messageId === id);
+      if (!row || (options.expectedCurrentState && row.deliveryState !== options.expectedCurrentState)) return false;
+      row.deliveryState = state;
+      row.lastDeliveryError = options.lastError || null;
+      return true;
+    }
+  };
+  const windowRef = { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} };
+  const service = new E2EMessageOutboxService({
+    store, getUser: () => ({ id: 'user-a' }), windowRef,
+    sendText: async () => (++attempt === 1 ? { ok: false, error: new Error('scope epoch changed') } : { ok: true })
+  });
+  const queued = await service.enqueueText({ conversationId: 'direct-1', body: 'secret retry', scopeType: 'direct', scopeEpoch: 5 });
+  const first = await service.flush();
+  assert.equal(queued.ok, true);
+  assert.equal(first.ok, true);
+  assert.equal(rows[0].deliveryState, 'failed');
+  assert.match(rows[0].lastDeliveryError, /scope epoch changed/);
+  const retry = await service.retry(rows[0].messageId);
+  assert.equal(retry.ok, true);
+  assert.equal(rows[0].deliveryState, 'sent');
+  service.dispose();
+});
