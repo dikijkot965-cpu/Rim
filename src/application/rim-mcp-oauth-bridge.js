@@ -1,5 +1,7 @@
 const STORAGE_KEY = 'rim.mcp.oauth.request.v1';
 const DECISION_URL = 'https://rim-studio-mcp-oauth.dikijkot965.workers.dev/mcp/oauth/authorize/decision';
+const RESOURCE_URL = 'https://rim-studio-mcp-oauth.dikijkot965.workers.dev/mcp';
+const CLIENT_ID_PATTERN = /^rim_client_[A-Za-z0-9_-]{40,64}$/;
 const ALLOWED_SCOPES = new Set(['studio:read', 'studio:write', 'studio:render']);
 const LABELS = {
   'studio:read': ['Чтение проектов', 'Просмотр проектов, сцен, персонажей и статуса экспорта.'],
@@ -9,13 +11,25 @@ const LABELS = {
 
 function validateRequest(parsed) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Некорректный запрос подключения MCP.');
-  for (const key of ['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource']) {
+  for (const key of ['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'resource']) {
     if (typeof parsed[key] !== 'string' || !parsed[key]) throw new Error('В запросе MCP отсутствует обязательный параметр: ' + key);
   }
-  if (parsed.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(parsed.code_challenge)) {
-    throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
+  if (!CLIENT_ID_PATTERN.test(parsed.client_id)) throw new Error('Некорректный идентификатор MCP-клиента.');
+  if (typeof parsed.state !== 'string' || parsed.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
+  if (parsed.resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
+  if (parsed.redirect_uri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
+  let redirect;
+  try { redirect = new URL(parsed.redirect_uri); } catch { throw new Error('Некорректный OAuth redirect URI.'); }
+  const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname);
+  if (redirect.username || redirect.password || redirect.hash ||
+      !(redirect.protocol === 'https:' || (redirect.protocol === 'http:' && localHost))) {
+    throw new Error('OAuth redirect URI должен использовать HTTPS или localhost HTTP.');
   }
-  const scopes = String(parsed.scope || 'studio:read').split(/\s+/).filter(Boolean);
+  if (parsed.client_name !== undefined && (typeof parsed.client_name !== 'string' || parsed.client_name.length > 120)) {
+    throw new Error('Некорректное имя MCP-клиента.');
+  }
+  if (parsed.scope !== undefined && typeof parsed.scope !== 'string') throw new Error('Некорректные разрешения MCP.');
+  const scopes = (parsed.scope || 'studio:read').split(/\s+/).filter(Boolean);
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   parsed.scope = [...new Set(scopes)].join(' ');
   return parsed;
@@ -53,20 +67,26 @@ export function installRimMcpOAuthBridge({
   let request = null;
   let overlay = null;
   let submitting = false;
-  const storage = windowRef.sessionStorage;
+  let storage = null;
+  try { storage = windowRef.sessionStorage || null; }
+  catch (error) { logger?.warn?.('[RIM MCP] Session storage is unavailable; keeping the request in memory.', error); }
   const currentUrl = new URL(windowRef.location.href);
   const incoming = currentUrl.searchParams.get('rim_mcp_oauth');
 
   if (incoming) {
     try {
       request = decodeRequest(incoming, windowRef);
-      storage?.setItem(STORAGE_KEY, JSON.stringify(request));
+      try { storage?.setItem(STORAGE_KEY, JSON.stringify(request)); }
+      catch (error) { logger?.warn?.('[RIM MCP] Could not persist the request; keeping it in memory.', error); }
       currentUrl.searchParams.delete('rim_mcp_oauth');
-      windowRef.history?.replaceState?.({}, documentRef.title, currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      try { windowRef.history?.replaceState?.({}, documentRef.title, currentUrl.pathname + currentUrl.search + currentUrl.hash); }
+      catch (error) { logger?.warn?.('[RIM MCP] Could not clean the handoff URL.', error); }
     } catch (error) {
       logger?.warn?.('[RIM MCP] Invalid authorization request', error);
       request = null;
-      storage?.removeItem(STORAGE_KEY);
+      try { storage?.removeItem(STORAGE_KEY); } catch (storageError) {
+        logger?.warn?.('[RIM MCP] Could not clear invalid persisted request.', storageError);
+      }
     }
   }
 
@@ -122,7 +142,9 @@ export function installRimMcpOAuthBridge({
       if (!response.ok || typeof data.redirectUrl !== 'string') {
         throw new Error(data.error_description || data.error || 'Не удалось завершить подключение RIM Studio.');
       }
-      storage?.removeItem(STORAGE_KEY);
+      try { storage?.removeItem(STORAGE_KEY); } catch (error) {
+        logger?.warn?.('[RIM MCP] Could not clear the completed request.', error);
+      }
       request = null;
       windowRef.location.assign(data.redirectUrl);
     } catch (error) {

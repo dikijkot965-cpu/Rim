@@ -20,7 +20,7 @@ function fakeNode(tag) {
 
 function requestPayload() {
   return {
-    client_id: 'rim_client_test',
+    client_id: 'rim_client_' + 'A'.repeat(43),
     client_name: 'Grok',
     redirect_uri: 'https://grok.com/connectors-oauth-exchange-code/',
     state: 'test-state',
@@ -107,4 +107,50 @@ test('invalid PKCE request is not persisted as a RIM MCP authorization', () => {
   });
   assert.equal(bridge.active, false);
   assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
+});
+
+
+test('RIM Auth bridge rejects a mismatched MCP resource and oversized OAuth state', () => {
+  for (const bad of [
+    { ...requestPayload(), resource: 'https://example.com/mcp' },
+    { ...requestPayload(), state: 'x'.repeat(513) },
+  ]) {
+    const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
+    const storageValues = new Map();
+    const windowRef = {
+      location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
+      history: { replaceState() {} },
+      sessionStorage: {
+        setItem(key, value) { storageValues.set(key, value); },
+        getItem(key) { return storageValues.get(key) || null; },
+        removeItem(key) { storageValues.delete(key); }
+      },
+      atob: globalThis.atob
+    };
+    const bridge = installRimMcpOAuthBridge({
+      client: { auth: {} },
+      windowRef,
+      documentRef: { title: 'RIM' },
+      logger: { warn() {} }
+    });
+    assert.equal(bridge.active, false);
+    assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
+  }
+});
+
+test('blocked sessionStorage does not crash RIM Auth or discard a valid in-memory request', () => {
+  const encoded = Buffer.from(JSON.stringify(requestPayload()), 'utf8').toString('base64url');
+  const windowRef = {
+    location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
+    history: { replaceState() {} },
+    atob: globalThis.atob,
+    get sessionStorage() { throw new Error('SecurityError: storage is blocked'); }
+  };
+  const bridge = installRimMcpOAuthBridge({
+    client: { auth: {} },
+    windowRef,
+    documentRef: { title: 'RIM' },
+    logger: { warn() {} }
+  });
+  assert.equal(bridge.active, true);
 });
