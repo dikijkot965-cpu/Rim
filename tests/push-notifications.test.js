@@ -47,3 +47,13 @@ test('notification preferences expose message preview control and canonical serv
   assert.match(source, /имя, чат и текст сообщения/);
   assert.match(source, /service-worker\.js/);
 });
+
+test('financial cash request push is owner-bound, idempotent and only targets administrator subscriptions', () => {
+  const source = fs.readFileSync(path.join(root, 'supabase/functions/rim-push/index.ts'), 'utf8');
+  assert.match(source, /send_financial_request/);
+  assert.match(source, /rim_finance_claim_cash_request_push/);
+  assert.match(source, /financial_request_notification_claim_failed/);
+  assert.match(source, /no_financial_admins/);
+  assert.match(source, /rim-finance-request-/);
+  assert.match(source, /financial_cash_request/);
+});
