@@ -1,6 +1,5 @@
--- Staged security hardening: plaintext attachments, voice and Storage objects
--- are not supported in E2E-required or pending scopes. Do not apply until the
--- PostgreSQL 17 integration suite and production schema review are approved.
+-- Historical staging copy. Promoted to supabase/migrations/20261213130000_rim_e2e_plaintext_media_guard.sql.
+-- Do not apply this archived copy; tests and production deployment use the migration above.
 --
 -- Historical messages/reactions in pending scopes are retained unchanged.
 -- Installing the quarantine guards must not require deleting or relabelling
