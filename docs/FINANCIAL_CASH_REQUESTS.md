@@ -42,4 +42,4 @@ The migration is committed to the repository but is **not confirmed applied to p
 
 ## Known limitation
 
-The current admin request queue is refreshed when the finance panel is opened or refreshed. It is not a realtime push notification. A dedicated admin push/realtime notification delivery integration remains separate work.
+The request submitter invokes the existing RIM Web Push endpoint. If VAPID is configured and an administrator has an active push subscription with notifications enabled, the administrator receives a push alert. The notification claim is owner-bound and idempotent. If push is not configured or delivery fails, the request remains visible in the administrator queue when the finance panel is opened or refreshed; the UI reports that push was not delivered.
