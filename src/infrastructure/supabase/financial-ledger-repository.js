@@ -15,7 +15,13 @@ const RPC = Object.freeze({
   myOrders: 'rim_exchange_my_orders',
   placeOrder: 'rim_exchange_place_limit_order',
   cancelOrder: 'rim_exchange_cancel_order',
-  createMarket: 'rim_exchange_create_market'
+  createMarket: 'rim_exchange_create_market',
+  paymentInstructions: 'rim_finance_get_payment_instructions',
+  createCashRequest: 'rim_finance_create_cash_request',
+  myCashRequests: 'rim_finance_my_cash_requests',
+  adminSetPaymentInstructions: 'rim_finance_admin_set_payment_instructions',
+  adminCashRequests: 'rim_finance_admin_list_cash_requests',
+  adminReviewCashRequest: 'rim_finance_admin_review_cash_request'
 });
 
 /** Supabase RPC adapter. No client-side table writes are permitted. */
@@ -105,6 +111,45 @@ export class FinancialLedgerRepository {
       p_currency_code: currencyCode,
       p_amount_minor_units: amountMinorUnits,
       p_idempotency_key: idempotencyKey
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+
+
+  async getPaymentInstructions() {
+    const result = await this.call(RPC.paymentInstructions);
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+  async createCashRequest({ direction, currencyCode, amountMinorUnits, method, payoutDetails, idempotencyKey }) {
+    const result = await this.call(RPC.createCashRequest, {
+      p_direction: direction, p_currency_code: currencyCode, p_amount_minor_units: amountMinorUnits,
+      p_method: method, p_payout_details: payoutDetails, p_idempotency_key: idempotencyKey
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+  async getMyCashRequests(limit = 30) {
+    const result = await this.call(RPC.myCashRequests, { p_limit: limit });
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+  async adminSetPaymentInstructions({ currencyCode, method, details, recipientLabel }) {
+    const result = await this.call(RPC.adminSetPaymentInstructions, {
+      p_currency_code: currencyCode, p_method: method, p_details: details, p_recipient_label: recipientLabel
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  }
+  async adminListCashRequests({ status, limit }) {
+    const result = await this.call(RPC.adminCashRequests, { p_status: status, p_limit: limit });
+    if (!result.ok) throw result.error;
+    return Array.isArray(result.value) ? result.value : [];
+  }
+  async adminReviewCashRequest({ requestId, decision, adminNote, externalReference }) {
+    const result = await this.call(RPC.adminReviewCashRequest, {
+      p_request_id: requestId, p_decision: decision, p_admin_note: adminNote, p_external_reference: externalReference
     });
     if (!result.ok) throw result.error;
     return result.value;
