@@ -98,7 +98,7 @@ test('E2E-required private channel sends encrypted fan-out and never writes chan
   const channel = { id: 'channel-e2e', is_public: false, e2e_mode: 'required' };
   const controller = new ChannelFeedController({
     repository: { client }, getUser: () => ({ id: 'user-1' }),
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true, readiness: { ready: true }, memberUserIds: ['user-1', 'user-2'] } }) },
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true, scope: { e2e_epoch: 21 }, readiness: { ready: true }, memberUserIds: ['user-1', 'user-2'] } }) },
     e2eRuntime: { async sendGroup(members, body, options) { state.sends.push({ members, body, options }); return { acceptedRecipientCount: 1, failedRecipientCount: 0 }; } },
     documentRef: { getElementById(id) { return id === 'rimChannelPostBody' ? input : id === 'rimChannelPostMedia' ? media : null; } },
     windowRef: { currentChannel: channel, location: { origin: 'https://rim.invalid' } },
@@ -109,6 +109,7 @@ test('E2E-required private channel sends encrypted fan-out and never writes chan
   assert.equal(state.sends.length, 1);
   assert.deepEqual(state.sends[0].members, ['user-1', 'user-2']);
   assert.equal(state.sends[0].options.scopeType, 'private_channel');
+  assert.equal(state.sends[0].options.scopeEpoch, 21);
   assert.equal(state.inserts.length, 0);
   assert.equal(state.uploads.length, 0);
 });
@@ -132,7 +133,7 @@ test('secret channel queues an E2E prekey publication for offline registered sub
       getScope: async () => {
         state.lookups += 1;
         return { ok: true, value: {
-          enabled: true, memberUserIds: ['user-a', 'user-b'],
+          enabled: true, scope: { e2e_epoch: 22 }, memberUserIds: ['user-a', 'user-b'],
           readiness: { ready: false, transportReady: state.starts > 0, missingUserIds: [], reason: 'peer identity pending' }
         } };
       }
@@ -157,5 +158,6 @@ test('secret channel queues an E2E prekey publication for offline registered sub
   assert.equal(state.sends.length, 1);
   assert.deepEqual(state.sends[0].members, ['user-a', 'user-b']);
   assert.equal(state.sends[0].options.scopeType, 'private_channel');
+  assert.equal(state.sends[0].options.scopeEpoch, 22);
   assert.equal(state.inserts.length, 0);
 });

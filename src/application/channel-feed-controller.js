@@ -858,7 +858,11 @@ export class ChannelFeedController {
         if (!memberIds.includes(String(user.id)) || memberIds.length < 2) { this.notify?.('Не удалось подтвердить состав участников канала.'); return; }
         if (!isCurrentContext()) { this.notify?.('Публикация отменена: аккаунт или канал изменился.'); return; }
         try {
-          const sent = await this.e2eRuntime.sendGroup(memberIds, postBody, { conversationId: channel.id, scopeType: 'private_channel', clientMessageId: crypto.randomUUID() });
+          const sent = await this.e2eRuntime.sendGroup(memberIds, postBody, {
+            conversationId: channel.id, scopeType: 'private_channel',
+            scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
+            clientMessageId: crypto.randomUUID()
+          });
           if (input) input.value = '';
           if (mediaInput) mediaInput.value = '';
           if (sent.failedRecipientCount) this.notify?.(`E2E-доставка частичная: принято ${sent.acceptedRecipientCount}, ошибок ${sent.failedRecipientCount}. Не повторяй автоматически.`);
