@@ -116,6 +116,28 @@ end
 $originate$;
 reset role;
 
+set role service_role;
+do $immutable_contracts$
+declare
+  v_contract_id uuid:=current_setting('test.loan_contract_id')::uuid;
+begin
+  begin
+    update rim_private.bank_loan_contracts
+    set annual_rate_basis_points=annual_rate_basis_points+1
+    where id=v_contract_id;
+    raise exception 'service role rewrote immutable loan contract terms';
+  exception when object_not_in_prerequisite_state then null; end;
+
+  begin
+    update rim_private.bank_loan_installments
+    set principal_due_minor_units=principal_due_minor_units+1
+    where contract_id=v_contract_id and installment_number=1;
+    raise exception 'service role rewrote immutable loan schedule terms';
+  exception when object_not_in_prerequisite_state then null; end;
+end
+$immutable_contracts$;
+reset role;
+
 update rim_private.bank_loan_installments
 set due_date=current_date-1
 where contract_id=current_setting('test.loan_contract_id')::uuid and installment_number=1;
