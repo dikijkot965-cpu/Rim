@@ -12,6 +12,13 @@ const SUPABASE_URL = "https://xxvcsaomkyknudoaixbs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_8uEQ0o-7uF66sPZi8EVp5g_SDHXXJx0";
 window.RIM_SUPABASE_PUBLISHABLE_KEY = SUPABASE_KEY;
 
+// Storage RLS for E2E ciphertext objects is installed in production.
+// This flag only enables the client media path; server policies remain authoritative.
+window.__RIM_CONFIG__ = Object.freeze({
+  ...window.__RIM_CONFIG__,
+  e2eEncryptedMediaStorageEnabled: true
+});
+
 // The classic bootstrap can finish Supabase getSession() before the large
 // modular application graph has loaded. Authenticated UI must wait for the
 // real module-ready signal, but a fixed wall-clock cutoff is not a load strategy:

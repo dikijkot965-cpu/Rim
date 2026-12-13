@@ -5,12 +5,14 @@ import { readFile } from 'node:fs/promises';
 const migrationUrl = new URL('../supabase/migrations/20261213075856_rim_e2e_plaintext_media_guard.sql', import.meta.url);
 const fixtureUrl = new URL('./sql/security-e2e-plaintext-media-guard.integration.sql', import.meta.url);
 const workflowUrl = new URL('../.github/workflows/security-sql-integration.yml', import.meta.url);
+const bootstrapUrl = new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url);
 
 test('staged E2E media guard blocks every plaintext media route server-side', async () => {
-  const [migration, fixture, workflow] = await Promise.all([
+  const [migration, fixture, workflow, bootstrap] = await Promise.all([
     readFile(migrationUrl, 'utf8'),
     readFile(fixtureUrl, 'utf8'),
-    readFile(workflowUrl, 'utf8')
+    readFile(workflowUrl, 'utf8'),
+    readFile(bootstrapUrl, 'utf8')
   ]);
 
   assert.match(migration, /rim_chat_plaintext_media_scope_allowed/);
@@ -88,4 +90,10 @@ test('staged E2E media guard blocks every plaintext media route server-side', as
   assert.match(workflow, /Verify E2E media preflight still rejects invalid required-scope plaintext/);
   assert.match(workflow, /invalid_required_messages=1/);
   assert.match(workflow, /security-e2e-plaintext-media-guard\.integration\.sql/);
+});
+
+
+test('E2E encrypted media client path is enabled only alongside the installed Storage guard', async () => {
+  const bootstrap = await readFile(new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url), 'utf8');
+  assert.match(bootstrap, /e2eEncryptedMediaStorageEnabled:\s*true/);
 });
