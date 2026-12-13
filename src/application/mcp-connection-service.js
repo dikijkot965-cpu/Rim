@@ -14,13 +14,21 @@ export class MCPConnectionService {
   }
 
   #requireUser() {
-    if (!this.getUser?.()?.id) throw new Error('Сначала войдите в RIM.');
+    const userId = this.getUser?.()?.id;
+    if (!userId) throw new Error('Сначала войдите в RIM.');
     if (!this.client?.functions?.invoke) throw new Error('MCP API недоступен.');
+    return String(userId);
   }
 
   async #invoke(body) {
-    this.#requireUser();
+    const expectedUserId = this.#requireUser();
     const response = await this.client.functions.invoke('rim-mcp-manage', { body });
+    // The browser session can change while an Edge Function request is in
+    // flight. Never surface one account's token or connection data in another
+    // account's UI after a sign-out/sign-in race.
+    if (String(this.getUser?.()?.id || '') !== expectedUserId) {
+      throw new Error('Аккаунт изменился во время операции MCP. Результат не будет показан; повторите действие.');
+    }
     if (response.error) throw response.error;
     if (response.data?.error) throw new Error(response.data.error);
     return response.data || {};

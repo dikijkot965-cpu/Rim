@@ -49,3 +49,21 @@ test('MCP management surfaces backend errors without swallowing them',async()=>{
  const service=new MCPConnectionService({client,getUser:()=>({id})});
  await assert.rejects(()=>service.list(),failure);
 });
+
+
+test('MCP management results are discarded if the authenticated account changes in flight', async () => {
+  let currentUser = { id };
+  const client = {
+    functions: {
+      async invoke() {
+        currentUser = { id: '00000000-0000-4000-8000-000000000002' };
+        return { data: { token: 'rim_mcp_token_for_previous_account' }, error: null };
+      }
+    }
+  };
+  const service = new MCPConnectionService({ client, getUser: () => currentUser });
+  await assert.rejects(
+    () => service.create({ name: 'Local assistant', scopes: ['identity:read'], expiresInDays: 30 }),
+    /аккаунт изменился во время операции MCP/i
+  );
+});
