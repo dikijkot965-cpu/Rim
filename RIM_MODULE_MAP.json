@@ -65,6 +65,7 @@
       "src/application/conversation-shell-controller.js",
       "src/application/conversation-state-controller.js",
       "src/application/device-lock-service.js",
+      "src/application/e2e-message-outbox-service.js",
       "src/application/direct-chat-service.js",
       "src/application/feed-post-command-service.js",
       "src/application/financial-core-service.js",
