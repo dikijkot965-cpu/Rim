@@ -222,8 +222,8 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1411,
-    "browser_e2e": "Latest full verification run 48564019486 passed: 3/3 Chromium smoke tests and 6/6 Signal Relay integration tests; this is automated browser/relay CI, not physical Android-device acceptance.",
+    "node_tests": 1526,
+    "browser_e2e": "Latest full verification run 49089286381 passed 1,526/1,526 unit/regression tests, 3/3 Chromium smoke tests and 6/6 Signal Relay integration tests; platform-hardening run 49089286344 passed. E2E workflow 49089286402 passed 350/350. Publisher correctly refused stale assets after main advanced to b28820d; Pages deployment 49089303055 for current main passed. A fresh main-branch release run is required.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
@@ -282,7 +282,7 @@
     ],
     "legacy_script_tags_remaining": [],
     "runtime_bootstrap": "assets/js/rim-runtime-bootstrap.js",
-    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. Production Storage guard migration 20261213075856 is applied; encrypted media and primary-device proof client flags are enabled. The E2E runtime validates sender membership, local recipient and scope epoch before local persistence. E2E CI: 347/347 passed, including PQ/Braid two-account relay-adapter round-trip, offline-device delivery, realtime recovery, private group/channel fan-out and linked secondary-device delivery. Production live two-account and physical Android acceptance remain outstanding.",
+    "e2e_crypto": "Signal SDK 14.7.0 and RIM Supabase Relay are connected to protected message paths. Production Storage guard migration 20261213075856 is applied; encrypted media and primary-device proof client flags are enabled. The E2E runtime validates sender membership, local recipient and scope epoch before local persistence, and exposes relay-state events for recovery. E2E CI: 350/350 passed, including PQ/Braid two-account relay-adapter round-trip, offline-device delivery, realtime recovery, private group/channel fan-out, linked secondary-device delivery, encrypted offline queue, encrypted scope metadata and relay-reconnect flushing. Production live two-account and physical Android acceptance remain outstanding.",
     "chat_media_loading": "text paints before bounded asynchronous media URL hydration",
     "device_lock": "4-digit PIN, configurable 0/1/5/10/30 minute auto-lock grace, progressive local retry delay; legacy 8-digit PIN remains accepted",
     "e2e_scope_policy": "Direct conversations, private groups and private channels eligible; public channels excluded; required mode is trusted-deployment-only and rejects plaintext writes.",
@@ -569,17 +569,17 @@
   "latest_ci": {
     "commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
     "generated_assets_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
-    "main_commit": "952fd27f50680e6f33109f3c32d1074c1e24de8e",
-    "verification_run": 48564019486,
-    "platform_hardening_run": 48564019360,
+    "main_commit": "b28820d19282af3d3af4db6beae50809a4bd75c3",
+    "verification_run": 49089286381,
+    "platform_hardening_run": 49089286344,
     "build_run": 48564019486,
-    "unit_regression_tests": 1402,
+    "unit_regression_tests": 1526,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3,
-    "result": "success",
+    "result": "verification-success; release-publication-retry-required",
     "security_sql_run": 48562521603,
     "security_sql_result": "success",
-    "pages_deploy_run": 48564018373,
+    "pages_deploy_run": 49089303055,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.238",
     "release_asset_name": "RIM_4.1.8_ITERATION_238.zip",
@@ -587,7 +587,12 @@
     "release_sha256_sidecar": true,
     "release_asset_sha256": "a4ecfae7517d6cb2689aebc02950c334d77d3a790e55af4f51b42983d659aca3",
     "release_tag_target_commit": "fe03da95487870b1c190d09458a5787872a933d6",
-    "verification_source_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3"
+    "verification_source_commit": "2dc403febaaca44380b70b221a1419bd9bd2dde3",
+    "verification_commit": "2a218eab9a49ddb832c1d8e75ebe0b404fe06f0b",
+    "e2e_verification_run": 49089286402,
+    "e2e_tests": 350,
+    "platform_hardening_result": "success",
+    "release_archive_current_commit": false
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -874,15 +879,16 @@
   },
   "e2e_group_delivery": "Current RIM group sends use per-member pairwise Signal sends, not the SDK-managed Sender Key group API. Each SDK send reconciles the recipient account's device set and establishes sessions per active device. Partial member-send failures are surfaced to the sender; plaintext fallback is prohibited. Direct, group and private-channel payloads carry scope epochs; incoming delivery verifies sender membership, local recipient and current epoch before local persistence.",
   "e2e_encrypted_offline_outbox": {
-    "status": "Integrated and verified in E2E CI (347/347).",
+    "status": "Integrated and verified in E2E CI (350/350).",
     "scope": "Text messages in E2E direct chats and private groups. Private-channel posts and media/voice attachments are not yet queued offline.",
-    "storage": "Pending E2E text is AES-GCM encrypted by the account-scoped IndexedDB local-message store. No E2E plaintext is written to the generic localStorage outbox.",
-    "delivery": "On reconnect, queued messages re-check current E2E mode, account ownership and the stored scope epoch before using Signal transport. Plaintext fallback is forbidden.",
+    "storage": "Pending E2E text and conversation scope metadata are AES-GCM encrypted by the account-scoped IndexedDB local-message store. No E2E plaintext is written to the generic localStorage outbox.",
+    "delivery": "On reconnect, auth restoration or Signal Relay reconnection, queued messages re-check current account, E2E mode and exact scope epoch before using Signal transport. Stable client IDs make retries idempotent; plaintext fallback is forbidden.",
     "tests": [
       "tests/e2e-message-outbox.test.js",
       "tests/e2e-local-message-store.test.js",
       "tests/e2e-timeline-adapter.test.js",
-      "tests/message-command-service.test.js"
+      "tests/message-command-service.test.js",
+      "tests/e2e-signal-protocol-runtime.test.js"
     ]
   }
 }

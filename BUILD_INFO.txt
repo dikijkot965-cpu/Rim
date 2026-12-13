@@ -1,6 +1,5 @@
-RIM 4.1.8 — Iteration 239 (client source); non-E2E Realtime and Web Push recovery hardening
-Focus: Web Push destination integrity, Realtime lifecycle isolation, Outbox auth-subscription lifecycle, MCP OAuth redirect integrity, resilient typing-channel setup, and account-bound MCP token management.
-Scope boundary: no E2E/Signal implementation, financial subsystem, RIN subsystem, production SQL migration, or Supabase Edge Function was changed in this iteration.
-Operational note: production database and Signal operational observations are inherited from the Iteration 238 audit snapshot and were not re-audited as part of this non-E2E code iteration.
-Verification: post-release maintenance passed 1,484/1,484 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, platform-hardening verification, Cloudflare build, protected-output checks, and Pages deployment.
-Release: v4.1.8-iteration.239; the source ZIP and SHA-256 sidecar are published only by the verified main-branch release workflow.
+RIM 4.1.8 — Iteration 239 (client source); post-release E2E/Signal hardening maintenance
+Focus: per-scope E2E send verification, encrypted IndexedDB offline text outbox, encrypted scope metadata, account/epoch-bound delivery, relay-reconnect flushing, and trusted secondary-device approval proof.
+Scope boundary: this client batch changed no financial code, RIN runtime, production SQL migration, or Supabase Edge Function. The already-deployed E2E storage-guard migration and device-link/relay Edge Function versions are operational dependencies, not changes made by this batch.
+Verification: latest full verification at commit 2a218eab9a49ddb832c1d8e75ebe0b404fe06f0b passed 1,526/1,526 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 Chromium smoke tests, architecture/syntax checks, browser/Cloudflare builds and packaging. E2E-specific workflow passed 350/350; platform-hardening verification passed; Pages deployment of current main b28820d19282af3d3af4db6beae50809a4bd75c3 succeeded.
+Release note: the publisher correctly refused stale browser assets because main advanced from the verified commit to b28820d while the build was running. The previous v4.1.8-iteration.239 release remains published; a fresh main-branch publish run is required before claiming a new archive.

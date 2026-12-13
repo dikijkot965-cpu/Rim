@@ -14,6 +14,25 @@
 - Main-branch verification passed 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture and syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment.
 - No financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed by this maintenance batch.
 
+## E2E/Signal hardening — 2026-12-13
+
+### Security and delivery
+- Require verification of the exact protected conversation scope before direct, group or private-channel E2E sends; unverified scopes fail closed before Signal transport.
+- Add an E2E-only offline text outbox. Pending bodies are AES-GCM encrypted in the account-scoped IndexedDB local-message store; E2E plaintext never enters the generic localStorage outbox.
+- Persist scope type and epoch as encrypted local metadata so queued messages can be restored after app restart without relying on an in-memory cache.
+- Bind queued delivery to the originating account, E2E-enabled state, stable client message ID and exact scope epoch. A changed account, disabled E2E scope or changed epoch prevents delivery and plaintext fallback.
+- Flush the encrypted queue after browser network recovery, auth restoration and Signal Relay reconnection. Expose runtime relay-state notifications so the queue can recover even when the browser remains online.
+- Show a pending-delivery state in the E2E timeline.
+- Enable the client primary-device proof flag for trusted device linking. Production device-link Edge Function V2 and relay Edge Function V3 are active; primary approval keys are enrolled when a primary runtime initializes. Production inventory still has no active secondary devices, so live device-link acceptance remains outstanding.
+- Offline queue scope is currently text in direct chats and private groups. Offline private-channel posts and media/voice attachments are not yet queued.
+
+### Tests and verification
+- E2E workflow: 350/350 passed, including PQ/Braid two-account relay-adapter round-trip, offline-device delivery, realtime recovery, private group/channel fan-out, secondary-device delivery, encrypted offline queue, scope metadata persistence and relay-reconnect flushing.
+- Full verification at commit 2a218eab9a49ddb832c1d8e75ebe0b404fe06f0b: 1,526/1,526 tests; 6/6 relay integration tests; 3/3 Chromium smoke tests; architecture/syntax checks and browser/Cloudflare builds passed.
+- Platform-hardening verification passed. Pages deployment of current main b28820d19282af3d3af4db6beae50809a4bd75c3 succeeded.
+- The release publisher refused stale assets because main advanced during the build. No stale bundle was pushed; a fresh main-branch release run is required.
+- No financial code, RIN runtime, production SQL migration or Supabase Edge Function was changed by this E2E client batch.
+
 ## 4.1.8-iteration.239 — 2026-12-11
 
 ### Security

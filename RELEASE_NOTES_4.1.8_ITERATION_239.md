@@ -34,3 +34,15 @@ Date: 2026-12-11
 - Bound asynchronous MCP connection management to the originating modal and account. A late create/rotate result is never displayed in a newly opened modal; an undisclosed token is revoked when possible.
 - Verification: 1,484/1,484 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment passed.
 - Scope boundary: no financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed.
+
+
+## Post-release E2E/Signal hardening — 2026-12-13
+
+- Require per-scope E2E verification before direct, group and private-channel sends; unverified scopes fail closed.
+- Add AES-GCM encrypted IndexedDB offline text queue, encrypted scope metadata, stable client IDs, account binding and scope-epoch checks. E2E plaintext is never written to the generic localStorage outbox.
+- Flush queued text after browser network recovery, auth restoration and Signal Relay reconnection; expose relay-state events from the runtime.
+- Show pending E2E delivery in the local timeline. Offline queue currently covers direct chats and private groups only; private-channel posts and media/voice attachments are not queued offline.
+- E2E workflow passed 350/350 tests, including PQ/Braid two-account relay-adapter, offline-device, realtime recovery, group/private-channel fan-out, secondary-device, scope metadata and outbox recovery tests.
+- Full verification passed 1,526/1,526 unit/regression tests, 6/6 relay integration tests, 3/3 Chromium smoke tests, architecture/syntax checks and browser/Cloudflare builds on commit 2a218eab9a49ddb832c1d8e75ebe0b404fe06f0b. Platform hardening and Pages deployment of current main b28820d19282af3d3af4db6beae50809a4bd75c3 passed.
+- The release publisher refused stale output after main advanced during the build; the previous release remains published until a fresh main-branch publish run completes.
+- No financial code, RIN runtime, production SQL migration or Supabase Edge Function was changed by this E2E client batch. Production live two-account and physical Android acceptance remain outstanding.
