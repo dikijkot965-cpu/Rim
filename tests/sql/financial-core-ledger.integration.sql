@@ -378,19 +378,33 @@ end
 $bank_acl$;
 
 -- Exercise the staged RUB settlement-currency exchange guard in disposable PostgreSQL.
--- Create one legacy pair before installing the guard so the migration must retire it.
-create temporary table finance_rub_guard_fixture(market_id uuid) on commit preserve rows;
+-- Create a legacy market with an open order and active reservation before the guard.
+create temporary table finance_rub_guard_fixture(market_id uuid,order_id uuid,hold_id uuid) on commit preserve rows;
 do $rub_fixture$
 declare
   v_market_id uuid;
+  v_account_id uuid;
+  v_hold_id uuid;
+  v_order_id uuid;
   v_admin constant uuid := '00000000-0000-4000-8000-000000000001';
 begin
   perform set_config('request.jwt.claim.sub',v_admin::text,false);
   perform public.rim_finance_create_currency('RUB-RIM','Russian Ruble','₽',2::smallint,null);
+  v_account_id := public.rim_finance_open_my_wallet('RUB-RIM');
   insert into rim_private.exchange_markets(base_currency_code,quote_currency_code,created_by)
     values('RUB-RIM','TST',v_admin)
     returning id into v_market_id;
-  insert into finance_rub_guard_fixture values(v_market_id);
+  update rim_private.financial_currencies set allow_trading=true where currency_code='RUB-RIM';
+  insert into rim_private.financial_holds(
+    account_id,actor_user_id,idempotency_key,request_hash,amount_minor_units,status,expires_at
+  ) values(v_account_id,v_admin,'rub-guard-hold-01',repeat('a',32),100,'active',now()+interval '1 day')
+    returning id into v_hold_id;
+  insert into rim_private.exchange_orders(
+    market_id,owner_user_id,side,limit_price_minor_units,quantity_minor_units,
+    filled_quantity_minor_units,status,hold_id,idempotency_key,request_hash,expires_at
+  ) values(v_market_id,v_admin,'sell',100,100,0,'open',v_hold_id,'rub-guard-order-01',repeat('b',32),now()+interval '1 day')
+    returning id into v_order_id;
+  insert into finance_rub_guard_fixture values(v_market_id,v_order_id,v_hold_id);
 end
 $rub_fixture$;
 
@@ -399,11 +413,15 @@ $rub_fixture$;
 do $rub_guard$
 declare
   v_market_id uuid;
+  v_order_id uuid;
+  v_hold_id uuid;
   v_status text;
+  v_order_status text;
+  v_hold_status text;
   v_allow_trading boolean;
   v_admin constant uuid := '00000000-0000-4000-8000-000000000001';
 begin
-  select market_id into v_market_id from finance_rub_guard_fixture;
+  select market_id,order_id,hold_id into v_market_id,v_order_id,v_hold_id from finance_rub_guard_fixture;
   select status into v_status from rim_private.exchange_markets where id=v_market_id;
   if v_status is distinct from 'retired' then
     raise exception 'legacy RUB market was not retired';
@@ -412,6 +430,14 @@ begin
     from rim_private.financial_currencies where currency_code='RUB-RIM';
   if v_allow_trading is distinct from false then
     raise exception 'RUB-RIM currency trading flag was not disabled';
+  end if;
+  select status into v_order_status from rim_private.exchange_orders where id=v_order_id;
+  select status into v_hold_status from rim_private.financial_holds where id=v_hold_id;
+  if v_order_status is distinct from 'cancelled' then
+    raise exception 'open RUB exchange order was not cancelled';
+  end if;
+  if v_hold_status is distinct from 'released' then
+    raise exception 'RUB exchange reservation was not released';
   end if;
 
   begin
