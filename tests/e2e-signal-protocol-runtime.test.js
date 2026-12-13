@@ -77,7 +77,7 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     const unsubscribeRelayObserver = runtime.subscribeRelayConnectionState(state => observedRelayStates.push(state.state));
     const state = await runtime.startIncoming();
     relayConnectionListener?.({ state: 'connected', since: Date.now() });
-    assert.deepEqual(observedRelayStates, ['connected']);
+    assert.deepEqual(observedRelayStates, ['stopped', 'connected']);
     unsubscribeRelayObserver();
     assert.deepEqual(calls, ['sync', 'subscribe']);
     assert.equal(state.protocolReady, false);
