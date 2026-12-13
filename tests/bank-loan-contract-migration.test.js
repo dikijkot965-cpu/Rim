@@ -57,6 +57,7 @@ test('loan product guard rejects RUB and unsupported early-repayment promises at
   assert.match(body, /new\.currency_code in \('RUB','RUB-RIM'\)/i);
   assert.match(body, /new\.early_repayment_allowed/i);
   assert.match(body, /early_repayment_not_available_in_v1/i);
+  assert.match(migration, /before insert or update of currency_code,early_repayment_allowed on rim_private\.bank_loan_products/i);
 });
 
 test('loan amortization uses integer minor units, half-even rounding and exact final principal', () => {
