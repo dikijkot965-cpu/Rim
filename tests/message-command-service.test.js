@@ -626,3 +626,75 @@ test('E2E-required direct chat refuses prekey send until every participant has a
   assert.equal(state.sends, 0);
   assert.equal(state.inserted.length, 0);
 });
+
+test('E2E offline queue policy uses a cached confirmed scope epoch', async () => {
+  const store = { putPendingOutgoing: async () => ({}), getConversation: async () => [] };
+  const { service, state } = fixture({
+    e2eRuntime: { messageStore: store },
+    e2eScopeRepository: { getScope: async () => Ok({ enabled: true, scope: { e2e_epoch: 17 } }) }
+  });
+  state.conversation.is_private = true;
+  const result = await service.canQueueE2EOutbox(state.conversation, state.user);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { scopeType: 'group', scopeEpoch: 17 });
+});
+
+test('E2E offline queue policy recovers its epoch from encrypted local history after restart', async () => {
+  const store = {
+    putPendingOutgoing: async () => ({}),
+    getConversation: async () => [{ scopeType: 'direct', scopeEpoch: 23, body: 'decrypted local history' }]
+  };
+  const { service } = fixture({
+    e2eRuntime: { messageStore: store },
+    e2eScopeRepository: { getScope: async () => { throw new Error('offline'); } }
+  });
+  const result = await service.canQueueE2EOutbox({ id: 'direct-offline', type: 'direct', is_secret: true }, { id: 'user-1' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { scopeType: 'direct', scopeEpoch: 23 });
+});
+
+test('E2E outbox retries never fall back to plaintext when the scope is disabled', async () => {
+  const state = { inserted: [], sends: 0 };
+  const service = new MessageCommandService({
+    repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plaintext' }); } },
+    getUser: () => ({ id: 'user-1' }),
+    getConversation: () => ({ id: 'current', type: 'direct', is_secret: true }),
+    getReplyTarget: () => null, getMessages: () => [],
+    canSend: async () => true,
+    e2eScopeRepository: { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
+    e2eRuntime: { sendDirect: async () => { state.sends++; return { messageId: 'sent' }; } }
+  });
+  const result = await service.sendText('secret queued', {
+    fromOutbox: true, outboxId: 'queue-id', conversationId: 'direct-old',
+    conversationType: 'direct', expectedUserId: 'user-1', expectedE2E: true
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /отправка открытым текстом запрещена/i);
+  assert.equal(state.inserted.length, 0);
+  assert.equal(state.sends, 0);
+});
+
+test('E2E outbox retries reject a stale scope epoch before invoking Signal', async () => {
+  const state = { sends: 0, inserted: [] };
+  const service = new MessageCommandService({
+    repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plaintext' }); } },
+    getUser: () => ({ id: 'user-1' }),
+    getConversation: () => ({ id: 'current', type: 'direct', is_secret: true }),
+    getReplyTarget: () => null, getMessages: () => [],
+    canSend: async () => true,
+    e2eScopeRepository: { getScope: async () => Ok({
+      enabled: true, scope: { e2e_epoch: 24 }, peerUserId: 'user-2',
+      readiness: { ready: true, transportReady: true, missingUserIds: [] }
+    }) },
+    e2eRuntime: { isTransportReady: () => true, sendDirect: async () => { state.sends++; return { messageId: 'sent' }; } }
+  });
+  const result = await service.sendText('stale queued secret', {
+    fromOutbox: true, outboxId: 'queue-id', conversationId: 'direct-old',
+    conversationType: 'direct', expectedUserId: 'user-1', expectedE2E: true,
+    expectedScopeEpoch: 23
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /версия E2E-переписки изменилась/i);
+  assert.equal(state.sends, 0);
+  assert.equal(state.inserted.length, 0);
+});

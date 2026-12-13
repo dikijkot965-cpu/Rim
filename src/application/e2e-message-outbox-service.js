@@ -127,8 +127,8 @@ export class E2EMessageOutboxService {
     return () => this.windowRef?.removeEventListener?.('online', this.onlineHandler);
   }
 
-  bindAuthListener(client) {
-    const result = client?.auth?.onAuthStateChange?.((event, session) => {
+  bindAuthListener(auth) {
+    const result = auth?.onAuthStateChange?.((event, session) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         if (session?.user?.id && String(session.user.id) === this.#userId()) void this.flush();
       }

@@ -27,6 +27,8 @@ export class MessageCommandService {
     this.canSend = canSend;
     this.e2eScopeRepository = e2eScopeRepository;
     this.e2eRuntime = e2eRuntime;
+    this.e2eMessageStore = e2eRuntime?.messageStore || null;
+    this.lastKnownE2EScopes = new Map();
     this.e2eEncryptedMediaStorageEnabled = e2eEncryptedMediaStorageEnabled === true;
     this.notify = notify;
     this.reload = reload;
@@ -107,6 +109,7 @@ export class MessageCommandService {
       if (typeof result.value?.enabled !== 'boolean') {
         return Err(new Error('Не удалось подтвердить режим E2E; открытый текст не отправлен.'));
       }
+      this.lastKnownE2EScopes.set(String(conversation.id), { userId: String(user?.id || ''), value: result.value });
       if (result.value.pendingActivation === true && result.value.enabled !== true) {
         return Err(new Error('Состояние ожидания E2E противоречиво; открытый текст не отправлен.'));
       }
@@ -114,6 +117,35 @@ export class MessageCommandService {
     } catch (error) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
     }
+  }
+
+  async canQueueE2EOutbox(conversation = this.getConversation?.(), user = this.getUser?.()) {
+    if (!conversation?.id || !user?.id) return Err(new Error('Нельзя сохранить E2E-сообщение без текущего аккаунта и переписки.'));
+    const scopeType = conversation.type === 'direct'
+      ? 'direct'
+      : (conversation.type === 'group' && conversation.is_private === true ? 'group' : null);
+    if (!scopeType) return Err(new Error('Зашифрованная офлайн-очередь доступна только для секретных личных чатов и приватных E2E-групп.'));
+    if (typeof this.e2eMessageStore?.putPendingOutgoing !== 'function') {
+      return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
+    }
+    const cached = this.lastKnownE2EScopes.get(String(conversation.id));
+    if (cached?.userId === String(user.id) && cached.value?.enabled === true) {
+      const scopeEpoch = Number(cached.value.scope?.e2e_epoch ?? 0);
+      if (Number.isSafeInteger(scopeEpoch) && scopeEpoch >= 0) return Ok({ scopeType, scopeEpoch });
+    }
+    try {
+      const rows = await this.e2eMessageStore.getConversation(String(conversation.id), { limit: 500, expectedUserId: String(user.id) });
+      const previous = [...(rows || [])].reverse().find(row =>
+        row.scopeType === scopeType && row.scopeEpoch != null && Number.isSafeInteger(Number(row.scopeEpoch))
+      );
+      if (previous) return Ok({ scopeType, scopeEpoch: Number(previous.scopeEpoch) });
+    } catch { /* an unavailable local cache is handled by the fail-closed result below */ }
+    const refreshed = await this.inspectE2EScope(conversation, user);
+    if (refreshed.ok && refreshed.value?.enabled === true) {
+      const scopeEpoch = Number(refreshed.value.scope?.e2e_epoch ?? 0);
+      if (Number.isSafeInteger(scopeEpoch) && scopeEpoch >= 0) return Ok({ scopeType, scopeEpoch });
+    }
+    return Err(new Error('Для офлайн-очереди требуется ранее подтверждённая E2E-переписка. Открытый текст не сохранён.'));
   }
 
   async canQueuePlaintextOutbox(conversation = this.getConversation?.(), user = this.getUser?.()) {
@@ -205,6 +237,9 @@ export class MessageCommandService {
       {
         const scopeResult = await this.inspectE2EScope(currentConversation, user);
         if (!scopeResult.ok) return Err(scopeResult.error || new Error('Не удалось проверить режим E2E этой переписки.'));
+        if (options.expectedE2E === true && scopeResult.value?.enabled !== true) {
+          return Err(new Error('Эта очередь создана для E2E. Отправка открытым текстом запрещена.'));
+        }
         if (scopeResult.value?.enabled) {
           let protectedScope = scopeResult.value;
           let readiness = protectedScope.readiness;
@@ -227,6 +262,10 @@ export class MessageCommandService {
             } catch (error) {
               return Err(new Error(`Не удалось подготовить защищённую доставку Signal: ${error?.message || error}. Открытый текст не отправлен.`));
             }
+          }
+          const currentScopeEpoch = Number(protectedScope.scope?.e2e_epoch ?? 0);
+          if (options.expectedScopeEpoch != null && currentScopeEpoch !== Number(options.expectedScopeEpoch)) {
+            return Err(new Error('Версия E2E-переписки изменилась после постановки сообщения в очередь. Открой переписку и отправь сообщение заново.'));
           }
           if (!readiness?.ready && !readiness?.transportReady) {
             return Err(new Error(readiness?.reason || 'Эта переписка требует E2E, но нет активных устройств участников или подключения Signal Relay. Открытый текст не отправлен.'));

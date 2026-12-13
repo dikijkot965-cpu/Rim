@@ -4,6 +4,8 @@
  */
 import { MessageCommandService } from '../application/message-command-service.js';
 import { MessageOutboxService, isNetworkLikeError } from '../application/message-outbox-service.js';
+import { E2EMessageOutboxService } from '../application/e2e-message-outbox-service.js';
+import { toRimE2ETimelineMessage } from '../security/e2e/e2e-timeline-adapter.js';
 import { ReplyTargetController } from '../application/reply-target-controller.js';
 
 function reportMessageCommand(result, { notify, logger } = {}) {
@@ -65,7 +67,12 @@ export function bindMessageCommandsSurface({
       const activeId = getConversation?.()?.id;
       if (String(activeId) !== String(conversationId)) return;
       const current = getMessages?.() || [];
-      if (current.some(row => String(row.id) === String(message.id))) {
+      const existingIndex = current.findIndex(row => String(row.id) === String(message.id));
+      if (existingIndex >= 0) {
+        const updated = [...current];
+        updated[existingIndex] = { ...updated[existingIndex], ...message };
+        setMessages?.(updated);
+        await win.renderMessages?.();
         const box = doc.getElementById('messages');
         if (box) box.scrollTop = box.scrollHeight;
         return;
@@ -145,11 +152,26 @@ export function bindMessageCommandsSurface({
   container?.value?.('messageOutbox', outbox);
   win.__rimMessageOutbox = outbox;
   win.__RIM_MESSAGE_OUTBOX_OWNED = true;
-  win.rimFlushOutbox = () => outbox.flush();
+  const e2eOutbox = new E2EMessageOutboxService({
+    store: e2eRuntime?.messageStore,
+    sendText: (body, options) => messageCommands.sendText(body, options),
+    getUser,
+    windowRef: win,
+    logger
+  });
+  e2eOutbox.bindOnlineListener();
+  e2eOutbox.bindAuthListener(client?.auth);
+  container?.value?.('e2eMessageOutbox', e2eOutbox);
+  win.__rimE2EMessageOutbox = e2eOutbox;
+  win.rimFlushOutbox = async () => {
+    const [plain, encrypted] = await Promise.all([outbox.flush(), e2eOutbox.flush()]);
+    return { plain, encrypted };
+  };
   lifecycle?.add?.(() => {
     outbox.dispose();
+    e2eOutbox.dispose();
     win.__RIM_MESSAGE_OUTBOX_OWNED = false;
-    try { delete win.__rimMessageOutbox; } catch {}
+    try { delete win.__rimMessageOutbox; delete win.__rimE2EMessageOutbox; } catch {}
   });
 
 
@@ -165,33 +187,52 @@ export function bindMessageCommandsSurface({
       try { input.focus({ preventScroll: true }); } catch { try { input.focus(); } catch {} }
     }
     doc.getElementById('stickerPanel')?.classList.add('hidden');
-    const result = report(await messageCommands.sendText(submittedText));
+    let result = await messageCommands.sendText(submittedText);
     if (!result?.ok) {
       const err = result?.error;
-      if (isNetworkLikeError(err) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-        const queuePolicy = await messageCommands.canQueuePlaintextOutbox(getConversation?.(), getUser?.());
-        if (queuePolicy.ok) {
-          const queued = outbox.enqueueText({
-            userId: getUser?.()?.id,
-            conversationId,
-            conversationType: getConversation?.()?.type || '',
-            conversationIsPrivate: getConversation?.()?.is_private ?? null,
-            body: submittedText
+      if (isNetworkLikeError(err) || win.navigator?.onLine === false) {
+        const user = getUser?.();
+        const conversation = getConversation?.();
+        const reply = getReplyTarget?.();
+        const e2eQueuePolicy = await messageCommands.canQueueE2EOutbox(conversation, user);
+        if (e2eQueuePolicy.ok) {
+          const queued = await e2eOutbox.enqueueText({
+            conversationId, body: submittedText,
+            scopeType: e2eQueuePolicy.value.scopeType,
+            scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
+            replyToMessageId: reply?.id || null
           });
           if (queued.ok) {
-            notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
-            try { await win.renderMessages?.(); } catch { /* optional */ }
+            const local = toRimE2ETimelineMessage(queued.value, user?.id);
+            if (local) await messageCommands.applyLocal?.(local, conversationId);
+            messageCommands.clearReplyIfUnchanged?.(conversationId, reply?.id);
+            notify?.('Нет сети. Сообщение зашифровано и сохранено локально; отправка продолжится после восстановления связи.');
             return queued;
           }
+          result = queued;
         } else {
-          notify?.(queuePolicy.error?.message || 'Открытый текст не сохранён в офлайн-очереди.');
+          const queuePolicy = await messageCommands.canQueuePlaintextOutbox(conversation, user);
+          if (queuePolicy.ok) {
+            const queued = outbox.enqueueText({
+              userId: user?.id, conversationId,
+              conversationType: conversation?.type || '',
+              conversationIsPrivate: conversation?.is_private ?? null,
+              body: submittedText
+            });
+            if (queued.ok) {
+              notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
+              try { await win.renderMessages?.(); } catch { /* optional */ }
+              return queued;
+            }
+            result = queued;
+          } else {
+            result = queuePolicy;
+          }
         }
       }
-      if (input && !input.value) {
-        input.value = submittedText;
-      }
+      if (input && !input.value) input.value = submittedText;
     }
-    return result;
+    return report(result);
   };
 
   win.sendSticker = async sticker => {
@@ -355,6 +396,6 @@ export function bindMessageCommandsSurface({
 
 
   logger?.info?.('composition.messageCommandsSurface.bound', {});
-  return { messageCommands, replyTargets };
+  return { messageCommands, replyTargets, e2eOutbox };
 }
 
