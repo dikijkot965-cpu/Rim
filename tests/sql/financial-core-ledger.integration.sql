@@ -419,6 +419,8 @@ declare
   v_order_status text;
   v_hold_status text;
   v_allow_trading boolean;
+  v_currency_name text;
+  v_currency_symbol text;
   v_admin constant uuid := '00000000-0000-4000-8000-000000000001';
 begin
   select market_id,order_id,hold_id into v_market_id,v_order_id,v_hold_id from finance_rub_guard_fixture;
@@ -426,10 +428,13 @@ begin
   if v_status is distinct from 'retired' then
     raise exception 'legacy RUB market was not retired';
   end if;
-  select allow_trading into v_allow_trading
+  select allow_trading,name,symbol into v_allow_trading,v_currency_name,v_currency_symbol
     from rim_private.financial_currencies where currency_code='RUB-RIM';
   if v_allow_trading is distinct from false then
     raise exception 'RUB-RIM currency trading flag was not disabled';
+  end if;
+  if v_currency_name is distinct from 'Российский рубль' or v_currency_symbol is distinct from '₽' then
+    raise exception 'RUB currency catalogue metadata was not normalized';
   end if;
   select status into v_order_status from rim_private.exchange_orders where id=v_order_id;
   select status into v_hold_status from rim_private.financial_holds where id=v_hold_id;
