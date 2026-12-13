@@ -42,7 +42,7 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   const end = migration.indexOf('$function$;', start);
   const body = migration.slice(start, end);
   assert.match(body, /pg_advisory_xact_lock/i);
-  assert.match(body, /v_product\.status='active'/i);
+  assert.match(body, /where id=p_product_id and status='active'/i);
   assert.match(body, /v_bank\.status<>'active'/i);
   assert.match(body, /rub_bank_loan_requires_external_settlement/i);
   assert.match(body, /bank_loan_amount_out_of_range/i);
