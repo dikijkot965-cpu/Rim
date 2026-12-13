@@ -407,6 +407,28 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }).join('');
   }
 
+  async function notifyFinancialAdmins(requestId) {
+    if (!requestId || typeof client?.functions?.invoke !== 'function') return false;
+    try {
+      const { data, error } = await client.functions.invoke('rim-push', {
+        body: { action: 'send_financial_request', request_id: requestId }
+      });
+      if (error || data?.error) {
+        setStatus('Заявка сохранена. Push-уведомление не доставлено; заявка доступна в административной очереди.', true);
+        return false;
+      }
+      if (!Number(data?.sent)) {
+        setStatus('Заявка сохранена. Push не отправлен (нет активных подписок или push не настроен); заявка находится в административной очереди.');
+        return false;
+      }
+      setStatus('Заявка сохранена. Администратор получил push-уведомление.');
+      return true;
+    } catch (error) {
+      setStatus('Заявка сохранена. Не удалось отправить push-уведомление: ' + (error?.message || String(error)), true);
+      return false;
+    }
+  }
+
   async function refreshCashRequests() {
     if (!overlay || !service) return;
     const [instructions, mine, admin] = await Promise.all([
@@ -741,9 +763,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       try {
         const currencyCode = String(data.currency || '').toUpperCase();
         const amountMinorUnits = parseFinancialAmount(data.amount, currencyFractionDigits(currencyCode));
-        void run(() => service.createCashRequest({ direction:'deposit',currencyCode,amountMinorUnits,method:data.method,payoutDetails:data.details,idempotencyKey:makeKey('cashdep') }),
-          'Заявка на пополнение отправлена администратору. Баланс изменится после проверки поступления.')
-          .then(() => refreshCashRequests());
+        void (async () => {
+          const requestId = await run(() => service.createCashRequest({ direction:'deposit',currencyCode,amountMinorUnits,method:data.method,payoutDetails:data.details,idempotencyKey:makeKey('cashdep') }),
+            'Заявка на пополнение отправлена. Баланс изменится после проверки поступления.');
+          if (requestId) await notifyFinancialAdmins(requestId);
+          await refreshCashRequests();
+        })();
       } catch (error) { setStatus(error?.message || String(error), true); }
     });
     overlay.querySelector('[data-finance-cash-withdrawal]').addEventListener('submit', event => {
@@ -752,9 +777,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       try {
         const currencyCode = String(data.currency || '').toUpperCase();
         const amountMinorUnits = parseFinancialAmount(data.amount, currencyFractionDigits(currencyCode));
-        void run(() => service.createCashRequest({ direction:'withdrawal',currencyCode,amountMinorUnits,method:data.method,payoutDetails:data.details,idempotencyKey:makeKey('cashout') }),
-          'Заявка на вывод отправлена. Сумма зарезервирована до решения администратора.')
-          .then(() => refreshCashRequests());
+        void (async () => {
+          const requestId = await run(() => service.createCashRequest({ direction:'withdrawal',currencyCode,amountMinorUnits,method:data.method,payoutDetails:data.details,idempotencyKey:makeKey('cashout') }),
+            'Заявка на вывод отправлена. Сумма зарезервирована до решения администратора.');
+          if (requestId) await notifyFinancialAdmins(requestId);
+          await refreshCashRequests();
+        })();
       } catch (error) { setStatus(error?.message || String(error), true); }
     });
     overlay.querySelector('[data-finance-payment-instructions-form]').addEventListener('submit', event => {
