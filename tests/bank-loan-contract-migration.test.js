@@ -53,6 +53,7 @@ test('loan origination is idempotent, validates active bank/product and rejects 
 
 test('loan contract terms and amortization schedule cannot be rewritten or deleted', () => {
   assert.match(migration, /bank_loan_contract_terms_are_immutable/i);
+  assert.match(migration, /new\.first_payment_due_date[\s\S]*?old\.first_payment_due_date/i);
   assert.match(migration, /bank_loan_contracts_immutable_terms/i);
   assert.match(migration, /bank_loan_schedule_terms_are_immutable/i);
   assert.match(migration, /bank_loan_installments_immutable_terms/i);
