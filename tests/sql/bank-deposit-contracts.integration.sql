@@ -57,7 +57,7 @@ begin
 
   begin
     perform public.rim_bank_create_deposit_product(
-      bank_id,'RUB must remain external','RUB',100,10000,500,30,365,'simple',false,0
+      bank_id,'RUB must remain external','RUB',100,10000,500,30,365::smallint,'simple',false,0
     );
     raise exception 'RUB deposit product bypassed external settlement guard';
   exception when check_violation then null; end;
@@ -92,6 +92,10 @@ set opened_at=clock_timestamp()-interval '11 days',
 where customer_user_id='00000000-0000-4000-8000-000000000003'
   and status='active';
 
+select set_config('test.deposit_contract_id',id::text,false)
+from rim_private.bank_deposit_contracts
+where customer_user_id='00000000-0000-4000-8000-000000000003' and status='active';
+
 set role authenticated;
 do $close_deposit$
 declare
@@ -104,8 +108,7 @@ declare
   u3 constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  select d.id into contract_id from rim_private.bank_deposit_contracts d
-  where d.customer_user_id=u3 and d.status='active';
+  contract_id:=current_setting('test.deposit_contract_id')::uuid;
   result:=public.rim_bank_close_deposit(contract_id,'close-deposit-fixture-01');
   if result->>'status'<>'posted' or (result->>'credited_minor_units')::bigint<>10100 then
     raise exception 'deposit maturity payout incorrect: %',result;
@@ -118,7 +121,18 @@ begin
     raise exception 'deposit principal and interest were not credited: %',wallet.balance_minor_units;
   end if;
 
-  select closed_transaction_id into tx from rim_private.bank_deposit_contracts where id=contract_id;
+  perform set_config('test.close_transaction_id',result->>'transaction_id',false);
+end
+$close_deposit$;
+reset role;
+
+do $ledger_audit$
+declare
+  contract_id uuid:=current_setting('test.deposit_contract_id')::uuid;
+  tx uuid:=current_setting('test.close_transaction_id')::uuid;
+  debit_total numeric;
+  credit_total numeric;
+begin
   select coalesce(sum(amount_minor_units) filter(where side='debit'),0),
          coalesce(sum(amount_minor_units) filter(where side='credit'),0)
   into debit_total,credit_total
@@ -130,8 +144,7 @@ begin
     raise exception 'deposit lifecycle audit events missing';
   end if;
 end
-$close_deposit$;
-reset role;
+$ledger_audit$;
 
 do $acl$
 begin
