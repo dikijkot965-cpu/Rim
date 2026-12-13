@@ -96,7 +96,7 @@ set search_path=pg_catalog,auth,rim_private
 as $$
 declare
   v_actor uuid:=auth.uid(); v_request uuid; v_account uuid; v_hold uuid;
-  v_balance numeric; v_reserved numeric; v_hash text;
+  v_balance numeric; v_reserved numeric; v_hash text; v_pending integer;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_direction is null or p_method is null or p_currency_code is null or p_direction not in ('deposit','withdrawal') or p_method not in ('bank_transfer','phone_transfer')
@@ -108,6 +108,10 @@ begin
   if rim_private.looks_like_card_number(p_payout_details) then
     raise exception 'card_pan_not_supported_use_tokenized_payment_provider' using errcode='22023';
   end if;
+  perform pg_advisory_xact_lock(hashtext(v_actor::text)::bigint);
+  select count(*) into v_pending from rim_private.financial_cash_requests
+    where user_id=v_actor and status='pending';
+  if v_pending>=5 then raise exception 'too_many_pending_cash_requests' using errcode='54000'; end if;
   if p_direction='deposit' and not exists(
     select 1 from rim_private.financial_payment_instructions where currency_code=p_currency_code
   ) then
@@ -312,7 +316,7 @@ set search_path=pg_catalog,public,auth,rim_private
 as $
 declare v_request rim_private.financial_cash_requests%rowtype;
 begin
-  if coalesce(auth.role(),'')<>'service_role' then
+  if coalesce(auth.jwt()->>'role','')<>'service_role' then
     raise exception 'service_role_required' using errcode='42501';
   end if;
   select * into v_request from rim_private.financial_cash_requests
