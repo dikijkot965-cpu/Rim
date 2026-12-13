@@ -230,8 +230,8 @@ begin
      or has_schema_privilege('authenticated','rim_private','usage') then
     raise exception 'bank loan private tables are directly exposed';
   end if;
-  if not has_function_privilege('authenticated','public.rim_bank_open_loan(uuid,bigint,text)','execute')
-     or has_function_privilege('anon','public.rim_bank_open_loan(uuid,bigint,text)','execute')
+  if not has_function_privilege('authenticated','public.rim_bank_open_loan(uuid,bigint,date,text)','execute')
+     or has_function_privilege('anon','public.rim_bank_open_loan(uuid,bigint,date,text)','execute')
      or not has_function_privilege('authenticated','public.rim_bank_repay_loan(uuid,bigint,text)','execute')
      or has_function_privilege('anon','public.rim_bank_repay_loan(uuid,bigint,text)','execute') then
     raise exception 'bank loan RPC grants are incorrect';
