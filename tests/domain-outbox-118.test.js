@@ -190,3 +190,35 @@ test('outbox retains per-tab fallback when Web Locks API is unavailable', async 
   assert.equal(result.ok, true);
   assert.equal(sends, 1);
 });
+
+
+test('outbox auth listener binding is idempotent and replaces stale auth clients', () => {
+  const service = new MessageOutboxService({
+    storage: { getItem() { return null; }, setItem() {} },
+    getUserId: () => null,
+    windowRef: { addEventListener() {}, removeEventListener() {} }
+  });
+  const first = { calls: 0, unsubscribes: 0, onAuthStateChange() {
+    this.calls += 1;
+    return { data: { subscription: { unsubscribe: () => { this.unsubscribes += 1; } } } };
+  } };
+  const second = { calls: 0, unsubscribes: 0, onAuthStateChange() {
+    this.calls += 1;
+    return { data: { subscription: { unsubscribe: () => { this.unsubscribes += 1; } } } };
+  } };
+
+  assert.equal(service.bindAuthListener(first), true);
+  assert.equal(service.bindAuthListener(first), false);
+  assert.equal(first.calls, 1, 'same auth client must not register duplicate listeners');
+
+  assert.equal(service.bindAuthListener(second), true);
+  assert.equal(first.unsubscribes, 1, 'replaced auth subscription must be released');
+  assert.equal(second.calls, 1);
+
+  service.dispose();
+  service.dispose();
+  assert.equal(second.unsubscribes, 1, 'dispose must release the active subscription exactly once');
+  assert.equal(service.bindAuthListener(second), true, 'dispose leaves the service reusable');
+  assert.equal(second.calls, 2);
+  service.dispose();
+});

@@ -30,6 +30,7 @@ export class MessageOutboxService {
     this.window = windowRef;
     this.getUserId = getUserId;
     this.flushing = false;
+    this.authSource = null;
     this._onOnline = () => { void this.flush(); };
   }
 
@@ -206,18 +207,38 @@ export class MessageOutboxService {
   }
 
   bindAuthListener(auth) {
-    if (!auth?.onAuthStateChange) return;
-    const { data } = auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user?.id) {
-        queueMicrotask(() => { void this.flush(); });
-      }
-    });
-    this.authSubscription = data?.subscription || null;
+    if (!auth?.onAuthStateChange || this.authSource === auth) return false;
+
+    // A runtime may rebind after auth-client replacement. Release the previous
+    // subscription first so only one listener can schedule queue flushes.
+    try { this.authSubscription?.unsubscribe?.(); } catch (error) {
+      this.logger?.warn?.('outbox.auth.unsubscribe.failed', { message: error?.message || String(error) });
+    }
+    this.authSubscription = null;
+    this.authSource = null;
+
+    let registration;
+    try {
+      registration = auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user?.id) {
+          queueMicrotask(() => { void this.flush(); });
+        }
+      });
+    } catch (error) {
+      this.logger?.warn?.('outbox.auth.subscribe.failed', { message: error?.message || String(error) });
+      return false;
+    }
+
+    this.authSource = auth;
+    this.authSubscription = registration?.data?.subscription || null;
     if (this.#ownerId()) queueMicrotask(() => { void this.flush(); });
+    return true;
   }
 
   dispose() {
     try { this.authSubscription?.unsubscribe?.(); } catch { /* best effort */ }
+    this.authSubscription = null;
+    this.authSource = null;
     try {
       this.window?.removeEventListener?.('online', this._onOnline);
     } catch { /* ignore */ }
