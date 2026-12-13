@@ -86,3 +86,16 @@ test('staged financial FK index patch covers all 16 production findings and is a
   assert.doesNotMatch(stagedIndexes, /\b(drop|truncate|delete|update)\s/i);
   assert.match(stagedIndexes, /NOT APPLIED TO PRODUCTION/);
 });
+
+test('manual cash requests are server-authorized and settle only through balanced ledger entries', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213100000_rim_financial_cash_requests_v1.sql', import.meta.url), 'utf8');
+  assert.match(migration, /financial_cash_requests/);
+  assert.match(migration, /rim_finance_create_cash_request/);
+  assert.match(migration, /rim_finance_admin_list_cash_requests/);
+  assert.match(migration, /rim_finance_admin_review_cash_request/);
+  assert.match(migration, /financial_admin_required/);
+  assert.match(migration, /financial_entries/);
+  assert.match(migration, /'captured'/);
+  assert.match(migration, /revoke all on function public\.rim_finance_admin_review_cash_request/);
+  assert.match(migration, /grant execute on function public\.rim_finance_admin_review_cash_request[\s\S]*to authenticated/);
+});
