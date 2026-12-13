@@ -52,6 +52,7 @@ create table if not exists rim_private.financial_cash_requests (
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
   settled_at timestamptz,
+  push_notified_at timestamptz,
   constraint financial_cash_requests_idempotency unique(user_id,idempotency_key),
   constraint financial_cash_requests_direction_hold check (
     (direction='deposit' and hold_id is null) or (direction='withdrawal' and hold_id is not null)
@@ -303,6 +304,27 @@ begin
   return jsonb_build_object('request_id',v_request.id,'status','settled','transaction_id',v_tx);
 end;
 $$;
+
+create or replace function public.rim_finance_claim_cash_request_push(p_request_id uuid)
+returns table(request_owner_id uuid,request_direction text,currency_code text,amount_minor_units bigint,admin_user_ids uuid[])
+language plpgsql security definer
+set search_path=pg_catalog,public,auth,rim_private
+as $
+declare v_request rim_private.financial_cash_requests%rowtype;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then
+    raise exception 'service_role_required' using errcode='42501';
+  end if;
+  select * into v_request from rim_private.financial_cash_requests
+    where id=p_request_id and status='pending' for update;
+  if not found or v_request.push_notified_at is not null then return; end if;
+  update rim_private.financial_cash_requests set push_notified_at=now() where id=v_request.id;
+  return query select v_request.user_id,v_request.direction,v_request.currency_code,v_request.amount_minor_units,
+    coalesce(array(select r.user_id from public.app_user_roles r where r.role in ('admin','superadmin') order by r.user_id),'{}'::uuid[]);
+end;
+$;
+revoke all on function public.rim_finance_claim_cash_request_push(uuid) from public,anon,authenticated;
+grant execute on function public.rim_finance_claim_cash_request_push(uuid) to service_role;
 
 revoke all on function public.rim_finance_get_payment_instructions() from public,anon,authenticated;
 revoke all on function public.rim_finance_create_cash_request(text,text,bigint,text,text,text) from public,anon,authenticated;
