@@ -88,6 +88,27 @@ begin
     raise exception 'borrower loan history missing own contract';
   end if;
 
+  -- Verify the equal-principal model rounds installment principal upward and reconciles the final remainder.
+  declare
+    v_equal_product uuid;
+    v_equal_contract uuid;
+    v_first bigint;
+    v_second bigint;
+    v_last bigint;
+  begin
+    v_equal_product:=public.rim_bank_create_loan_product(
+      bank_id,'Three month equal principal','TST',1000,50000,0,3,'equal_principal',0,false,0,0
+    );
+    perform public.rim_bank_set_product_status(v_equal_product,'loan','active');
+    v_equal_contract:=public.rim_bank_open_loan(v_equal_product,10001,'open-equal-loan-fixture-01');
+    select principal_due_minor_units into v_first from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=1;
+    select principal_due_minor_units into v_second from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=2;
+    select principal_due_minor_units into v_last from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=3;
+    if v_first<>3334 or v_second<>3334 or v_last<>3333 then
+      raise exception 'equal-principal rounding does not match expected minor units: %, %, %',v_first,v_second,v_last;
+    end if;
+  end;
+
   perform set_config('test.loan_contract_id',v_contract_id::text,false);
 end
 $originate$;
