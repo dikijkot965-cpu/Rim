@@ -885,6 +885,13 @@ export class RimSignalProtocolRuntime {
     return ['direct', 'group', 'private_channel'].includes(type) && Boolean(id) && this.verifiedScopes.has(`${type}:${id}`);
   }
 
+  #assertScopeVerified(scopeType, conversationId) {
+    const key = String(scopeType) + ':' + String(conversationId);
+    if (!this.verifiedScopes.has(key)) {
+      throw new Error('Отправка E2E заблокирована: защищённый обмен с участниками этой переписки ещё не подтверждён.');
+    }
+  }
+
   async sendDirect(recipientUserId, plaintext, { conversationId, replyTo = null, clientMessageId = null, timestamp = null, media = null } = {}) {
     const client = await this.initialize();
     const senderUserId = String(this.getUser?.()?.id || '');
@@ -910,6 +917,7 @@ export class RimSignalProtocolRuntime {
       recipientId: recipient, body: content, ...(media ? { media } : {}),
       replyTo: replyTo ? String(replyTo) : null, timestamp,
     });
+    this.#assertScopeVerified('direct', conversation);
     const result = await client.send(recipient, payload, { clientMessageId: operationId, timestamp });
     try { await this.relay.touchScope?.('direct', conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     void this.diagnostics?.record?.('message_send', { status: 'success', conversationId: conversation, deviceId: this.deviceId, metadata: { transport: 'signal_sdk' } });
@@ -970,6 +978,7 @@ export class RimSignalProtocolRuntime {
     const operationId = String(clientMessageId || this.environment.crypto.randomUUID());
     if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
     const localMessageId = `${senderUserId}:${operationId}`;
+    this.#assertScopeVerified(scopeType, conversation);
     const deliveries = [];
     for (let offset = 0; offset < recipients.length; offset += 10) {
       const batch = recipients.slice(offset, offset + 10);
