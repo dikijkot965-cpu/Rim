@@ -6,7 +6,7 @@ const sql = readFileSync(new URL('../supabase/diagnostics/bank_reserve_readiness
 
 test('bank reserve readiness diagnostic remains read-only', () => {
   assert.match(sql, /^\s*-- Read-only readiness diagnostic/m);
-  assert.doesNotMatch(sql, /\b(insert\s+into|update\s+\w|delete\s+from|create\s+table|alter\s+table|drop\s+table|grant\s|revoke\s|begin\s*;|commit\s*;)\b/i);
+  assert.doesNotMatch(sql, /\\b(insert\\s+into|update\\s+\\w|delete\\s+from|merge\\s+into|truncate\\b|create\\s+(table|index|schema|function)|alter\\s+(table|function)|drop\\s+(table|index|schema|function)|grant\\b|revoke\\b|begin\\s*;|commit\\s*;|call\\s+)/i);
   assert.match(sql, /rim_private\.financial_accounts/);
   assert.match(sql, /rim_private\.financial_entries/);
   assert.match(sql, /rim_private\.financial_transactions/);
