@@ -241,6 +241,9 @@ export class FinancialCoreService {
       const base = normalizeCurrencyCode(baseCurrencyCode);
       const quote = normalizeCurrencyCode(quoteCurrencyCode);
       if (base === quote) throw new TypeError('A market must use two different currencies.');
+      if (base === 'RUB' || base === 'RUB-RIM' || quote === 'RUB' || quote === 'RUB-RIM') {
+        throw new TypeError('RUB is a settlement currency and cannot be traded on an exchange.');
+      }
       return this.repository.createMarket({ baseCurrencyCode: base, quoteCurrencyCode: quote });
     });
   }
