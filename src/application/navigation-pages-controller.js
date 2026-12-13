@@ -137,7 +137,13 @@ export class NavigationPagesController {
       { title: 'Финансовая аналитика', sub: 'Портфель, денежные потоки и экономические показатели', disabled: true },
       { title: 'Экономика каналов', sub: 'Доходы, подписки, донаты и рекламная биржа', disabled: true },
       { title: 'Именная биржа', sub: 'Торговля пользовательскими именами', disabled: true },
-      { title: 'Императорская финансовая панель', sub: 'Централизованное управление экономикой', disabled: true }
+      { title: 'Императорская финансовая панель', sub: 'Централизованное управление экономикой', disabled: true },
+      { action: 'newDirectChat', title: 'Новый чат', sub: 'Найти пользователя и начать переписку' },
+      { action: 'rimSearch', title: 'Поиск', sub: 'Поиск по сообщениям и материалам RIM' },
+      { action: 'openPinnedMessages', title: 'Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
+      { action: 'openNotificationSettings', title: 'Уведомления', sub: 'Настройка оповещений' },
+      { action: 'rimOpenBots', title: 'Боты и Царь-бот', sub: 'Создание и настройка ботов' },
+      { action: 'openMorePage', title: 'Дополнительные инструменты', sub: 'Остальные функции RIM' }
     ];
     if (this.window?.isImperator?.() === true) items.push({ action: 'rimOpenZladenSettings', title: '⚙ Настроить Злыдю', sub: 'Имя, аватар и ссылка системного помощника' });
     if (!section) {
