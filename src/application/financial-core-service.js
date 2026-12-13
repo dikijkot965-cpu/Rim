@@ -138,6 +138,60 @@ export class FinancialCoreService {
     });
   }
 
+
+  async getPaymentInstructions() {
+    return capture(async () => { this.requireUser(); return this.repository.getPaymentInstructions(); });
+  }
+  async getMyCashRequests({ limit = 30 } = {}) {
+    return capture(async () => {
+      this.requireUser();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Cash request limit must be between 1 and 100.');
+      return this.repository.getMyCashRequests(limit);
+    });
+  }
+  async createCashRequest({ direction, currencyCode, amountMinorUnits, method, payoutDetails, idempotencyKey }) {
+    return capture(async () => {
+      this.requireUser();
+      if (!['deposit','withdrawal'].includes(direction)) throw new TypeError('Invalid cash request direction.');
+      if (!['bank_transfer','phone_transfer'].includes(method)) throw new TypeError('Choose a supported transfer method.');
+      const details = requiredId(payoutDetails, 'Payment details');
+      if (details.length > 200) throw new RangeError('Payment details are too long.');
+      return this.repository.createCashRequest({
+        direction, currencyCode: normalizeCurrencyCode(currencyCode),
+        amountMinorUnits: positiveMinor(amountMinorUnits, 'Cash request amount'),
+        method, payoutDetails: details, idempotencyKey: key(idempotencyKey)
+      });
+    });
+  }
+  async adminSetPaymentInstructions({ currencyCode, method, details, recipientLabel = 'RIM' }) {
+    return capture(async () => {
+      this.requireUser();
+      const text = requiredId(details, 'Payment instructions');
+      if (text.length > 1000) throw new RangeError('Payment instructions are too long.');
+      return this.repository.adminSetPaymentInstructions({
+        currencyCode: normalizeCurrencyCode(currencyCode), method, details: text,
+        recipientLabel: requiredId(recipientLabel, 'Recipient label')
+      });
+    });
+  }
+  async adminListCashRequests({ status = 'pending', limit = 100 } = {}) {
+    return capture(async () => {
+      this.requireUser();
+      if (!['pending','rejected','settled','all'].includes(status)) throw new TypeError('Invalid cash request status.');
+      if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new RangeError('Admin cash request limit must be between 1 and 200.');
+      return this.repository.adminListCashRequests({ status, limit });
+    });
+  }
+  async adminReviewCashRequest({ requestId, decision, adminNote = '', externalReference = '' }) {
+    return capture(async () => {
+      this.requireUser();
+      const id = requiredId(requestId, 'Request ID');
+      if (!['settle','reject'].includes(decision)) throw new TypeError('Invalid cash request decision.');
+      if (String(adminNote).length > 500 || String(externalReference).length > 120) throw new RangeError('Review details are too long.');
+      return this.repository.adminReviewCashRequest({ requestId: id, decision, adminNote, externalReference });
+    });
+  }
+
   async getMarkets() {
     return capture(async () => { this.requireUser(); return this.repository.getMarkets(); });
   }
