@@ -247,7 +247,13 @@ export class MessageCommandService {
           if (String(this.getUser?.()?.id || '') !== String(user.id)) {
             return Err(new Error('Аккаунт изменился во время подготовки E2E-отправки. Сообщение не отправлено.'));
           }
-          const encryptedOptions = { conversationId, replyTo: reply?.id || null, clientMessageId: fromOutbox ? (options.outboxId || null) : null };
+          const encryptedOptions = {
+            conversationId,
+            scopeType: isDirect ? 'direct' : 'group',
+            scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
+            replyTo: reply?.id || null,
+            clientMessageId: fromOutbox ? (options.outboxId || null) : null
+          };
           const encryptedResult = isDirect
             ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, body, encryptedOptions)
             : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, body, encryptedOptions);
@@ -394,6 +400,8 @@ export class MessageCommandService {
       if (!contextIsCurrent()) throw new Error('Аккаунт или переписка изменились во время загрузки. Вложение не отправлено.');
       const encryptedOptions = {
         conversationId,
+        scopeType: isDirect ? 'direct' : 'group',
+        scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
         replyTo: reply?.id || null,
         clientMessageId: messageId,
         media

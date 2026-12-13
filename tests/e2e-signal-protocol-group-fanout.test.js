@@ -32,8 +32,6 @@ test('group fan-out encrypts separately for each member and persists one local c
     messageStore: { put: async message => stored.push(message), getConversation: async () => [] }
   });
   try {
-    // This transport-focused fixture assumes peer verification already completed.
-    runtime.verifiedScopes.add('group:group-1');
     const result = await runtime.sendGroup(['user-b', 'user-c', 'user-b', 'user-a'], 'private group message', { conversationId: 'group-1' });
     assert.equal(result.acceptedRecipientCount, 2);
     assert.equal(result.failedRecipientCount, 0);

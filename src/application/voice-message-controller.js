@@ -330,7 +330,13 @@ export class VoiceMessageController {
       if (upload.error) throw upload.error;
       uploaded = true;
       if (!contextIsCurrent()) throw abortForContextChange();
-      const options = { conversationId, clientMessageId: messageId, media };
+      const options = {
+        conversationId,
+        scopeType: isDirect ? 'direct' : 'group',
+        scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
+        clientMessageId: messageId,
+        media
+      };
       const result = isDirect
         ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, '', options)
         : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, '', { ...options, scopeType: 'group' });

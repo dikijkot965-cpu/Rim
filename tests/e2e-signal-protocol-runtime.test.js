@@ -74,39 +74,33 @@ test('Signal Protocol runtime can use an injected relay but still waits for RIM 
     const state = await runtime.startIncoming();
     assert.deepEqual(calls, ['sync', 'subscribe']);
     assert.equal(state.protocolReady, false);
-    await assert.rejects(
-      () => runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1' }),
-      /защищённый обмен .* ещё не подтверждён/
-    );
-    runtime.verifiedScopes.add('direct:conversation-1');
-    const sent = await runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1' });
+    const sent = await runtime.sendDirect('user-b', 'ciphertext test', { conversationId: 'conversation-1', clientMessageId: 'send-1', scopeEpoch: 7 });
     assert.equal(sent.recipient, 'user-b');
     assert.equal(JSON.parse(sent.content).body, 'ciphertext test');
     assert.equal(JSON.parse(sent.content).conversationId, 'conversation-1');
     assert.equal(JSON.parse(sent.content).messageId, 'send-1');
+    assert.equal(JSON.parse(sent.content).scopeType, 'direct');
+    assert.equal(JSON.parse(sent.content).scopeEpoch, 7);
     assert.equal(sent.options.clientMessageId, 'send-1');
     assert.equal(sent.localMessage.messageId, 'user-a:send-1');
     assert.equal(sent.messageId, 'user-a:send-1');
     assert.equal(sent.transportMessageId, 'relay-message-1');
 
     const groupSends = [];
-    await assert.rejects(
-      () => runtime.sendGroup(['user-a', 'user-b', 'user-c'], 'group secret', { conversationId: 'group-1', clientMessageId: 'group-send-1' }),
-      /защищённый обмен .* ещё не подтверждён/
-    );
-    runtime.verifiedScopes.add('group:group-1');
     client.send = async (recipient, content, options) => {
       groupSends.push({ recipient, content: JSON.parse(content), options });
       return { messageId: `relay-${recipient}`, clientTimestamp: options.timestamp };
     };
     const group = await runtime.sendGroup(['user-a', 'user-b', 'user-c'], 'group secret', {
-      conversationId: 'group-1', clientMessageId: 'group-send-1'
+      conversationId: 'group-1', clientMessageId: 'group-send-1', scopeEpoch: 9
     });
     assert.equal(group.acceptedRecipientCount, 2);
     assert.equal(group.localMessage.messageId, 'user-a:group-send-1');
     assert.deepEqual(groupSends.map(item => item.recipient), ['user-b', 'user-c']);
     assert.deepEqual(groupSends.map(item => item.content.messageId), ['group-send-1', 'group-send-1']);
     assert.deepEqual(groupSends.map(item => item.content.recipientId), ['user-b,user-c', 'user-b,user-c']);
+    assert.deepEqual(groupSends.map(item => item.content.scopeType), ['group', 'group']);
+    assert.deepEqual(groupSends.map(item => item.content.scopeEpoch), [9, 9]);
     assert.equal(runtime.protocolReady, false);
   } finally { await runtime.dispose(); }
 });
