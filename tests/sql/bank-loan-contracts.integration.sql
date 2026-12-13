@@ -96,10 +96,12 @@ begin
     v_second bigint;
     v_last bigint;
   begin
+    perform set_config('request.jwt.claim.sub',u2::text,false);
     v_equal_product:=public.rim_bank_create_loan_product(
       bank_id,'Three month equal principal','TST',1000,50000,0,3,'equal_principal',0,false,0,0
     );
     perform public.rim_bank_set_product_status(v_equal_product,'loan','active');
+    perform set_config('request.jwt.claim.sub',u3::text,false);
     v_equal_contract:=public.rim_bank_open_loan(v_equal_product,10001,'open-equal-loan-fixture-01');
     select principal_due_minor_units into v_first from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=1;
     select principal_due_minor_units into v_second from public.rim_bank_loan_schedule(v_equal_contract) where installment_number=2;
@@ -164,7 +166,7 @@ begin
   end if;
 
   select * into balance from public.rim_finance_my_accounts() where currency_code='TST';
-  if balance.balance_minor_units<>109900-due_amount then
+  if balance.balance_minor_units<>119901-due_amount then
     raise exception 'loan repayment wallet debit incorrect: %',balance.balance_minor_units;
   end if;
   if not exists(select 1 from public.rim_bank_loan_schedule(v_contract_id)
