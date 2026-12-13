@@ -187,6 +187,9 @@ begin
   select id into v_bank_asset from rim_private.financial_accounts
   where owner_type='bank' and owner_id=v_product.bank_id
     and currency_code=v_product.currency_code and account_type='asset' for update;
+  if v_bank_asset is null or not exists(select 1 from rim_private.financial_accounts where id=v_bank_asset and status='active') then
+    raise exception 'bank_loan_asset_account_not_active' using errcode='55000';
+  end if;
 
   if v_fee>0 then
     insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
@@ -438,6 +441,9 @@ begin
   select id into v_bank_asset from rim_private.financial_accounts
   where owner_type='bank' and owner_id=v_contract.bank_id
     and currency_code=v_contract.currency_code and account_type='asset' for update;
+  if v_bank_asset is null or not exists(select 1 from rim_private.financial_accounts where id=v_bank_asset and status='active') then
+    raise exception 'bank_loan_asset_account_not_active' using errcode='55000';
+  end if;
 
   v_payment_remaining:=p_amount_minor_units;
   for v_installment in
