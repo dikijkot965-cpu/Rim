@@ -6,6 +6,11 @@ import { MessageCommandService } from '../application/message-command-service.js
 import { MessageOutboxService, isNetworkLikeError } from '../application/message-outbox-service.js';
 import { E2EMessageOutboxService } from '../application/e2e-message-outbox-service.js';
 import { toRimE2ETimelineMessage } from '../security/e2e/e2e-timeline-adapter.js';
+
+function isQueueableSendError(error) {
+  const message = String(error?.message || error || '').toLowerCase();
+  return isNetworkLikeError(error) || /relay.*(not ready|disconnected|unavailable|offline)|transport.*(not ready|disconnected|unavailable)|realtime.*(not ready|disconnected)|websocket.*(closed|disconnect)/.test(message);
+}
 import { ReplyTargetController } from '../application/reply-target-controller.js';
 
 function reportMessageCommand(result, { notify, logger } = {}) {
@@ -190,7 +195,7 @@ export function bindMessageCommandsSurface({
     let result = await messageCommands.sendText(submittedText);
     if (!result?.ok) {
       const err = result?.error;
-      if (isNetworkLikeError(err) || win.navigator?.onLine === false) {
+      if (isQueueableSendError(err) || win.navigator?.onLine === false) {
         const user = getUser?.();
         const conversation = getConversation?.();
         const reply = getReplyTarget?.();

@@ -7,11 +7,15 @@ on:
       - 'src/security/e2e/**'
       - 'src/infrastructure/supabase/e2e-scope-repository.js'
       - 'src/application/message-command-service.js'
+      - 'src/application/e2e-message-outbox-service.js'
+      - 'src/composition/message-commands-surface.js'
+      - 'src/application/message-list-renderer.js'
       - 'src/application/voice-message-controller.js'
       - 'src/app.js'
       - 'assets/js/rim-runtime-bootstrap.js'
       - 'tests/e2e-*.test.js'
       - 'tests/message-command-service.test.js'
+      - 'tests/message-list-renderer.test.js'
       - 'tests/voice-message-controller.test.js'
       - 'tests/app-composition-e2e-scope.test.js'
       - 'package.json'
@@ -39,4 +43,4 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Verify E2E protocol, scope authorization, local history, media and UI paths
-        run: node --test --test-concurrency=1 tests/e2e-*.test.js tests/message-command-service.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js
+        run: node --test --test-concurrency=1 tests/e2e-*.test.js tests/message-command-service.test.js tests/message-list-renderer.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js

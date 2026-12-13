@@ -94,3 +94,15 @@ test('E2E media renders a delegated decrypt action without exposing its key in H
   assert.doesNotMatch(html, /A{43}/);
   assert.doesNotMatch(html, /media-1\.bin/);
 });
+
+
+test('encrypted E2E outbox messages visibly show pending delivery state', () => {
+  const html = buildMessageArticleHtml({
+    id: 'user-a:queue-1', sender_id: 'user-a', body: 'queued secret',
+    created_at: '2026-01-01T12:00:00Z', _rimE2E: true, _rimLocalOnly: true,
+    _rimOutboxPending: true, _rimE2EOutboxPending: true
+  }, { currentUserId: 'user-a', profiles: {}, messages: [] });
+  assert.match(html, /ожидает отправки/);
+  assert.match(html, /data-rim-e2e="true"/);
+  assert.doesNotMatch(html, /rim-send-check/);
+});

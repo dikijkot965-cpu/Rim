@@ -47,6 +47,7 @@ export function buildMessageArticleHtml(message, {
   const body = renderMentionsHtml(message.body || '');
   const id = escapeHtml(message.id);
   const image = imageUrls[message.id] || imageUrls[String(message.id)];
+  const e2eOutboxHint = message._rimE2EOutboxPending ? '<span class="rim-e2e-outbox-status" role="status"> · ожидает отправки</span>' : '';
 
   return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
     ${!mine ? `<div class="message-author">${author}</div>` : ''}
@@ -56,7 +57,7 @@ export function buildMessageArticleHtml(message, {
     ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
     ${message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
     <div class="message-meta">
-      ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}
+      ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${e2eOutboxHint}
       ${(() => {
         if (message._rimLocalOnly || !shouldShowDeliveryTicks(message, currentUserId)) return '';
         const d = resolveDeliveryStatus(message, { peerReadAt, receiptsEnabled });
