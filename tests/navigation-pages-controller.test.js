@@ -78,8 +78,9 @@ test('Tools exposes only implemented economic workspaces and never routes into R
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenCurrencies"/);
-  assert.match(body.innerHTML, /РЦБ/);
-  assert.match(body.innerHTML, /модуль ещё не реализован/);
+  assert.match(body.innerHTML, /Римский Центральный Банк/);
+  assert.match(body.innerHTML, /Ключевая ставка/);
+  assert.match(body.innerHTML, /Экономика каналов/);
   assert.doesNotMatch(body.innerHTML, /rimOpenRinChat|Русская Императорская Нейросеть/);
   assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });
