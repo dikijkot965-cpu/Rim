@@ -105,7 +105,15 @@ export class MCPConnectionController {
         scopes: data.getAll('scopes'),
         expiresInDays: Number(data.get('expires_in_days'))
       });
-      if (this.modal !== modal || generation !== this.modalGeneration) return;
+      if (this.modal !== modal || generation !== this.modalGeneration) {
+        try {
+          if (!result?.connection?.id) throw new Error('Created MCP connection ID is missing.');
+          await this.service.revoke(result.connection.id);
+        } catch {
+          this.notify('MCP-токен создан после закрытия окна, не был показан и не удалось автоматически отозвать подключение. Проверьте настройки MCP.');
+        }
+        return;
+      }
       this.#showToken(result.token, 'MCP-подключение создано', modal, generation);
       form.reset();
       await this.refresh();
@@ -165,7 +173,13 @@ export class MCPConnectionController {
       button.disabled = true;
       try {
         const result = await this.service.rotate(id);
-        if (!isCurrent()) return;
+        if (!isCurrent()) {
+          try { await this.service.revoke(id); }
+          catch {
+            this.notify('Ротация завершилась после закрытия окна, но новый токен не был показан и не удалось автоматически отозвать подключение. Проверьте настройки MCP.');
+          }
+          return;
+        }
         this.#showToken(result.token, 'Токен ротирован', modal, generation);
         await this.refresh();
         if (isCurrent()) this.notify('Старый MCP-токен отозван, новый создан.');

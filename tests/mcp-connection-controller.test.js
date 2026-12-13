@@ -37,9 +37,11 @@ test('late MCP token rotation cannot reveal a token in a newly opened settings m
     closeModal() {},
     confirm() { return true; }
   };
+  const revoked = [];
   const service = {
     list: async () => [],
-    rotate: () => rotation.promise
+    rotate: () => rotation.promise,
+    async revoke(id) { revoked.push(id); }
   };
   const controller = new MCPConnectionController({ service, documentRef, windowRef });
   controller.open();
@@ -60,6 +62,7 @@ test('late MCP token rotation cannot reveal a token in a newly opened settings m
   assert.equal(secondModal.tokenHost.innerHTML, '');
   assert.equal(secondModal.tokenHost.textContent, '');
   assert.equal(firstModal.tokenHost.hidden, true, 'disposed modal must not retain a revealed token');
+  assert.deepEqual(revoked, ['connection-1'], 'a rotated but undisclosed token must be revoked');
 });
 
 test('MCP modal disposal invalidates an in-flight connection refresh', async () => {
@@ -91,4 +94,58 @@ test('MCP modal disposal invalidates an in-flight connection refresh', async () 
 
   assert.equal(currentModal.connectionsHost.innerHTML, currentHtml);
   assert.equal(oldModal.connectionsHost.innerHTML, '<div class="rim-mcp-empty">Загрузка подключений…</div>');
+});
+
+
+test('late MCP token creation is revoked when its modal closes before the token can be shown', async () => {
+  const creation = deferred();
+  const revoked = [];
+  const documentRef = {
+    currentModal: null,
+    querySelector() { return this.currentModal; }
+  };
+  const windowRef = {
+    showModal() { documentRef.currentModal = new FakeModal(); },
+    closeModal() {}
+  };
+  const service = {
+    list: async () => [],
+    create: () => creation.promise,
+    async revoke(id) { revoked.push(id); }
+  };
+  const controller = new MCPConnectionController({ service, documentRef, windowRef });
+  const originalFormData = globalThis.FormData;
+  globalThis.FormData = class {
+    get(name) { return name === 'name' ? 'Local assistant' : '90'; }
+    getAll() { return ['identity:read']; }
+  };
+  try {
+    controller.open();
+    await new Promise(resolve => setImmediate(resolve));
+    const firstModal = documentRef.currentModal;
+    const submitButton = { disabled: false, textContent: '' };
+    const form = {
+      querySelector() { return submitButton; },
+      reset() {}
+    };
+    const pending = firstModal.listeners.submit({
+      target: { closest: () => form },
+      preventDefault() {}
+    });
+
+    controller.dispose();
+    controller.open();
+    await new Promise(resolve => setImmediate(resolve));
+    const secondModal = documentRef.currentModal;
+
+    creation.resolve({ token: 'rim_mcp_created_in_closed_modal', connection: { id: 'connection-created' } });
+    await pending;
+
+    assert.deepEqual(revoked, ['connection-created']);
+    assert.equal(secondModal.tokenHost.hidden, true);
+    assert.equal(secondModal.tokenHost.innerHTML, '');
+  } finally {
+    globalThis.FormData = originalFormData;
+    controller.dispose();
+  }
 });
