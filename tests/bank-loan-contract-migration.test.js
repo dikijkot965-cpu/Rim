@@ -49,6 +49,16 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   assert.match(body, /bank_loan_fee_exceeds_disbursement/i);
 });
 
+test('loan product guard rejects RUB and unsupported early-repayment promises at catalogue write time', () => {
+  const start = migration.indexOf('create or replace function rim_private.guard_rub_bank_loan_product');
+  const end = migration.indexOf('$function$;', start);
+  const body = migration.slice(start, end);
+  assert.notEqual(start, -1);
+  assert.match(body, /new\.currency_code in \('RUB','RUB-RIM'\)/i);
+  assert.match(body, /new\.early_repayment_allowed/i);
+  assert.match(body, /early_repayment_not_available_in_v1/i);
+});
+
 test('loan amortization uses integer minor units, half-even rounding and exact final principal', () => {
   assert.match(migration, /rim_private\.round_half_even/i);
   assert.match(migration, /v_rate:=v_product\.annual_rate_basis_points::numeric\/120000/i);
