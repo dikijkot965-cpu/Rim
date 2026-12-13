@@ -283,3 +283,19 @@
  .rim-finance-workspace-nav{top:0;padding:7px 10px}
  .rim-finance-workspace-nav button{min-height:38px}
 }
+
+
+/* Manual cash-in/out request workflow — compact, accessible and mobile-first. */
+.rim-finance-cash-request{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.rim-finance-cash-request:last-child{border-bottom:0}
+.rim-finance-cash-request>div:first-child{display:grid;gap:4px;min-width:0}
+.rim-finance-cash-request strong{font-size:12px}
+.rim-finance-cash-request small,.rim-finance-payment-instruction small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.rim-finance-request-details{color:var(--text)!important}
+.rim-finance-request-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rim-finance-request-actions button{min-height:32px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px}
+.rim-finance-payment-instruction{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
+.rim-finance-payment-instruction p{margin:5px 0 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rim-finance-payment-instruction strong{font-size:11px}
+.rim-finance-form textarea{width:100%;min-height:78px;resize:vertical;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+@media(max-width:620px){.rim-finance-cash-request{flex-direction:column}.rim-finance-request-actions{width:100%}.rim-finance-request-actions button{flex:1}}
