@@ -96,6 +96,9 @@ test('manual cash requests are server-authorized and settle only through balance
   assert.match(migration, /financial_admin_required/);
   assert.match(migration, /financial_entries/);
   assert.match(migration, /'captured'/);
+  assert.match(migration, /rim_finance_claim_cash_request_push\(uuid,uuid\)/);
+  assert.match(migration, /grant execute on function public\.rim_finance_claim_cash_request_push\(uuid,uuid\) to service_role/);
+  assert.match(migration, /looks_like_card_number/);
   assert.match(migration, /revoke all on function public\.rim_finance_admin_review_cash_request/);
   assert.match(migration, /grant execute on function public\.rim_finance_admin_review_cash_request[\s\S]*to authenticated/);
 });
