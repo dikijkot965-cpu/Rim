@@ -103,8 +103,30 @@ const e2eSignalRuntime = new RimSignalProtocolRuntime({
   getDeviceLinkClient: () => container.get('e2eDeviceLinkClient'),
   requirePrimaryDeviceLinkProof: globalThis.__RIM_CONFIG__?.e2eDeviceLinkPrimaryProofEnabled === true,
   onDecryptedMessage: async (envelope, context = {}) => {
-    const message = await e2eMessageStore.acceptIncoming(envelope, { expectedUserId: context.userId });
-    if (message && String(legacy.getUser?.()?.id || '') === String(context.userId || '')) emitE2EMessage('received', message);
+    const localUserId = String(context.userId || '');
+    if (!localUserId || String(legacy.getUser?.()?.id || '') !== localUserId) return;
+    let payload = null;
+    try { payload = JSON.parse(String(envelope?.content || '')); } catch { /* malformed and control frames are rejected by the local store */ }
+    const isOwnSentSync = payload?.syncMessage?.type === 'sent'
+      && String(envelope?.senderId || envelope?.senderUserId || '') === localUserId;
+    if (!isOwnSentSync && ['rim.chat.text.v1', 'rim.chat.media.v1'].includes(payload?.type)) {
+      const authorization = await e2eScopeRepository.authorizeIncomingMessage({
+        conversationId: payload.conversationId, scopeType: payload.scopeType,
+        scopeEpoch: payload.scopeEpoch,
+        senderUserId: envelope?.senderId || envelope?.senderUserId, localUserId
+      });
+      if (!authorization.ok) {
+        void e2eDiagnostics.record('message_received', {
+          status: 'error', code: 'incoming_scope_authorization_rejected',
+          conversationId: String(payload.conversationId || ''),
+          metadata: { scopeType: String(payload.scopeType || 'legacy_unknown') }
+        });
+        return;
+      }
+    }
+    if (String(legacy.getUser?.()?.id || '') !== localUserId) return;
+    const message = await e2eMessageStore.acceptIncoming(envelope, { expectedUserId: localUserId });
+    if (message && String(legacy.getUser?.()?.id || '') === localUserId) emitE2EMessage('received', message);
   },
   onOutgoingMessage: message => emitE2EMessage('sent', message),
   authorizePeerVerification: async ({ scopeType, conversationId, senderUserId, localUserId }) => {

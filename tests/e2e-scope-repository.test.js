@@ -389,3 +389,60 @@ test('secret direct chats never fall back to plaintext when E2E mode is off or p
     assert.equal(tableReads, 1);
   }
 });
+
+
+test('incoming E2E messages require current membership of both sender and receiver and matching scope epoch', async () => {
+  const responses = {
+    conversations: { data: { id: 'secret-direct', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 7 }, error: null },
+    conversation_members: [{ user_id: 'user-a' }, { user_id: 'user-b' }]
+  };
+  const client = {
+    rpc: async name => {
+      assert.equal(name, 'rim_e2e_get_scope_device_readiness');
+      return { data: [
+        { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+        { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' }
+      ], error: null };
+    },
+    from(table) {
+      let filters = [];
+      const query = {
+        select() { return query; },
+        eq(key, value) { filters.push([key, value]); return query; },
+        maybeSingle: async () => {
+          if (table === 'conversations') return responses.conversations;
+          const members = responses.conversation_members;
+          return filters.some(([key]) => key === 'user_id')
+            ? { data: members.find(row => row.user_id === filters.find(([k]) => k === 'user_id')[1]) || null, error: null }
+            : { data: members, error: null };
+        },
+        then(resolve, reject) {
+          if (table !== 'conversation_members') return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+          return Promise.resolve({ data: responses.conversation_members, error: null }).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+  const repository = new E2EScopeRepository(client, { isTransportReady: () => true });
+  const accepted = await repository.authorizeIncomingMessage({
+    conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 7,
+    senderUserId: 'user-b', localUserId: 'user-a'
+  });
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.value.scopeType, 'direct');
+
+  const stale = await repository.authorizeIncomingMessage({
+    conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 6,
+    senderUserId: 'user-b', localUserId: 'user-a'
+  });
+  assert.equal(stale.ok, false);
+  assert.match(stale.error.message, /версия E2E-переписки изменилась/i);
+
+  const removedSender = await repository.authorizeIncomingMessage({
+    conversationId: 'secret-direct', scopeType: 'direct', scopeEpoch: 7,
+    senderUserId: 'user-c', localUserId: 'user-a'
+  });
+  assert.equal(removedSender.ok, false);
+  assert.match(removedSender.error.message, /больше не является участником/i);
+});

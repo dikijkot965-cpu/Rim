@@ -16,3 +16,13 @@ test('E2E scope repository is resolved from the DI container before composed sur
   assert.ok(chatRuntimeInjection > socialInjection, 'chat runtime must receive the same resolved repository');
   assert.doesNotMatch(app.slice(0, resolution), /\be2eScopeRepository\s*=/, 'no duplicate or premature local binding');
 });
+
+
+test('decrypted E2E chat payloads are authorized against current scope membership before local persistence', () => {
+  const handler = app.indexOf('onDecryptedMessage: async');
+  const authorization = app.indexOf('e2eScopeRepository.authorizeIncomingMessage', handler);
+  const persistence = app.indexOf('e2eMessageStore.acceptIncoming(envelope', handler);
+  assert.ok(handler >= 0);
+  assert.ok(authorization > handler);
+  assert.ok(persistence > authorization);
+});

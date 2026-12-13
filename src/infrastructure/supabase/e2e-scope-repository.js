@@ -133,6 +133,51 @@ export class E2EScopeRepository {
     return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
   }
 
+  /**
+   * Authorize decrypted application messages against the live RIM scope.
+   * Signal authenticates the sender; this check confirms current membership.
+   */
+  async authorizeIncomingMessage({ conversationId, scopeType = null, senderUserId, localUserId, scopeEpoch = null } = {}) {
+    const id = String(conversationId || '');
+    const sender = String(senderUserId || '');
+    const local = String(localUserId || '');
+    if (!id || id.length > 128 || !sender || !local || sender === local) {
+      return Err(new Error('Входящее E2E-сообщение не прошло проверку отправителя и переписки.'));
+    }
+    const normalizedType = scopeType == null || scopeType === '' ? null : String(scopeType);
+    const candidates = normalizedType ? [normalizedType] : ['direct', 'group', 'private_channel'];
+    if (candidates.some(type => !['direct', 'group', 'private_channel'].includes(type))) {
+      return Err(new Error('Входящее E2E-сообщение содержит неизвестный тип переписки.'));
+    }
+    const expectedEpoch = scopeEpoch == null ? null : Number(scopeEpoch);
+    if (expectedEpoch !== null && (!Number.isSafeInteger(expectedEpoch) || expectedEpoch < 0)) {
+      return Err(new Error('Входящее E2E-сообщение содержит некорректную версию переписки.'));
+    }
+    for (const type of candidates) {
+      const input = type === 'direct' ? { type, id, is_secret: true }
+        : type === 'group' ? { type, id, is_private: true }
+          : { type: 'private_channel', id, is_public: false };
+      const checked = await this.getScope(input, local);
+      if (!checked.ok) {
+        if (!normalizedType && checked.error?.message === 'Переписка не найдена или недоступна.') continue;
+        return Err(checked.error || new Error('Не удалось проверить входящую E2E-переписку.'));
+      }
+      const value = checked.value;
+      if (value?.enabled !== true || value?.pendingActivation === true || value?.scope?.e2e_mode !== 'required') {
+        return Err(new Error('Входящее E2E-сообщение относится к переписке, в которой E2E сейчас не активно.'));
+      }
+      const members = new Set((value.memberUserIds || []).map(member => String(member)));
+      if (!members.has(local) || !members.has(sender)) {
+        return Err(new Error('Отправитель больше не является участником этой E2E-переписки.'));
+      }
+      if (expectedEpoch !== null && Number(value.scope?.e2e_epoch) !== expectedEpoch) {
+        return Err(new Error('Версия E2E-переписки изменилась. Устаревшее сообщение отклонено.'));
+      }
+      return Ok({ scope: value.scope, memberUserIds: [...members], scopeType: type });
+    }
+    return Err(new Error('Не удалось найти активную E2E-переписку для входящего сообщения.'));
+  }
+
   isProtocolReady(scope) {
     if (typeof this.isScopeVerified === 'function') return this.isScopeVerified(scope) === true;
     return typeof this.protocolReady === 'function' ? this.protocolReady(scope) === true : this.protocolReady === true;

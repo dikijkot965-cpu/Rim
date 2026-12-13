@@ -885,14 +885,7 @@ export class RimSignalProtocolRuntime {
     return ['direct', 'group', 'private_channel'].includes(type) && Boolean(id) && this.verifiedScopes.has(`${type}:${id}`);
   }
 
-  #assertScopeVerified(scopeType, conversationId) {
-    const key = String(scopeType) + ':' + String(conversationId);
-    if (!this.verifiedScopes.has(key)) {
-      throw new Error('Отправка E2E заблокирована: защищённый обмен с участниками этой переписки ещё не подтверждён.');
-    }
-  }
-
-  async sendDirect(recipientUserId, plaintext, { conversationId, replyTo = null, clientMessageId = null, timestamp = null, media = null } = {}) {
+  async sendDirect(recipientUserId, plaintext, { conversationId, replyTo = null, clientMessageId = null, timestamp = null, media = null, scopeEpoch = null } = {}) {
     const client = await this.initialize();
     const senderUserId = String(this.getUser?.()?.id || '');
     if (!senderUserId || senderUserId !== this.userId) throw new Error('Аккаунт изменился перед E2E-отправкой. Отправка остановлена.');
@@ -911,13 +904,15 @@ export class RimSignalProtocolRuntime {
     const operationId = String(clientMessageId || this.environment.crypto.randomUUID());
     if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
     const localMessageId = `${senderUserId}:${operationId}`;
+    const epoch = scopeEpoch == null ? null : Number(scopeEpoch);
+    if (epoch !== null && (!Number.isSafeInteger(epoch) || epoch < 0)) throw new Error('Некорректная версия E2E-области.');
     const payload = JSON.stringify({
       type: media ? 'rim.chat.media.v1' : 'rim.chat.text.v1',
-      version: 1, messageId: operationId, conversationId: conversation,
+      version: 1, messageId: operationId, conversationId: conversation, scopeType: 'direct',
+      ...(epoch !== null ? { scopeEpoch: epoch } : {}),
       recipientId: recipient, body: content, ...(media ? { media } : {}),
       replyTo: replyTo ? String(replyTo) : null, timestamp,
     });
-    this.#assertScopeVerified('direct', conversation);
     const result = await client.send(recipient, payload, { clientMessageId: operationId, timestamp });
     try { await this.relay.touchScope?.('direct', conversation); } catch (error) { this.logger?.warn?.('e2e.scope.touch_failed', { message: error?.message || String(error) }); }
     void this.diagnostics?.record?.('message_send', { status: 'success', conversationId: conversation, deviceId: this.deviceId, metadata: { transport: 'signal_sdk' } });
@@ -951,7 +946,7 @@ export class RimSignalProtocolRuntime {
     return { ...result, messageId: localMessageId, ...(result?.messageId ? { transportMessageId: String(result.messageId) } : {}), localMessage, localPersisted };
   }
 
-  async sendGroup(memberUserIds, plaintext, { conversationId, scopeType = 'group', replyTo = null, clientMessageId = null, timestamp = null, media = null } = {}) {
+  async sendGroup(memberUserIds, plaintext, { conversationId, scopeType = 'group', replyTo = null, clientMessageId = null, timestamp = null, media = null, scopeEpoch = null } = {}) {
     const client = await this.initialize();
     const senderUserId = String(this.getUser?.()?.id || '');
     if (!senderUserId || senderUserId !== this.userId) throw new Error('Аккаунт изменился перед E2E-отправкой группы.');
@@ -978,14 +973,15 @@ export class RimSignalProtocolRuntime {
     const operationId = String(clientMessageId || this.environment.crypto.randomUUID());
     if (!operationId || operationId.length > 90) throw new Error('Некорректный идентификатор E2E-сообщения.');
     const localMessageId = `${senderUserId}:${operationId}`;
-    this.#assertScopeVerified(scopeType, conversation);
+    const epoch = scopeEpoch == null ? null : Number(scopeEpoch);
+    if (epoch !== null && (!Number.isSafeInteger(epoch) || epoch < 0)) throw new Error('Некорректная версия E2E-области.');
     const deliveries = [];
     for (let offset = 0; offset < recipients.length; offset += 10) {
       const batch = recipients.slice(offset, offset + 10);
       deliveries.push(...await Promise.allSettled(batch.map(async (recipient, batchIndex) => {
         const recipientIndex = offset + batchIndex;
         const sendTimestamp = timestamp + recipientIndex;
-        const payload = JSON.stringify({ type: media ? 'rim.chat.media.v1' : 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation, recipientId: recipients.join(','), body: content, ...(media ? { media } : {}), replyTo: replyTo ? String(replyTo) : null, timestamp });
+        const payload = JSON.stringify({ type: media ? 'rim.chat.media.v1' : 'rim.chat.text.v1', version: 1, messageId: operationId, conversationId: conversation, scopeType, ...(epoch !== null ? { scopeEpoch: epoch } : {}), recipientId: recipients.join(','), body: content, ...(media ? { media } : {}), replyTo: replyTo ? String(replyTo) : null, timestamp });
         const result = await client.send(recipient, payload, { clientMessageId: `${operationId}:${recipient}`, timestamp: sendTimestamp });
         return { recipient, messageId: String(result.messageId || ''), result };
       })));
