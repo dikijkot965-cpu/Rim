@@ -49,6 +49,15 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   assert.match(body, /bank_loan_fee_exceeds_disbursement/i);
 });
 
+test('loan contract terms and amortization schedule cannot be rewritten or deleted', () => {
+  assert.match(migration, /bank_loan_contract_terms_are_immutable/i);
+  assert.match(migration, /bank_loan_contracts_immutable_terms/i);
+  assert.match(migration, /bank_loan_schedule_terms_are_immutable/i);
+  assert.match(migration, /bank_loan_installments_immutable_terms/i);
+  assert.match(migration, /bank_loan_installment_payments_cannot_decrease/i);
+  assert.match(migration, /bank_loan_late_fee_assessment_is_immutable/i);
+});
+
 test('loan product guard rejects RUB and unsupported early-repayment promises at catalogue write time', () => {
   const start = migration.indexOf('create or replace function rim_private.guard_rub_bank_loan_product');
   const end = migration.indexOf('$function$;', start);
