@@ -66,6 +66,8 @@ test('market creation normalizes codes and rejects identical currencies', async 
   const { repository, calls } = fakeRepository();
   const service = new FinancialCoreService({ repository, getUser: () => ({ id:'admin' }) });
   assert.equal((await service.createMarket({ baseCurrencyCode:'LUNA',quoteCurrencyCode:'luna' })).ok,false);
+  assert.equal((await service.createMarket({ baseCurrencyCode:'RUB',quoteCurrencyCode:'LUNA' })).ok,false);
+  assert.equal((await service.createMarket({ baseCurrencyCode:'RUB-RIM',quoteCurrencyCode:'LUNA' })).ok,false);
   const result = await service.createMarket({ baseCurrencyCode:' luna ',quoteCurrencyCode:'qte' });
   assert.equal(result.ok,true);
   assert.deepEqual(calls[0].value,{baseCurrencyCode:'LUNA',quoteCurrencyCode:'QTE'});
