@@ -1,0 +1,96 @@
+name: RIM MCP Auth browser bundle
+
+concurrency:
+  group: rim-mcp-auth-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/application/auth-entrypoint.js'
+      - 'src/application/auth-form-controller.js'
+      - 'src/application/rim-mcp-oauth-bridge.js'
+      - 'tests/rim-mcp-oauth-bridge.test.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/rim-mcp-auth-bundle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-auth-entrypoint:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.12.0'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test and syntax-check the RIM Auth MCP bridge
+        run: |
+          node --check src/application/rim-mcp-oauth-bridge.js
+          node --check src/application/auth-entrypoint.js
+          node --test tests/rim-mcp-oauth-bridge.test.js
+      - name: Build the same-origin RIM Auth entrypoint bundle
+        run: |
+          node --input-type=module <<'NODE'
+          import { createRequire } from 'node:module';
+          const require = createRequire(import.meta.url);
+          const esbuild = require('esbuild');
+          esbuild.buildSync({
+            entryPoints: ['src/application/auth-entrypoint.js'],
+            bundle: true,
+            format: 'esm',
+            platform: 'browser',
+            target: ['es2022'],
+            outfile: 'assets/js/rim-auth-entrypoint.js',
+            minify: true,
+            legalComments: 'none',
+            sourcemap: false
+          });
+          NODE
+      - name: Verify the generated bundle contains the hardened OAuth bridge
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, statSync } from 'node:fs';
+          const path = 'assets/js/rim-auth-entrypoint.js';
+          const bundle = readFileSync(path, 'utf8');
+          const required = [
+            'rim_mcp_oauth',
+            'https://rim-studio-mcp-oauth.dikijkot965.workers.dev/mcp/oauth/authorize/decision',
+            'Некорректный параметр OAuth state.',
+            'Запрос относится к другому MCP-ресурсу.',
+            'Session storage is unavailable'
+          ];
+          for (const marker of required) {
+            if (!bundle.includes(marker)) throw new Error('Generated auth bundle is missing required MCP bridge marker: ' + marker);
+          }
+          if (statSync(path).size < 1000) throw new Error('Generated auth entrypoint is unexpectedly small.');
+          console.log('RIM Auth MCP bridge bundle verified:', statSync(path).size, 'bytes');
+          NODE
+      - name: Publish the verified auth bundle directly to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/js/rim-auth-entrypoint.js
+          if git diff --cached --quiet; then
+            echo "RIM Auth entrypoint bundle is already current."
+            exit 0
+          fi
+          git commit -m "Build RIM Auth MCP bridge browser bundle"
+          git fetch origin main
+          REMOTE_MAIN="$(git rev-parse origin/main)"
+          if [[ "$REMOTE_MAIN" != "$GITHUB_SHA" ]]; then
+            echo "Refusing to publish stale auth assets: main advanced from $GITHUB_SHA to $REMOTE_MAIN." >&2
+            exit 1
+          fi
+          git push origin HEAD:main
