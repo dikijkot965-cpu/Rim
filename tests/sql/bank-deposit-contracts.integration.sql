@@ -72,7 +72,7 @@ begin
     raise exception 'deposit principal was not debited from wallet: %',wallet.balance_minor_units;
   end if;
 
-  if not exists(select 1 from public.rim_bank_my_deposits(10) where v_contract_id=v_contract_id and contract_status='active') then
+  if not exists(select 1 from public.rim_bank_my_deposits(10) where contract_id=v_contract_id and contract_status='active') then
     raise exception 'customer deposit history missing own contract';
   end if;
 
@@ -87,7 +87,7 @@ $deposit$;
 reset role;
 
 update rim_private.bank_deposit_contracts
-set opened_at=clock_timestamp()-interval '11 days',
+set opened_at=clock_timestamp()-interval '11 days 1 minute',
     maturity_at=clock_timestamp()-interval '1 second'
 where customer_user_id='00000000-0000-4000-8000-000000000003'
   and status='active';
