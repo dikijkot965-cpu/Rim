@@ -216,7 +216,8 @@
   "check_command": "npm run check",
   "capacity_claim": "10,000 concurrent users remains a design target only; no load test has established capacity.",
   "tests": [
-    "tests/*.test.js"
+    "tests/*.test.js",
+    "tests/bank-reserve-readiness-audit.test.js"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
