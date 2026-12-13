@@ -72,7 +72,7 @@ begin
   end if;
 
   select count(*),sum(principal_due_minor_units) into schedule_count,principal_sum
-  from rim_private.bank_loan_installments where bank_loan_installments.contract_id=contract_id;
+  from public.rim_bank_loan_schedule(contract_id);
   if schedule_count<>2 or principal_sum<>10000 then
     raise exception 'loan amortization schedule does not reconcile: count %, principal %',schedule_count,principal_sum;
   end if;
@@ -90,14 +90,17 @@ update rim_private.bank_loan_installments
 set due_date=current_date-1
 where contract_id=current_setting('test.loan_contract_id')::uuid and installment_number=1;
 
-select set_config('test.loan_due_amount',(
-  select (
-    principal_due_minor_units+interest_due_minor_units+
-    rim_private.round_half_even((principal_due_minor_units+interest_due_minor_units)::numeric*500/10000)
-  )::text
-  from rim_private.bank_loan_installments
-  where contract_id=current_setting('test.loan_contract_id')::uuid and installment_number=1
-),false);
+select set_config('test.loan_principal_due',principal_due_minor_units::text,false),
+       set_config('test.loan_interest_due',interest_due_minor_units::text,false),
+       set_config('test.loan_late_fee',rim_private.round_half_even(
+         (principal_due_minor_units+interest_due_minor_units)::numeric*500/10000
+       )::text,false),
+       set_config('test.loan_due_amount',(
+         principal_due_minor_units+interest_due_minor_units+
+         rim_private.round_half_even((principal_due_minor_units+interest_due_minor_units)::numeric*500/10000)
+       )::text,false)
+from rim_private.bank_loan_installments
+where contract_id=current_setting('test.loan_contract_id')::uuid and installment_number=1;
 
 set role authenticated;
 do $repayment$
@@ -107,7 +110,9 @@ declare
   result jsonb;
   replay jsonb;
   balance record;
-  installment rim_private.bank_loan_installments%rowtype;
+  principal_due bigint:=current_setting('test.loan_principal_due')::bigint;
+  interest_due bigint:=current_setting('test.loan_interest_due')::bigint;
+  late_fee bigint:=current_setting('test.loan_late_fee')::bigint;
   u2 constant uuid:='00000000-0000-4000-8000-000000000002';
   u3 constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
@@ -118,13 +123,11 @@ begin
   exception when no_data_found then null; end;
 
   perform set_config('request.jwt.claim.sub',u3::text,false);
-  select * into installment from rim_private.bank_loan_installments
-  where bank_loan_installments.contract_id=contract_id and installment_number=1;
   result:=public.rim_bank_repay_loan(contract_id,due_amount,'loan-repay-fixture-01');
   if result->>'status'<>'posted'
-     or (result->>'principal_paid_minor_units')::bigint<>installment.principal_due_minor_units
-     or (result->>'interest_paid_minor_units')::bigint<>installment.interest_due_minor_units
-     or (result->>'late_fee_paid_minor_units')::bigint<>due_amount-installment.principal_due_minor_units-installment.interest_due_minor_units then
+     or (result->>'principal_paid_minor_units')::bigint<>principal_due
+     or (result->>'interest_paid_minor_units')::bigint<>interest_due
+     or (result->>'late_fee_paid_minor_units')::bigint<>late_fee then
     raise exception 'loan repayment allocation incorrect: %',result;
   end if;
   replay:=public.rim_bank_repay_loan(contract_id,due_amount,'loan-repay-fixture-01');
