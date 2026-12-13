@@ -54,6 +54,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
 
   const money = (minor, digits = 2, symbol = '') => formatFinancialAmount(minor, digits, symbol);
   let accountsCache = [], currenciesCache = [];
+  const currencyFractionDigits = currencyCode => {
+    const currency = currenciesCache.find(item => String(item.currency_code ?? '').toUpperCase() === String(currencyCode ?? '').toUpperCase());
+    const digits = Number(currency?.fraction_digits ?? 2);
+    if (!Number.isInteger(digits) || digits < 0 || digits > 6) throw new RangeError('Некорректная точность выбранной валюты.');
+    return digits;
+  };
   const setStatus = (message, isError = false) => {
     const status = overlay?.querySelector('[data-finance-status]');
     if (status) { status.textContent = message; status.dataset.error = isError ? 'true' : 'false'; }
@@ -391,7 +397,10 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }
     const currencies = await service.getCurrencies();
     if (currencies.ok) renderCurrencies(currencies.value || []);
-    else renderCurrencies([]);
+    else {
+      renderCurrencies([]);
+      setStatus('Не удалось загрузить каталог валют: ' + (currencies.error?.message || 'RPC error'), true);
+    }
     const result = await service.getMyAccounts();
     if (!result.ok) {
       renderAccounts([]);
@@ -409,13 +418,16 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (announce) setStatus('Данные счетов и операций обновлены.');
   }
   async function run(operation, successMessage) {
-    if (busy) return;
+    if (busy) { setStatus('Другая финансовая операция ещё выполняется. Дождитесь её завершения.', true); return null; }
     if (!service) {
       setStatus('Supabase RPC-клиент недоступен. Финансовая операция не отправлена.', true);
       return;
     }
     busy = true;
-    overlay?.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    const panel = overlay?.querySelector('.rim-finance-panel');
+    const buttonStates = new Map([...overlay?.querySelectorAll('button') || []].map(button => [button, button.disabled]));
+    if (panel) panel.setAttribute('aria-busy', 'true');
+    buttonStates.forEach((_, button) => { if (!button.matches('[data-finance-close]')) button.disabled = true; });
     setStatus('Обрабатываем запрос…');
     try {
       const result = await operation();
@@ -430,7 +442,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       return null;
     } finally {
       busy = false;
-      overlay?.querySelectorAll('button').forEach(button => { button.disabled = false; });
+      if (panel?.isConnected) panel.removeAttribute('aria-busy');
+      buttonStates.forEach((wasDisabled, button) => { if (button.isConnected) button.disabled = wasDisabled; });
     }
   }
   function close() {
@@ -526,8 +539,9 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!bankingService || !activeBankId) { setStatus('Сначала выберите банк, которым вы управляете.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
-        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, 2));
-        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, 2));
+        const digits = currencyFractionDigits(data.currencyCode);
+        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, digits));
+        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, digits));
         const annualRateBasisPoints = parseFinancialRateBasisPoints(data.rate);
         const earlyWithdrawalPenaltyBasisPoints = parseFinancialRateBasisPoints(data.earlyWithdrawalPenalty || '0');
         void run(() => bankingService.createDepositProduct({
@@ -544,12 +558,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!bankingService || !activeBankId) { setStatus('Сначала выберите банк, которым вы управляете.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
-        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, 2));
-        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, 2));
+        const digits = currencyFractionDigits(data.currencyCode);
+        const minimumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.minimum, digits));
+        const maximumPrincipalMinorUnits = BigInt(parseFinancialAmount(data.maximum, digits));
         const annualRateBasisPoints = parseFinancialRateBasisPoints(data.rate);
         const originationFeeBasisPoints = parseFinancialRateBasisPoints(data.originationFee || '0');
         const lateFeeBasisPoints = parseFinancialRateBasisPoints(data.lateFee || '0');
-        const maximumLateFeeMinorUnits = BigInt(parseFinancialAmount(data.maximumLateFee || '0', 2));
+        const maximumLateFeeMinorUnits = BigInt(parseFinancialAmount(data.maximumLateFee || '0', digits));
         void run(() => bankingService.createLoanProduct({
           bankId: activeBankId, name: data.name, currencyCode: data.currencyCode,
           minimumPrincipalMinorUnits, maximumPrincipalMinorUnits, annualRateBasisPoints,
