@@ -170,7 +170,8 @@ test('cash request service normalizes currency and passes exact minor units with
 test('admin cash request actions are validated and delegated to server authorization', async () => {
   const { repository, calls } = fakeRepository();
   const service = new FinancialCoreService({ repository, getUser: () => ({ id:'u1' }) });
-  assert.equal((await service.adminSetPaymentInstructions({currencyCode:'LUNA',method:'phone_transfer',details:'+79990000000'})).ok,true);
+  assert.equal((await service.adminSetPaymentInstructions({currencyCode:'RUB',method:'phone_transfer',details:'+79990000000'})).ok,true);
+  assert.equal((await service.adminSetPaymentInstructions({currencyCode:'LUNA',method:'phone_transfer',details:'+79990000000'})).ok,false);
   assert.equal((await service.adminListCashRequests({status:'pending',limit:50})).ok,true);
   assert.equal((await service.adminReviewCashRequest({requestId:'request-0001',decision:'settle'})).ok,true);
   assert.deepEqual(calls.map(x=>x.name),['adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest']);
