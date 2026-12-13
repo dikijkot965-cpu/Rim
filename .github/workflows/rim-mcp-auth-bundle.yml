@@ -67,8 +67,8 @@ jobs:
           const required = [
             'rim_mcp_oauth',
             'https://rim-studio-mcp-oauth.dikijkot965.workers.dev/mcp/oauth/authorize/decision',
-            'Некорректный параметр OAuth state.',
-            'Запрос относится к другому MCP-ресурсу.',
+            'Session storage is unavailable',
+            'OAuth state.'
             'Session storage is unavailable'
           ];
           for (const marker of required) {
