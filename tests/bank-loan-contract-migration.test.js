@@ -64,6 +64,7 @@ test('loan amortization uses integer minor units, half-even rounding and exact f
   assert.match(migration, /v_rate:=v_product\.annual_rate_basis_points::numeric\/120000/i);
   assert.match(migration, /v_due_date:=\(v_opened_at\+make_interval\(months=>v_i\)\)::date/i);
   assert.match(migration, /if v_i=v_product\.term_months then\s+v_principal_due:=v_outstanding/i);
+  assert.match(migration, /v_payment:=ceil\(p_principal_minor_units::numeric\/v_product\.term_months\)::bigint/i);
   assert.match(migration, /unique\(contract_id,installment_number\)/i);
 });
 
