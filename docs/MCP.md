@@ -31,12 +31,13 @@ Never commit a real token to Git or place it in a public issue.
 |---|---|---|
 | `rim.identity.me` | `identity:read` | Your own profile |
 | `rim.conversations.list` | `conversations:metadata:read` | Metadata of ordinary conversations you belong to |
+| `rim.conversations.messages` | `messages:read` | Recent plaintext messages from ordinary conversations you belong to; secret and E2E conversations are excluded |
 | `rim.finance.accounts` | `finance:read` | Your own closed-loop virtual-currency balances and reservations |
 | `rim.exchange.markets` | `exchange:read` | RIM virtual-currency markets |
 | `rim.exchange.order_book` | `exchange:read` | Aggregated order book and recent public trades |
 | `rim.exchange.my_orders` | `exchange:read` | Your own orders |
 
-All tools are read-only. Secret conversations and E2E conversations are excluded. MCP does not expose message bodies, ciphertext, message sending, transfers, issuance or order placement.
+All tools are read-only. Message bodies are exposed only when the connection has the explicit `messages:read` scope, and only for conversations the account belongs to where `is_secret=false` and `e2e_mode=off`; encrypted message rows are excluded. Secret conversations and E2E conversations are always excluded. MCP does not expose ciphertext, message sending, transfers, issuance or order placement.
 
 ## Token lifecycle and limits
 

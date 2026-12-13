@@ -23,3 +23,13 @@ Date: 2026-12-11
 - The code-only changes were verified by GitHub Actions: 1,434/1,434 unit/regression tests, 6/6 relay integration tests, required browser smoke tests, architecture/syntax checks, and platform-hardening verification passed.
 - The Iteration 239 release is published only after its own main-branch verification and packaging workflow succeeds.
 - No physical Android device acceptance or 10,000-VU staging capacity run is claimed.
+
+
+## Post-release maintenance — 2026-12-13
+
+- Fixed duplicate Supabase Auth state subscriptions in the local message Outbox. Rebinding the same client is now idempotent; replacing a client releases the old subscription, and disposal remains safe.
+- Hardened the RIM Studio MCP OAuth handoff: the browser now verifies the returned redirect origin, path, original query parameters and OAuth state before navigating. Restricted sessionStorage failures no longer abort RIM Auth startup.
+- Hardened Realtime typing setup: partially created channels are removed if subscription setup throws, and synchronous/asynchronous broadcast failures are contained.
+- Added regression coverage for all three lifecycle boundaries.
+- Verification: 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture/syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment passed.
+- Scope boundary: no financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed.

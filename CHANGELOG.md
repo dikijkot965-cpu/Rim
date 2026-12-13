@@ -1,5 +1,19 @@
 # Changelog
 
+## Post-Iteration 239 maintenance — 2026-12-13
+
+### Reliability and security
+- Make the message Outbox auth-state subscription idempotent; unsubscribe stale auth clients before rebinding and make disposal/rebinding safe.
+- Validate RIM Studio MCP OAuth authorization redirects against the original redirect origin and path, preserve original query parameters, and require the exact OAuth state before browser navigation.
+- Keep RIM Auth startup resilient when restricted browser storage throws from both reads and cleanup attempts.
+- Release partially created Realtime typing channels when channel setup throws; clear the reconnecting indicator only when the failed bind still owns the active conversation.
+- Contain synchronous and asynchronous typing-broadcast transport failures so they cannot interrupt message composition.
+
+### Tests and verification
+- Add Outbox auth-subscription lifecycle regressions, OAuth redirect/storage failure regressions, and Realtime channel setup/broadcast failure regressions.
+- Main-branch verification passed 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture and syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment.
+- No financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed by this maintenance batch.
+
 ## 4.1.8-iteration.239 — 2026-12-11
 
 ### Security
