@@ -88,3 +88,8 @@ The RCB domain now aggregates reserve compliance for multiple banks against a si
 ## Production ledger boundary for RCB reserve reporting — 2026-12-12
 
 The read-only production schema audit found one bank-directory record, but no bank-owned rows in `rim_private.financial_accounts`. The only current financial accounts are two `central_bank` asset accounts (LUN and RUB-RIM). The Ledger does contain the double-entry `financial_entries` table, but there are not yet bank-owned account balances or posted deposit-liability accounts from which a genuine reserve position can be derived. Consequently, `assessBankReserveCompliance` is a tested exact-arithmetic domain calculation only; no live RCB reserve report or regulatory compliance claim is exposed. A server-side report must wait for bank chart-of-accounts creation and actual deposit/loan contract posting through the Ledger.
+
+
+## Bank and RCB reserve-readiness diagnostic — 2026-12-13
+
+`supabase/diagnostics/bank_reserve_readiness_audit.sql` is a read-only production diagnostic for the next bank-accounting integration. It reports posted Ledger normal-side balances by owner/account type/currency, bank-directory and posted-transaction counts, and whether the staged deposit, loan and RCB persistence tables exist. The matching static test prevents DDL/DML or permission changes from entering this diagnostic. It does not create reserve accounts or infer reserves from generic bank assets: an actual reserve report still requires a separately classified bank reserve asset and its corresponding central-bank liability/settlement postings. The diagnostic is not an executable migration and has not been applied to production.
