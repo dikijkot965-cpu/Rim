@@ -305,15 +305,18 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const depositSelect = overlay.querySelector('[data-deposit-preview-product]');
     const loanSelect = overlay.querySelector('[data-loan-preview-product]');
     const activeDeposits = depositProductsCache.filter(item => item.product_status === 'active');
-    const activeLoans = loanProductsCache.filter(item => item.product_status === 'active');
+    const activeLoans = loanProductsCache.filter(item => item.product_status === 'active' && item.early_repayment_allowed !== true);
+    const unsupportedLegacyLoans = loanProductsCache.filter(item => item.product_status === 'active' && item.early_repayment_allowed === true);
     depositSelect.innerHTML = activeDeposits.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
       escapeHTML(item.product_name + ' · ' + displayCurrencyCode(item.currency_code)) + '</option>').join('');
     loanSelect.innerHTML = activeLoans.map(item => '<option value="' + escapeHTML(item.product_id) + '">' +
       escapeHTML(item.product_name + ' · ' + displayCurrencyCode(item.currency_code)) + '</option>').join('');
     depositSelect.disabled = !activeDeposits.length;
+    if (!activeLoans.length && unsupportedLegacyLoans.length) loanSelect.innerHTML = '<option value="">Активные продукты требуют неподдерживаемого досрочного погашения</option>';
     loanSelect.disabled = !activeLoans.length;
     overlay.querySelector('[data-deposit-preview-submit]').disabled = !activeDeposits.length;
     overlay.querySelector('[data-loan-preview-submit]').disabled = !activeLoans.length;
+    if (!activeLoans.length && unsupportedLegacyLoans.length) overlay.querySelector('[data-loan-preview-result]').textContent = 'В каталоге есть старые кредитные продукты с обещанием досрочного погашения. Они не включены в калькулятор до обновления условий.';
   }
 
   function previewProduct(item, type) {
