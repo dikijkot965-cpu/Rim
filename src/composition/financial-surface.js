@@ -285,6 +285,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     depositTarget.innerHTML = depositProductsCache.length ? depositProductsCache.map(item =>
       '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
       '</strong><small>' + escapeHTML(displayCurrencyCode(item.currency_code) + ' · ' + item.product_status) + '</small></div>' +
+      (item.early_repayment_allowed ? '<div class="rim-finance-account-meta">Условия устарели: продукт обещает досрочное погашение, которое текущий расчётный модуль не поддерживает.</div>' : '') +
       '<div class="rim-finance-balance">' + escapeHTML(rate(item.annual_rate_basis_points)) + ' годовых</div>' +
       '<div class="rim-finance-account-meta">Срок: ' + escapeHTML(item.term_days) + ' дн. · ' +
       escapeHTML(money(item.minimum_principal_minor_units,item.fraction_digits,item.currency_code)) + ' — ' +
