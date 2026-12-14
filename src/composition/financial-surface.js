@@ -351,20 +351,30 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (!product) throw new Error('Выберите доступный кредитный продукт.');
     const amount = parseFinancialAmount(data.amount, Number(product.fraction_digits));
     const schedule = calculateLoanSchedule(previewProduct(product, 'loan'), BigInt(amount), data.firstDue);
-    const rows = schedule.installments.slice(0, 12).map(item =>
+    const renderRows = installments => installments.map(item =>
       '<tr><td>' + escapeHTML(item.sequence) + '</td><td>' + escapeHTML(new Intl.DateTimeFormat('ru-RU').format(new Date(item.dueAt))) +
       '</td><td>' + escapeHTML(money(item.principalMinorUnits,product.fraction_digits,product.currency_code)) +
       '</td><td>' + escapeHTML(money(item.interestMinorUnits,product.fraction_digits,product.currency_code)) +
-      '</td><td>' + escapeHTML(money(item.totalMinorUnits,product.fraction_digits,product.currency_code)) + '</td></tr>'
+      '</td><td>' + escapeHTML(money(item.totalMinorUnits,product.fraction_digits,product.currency_code)) +
+      '</td><td>' + escapeHTML(money(item.remainingPrincipalMinorUnits,product.fraction_digits,product.currency_code)) + '</td></tr>'
     ).join('');
+    const tableHead = '<table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Платёж</th><th>Остаток долга</th></tr></thead><tbody>';
+    const previewRows = renderRows(schedule.installments.slice(0, 12));
+    const fullRows = renderRows(schedule.installments);
     overlay.querySelector('[data-loan-preview-result]').innerHTML =
       '<strong>Расчёт графика · ' + escapeHTML(schedule.actualTermMonths) + ' месяцев</strong>' +
       '<div class="rim-finance-balance">' + escapeHTML(money(schedule.totalRepaymentMinorUnits,product.fraction_digits,product.currency_code)) + '</div>' +
-      '<div class="rim-finance-account-meta">Всего процентов: ' + escapeHTML(money(schedule.totalInterestMinorUnits,product.fraction_digits,product.currency_code)) +
+      '<div class="rim-finance-account-meta">К получению после комиссии: ' + escapeHTML(money(schedule.netDisbursementMinorUnits,product.fraction_digits,product.currency_code)) +
+      ' · Первый платёж: ' + escapeHTML(money(schedule.installments[0]?.totalMinorUnits ?? 0n,product.fraction_digits,product.currency_code)) +
+      ' · Всего процентов: ' + escapeHTML(money(schedule.totalInterestMinorUnits,product.fraction_digits,product.currency_code)) +
       ' · Комиссия выдачи: ' + escapeHTML(money(schedule.originationFeeMinorUnits,product.fraction_digits,product.currency_code)) +
-      (schedule.scheduledPaymentMinorUnits == null ? '' : ' · Плановый платёж: ' + escapeHTML(money(schedule.scheduledPaymentMinorUnits,product.fraction_digits,product.currency_code))) +
-      '</div><div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Дата</th><th>Основной долг</th><th>Проценты</th><th>Платёж</th></tr></thead><tbody>' +
-      rows + '</tbody></table></div><small>Показаны первые 12 платежей. Расчётный график, не одобрение кредита и не договор.</small>';
+      ' · Полная стоимость кредита: ' + escapeHTML(money(schedule.totalBorrowingCostMinorUnits,product.fraction_digits,product.currency_code)) +
+      (schedule.scheduledPaymentMinorUnits == null ? '' : ' · Плановый аннуитетный платёж: ' + escapeHTML(money(schedule.scheduledPaymentMinorUnits,product.fraction_digits,product.currency_code))) +
+      '</div><div class="rim-finance-table-wrap">' + tableHead + previewRows + '</tbody></table></div>' +
+      (schedule.installments.length > 12
+        ? '<details class="rim-finance-full-schedule"><summary>Показать весь график · ' + escapeHTML(schedule.installments.length) + ' платежей</summary><div class="rim-finance-table-wrap">' + tableHead + fullRows + '</tbody></table></div></details>'
+        : '') +
+      '<small>Расчётная модель по условиям продукта. Не является одобрением кредита или договором; выдача и погашение договоров пока отключены.</small>';
   }
 
   async function refreshBankProducts() {
