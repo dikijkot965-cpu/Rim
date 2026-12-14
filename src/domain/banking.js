@@ -98,7 +98,7 @@ export function createLoanProduct({
   integer(annualRateBasisPoints, 'Annual loan rate', 0, 100_000);
   integer(termMonths, 'Loan term months', 1, 360);
   if (!['annuity', 'equal_principal'].includes(repaymentMethod)) throw new TypeError('Unsupported loan repayment method.');
-  integer(originationFeeBasisPoints, 'Origination fee', 0, 10_000);
+  integer(originationFeeBasisPoints, 'Origination fee', 0, 9_999);
   if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
   if (earlyRepaymentAllowed) throw new RangeError('Early principal repayment is not available in the current loan engine.');
   integer(lateFeeBasisPoints, 'Late fee', 0, 10_000);
@@ -167,14 +167,17 @@ export function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) 
     }));
   }
   const originationFeeMinorUnits = roundHalfEven(principal * BigInt(definition.originationFeeBasisPoints), RATE_DENOMINATOR);
+  if (originationFeeMinorUnits >= principal) throw new RangeError('Origination fee must be less than the loan principal.');
   return Object.freeze({
     currencyCode: definition.currencyCode, principalMinorUnits: principal,
     repaymentMethod: definition.repaymentMethod,
     actualTermMonths: installments.length,
     scheduledPaymentMinorUnits: definition.repaymentMethod === 'annuity' ? scheduledPayment : null,
     scheduledPrincipalMinorUnits: definition.repaymentMethod === 'equal_principal' ? equalPrincipal : null,
-    originationFeeMinorUnits, totalInterestMinorUnits: totalInterest,
+    originationFeeMinorUnits, netDisbursementMinorUnits: principal - originationFeeMinorUnits,
+    totalInterestMinorUnits: totalInterest,
     totalRepaymentMinorUnits: principal + totalInterest,
+    totalBorrowingCostMinorUnits: totalInterest + originationFeeMinorUnits,
     installments: Object.freeze(installments)
   });
 }
