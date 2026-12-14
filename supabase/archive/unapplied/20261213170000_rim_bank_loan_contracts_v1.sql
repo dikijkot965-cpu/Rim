@@ -181,6 +181,9 @@ begin
   if new.early_repayment_allowed then
     raise exception 'early_repayment_not_available_in_v1' using errcode='23514';
   end if;
+  if new.origination_fee_basis_points>=10000 then
+    raise exception 'bank_loan_origination_fee_must_be_less_than_principal' using errcode='23514';
+  end if;
   return new;
 end;
 $function$;
