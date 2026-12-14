@@ -89,6 +89,10 @@ begin
     where installment_number=1 and due_date=v_first_due_date) then
     raise exception 'loan schedule did not preserve the agreed first payment date';
   end if;
+  if not exists(select 1 from public.rim_bank_loan_schedule(v_contract_id)
+    where installment_number=1 and installment_status='overdue') then
+    raise exception 'loan schedule did not derive overdue status from the due date';
+  end if;
 
   select * into user_balance from public.rim_finance_my_accounts() where currency_code='TST';
   if user_balance.balance_minor_units<>109900 then
