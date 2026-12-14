@@ -55,7 +55,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /calculateDepositMaturity/);
   assert.match(financeSurface, /calculateLoanSchedule/);
   assert.match(financeSurface, /depositProductsCache\.filter\(item => item\.product_status === 'active'\)/);
-  assert.match(financeSurface, /loanProductsCache\.filter\(item => item\.product_status === 'active'\)/);
+  assert.match(financeSurface, /loanProductsCache\.filter\(item => item\.product_status === 'active' && item\.early_repayment_allowed !== true\)/);
   assert.match(financeSurface, /data-deposit-preview/);
   assert.match(financeSurface, /data-loan-preview/);
   assert.match(financeSurface, /data-deposit-preview-result/);
@@ -73,7 +73,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /parseFinancialRateBasisPoints/);
   assert.match(financeSurface, /Создать депозитный продукт/);
   assert.match(financeSurface, /Создать кредитный продукт/);
-  assert.match(financeSurface, /Расчётный график, не одобрение кредита/);
+  assert.match(financeSurface, /Расчётная модель по условиям продукта/);
   assert.match(css, /\.rim-finance-schedule/);
   assert.match(css, /\.rim-finance-table-wrap/);
 
