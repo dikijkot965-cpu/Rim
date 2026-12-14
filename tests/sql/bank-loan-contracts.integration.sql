@@ -70,6 +70,13 @@ begin
     raise exception 'RUB loan product bypassed external settlement guard';
   exception when check_violation then null; end;
 
+  begin
+    perform public.rim_bank_create_loan_product(
+      bank_id,'No net loan proceeds','TST',1000,10000,500,12,'annuity',10000,false,0,0
+    );
+    raise exception 'loan product with 100 percent origination fee was accepted';
+  exception when check_violation then null; end;
+
   perform set_config('request.jwt.claim.sub',u3::text,false);
   perform set_config('TimeZone','Etc/GMT+12',false);
   v_first_due_date:=current_date;
