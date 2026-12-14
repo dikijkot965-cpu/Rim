@@ -25,3 +25,9 @@ test('loan calculator exposes net proceeds, full borrowing cost and full schedul
   assert.match(source, /Остаток долга/);
   assert.match(source, /выдача и погашение договоров пока отключены/);
 });
+
+test('legacy loan products that promise unsupported early repayment are not offered to the calculator', () => {
+  assert.match(source, /item\.early_repayment_allowed !== true/);
+  assert.match(source, /unsupportedLegacyLoans/);
+  assert.match(source, /Условия устарели/);
+});
