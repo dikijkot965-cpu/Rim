@@ -76,12 +76,18 @@ test('loan products validate repayment method, term and bounded late-fee rules',
     bankId: 'bank-1', currencyCode: 'LUNA', name: 'Потребительский',
     minimumPrincipalMinorUnits: 1000n, maximumPrincipalMinorUnits: 1000000n,
     annualRateBasisPoints: 1200, termMonths: 24, repaymentMethod: 'annuity',
-    originationFeeBasisPoints: 100, earlyRepaymentAllowed: true,
+    originationFeeBasisPoints: 100, earlyRepaymentAllowed: false,
     lateFeeBasisPoints: 50, maximumLateFeeMinorUnits: 5000n
   });
   assert.equal(result.ok, true);
   assert.equal(calls[0].value.name, 'Потребительский');
   assert.equal(calls[0].value.maximumLateFeeMinorUnits, 5000n);
+  assert.equal((await service.createLoanProduct({
+    bankId: 'bank-1', currencyCode: 'LUNA', name: 'early repayment',
+    minimumPrincipalMinorUnits: 1000n, maximumPrincipalMinorUnits: 1000000n,
+    annualRateBasisPoints: 1200, termMonths: 24, repaymentMethod: 'annuity',
+    earlyRepaymentAllowed: true
+  })).ok, false);
   assert.equal((await service.createLoanProduct({ bankId: 'bank-1', currencyCode: 'LUNA', name: 'bad', termMonths: 999 })).ok, false);
 });
 
