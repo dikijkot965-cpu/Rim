@@ -17,3 +17,11 @@ test('bank loan product form does not advertise unsupported early repayment by d
 test('loan product submission maps an unchecked early repayment option to false', () => {
   assert.match(source, /earlyRepaymentAllowed: data\.earlyRepaymentAllowed === 'on'/);
 });
+
+test('loan calculator exposes net proceeds, full borrowing cost and full schedule disclosure', () => {
+  assert.match(source, /К получению после комиссии/);
+  assert.match(source, /Полная стоимость кредита/);
+  assert.match(source, /Показать весь график/);
+  assert.match(source, /Остаток долга/);
+  assert.match(source, /выдача и погашение договоров пока отключены/);
+});
