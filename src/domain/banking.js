@@ -89,7 +89,7 @@ export function calculateDepositMaturity(product, principalMinorUnits, accrualDa
 export function createLoanProduct({
   id, bankId, currencyCode, minimumPrincipalMinorUnits, maximumPrincipalMinorUnits,
   annualRateBasisPoints, termMonths, repaymentMethod = 'annuity',
-  originationFeeBasisPoints = 0, earlyRepaymentAllowed = true,
+  originationFeeBasisPoints = 0, earlyRepaymentAllowed = false,
   lateFeeBasisPoints = 0, maximumLateFeeMinorUnits = 0n, status = 'draft'
 }) {
   const minimum = toMinorUnits(minimumPrincipalMinorUnits);
@@ -100,6 +100,7 @@ export function createLoanProduct({
   if (!['annuity', 'equal_principal'].includes(repaymentMethod)) throw new TypeError('Unsupported loan repayment method.');
   integer(originationFeeBasisPoints, 'Origination fee', 0, 10_000);
   if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
+  if (earlyRepaymentAllowed) throw new RangeError('Early principal repayment is not available in the current loan engine.');
   integer(lateFeeBasisPoints, 'Late fee', 0, 10_000);
   const maximumLateFee = nonNegative(maximumLateFeeMinorUnits, 'Maximum late fee');
   if (!['draft', 'active', 'paused', 'retired'].includes(status)) throw new TypeError('Unsupported loan product status.');
