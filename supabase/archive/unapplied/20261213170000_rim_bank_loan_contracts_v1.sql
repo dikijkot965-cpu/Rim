@@ -427,7 +427,13 @@ begin
   return query
     select s.id,s.installment_number,s.due_date,s.principal_due_minor_units,s.interest_due_minor_units,
       s.principal_paid_minor_units,s.interest_paid_minor_units,s.late_fee_minor_units,
-      s.late_fee_paid_minor_units,s.status
+      s.late_fee_paid_minor_units,
+      case
+        when s.status='paid' then 'paid'
+        when s.due_date<current_date then 'overdue'
+        when s.principal_paid_minor_units>0 or s.interest_paid_minor_units>0 or s.late_fee_paid_minor_units>0 then 'partial'
+        else 'due'
+      end
     from rim_private.bank_loan_installments s
     where s.contract_id=p_contract_id
     order by s.installment_number;
