@@ -82,6 +82,15 @@ test('loan amortization uses integer minor units, half-even rounding and exact f
   assert.match(migration, /unique\(contract_id,installment_number\)/i);
 });
 
+test('borrower schedule derives overdue status from the due date without a background job', () => {
+  const start = migration.indexOf('create or replace function public.rim_bank_loan_schedule');
+  const end = migration.indexOf('$function$;', start);
+  const body = migration.slice(start, end);
+  assert.match(body, /when s\.due_date<current_date then 'overdue'/i);
+  assert.match(body, /when s\.status='paid' then 'paid'/i);
+  assert.match(body, /s\.principal_paid_minor_units>0 or s\.interest_paid_minor_units>0/i);
+});
+
 test('repayment allocates capped overdue fees, interest and principal in a deterministic order', () => {
   const start = migration.indexOf('create or replace function public.rim_bank_repay_loan');
   const end = migration.indexOf('$function$;', start);
