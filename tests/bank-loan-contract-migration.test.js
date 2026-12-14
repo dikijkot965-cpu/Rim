@@ -47,7 +47,6 @@ test('loan origination is idempotent, validates active bank/product and rejects 
   assert.match(body, /v_bank\.status<>'active'/i);
   assert.match(body, /rub_bank_loan_requires_external_settlement/i);
   assert.match(body, /early_repayment_not_available_in_v1/i);
-  assert.match(body, /bank_loan_origination_fee_must_be_less_than_principal/i);
   assert.match(body, /bank_loan_amount_out_of_range/i);
   assert.match(body, /bank_loan_fee_exceeds_disbursement/i);
 });
@@ -70,6 +69,7 @@ test('loan product guard rejects RUB and unsupported early-repayment promises at
   assert.match(body, /new\.currency_code in \('RUB','RUB-RIM'\)/i);
   assert.match(body, /new\.early_repayment_allowed/i);
   assert.match(body, /early_repayment_not_available_in_v1/i);
+  assert.match(body, /bank_loan_origination_fee_must_be_less_than_principal/i);
   assert.match(migration, /before insert or update of currency_code,early_repayment_allowed on rim_private\.bank_loan_products/i);
 });
 
