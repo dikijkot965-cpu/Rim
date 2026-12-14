@@ -50,7 +50,10 @@ test('annuity loan schedule amortizes principal and reconciles every installment
   assert.equal(result.installments.reduce((sum, item) => sum + item.totalMinorUnits, 0n), result.totalRepaymentMinorUnits);
   assert.ok(result.totalInterestMinorUnits > 0n);
   assert.equal(result.originationFeeMinorUnits, 1200n);
+  assert.equal(result.netDisbursementMinorUnits, 118800n);
+  assert.equal(result.totalBorrowingCostMinorUnits, result.totalInterestMinorUnits + 1200n);
   assert.equal(result.installments.at(-1).remainingPrincipalMinorUnits, 0n);
+  assert.throws(() => calculateLoanSchedule(loan({ originationFeeBasisPoints:10_000 }),120000n,'2027-01-15'), /between 0 and 9999/);
 });
 
 test('zero-rate equal-principal loan has no interest and clears exact principal', () => {
