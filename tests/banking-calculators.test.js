@@ -17,7 +17,7 @@ const loan = overrides => createLoanProduct({
   id:'loan-1', bankId:'bank-1', currencyCode:'LUNA',
   minimumPrincipalMinorUnits:1000n, maximumPrincipalMinorUnits:100000000n,
   annualRateBasisPoints:1200, termMonths:12, repaymentMethod:'annuity',
-  originationFeeBasisPoints:100, earlyRepaymentAllowed:true,
+  originationFeeBasisPoints:100, earlyRepaymentAllowed:false,
   lateFeeBasisPoints:50, maximumLateFeeMinorUnits:5000n,
   status:'active', ...overrides
 });
@@ -36,6 +36,10 @@ test('daily deposit compounding is deterministic and term bounds are enforced', 
   assert.equal(result.accrualDays, 30);
   assert.throws(() => calculateDepositMaturity(product, 999n, 30), /outside product limits/);
   assert.throws(() => calculateDepositMaturity(product, 1000n, 31), /between 0 and 30/);
+});
+
+test('loan products fail closed when early principal repayment is requested but not implemented', () => {
+  assert.throws(() => loan({ earlyRepaymentAllowed:true }), /not available in the current loan engine/);
 });
 
 test('annuity loan schedule amortizes principal and reconciles every installment', () => {
