@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const source = fs.readFileSync(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
 
-test('message text is painted before asynchronous media hydration', () => {
-  const paintIndex = source.indexOf('box.innerHTML = messages.map');
-  const hydrateIndex = source.indexOf('void this.#hydrateImages');
-  assert.ok(paintIndex >= 0 && hydrateIndex > paintIndex);
-  assert.match(source, /withTimeout\(this\.\#loadProfiles/);
+test('message text is painted before asynchronous profile and media enrichment', () => {
+  const paintIndex = source.indexOf('else box.innerHTML = html');
+  const profileHydrateIndex = source.indexOf('void this.#hydrateProfiles');
+  const mediaHydrateIndex = source.indexOf('void this.#hydrateImages');
+  assert.ok(paintIndex >= 0 && profileHydrateIndex > paintIndex);
+  assert.ok(mediaHydrateIndex > paintIndex);
+  assert.match(source, /withTimeout\(\s*this\.\#loadProfiles/);
   assert.match(source, /5000, 'media_url_timeout'/);
 });
 
