@@ -227,7 +227,7 @@ async function listSharedChats(userId: string) {
   const ids = [...new Set((memberships || []).map((x: any) => x.conversation_id))];
   if (!ids.length) return [];
   const { data: conversations, error: convError } = await db.from("conversations")
-    .select("id,type,title,is_secret,e2e_mode,created_at").in("id", ids).order("created_at", { ascending: false });
+    .select("id,type,title,is_secret,e2e_mode,created_at,direct_key").in("id", ids).order("created_at", { ascending: false });
   if (convError) throw convError;
   const allowed = (conversations || []).filter((c: any) => c.is_secret !== true && c.e2e_mode === "off");
   if (!allowed.length) return [];
@@ -257,7 +257,9 @@ async function listSharedChats(userId: string) {
       ...conversation,
       consent: consentMap.get(conversation.id + ":" + userId) || null,
       all_read_consented: allReadConsented,
-      participant_count: participantIds.length
+      participant_count: participantIds.length,
+      is_rin_direct: conversation.type === "direct" && botId !== null &&
+        conversation.direct_key === [userId, botId].sort().join("_")
     };
   });
 }
@@ -416,6 +418,11 @@ async function handleAction(actor: Actor, body: any) {
       const { data: membership, error: membershipError } = await db.from("conversation_members")
         .select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
       if (membershipError || !membership) throw new Error("not_a_conversation_member");
+      const { data: botRegistry } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+      if (conversation.type === "direct" && botRegistry?.bot_user_id &&
+          conversation.direct_key === [actor.id, botRegistry.bot_user_id].sort().join("_")) {
+        throw new Error("rin_direct_chat_is_not_a_shared_conversation");
+      }
       const [{ data: members, error: membersError }, { data: consents, error: consentsError }, { data: bot }] = await Promise.all([
         db.from("conversation_members").select("user_id").eq("conversation_id", id),
         db.from("rim_rin_chat_consents").select("user_id,read_enabled").eq("conversation_id", id),
