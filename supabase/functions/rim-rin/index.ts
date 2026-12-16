@@ -341,12 +341,32 @@ async function handleAction(actor: Actor, body: any) {
     const id = String(body.message_id || "");
     const content = String(body.content || "").trim();
     if (!id || !content || content.length > 12000) throw new Error("message_id_and_valid_content_required");
-    const { data, error } = await db.rpc("rim_rin_edit_message", {
-      p_user_id: actor.id, p_message_id: id, p_content: content
+    const { data: message, error: messageError } = await db.from("rim_rin_messages")
+      .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new Error("message_not_found");
+    const { data: versions, error: versionsError } = await db.from("rim_rin_message_versions")
+      .select("version_no,content").eq("message_id", id).eq("user_id", actor.id)
+      .order("version_no", { ascending: false });
+    if (versionsError) throw versionsError;
+    let nextVersion = versions?.[0]?.version_no || 0;
+    if (!versions?.length || versions[0].content !== message.content) {
+      nextVersion += 1;
+      const snapshot = await db.from("rim_rin_message_versions").insert({
+        message_id: id, user_id: actor.id, version_no: nextVersion, content: message.content
+      });
+      if (snapshot.error) throw snapshot.error;
+    }
+    nextVersion += 1;
+    const savedVersion = await db.from("rim_rin_message_versions").insert({
+      message_id: id, user_id: actor.id, version_no: nextVersion, content
     });
-    if (error) throw error;
-    if (!data?.message) throw new Error("message_edit_failed");
-    return data;
+    if (savedVersion.error) throw savedVersion.error;
+    const { data: updated, error: updateError } = await db.from("rim_rin_messages")
+      .update({ content }).eq("id", id).eq("user_id", actor.id)
+      .select("id,role,content,created_at").single();
+    if (updateError) throw updateError;
+    return { message: updated };
   }
   if (action === "message_versions") {
     const id = String(body.message_id || "");
@@ -368,12 +388,34 @@ async function handleAction(actor: Actor, body: any) {
     const id = String(body.message_id || "");
     const versionNo = Number(body.version_no);
     if (!id || !Number.isInteger(versionNo) || versionNo < 1) throw new Error("message_id_and_version_required");
-    const { data, error } = await db.rpc("rim_rin_restore_message_version", {
-      p_user_id: actor.id, p_message_id: id, p_version_no: versionNo
-    });
-    if (error) throw error;
-    if (!data?.message) throw new Error("message_version_restore_failed");
-    return data;
+    const { data: message, error: messageError } = await db.from("rim_rin_messages")
+      .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new Error("message_not_found");
+    const { data: target, error: targetError } = await db.from("rim_rin_message_versions")
+      .select("version_no,content").eq("message_id", id).eq("user_id", actor.id)
+      .eq("version_no", versionNo).maybeSingle();
+    if (targetError) throw targetError;
+    if (!target) throw new Error("message_version_not_found");
+    if (target.content !== message.content) {
+      const { data: versions, error: versionsError } = await db.from("rim_rin_message_versions")
+        .select("version_no,content").eq("message_id", id).eq("user_id", actor.id)
+        .order("version_no", { ascending: false }).limit(1);
+      if (versionsError) throw versionsError;
+      const latest = versions?.[0];
+      if (!latest || latest.content !== message.content) {
+        const snapshot = await db.from("rim_rin_message_versions").insert({
+          message_id: id, user_id: actor.id, version_no: (latest?.version_no || 0) + 1, content: message.content
+        });
+        if (snapshot.error) throw snapshot.error;
+      }
+      const { data: restored, error: restoreError } = await db.from("rim_rin_messages")
+        .update({ content: target.content }).eq("id", id).eq("user_id", actor.id)
+        .select("id,role,content,created_at").single();
+      if (restoreError) throw restoreError;
+      return { message: restored };
+    }
+    return { message };
   }
   if (action === "prepare_generation") {
     const settings = await getSettings(actor.id);
