@@ -543,13 +543,15 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     overlay?.remove(); overlay = null;
     documentRef.body.classList.remove('rim-finance-open');
   }
-  function open(pane = 'wallet') {
+  function open(pane = 'wallet', exchangeView = 'currencies') {
     const allowedPanes = ['wallet','exchange','banks'];
     activePane = ['currencies','issuance'].includes(pane) ? 'exchange' : (allowedPanes.includes(pane) ? pane : 'wallet');
+    activeExchangeView = pane === 'issuance' ? 'issuance' : (['currencies','trading','issuance'].includes(exchangeView) ? exchangeView : 'currencies');
     if (!getUser?.()?.id) { notify('Для доступа к финансовому разделу необходимо войти в RIM.'); return; }
     if (overlay) {
       overlay.hidden = false;
       overlay.querySelector('[data-finance-pane-button="' + (activePane || 'wallet') + '"]')?.click();
+      if (activePane === 'exchange') overlay.querySelector('[data-exchange-view-button="' + activeExchangeView + '"]')?.click();
       return;
     }
     overlay = documentRef.createElement('section');
@@ -625,7 +627,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const selected = allowed.has(pane) ? pane : 'wallet';
       overlay.querySelector('[data-exchange-subnav]').hidden = selected !== 'exchange';
       overlay.querySelectorAll('[data-finance-pane]').forEach(node => { node.hidden = node.getAttribute('data-finance-pane') !== selected; });
-      if (selected === 'exchange') selectExchangeView('currencies');
+      if (selected === 'exchange') selectExchangeView(activeExchangeView);
       overlay.querySelectorAll('[data-finance-pane-button]').forEach(button => {
         if (button.getAttribute('data-finance-pane-button') === selected) button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
@@ -634,6 +636,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const selectExchangeView = view => {
       const allowed = new Set(['currencies','trading','issuance']);
       const selected = allowed.has(view) ? view : 'currencies';
+      activeExchangeView = selected;
       overlay.querySelectorAll('[data-exchange-view]').forEach(node => { node.hidden = node.getAttribute('data-exchange-view') !== selected; });
       overlay.querySelectorAll('[data-exchange-view-button]').forEach(button => {
         if (button.getAttribute('data-exchange-view-button') === selected) button.setAttribute('aria-current','page');
@@ -910,6 +913,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     documentRef.body.append(overlay);
     documentRef.body.classList.add('rim-finance-open');
     overlay.querySelector('[data-finance-pane-button="' + (activePane || 'wallet') + '"]')?.click();
+    if (activePane === 'exchange') overlay.querySelector('[data-exchange-view-button="' + activeExchangeView + '"]')?.click();
     void refresh();
     void refreshExchange();
     void refreshBanking();
@@ -917,11 +921,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
   let activePane = 'wallet';
+  let activeExchangeView = 'currencies';
   windowRef.rimOpenFinance = open;
   windowRef.rimOpenFinanceSection = pane => open(pane);
   windowRef.rimOpenExchanges = () => windowRef.rimOpenFinanceSection('exchange');
   windowRef.rimOpenBanks = () => windowRef.rimOpenFinanceSection('banks');
   windowRef.rimOpenCurrencies = () => windowRef.rimOpenFinanceSection('exchange');
+  windowRef.rimOpenImperialFinance = () => open('exchange','issuance');
   windowRef.rimCloseFinance = close;
   return { open,close,refresh,dispose() {
     close(); documentRef.removeEventListener('keydown',escapeHandler);
