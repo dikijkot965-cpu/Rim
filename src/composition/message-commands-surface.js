@@ -72,21 +72,28 @@ export function bindMessageCommandsSurface({
       const activeId = getConversation?.()?.id;
       if (String(activeId) !== String(conversationId)) return;
       const current = getMessages?.() || [];
+      // Realtime can deliver the committed row before the send promise resolves.
+      // Remove that duplicate first, then replace the local pending row in place.
+      const updated = current.filter(row => String(row.id) !== String(message.id));
       const optimisticIndex = message._rimOptimisticId
-        ? current.findIndex(row => row?._rimPending === true && String(row.id) === String(message._rimOptimisticId))
+        ? updated.findIndex(row => row?._rimPending === true && String(row.id) === String(message._rimOptimisticId))
         : -1;
-      const existingIndex = current.findIndex(row => String(row.id) === String(message.id));
+      const existingIndex = updated.findIndex(row => String(row.id) === String(message.id));
       const targetIndex = optimisticIndex >= 0 ? optimisticIndex : existingIndex;
       if (targetIndex >= 0) {
-        const updated = [...current];
-        updated[targetIndex] = { ...updated[targetIndex], ...message };
+        const reconciled = { ...updated[targetIndex], ...message };
+        delete reconciled._rimPending;
+        delete reconciled._rimOptimisticId;
+        updated[targetIndex] = reconciled;
         setMessages?.(updated);
         await win.renderMessages?.();
         const box = doc.getElementById('messages');
         if (box) box.scrollTop = box.scrollHeight;
         return;
       }
-      setMessages?.([...(current || []), message]);
+      const reconciled = { ...message };
+      delete reconciled._rimOptimisticId;
+      setMessages?.([...updated, reconciled]);
       const box = doc.getElementById('messages');
       const stickBottom = box ? (box.scrollHeight - box.scrollTop - box.clientHeight < 120) : true;
       await win.renderMessages?.();
