@@ -31,6 +31,7 @@ export class ReadReceiptController {
     this.channel = null;
     this.conversationId = null;
     this.bindSequence = 0;
+    this.renderSequence = 0;
     this.lastPeerReadAt = null;
     this.disposed = false;
     if (typeof document !== 'undefined' && !document.getElementById('rim-read-receipt-style')) {
@@ -63,7 +64,7 @@ export class ReadReceiptController {
     const enabled = this.isReadReceiptsEnabled();
     try {
       this.window?.__rimMessageListRenderer?.setDeliveryContext?.({
-        peerReadAt: peerReadAt ?? this.lastPeerReadAt,
+        peerReadAt,
         receiptsEnabled: enabled
       });
     } catch { /* optional */ }
@@ -93,15 +94,28 @@ export class ReadReceiptController {
   }
 
   async render() {
+    const sequence = ++this.renderSequence;
     this.applyTicks(null);
     const conversation = this.getActiveConversation?.();
     if (!conversation?.id || !this.isReadReceiptsEnabled()) return;
+    // The legacy cursor is meaningful only for a one-to-one conversation.
+    // In groups, the newest participant cursor cannot establish that all peers
+    // have read a message, so never display it as a universal read receipt.
+    if (conversation.type === 'group' || conversation.type === 'channel') {
+      this.lastPeerReadAt = null;
+      this.applyTicks(null);
+      return;
+    }
+    const userId = String(this.getUser?.()?.id ?? '');
     try {
       const peerReadAt = await this.getPeerReadAt(conversation.id);
-      if (String(this.getActiveConversation?.()?.id) !== String(conversation.id)) return;
+      if (sequence !== this.renderSequence
+        || String(this.getUser?.()?.id ?? '') !== userId
+        || String(this.getActiveConversation?.()?.id) !== String(conversation.id)) return;
       this.lastPeerReadAt = peerReadAt;
       this.applyTicks(peerReadAt);
     } catch (error) {
+      if (sequence !== this.renderSequence) return;
       this.logger?.warn?.('chat.read_receipts.refresh.failed', { message: error?.message, conversationId: conversation.id });
     }
   }
@@ -112,12 +126,22 @@ export class ReadReceiptController {
       await this.render();
       return;
     }
-    await this.unbind();
-    if (!id || this.disposed || !this.isReadReceiptsEnabled()) return;
+
     const sequence = ++this.bindSequence;
+    ++this.renderSequence;
+    const previous = this.channel;
+    this.channel = null;
+    this.conversationId = null;
+    this.lastPeerReadAt = null;
+    if (previous) {
+      try { await this.client.removeChannel(previous); }
+      catch (error) { this.logger?.warn?.('chat.read_receipts.unsubscribe.failed', { message: error?.message }); }
+    }
+    if (sequence !== this.bindSequence || !id || this.disposed || !this.isReadReceiptsEnabled()) return;
+
     this.conversationId = id;
     try {
-      this.channel = this.client.channel(`rim-read-receipts-${id}`)
+      const channel = this.client.channel(`rim-read-receipts-${id}`)
         .on('postgres_changes', {
           event: '*', schema: 'public', table: 'conversation_read_state',
           filter: `conversation_id=eq.${id}`
@@ -126,14 +150,21 @@ export class ReadReceiptController {
           await this.render();
         })
         .subscribe();
+      if (sequence !== this.bindSequence) {
+        try { await this.client.removeChannel(channel); } catch { /* stale subscription */ }
+        return;
+      }
+      this.channel = channel;
       await this.render();
     } catch (error) {
+      if (sequence !== this.bindSequence) return;
       this.logger?.warn?.('chat.read_receipts.subscribe.failed', { message: error?.message, conversationId: id });
     }
   }
 
   async unbind() {
     ++this.bindSequence;
+    ++this.renderSequence;
     const channel = this.channel;
     this.channel = null;
     this.conversationId = null;
