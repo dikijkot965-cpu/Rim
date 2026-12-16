@@ -18,7 +18,8 @@ test('owner currency creation is authenticated, bounded, and creates a distinct 
   assert.match(body, /values\('issuer',v_actor,p_currency_code,'asset'\)/i);
   assert.match(body, /'RUB','RUB-RIM'/);
   assert.match(migration, /c\.currency_code='LUN'/);
-  assert.match(migration, /c\.allow_trading=true/);
+  // PostgreSQL UPDATE targets use the unqualified column name in SET.
+  assert.match(migration, /set allow_trading=true/i);
 });
 
 test('owner issuance enforces ownership, cap, exact integer supply, idempotency and balanced immutable entries', () => {
