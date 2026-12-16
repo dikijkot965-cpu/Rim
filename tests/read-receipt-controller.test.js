@@ -120,3 +120,35 @@ test('Realtime read-state subscription is scoped and removed when disposed', asy
   await controller.dispose();
   assert.equal(removed, 1);
 });
+
+
+test('stale read-receipt query cannot paint after account switch in the same conversation', async () => {
+  let user = { id: 'user-a' };
+  let resolveRead;
+  const controller = new ReadReceiptController({
+    client: {}, getUser: () => user,
+    getActiveConversation: () => ({ id: 'direct-1', type: 'direct' }),
+    getMessages: () => [], getPreferences: () => ({ showRead: true })
+  });
+  let paints = 0;
+  controller.applyTicks = () => { paints += 1; };
+  controller.getPeerReadAt = () => new Promise(resolve => { resolveRead = resolve; });
+  const pending = controller.render();
+  user = { id: 'user-b' };
+  resolveRead(Date.parse('2026-12-16T10:00:00Z'));
+  await pending;
+  assert.equal(paints, 1);
+});
+
+test('group conversations never treat one peer cursor as a universal read receipt', async () => {
+  let queries = 0;
+  const controller = new ReadReceiptController({
+    client: { from() { queries += 1; throw new Error('group receipts must not query a single cursor'); } },
+    getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => ({ id: 'group-1', type: 'group' }),
+    getMessages: () => [], getPreferences: () => ({ showRead: true })
+  });
+  await controller.render();
+  assert.equal(queries, 0);
+  assert.equal(controller.lastPeerReadAt, null);
+});
