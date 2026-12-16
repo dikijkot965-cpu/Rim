@@ -140,7 +140,7 @@
   // The modular settings controller owns the settings shell and role editor.
   // This compatibility add-on only hydrates invite links when modular settings are absent.
   const baseChannelSettings=window.rimOpenChannelSettings;
-  if(typeof baseChannelSettings==='function'&&!window.__RIM_CHANNEL_SETTINGS_CONTROLLER_OWNED){
+  if(typeof baseChannelSettings==='function'&&!window.__RIM_CHANNEL_SETTINGS_OWNED){
     window.rimOpenChannelSettings=async function(){
       await baseChannelSettings.apply(this,arguments);
       const c=window.currentChannel,modal=$('modalRoot')?.querySelector('.modal'),box=modal?.querySelector('.rim-channel-settings');
