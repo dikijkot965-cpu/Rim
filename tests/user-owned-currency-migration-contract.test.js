@@ -41,6 +41,7 @@ test('currency owners can list only their own base currency and cannot activate 
   assert.ok(start >= 0);
   assert.match(body, /v_base\.issuer_user_id is distinct from v_actor/i);
   assert.match(body, /exchange_quote_currency_not_tradable/i);
+  assert.match(body, /set search_path = pg_catalog, auth, rim_private/i);
   assert.match(body, /if v_admin then/i);
   assert.match(body, /where currency_code=p_base_currency_code/i);
   assert.match(body, /'RUB','RUB-RIM'/);
