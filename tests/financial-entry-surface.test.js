@@ -96,18 +96,23 @@ test('financial transfers resolve usernames to immutable UUIDs before confirmati
 });
 
 
-test('finance panes are siblings so the currency management pane is not hidden by the wallet pane', () => {
-  const walletStart = financeSurface.indexOf('<section data-finance-pane="wallet">');
-  const secondCurrenciesStart = financeSurface.indexOf('<section data-finance-pane="currencies" hidden>', walletStart);
-  const walletEnd = financeSurface.indexOf('</section>', walletStart);
-  assert.ok(walletStart >= 0);
-  assert.ok(secondCurrenciesStart > walletStart);
-  assert.ok(walletEnd > walletStart && walletEnd < secondCurrenciesStart);
+test('finance navigation has exactly three destinations and exchange owns currency, trading and issuance views', () => {
+  const topLevelButtons = financeSurface.match(/<button[^>]*data-finance-pane-button=/g) || [];
+  assert.equal(topLevelButtons.length, 3);
+  assert.match(financeSurface, /data-finance-pane-button="wallet"/);
+  assert.match(financeSurface, /data-finance-pane-button="exchange"/);
+  assert.match(financeSurface, /data-finance-pane-button="banks"/);
+  assert.match(financeSurface, /data-exchange-view="currencies"/);
+  assert.match(financeSurface, /data-exchange-view="trading"/);
+  assert.match(financeSurface, /data-exchange-view="issuance"/);
+  assert.doesNotMatch(financeSurface, /data-finance-pane-button="currencies"/);
+  assert.doesNotMatch(financeSurface, /data-finance-pane-button="issuance"/);
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
-  assert.match(financeSurface, /const allowedPanes = \['wallet','currencies','issuance','banks','exchange'\]/);
-  assert.match(financeSurface, /activePane = allowedPanes\.includes\(pane\) \? pane : 'wallet'/);
+  assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks'\]/);
+  assert.match(financeSurface, /activePane = \['currencies','issuance'\]\.includes\(pane\) \? 'exchange'/);
+  assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks'\]\)/);
 });
 
 
@@ -126,10 +131,10 @@ test('bank product amounts use the selected currency precision', () => {
 });
 
 
-test('internal issuance is exposed as a dedicated finance workspace, not buried in currency settings', () => {
-  assert.match(financeSurface, /data-finance-pane-button="issuance"/);
-  assert.match(financeSurface, /<span>Эмиссия<\/span>/);
-  assert.match(financeSurface, /data-finance-pane="issuance"/);
+test('currency issuance is an exchange subview, not a top-level finance destination', () => {
+  assert.match(financeSurface, /data-exchange-view-button="issuance"/);
+  assert.match(financeSurface, /data-exchange-view="issuance"/);
+  assert.doesNotMatch(financeSurface, /data-finance-pane="issuance"/);
   assert.match(financeSurface, /data-finance-issue/);
   assert.match(financeSurface, /service\.issueToUser/);
   assert.match(financeSurface, /PostgreSQL повторно проверяет полномочия/);
@@ -155,7 +160,7 @@ test('financial admin can enable push notifications for cash-request alerts', ()
 });
 
 
-test('RUB customer-facing label is canonicalized', () => { assert.match(financeSurface, /Российский рубль/); assert.match(financeSurface, /RIM · FINANCE/); assert.match(financeSurface, /Ассигнационный рынок/); });
+test('RUB customer-facing label is canonicalized', () => { assert.match(financeSurface, /Российский рубль/); assert.match(financeSurface, /RIM · FINANCE/); assert.match(financeSurface, /Биржи/); });
 
 test('wallet creation remains available for supported currencies while cash operations are RUB-only', () => {
   const start = financeSurface.indexOf('data-finance-open-wallet');
@@ -169,8 +174,10 @@ test('wallet creation remains available for supported currencies while cash oper
 });
 
 
-test('finance workspace uses a responsive sidebar layout and full-width operation panels', () => {
+test('finance workspace uses responsive, dedicated wallet and exchange subviews', () => {
   assert.match(financeCss, /grid-template-columns:238px minmax\(0,1fr\)/);
-  assert.match(financeCss, /\.rim-finance-panel-content>section\[data-finance-pane=wallet\]>\.rim-finance-forms/);
+  assert.match(financeCss, /\.rim-finance-wallet-nav/);
+  assert.match(financeCss, /\.rim-exchange-workspace-nav/);
+  assert.match(financeCss, /\.rim-finance-wallet-view\[hidden\]/);
   assert.match(financeCss, /@media\(max-width:620px\)/);
 });
