@@ -30,11 +30,6 @@ begin
       where currency_code='USR2' and fraction_digits=3 and total_supply_minor_units=50000)<>1 then
     raise exception 'issuer-owned currency catalogue incorrect';
   end if;
-  if (select count(*) from rim_private.financial_entries e
-      join rim_private.financial_transactions t on t.id=e.transaction_id
-      where t.idempotency_key in ('user-currency-issue-01','user-currency-issue-02'))<>4 then
-    raise exception 'owner issuance did not create two balanced ledger pairs';
-  end if;
   begin
     perform public.rim_finance_issue_my_currency(recipient,'USR2',1,'user-currency-over-cap');
     raise exception 'non-issuer was allowed to issue';
@@ -47,7 +42,7 @@ begin
     raise exception 'idempotent replay failed after cap reached';
   end if;
   market_id:=public.rim_exchange_create_market('USR2','TST');
-  if not exists(select 1 from rim_private.exchange_markets where id=market_id and base_currency_code='USR2' and quote_currency_code='TST') then
+  if not exists(select 1 from public.rim_exchange_list_markets() where market_id=market_id and base_currency_code='USR2' and quote_currency_code='TST') then
     raise exception 'issuer could not list their own currency';
   end if;
 end
@@ -70,6 +65,11 @@ reset role;
 
 do $owner_currency_acl_and_integrity$
 begin
+  if (select count(*) from rim_private.financial_entries e
+      join rim_private.financial_transactions t on t.id=e.transaction_id
+      where t.idempotency_key in ('user-currency-issue-01','user-currency-issue-02'))<>4 then
+    raise exception 'owner issuance did not create two balanced ledger pairs';
+  end if;
   if has_function_privilege('anon','public.rim_finance_create_my_currency(text,text,text,smallint,bigint)','execute')
      or has_function_privilege('anon','public.rim_finance_issue_my_currency(uuid,text,bigint,text)','execute')
      or has_function_privilege('anon','public.rim_exchange_create_market(text,text)','execute') then
