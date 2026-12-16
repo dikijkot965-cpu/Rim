@@ -1,5 +1,16 @@
 \set ON_ERROR_STOP on
+insert into rim_private.financial_currencies(currency_code,name,symbol,fraction_digits,status,issuer_user_id)
+values('LUN','Римская Луна','ℒ',2,'active','00000000-0000-4000-8000-000000000001')
+on conflict(currency_code) do nothing;
 \i supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql
+
+do $platform_quote_currency$
+begin
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN' and allow_trading=true) then
+    raise exception 'platform LUN quote currency was not enabled';
+  end if;
+end
+$platform_quote_currency$;
 
 -- TST was created by the isolated financial core integration fixture.
 update rim_private.financial_currencies set allow_trading=true where currency_code='TST';
