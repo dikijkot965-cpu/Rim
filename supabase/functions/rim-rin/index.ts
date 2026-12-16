@@ -436,15 +436,26 @@ async function handleAction(actor: Actor, body: any) {
       const { data: rows, error: rowsError } = await db.from("chat_messages")
         .select("sender_id,body,created_at").eq("conversation_id", id)
         .is("encryption_version", null).is("encrypted_payload", null)
-        .order("created_at", { ascending: false }).limit(100);
+        .order("created_at", { ascending: false }).limit(50);
       if (rowsError) throw rowsError;
       const transcript = (rows || []).reverse().filter((row: any) => typeof row.body === "string" && row.body.trim());
       if (!transcript.length) throw new Error("no_plaintext_messages_to_analyze");
-      messages = [
-        ...transcript.map((row: any) => ({
+      const speakerLabels = new Map<string, string>();
+      let remainingCharacters = 60000;
+      const transcriptMessages: Array<{ role: string; content: string }> = [];
+      for (const row of transcript) {
+        if (remainingCharacters <= 0) break;
+        const senderId = String(row.sender_id || "");
+        if (!speakerLabels.has(senderId)) speakerLabels.set(senderId, "Участник " + String(speakerLabels.size + 1));
+        const bodyText = String(row.body).slice(0, Math.min(1800, remainingCharacters));
+        remainingCharacters -= bodyText.length;
+        transcriptMessages.push({
           role: "user",
-          content: "[Сообщение участника переписки; " + String(row.created_at || "") + "] " + String(row.body).slice(0, 5000)
-        })),
+          content: "[" + speakerLabels.get(senderId) + "; " + String(row.created_at || "") + "] " + bodyText
+        });
+      }
+      messages = [
+        ...transcriptMessages,
         { role: "user", content: "ЗАПРОС ПОЛЬЗОВАТЕЛЯ К АНАЛИЗУ: " + prompt + "\nАнализ выполняется только по явному запросу пользователя. Не делай выводов о личности участников за пределами содержания переписки; отделяй наблюдения от гипотез." }
       ];
     } else if (mode === "server" && source === "chat") {
