@@ -34,11 +34,13 @@ test('controller opens for managers and hydrates ancillary panels', async () => 
   const groupSelect = { innerHTML: '', disabled: true };
   const membersPanel = { innerHTML: '' };
   const moderationPanel = { innerHTML: '' };
+  const invitePanel = { innerHTML: '' };
   const root = {
     querySelector(sel) {
       if (sel === '#rimChGroup') return groupSelect;
       if (sel === '#rimChannelSettingsMembers') return membersPanel;
       if (sel === '#rimChannelSettingsModeration') return moderationPanel;
+      if (sel === '#rimChannelSettingsInvites') return invitePanel;
       return null;
     },
     addEventListener() {},
@@ -56,7 +58,9 @@ test('controller opens for managers and hydrates ancillary panels', async () => 
       groupsError: null,
       members: [{ user_id: 'u2', role: 'member', profile: { username: 'm', display_name: 'M' } }],
       moderation: [],
-      moderationError: null
+      moderationError: null,
+      invites: [{ id: 'i1', invite_code: 'abc123', max_uses: 5, uses_count: 1, expires_at: null, revoked: false }],
+      invitesError: null
     })
   };
   const controller = new ChannelSettingsController({
@@ -72,6 +76,8 @@ test('controller opens for managers and hydrates ancillary panels', async () => 
   assert.ok(result);
   assert.equal(shown.length, 1);
   assert.equal(root.querySelector('#rimChGroup').disabled, false);
+  assert.match(invitePanel.innerHTML, /abc123/);
+  assert.match(shown[0], /data-rim-cs-action="set-role"/);
   controller.dispose();
 });
 
@@ -92,7 +98,7 @@ test('controller rejects non-managers', async () => {
 });
 
 test('settings shell allows the complete 32-character channel handle', () => {
-  const html = renderChannelSettingsShell({ id: 'ch1', title: 'News', username: 'a'.repeat(32), is_public: true });
+  const html = renderChannelSettingsShell({ id: 'ch1', title: 'News', username: 'a'.repeat(32), is_public: true }, { canManageRoles: true });
   assert.match(html, /id="rimChUsername" class="field" maxlength="32"/);
 });
 
@@ -105,7 +111,7 @@ test('Telegram-style settings expose supported channel controls without fake tog
     username: 'rim_news',
     is_public: false,
     e2e_mode: 'required'
-  });
+  }, { canManageRoles: true });
   assert.match(html, /rim-cs-telegram/);
   assert.match(html, /id="rimChTitle"/);
   assert.match(html, /id="rimChDesc"/);
@@ -124,4 +130,23 @@ test('Telegram-style settings expose supported channel controls without fake tog
   assert.match(html, /Сквозное шифрование<\/span><b>Включено/);
   assert.match(html, /data-rim-cs-action="save"/);
   assert.doesNotMatch(html, /onclick=/);
+});
+
+test('channel settings hide invite and role mutations from non-owners', () => {
+  const html = renderChannelSettingsShell({ id: 'ch1', owner_id: 'owner', title: 'News', is_public: false });
+  assert.doesNotMatch(html, /data-rim-cs-action="create-invite"/);
+  assert.doesNotMatch(html, /data-rim-cs-action="set-role"/);
+  assert.doesNotMatch(html, /rimChannelSettingsInvites/);
+});
+
+test('invite rows escape codes and expose copy/revoke actions only for active links', async () => {
+  const { renderChannelInvites } = await import('../src/application/channel-settings-controller.js');
+  const html = renderChannelInvites([
+    { id: 'i1', invite_code: '<unsafe>', max_uses: 5, uses_count: 2, expires_at: null, revoked: false },
+    { id: 'i2', invite_code: 'old', max_uses: null, uses_count: 1, expires_at: null, revoked: true }
+  ], 'ch1');
+  assert.match(html, /&lt;unsafe&gt;/);
+  assert.match(html, /data-rim-cs-action="copy-invite"/);
+  assert.match(html, /data-rim-cs-action="revoke-invite"/);
+  assert.equal((html.match(/data-rim-cs-action="revoke-invite"/g) || []).length, 1);
 });

@@ -29,10 +29,18 @@ export class ChannelSettingsRepository {
     return Ok(data?.role === 'admin');
   }
 
-  async getAncillary(channelId) {
+  async getAncillary(channelId, { includeInvites = false } = {}) {
     if (!channelId) return Err(new Error('Channel settings require a channel id.'));
 
-    const [groupsResult, membersResult, moderationResult] = await Promise.all([
+    const inviteQuery = includeInvites
+      ? this.client.from('channel_invite_links')
+          .select('id,invite_code,max_uses,uses_count,expires_at,revoked,created_at')
+          .eq('channel_id', channelId)
+          .order('created_at', { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [], error: null });
+
+    const [groupsResult, membersResult, moderationResult, invitesResult] = await Promise.all([
       this.client
         .from('conversations')
         .select('id,title')
@@ -44,7 +52,8 @@ export class ChannelSettingsRepository {
         .select('user_id,role')
         .eq('channel_id', channelId)
         .limit(this.memberLimit),
-      this.client.rpc('rim_channel_moderation_status', { p_channel_id: channelId })
+      this.client.rpc('rim_channel_moderation_status', { p_channel_id: channelId }),
+      inviteQuery
     ]);
 
     if (membersResult.error) return Err(membersResult.error);
@@ -74,7 +83,9 @@ export class ChannelSettingsRepository {
       groupsError: groupsResult.error || null,
       members: memberRows,
       moderation: moderationResult.error ? [] : (Array.isArray(moderationResult.data) ? moderationResult.data : []),
-      moderationError: moderationResult.error || null
+      moderationError: moderationResult.error || null,
+      invites: invitesResult.error ? [] : (Array.isArray(invitesResult.data) ? invitesResult.data : []),
+      invitesError: invitesResult.error || null
     });
   }
 }

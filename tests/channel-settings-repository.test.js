@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChannelSettingsRepository } from '../src/infrastructure/supabase/channel-settings-repository.js';
 
-function createClient({ membership = null, members = [], profiles = [], groups = [], moderation = [], fail = null } = {}) {
+function createClient({ membership = null, members = [], profiles = [], groups = [], moderation = [], invites = [], fail = null } = {}) {
   const calls = [];
   return {
     calls,
@@ -21,7 +21,8 @@ function createClient({ membership = null, members = [], profiles = [], groups =
           const data = table === 'channel_members' ? (state.maybeSingle ? membership : members)
             : table === 'profiles' ? profiles
               : table === 'conversations' ? groups
-                : null;
+                : table === 'channel_invite_links' ? invites
+                  : null;
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         }
       };
@@ -80,4 +81,18 @@ test('editor and subscriber roles do not grant administrator settings access', a
     assert.equal(result.ok, true);
     assert.equal(result.value, false);
   }
+});
+
+test('invite listing is fetched only when explicitly requested', async () => {
+  const client = createClient({ invites: [{ id: 'i1', invite_code: 'code-1', revoked: false }] });
+  const hidden = await new ChannelSettingsRepository(client).getAncillary('ch1');
+  assert.equal(hidden.ok, true);
+  assert.equal(hidden.value.invites.length, 0);
+  assert.equal(client.calls.some(call => call.table === 'channel_invite_links'), false);
+  const visible = await new ChannelSettingsRepository(client).getAncillary('ch1', { includeInvites: true });
+  assert.equal(visible.ok, true);
+  assert.equal(visible.value.invites[0].invite_code, 'code-1');
+  const query = client.calls.find(call => call.table === 'channel_invite_links');
+  assert.deepEqual(query.filters, [['channel_id', 'ch1']]);
+  assert.equal(query.limit, 50);
 });

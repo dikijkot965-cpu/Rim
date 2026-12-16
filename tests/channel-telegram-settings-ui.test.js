@@ -9,7 +9,7 @@ test('Telegram-style channel settings expose supported channel controls', () => 
     description: 'Официальный канал',
     username: 'rim_news',
     is_public: true
-  });
+  }, { canManageRoles: true });
   for (const id of ['rimChTitle', 'rimChDesc', 'rimChUsername', 'rimChPublic', 'rimChGroup', 'rimChannelAvatarFile']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
@@ -21,7 +21,7 @@ test('Telegram-style channel settings expose supported channel controls', () => 
 });
 
 test('channel role selector uses the deployed member-role values', () => {
-  const html = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', is_public: true });
+  const html = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', is_public: true }, { canManageRoles: true });
   assert.match(html, /value="admin"/);
   assert.match(html, /value="editor"/);
   assert.match(html, /value="subscriber"/);

@@ -17,12 +17,21 @@ function formatWhen(value) {
   }
 }
 
-export function renderChannelSettingsShell(channel) {
+export function renderChannelSettingsShell(channel, { canManageRoles = false } = {}) {
   const id = escapeHtml(channel.id);
   const title = escapeHtml(channel.title || '');
   const description = escapeHtml(channel.description || '');
   const username = escapeHtml(channel.username || '');
   const e2eMode = channel.e2e_mode === 'required' ? 'Включено' : channel.e2e_mode === 'pending' ? 'Ожидает настройки' : 'Выключено';
+  const roleManagement = canManageRoles ? [
+    '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
+    '<button class="rim-cs-action-row" type="button" data-rim-cs-action="create-invite"><span class="rim-cs-action-icon">↗</span><span><b>Создать ссылку-приглашение</b><small>Настраиваемый лимит и срок действия</small></span><span class="rim-cs-chevron">›</span></button>',
+    '<div id="rimChannelSettingsInvites" class="rim-cs-data-list" role="status">Загружаем приглашения…</div></section>',
+    '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
+    '<label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">',
+    '<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="admin">Администратор</option><option value="editor">Редактор</option><option value="subscriber">Подписчик</option></select>',
+    '<button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Назначать роли может владелец канала. Владелец защищён от изменения собственной роли.</p></section>'
+  ].join('') : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
     <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span></header>
     <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-hidden="true">⚜</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
@@ -36,12 +45,7 @@ export function renderChannelSettingsShell(channel) {
       <label class="rim-cs-choice"><input type="radio" name="rimChPublic" value="false" ${!channel.is_public ? 'checked' : ''}><span><b>Частный</b><small>Доступ предоставляется через приглашение.</small></span></label>
       <div class="rim-cs-card-heading rim-cs-discussion-heading"><span>Обсуждение</span><small>Связанный групповой чат</small></div><select id="rimChGroup" class="field" disabled><option value="">Загрузка групп…</option></select>
       <p class="rim-cs-hint">Подключённая группа используется для обсуждений публикаций.</p></section>
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Доступ по приглашению</small></div><p class="rim-cs-hint">Создайте ссылку с лимитом использований и сроком действия.</p>
-      <button class="rim-cs-action-row" type="button" data-rim-cs-action="create-invite"><span class="rim-cs-action-icon">↗</span><span><b>Создать ссылку-приглашение</b><small>Лимит использований и срок действия</small></span><span class="rim-cs-chevron">›</span></button></section>
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Администраторы и права</span><small>Назначение роли участнику</small></div>
-      <label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="admin">Администратор</option><option value="editor">Редактор</option><option value="subscriber">Подписчик</option></select>
-      <button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Изменение роли выполняется серверной RPC-процедурой. Владелец канала защищён от понижения.</p></section>
+    ${roleManagement}
     <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
     <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
     <section class="rim-cs-card rim-cs-security-card"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
@@ -89,6 +93,17 @@ export function renderGroupOptions(groups, selectedId, groupsError) {
   }
   if (groupsError) html += '<option disabled>Не удалось загрузить группы</option>';
   return html;
+}
+export function renderChannelInvites(rows, channelId, error) {
+  if (error) return `<div class="notice">${escapeHtml(error.message || error)}</div>`;
+  if (!rows?.length) return '<p class="feature-small">Пригласительных ссылок пока нет.</p>';
+  return rows.map(row => {
+    const expired = row.expires_at && new Date(row.expires_at).getTime() <= Date.now();
+    const status = row.revoked ? 'Отозвана' : expired ? 'Истекла' : 'Активна';
+    const usage = row.max_uses == null ? String(row.uses_count || 0) : `${row.uses_count || 0} / ${row.max_uses}`;
+    const revoke = row.revoked || expired ? '' : `<button class="action-btn danger-btn" type="button" data-rim-cs-action="revoke-invite" data-invite-id="${escapeHtml(row.id)}">Отозвать</button>`;
+    return `<div class="rim-channel-member"><div><b>${escapeHtml(row.invite_code || 'Код недоступен')}</b><div class="feature-small">${escapeHtml(status)} · Использовано: ${escapeHtml(usage)} · ${escapeHtml(formatWhen(row.expires_at))}</div></div><div class="rim-channel-member-actions"><button class="action-btn" type="button" data-rim-cs-action="copy-invite" data-invite-code="${escapeHtml(row.invite_code || '')}">Копировать</button>${revoke}</div></div>`;
+  }).join('');
 }
 
 /** Owns channel-settings open/read/render. Mutations stay on legacy window commands. */
@@ -155,6 +170,12 @@ export class ChannelSettingsController {
         break;
       case 'create-invite':
         this.window?.rimChannelCreateInvite?.();
+        break;
+      case 'copy-invite':
+        this.window?.rimChannelCopyInvite?.(el.dataset.inviteCode || '');
+        break;
+      case 'revoke-invite':
+        this.window?.rimChannelRevokeInvite?.(el.dataset.inviteId || '');
         break;
       case 'set-role':
         this.window?.rimSetChannelMemberRoleByName?.();
@@ -223,7 +244,8 @@ export class ChannelSettingsController {
         return null;
       }
 
-      const html = renderChannelSettingsShell(channel);
+      const canManageRoles = String(channel.owner_id) === String(user.id) || this.window?.isImperator?.() === true;
+      const html = renderChannelSettingsShell(channel, { canManageRoles });
       this.showModal(html);
 
       const safeId = String(channel.id).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -232,7 +254,7 @@ export class ChannelSettingsController {
       if (root) this.#bindRoot(root);
 
       // Ancillary hydration after shell is visible — same contract as legacy.
-      const ancillary = await this.repository.getAncillary(channel.id);
+      const ancillary = await this.repository.getAncillary(channel.id, { includeInvites: canManageRoles });
       if (sequence !== this.requestSequence) return null;
       if (!ancillary.ok) throw ancillary.error;
 
@@ -251,6 +273,9 @@ export class ChannelSettingsController {
 
       const memberOut = root.querySelector?.('#rimChannelSettingsMembers');
       if (memberOut) memberOut.innerHTML = renderChannelMembers(ancillary.value.members, channel);
+
+      const inviteOut = root.querySelector?.('#rimChannelSettingsInvites');
+      if (inviteOut && canManageRoles) inviteOut.innerHTML = renderChannelInvites(ancillary.value.invites, channel.id, ancillary.value.invitesError);
 
       const modOut = root.querySelector?.('#rimChannelSettingsModeration');
       if (modOut) {
