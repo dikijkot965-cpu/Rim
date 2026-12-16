@@ -32,6 +32,13 @@ Scope: message send path, timeline rendering, composer sizing and Android viewpo
 - Render an immediate local outgoing bubble with an explicit “Отправляется” state, then reconcile it with the server row; remove it and restore the draft on failure.
 - Deduplicate the server row if Realtime delivers it before the send request resolves.
 
+### Conversation list
+- Replace full `innerHTML` rebuilds with keyed DOM reconciliation using conversation IDs.
+- Preserve existing row nodes, avatar elements, focus and row-local state when previews, unread counts or ordering change.
+- Move existing rows when sort order changes and remove only stale rows.
+- Keep the Favorites destination node stable instead of deleting and recreating it on every refresh.
+- Return the loaded conversation list as soon as the first paint is available; peer/profile and avatar enrichment continues asynchronously and cannot hold navigation open.
+
 ### Composer and viewport
 - Remove the duplicate inline textarea input handler; the controller owns the resize listener.
 - Coalesce textarea measurements to one animation-frame callback.
