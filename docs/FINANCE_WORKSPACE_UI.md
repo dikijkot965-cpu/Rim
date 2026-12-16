@@ -28,3 +28,10 @@ The layout borrows general interaction patterns from SberBank Online and SberInv
 The current rim_finance_create_currency function in the tracked core migration still checks for a financial administrator. Therefore the visible currency creation control must not be described as owner-self-service until the user-owned currency RPC and its migration are safely integrated and tested. The older finance/iteration-242 branch contains application/repository calls for createMyCurrency, issueMyCurrency and getMyIssuedCurrencies, but the referenced staged SQL file is absent from that branch snapshot and the production core migration still enforces financial_admin_required. Those RPC calls therefore cannot be assumed to exist. The branch is also substantially diverged from current main, so it is not safe to merge wholesale.
 
 Cash-in/out remains a manually reviewed internal request workflow. It is not a payment-provider integration or proof of external settlement.
+
+
+## Remaining product scope
+
+The previous Tools tiles for channel economics and financial analytics were disabled placeholders, not working features. They have been removed from the top-level list rather than presented as functional modules. Their intended destinations are channel economics inside Exchanges and financial analytics inside Banks; those screens still require real domain services and data contracts.
+
+The current exchange runtime is the existing internal-currency order book. Pермская securities, assignats as a distinct instrument class, registered-name instruments, and future asset types are not yet implemented as complete exchange products. They must be added as instrument classes inside the same Exchanges workspace, not as additional Tools destinations.
