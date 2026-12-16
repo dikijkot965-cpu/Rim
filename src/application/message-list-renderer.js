@@ -51,7 +51,7 @@ export function buildMessageArticleHtml(message, {
     ? '<span class="rim-e2e-outbox-status" role="status"> · ожидает отправки</span>'
     : (message._rimE2EOutboxFailed ? `<span class="rim-e2e-outbox-status" role="status" title="${escapeHtml(message.lastDeliveryError || 'Не удалось отправить E2E-сообщение')}"> · не отправлено <button type="button" class="rim-e2e-outbox-retry" data-rim-e2e-outbox-retry="${id}">Повторить</button></span>` : '');
 
-  return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
+  return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${message._rimPending ? ' data-rim-pending="true"' : ''}${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
     ${!mine ? `<div class="message-author">${author}</div>` : ''}
     ${reply ? `<div class="reply-preview">Ответ на: ${escapeHtml(reply.body || 'Вложение')}</div>` : ''}
     <div class="message-body">${body}</div>
@@ -134,7 +134,7 @@ export class MessageListRenderer {
     if (!msg || !this.boundRoot?.contains?.(msg)) return;
     // Decrypted E2E rows are device-local and have no server message ID.
     // Do not expose legacy edit/delete/react/forward actions for them.
-    if (msg.dataset.rimLocalOnly === 'true') return;
+    if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
     if (event.target?.closest?.('a,button,input,textarea,img')) return;
     this.#openMessageSheet(msg.dataset.id, msg);
   }
@@ -239,7 +239,7 @@ export class MessageListRenderer {
 
   #messageSignature(message) {
     return JSON.stringify([
-      message?.id, message?.sender_id, message?.body, message?.reply_to_message_id,
+      message?.id, message?.sender_id, message?.body, message?.reply_to_message_id, message?._rimPending, message?._rimOptimisticId,
       message?.created_at, message?.clientCreatedAt, message?.edited_at,
       message?.image_path, message?.sticker_id, message?.forwarded_from_user_id,
       message?.forwarded_from_message_id, message?.forwarded_hide_sender,
@@ -250,11 +250,38 @@ export class MessageListRenderer {
   }
 
   #renderMessageColor(box, message, profiles) {
-    const color = profiles?.[message?.sender_id]?.name_color || profiles?.[String(message?.sender_id)]?.name_color;
-    if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) return;
+    const profile = profiles?.[message?.sender_id] || profiles?.[String(message?.sender_id)] || null;
+    if (!profile) return;
     const row = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
     const author = row?.querySelector?.('.message-author');
-    if (author) author.style.color = color;
+    if (!author) return;
+    author.textContent = profile.display_name || profile.username || 'Пользователь';
+    const color = profile.name_color;
+    if (color && /^#[0-9a-fA-F]{6}$/.test(color)) author.style.color = color;
+  }
+
+  #cachedProfiles(ids) {
+    const result = {};
+    const now = Date.now();
+    for (const id of new Set((ids || []).filter(Boolean).map(String))) {
+      const cached = this.profileCache.get(id);
+      if (cached && cached.expiresAt > now && cached.value) result[id] = cached.value;
+    }
+    return result;
+  }
+
+  async #hydrateProfiles(messages, sequence, box) {
+    try {
+      const profiles = await withTimeout(
+        this.#loadProfiles(messages.map(message => message.sender_id)),
+        4500,
+        'profiles_timeout'
+      );
+      if (sequence !== this.renderSequence || this.disposed) return;
+      for (const message of messages) this.#renderMessageColor(box, message, profiles);
+    } catch (error) {
+      this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
+    }
   }
 
   async #loadImageUrls(messages) {
@@ -318,20 +345,14 @@ export class MessageListRenderer {
     // A real content change supersedes any older image hydration pass.
     this.renderSequence = sequence;
 
-    // Only fetch profiles not already cached. This keeps ordinary sends and
-    // Realtime appends off the network after the first timeline paint.
-    let profiles = {};
-    try {
-      profiles = await withTimeout(this.#loadProfiles(messages.map(message => message.sender_id)), 4500, 'profiles_timeout');
-    } catch (error) {
-      this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
-    }
-    if (sequence !== this.renderSequence) return;
-
+    // Paint synchronously from the profile cache. Profile enrichment is
+    // deliberately non-blocking: a slow profiles query must never delay a
+    // message bubble after the server has accepted it.
     const startIndex = canAppend ? this.renderedMessageIds.length : 0;
     const renderRows = canAppend ? messages.slice(startIndex) : messages;
+    const profiles = this.#cachedProfiles(renderRows.map(message => message.sender_id));
     const html = renderRows.map(message => buildMessageArticleHtml(message, {
-      currentUserId: user?.id, profiles: profiles || {}, messages, imageUrls: {},
+      currentUserId: user?.id, profiles, messages, imageUrls: {},
       peerReadAt: this.peerReadAt ?? null, receiptsEnabled: this.receiptsEnabled !== false
     })).join('');
 
@@ -346,9 +367,8 @@ export class MessageListRenderer {
     this.renderedContextKey = contextKey;
     this.hasRenderedTimeline = true;
 
-    // Revisit all media slots after a render. Already hydrated images have no
-    // pending slot and are skipped; unfinished requests from a superseded render
-    // can safely resume under the new render sequence.
+    // Profile and media enrichment happen after the text timeline is visible.
+    void this.#hydrateProfiles(renderRows, sequence, box);
     const imageMessages = messages.filter(message => message?.image_path);
     if (imageMessages.length) void this.#hydrateImages(imageMessages, sequence, box);
   }
