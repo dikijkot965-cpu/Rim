@@ -302,6 +302,44 @@ async function handleAction(actor: Actor, body: any) {
     if (error) throw error;
     return { messages: data || [] };
   }
+  if (action === "edit_message") {
+    const id = String(body.message_id || "");
+    const content = String(body.content || "").trim();
+    if (!id || !content || content.length > 12000) throw new Error("message_id_and_valid_content_required");
+    const { data, error } = await db.rpc("rim_rin_edit_message", {
+      p_user_id: actor.id, p_message_id: id, p_content: content
+    });
+    if (error) throw error;
+    if (!data?.message) throw new Error("message_edit_failed");
+    return data;
+  }
+  if (action === "message_versions") {
+    const id = String(body.message_id || "");
+    if (!id) throw new Error("message_id_required");
+    const { data: message, error: messageError } = await db.from("rim_rin_messages")
+      .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new Error("message_not_found");
+    const { data: versions, error } = await db.from("rim_rin_message_versions")
+      .select("version_no,content,created_at").eq("message_id", id).eq("user_id", actor.id)
+      .order("version_no", { ascending: true });
+    if (error) throw error;
+    const history = versions?.length ? versions : [{
+      version_no: 1, content: message.content, created_at: message.created_at
+    }];
+    return { versions: history, current_content: message.content };
+  }
+  if (action === "restore_message_version") {
+    const id = String(body.message_id || "");
+    const versionNo = Number(body.version_no);
+    if (!id || !Number.isInteger(versionNo) || versionNo < 1) throw new Error("message_id_and_version_required");
+    const { data, error } = await db.rpc("rim_rin_restore_message_version", {
+      p_user_id: actor.id, p_message_id: id, p_version_no: versionNo
+    });
+    if (error) throw error;
+    if (!data?.message) throw new Error("message_version_restore_failed");
+    return data;
+  }
   if (action === "prepare_generation") {
     const settings = await getSettings(actor.id);
     const mode = ["browser","server"].includes(body.storage_mode) ? body.storage_mode : settings.storage_mode;
