@@ -61,7 +61,7 @@ export function buildMessageArticleHtml(message, {
     <div class="message-meta">
       ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">◌ Отправляется</span>' : ''}${e2eOutboxHint}
       ${(() => {
-        if (message._rimLocalOnly || !shouldShowDeliveryTicks(message, currentUserId)) return '';
+        if (message._rimLocalOnly || message._rimPending || !shouldShowDeliveryTicks(message, currentUserId)) return '';
         const d = resolveDeliveryStatus(message, { peerReadAt, receiptsEnabled });
         return ` <span class="rim-send-check" data-rim-delivery="${escapeHtml(d.status)}" title="${escapeHtml(d.label)}" aria-label="${escapeHtml(d.label)}">${d.ticks}</span>`;
       })()}
