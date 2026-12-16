@@ -112,7 +112,8 @@ test('send-button tap restores focus only when the composer owned focus before t
   const handlers = {};
   let focused = 0;
   const input = {
-    style: { height: '40px' }, scrollHeight: 40,
+    dataset: {}, style: { height: '40px' }, scrollHeight: 40,
+    addEventListener() {},
     focus(options) { focused += 1; this.lastFocusOptions = options; }
   };
   const button = {
