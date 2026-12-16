@@ -65,8 +65,8 @@ test('Telegram channel stylesheet exposes responsive search and management layou
 test('legacy invite extension does not duplicate canonical role controls', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../assets/js/legacy/19-rim-update-channels.js', import.meta.url), 'utf8');
-  assert.match(source, /Пригласительные ссылки/);
-  assert.match(source, /rimChannelRevokeInvite/);
+  assert.match(source, /rimChannelLegacyInvites/);
+  assert.match(source, /data-rim-cs-action="revoke-invite"/);
   assert.doesNotMatch(source, /id="rimChannelRoleUsername"/);
   assert.doesNotMatch(source, /id="rimChannelRoleSelect"/);
   assert.doesNotMatch(source, /value="moderator"/);
@@ -80,4 +80,14 @@ test('legacy settings fallback reads the selected visibility radio and supports 
   assert.match(source, /\{3,32\}/);
   assert.doesNotMatch(source, /\$\('rimChPublic'\)\?\.value==='true'/);
   assert.doesNotMatch(source, /\{3,24\}/);
+});
+
+
+test('legacy settings compatibility does not append duplicate role or invite-creation controls', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../assets/js/legacy/19-rim-update-channels.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /id="rimChannelRoleUsername"/);
+  assert.doesNotMatch(source, /id="rimChannelRoleSelect"/);
+  assert.doesNotMatch(source, /data-rim-cs-action="create-invite"/);
+  assert.match(source, /__RIM_CHANNEL_SETTINGS_CONTROLLER_OWNED/);
 });
