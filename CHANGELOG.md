@@ -1,3 +1,11 @@
+## 4.1.8-iteration.241 — 2026-12-16
+
+- Fixed conversation activity hydration referencing an undefined `eligibleRows`, which could abort outgoing-message activity refresh and unread projection updates.
+- Excluded channel entities from the direct/group conversation activity query while preserving their independent channel feed lifecycle.
+- Added a regression test covering explicit mixed ID sets, channel exclusion and stable assertions independent of the activity sort order.
+- Verified the actual runtime Supabase endpoint and RPC signatures against the active messenger project; no endpoint change or database migration was made.
+- No Finance/Exchange/Bank source, SQL migration, production data or E2E cryptographic policy was changed.
+
 ## 4.1.8-iteration.240 — 2026-12-16
 
 - Retired four superseded manual-only CI build workflows (Iterations 175–178); Iteration 180 remains the authoritative build, browser-smoke, regression, relay and release pipeline.

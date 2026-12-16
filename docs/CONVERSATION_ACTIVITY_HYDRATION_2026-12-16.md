@@ -1,0 +1,28 @@
+# Conversation activity hydration — Iteration 241
+
+## Defect
+
+The `hydrateActivity()` method built its allowed-ID set from an undefined `eligibleRows` variable. The method therefore threw before issuing the message query.
+
+The outgoing-message composition callback catches this failure, so the send operation could succeed while list activity and unread projection refresh were silently skipped.
+
+## Change
+
+The controller now filters the loaded conversation projection before building the allowed ID set:
+
+- excludes rows marked with `_rimEntityKind === 'channel'`;
+- excludes rows with `type === 'channel'`;
+- keeps direct and group conversations eligible;
+- intersects explicitly requested IDs with the eligible set.
+
+No channel-feed code is changed.
+
+## Regression coverage
+
+`tests/conversation-state-controller.test.js` covers an explicit ID set containing one group, one direct conversation and two channel representations. It verifies only direct/group IDs are queried and that channel rows are not assigned message activity.
+
+Assertions use conversation IDs rather than array positions because `hydrateActivity()` intentionally sorts rows by last activity.
+
+## Verification
+
+The Iteration 241 GitHub Actions run is the release authority. No Supabase schema or production data changes are required.
