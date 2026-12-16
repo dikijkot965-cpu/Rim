@@ -343,7 +343,6 @@ export class MessageCommandService {
           if (!fromOutbox) this.noteSuccessfulSend(conversationId);
           await this.refreshIfCurrent(conversationId, sentMessage);
           return Ok(sentMessage);
-        }
       }
 
       if (String(this.getUser?.()?.id || '') !== String(user.id)) {
