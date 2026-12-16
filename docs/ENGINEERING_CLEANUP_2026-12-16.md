@@ -42,3 +42,11 @@ The nine files under `scripts/` remain referenced by package scripts, the Cloudf
 1. Complete the documented legacy Stage A → B → C migration with per-entrypoint ownership tests and browser smoke coverage before retiring script tags.
 2. Reconcile tracked historical `dist/` and `cloudflare-pages/` snapshots with the existing ignore rules and deployment configuration before removing any tracked generated output.
 3. Re-run the current mainline verification pipeline after the cleanup commit; this tool session cannot execute the GitHub Actions workflow itself.
+
+## Additional code-contract hardening
+
+- `createLegacyBridge` now requires the conversation and message state ports actually consumed by modular application surfaces: user, active conversation, conversation list, message list and reply-target setters/getters.
+- Missing required ports fail immediately with a named error. This replaces silent no-op defaults for `setActiveConversation` and `setReplyTarget`, and the empty-list fallback for `getConversations`.
+- The current `index.html` bootstrap supplies every newly required port. The change does not alter database access, message formats, E2E behavior or persistence.
+- Added tests for state forwarding, each missing required port, and retained optional read/notification fallbacks.
+- Validation is pending GitHub Actions for the resulting main commit; no local test execution is claimed.
