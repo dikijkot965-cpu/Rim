@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { buildMessageArticleHtml, buildMessageActionSheetHtml, findElementByDataValue, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
 
 test('message article escapes body and marks own messages', () => {
@@ -229,4 +230,16 @@ test('profile DOM enrichment scans the message list in batches, not once per mes
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(scans <= 2, 'expected at most one scan for initial paint and one for profile enrichment; got ' + scans);
   renderer.dispose();
+});
+
+test('message action sheet is an accessible dialog with a modern anchored overlay layout', async () => {
+  const html = buildMessageActionSheetHtml('message-1', false, 'direct');
+  const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(html, /aria-label="Действия с сообщением"/);
+  assert.match(html, /rim-msg-sheet-grab/);
+  assert.match(css, /\.rim-msg-sheet-panel\{[\s\S]*?position:absolute/);
+  assert.match(css, /backdrop-filter:blur\(4px\)/);
+  assert.match(css, /rim-msg-sheet-enter/);
 });
