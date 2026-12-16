@@ -249,7 +249,7 @@ export class ChannelFeedController {
     const isOwner = String(channel.owner_id) === String(userId);
     // Channel privileges are channel-scoped. Global RIM ownership must not
     // silently grant administration rights over every user's channel.
-    const manager = isOwner || ['admin', 'moderator'].includes(role);
+    const manager = isOwner || role === 'admin';
     const canPost = isOwner || role === 'admin';
     const joined = !!membership;
     return { role, manager, canPost, joined };
@@ -470,7 +470,7 @@ export class ChannelFeedController {
       this.document?.getElementById?.('app')?.classList.add('rim-channel-focus');
       // Ensure overlay is visible above the channel list
       try {
-        full.style.position = full.style.position || 'absolute';
+        full.style.position = full.style.position || 'fixed';
         full.style.inset = full.style.inset || '0';
         full.style.zIndex = full.style.zIndex || '10050';
         full.style.background = full.style.background || 'var(--bg, #17130e)';
