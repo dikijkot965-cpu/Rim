@@ -208,6 +208,10 @@ export function installRimMcpOAuthBridge({
     card.append(element(documentRef, 'p', 'Вы вошли через RIM Auth. Подтвердите, какие действия разрешить этому приложению.', 'rim-mcp-oauth-muted'));
     const clientName = element(documentRef, 'p', 'Приложение: ' + String(request.client_name || 'Grok / MCP-клиент'), 'rim-mcp-oauth-muted');
     card.append(clientName);
+    // Display the actual registered callback destination so a spoofed client label
+    // cannot conceal where the one-time authorization code will be delivered.
+    const callback = new URL(request.redirect_uri);
+    card.append(element(documentRef, 'p', 'Адрес возврата кода: ' + callback.host + callback.pathname, 'rim-mcp-oauth-muted'));
     const list = element(documentRef, 'div');
     const requested = request.scope.split(/\s+/).filter(Boolean);
     const checkboxes = [];

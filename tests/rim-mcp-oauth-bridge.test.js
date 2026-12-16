@@ -77,6 +77,10 @@ test('RIM Auth MCP bridge stores the request, displays consent, and returns an O
   assert.equal(bridge.active, true);
   assert.ok(storageValues.has('rim.mcp.oauth.request.v1'));
   await bridge.onAuthenticated(session);
+  assert.ok(
+    nodes.some(node => node.textContent === 'Адрес возврата кода: grok.com/connectors-oauth-exchange-code/'),
+    'consent must show the callback host and path, not only the caller-supplied app label',
+  );
   const approve = nodes.find(node => node.tagName === 'button' && node.textContent === 'Разрешить');
   assert.ok(approve, 'RIM consent approve button is rendered');
   approve.listeners.click();
