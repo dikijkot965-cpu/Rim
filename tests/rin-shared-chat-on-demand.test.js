@@ -12,7 +12,9 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(edge, /source === "shared_analysis"/);
   assert.match(edge, /enable_rin_read_access_for_this_chat_first/);
   assert.match(edge, /analysis_available: ownConsent\?\.read_enabled === true/);
-  assert.doesNotMatch(edge, /all_participants_must_grant_read_access/);
+  assert.doesNotMatch(edge, /all_participants_must_grant_read_access/);\n  assert.match(edge, /\.in\("conversation_id", conversationIds\)\.eq\("user_id", userId\)/);
+  assert.match(edge, /"enable_rin_read_access_for_this_chat_first"/);
+  assert.match(edge, /forbidden\.has\(message\)/);
   assert.match(edge, /read_enabled: true, write_enabled: false, trigger_enabled: false/);
   assert.match(edge, /eq\("user_id", actor\.id\)\.maybeSingle\(\)/);
   assert.match(edge, /automatic_processing: false/);
