@@ -158,6 +158,7 @@ test('paintList reconciles keyed rows in place and preserves Favorites node iden
       return { length: nodes.length, [Symbol.iterator]: function* () { yield* nodes; } };
     }
     get firstChild() { return this.childrenNodes[0] || null; }
+    get nextSibling() { const siblings = this.parentNode?.childrenNodes || []; return siblings[siblings.indexOf(this) + 1] || null; }
     append(...nodes) { for (const node of nodes) this.appendChild(node); }
     appendChild(node) {
       if (node.parentNode) node.parentNode.removeChild(node);
