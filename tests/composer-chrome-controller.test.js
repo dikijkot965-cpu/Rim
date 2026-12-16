@@ -59,3 +59,32 @@ test('attachment sheet closes through delegated controls without inline event ha
   listener({ target: { closest: () => ({ getAttribute: () => 'close' }) } });
   assert.equal(removed, 1);
 });
+
+
+test('composer resize batches input events and caps growth at the visible design height', () => {
+  const frames = [];
+  const windowRef = { requestAnimationFrame(callback) { frames.push(callback); return frames.length; } };
+  const input = { style: { height: '40px', overflowY: 'hidden' }, scrollHeight: 188 };
+  const controller = new ComposerChromeController({ documentRef: { getElementById: () => input }, windowRef });
+  controller.resizeComposer(input);
+  controller.resizeComposer(input);
+  controller.resizeComposer(input);
+  assert.equal(frames.length, 1, 'multiple keystrokes in one frame should schedule one measurement');
+  frames.shift()();
+  assert.equal(input.style.height, '120px');
+  assert.equal(input.style.overflowY, 'auto');
+
+  input.scrollHeight = 52;
+  controller.resizeComposer(input);
+  frames.shift()();
+  assert.equal(input.style.height, '52px');
+  assert.equal(input.style.overflowY, 'hidden');
+  controller.dispose();
+});
+
+test('composer resize falls back to a synchronous measurement without requestAnimationFrame', () => {
+  const input = { style: { height: '40px' }, scrollHeight: 76 };
+  const controller = new ComposerChromeController({ documentRef: { getElementById: () => input }, windowRef: {} });
+  controller.resizeComposer(input);
+  assert.equal(input.style.height, '76px');
+});
