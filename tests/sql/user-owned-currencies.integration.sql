@@ -32,6 +32,10 @@ begin
   end if;
   replay:=public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01');
   if (replay->>'replayed')::boolean is distinct from true then raise exception 'issuance idempotency failed'; end if;
+  begin
+    perform public.rim_finance_issue_my_currency(issuer,'USR2',10001,'user-currency-issue-01');
+    raise exception 'issuance idempotency key accepted a different payload';
+  exception when invalid_parameter_value then null; end;
   second_issue:=public.rim_finance_issue_my_currency(recipient,'USR2',40000,'user-currency-issue-02');
   if second_issue->>'status'<>'posted' then raise exception 'recipient issuance failed'; end if;
   select * into wallet from public.rim_finance_my_accounts() where currency_code='USR2';
@@ -53,6 +57,12 @@ begin
   if (public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01')->>'replayed')::boolean is distinct from true then
     raise exception 'idempotent replay failed after cap reached';
   end if;
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+  begin
+    perform public.rim_finance_issue_to_user(recipient,'USR2',1,'admin-issue-owner-0001');
+    raise exception 'admin bypassed the currency owner issuance path';
+  exception when object_not_in_prerequisite_state then null; end;
+  perform set_config('request.jwt.claim.sub',issuer::text,false);
   v_market_id:=public.rim_exchange_create_market('USR2','LUN');
   if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='LUN') then
     raise exception 'issuer could not list their own currency';
