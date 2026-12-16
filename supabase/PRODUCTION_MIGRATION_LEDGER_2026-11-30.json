@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-13T07:58:56Z",
+  "captured_at": "2026-12-16T20:10:30Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 174,
-  "repository_migration_file_count": 174,
-  "exact_version_matches": 174,
+  "production_applied_migration_count": 175,
+  "repository_migration_file_count": 175,
+  "exact_version_matches": 175,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1053,6 +1053,12 @@
       "version": "20261213075856",
       "name": "rim_e2e_plaintext_media_guard",
       "source_path": "supabase/migrations/20261213075856_rim_e2e_plaintext_media_guard.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261216200822",
+      "name": "rim_rin_message_versions",
+      "source_path": "supabase/migrations/20261216200822_rim_rin_message_versions.sql",
       "source_status": "present"
     }
   ],
