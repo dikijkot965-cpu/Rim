@@ -28,3 +28,25 @@ test('channel role selector uses the deployed member-role values', () => {
   assert.doesNotMatch(html, /value="moderator"/);
   assert.doesNotMatch(html, /value="member"/);
 });
+
+
+test('Telegram-style channel feed includes channel search and delegated filtering', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /data-rim-cf-action="search-toggle"/);
+  assert.match(source, /id="rimChannelFeedSearch"/);
+  assert.match(source, /#filterFeedPosts\(input\.value\)/);
+  assert.match(source, /addEventListener\?\.\('input', this\.inputHandler\)/);
+  assert.match(source, /rim-cf-search-results/);
+});
+
+test('channel feed preserves Telegram-style navigation and moderation surfaces', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  for (const token of ['Публикации', 'Медиа', 'Ссылки', 'О канале', 'Подписчики', 'Администраторы', 'Заявки', 'Отложенные']) {
+    assert.ok(source.includes(token), 'missing channel section: ' + token);
+  }
+  for (const action of ['pin', 'edit-post', 'delete-post', 'comments', 'review-request', 'publish-scheduled']) {
+    assert.ok(source.includes("case '" + action + "'"), 'missing feed action: ' + action);
+  }
+});
