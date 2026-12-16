@@ -135,7 +135,7 @@ $$;
 -- permit trading; an owner cannot silently opt another issuer's currency in.
 create or replace function public.rim_exchange_create_market(p_base_currency_code text,p_quote_currency_code text)
 returns uuid language plpgsql security definer
-set search_path = pg_catalog, public, auth, rim_private
+set search_path = pg_catalog, auth, rim_private
 as $$
 declare
   v_actor uuid:=auth.uid(); v_market uuid; v_admin boolean;
