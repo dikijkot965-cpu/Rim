@@ -128,6 +128,8 @@ test('send-button tap restores focus only when the composer owned focus before t
   const windowRef = { requestAnimationFrame(callback) { frames.push(callback); return frames.length; } };
   const controller = new ComposerChromeController({ documentRef, windowRef });
   controller.installDomHooks();
+  // Flush the initial textarea resize frame before measuring the send frame.
+  frames.splice(0).forEach(callback => callback());
 
   handlers.pointerdown();
   documentRef.activeElement = button;
