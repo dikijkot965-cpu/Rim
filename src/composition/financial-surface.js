@@ -878,7 +878,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (!service) { setStatus('Биржевой RPC недоступен. Рынок не создан.',true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       void run(() => service.createMarket({baseCurrencyCode:data.base,quoteCurrencyCode:data.quote}),
-        'Торговый рынок создан. Теперь можно размещать лимитные заявки.');
+        'Валютная пара добавлена на биржу. Теперь можно размещать лимитные заявки.');
     });
     overlay.querySelector('[data-finance-currency]').addEventListener('submit', event => {
       event.preventDefault();
