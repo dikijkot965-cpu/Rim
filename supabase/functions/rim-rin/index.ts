@@ -15,7 +15,23 @@ const headers = {
 };
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers });
 const bearer = (req: Request) => (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-const parse = async (req: Request) => { try { return await req.json(); } catch { return null; } };
+const MAX_REQUEST_BODY_BYTES = 1_048_576;
+const parse = async (req: Request) => {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES) {
+    throw new Error("request_too_large");
+  }
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BODY_BYTES) {
+      throw new Error("request_too_large");
+    }
+    return JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof Error && error.message === "request_too_large") throw error;
+    return null;
+  }
+};
 const randomToken = (size = 32) => {
   const bytes = crypto.getRandomValues(new Uint8Array(size));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
@@ -713,7 +729,7 @@ Deno.serve(async (req: Request) => {
       "rin_direct_chat_is_not_a_shared_conversation", "secret_or_e2e_conversation_excluded",
       "enable_rin_read_access_for_this_chat_first"
     ]);
-    const status = forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
+    const status = message === "request_too_large" ? 413 : forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
       message.includes("required") || message.startsWith("invalid") ? 400 : 500;
     console.error("rim-rin", message);
     return json({ error: message.slice(0, 160) }, status);
