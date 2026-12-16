@@ -261,3 +261,37 @@ test('conversation list load does not wait for background peer enrichment', asyn
   assert.equal(typeof finishRefresh, 'function');
   finishRefresh();
 });
+
+
+test('conversation list refresh keeps the last visible rows while network data loads', async () => {
+  const existingRow = { dataset: { conversationId: 'old-chat' } };
+  const list = {
+    innerHTML: 'existing chat markup',
+    firstChild: existingRow,
+    querySelector(selector) { return selector === '[data-conversation-id]' ? existingRow : null; },
+    querySelectorAll() { return []; },
+    prepend(node) { this.firstChild = node; },
+    addEventListener() {}
+  };
+  let rendered = 0;
+  let stored = [];
+  const controller = new ConversationListController({
+    repository: { async listForUser() { return { ok: true, value: [{ id: 'new-chat', type: 'group', title: 'Новый чат' }] }; } },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: {
+      getElementById: id => id === 'chatList' ? list : null,
+      createElement: () => ({ dataset: {}, addEventListener() {}, setAttribute() {} })
+    },
+    windowRef: { renderConversationList() { rendered += 1; } }
+  });
+  controller.refresh = async () => {};
+
+  await controller.load();
+  assert.equal(list.innerHTML, 'existing chat markup');
+  assert.equal(rendered, 1);
+  assert.equal(stored[0].id, 'new-chat');
+});
