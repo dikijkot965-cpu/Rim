@@ -112,6 +112,13 @@ export class MessageListRenderer {
     this.renderSequence = 0;
     this.disposed = false;
     this.boundRoot = null;
+    this.profileCache = new Map();
+    this.profileRequests = new Map();
+    this.profileCacheTtlMs = 5 * 60 * 1000;
+    this.renderedMessageIds = [];
+    this.renderedMessageSignatures = [];
+    this.renderedContextKey = null;
+    this.hasRenderedTimeline = false;
     this.clickHandler = this.#onClick.bind(this);
   }
 
@@ -192,14 +199,62 @@ export class MessageListRenderer {
   async #loadProfiles(ids) {
     const unique = [...new Set((ids || []).filter(Boolean).map(String))];
     if (!unique.length) return {};
-    const { data, error } = await this.client
-      .from('profiles')
-      .select('id,username,display_name,avatar_url,name_color')
-      .in('id', unique);
-    if (error) throw error;
+
+    const now = Date.now();
+    const expired = unique.filter(id => {
+      const cached = this.profileCache.get(id);
+      return !cached || cached.expiresAt <= now;
+    });
+    const fetchIds = expired.filter(id => !this.profileRequests.has(id));
+
+    if (fetchIds.length) {
+      const request = Promise.resolve().then(async () => {
+        const { data, error } = await this.client
+          .from('profiles')
+          .select('id,username,display_name,avatar_url,name_color')
+          .in('id', fetchIds);
+        if (error) throw error;
+        const found = new Map((data || []).map(profile => [String(profile.id), profile]));
+        const expiresAt = Date.now() + this.profileCacheTtlMs;
+        for (const id of fetchIds) this.profileCache.set(id, { value: found.get(id) || null, expiresAt });
+      });
+      const tracked = request.finally(() => {
+        for (const id of fetchIds) {
+          if (this.profileRequests.get(id) === tracked) this.profileRequests.delete(id);
+        }
+      });
+      for (const id of fetchIds) this.profileRequests.set(id, tracked);
+    }
+
+    const pending = unique.map(id => this.profileRequests.get(id)).filter(Boolean);
+    if (pending.length) await Promise.all(pending);
+
     const result = {};
-    for (const profile of data || []) result[profile.id] = profile;
+    for (const id of unique) {
+      const profile = this.profileCache.get(id)?.value;
+      if (profile) result[id] = profile;
+    }
     return result;
+  }
+
+  #messageSignature(message) {
+    return JSON.stringify([
+      message?.id, message?.sender_id, message?.body, message?.reply_to_message_id,
+      message?.created_at, message?.clientCreatedAt, message?.edited_at,
+      message?.image_path, message?.sticker_id, message?.forwarded_from_user_id,
+      message?.forwarded_from_message_id, message?.forwarded_hide_sender,
+      message?._rimLocalOnly, message?._rimOutboxPending, message?._rimOutboxStatus,
+      message?._rimE2EOutboxPending, message?._rimE2EOutboxFailed,
+      message?.lastDeliveryError, message?._rimE2EMedia
+    ]);
+  }
+
+  #renderMessageColor(box, message, profiles) {
+    const color = profiles?.[message?.sender_id]?.name_color || profiles?.[String(message?.sender_id)]?.name_color;
+    if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) return;
+    const row = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
+    const author = row?.querySelector?.('.message-author');
+    if (author) author.style.color = color;
   }
 
   async #loadImageUrls(messages) {
@@ -236,14 +291,31 @@ export class MessageListRenderer {
     const pending = typeof this.getOutboxMessages === 'function' ? (this.getOutboxMessages() || []) : [];
     const messages = [...serverMessages, ...pending];
     const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 100;
+    const contextKey = JSON.stringify([user?.id || null, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
 
     if (!messages.length) {
       box.innerHTML = '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
+      this.renderedMessageIds = [];
+      this.renderedMessageSignatures = [];
+      this.renderedContextKey = contextKey;
+      this.hasRenderedTimeline = true;
       return;
     }
 
-    // Paint the text timeline first. Media signing must never hold the entire
-    // conversation hostage on slow/blocked Storage networks (common on mobile).
+    const ids = messages.map(message => String(message?.id ?? ''));
+    const signatures = messages.map(message => this.#messageSignature(message));
+    const canAppend = this.hasRenderedTimeline
+      && this.renderedContextKey === contextKey
+      && typeof box.insertAdjacentHTML === 'function'
+      && this.renderedMessageIds.length > 0
+      && ids.length >= this.renderedMessageIds.length
+      && this.renderedMessageIds.every((id, index) =>
+        ids[index] === id && signatures[index] === this.renderedMessageSignatures[index]
+      );
+    if (canAppend && ids.length === this.renderedMessageIds.length) return;
+
+    // Only fetch profiles not already cached. This keeps ordinary sends and
+    // Realtime appends off the network after the first timeline paint.
     let profiles = {};
     try {
       profiles = await withTimeout(this.#loadProfiles(messages.map(message => message.sender_id)), 4500, 'profiles_timeout');
@@ -252,23 +324,26 @@ export class MessageListRenderer {
     }
     if (sequence !== this.renderSequence) return;
 
-    box.innerHTML = messages.map(message => buildMessageArticleHtml(message, {
+    const startIndex = canAppend ? this.renderedMessageIds.length : 0;
+    const renderRows = canAppend ? messages.slice(startIndex) : messages;
+    const html = renderRows.map(message => buildMessageArticleHtml(message, {
       currentUserId: user?.id, profiles: profiles || {}, messages, imageUrls: {},
       peerReadAt: this.peerReadAt ?? null, receiptsEnabled: this.receiptsEnabled !== false
     })).join('');
 
-    for (const message of messages) {
-      const color = profiles?.[message.sender_id]?.name_color || profiles?.[String(message.sender_id)]?.name_color;
-      if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) continue;
-      const messageRow = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
-      const author = messageRow?.querySelector?.('.message-author');
-      if (author) author.style.color = color;
-    }
+    if (canAppend) box.insertAdjacentHTML('beforeend', html);
+    else box.innerHTML = html;
+
+    for (const message of renderRows) this.#renderMessageColor(box, message, profiles);
     if (nearBottom) box.scrollTop = box.scrollHeight;
 
-    // Hydrate attachments asynchronously and with bounded concurrency/timeouts.
-    // A failed media URL leaves the text and the rest of the chat usable.
-    const imageMessages = messages.filter(message => message?.image_path);
+    this.renderedMessageIds = ids;
+    this.renderedMessageSignatures = signatures;
+    this.renderedContextKey = contextKey;
+    this.hasRenderedTimeline = true;
+
+    // Hydrate only newly appended media; existing image nodes remain untouched.
+    const imageMessages = renderRows.filter(message => message?.image_path);
     if (imageMessages.length) void this.#hydrateImages(imageMessages, sequence, box);
   }
 
