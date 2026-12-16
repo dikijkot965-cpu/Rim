@@ -246,6 +246,17 @@ Deno.serve(async request => {
       });
       if (rateError) throw new Error("push_rate_limit_unavailable");
       if (allowed !== true) return json({ sent: 0, skipped: true, reason: "already_processed" });
+      if (isE2EMessage) {
+        // The relay message is intentionally not readable by this function.
+        // Bound generic notification requests per sender/scope so a member
+        // cannot spam arbitrary opaque IDs to wake every other device.
+        const senderRateKey = await sha256Hex("rim-push-e2e-sender:" + user.id + ":" + conversationId);
+        const { data: senderAllowed, error: senderRateError } = await admin.rpc("rim_check_recovery_rate_limit", {
+          p_key_hash: senderRateKey, p_action: "push_message", p_limit: 30, p_window_seconds: 60
+        });
+        if (senderRateError) throw new Error("e2e_push_sender_rate_limit_unavailable");
+        if (senderAllowed !== true) return json({ error: "e2e_push_rate_limited" }, 429);
+      }
 
       const [preferences, subscriptions] = await Promise.all([
         admin.from("notification_preferences").select("user_id,messages_enabled,channel_posts_enabled,push_enabled,show_message_preview").in("user_id", recipientIds),
@@ -271,7 +282,7 @@ Deno.serve(async request => {
           url: action === "send_channel_post" ? `/` : `/`,
           tag,
           icon,
-          event_type: action === "send_channel_post" ? "channel_post" : "message"
+          event_type: action === "send_channel_post" ? "channel_post" : isE2EMessage ? "e2e_message" : "message"
         });
         try {
           await webpush.sendNotification(target.subscription_data, payload, { TTL: 120, urgency: "normal" });
