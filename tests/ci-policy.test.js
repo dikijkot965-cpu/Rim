@@ -10,17 +10,37 @@ const readWorkflow = name => fs.readFileSync(path.join(root, '.github', 'workflo
 const retainedManualWorkflows = ['rim-ci.yml'];
 
 for (const name of retainedManualWorkflows) {
-  test(`${name} is retained for manual use without automatic triggers`, () => {
+  test(`${name} is retained as a manual read-only validation workflow`, () => {
     const workflow = readWorkflow(name);
     const triggerBlock = workflow.split('permissions:')[0];
     assert.ok(triggerBlock.includes('workflow_dispatch:'), 'manual trigger must remain available');
-    assert.ok(!triggerBlock.includes('push:'), 'legacy workflow must not run on pushes');
+    assert.ok(!triggerBlock.includes('push:'), 'manual workflow must not run on pushes');
     assert.ok(!triggerBlock.includes('pull_request:'), 'legacy workflow must not run on pull requests');
     assert.ok(!triggerBlock.includes('schedule:'), 'legacy workflow must not run on a schedule');
     assert.ok(workflow.includes('permissions:\n  contents: read'), 'manual validation workflow must use read-only permissions');
     assert.ok(!workflow.includes('contents: write'), 'manual validation workflow must not receive write permissions');
   });
 }
+
+test('superseded iteration build workflows are retired and Iteration 180 is authoritative', () => {
+  for (const name of [
+    'iteration-175-build.yml',
+    'iteration-176-build.yml',
+    'iteration-177-build.yml',
+    'iteration-178-build.yml'
+  ]) {
+    assert.equal(
+      fs.existsSync(path.join(root, '.github', 'workflows', name)),
+      false,
+      `${name} must not reintroduce a stale manual build entrypoint`
+    );
+  }
+  const current = readWorkflow('iteration-180-build.yml');
+  assert.ok(current.includes('npm run test:e2e:required'), 'current pipeline must require browser smoke tests');
+  assert.ok(current.includes('npm test'), 'current pipeline must run the full regression suite');
+  assert.ok(current.includes('npm run test:e2e:relay'), 'current pipeline must retain Signal relay integration coverage');
+  assert.ok(current.includes('npm run build:cloudflare'), 'current pipeline must build production browser assets');
+});
 
 test('PR verification is read-only and privileged publishing is isolated to trusted main pushes', () => {
   const workflow = readWorkflow('iteration-180-build.yml');
