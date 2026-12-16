@@ -65,3 +65,34 @@ test('completed timeouts release their lifecycle registration', async () => {
   assert.equal(scope.timeouts.size, 0);
   scope.dispose();
 });
+
+
+test('cleanup continues when the error reporter itself throws', () => {
+  const calls = [];
+  const scope = new DisposableScope({ onError: () => { throw new Error('reporter failed'); } });
+  scope.add(() => { throw new Error('first disposer failed'); });
+  scope.add(() => calls.push('second'));
+  assert.doesNotThrow(() => scope.dispose());
+  assert.deepEqual(calls, ['second']);
+  assert.equal(scope.size, 0);
+});
+
+test('timeout callback failures are reported without escaping the timer task', async () => {
+  const errors = [];
+  const scope = new DisposableScope({ onError: error => errors.push(error.message) });
+  scope.timeout(() => { throw new Error('timeout callback failed'); }, 0);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(errors, ['timeout callback failed']);
+  assert.equal(scope.size, 0);
+  assert.equal(scope.timeouts.size, 0);
+  scope.dispose();
+});
+
+test('rejected async cleanup is reported even if the reporter throws', async () => {
+  let reported = 0;
+  const scope = new DisposableScope({ onError: () => { reported += 1; throw new Error('reporter failed'); } });
+  scope.add(async () => { throw new Error('async cleanup failed'); });
+  assert.doesNotThrow(() => scope.dispose());
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(reported, 1);
+});
