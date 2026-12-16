@@ -122,6 +122,10 @@ export class ReadReceiptController {
 
   async bind(conversationId) {
     const id = conversationId == null ? null : String(conversationId);
+    if (!this.isReadReceiptsEnabled()) {
+      await this.unbind();
+      return;
+    }
     if (id === this.conversationId && this.channel) {
       await this.render();
       return;
@@ -137,7 +141,7 @@ export class ReadReceiptController {
       try { await this.client.removeChannel(previous); }
       catch (error) { this.logger?.warn?.('chat.read_receipts.unsubscribe.failed', { message: error?.message }); }
     }
-    if (sequence !== this.bindSequence || !id || this.disposed || !this.isReadReceiptsEnabled()) return;
+    if (sequence !== this.bindSequence || !id || this.disposed) return;
 
     this.conversationId = id;
     try {
