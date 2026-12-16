@@ -50,3 +50,13 @@ test('channel feed preserves Telegram-style navigation and moderation surfaces',
     assert.ok(source.includes("case '" + action + "'"), 'missing feed action: ' + action);
   }
 });
+
+
+test('Telegram channel stylesheet exposes responsive search and management layouts', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  for (const selector of ['.rim-cf-searchbar', '.rim-cf-admin-grid', '.rim-cf-member-row', '.rim-cf-poll-option', '.rim-cf-scheduled-row']) {
+    assert.ok(css.includes(selector), 'missing channel UI style: ' + selector);
+  }
+  assert.match(css, /@media\(max-width:600px\)/);
+});
