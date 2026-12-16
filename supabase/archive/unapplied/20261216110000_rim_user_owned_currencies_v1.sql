@@ -3,6 +3,17 @@
 -- against an already trade-enabled quote currency. No external-money claim/redemption.
 begin;
 
+-- LUN is the platform's internal quote unit. RUB/RUB-RIM remain settlement-only.
+-- Only the platform-admin-issued LUN catalogue entry is enabled as a quote asset.
+update rim_private.financial_currencies c
+set allow_trading=true,updated_at=now()
+where c.currency_code='LUN'
+  and c.status='active'
+  and exists (
+    select 1 from public.app_user_roles r
+    where r.user_id=c.issuer_user_id and r.role in ('admin','superadmin')
+  );
+
 create or replace function public.rim_finance_create_my_currency(
   p_currency_code text,p_name text,p_symbol text,p_fraction_digits smallint default 2,
   p_max_supply_minor_units bigint default null
