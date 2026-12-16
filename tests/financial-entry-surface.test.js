@@ -153,10 +153,16 @@ test('currency creation and exchange listing use a single currency workflow', ()
   assert.match(financeSurface, /<div data-finance-currency-catalog>/);
   assert.match(financeSurface, /Создать валюту/);
   assert.match(financeSurface, /Вывести валюту на биржу/);
-  assert.match(financeSurface, /data-finance-currency-owner-status/);
+  assert.match(financeSurface, /data-finance-my-currency/);
+  assert.match(financeSurface, /data-finance-my-issued-currencies/);
+  assert.match(financeSurface, /data-finance-issue-my-currency/);
+  assert.match(financeSurface, /service\.createMyCurrency/);
+  assert.match(financeSurface, /service\.issueMyCurrency/);
+  assert.match(financeSurface, /service\.getMyIssuedCurrencies/);
   assert.doesNotMatch(financeSurface, /Создать рынок/);
   assert.match(financeSurface, /data-finance-currency-select data-currency-use="wallet"/);
-  assert.match(financeSurface, /пользовательский выпуск от имени владельца ещё не подключён/);
+  assert.match(financeSurface, /Вы назначены её владельцем/);
+  assert.match(financeSurface, /Владелец может выставить только собственную валюту/);
 });
 
 test('currency issuance is an exchange subview, not a top-level finance destination', () => {
