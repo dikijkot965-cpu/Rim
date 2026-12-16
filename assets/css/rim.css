@@ -3380,3 +3380,46 @@ body:not(.rim-app-ready) #app{display:none!important}
 .rim-community-create{display:flex;flex-direction:column;gap:7px;max-height:min(82dvh,760px);overflow-y:auto;padding:2px 1px 6px}.rim-community-create-kicker{font-size:10px;letter-spacing:.16em;font-weight:800;color:var(--gold2);margin-bottom:2px}
 .rim-community-create .modal-title{margin:0 0 8px}.rim-community-select{min-height:44px;font-weight:650}.rim-community-visibility-hint{margin:0 0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--muted);font-size:12px;line-height:1.45}
 .rim-community-create [hidden]{display:none!important}.rim-community-create-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}.rim-community-submit{min-width:148px;font-weight:750}.rim-community-zladen{display:flex;align-items:center;gap:9px;padding:10px 0;font-size:13px;color:var(--text)}
+
+
+/* RIM composer performance contract — one responsive textarea, one resize path. */
+.composer.grok-style {
+  align-items: center !important;
+  min-height: 52px !important;
+  contain: layout style;
+}
+.composer.grok-style .composer-input-wrap {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  align-self: stretch !important;
+  align-items: center !important;
+}
+.composer.grok-style .composer-input {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  max-height: 120px !important;
+  height: 40px;
+  margin: 0 !important;
+  padding: 10px 4px !important;
+  line-height: 20px !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  resize: none !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-overflow-scrolling: touch;
+}
+.composer.grok-style .send-btn,
+.composer.grok-style .rim-mic-btn,
+.composer.grok-style .rim-plus-btn {
+  flex: 0 0 40px !important;
+}
+@media (max-width: 600px) {
+  .composer-area { padding-left: 8px !important; padding-right: 8px !important; }
+  .composer.grok-style { gap: 6px !important; }
+  .composer.grok-style .composer-input { font-size: 16px !important; }
+}
