@@ -10,7 +10,7 @@ declare
   created_code text; first_issue jsonb; replay jsonb; second_issue jsonb;
   issuer constant uuid:='00000000-0000-4000-8000-000000000002';
   recipient constant uuid:='00000000-0000-4000-8000-000000000003';
-  market_id uuid;
+  v_market_id uuid;
   wallet record;
 begin
   perform set_config('request.jwt.claim.sub',issuer::text,false);
@@ -41,8 +41,8 @@ begin
   if (public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01')->>'replayed')::boolean is distinct from true then
     raise exception 'idempotent replay failed after cap reached';
   end if;
-  market_id:=public.rim_exchange_create_market('USR2','TST');
-  if not exists(select 1 from public.rim_exchange_list_markets() where market_id=market_id and base_currency_code='USR2' and quote_currency_code='TST') then
+  v_market_id:=public.rim_exchange_create_market('USR2','TST');
+  if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='TST') then
     raise exception 'issuer could not list their own currency';
   end if;
 end
