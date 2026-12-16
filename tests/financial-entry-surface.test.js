@@ -155,8 +155,8 @@ test('currency creation and exchange listing use a single currency workflow', ()
   assert.match(financeSurface, /Вывести валюту на биржу/);
   assert.match(financeSurface, /data-finance-my-currency/);
   assert.match(financeSurface, /data-finance-owner-currency-status/);
-  assert.match(financeSurface, /ownerCurrencyRpcReady = !!owned\\.ok/);
-  assert.match(financeSurface, /marketButton\\.disabled = !\\(financeAdmin \\|\\| ownerCurrencyRpcReady\\)/);
+  assert.match(financeSurface, /ownerCurrencyRpcReady = !!owned\.ok/);
+  assert.match(financeSurface, /marketButton\.disabled = !\(financeAdmin \|\| ownerCurrencyRpcReady\)/);
   assert.match(financeSurface, /data-finance-my-issued-currencies/);
   assert.match(financeSurface, /data-finance-issue-my-currency/);
   assert.match(financeSurface, /service\.createMyCurrency/);
