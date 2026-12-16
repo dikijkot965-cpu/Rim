@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-\i supabase/migrations/20261216110000_rim_user_owned_currencies_v1.sql
+\i supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql
 
 -- TST was created by the isolated financial core integration fixture.
 update rim_private.financial_currencies set allow_trading=true where currency_code='TST';
@@ -30,10 +30,12 @@ begin
       where currency_code='USR2' and fraction_digits=3 and total_supply_minor_units=50000)<>1 then
     raise exception 'issuer-owned currency catalogue incorrect';
   end if;
+  perform set_config('request.jwt.claim.sub',recipient::text,false);
   begin
-    perform public.rim_finance_issue_my_currency(recipient,'USR2',1,'user-currency-over-cap');
+    perform public.rim_finance_issue_my_currency(recipient,'USR2',1,'non-owner-issue-0001');
     raise exception 'non-issuer was allowed to issue';
   exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',issuer::text,false);
   begin
     perform public.rim_finance_issue_my_currency(issuer,'USR2',1,'user-currency-over-cap');
     raise exception 'currency supply cap was bypassed';
