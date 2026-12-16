@@ -152,7 +152,7 @@ export function bindChannelsSurface({
       title: doc.getElementById('rimChTitle')?.value,
       description: doc.getElementById('rimChDesc')?.value,
       username: doc.getElementById('rimChUsername')?.value,
-      isPublic: doc.getElementById('rimChPublic')?.value,
+      isPublic: doc.querySelector('input[name="rimChPublic"]:checked')?.value,
       discussionConversationId: doc.getElementById('rimChGroup')?.value || null
     };
     const result = report(await channelCommands.saveSettings(form));
