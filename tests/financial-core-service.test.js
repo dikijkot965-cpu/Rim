@@ -6,7 +6,7 @@ import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financ
 function fakeRepository() {
   const calls = [];
   const repository = Object.fromEntries([
-    'getCurrencies','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','issueToUser','getPaymentInstructions','getMyCashRequests','createCashRequest','adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest'
+    'getCurrencies','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','createMyCurrency','getMyIssuedCurrencies','issueMyCurrency','issueToUser','getPaymentInstructions','getMyCashRequests','createCashRequest','adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest'
   ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
 }
@@ -100,6 +100,30 @@ test('currency issuance API validates values but relies on database admin author
   assert.equal(calls[0].value.maxSupplyMinorUnits, '100000');
 });
 
+test('owner currency service validates creation and sends exact supply cap to the repository', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'issuer-1' }) });
+  assert.equal((await service.createMyCurrency({ currencyCode:'myrim',name:'My Rim',symbol:'MR',fractionDigits:3,maxSupplyMinorUnits:50000n })).ok,true);
+  assert.deepEqual(calls[0],{name:'createMyCurrency',value:{currencyCode:'MYRIM',name:'My Rim',symbol:'MR',fractionDigits:3,maxSupplyMinorUnits:'50000'}});
+  assert.equal((await service.createMyCurrency({ currencyCode:'RUB-RIM',name:'Reserved',symbol:'R' })).ok,false);
+  assert.equal((await service.createMyCurrency({ currencyCode:'BAD',name:'Bad',symbol:'B',fractionDigits:7 })).ok,false);
+  assert.equal(calls.length,1);
+});
+
+test('owner currency list and issuance require authentication and validate target, amount and idempotency', async () => {
+  const { repository, calls } = fakeRepository();
+  const signedOut = new FinancialCoreService({ repository, getUser: () => null });
+  assert.equal((await signedOut.getMyIssuedCurrencies()).ok,false);
+  assert.equal((await signedOut.issueMyCurrency({userId:'u2',currencyCode:'MYRIM',amountMinorUnits:10n,idempotencyKey:'owner-issue-01'})).ok,false);
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id:'issuer-1' }) });
+  assert.equal((await service.getMyIssuedCurrencies()).ok,true);
+  assert.equal((await service.issueMyCurrency({userId:'u2',currencyCode:'myrim',amountMinorUnits:9007199254740993n,idempotencyKey:'owner-issue-01'})).ok,true);
+  assert.deepEqual(calls.map(x=>x.name),['getMyIssuedCurrencies','issueMyCurrency']);
+  assert.equal(calls[1].value.amountMinorUnits,'9007199254740993');
+  assert.equal((await service.issueMyCurrency({userId:'',currencyCode:'MYRIM',amountMinorUnits:1n,idempotencyKey:'owner-issue-02'})).ok,false);
+  assert.equal(calls.length,2);
+});
+
 test('Supabase repository uses RPC only and serializes exact amounts', async () => {
   const calls = [];
   const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { ok: true }, error: null }; } };
@@ -111,6 +135,19 @@ test('Supabase repository uses RPC only and serializes exact amounts', async () 
   assert.deepEqual(result, { ok: true });
   assert.equal(calls[0].name, 'rim_finance_transfer');
   assert.equal(calls[0].args.p_amount_minor_units, '9223372036854775807');
+});
+
+test('repository uses dedicated authenticated owner currency RPCs', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name,args) => { calls.push({name,args}); return {data: name==='rim_finance_my_issued_currencies' ? [{currency_code:'MYRIM'}] : {currency_code:'MYRIM'},error:null}; }
+  });
+  assert.equal((await repository.createMyCurrency({currencyCode:'MYRIM',name:'My Rim',symbol:'MR',fractionDigits:2,maxSupplyMinorUnits:'1000'})).currency_code,'MYRIM');
+  assert.equal((await repository.getMyIssuedCurrencies())[0].currency_code,'MYRIM');
+  await repository.issueMyCurrency({userId:'u2',currencyCode:'MYRIM',amountMinorUnits:'100',idempotencyKey:'owner-issue-01'});
+  assert.deepEqual(calls.map(x=>x.name),['rim_finance_create_my_currency','rim_finance_my_issued_currencies','rim_finance_issue_my_currency']);
+  assert.deepEqual(calls[0].args,{p_currency_code:'MYRIM',p_name:'My Rim',p_symbol:'MR',p_fraction_digits:2,p_max_supply_minor_units:'1000'});
+  assert.deepEqual(calls[2].args,{p_user_id:'u2',p_currency_code:'MYRIM',p_amount_minor_units:'100',p_idempotency_key:'owner-issue-01'});
 });
 
 test('repository reads active currencies through the catalogue RPC', async () => {
