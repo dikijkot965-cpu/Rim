@@ -1,3 +1,12 @@
+## 4.1.8-iteration.242 — 2026-12-17
+
+- Completed the existing Web Push path for accepted E2E messages: the client sends only opaque message/scope references and the Edge Function validates active E2E scope and membership before sending a generic notification.
+- Protected-chat notifications never include decrypted message previews, ciphertext, sender profile details or remote avatar URLs.
+- Fixed per-device unsubscribe semantics: removing one browser subscription no longer disables push on other devices; account push is disabled only when no registered endpoint remains.
+- Added regression coverage for E2E push routing, generic notification privacy, and multi-device unsubscribe behavior.
+- Added `docs/WEB_PUSH.md` with VAPID secret setup, deployment and Android acceptance steps.
+- No production database migration or production secret mutation was performed. Push delivery still requires VAPID secrets and deployment of the updated `rim-push` Edge Function.
+
 ## 4.1.8-iteration.241 — 2026-12-16
 
 - Fixed conversation activity hydration referencing an undefined `eligibleRows`, which could abort outgoing-message activity refresh and unread projection updates.
