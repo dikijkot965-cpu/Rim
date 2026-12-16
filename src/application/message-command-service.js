@@ -339,6 +339,9 @@ export class MessageCommandService {
             ...(options.optimisticId ? { _rimOptimisticId: String(options.optimisticId) } : {}),
             ...(failedRecipientCount > 0 ? { _rimE2EPartialDelivery: true, _rimE2EAcceptedRecipientCount: acceptedRecipientCount, _rimE2EFailedRecipientCount: failedRecipientCount } : {})
           };
+          // E2E notifications carry only an opaque message reference and scope
+          // ID. The push dispatcher must never receive the decrypted local body.
+          try { void this.notifyPush?.(sentMessage); } catch { /* push is best-effort */ }
           this.clearReplyIfUnchanged(conversationId, reply?.id);
           if (!fromOutbox) this.noteSuccessfulSend(conversationId);
           await this.refreshIfCurrent(conversationId, sentMessage);
