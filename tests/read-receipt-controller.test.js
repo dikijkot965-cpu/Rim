@@ -152,3 +152,25 @@ test('group conversations never treat one peer cursor as a universal read receip
   assert.equal(queries, 0);
   assert.equal(controller.lastPeerReadAt, null);
 });
+
+
+test('disabling read receipts on the active chat removes its realtime subscription', async () => {
+  let enabled = true;
+  let removed = 0;
+  const client = {
+    channel() { return { on() { return this; }, subscribe() { return this; } }; },
+    async removeChannel() { removed += 1; }
+  };
+  const controller = new ReadReceiptController({
+    client, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    getMessages: () => [], getPreferences: () => ({ showRead: enabled })
+  });
+  await controller.bind('c1');
+  assert.ok(controller.channel);
+  enabled = false;
+  await controller.bind('c1');
+  assert.equal(controller.channel, null);
+  assert.equal(controller.conversationId, null);
+  assert.equal(removed, 1);
+});
