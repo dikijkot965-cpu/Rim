@@ -704,8 +704,17 @@ const handleChatMenuClick = async event => {
       : 'Переписка удалена из списка, но локальную E2E-историю очистить не удалось.');
   }
 };
-chatMenuRoot?.addEventListener?.('click', handleChatMenuClick);
-lifecycle.add(() => chatMenuRoot?.removeEventListener?.('click', handleChatMenuClick));
+// DOM event targets ignore promises returned by async listeners. Observe failures here
+// so a transient Supabase/network rejection cannot become an unhandled rejection.
+const onChatMenuClick = event => {
+  void handleChatMenuClick(event).catch(error => {
+    const action = event?.target?.closest?.('[data-rim-chat-menu-action]')?.dataset?.rimChatMenuAction || 'unknown';
+    logger.error('chat.menu.action.failed', { action, message: error?.message || String(error) });
+    legacy.notify?.('Не удалось выполнить действие чата. Попробуй ещё раз.');
+  });
+};
+chatMenuRoot?.addEventListener?.('click', onChatMenuClick);
+lifecycle.add(() => chatMenuRoot?.removeEventListener?.('click', onChatMenuClick));
 const stopWallpaperSync = events.on('conversation.opened', payload => applyChatWallpaper(payload?.conversation));
 lifecycle.add(() => stopWallpaperSync?.());
 const replyTargets = timelineSurface.replyTargets;
