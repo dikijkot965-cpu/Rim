@@ -7,13 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readWorkflow = name => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
 
-const retainedManualWorkflows = [
-  'iteration-175-build.yml',
-  'iteration-176-build.yml',
-  'iteration-177-build.yml',
-  'iteration-178-build.yml',
-  'rim-ci.yml'
-];
+const retainedManualWorkflows = ['rim-ci.yml'];
 
 for (const name of retainedManualWorkflows) {
   test(`${name} is retained for manual use without automatic triggers`, () => {
@@ -59,14 +53,6 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(workflow.includes("grep -E '^(dist|cloudflare-pages)/'"), 'archive validation must reject duplicate generated deployment trees');
 });
 
-test('Iteration 178 remains read-only and delegates generated asset publication to Iteration 180', () => {
-  const workflow = readWorkflow('iteration-178-build.yml');
-  assert.ok(workflow.includes('permissions:\n  contents: read'), 'manual legacy workflow must remain read-only');
-  assert.ok(!workflow.includes('contents: write'), 'manual legacy workflow must not receive write permission');
-  assert.ok(!workflow.includes('git push origin HEAD:main'), 'legacy workflow must not publish directly to main');
-  assert.ok(workflow.includes('npm ci --no-audit --no-fund'), 'legacy workflow must use the committed lockfile');
-});
-
 test('E2E SDK bootstrap is read-only and only runs on main changes or manual dispatch', () => {
   const workflow = readWorkflow('rim-e2e-sdk-download.yml');
   const triggerBlock = workflow.split('permissions:')[0];
@@ -110,17 +96,7 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
     }
   }
 
-  assert.equal(actionCount, 21, 'all 21 action references across retained workflows must be reviewed and pinned');
-});
-
-test('legacy Iteration 178 workflow cannot publish with a privileged token', () => {
-  const workflow = readWorkflow('iteration-178-build.yml');
-  assert.ok(workflow.includes('permissions:\n  contents: read'), 'legacy verifier must use read-only permissions');
-  assert.ok(!workflow.includes('contents: write'), 'legacy verifier must not receive a write token');
-  assert.ok(!workflow.includes('git push origin HEAD:main'), 'legacy verifier must not push generated assets');
-  assert.ok(!workflow.includes('Publish generated browser assets to main'), 'publishing must remain in the isolated active workflow');
-  assert.ok(workflow.includes('iteration-180-build.yml'), 'the active workflow must own generated asset publishing');
-  assert.ok(!workflow.includes('npm install'), 'legacy validation must use the committed lockfile without rewriting dependencies');
+  assert.equal(actionCount, 9, 'all 9 action references across retained workflows must be reviewed and pinned');
 });
 
 test('SDK bootstrap workflow remains read-only and its actions are covered by the global pin audit', () => {
@@ -132,9 +108,3 @@ test('SDK bootstrap workflow remains read-only and its actions are covered by th
 });
 
 
-test('manual legacy source archives use short artifact retention', () => {
-  for (const name of ['iteration-175-build.yml', 'iteration-176-build.yml', 'iteration-177-build.yml', 'iteration-178-build.yml']) {
-    const workflow = readWorkflow(name);
-    assert.match(workflow, /retention-days:\s*3/, `${name} artifacts must expire after three days`);
-  }
-});
