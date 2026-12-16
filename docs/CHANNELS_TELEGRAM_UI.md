@@ -12,6 +12,7 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 - Mobile-first spacing and desktop max-width behavior.
 - Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation/revocation, member roles, subscriber moderation and active restrictions.
 - The role editor has one canonical control set and uses only deployed role values (`admin`, `editor`, `subscriber`); the legacy invite-list extension must not inject duplicate role fields or obsolete role values.
+- The compatibility-only legacy settings fallback reads the checked public/private radio (not the first radio's value) and accepts the same 3–32 character username range as the modular controller.
 
 ## Backend boundaries
 

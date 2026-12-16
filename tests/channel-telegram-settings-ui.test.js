@@ -71,3 +71,13 @@ test('legacy invite extension does not duplicate canonical role controls', async
   assert.doesNotMatch(source, /id="rimChannelRoleSelect"/);
   assert.doesNotMatch(source, /value="moderator"/);
 });
+
+
+test('legacy settings fallback reads the selected visibility radio and supports 32-character handles', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../assets/js/legacy/17-rim-stability-channel-management.js', import.meta.url), 'utf8');
+  assert.match(source, /input\[name="rimChPublic"\]:checked/);
+  assert.match(source, /\{3,32\}/);
+  assert.doesNotMatch(source, /\$\('rimChPublic'\)\?\.value==='true'/);
+  assert.doesNotMatch(source, /\{3,24\}/);
+});
