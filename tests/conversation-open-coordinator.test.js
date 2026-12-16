@@ -77,3 +77,17 @@ test('dispose invalidates in-flight work and rejects subsequent opens', async ()
   assert.deepEqual(after, []);
   assert.equal(await coordinator.open({ id: 'c2', original: async () => 'no' }), undefined);
 });
+
+
+test('skips post-open bindings when the modular opener reports an account-switch cancellation', async () => {
+  let afterCalls = 0;
+  const coordinator = new ConversationOpenCoordinator({
+    afterOpen: async () => { afterCalls += 1; }
+  });
+  const result = await coordinator.open({
+    id: 'private-chat',
+    original: async () => ({ ok: true, value: { cancelled: true, stale: true } })
+  });
+  assert.equal(result.value.stale, true);
+  assert.equal(afterCalls, 0);
+});
