@@ -106,3 +106,50 @@ test('encrypted E2E outbox messages visibly show pending delivery state', () => 
   assert.match(html, /data-rim-e2e="true"/);
   assert.doesNotMatch(html, /rim-send-check/);
 });
+
+
+test('timeline appends only the new message and reuses cached sender profiles', async () => {
+  let html = '';
+  let fullWrites = 0;
+  let appendWrites = 0;
+  let profileQueries = 0;
+  const box = {
+    get innerHTML() { return html; },
+    set innerHTML(value) { fullWrites += 1; html = value; },
+    insertAdjacentHTML(position, value) { assert.equal(position, 'beforeend'); appendWrites += 1; html += value; },
+    scrollHeight: 100, scrollTop: 0, clientHeight: 200,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll() { return []; }
+  };
+  const documentRef = { getElementById: id => id === 'messages' ? box : null };
+  const client = {
+    from(table) {
+      assert.equal(table, 'profiles');
+      return {
+        select() { return this; },
+        in(ids) {
+          profileQueries += 1;
+          return Promise.resolve({
+            data: ids.map(id => ({ id, display_name: 'User ' + id, name_color: null })),
+            error: null
+          });
+        }
+      };
+    },
+    storage: { from() { return { createSignedUrl: async () => ({ data: null }) }; } }
+  };
+  let rows = [{ id: 'm1', sender_id: 'u1', body: 'first', created_at: '2026-01-01T10:00:00Z' }];
+  const renderer = new MessageListRenderer({
+    client, getUser: () => ({ id: 'u1' }), getMessages: () => rows,
+    documentRef, windowRef: {}
+  });
+  await renderer.render();
+  rows = [...rows, { id: 'm2', sender_id: 'u1', body: 'second', created_at: '2026-01-01T10:00:01Z' }];
+  await renderer.render();
+
+  assert.equal(fullWrites, 1, 'the existing message DOM should not be replaced on append');
+  assert.equal(appendWrites, 1, 'the new message should be appended as a delta');
+  assert.equal(profileQueries, 1, 'the sender profile should be loaded once and reused');
+  assert.equal((html.match(/<article class="message/g) || []).length, 2);
+  renderer.dispose();
+});
