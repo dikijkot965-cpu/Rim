@@ -1211,7 +1211,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       if (ta) {
         const a = ta.selectionStart ?? ta.value.length;
         const b = ta.selectionEnd ?? a;
-        ta.setRangeText((a && ta.value[a-1] !== '\\n' ? '\\n' : '') + token + '\\n', a, b, 'end');
+        ta.setRangeText((a && ta.value[a-1] !== '\n' ? '\n' : '') + token + '\n', a, b, 'end');
       }
     }
     saveFeedDraft();
@@ -1260,9 +1260,9 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
           modal._pendingFiles.splice(index, 1);
           if (ta) {
             ta.value = ta.value
-              .replaceAll(`📎 Вложение ${index + 1}\\n`, '')
+              .replaceAll(`📎 Вложение ${index + 1}\n`, '')
               .replaceAll(`📎 Вложение ${index + 1}`, '');
-            ta.value = ta.value.replace(/📎 Вложение (\\d+)/g, (match, number) =>
+            ta.value = ta.value.replace(/📎 Вложение (\d+)/g, (match, number) =>
               Number(number) > index + 1 ? `📎 Вложение ${Number(number) - 1}` : match
             );
           }
