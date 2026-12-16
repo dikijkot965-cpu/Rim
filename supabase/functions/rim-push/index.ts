@@ -87,11 +87,15 @@ Deno.serve(async request => {
       if (!/^https:\/\//i.test(endpoint) || endpoint.length > 2048) return json({ error: "invalid_endpoint" }, 400);
       const { error } = await admin.from("push_subscriptions").delete().eq("user_id", user.id).eq("endpoint", endpoint);
       if (error) throw new Error("subscription_delete_failed");
+      // push_enabled is account-wide; removing one device must not disable every
+      // other browser/device subscription owned by the same account.
+      const remaining = await admin.from("push_subscriptions").select("id").eq("user_id", user.id).limit(1);
+      if (remaining.error) throw new Error("remaining_subscriptions_lookup_failed");
       const prefs = await admin.from("notification_preferences").upsert({
-        user_id: user.id, push_enabled: false, updated_at: new Date().toISOString()
+        user_id: user.id, push_enabled: (remaining.data || []).length > 0, updated_at: new Date().toISOString()
       }, { onConflict: "user_id" });
       if (prefs.error) throw new Error("notification_preferences_save_failed");
-      return json({ unsubscribed: true });
+      return json({ unsubscribed: true, account_push_enabled: (remaining.data || []).length > 0 });
     }
 
     if (action === "send_financial_request") {
@@ -140,9 +144,17 @@ Deno.serve(async request => {
       return json({ sent, failed, attempted: targets.length });
     }
 
-    if (action === "send_message" || action === "send_channel_post") {
+    if (action === "send_message" || action === "send_e2e_message" || action === "send_channel_post") {
+      const isE2EMessage = action === "send_e2e_message";
       const itemId = String(body.message_id || body.post_id || "");
-      if (!/^[0-9a-f-]{36}$/i.test(itemId)) return json({ error: "invalid_item_id" }, 400);
+      const conversationId = String(body.conversation_id || "");
+      if (isE2EMessage) {
+        if (!/^[0-9a-f-]{36}$/i.test(conversationId) || !/^[A-Za-z0-9._:-]{8,128}$/.test(itemId)) {
+          return json({ error: "invalid_e2e_notification_reference" }, 400);
+        }
+      } else if (!/^[0-9a-f-]{36}$/i.test(itemId)) {
+        return json({ error: "invalid_item_id" }, 400);
+      }
       if (!configured()) return json({ error: "push_not_configured" }, 503);
 
       let recipientIds: string[] = [];
@@ -158,7 +170,7 @@ Deno.serve(async request => {
           .select("id,conversation_id,sender_id,body,image_path,sticker_id").eq("id", itemId).maybeSingle();
         if (messageError || !message || String(message.sender_id) !== String(user.id)) return json({ error: "message_not_found" }, 404);
         const { data: conversation, error: conversationError } = await admin.from("conversations")
-          .select("id,type,title").eq("id", message.conversation_id).maybeSingle();
+          .select("id,type,title,is_secret,is_private,e2e_mode").eq("id", message.conversation_id).maybeSingle();
         if (conversationError || !conversation) throw new Error("conversation_lookup_failed");
         const [{ data: members, error: membersError }, { data: sender, error: senderError }] = await Promise.all([
           admin.from("conversation_members").select("user_id").eq("conversation_id", message.conversation_id).neq("user_id", user.id),
@@ -166,18 +178,44 @@ Deno.serve(async request => {
         ]);
         if (membersError || senderError) throw new Error("message_notification_context_failed");
         recipientIds = [...new Set((members || []).map(row => String(row.user_id)))];
-        const senderName = String(sender?.display_name || sender?.username || "Новое сообщение").slice(0, 80);
-        title = senderName;
-        if (sender?.avatar_url && /^https:\/\//i.test(sender.avatar_url)) icon = sender.avatar_url;
-        else if (sender?.avatar_path) {
-          const avatar = await admin.storage.from("avatars").createSignedUrl(sender.avatar_path, 3600);
-          if (avatar.data?.signedUrl) icon = avatar.data.signedUrl;
+        const protectedConversation = conversation.e2e_mode === "required" || conversation.is_secret === true;
+        if (protectedConversation) {
+          // Never put protected-chat plaintext, ciphertext, sender identity or
+          // remote avatar URLs into the operating-system notification payload.
+          title = "РИМ";
+          preview = "Новое защищённое сообщение";
+        } else {
+          const senderName = String(sender?.display_name || sender?.username || "Новое сообщение").slice(0, 80);
+          title = senderName;
+          if (sender?.avatar_url && /^https:\/\//i.test(sender.avatar_url)) icon = sender.avatar_url;
+          else if (sender?.avatar_path) {
+            const avatar = await admin.storage.from("avatars").createSignedUrl(sender.avatar_path, 3600);
+            if (avatar.data?.signedUrl) icon = avatar.data.signedUrl;
+          }
+          const rawPreview = String(message.body || (message.image_path ? "Фото" : message.sticker_id ? "Стикер" : "Новое сообщение")).replace(/\s+/g, " ").trim();
+          preview = conversation.type === "group"
+            ? `${String(conversation.title || "Группа").slice(0, 70)} · ${rawPreview.slice(0, 100)}`
+            : rawPreview.slice(0, 140);
         }
-        const rawPreview = String(message.body || (message.image_path ? "Фото" : message.sticker_id ? "Стикер" : "Новое сообщение")).replace(/\s+/g, " ").trim();
-        preview = conversation.type === "group"
-          ? `${String(conversation.title || "Группа").slice(0, 70)} · ${rawPreview.slice(0, 100)}`
-          : rawPreview.slice(0, 140);
         tag = "rim-chat-" + message.conversation_id;
+        rateAction = "push_message";
+      } else if (isE2EMessage) {
+        const { data: conversation, error: conversationError } = await admin.from("conversations")
+          .select("id,type,is_private,is_secret,e2e_mode").eq("id", conversationId).maybeSingle();
+        if (conversationError || !conversation) return json({ error: "conversation_not_found" }, 404);
+        const protectedConversation = conversation.e2e_mode === "required" &&
+          ((conversation.type === "direct" && conversation.is_secret === true) ||
+           (conversation.type === "group" && conversation.is_private === true));
+        if (!protectedConversation) return json({ error: "e2e_scope_not_active" }, 403);
+        const { data: members, error: membersError } = await admin.from("conversation_members")
+          .select("user_id").eq("conversation_id", conversationId);
+        if (membersError) throw new Error("e2e_notification_members_lookup_failed");
+        const memberIds = [...new Set((members || []).map(row => String(row.user_id)))];
+        if (!memberIds.includes(String(user.id))) return json({ error: "not_a_conversation_member" }, 403);
+        recipientIds = memberIds.filter(id => id !== String(user.id));
+        title = "РИМ";
+        preview = "Новое защищённое сообщение";
+        tag = "rim-chat-" + conversationId;
         rateAction = "push_message";
       } else {
         const { data: post, error: postError } = await admin.from("channel_posts")
