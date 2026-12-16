@@ -177,7 +177,7 @@ export class ChannelSettingsController {
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
     this.boundRoot?.addEventListener?.('change', this.changeHandler);
-    this.boundRoot?.addEventListener?.('input', this.inputHandler);\n    this.boundRoot?.addEventListener?.('input', this.inputHandler);
+    this.boundRoot?.addEventListener?.('input', this.inputHandler);
   }
 
   #onClick(event) {
