@@ -52,15 +52,16 @@ test('shell paints provisional group header and settings button', () => {
   controller.dispose();
 });
 
-test('shell uses direct defaults without group button', () => {
+test('shell avoids flashing a generic direct-chat header while peer data resolves', () => {
   const documentRef = createDocument();
   const controller = new ConversationShellController({
     client: {},
     documentRef,
     windowRef: { renderConversationList() {} }
   });
-  controller.applyAfterSelection({ id: 'd1', type: 'direct' });
-  assert.equal(documentRef._nodes.chatHeadName.textContent, 'Личная переписка');
+  controller.applyAfterSelection({ id: 'd1', type: 'direct', other_profile: { display_name: 'Пилот' } });
+  assert.equal(documentRef._nodes.chatHeadName.textContent, 'Пилот');
+  assert.equal(documentRef._nodes.chatHeadStatus.textContent, '');
   assert.equal(documentRef._nodes.chatHeadAvatar.textContent, '♙');
   const ids = documentRef._head._buttons.map(b => b.id);
   assert.ok(ids.includes('pinnedShortcut'));
