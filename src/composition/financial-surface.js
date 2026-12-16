@@ -622,10 +622,64 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (button) selectWalletView(button.dataset.walletViewButton);
     });
     selectWalletView('overview');
+    const bankPane = overlay.querySelector('[data-finance-pane="banks"]');
+    const bankNav = documentRef.createElement('nav');
+    bankNav.className = 'rim-bank-workspace-nav';
+    bankNav.setAttribute('aria-label','Разделы банков');
+    const bankViewDefinitions = [
+      ['catalog','Каталог банков','Банки и доступные продукты'],
+      ['products','Вклады и кредиты','Расчёт условий продуктов'],
+      ['management','Управление','Создание банка и управление продуктами']
+    ];
+    const bankViews = new Map();
+    for (const [key,label,title] of bankViewDefinitions) {
+      const button = documentRef.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.dataset.bankViewButton = key;
+      bankNav.append(button);
+      const view = documentRef.createElement('section');
+      view.className = 'rim-bank-workspace-view';
+      view.dataset.bankView = key;
+      const heading = documentRef.createElement('h3');
+      heading.className = 'rim-finance-view-title';
+      heading.textContent = title;
+      view.append(heading);
+      bankViews.set(key,view);
+    }
+    const bankGroups = [...bankPane.children].filter(node => node.classList?.contains('rim-finance-forms'));
+    const registrationGroup = bankGroups[0];
+    const calculatorsGroup = bankGroups[2];
+    const bankCreateForm = bankPane.querySelector('[data-finance-bank-create]');
+    const bankDirectory = registrationGroup?.querySelector(':scope > div');
+    const bankProductsPanel = bankPane.querySelector(':scope > .rim-finance-form');
+    const bankManagement = bankPane.querySelector(':scope > [data-bank-product-management]');
+    if (bankDirectory) bankViews.get('catalog').append(bankDirectory);
+    if (bankProductsPanel) bankViews.get('catalog').append(bankProductsPanel);
+    if (calculatorsGroup) bankViews.get('products').append(calculatorsGroup);
+    if (bankCreateForm) bankViews.get('management').append(bankCreateForm);
+    if (bankManagement) bankViews.get('management').append(bankManagement);
+    if (registrationGroup && !registrationGroup.querySelector(':scope > *')) registrationGroup.remove();
+    bankPane.insertBefore(bankNav,bankPane.children[1] || null);
+    for (const [,view] of bankViews) bankPane.append(view);
+    const selectBankView = key => {
+      const selected = bankViews.has(key) ? key : 'catalog';
+      for (const [viewKey,view] of bankViews) view.hidden = viewKey !== selected;
+      bankNav.querySelectorAll('[data-bank-view-button]').forEach(button => {
+        if (button.dataset.bankViewButton === selected) button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    bankNav.addEventListener('click',event => {
+      const button = event.target.closest('[data-bank-view-button]');
+      if (button) selectBankView(button.dataset.bankViewButton);
+    });
+    selectBankView('catalog');
     const selectFinancePane = pane => {
       const allowed = new Set(['wallet','exchange','banks']);
       const selected = allowed.has(pane) ? pane : 'wallet';
       overlay.querySelector('[data-exchange-subnav]').hidden = selected !== 'exchange';
+      bankNav.hidden = selected !== 'banks';
       overlay.querySelectorAll('[data-finance-pane]').forEach(node => { node.hidden = node.getAttribute('data-finance-pane') !== selected; });
       if (selected === 'exchange') selectExchangeView(activeExchangeView);
       overlay.querySelectorAll('[data-finance-pane-button]').forEach(button => {
