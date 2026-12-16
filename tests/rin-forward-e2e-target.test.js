@@ -12,6 +12,7 @@ test('RIN forwarding opens any selected chat and waits for its composer before f
   assert.match(picker, /opening = window\.openConversation\(id\)/);
   assert.match(picker, /Promise\.resolve\(opening\)/);
   assert.match(picker, /selectedId === id/);
+  assert.doesNotMatch(picker, /!selectedId\s*\|\|\s*selectedId === id/);
   assert.match(picker, /input\.value = content/);
   assert.match(picker, /E2E-шифрование/);
 });
