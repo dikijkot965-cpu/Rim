@@ -149,6 +149,14 @@ test('bank product amounts use the selected currency precision', () => {
 });
 
 
+test('currency creation and exchange listing use a single currency workflow', () => {
+  assert.match(financeSurface, /Создать валюту/);
+  assert.match(financeSurface, /Вывести валюту на биржу/);
+  assert.doesNotMatch(financeSurface, /Создать рынок/);
+  assert.match(financeSurface, /data-finance-currency-select data-currency-use="wallet"/);
+  assert.match(financeSurface, /пользовательский выпуск от имени владельца ещё не подключён/);
+});
+
 test('currency issuance is an exchange subview, not a top-level finance destination', () => {
   assert.match(financeSurface, /data-exchange-view-button="issuance"/);
   assert.match(financeSurface, /data-exchange-view="issuance"/);
