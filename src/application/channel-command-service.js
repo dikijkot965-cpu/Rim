@@ -1,4 +1,4 @@
-import { normalizeChannelTitle, normalizeChannelHandle, normalizeChannelPostBody, canPublishToChannel } from '../domain/channel.js';
+import { normalizeChannelTitle, normalizeChannelHandle, normalizeChannelPostBody, canPublishToChannel, CHANNEL_MEMBER_ROLES } from '../domain/channel.js';
 import { Err, Ok } from '../core/result.js';
 
 /**
@@ -432,7 +432,7 @@ export class ChannelCommandService {
     const name = String(username ?? '').trim().replace(/^@/, '');
     if (!name) return Err(new Error('Введите username участника.'));
     const normalizedRole = String(role ?? '').trim();
-    if (!['admin', 'editor', 'subscriber'].includes(normalizedRole)) {
+    if (!Object.values(CHANNEL_MEMBER_ROLES).includes(normalizedRole)) {
       return Err(new Error('Недопустимая роль канала.'));
     }
 

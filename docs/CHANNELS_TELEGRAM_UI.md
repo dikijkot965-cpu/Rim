@@ -13,13 +13,13 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 - The compatibility invite extension is explicitly disabled when the modular settings controller owns the surface; it never adds a second role editor or invite-creation control.
 - Mobile-first spacing and desktop max-width behavior.
 - Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation/revocation, member roles, subscriber moderation and active restrictions.
-- The role editor has one canonical control set and uses only deployed role values (`admin`, `editor`, `subscriber`); the legacy invite-list extension must not inject duplicate role fields or obsolete role values.
+- The role editor has one canonical control set and uses only deployed role values (`admin`, `moderator`, `subscriber`); the legacy invite-list extension must not inject duplicate role fields or obsolete role values.
 - The compatibility-only legacy settings fallback reads the checked public/private radio (not the first radio's value) and accepts the same 3–32 character username range as the modular controller.
 
 ## Backend boundaries
 
 - Subscribe/leave, publishing, reactions, comments, moderation, roles, invite creation/revocation, scheduled posts and discussion navigation use existing RIM commands/RPCs.
-- Role selector values are aligned with the deployed `channel_members_role_check` constraint: `admin`, `editor`, `subscriber`.
+- Role selector values are aligned with the deployed `channel_members_role_check` constraint: `admin`, `moderator`, `subscriber`.
 - This UI does not invent Telegram-only server capabilities. Message signatures, granular per-admin capability matrices, slow mode, content protection and custom reaction catalogs are not exposed until their server-side contracts exist.
 - No SQL migration or production database mutation is part of this UI change.
 
@@ -46,7 +46,7 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 
 ## Audience management follow-up
 
-- The subscriber roster now includes live composition counters for total members, administrators, editors and subscribers.
+- The subscriber roster now includes live composition counters for total members, administrators, moderators and subscribers.
 - Added local search across display name, username, member ID and role, plus a role filter. Filtering is delegated from the settings root and does not issue extra database requests.
 - Each row has a distinct identity marker and role badge; the channel owner is explicitly marked and never receives moderation buttons.
 - The roster announces the visible/total count and provides separate empty-roster and no-search-results states.

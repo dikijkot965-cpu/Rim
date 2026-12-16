@@ -121,9 +121,9 @@ test('Telegram-style settings expose supported channel controls without fake tog
   assert.match(html, /id="rimChGroup"/);
   assert.match(html, /data-rim-cs-action="create-invite"/);
   assert.match(html, /data-rim-cs-action="set-role"/);
-  assert.match(html, /value="editor"/);
+  assert.match(html, /value="moderator"/);
   assert.match(html, /value="subscriber"/);
-  assert.doesNotMatch(html, /value="moderator"/);
+  assert.doesNotMatch(html, /value="editor"/);
   assert.doesNotMatch(html, /value="member"/);
   assert.match(html, /id="rimChannelSettingsMembers"/);
   assert.match(html, /id="rimChannelSettingsModeration"/);
@@ -155,19 +155,21 @@ test('member roster renders role statistics, safe searchable rows and role filte
   const html = renderChannelMembers([
     { user_id: 'owner', role: 'owner', profile: { username: 'founder', display_name: 'Founder' } },
     { user_id: 'admin-1', role: 'admin', profile: { username: 'moderator', display_name: 'Admin One' } },
-    { user_id: 'editor-1', role: 'editor', profile: { username: 'writer', display_name: 'Editor One' } },
+    { user_id: 'moderator-1', role: 'moderator', profile: { username: 'writer', display_name: 'Moderator One' } },
     { user_id: 'user-1', role: 'subscriber', profile: { username: 'reader', display_name: 'Reader One' } }
   ], { id: 'ch1', owner_id: 'owner' });
   assert.match(html, /rim-cs-member-stats/);
   assert.match(html, /Администраторов/);
-  assert.match(html, /Редакторов/);
+  assert.match(html, /Модераторов/);
   assert.match(html, /id="rimChannelMemberSearch"/);
   assert.match(html, /id="rimChannelMemberRoleFilter"/);
   assert.match(html, /data-role="admin"/);
-  assert.match(html, /data-role="editor"/);
+  assert.match(html, /data-role="moderator"/);
   assert.match(html, /data-role="subscriber"/);
   assert.match(html, /data-search="admin one moderator admin-1 администратор"/);
   assert.match(html, /rim-cs-owner-badge/);
+  assert.match(html, /data-role="owner"/);
+  assert.match(html, /<b>1<\/b><span>Подписчиков<\/span>/);
   assert.doesNotMatch(html, /onclick=/);
 });
 

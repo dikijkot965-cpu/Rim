@@ -19,7 +19,8 @@ test('channel title and handle validation', () => {
   assert.equal(normalizeChannelHandle('ab').ok, false);
   assert.equal(normalizeChannelPostBody('hello').value, 'hello');
   assert.equal(normalizeChannelPostBody('').ok, false);
-  assert.equal(canPublishToChannel({ role: 'editor' }), true);
+  assert.equal(canPublishToChannel({ role: 'moderator' }), true);
+  assert.equal(canPublishToChannel({ role: 'editor' }), false);
   assert.equal(canPublishToChannel({ role: 'reader' }), false);
 });
 

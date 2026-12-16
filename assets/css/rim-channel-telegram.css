@@ -358,7 +358,7 @@
 .rim-cs-member-copy>span{overflow:hidden;color:#8198aa;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .rim-cs-role-badge,.rim-cs-owner-badge{flex:0 0 auto;padding:4px 7px;border:1px solid #354c5d;border-radius:20px;color:#a8bdca;font-size:9px;white-space:nowrap}
 .rim-cs-role-badge.is-admin{border-color:rgba(95,174,223,.38);background:rgba(49,113,153,.16);color:#8bc9ed}
-.rim-cs-role-badge.is-editor{border-color:rgba(123,183,149,.32);background:rgba(62,119,86,.15);color:#9ed4b0}
+.rim-cs-role-badge.is-moderator{border-color:rgba(123,183,149,.32);background:rgba(62,119,86,.15);color:#9ed4b0}
 .rim-cs-owner-badge{border-color:rgba(208,177,112,.3);color:#e2c78f}
 .rim-cs-member-empty{padding:18px 12px;border:1px dashed #354c5d;border-radius:11px;text-align:center}
 .rim-cs-member-empty b,.rim-cs-member-empty span{display:block}

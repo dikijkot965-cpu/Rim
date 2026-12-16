@@ -23,9 +23,9 @@ test('Telegram-style channel settings expose supported channel controls', () => 
 test('channel role selector uses the deployed member-role values', () => {
   const html = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', is_public: true }, { canManageRoles: true });
   assert.match(html, /value="admin"/);
-  assert.match(html, /value="editor"/);
+  assert.match(html, /value="moderator"/);
   assert.match(html, /value="subscriber"/);
-  assert.doesNotMatch(html, /value="moderator"/);
+  assert.doesNotMatch(html, /value="editor"/);
   assert.doesNotMatch(html, /value="member"/);
 });
 

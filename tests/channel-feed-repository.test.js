@@ -99,6 +99,8 @@ test('channel shell loads narrow columns and bounded posts/polls', async () => {
   assert.equal(postsCall.limit, 30);
   assert.equal(pollsCall.limit, 20);
   assert.deepEqual(postsCall.orders, [['created_at', { ascending: false }], ['id', { ascending: false }]]);
+  const managerCountCall = client.calls.find(call => call.table === 'channel_members' && call.inFilters.length);
+  assert.deepEqual(managerCountCall.inFilters, [['role', ['admin', 'moderator']]]);
 });
 
 test('channel enrichment loads reactions, votes and author profiles', async () => {

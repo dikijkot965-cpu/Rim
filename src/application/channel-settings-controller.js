@@ -1,3 +1,5 @@
+import { CHANNEL_MEMBER_ROLES } from '../domain/channel.js';
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -33,7 +35,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
     '<div id="rimChannelSettingsInvites" class="rim-cs-data-list" role="status">Загружаем приглашения…</div></section>',
     '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
     '<label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">',
-    '<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="admin">Администратор</option><option value="editor">Редактор</option><option value="subscriber">Подписчик</option></select>',
+    `<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="${CHANNEL_MEMBER_ROLES.ADMIN}">Администратор</option><option value="${CHANNEL_MEMBER_ROLES.MODERATOR}">Модератор</option><option value="${CHANNEL_MEMBER_ROLES.SUBSCRIBER}">Подписчик</option></select>`,
     '<button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Назначать роли может владелец канала. Владелец защищён от изменения собственной роли.</p></section>'
   ].join('') : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
@@ -59,19 +61,19 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
 
 export function renderChannelMembers(members, channel) {
   const rows = Array.isArray(members) ? members : [];
-  const admins = rows.filter(member => member.role === 'admin').length;
-  const editors = rows.filter(member => member.role === 'editor').length;
-  const subscribers = rows.length - admins - editors;
+  const admins = rows.filter(member => member.role === CHANNEL_MEMBER_ROLES.ADMIN).length;
+  const moderators = rows.filter(member => member.role === CHANNEL_MEMBER_ROLES.MODERATOR).length;
+  const subscribers = rows.filter(member => member.role === CHANNEL_MEMBER_ROLES.SUBSCRIBER).length;
   const summary = `<div class="rim-cs-member-stats" aria-label="Состав канала">
     <div><b>${rows.length.toLocaleString('ru-RU')}</b><span>Участников</span></div>
     <div><b>${admins.toLocaleString('ru-RU')}</b><span>Администраторов</span></div>
-    <div><b>${editors.toLocaleString('ru-RU')}</b><span>Редакторов</span></div>
+    <div><b>${moderators.toLocaleString('ru-RU')}</b><span>Модераторов</span></div>
     <div><b>${subscribers.toLocaleString('ru-RU')}</b><span>Подписчиков</span></div>
   </div>
   <div class="rim-cs-member-tools">
     <label class="rim-cs-member-search" for="rimChannelMemberSearch"><span aria-hidden="true">⌕</span><input id="rimChannelMemberSearch" type="search" placeholder="Имя или @username" autocomplete="off" aria-label="Поиск участников"></label>
     <select id="rimChannelMemberRoleFilter" class="field" aria-label="Фильтр по роли">
-      <option value="all">Все роли</option><option value="admin">Администраторы</option><option value="editor">Редакторы</option><option value="subscriber">Подписчики</option>
+      <option value="all">Все роли</option><option value="${CHANNEL_MEMBER_ROLES.ADMIN}">Администраторы</option><option value="${CHANNEL_MEMBER_ROLES.MODERATOR}">Модераторы</option><option value="${CHANNEL_MEMBER_ROLES.SUBSCRIBER}">Подписчики</option>
     </select>
   </div>
   <p class="rim-cs-member-result" id="rimChannelMemberResult" aria-live="polite">${rows.length ? `Показано: ${rows.length}` : 'Участников пока нет.'}</p>`;
@@ -82,20 +84,23 @@ export function renderChannelMembers(members, channel) {
     const rawUsername = profile.username || '';
     const name = escapeHtml(rawName);
     const username = escapeHtml(rawUsername || '—');
-    const roleValue = ['admin', 'editor'].includes(member.role) ? member.role : 'subscriber';
-    const roleLabel = roleValue === 'admin' ? 'Администратор' : roleValue === 'editor' ? 'Редактор' : 'Подписчик';
+    const isOwner = String(member.user_id) === String(channel.owner_id);
+    const roleValue = isOwner ? 'owner' : Object.values(CHANNEL_MEMBER_ROLES).includes(member.role) ? member.role : CHANNEL_MEMBER_ROLES.SUBSCRIBER;
+    const roleLabel = isOwner ? 'Владелец' : roleValue === CHANNEL_MEMBER_ROLES.ADMIN ? 'Администратор' : roleValue === CHANNEL_MEMBER_ROLES.MODERATOR ? 'Модератор' : 'Подписчик';
     const role = escapeHtml(roleLabel);
     const searchText = escapeHtml(`${rawName} ${rawUsername} ${member.user_id || ''} ${roleLabel}`.toLocaleLowerCase('ru-RU'));
-    const isOwner = String(member.user_id) === String(channel.owner_id);
+    const roleBadge = isOwner
+      ? `<span class="rim-cs-owner-badge">${role}</span>`
+      : `<span class="rim-cs-role-badge is-${roleValue}">${role}</span>`;
     const actions = isOwner
-      ? '<span class="rim-cs-owner-badge">Владелец</span>'
+      ? ''
       : `<div class="rim-channel-member-actions">
           <button class="action-btn" type="button" aria-label="Ограничить комментарии участнику ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="mute">Ограничить</button>
           <button class="action-btn" type="button" aria-label="Удалить участника ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="kick">Удалить</button>
           <button class="action-btn danger-btn" type="button" aria-label="Заблокировать участника ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="ban">Бан</button>
         </div>`;
     return `<div class="rim-channel-member rim-cs-member-row" data-search="${searchText}" data-role="${roleValue}">
-      <div class="rim-cs-member-identity"><span class="rim-cs-member-avatar" aria-hidden="true">${escapeHtml(String(rawName).trim().slice(0,1).toUpperCase() || '•')}</span><span class="rim-cs-member-copy"><b>${name}</b><span>@${username}</span></span><span class="rim-cs-role-badge is-${roleValue}">${role}</span></div>${actions}
+      <div class="rim-cs-member-identity"><span class="rim-cs-member-avatar" aria-hidden="true">${escapeHtml(String(rawName).trim().slice(0,1).toUpperCase() || '•')}</span><span class="rim-cs-member-copy"><b>${name}</b><span>@${username}</span></span>${roleBadge}</div>${actions}
     </div>`;
   }).join('');
   return summary + '<div class="rim-cs-member-list">' + items + '</div><div class="rim-cs-member-empty" data-rim-cs-no-members hidden><b>Ничего не найдено</b><span>Измените запрос или выберите другую роль.</span></div>';
