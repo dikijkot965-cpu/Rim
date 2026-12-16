@@ -138,13 +138,13 @@ test('timeline appends only the new message and reuses cached sender profiles', 
     },
     storage: { from() { return { createSignedUrl: async () => ({ data: null }) }; } }
   };
-  let rows = [{ id: 'm1', sender_id: 'u1', body: 'first', created_at: '2026-01-01T10:00:00Z' }];
+  let rows = [{ id: 'm1', sender_id: 'u2', body: 'first', created_at: '2026-01-01T10:00:00Z' }];
   const renderer = new MessageListRenderer({
     client, getUser: () => ({ id: 'u1' }), getMessages: () => rows,
     documentRef, windowRef: {}
   });
   await renderer.render();
-  rows = [...rows, { id: 'm2', sender_id: 'u1', body: 'second', created_at: '2026-01-01T10:00:01Z' }];
+  rows = [...rows, { id: 'm2', sender_id: 'u2', body: 'second', created_at: '2026-01-01T10:00:01Z' }];
   await renderer.render();
 
   assert.equal(fullWrites, 1, 'the existing message DOM should not be replaced on append');
@@ -178,7 +178,7 @@ test('message timeline paints text before a slow profile lookup resolves', async
   const renderer = new MessageListRenderer({
     client,
     getUser: () => ({ id: 'u1' }),
-    getMessages: () => [{ id: 'm1', sender_id: 'u1', body: 'Отображается сразу', created_at: '2026-01-01T12:00:00Z' }],
+    getMessages: () => [{ id: 'm1', sender_id: 'u2', body: 'Отображается сразу', created_at: '2026-01-01T12:00:00Z' }],
     documentRef: { getElementById: id => id === 'messages' ? box : null },
     windowRef: {}
   });
