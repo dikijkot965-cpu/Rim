@@ -60,3 +60,14 @@ test('Telegram channel stylesheet exposes responsive search and management layou
   }
   assert.match(css, /@media\(max-width:600px\)/);
 });
+
+
+test('legacy invite extension does not duplicate canonical role controls', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../assets/js/legacy/19-rim-update-channels.js', import.meta.url), 'utf8');
+  assert.match(source, /Пригласительные ссылки/);
+  assert.match(source, /rimChannelRevokeInvite/);
+  assert.doesNotMatch(source, /id="rimChannelRoleUsername"/);
+  assert.doesNotMatch(source, /id="rimChannelRoleSelect"/);
+  assert.doesNotMatch(source, /value="moderator"/);
+});

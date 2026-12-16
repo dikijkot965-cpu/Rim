@@ -10,7 +10,8 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 - Channel-management overview, member/admin lists, join-request review and scheduling controls for authorized managers.
 - Responsive dark Telegram-inspired styling for the feed, settings modal, member rows, polls, search and mobile layouts.
 - Mobile-first spacing and desktop max-width behavior.
-- Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation, member roles, subscriber moderation and active restrictions.
+- Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation/revocation, member roles, subscriber moderation and active restrictions.
+- The role editor has one canonical control set and uses only deployed role values (`admin`, `editor`, `subscriber`); the legacy invite-list extension must not inject duplicate role fields or obsolete role values.
 
 ## Backend boundaries
 
