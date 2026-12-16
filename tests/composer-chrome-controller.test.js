@@ -88,3 +88,56 @@ test('composer resize falls back to a synchronous measurement without requestAni
   controller.resizeComposer(input);
   assert.equal(input.style.height, '76px');
 });
+
+
+test('Enter send restores composer focus so the mobile keyboard stays available', async () => {
+  let focused = 0;
+  const input = {
+    style: { height: '40px' }, scrollHeight: 40,
+    focus(options) { focused += 1; this.lastFocusOptions = options; }
+  };
+  const documentRef = { activeElement: input, getElementById: id => id === 'messageInput' ? input : null };
+  const controller = new ComposerChromeController({
+    documentRef, windowRef: {},
+    sendMessage: async () => {}
+  });
+  controller.messageKeydown({ key: 'Enter', preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(focused, 1);
+  assert.deepEqual(input.lastFocusOptions, { preventScroll: true });
+});
+
+test('send-button tap restores focus only when the composer owned focus before the tap', () => {
+  const frames = [];
+  const handlers = {};
+  let focused = 0;
+  const input = {
+    style: { height: '40px' }, scrollHeight: 40,
+    focus(options) { focused += 1; this.lastFocusOptions = options; }
+  };
+  const button = {
+    dataset: {},
+    addEventListener(type, handler) { handlers[type] = handler; }
+  };
+  const documentRef = {
+    activeElement: input,
+    getElementById: id => id === 'messageInput' ? input : null,
+    querySelector: selector => selector === '.send-btn' ? button : null
+  };
+  const windowRef = { requestAnimationFrame(callback) { frames.push(callback); return frames.length; } };
+  const controller = new ComposerChromeController({ documentRef, windowRef });
+  controller.installDomHooks();
+
+  handlers.pointerdown();
+  documentRef.activeElement = button;
+  handlers.click();
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.equal(focused, 1);
+  assert.deepEqual(input.lastFocusOptions, { preventScroll: true });
+
+  documentRef.activeElement = null;
+  handlers.pointerdown();
+  handlers.click();
+  assert.equal(frames.length, 0, 'a send tap should not open the keyboard if the composer was not active');
+});
