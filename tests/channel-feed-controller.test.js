@@ -453,3 +453,28 @@ test('channel composer prevents concurrent duplicate publish requests at the ser
   assert.equal(controller.publishingPost, false);
   controller.dispose();
 });
+
+
+test('stale E2E startup cannot replace a channel opened while startup was pending', async () => {
+  const documentRef = createDocument();
+  let resolveStartup;
+  const first = createShell({ channel: { id: 'ch1', e2e_mode: 'required' } });
+  const second = createShell({ channel: { id: 'ch2', e2e_mode: 'disabled', title: 'Second channel' } });
+  const repository = {
+    getShell: async id => Ok(id === 'ch1' ? first : second),
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+  };
+  const windowRef = { currentChannel: null };
+  const controller = new ChannelFeedController({
+    repository, getUser: () => ({ id: 'u1' }), documentRef, windowRef,
+    e2eRuntime: { startIncoming: () => new Promise(resolve => { resolveStartup = resolve; }) },
+    notify: () => {}
+  });
+  const staleOpen = controller.open('ch1');
+  await Promise.resolve();
+  await controller.open('ch2');
+  resolveStartup();
+  await staleOpen;
+  assert.equal(windowRef.currentChannel.id, 'ch2');
+  assert.equal(controller.feedState.channel.id, 'ch2');
+});
