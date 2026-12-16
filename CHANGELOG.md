@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 — Chat delivery and mobile composer performance
+
+- Run send-permission and mandatory E2E scope checks concurrently, preserving fail-closed encryption behavior.
+- Cache sender profile projections and append new timeline messages without replacing the existing message DOM.
+- Preserve pending media hydration across unchanged and incremental timeline renders.
+- Coalesce textarea resize and Android visualViewport updates to animation frames; align composer limits at 40–120 px.
+- Remove the duplicate inline textarea input handler and add regression coverage for rendering, send preflight and mobile viewport behavior.
+- No Supabase migration, production database write or E2E policy relaxation.
+
 ## 2026-12-16 — Owner-issued virtual currencies
 
 - Added a staged, not-yet-applied Supabase migration for authenticated owner-created closed-loop currencies, issuer-scoped listing, bounded issuance and authenticated-only RPC grants.
