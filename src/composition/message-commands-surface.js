@@ -74,7 +74,9 @@ export function bindMessageCommandsSurface({
       const current = getMessages?.() || [];
       // Realtime can deliver the committed row before the send promise resolves.
       // Remove that duplicate first, then replace the local pending row in place.
-      const updated = current.filter(row => String(row.id) !== String(message.id));
+      const updated = message._rimOptimisticId
+        ? current.filter(row => String(row.id) !== String(message.id))
+        : [...current];
       const optimisticIndex = message._rimOptimisticId
         ? updated.findIndex(row => row?._rimPending === true && String(row.id) === String(message._rimOptimisticId))
         : -1;
