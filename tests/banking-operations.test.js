@@ -156,6 +156,37 @@ test('deposit settlement rejects prohibited early closure and dates beyond matur
   assert.throws(() => calculateDepositSettlement({ ...input, closedAt: '2026-02-02' }), /exceeds/);
 });
 
+test('deposit settlement counts complete elapsed 24-hour periods, not calendar boundaries', () => {
+  const product = {
+    id: 'deposit-exact-day', bankId: 'bank-1', currencyCode: 'LUNA',
+    minimumPrincipalMinorUnits: 1n, maximumPrincipalMinorUnits: 100000n,
+    annualRateBasisPoints: 10000, termDays: 1, dayCountBasis: 365,
+    compounding: 'simple', earlyWithdrawalAllowed: true,
+    earlyWithdrawalPenaltyBasisPoints: 0, status: 'active'
+  };
+  const input = {
+    product, principalMinorUnits: 36500n,
+    openedAt: '2026-01-01T23:59:59.000Z'
+  };
+  const oneSecondLater = calculateDepositSettlement({
+    ...input, closedAt: '2026-01-02T00:00:00.000Z'
+  });
+  assert.equal(oneSecondLater.elapsedDays, 0);
+  assert.equal(oneSecondLater.accruedInterestMinorUnits, '0');
+  assert.equal(oneSecondLater.earlyWithdrawal, true);
+
+  const exactlyOneDay = calculateDepositSettlement({
+    ...input, closedAt: '2026-01-02T23:59:59.000Z'
+  });
+  assert.equal(exactlyOneDay.elapsedDays, 1);
+  assert.equal(exactlyOneDay.accruedInterestMinorUnits, '100');
+  assert.equal(exactlyOneDay.earlyWithdrawal, false);
+
+  assert.throws(() => calculateDepositSettlement({
+    ...input, closedAt: '2026-01-02T23:59:59.001Z'
+  }), /exceeds the contract term/);
+});
+
 test('loan late fee is capped by the product maximum', () => {
   assert.equal(calculateLoanLateFee({
     overdueBaseMinorUnits: 5000n, lateFeeBasisPoints: 500,
