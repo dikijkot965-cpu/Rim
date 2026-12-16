@@ -249,9 +249,16 @@ export function calculateDepositSettlement({ product, principalMinorUnits, opene
   if (!Number.isFinite(opened.getTime()) || !Number.isFinite(closed.getTime()) || closed < opened) {
     throw new TypeError('Deposit contract dates are invalid.');
   }
-  const utcDay = value => Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
-  const elapsedDays = Math.floor((utcDay(closed) - utcDay(opened)) / 86_400_000);
-  if (elapsedDays > product.termDays) throw new RangeError('Deposit settlement date exceeds the contract term.');
+  const termDays = boundedInteger(product?.termDays, 'Deposit term days', 1, 3650);
+  const elapsedMilliseconds = closed.getTime() - opened.getTime();
+  const termMilliseconds = termDays * 86_400_000;
+  if (elapsedMilliseconds > termMilliseconds) {
+    throw new RangeError('Deposit settlement date exceeds the contract term.');
+  }
+  // Accrue only complete 24-hour periods. Calendar-date changes are not
+  // maturity events: a deposit opened one second before midnight must not
+  // earn a full day (or become mature) one second later.
+  const elapsedDays = Math.floor(elapsedMilliseconds / 86_400_000);
   const early = elapsedDays < product.termDays;
   if (early && !product.earlyWithdrawalAllowed) throw new Error('Early deposit withdrawal is not permitted.');
   const accrued = calculateDepositMaturity(product, principalMinorUnits, elapsedDays);
