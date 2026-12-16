@@ -708,7 +708,13 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "rin_request_failed";
-    const status = message === "owner_only" ? 403 : message === "chat_not_found" ? 404 : message.includes("required") || message.startsWith("invalid") ? 400 : 500;
+    const forbidden = new Set([
+      "owner_only", "not_a_conversation_member", "protected_conversation",
+      "rin_direct_chat_is_not_a_shared_conversation", "secret_or_e2e_conversation_excluded",
+      "enable_rin_read_access_for_this_chat_first"
+    ]);
+    const status = forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
+      message.includes("required") || message.startsWith("invalid") ? 400 : 500;
     console.error("rim-rin", message);
     return json({ error: message.slice(0, 160) }, status);
   }
