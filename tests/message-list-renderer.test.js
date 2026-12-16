@@ -204,3 +204,29 @@ test('pending outgoing messages are marked as not yet delivered', () => {
   assert.match(html, /Отправляется/);
   assert.doesNotMatch(html, /rim-send-check/);
 });
+
+test('reply previews use a prebuilt message index without changing visible content', () => {
+  const messages = [
+    { id: 'parent-1', sender_id: 'u2', body: 'Исходное сообщение' },
+    { id: 'reply-1', sender_id: 'u1', body: 'Ответ', reply_to_message_id: 'parent-1' }
+  ];
+  const messageById = new Map(messages.map(row => [String(row.id), row]));
+  const html = buildMessageArticleHtml(messages[1], { currentUserId: 'u1', messages, messageById });
+  assert.match(html, /Ответ на: Исходное сообщение/);
+});
+
+test('profile DOM enrichment scans the message list in batches, not once per message', async () => {
+  let scans = 0;
+  const rows = Array.from({ length: 80 }, (_, i) => ({ id: 'm' + i, sender_id: 'u2', body: 'message ' + i, created_at: '2026-01-01T10:00:00Z' }));
+  const box = {
+    innerHTML: '', scrollHeight: 100, scrollTop: 0, clientHeight: 100,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll() { scans += 1; return []; }
+  };
+  const client = { from() { return { select() { return this; }, in(ids) { return Promise.resolve({ data: ids.map(id => ({ id, display_name: 'User ' + id })), error: null }); } }; }, storage: { from() { return { createSignedUrl: async () => ({ data: null, error: null }) }; } } };
+  const renderer = new MessageListRenderer({ client, getUser: () => ({ id: 'u1' }), getMessages: () => rows, documentRef: { getElementById: id => id === 'messages' ? box : null }, windowRef: {} });
+  await renderer.render();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(scans <= 2, 'expected at most one scan for initial paint and one for profile enrichment; got ' + scans);
+  renderer.dispose();
+});

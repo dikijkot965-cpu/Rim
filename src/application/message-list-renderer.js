@@ -37,13 +37,16 @@ export function buildMessageArticleHtml(message, {
   profiles = {},
   messages = [],
   imageUrls = {},
+  messageById = null,
   peerReadAt = null,
   receiptsEnabled = true
 } = {}) {
   const mine = message._rimOutboxPending || String(message.sender_id) === String(currentUserId);
   const profile = profiles[message.sender_id] || profiles[String(message.sender_id)] || {};
   const author = escapeHtml(profile.display_name || profile.username || 'Пользователь');
-  const reply = messages.find(row => String(row.id) === String(message.reply_to_message_id));
+  const reply = message.reply_to_message_id == null ? null : (messageById instanceof Map
+    ? messageById.get(String(message.reply_to_message_id))
+    : messages.find(row => String(row.id) === String(message.reply_to_message_id)));
   const body = renderMentionsHtml(message.body || '');
   const id = escapeHtml(message.id);
   const image = imageUrls[message.id] || imageUrls[String(message.id)];
@@ -249,15 +252,21 @@ export class MessageListRenderer {
     ]);
   }
 
-  #renderMessageColor(box, message, profiles) {
-    const profile = profiles?.[message?.sender_id] || profiles?.[String(message?.sender_id)] || null;
-    if (!profile) return;
-    const row = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
-    const author = row?.querySelector?.('.message-author');
-    if (!author) return;
-    author.textContent = profile.display_name || profile.username || 'Пользователь';
-    const color = profile.name_color;
-    if (color && /^#[0-9a-fA-F]{6}$/.test(color)) author.style.color = color;
+  #renderMessageColors(box, messages, profiles) {
+    const rowsById = new Map();
+    for (const row of box?.querySelectorAll?.('.message[data-id]') || []) {
+      rowsById.set(String(row?.dataset?.id ?? ''), row);
+    }
+    for (const message of messages || []) {
+      const profile = profiles?.[message?.sender_id] || profiles?.[String(message?.sender_id)] || null;
+      if (!profile) continue;
+      const row = rowsById.get(String(message?.id ?? ''));
+      const author = row?.querySelector?.('.message-author');
+      if (!author) continue;
+      author.textContent = profile.display_name || profile.username || 'Пользователь';
+      const color = profile.name_color;
+      if (color && /^#[0-9a-fA-F]{6}$/.test(color)) author.style.color = color;
+    }
   }
 
   #cachedProfiles(ids) {
@@ -278,7 +287,7 @@ export class MessageListRenderer {
         'profiles_timeout'
       );
       if (sequence !== this.renderSequence || this.disposed) return;
-      for (const message of messages) this.#renderMessageColor(box, message, profiles);
+      this.#renderMessageColors(box, messages, profiles);
     } catch (error) {
       this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
     }
@@ -351,15 +360,16 @@ export class MessageListRenderer {
     const startIndex = canAppend ? this.renderedMessageIds.length : 0;
     const renderRows = canAppend ? messages.slice(startIndex) : messages;
     const profiles = this.#cachedProfiles(renderRows.map(message => message.sender_id));
+    const messageById = new Map(messages.map(message => [String(message?.id ?? ''), message]));
     const html = renderRows.map(message => buildMessageArticleHtml(message, {
-      currentUserId: user?.id, profiles, messages, imageUrls: {},
+      currentUserId: user?.id, profiles, messages, messageById, imageUrls: {},
       peerReadAt: this.peerReadAt ?? null, receiptsEnabled: this.receiptsEnabled !== false
     })).join('');
 
     if (canAppend) box.insertAdjacentHTML('beforeend', html);
     else box.innerHTML = html;
 
-    for (const message of renderRows) this.#renderMessageColor(box, message, profiles);
+    this.#renderMessageColors(box, renderRows, profiles);
     if (nearBottom) box.scrollTop = box.scrollHeight;
 
     this.renderedMessageIds = ids;
