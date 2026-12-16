@@ -46,8 +46,10 @@ export class FavoritesWorkspace {
     out.querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Удалить заметку?')) return; const activeUser = this.getUser(); if (!activeUser?.id) return; const userId = String(activeUser.id); const { error } = await this.db.from('rim_favorite_items').delete().eq('id', b.dataset.delete).eq('user_id', userId); if (error) { this.logger.error('favorites.delete.failed', error); alert('Не удалось удалить заметку.'); return; } if (this.tab === 'notes' && String(this.getUser?.()?.id ?? '') === userId) await this.openTab('notes'); }));
   }
   renderMessages(out, rows) {
+    const user = this.getUser?.();
+    const userId = user?.id == null ? '' : String(user.id);
     out.innerHTML = `<div class="rim-favorite-items">${rows.map(x => `<article class="rim-favorite-item"><header><b>${this.escape(x.title || 'Сохранённое сообщение')}</b><time>${new Date(x.created_at).toLocaleString('ru-RU')}</time></header><div>${this.escape(x.body || '')}</div><button class="action-btn danger-btn" data-delete="${x.id}">Убрать из избранного</button></article>`).join('') || '<div class="empty-state">Здесь появятся сообщения, которые вы сохраните из переписок.</div>'}</div>`;
-    out.querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', async () => { const { error } = await this.db.from('rim_favorite_items').delete().eq('id', b.dataset.delete).eq('user_id', this.getUser().id); if (error) { this.logger.error('favorites.message.delete.failed', error); return; } if (this.tab === 'messages' && String(this.getUser?.()?.id ?? '') === userId) await this.openTab('messages'); }));
+    out.querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', async () => { if (!userId || String(this.getUser?.()?.id ?? '') !== userId) return; const { error } = await this.db.from('rim_favorite_items').delete().eq('id', b.dataset.delete).eq('user_id', userId); if (error) { this.logger.error('favorites.message.delete.failed', error); return; } if (this.tab === 'messages' && String(this.getUser?.()?.id ?? '') === userId) await this.openTab('messages'); }));
   }
   async saveMessage(message) {
     const user = this.getUser(); if (!user || !message?.id) return;
