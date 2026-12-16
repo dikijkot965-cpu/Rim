@@ -201,7 +201,8 @@ export function bindMessageCommandsSurface({
     // Optimistic UI: clear composer immediately so send feels instant.
     if (input) {
       input.value = '';
-      input.style.height = '42px';
+      input.style.height = '40px';
+      win.resizeComposer?.(input);
       try { input.focus({ preventScroll: true }); } catch { try { input.focus(); } catch {} }
     }
     doc.getElementById('stickerPanel')?.classList.add('hidden');
