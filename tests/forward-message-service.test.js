@@ -83,3 +83,41 @@ test('forward refuses malformed E2E scope result before plaintext insert', async
   assert.match(result.error.message, /подтвердить режим E2E/i);
   assert.equal(getInsertCalls(), 0);
 });
+
+
+test('attachment metadata lookup errors abort and roll back a partially inserted forward', async () => {
+  const calls = [];
+  const target = { id: 'target-group', type: 'group', is_private: true };
+  const client = {
+    from(table) {
+      const query = {
+        select() { return query; }, eq() { return query; },
+        maybeSingle: async () => table === 'conversation_members'
+          ? { data: { conversation_id: target.id }, error: null }
+          : { data: target, error: null },
+        insert() {
+          return { select() { return { single: async () => ({ data: { id: 'forwarded-2', conversation_id: target.id }, error: null }) }; } };
+        },
+        then(resolve) {
+          resolve(table === 'chat_message_attachments'
+            ? { data: null, error: new Error('attachment metadata unavailable') }
+            : { data: null, error: null });
+        },
+        delete() { calls.push('delete:' + table); return query; }
+      };
+      return query;
+    },
+    storage: { from: () => ({ remove: async paths => { calls.push('remove:' + paths.length); return { error: null }; } }) }
+  };
+  const service = new ForwardMessageService({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false, pendingActivation: false } }) },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'source-1', sender_id: 'u1', body: 'forward body' }],
+    notify: () => {}
+  });
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.ok(calls.includes('delete:chat_message_attachments'));
+  assert.ok(calls.includes('delete:chat_messages'));
+});
