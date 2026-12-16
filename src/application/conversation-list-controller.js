@@ -71,7 +71,12 @@ export class ConversationListController {
       // Favorites is a first-party virtual row, not a database conversation.
       // Insert it after whichever renderer owns the current list (modular or legacy).
       this.ensureFavoritesRow();
-      await this.refresh();
+      // The list is already usable. Peer/profile and avatar enrichment is a
+      // background task and must not keep the caller's navigation/load promise
+      // pending while signed URLs or profile reads are slow.
+      void this.refresh().catch(error => {
+        this.logger?.warn?.('chat.list.refresh.failed', { message: error?.message || String(error) });
+      });
       return result.value;
     } catch (error) {
       if (sequence !== this.loadSequence) return this.getConversations?.() || [];
@@ -199,21 +204,68 @@ export class ConversationListController {
   }
 
   /**
-   * Paints the conversation list DOM. Preserves .chat-item contract;
-   * uses data-conversation-id + delegated click instead of inline onclick.
+   * Paints the conversation list with keyed DOM reconciliation.
+   * Existing rows are moved/updated in place instead of recreating the whole
+   * sidebar on every preview, unread-count or active-conversation update.
    */
   paintList() {
     const list = this.document?.getElementById?.('chatList');
     if (!list) return;
 
     const rows = this.getConversations?.() || [];
-    if (!rows.length) {
-      list.innerHTML = '<div class="empty-state">Пока нет переписок.<br>Создай новый чат кнопкой ＋</div>';
+    const activeId = this.getActiveConversation?.()?.id;
+    const canReconcile = typeof this.document?.createElement === 'function'
+      && typeof list.appendChild === 'function'
+      && typeof list.removeChild === 'function'
+      && Array.isArray(list.children) === false;
+
+    if (!canReconcile) {
+      this.paintListLegacy(list, rows, activeId);
       this.ensureFavoritesRow();
       return;
     }
 
-    const activeId = this.getActiveConversation?.()?.id;
+    this.bindListEvents(list);
+    const existing = new Map();
+    for (const node of Array.from(list.children || [])) {
+      const id = node?.dataset?.conversationId;
+      if (id != null) existing.set(String(id), node);
+    }
+
+    if (!rows.length) {
+      for (const node of existing.values()) node.remove?.();
+      let empty = list.querySelector?.('.empty-state');
+      if (!empty) {
+        empty = this.document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Пока нет переписок. Создай новый чат кнопкой ＋';
+        list.appendChild(empty);
+      }
+      this.ensureFavoritesRow();
+      return;
+    }
+
+    list.querySelector?.('.empty-state')?.remove?.();
+    for (const chat of rows) {
+      const id = String(chat.id);
+      if (!id || id === 'undefined') continue;
+      let node = existing.get(id);
+      if (!node) node = this.createConversationRow(chat);
+      this.updateConversationRow(node, chat, activeId);
+      // appendChild moves an existing node when its order changed; it does not
+      // destroy its avatar image, focus state, or attached per-row state.
+      list.appendChild(node);
+      existing.delete(id);
+    }
+    for (const stale of existing.values()) stale.remove?.();
+    this.ensureFavoritesRow();
+  }
+
+  paintListLegacy(list, rows, activeId) {
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty-state">Пока нет переписок.<br>Создай новый чат кнопкой ＋</div>';
+      return;
+    }
     list.innerHTML = rows.map(chat => {
       const active = String(chat.id) === String(activeId) ? 'active' : '';
       const title = escapeHtml(this.conversationTitle(chat));
@@ -222,38 +274,74 @@ export class ConversationListController {
       const glyph = chat.type === 'group' ? '♧' : chat.type === 'channel' ? '◉' : '⚜';
       const entityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
       return `<div class="chat-item ${active}" data-conversation-id="${id}" data-rim-entity-kind="${entityKind}" role="button" tabindex="0">
-    <div class="avatar">${glyph}</div>
-    <div class="chat-item-info">
-     <div class="chat-item-name">${title}</div>
-     <div class="chat-item-preview">${preview}</div>
-    </div>
-   </div>`;
+        <div class="avatar">${glyph}</div>
+        <div class="chat-item-info">
+          <div class="chat-item-name">${title}</div>
+          <div class="chat-item-preview">${preview}</div>
+        </div>
+      </div>`;
     }).join('');
-
-    if (!list.dataset.rimListBound) {
-      list.dataset.rimListBound = '1';
-      list.addEventListener('click', event => {
-        const item = event.target?.closest?.('[data-conversation-id]');
-        if (!item || !list.contains(item)) return;
-        const id = item.getAttribute('data-conversation-id');
-        if (!id) return;
-        if (item.dataset.rimEntityKind === 'channel') this.window?.openChannel?.(id);
-        else this.window?.openConversation?.(id);
-      });
-      list.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        const item = event.target?.closest?.('[data-conversation-id]');
-        if (!item || !list.contains(item)) return;
-        event.preventDefault();
-        const id = item.getAttribute('data-conversation-id');
-        if (!id) return;
-        if (item.dataset.rimEntityKind === 'channel') this.window?.openChannel?.(id);
-        else this.window?.openConversation?.(id);
-      });
-    }
-    this.ensureFavoritesRow();
   }
 
+  createConversationRow(chat) {
+    const row = this.document.createElement('div');
+    row.className = 'chat-item';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.dataset.conversationId = String(chat.id);
+    const avatar = this.document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = chat.type === 'group' ? '♧' : chat.type === 'channel' ? '◉' : '⚜';
+    const info = this.document.createElement('div');
+    info.className = 'chat-item-info';
+    const name = this.document.createElement('div');
+    name.className = 'chat-item-name';
+    const preview = this.document.createElement('div');
+    preview.className = 'chat-item-preview';
+    info.append(name, preview);
+    row.append(avatar, info);
+    return row;
+  }
+
+  updateConversationRow(node, chat, activeId) {
+    const id = String(chat.id);
+    node.dataset.conversationId = id;
+    node.dataset.rimEntityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
+    node.className = String(chat.id) === String(activeId) ? 'chat-item active' : 'chat-item';
+    const peer = chat.type === 'direct' ? (chat.other_profile || chat.peer_profile || null) : null;
+    const title = chat.type === 'direct'
+      ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
+      : (chat.title?.trim() || (chat.type === 'channel' ? 'Канал' : 'Групповая беседа'));
+    const preview = String(chat._rimLastMessagePreview || chat.last_message_preview || conversationSubtitle(chat) || (chat.type === 'channel' ? (chat.username ? '@' + chat.username : 'Канал') : chat.type === 'group' ? 'Групповая беседа' : (peer?.username ? '@' + peer.username : 'Личная переписка')))
+      .replace(/\s+/g, ' ').trim().slice(0, 100);
+    const name = node.querySelector?.('.chat-item-name');
+    const subtitle = node.querySelector?.('.chat-item-preview');
+    if (name && name.textContent !== title) name.textContent = title;
+    if (subtitle && subtitle.textContent !== preview) subtitle.textContent = preview;
+  }
+
+  bindListEvents(list) {
+    if (list.dataset?.rimListBound === '1') return;
+    if (list.dataset) list.dataset.rimListBound = '1';
+    list.addEventListener('click', event => {
+      const item = event.target?.closest?.('[data-conversation-id]');
+      if (!item || !list.contains(item)) return;
+      const id = item.getAttribute('data-conversation-id');
+      if (!id) return;
+      if (item.dataset.rimEntityKind === 'channel') this.window?.openChannel?.(id);
+      else this.window?.openConversation?.(id);
+    });
+    list.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const item = event.target?.closest?.('[data-conversation-id]');
+      if (!item || !list.contains(item)) return;
+      event.preventDefault();
+      const id = item.getAttribute('data-conversation-id');
+      if (!id) return;
+      if (item.dataset.rimEntityKind === 'channel') this.window?.openChannel?.(id);
+      else this.window?.openConversation?.(id);
+    });
+  }
 
   favoritesActivityTime() {
     try {
@@ -275,10 +363,19 @@ export class ConversationListController {
   ensureFavoritesRow() {
     const list = this.document?.getElementById?.('chatList');
     if (!list || typeof this.document?.createElement !== 'function') return;
-    const existing = list.querySelectorAll?.('#rimFavoritesRow, #rimFavoritesRowStable') || [];
-    for (const node of existing) node.remove?.();
+    const existing = Array.from(list.querySelectorAll?.('#rimFavoritesRow, #rimFavoritesRowStable') || []);
+    let row = existing.shift() || null;
+    for (const duplicate of existing) duplicate.remove?.();
+    if (row) {
+      // Preserve the pinned row and its listeners between list refreshes.
+      if (list.firstChild !== row) {
+        if (typeof list.prepend === 'function') list.prepend(row);
+        else if (typeof list.insertBefore === 'function') list.insertBefore(row, list.firstChild || null);
+      }
+      return row;
+    }
 
-    const row = this.document.createElement('div');
+    row = this.document.createElement('div');
     row.id = 'rimFavoritesRow';
     row.className = 'chat-item';
     row.setAttribute('role', 'button');
