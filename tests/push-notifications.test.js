@@ -66,6 +66,10 @@ test('E2E push notifications are generic, membership-checked and never preview p
   assert.match(source, /conversation\.e2e_mode === "required"/);
   assert.match(source, /Новое защищённое сообщение/);
   assert.match(source, /not_a_conversation_member/);
+  assert.match(source, /rim-push-e2e-sender:/);
+  assert.match(source, /p_limit: 30, p_window_seconds: 60/);
+  assert.match(source, /e2e_push_rate_limited/);
+  assert.match(source, /isE2EMessage \? "e2e_message"/);
   assert.match(composition, /action: 'send_e2e_message'/);
   assert.match(composition, /conversation_id: message\.conversation_id/);
   assert.doesNotMatch(composition, /body: message\.body/);
