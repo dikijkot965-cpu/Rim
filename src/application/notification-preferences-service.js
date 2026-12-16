@@ -131,8 +131,11 @@ export class NotificationPreferencesService {
       if (error) return Err(error);
       await subscription.unsubscribe();
     } else {
-      const { error } = await this.client.from('notification_preferences').upsert({ user_id: user.id, push_enabled: false, updated_at: new Date().toISOString() });
-      if (error) return Err(error);
+      // The browser may already have removed this local subscription (for
+      // example after permission revocation). Do not turn off push for every
+      // other device merely because this device has no local subscription.
+      this.notify('На этом устройстве активная push-подписка не найдена. Остальные устройства не затронуты.');
+      return Ok(false);
     }
     const pushToggle = this.document?.getElementById?.('np_push_enabled');
     if (pushToggle) pushToggle.checked = false;
