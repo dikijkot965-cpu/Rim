@@ -411,7 +411,7 @@ async function handleAction(actor: Actor, body: any) {
       const prompt = String(body.message || "").trim();
       if (!id || !prompt || prompt.length > 4000) throw new Error("conversation_and_analysis_prompt_required");
       const { data: conversation, error: conversationError } = await db.from("conversations")
-        .select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
+        .select("id,type,direct_key,is_secret,e2e_mode").eq("id", id).maybeSingle();
       if (conversationError || !conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
         throw new Error("protected_conversation");
       }
