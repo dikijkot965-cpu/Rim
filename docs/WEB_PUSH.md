@@ -69,7 +69,7 @@ A browser may delay delivery because of its own push service, network availabili
 - Per-user preferences control push enablement, message/channel categories and previews.
 - Unsubscribing one browser removes only that endpoint. The account-level push preference remains enabled while another registered endpoint exists.
 - Expired endpoints (HTTP 404/410) are deleted when delivery is attempted.
-- Push delivery is best-effort: a push failure must not roll back or fail an already committed chat message.
+- Opaque E2E notification requests are additionally rate-limited per sender and conversation (30 requests per 60 seconds); a push failure must not roll back or fail an already committed chat message.
 
 ## Troubleshooting
 
