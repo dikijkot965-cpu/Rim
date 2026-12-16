@@ -153,7 +153,8 @@ export class SearchController {
 
   async #avatarUrl(path) {
     if (!path) return '';
-    const key = String(path);
+    const storagePath = String(path);
+    const key = `${this.getUser?.()?.id || 'anonymous'}:${storagePath}`;
     const cached = this.avatarUrlCache.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.url;
     const pending = this.avatarUrlPending.get(key);
@@ -161,7 +162,7 @@ export class SearchController {
 
     const request = (async () => {
       try {
-        const { data, error } = await this.client.storage.from('avatars').createSignedUrl(key, 3600);
+        const { data, error } = await this.client.storage.from('avatars').createSignedUrl(storagePath, 3600);
         const url = error ? '' : (data?.signedUrl || '');
         if (url) {
           // Keep the cache shorter than the signed URL lifetime to avoid using
