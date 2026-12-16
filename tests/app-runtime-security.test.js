@@ -38,3 +38,14 @@ test('conversation navigation auth listener is lifecycle-bound', () => {
   assert.doesNotMatch(surface, /legacy\?\.db\?\.auth\?\.onAuthStateChange/);
   assert.match(surface, /lifecycle\?\.add\?\.\(\(\) => unsubscribeNavigationAuth\?\.\(\)\)/);
 });
+
+
+test('async chat-menu event listener observes rejected actions and is lifecycle-cleaned', () => {
+  const currentApp = fs.readFileSync(path.join(root, 'src/app.js'), 'utf8');
+  assert.match(currentApp, /const onChatMenuClick = event => \{/);
+  assert.match(currentApp, /void handleChatMenuClick\(event\)\.catch\(error => \{/);
+  assert.match(currentApp, /logger\.error\('chat\.menu\.action\.failed'/);
+  assert.match(currentApp, /addEventListener\?\.\('click', onChatMenuClick\)/);
+  assert.match(currentApp, /removeEventListener\?\.\('click', onChatMenuClick\)/);
+  assert.doesNotMatch(currentApp, /addEventListener\?\.\('click', handleChatMenuClick\)/);
+});
