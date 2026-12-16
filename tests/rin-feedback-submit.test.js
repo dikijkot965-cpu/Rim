@@ -54,13 +54,24 @@ test("server feedback requires an owned conversation and an assistant message", 
   assert.equal(write.record.updated_at, "2026-12-09T12:00:00.000Z");
 });
 
-test("browser-storage feedback is rejected before any database access", async () => {
+test("browser-storage feedback is saved without requiring a server conversation", async () => {
   const { db, calls } = makeDb();
-  await assert.rejects(
-    submitRinFeedback({ db, actor, body: { storage_mode: "browser", conversation_id: conversationId, message_id: messageId, rating: 1 } }),
-    /feedback_server_storage_required/
-  );
-  assert.equal(calls.length, 0);
+  const result = await submitRinFeedback({
+    db, actor,
+    body: {
+      storage_mode: "browser",
+      conversation_id: "local-chat-id",
+      message_id: messageId,
+      rating: 1,
+      response_excerpt: "browser-only assistant answer"
+    },
+    now: "2026-12-09T12:00:00.000Z"
+  });
+  assert.deepEqual(result, { saved: true });
+  const write = calls.find(call => call.type === "upsert");
+  assert.equal(write.record.conversation_id, null);
+  assert.equal(write.record.message_id, messageId);
+  assert.equal(write.record.response_excerpt, "browser-only assistant answer");
 });
 
 test("feedback cannot be attached to a conversation owned by another user", async () => {

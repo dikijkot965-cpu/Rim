@@ -46,12 +46,15 @@ export class ConversationOpenService {
   async open(id) {
     const user = this.getUser?.();
     const host = this.document?.getElementById?.('chatWindow');
-    if (!id || !user || !host) {
+    if (!id || !user?.id || !host) {
       this.notify('Не удалось открыть чат: отсутствует идентификатор переписки или сессия.');
       return Err(new Error('open.preconditions'));
     }
 
     const token = this.beginNavigation?.(id) || null;
+    const userId = String(user.id);
+    const isCurrent = () => (!token || !this.isNavigationCurrent || this.isNavigationCurrent(token))
+      && String(this.getUser?.()?.id ?? '') === userId;
 
     try {
       let list = this.getConversations?.() || [];
@@ -59,6 +62,7 @@ export class ConversationOpenService {
 
       if (!chat && this.resolveConversation) {
         const resolved = await this.resolveConversation(id, user.id);
+        if (!isCurrent()) return Ok({ cancelled: true, stale: true });
         chat = resolved;
         if (chat) {
           const next = [chat, ...list.filter(c => String(c.id) !== String(chat.id))];
@@ -70,12 +74,13 @@ export class ConversationOpenService {
         throw new Error('Переписка не найдена или у аккаунта нет доступа.');
       }
 
-      if (token && this.isNavigationCurrent && !this.isNavigationCurrent(token)) {
+      if (!isCurrent()) {
         return Ok({ cancelled: true, stale: true });
       }
 
       try { this.cancelReply?.(); } catch { /* ignore */ }
 
+      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       if (token) {
         const committed = this.commitSelection?.(token, chat);
         if (committed === false) return Ok({ cancelled: true, stale: true });
@@ -92,29 +97,30 @@ export class ConversationOpenService {
       if (typeof this.loadMessages === 'function') {
         await this.loadMessages();
       }
-      if (token && this.isNavigationCurrent && !this.isNavigationCurrent(token)) {
-        return Ok({ cancelled: true, stale: true });
-      }
+      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
       try { this.subscribeMessages?.(); } catch { /* ignore */ }
       try { await this.markRead?.(); } catch { /* ignore */ }
+      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
       if (typeof this.shell?.applyAfterSelection === 'function') {
         this.shell.applyAfterSelection(chat, {
-          isCurrent: () => !token || !this.isNavigationCurrent || this.isNavigationCurrent(token)
+          isCurrent
         });
       } else {
         this.shell?.ensureGroupSettingsButton?.(chat);
         this.shell?.ensurePinnedShortcut?.(chat);
         if (chat.type === 'group' && chat.avatar_path) {
-          try { await this.shell?.applyGroupAvatar?.(chat); } catch { /* optional */ }
+          try { await this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
         }
       }
 
+      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       try {
         await this.trackOpen?.({ conversation_id: id, type: chat.type });
       } catch { /* analytics optional */ }
 
+      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       return Ok({ conversation: chat });
     } catch (error) {
       this.logger?.error?.('chat.open.modular.failed', error, { conversationId: id });

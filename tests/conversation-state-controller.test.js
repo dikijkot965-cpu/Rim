@@ -224,3 +224,25 @@ test('unread refresh does not cancel an in-flight activity hydration', async () 
   assert.equal(chats[0]._rimLastMessagePreview, 'Новое сообщение');
 });
 
+
+
+test('activity hydration cannot update conversation previews after account switch', async () => {
+  let user = { id: 'user-a' };
+  let resolveQuery;
+  const chat = { id: 'private-a', type: 'direct' };
+  const query = {
+    select() { return this; }, in() { return this; }, order() { return this; }, limit() { return this; },
+    then(resolve) { resolveQuery = resolve; }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client: { from: () => query },
+    getConversations: () => [chat], getUser: () => user,
+    getActiveConversation: () => null, getMessages: () => [],
+    renderList() {}, logger: { warn() {} }
+  });
+  const pending = controller.hydrateActivity();
+  user = { id: 'user-b' };
+  resolveQuery({ data: [{ id: 'm1', conversation_id: 'private-a', body: 'private preview', created_at: '2026-12-16T10:00:00Z' }], error: null });
+  await pending;
+  assert.equal(chat._rimLastMessagePreview, undefined);
+});

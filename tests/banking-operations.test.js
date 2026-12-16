@@ -136,9 +136,11 @@ test('deposit settlement applies accrued interest and early-withdrawal penalty e
     product, principalMinorUnits: 10000n,
     openedAt: '2026-01-01T10:00:00Z', closedAt: '2026-01-11T09:00:00Z'
   });
-  assert.equal(result.elapsedDays, 10);
-  assert.equal(result.accruedInterestMinorUnits, '27');
-  assert.equal(result.earlyWithdrawalPenaltyMinorUnits, '14');
+  // Only nine complete 24-hour periods elapsed (the closing timestamp is
+  // one hour earlier than the tenth anniversary), so accrue nine days.
+  assert.equal(result.elapsedDays, 9);
+  assert.equal(result.accruedInterestMinorUnits, '25');
+  assert.equal(result.earlyWithdrawalPenaltyMinorUnits, '12');
   assert.equal(result.payoutMinorUnits, '10013');
   assert.equal(result.earlyWithdrawal, true);
 });

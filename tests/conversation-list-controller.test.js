@@ -295,3 +295,42 @@ test('conversation list refresh keeps the last visible rows while network data l
   assert.equal(rendered, 1);
   assert.equal(stored[0].id, 'new-chat');
 });
+
+
+test('conversation list discards a completed load after the authenticated account changes', async () => {
+  let resolveList;
+  let user = { id: 'user-a' };
+  let commits = 0;
+  const list = { querySelector: () => null, querySelectorAll: () => [], appendChild() {} };
+  const controller = new ConversationListController({
+    repository: { listForUser: () => new Promise(resolve => { resolveList = resolve; }) },
+    getConversations: () => [], setConversations: () => { commits += 1; },
+    getUser: () => user, avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => list, createElement: () => new FakeNode() },
+    windowRef: {}
+  });
+  const pending = controller.load();
+  user = { id: 'user-b' };
+  resolveList({ ok: true, value: [{ id: 'private-a', type: 'direct' }] });
+  await pending;
+  assert.equal(commits, 0);
+});
+
+test('conversation peer enrichment is discarded after account switch', async () => {
+  let resolvePeers;
+  let user = { id: 'user-a' };
+  const chat = { id: 'c1', type: 'direct' };
+  const list = { querySelectorAll: () => [] };
+  const controller = new ConversationListController({
+    repository: { getDirectPeers: () => new Promise(resolve => { resolvePeers = resolve; }) },
+    getConversations: () => [chat], getUser: () => user,
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => list }, windowRef: {}
+  });
+  const pending = controller.refresh();
+  user = { id: 'user-b' };
+  resolvePeers({ ok: true, value: { c1: { id: 'peer-a', display_name: 'Private A' } } });
+  await pending;
+  assert.equal(chat.other_profile, undefined);
+});

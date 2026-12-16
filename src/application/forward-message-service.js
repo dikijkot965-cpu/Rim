@@ -138,6 +138,7 @@ export class ForwardMessageService {
         return target;
       };
 
+      let createdMessageId = null;
       try {
         if (source.image_path) {
           payload.image_path = await clonePath(source.image_path, source.image_path);
@@ -155,12 +156,15 @@ export class ForwardMessageService {
           .select('id,conversation_id,created_at')
           .single();
         if (error) throw error;
+        createdMessageId = data?.id ? String(data.id) : null;
+        if (!createdMessageId) throw new Error('Сервер не вернул идентификатор пересланного сообщения.');
 
         const { data: rows, error: attError } = await this.client
           .from('chat_message_attachments')
           .select('*')
           .eq('message_id', source.id);
-        if (!attError && rows?.length) {
+        if (attError) throw attError;
+        if (rows?.length) {
           for (const row of rows) {
             const path = await clonePath(row.storage_path, row.file_name);
             const { error: metaError } = await this.client.from('chat_message_attachments').insert({
@@ -185,6 +189,20 @@ export class ForwardMessageService {
         }
         return Ok(data);
       } catch (error) {
+        // If attachment cloning fails after the message row was inserted, roll
+        // back that partial forward as well as its copied storage objects.
+        if (createdMessageId) {
+          try {
+            await this.client.from('chat_message_attachments').delete().eq('message_id', createdMessageId);
+          } catch (cleanupError) {
+            this.logger?.warn?.('messages.forward.attachment_metadata_rollback.failed', { message: cleanupError?.message || String(cleanupError), messageId: createdMessageId });
+          }
+          try {
+            await this.client.from('chat_messages').delete().eq('id', createdMessageId).eq('conversation_id', conversationId);
+          } catch (cleanupError) {
+            this.logger?.warn?.('messages.forward.row_rollback.failed', { message: cleanupError?.message || String(cleanupError), messageId: createdMessageId });
+          }
+        }
         if (copiedPaths.length) {
           try { await this.client.storage.from('chat-files').remove(copiedPaths); } catch { /* ignore cleanup */ }
         }

@@ -160,7 +160,8 @@ export class ChannelSettingsController {
     });
     this.requestSequence = 0;
     this.clickHandler = this.#onClick.bind(this);
-    this.changeHandler = this.#onChange.bind(this);\n    this.inputHandler = this.#onInput.bind(this);
+    this.changeHandler = this.#onChange.bind(this);
+    this.inputHandler = this.#onInput.bind(this);
     this.boundRoot = null;
   }
 
@@ -176,7 +177,7 @@ export class ChannelSettingsController {
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
     this.boundRoot?.addEventListener?.('change', this.changeHandler);
-    this.boundRoot?.addEventListener?.('input', this.inputHandler);\n    this.boundRoot?.addEventListener?.('input', this.inputHandler);
+    this.boundRoot?.addEventListener?.('input', this.inputHandler);
   }
 
   #onClick(event) {

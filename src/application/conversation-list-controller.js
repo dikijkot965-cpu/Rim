@@ -44,6 +44,7 @@ export class ConversationListController {
     const list = this.document?.getElementById?.('chatList');
     const user = this.getUser?.();
     const sequence = ++this.loadSequence;
+    const userId = user?.id == null ? null : String(user.id);
 
     const hasVisibleConversations = Boolean(list?.querySelector?.('[data-conversation-id]'));
     if (list && !hasVisibleConversations) {
@@ -67,7 +68,7 @@ export class ConversationListController {
 
     try {
       const result = await this.repository.listForUser(user.id);
-      if (sequence !== this.loadSequence) return this.getConversations?.() || [];
+      if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
       this.setConversations(result.value);
@@ -90,7 +91,7 @@ export class ConversationListController {
       });
       return result.value;
     } catch (error) {
-      if (sequence !== this.loadSequence) return this.getConversations?.() || [];
+      if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
       const message = error?.message || String(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
@@ -152,13 +153,14 @@ export class ConversationListController {
     const token = ++this.renderToken;
     const conversations = this.getConversations?.() || [];
     const user = this.getUser?.();
-    if (!user || !conversations.length) return;
+    if (!user?.id || !conversations.length) return;
+    const userId = String(user.id);
 
     const direct = conversations.filter(chat => chat?.type === 'direct');
     const unresolved = direct.filter(chat => !chat.other_profile && !chat.peer_profile);
     if (unresolved.length) {
       const result = await this.repository.getDirectPeers(unresolved.map(chat => chat.id), user.id, { includePresence: false });
-      if (token !== this.renderToken) return;
+      if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
       if (result.ok) {
         for (const chat of unresolved) {
           const peer = result.value[String(chat.id)];
@@ -169,6 +171,7 @@ export class ConversationListController {
       }
     }
 
+    if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     const list = this.document.getElementById('chatList');
     if (!list) return;
     const nodes = [...list.querySelectorAll('.chat-item')];
