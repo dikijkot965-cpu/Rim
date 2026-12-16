@@ -19,52 +19,33 @@ function formatWhen(value) {
 
 export function renderChannelSettingsShell(channel) {
   const id = escapeHtml(channel.id);
-  return `<div class="rim-channel-settings" data-channel-settings="${id}">
-    <h2 class="modal-title">Настройки канала</h2>
-    <div class="rim-channel-toolbar">
-      <button class="action-btn" type="button" data-rim-cs-action="pick-avatar">🖼 Изменить аватар</button>
-      <input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar">
-    </div>
-    <label>Название</label>
-    <input id="rimChTitle" class="field" maxlength="80" value="${escapeHtml(channel.title || '')}">
-    <label>Описание</label>
-    <textarea id="rimChDesc" class="field" rows="3">${escapeHtml(channel.description || '')}</textarea>
-    <label>Username (латиница, цифры, _)</label>
-    <input id="rimChUsername" class="field" maxlength="32" value="${escapeHtml(channel.username || '')}">
-    <label>Доступ</label>
-    <select id="rimChPublic" class="field">
-      <option value="true" ${channel.is_public ? 'selected' : ''}>Публичный</option>
-      <option value="false" ${!channel.is_public ? 'selected' : ''}>Закрытый</option>
-    </select>
-    <label>Группа обсуждения</label>
-    <select id="rimChGroup" class="field" disabled><option value="">Загрузка групп…</option></select>
-    <p class="feature-small">Группу можно привязать только здесь, в настройках канала. Подписчики синхронизируются с группой.</p>
-    <div class="rim-channel-toolbar">
-      <button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить</button>
-    </div>
-    <section class="rim-cs-section">
-      <div class="rim-cs-section-title">ПРИГЛАШЕНИЯ</div>
-      <p class="rim-cs-hint">Создавайте отдельные ссылки-приглашения с ограничением по числу использований и сроку действия.</p>
-      <button class="action-btn" type="button" data-rim-cs-action="create-invite">＋ Создать ссылку-приглашение</button>
-    </section>
-    <section class="rim-cs-section">
-      <div class="rim-cs-section-title">АДМИНИСТРАТОРЫ И ПРАВА</div>
-      <div class="rim-cs-role-row">
-        <input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="Username участника">
-        <select id="rimChannelRoleSelect" class="field">
-          <option value="admin">Администратор</option>
-          <option value="editor">Редактор</option>
-          <option value="subscriber">Обычный подписчик</option>
-        </select>
-        <button class="action-btn" type="button" data-rim-cs-action="set-role">Применить роль</button>
-      </div>
-      <p class="rim-cs-hint">Роли ограничиваются серверными правами канала. Владелец канала не может быть понижен через этот интерфейс.</p>
-    </section>
-    <h3>Подписчики и модерация</h3>
-    <div id="rimChannelSettingsMembers" class="feature-small" role="status">Загружаем подписчиков…</div>
-    <h3>Активные ограничения</h3>
-    <div id="rimChannelSettingsModeration" class="feature-small" role="status">Загружаем ограничения…</div>
-    <p class="feature-small">Мут запрещает комментарии до истечения срока; кик снимает подписку; бан блокирует повторную подписку.</p>
+  const title = escapeHtml(channel.title || '');
+  const description = escapeHtml(channel.description || '');
+  const username = escapeHtml(channel.username || '');
+  const e2eMode = channel.e2e_mode === 'required' ? 'Включено' : channel.e2e_mode === 'pending' ? 'Ожидает настройки' : 'Выключено';
+  return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
+    <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span></header>
+    <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-hidden="true">⚜</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Основная информация</span><small>Видна посетителям канала</small></div>
+      <label for="rimChTitle">Название канала</label><input id="rimChTitle" class="field" maxlength="80" required value="${title}" autocomplete="off">
+      <label for="rimChDesc">Описание</label><textarea id="rimChDesc" class="field" rows="3" maxlength="1000">${description}</textarea><div class="rim-cs-hint">До 1000 символов.</div>
+      <label for="rimChUsername">Публичная ссылка</label><div class="rim-cs-handle"><span>t.me/</span><input id="rimChUsername" class="field" maxlength="32" value="${username}" placeholder="имя_канала" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <p class="rim-cs-hint">3–32 символа: латинские буквы, цифры и подчёркивание. Оставьте пустым, чтобы убрать публичный адрес.</p></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Тип канала</span><small>Кто может найти канал</small></div>
+      <label class="rim-cs-choice"><input type="radio" name="rimChPublic" value="true" ${channel.is_public ? 'checked' : ''}><span><b>Публичный</b><small>Канал можно найти по ссылке и в поиске.</small></span></label>
+      <label class="rim-cs-choice"><input type="radio" name="rimChPublic" value="false" ${!channel.is_public ? 'checked' : ''}><span><b>Частный</b><small>Доступ предоставляется через приглашение.</small></span></label>
+      <div class="rim-cs-card-heading rim-cs-discussion-heading"><span>Обсуждение</span><small>Связанный групповой чат</small></div><select id="rimChGroup" class="field" disabled><option value="">Загрузка групп…</option></select>
+      <p class="rim-cs-hint">Подключённая группа используется для обсуждений публикаций.</p></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Доступ по приглашению</small></div><p class="rim-cs-hint">Создайте ссылку с лимитом использований и сроком действия.</p>
+      <button class="rim-cs-action-row" type="button" data-rim-cs-action="create-invite"><span class="rim-cs-action-icon">↗</span><span><b>Создать ссылку-приглашение</b><small>Лимит использований и срок действия</small></span><span class="rim-cs-chevron">›</span></button></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Администраторы и права</span><small>Назначение роли участнику</small></div>
+      <label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="admin">Администратор</option><option value="moderator">Модератор</option><option value="member">Подписчик</option></select>
+      <button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Изменение роли выполняется серверной RPC-процедурой. Владелец канала защищён от понижения.</p></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
+    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
+    <section class="rim-cs-card rim-cs-security-card"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
+    <footer class="rim-cs-footer"><button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить изменения</button></footer>
   </div>`;
 }
 
