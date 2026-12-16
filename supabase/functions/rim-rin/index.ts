@@ -234,13 +234,14 @@ async function listSharedChats(userId: string) {
   const conversationIds = allowed.map((c: any) => c.id);
   const [{ data: members, error: membersError }, { data: consents, error: consentError }, { data: bot }] = await Promise.all([
     db.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
-    db.from("rim_rin_chat_consents").select("conversation_id,user_id,read_enabled,write_enabled,trigger_enabled").in("conversation_id", conversationIds),
+    db.from("rim_rin_chat_consents").select("conversation_id,read_enabled,write_enabled,trigger_enabled")
+      .in("conversation_id", conversationIds).eq("user_id", userId),
     db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle()
   ]);
   if (membersError) throw membersError;
   if (consentError) throw consentError;
   const botId = bot?.bot_user_id || null;
-  const consentMap = new Map((consents || []).map((x: any) => [x.conversation_id + ":" + x.user_id, x]));
+  const consentMap = new Map((consents || []).map((x: any) => [x.conversation_id, x]));
   const memberMap = new Map<string, string[]>();
   for (const member of members || []) {
     if (member.user_id === botId) continue;
@@ -250,7 +251,7 @@ async function listSharedChats(userId: string) {
   }
   return allowed.map((conversation: any) => {
     const participantIds = memberMap.get(conversation.id) || [];
-    const ownConsent = consentMap.get(conversation.id + ":" + userId) as any;
+    const ownConsent = consentMap.get(conversation.id) as any;
     return {
       ...conversation,
       consent: ownConsent || null,
