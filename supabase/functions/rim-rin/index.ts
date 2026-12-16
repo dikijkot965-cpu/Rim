@@ -466,7 +466,7 @@ async function handleAction(actor: Actor, body: any) {
   }
   if (action === "complete_generation") {
     const mode = String(body.storage_mode || "");
-    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : "chat";
+    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : body.source === "shared_analysis" ? "shared_analysis" : "chat";
     const answer = String(body.answer || "").trim();
     if (!answer || answer.length > 24000) throw new Error("invalid_answer");
     if (mode === "server" && source === "chat") {
@@ -524,7 +524,7 @@ async function handleAction(actor: Actor, body: any) {
     if (error) throw error;
     await db.from("rim_rin_chat_audit").insert({
       conversation_id: id, actor_user_id: actor.id,
-      event_type: enabled ? "read_access_granted" : "read_access_revoked"
+      event_type: enabled ? "consent_granted" : "consent_revoked"
     });
     const chats = await listSharedChats(actor.id);
     const current = chats.find((chat: any) => chat.id === id);
