@@ -2,7 +2,9 @@
 
 - Fixed conversation activity hydration referencing an undefined `eligibleRows`, which could abort outgoing-message activity refresh and unread projection updates.
 - Excluded channel entities from the direct/group conversation activity query while preserving their independent channel feed lifecycle.
-- Added a regression test covering explicit mixed ID sets, channel exclusion and stable assertions independent of the activity sort order.
+- Added regression coverage for mixed ID sets, channel exclusion, activity/unread concurrency and stable assertions independent of activity sort order.
+- Separated activity hydration and unread refresh generation tokens so independent refreshes cannot cancel each other; logout invalidates both.
+- Isolated outgoing-message projection refresh steps and log failures instead of silently skipping later unread updates.
 - Verified the actual runtime Supabase endpoint and RPC signatures against the active messenger project; no endpoint change or database migration was made.
 - No Finance/Exchange/Bank source, SQL migration, production data or E2E cryptographic policy was changed.
 

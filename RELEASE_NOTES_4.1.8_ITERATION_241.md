@@ -12,6 +12,8 @@ Non-financial reliability maintenance. Finance, Exchanges and Banks were exclude
 - The controller now derives eligible conversation rows from the loaded conversation projection and excludes channel entities before querying `chat_messages`.
 - Channel rows remain outside the chat-message conversation activity query and continue to use their separate channel-feed lifecycle.
 - Added regression coverage for mixed group/direct/channel IDs and verifies state by conversation ID after the expected activity sort.
+- Split activity-hydration and unread-refresh generation tokens. Concurrent unread updates can no longer invalidate an in-flight activity query; realtime shutdown invalidates both lifecycles.
+- Outgoing-message post-commit refresh now isolates activity, sort and unread refresh failures and logs each independently.
 
 ## Supabase verification
 

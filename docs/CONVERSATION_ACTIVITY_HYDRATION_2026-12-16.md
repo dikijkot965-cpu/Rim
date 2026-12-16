@@ -17,6 +17,12 @@ The controller now filters the loaded conversation projection before building th
 
 No channel-feed code is changed.
 
+## Concurrency hardening
+
+Activity hydration and unread refresh previously shared one generation token even though they update independent projections. A concurrent unread refresh could invalidate an in-flight activity query and silently discard the result. They now use independent tokens; realtime shutdown invalidates both to prevent stale state from crossing logout/session teardown.
+
+The outgoing-message post-commit hook now isolates hydration, sorting and unread refresh errors. A failure in one projection no longer prevents the remaining projection updates, and failures are logged with distinct event names.
+
 ## Regression coverage
 
 `tests/conversation-state-controller.test.js` covers an explicit ID set containing one group, one direct conversation and two channel representations. It verifies only direct/group IDs are queried and that channel rows are not assigned message activity.
