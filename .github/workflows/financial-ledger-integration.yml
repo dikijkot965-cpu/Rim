@@ -5,6 +5,9 @@ on:
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
+      - 'supabase/migrations/20261216110000_rim_user_owned_currencies_v1.sql'
+      - 'tests/sql/user-owned-currencies.integration.sql'
+      - 'tests/user-owned-currency-migration-contract.test.js'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/bank-deposit-contracts.integration.sql'
@@ -76,6 +79,14 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/financial-core-ledger.integration.sql
 
+
+      - name: Exercise owner-issued currency lifecycle on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/user-owned-currencies.integration.sql
 
       - name: Exercise staged bank deposit lifecycle on isolated PostgreSQL 17
         env:
