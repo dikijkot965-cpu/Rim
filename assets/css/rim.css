@@ -3423,3 +3423,14 @@ body:not(.rim-app-ready) #app{display:none!important}
   .composer.grok-style { gap: 6px !important; }
   .composer.grok-style .composer-input { font-size: 16px !important; }
 }
+
+
+/* Local optimistic delivery state: visible but clearly not yet server-confirmed. */
+.rim-message-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
