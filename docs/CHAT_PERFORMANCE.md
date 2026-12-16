@@ -15,16 +15,22 @@ Scope: message send path, timeline rendering, composer sizing and Android viewpo
 ## Changes
 
 ### Send path
+- Show an ephemeral optimistic bubble immediately while the network operation runs; it is local UI state only and is never persisted as plaintext.
+- Replace that bubble with the accepted server message, deduplicating an early Realtime copy; on failure remove the temporary row and restore the draft.
 - Run the conversation send-permission check and mandatory E2E scope inspection concurrently.
 - Preserve fail-closed behavior: unknown conversation types, missing scope dependencies and failed scope checks still stop the send. No plaintext fallback is introduced for E2E-enabled conversations.
 - Preserve account-switch checks, rate limits, idempotent outbox behavior and server-side message persistence.
 
 ### Timeline rendering
 - Cache sender profile projections for five minutes and deduplicate concurrent lookups by user ID.
+- Paint message text synchronously before profile lookup or media URL signing; a slow profile request cannot delay the bubble.
+- Cache sender profile projections for five minutes and deduplicate concurrent lookups by user ID.
 - Append new message articles to the existing timeline when the previous rows are unchanged.
 - Retain full reconciliation for edits, deletes, reordered history, changed receipt context and other non-append updates.
-- Keep media URL hydration asynchronous. If a render supersedes a pending hydration pass, remaining media slots are eligible for hydration in the next pass.
+- Keep profile and media enrichment asynchronous. If a render supersedes a pending hydration pass, remaining profile and media work is eligible to resume in the next pass.
 - Avoid invalidating an in-flight media hydration pass when a render request has no visible timeline changes.
+- Render an immediate local outgoing bubble with an explicit “Отправляется” state, then reconcile it with the server row; remove it and restore the draft on failure.
+- Deduplicate the server row if Realtime delivers it before the send request resolves.
 
 ### Composer and viewport
 - Remove the duplicate inline textarea input handler; the controller owns the resize listener.
@@ -65,4 +71,4 @@ npm run build:cloudflare
 
 ## Verification boundary
 
-The source changes and regression tests are committed to `main`. GitHub Actions and deployment must report success before describing the build as verified or deployed. Real Android keyboard behavior, slow-network send latency and multi-account E2E behavior still require device/session acceptance. No Supabase migration, production database write or E2E policy relaxation is part of this performance work.
+The source changes and regression tests are committed to `main`. The build, required browser smoke tests, architecture/syntax checks, full unit/regression suite, Signal relay integration tests, generated browser bundle publication, GitHub Pages deployment and downloadable release publication completed successfully on 2026-12-16. Real Android keyboard behavior and end-to-end send latency on a physical device still require device/session acceptance. No Supabase migration, production database write or E2E policy relaxation is part of this performance work.

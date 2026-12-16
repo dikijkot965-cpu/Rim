@@ -3,8 +3,9 @@
 ## 2026-12-16 — Chat delivery and mobile composer performance
 
 - Run send-permission and mandatory E2E scope checks concurrently, preserving fail-closed encryption behavior.
-- Cache sender profile projections and append new timeline messages without replacing the existing message DOM.
-- Preserve pending media hydration across unchanged and incremental timeline renders.
+- Paint timeline text before profile enrichment, cache sender profiles, and append new messages without replacing existing DOM.
+- Show optimistic outgoing bubbles immediately and reconcile them safely with server/Realtime rows.
+- Preserve pending profile and media hydration across incremental timeline renders.
 - Coalesce textarea resize and Android visualViewport updates to animation frames; align composer limits at 40–120 px.
 - Remove the duplicate inline textarea input handler and add regression coverage for rendering, send preflight and mobile viewport behavior.
 - No Supabase migration, production database write or E2E policy relaxation.
