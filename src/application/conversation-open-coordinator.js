@@ -34,7 +34,7 @@ export class ConversationOpenCoordinator {
 
     // Do not swallow errors from the original opener: callers retain its contract.
     const result = await original.apply(receiver, [id, ...args]);
-    if (!this.isCurrent(sequence)) return result;
+    if (!this.isCurrent(sequence) || result?.value?.cancelled === true || result?.value?.stale === true) return result;
 
     try {
       await this.afterOpen({ ...context, result, isCurrent: () => this.isCurrent(sequence) });
