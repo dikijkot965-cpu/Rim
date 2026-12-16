@@ -18,6 +18,7 @@ export class ComposerChromeController {
     this._bound = false;
     this._resizeFrame = null;
     this._resizePending = null;
+    this._restoreFocusAfterPointerSend = false;
   }
 
   messageKeydown(event) {
@@ -29,13 +30,27 @@ export class ComposerChromeController {
         this.notify?.('Отправка сообщения пока недоступна.');
         return;
       }
-      void Promise.resolve().then(() => send()).catch(error => {
+      const input = this.document?.getElementById?.('messageInput');
+      const restoreFocus = this.document?.activeElement === input;
+      void Promise.resolve().then(() => send()).then(() => {
+        if (restoreFocus) this.restoreComposerFocus(input);
+      }).catch(error => {
         this.logger?.warn?.('composer.send.keydown', {
           message: error?.message || String(error)
         });
         this.notify?.('Не удалось отправить сообщение: ' + (error?.message || String(error)));
       });
     }
+  }
+
+  restoreComposerFocus(input = this.document?.getElementById?.('messageInput')) {
+    if (!input || input.isConnected === false) return;
+    try {
+      input.focus?.({ preventScroll: true });
+    } catch {
+      try { input.focus?.(); } catch { /* detached or unsupported input */ }
+    }
+    this.resizeComposer(input);
   }
 
   resizeComposer(el) {
@@ -132,6 +147,21 @@ export class ComposerChromeController {
       else this.notify?.('Запись голосовых скоро будет доступна.');
     });
     const input = doc.getElementById?.('messageInput');
+    const sendButton = doc.querySelector?.('.send-btn');
+    if (input && sendButton && !sendButton.dataset?.rimFocusRestoreBound) {
+      if (sendButton.dataset) sendButton.dataset.rimFocusRestoreBound = '1';
+      sendButton.addEventListener?.('pointerdown', () => {
+        this._restoreFocusAfterPointerSend = doc.activeElement === input;
+      });
+      sendButton.addEventListener?.('click', () => {
+        if (!this._restoreFocusAfterPointerSend) return;
+        this._restoreFocusAfterPointerSend = false;
+        const restore = () => this.restoreComposerFocus(input);
+        const raf = this.window?.requestAnimationFrame;
+        if (typeof raf === 'function') raf.call(this.window, restore);
+        else Promise.resolve().then(restore);
+      });
+    }
     if (input && !input.dataset.rimComposerBound) {
       input.dataset.rimComposerBound = '1';
       input.addEventListener('input', () => this.resizeComposer(input));
