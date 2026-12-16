@@ -43,7 +43,7 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
 });
 
 
-test('Tools exposes only implemented economic workspaces and never routes into RIN', () => {
+test('Tools exposes exactly three financial workspaces and restores the RIN entry', () => {
   const handlers = new Map();
   const tiles = [];
   const body = {
@@ -67,7 +67,7 @@ test('Tools exposes only implemented economic workspaces and never routes into R
     rimOpenFinance() {},
     rimOpenExchanges() {},
     rimOpenBanks() {},
-    rimOpenCurrencies() {},
+    rimOpenRinChat() {},
     openMorePage() {},
     isImperator() { return false; }
   };
@@ -77,12 +77,13 @@ test('Tools exposes only implemented economic workspaces and never routes into R
   assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
-  assert.match(body.innerHTML, /data-rim-nav="rimOpenCurrencies"/);
-  assert.match(body.innerHTML, /Римский Центральный Банк/);
-  assert.match(body.innerHTML, /Ключевая ставка/);
-  assert.match(body.innerHTML, /Экономика каналов/);
-  assert.match(body.innerHTML, /Ассигнационный рынок/);
-  assert.match(body.innerHTML, /Пермская биржа/);
-  assert.doesNotMatch(body.innerHTML, /rimOpenRinChat|Русская Императорская Нейросеть/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenRinChat"/);
+  assert.match(body.innerHTML, /Русская Императорская Нейросеть/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
+  assert.doesNotMatch(body.innerHTML, /rimOpenCurrencies|Ассигнационный рынок|Римский Центральный Банк|Ключевая ставка|Экономика каналов|Пермская биржа|Финансовая аналитика|Императорская финансовая панель/);
+  const financialTiles = body.innerHTML.match(/data-rim-nav="rimOpen(?:Finance|Exchanges|Banks)"/g) || [];
+  assert.equal(financialTiles.length, 3);
   assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });
