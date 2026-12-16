@@ -7,3 +7,24 @@ The production catalogue currently stores the legacy code `RUB-RIM`. Customer-fa
 Cash-in/out request records are not proof of an external bank transfer. Real RUB settlement requires an approved payment provider, verified settlement events, reconciliation and refund handling. The UI must not mark an external payment completed solely because a request was submitted.
 
 Desktop uses a fixed left navigation rail; mobile uses a horizontal section rail and full-height panel.
+
+
+## Workspace structure (December 2026)
+
+The authenticated Tools catalogue has exactly three financial destinations: **Финансы**, **Биржи**, and **Банки**. RIN is a separate AI tool and is not part of the finance taxonomy.
+
+- **Финансы** is a wallet workspace with separate views for overview, transfers, cash-in/out requests, history, and holds.
+- **Биржи** owns the currency catalogue, currency creation controls, listing a currency pair for trading, the shared order book/trade tape, and issuance controls. Currency/assignat instruments use one exchange workspace; the interface must not invent separate markets for the same trading mechanism.
+- **Банки** separates the public bank catalogue, deposit/loan products and calculators, and bank creation/product management.
+- Financial administration is opened from the existing **Императорская панель**, not as a separate Tools destination.
+- The RIN entry is restored in Tools through the existing rimOpenRinChat bridge.
+
+## UX reference principles
+
+The layout borrows general interaction patterns from SberBank Online and SberInvest: balance-first wallet overview, prominent quick actions, distinct transfer/history screens, concise product cards, and separate market navigation for instruments, quotes and trading. It does not copy Sber branding, proprietary artwork, or exact screen assets. See the [official SberBank Online redesign guidance](https://www.sberbank.ru/ru/aktivniy_vozраст/instrukcii/kak-polzovatsya-sbol/chto-izmenili-v-sberbank-onlain) and the [SberInvest market/portfolio screen reference](https://fin-plan.org/blog/mobilnoe-prilozhenie-sber-investitsii).
+
+## Implementation boundaries
+
+The current rim_finance_create_currency function in the tracked core migration still checks for a financial administrator. Therefore the visible currency creation control must not be described as owner-self-service until the user-owned currency RPC and its migration are safely integrated and tested. The older finance PR branch contains additional private-currency work, but it is not safe to merge wholesale because it has diverged substantially from current main.
+
+Cash-in/out remains a manually reviewed internal request workflow. It is not a payment-provider integration or proof of external settlement.
