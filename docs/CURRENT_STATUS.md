@@ -644,3 +644,10 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Added a strict allow-list for programmatic pane selection before constructing selectors.
 - Added regression contracts for pane hierarchy and pane allow-listing.
 - No database or financial journal data changed.
+
+## Finance — owner-issued currency implementation (2026-12-16)
+
+- Client/service/repository support and PostgreSQL 17 integration tests have been added for owner-created internal currencies, owner-only issuance, and owner-authorized exchange listing.
+- SQL remains staged at `supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql`; it is not applied to production.
+- Read-only live migration comparison: 174/174 production versions match the repository ledger; latest live migration is `20261213075856`. The new owner-currency migration is not applied.
+- Production owner controls are disabled until the staged migration is reviewed and applied. Do not run `db push`: the ledger keeps it blocked pending a complete schema/function/RLS equivalence review.
