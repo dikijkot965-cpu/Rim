@@ -237,3 +237,26 @@ test('paintList reconciles keyed rows in place and preserves Favorites node iden
   assert.equal(list.childrenNodes[1].className, 'chat-item active');
   assert.equal(list.childrenNodes[1].querySelector('.chat-item-preview').textContent, 'Новое сообщение');
 });
+
+
+test('conversation list load does not wait for background peer enrichment', async () => {
+  let finishRefresh;
+  let stored = [];
+  const controller = new ConversationListController({
+    repository: { async listForUser() { return { ok: true, value: [{ id: 'c1', type: 'group', title: 'Группа' }] }; } },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: { renderConversationList() {} }
+  });
+  controller.refresh = () => new Promise(resolve => { finishRefresh = resolve; });
+
+  const result = await controller.load();
+  assert.equal(result.length, 1);
+  assert.equal(stored[0].id, 'c1');
+  assert.equal(typeof finishRefresh, 'function');
+  finishRefresh();
+});
