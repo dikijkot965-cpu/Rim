@@ -35,11 +35,16 @@ export class ConversationShellController {
       if (title.style) title.style.cursor = '';
       title.setAttribute?.('role', 'heading');
       title.setAttribute?.('tabindex', '-1');
+      const peer = conversation.other_profile || conversation.peer_profile || null;
       title.textContent = conversation.title
-        || (conversation.type === 'direct' ? 'Личная переписка' : 'Групповая беседа');
+        || peer?.display_name?.trim?.()
+        || peer?.username?.trim?.()
+        || (conversation.type === 'direct' ? '' : 'Групповая беседа');
     }
     if (status) {
-      status.textContent = isGroup ? 'Групповая беседа' : 'Личная переписка';
+      // Do not flash a generic "Личная переписка" label while the peer header
+      // is being resolved. The resolved profile/presence renderer owns this line.
+      status.textContent = isGroup ? 'Групповая беседа' : '';
     }
     // Invalidate prior signed-URL work and clear the previous peer/group image
     // before the next conversation starts its asynchronous avatar lookup.
