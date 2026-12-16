@@ -150,8 +150,10 @@ test('bank product amounts use the selected currency precision', () => {
 
 
 test('currency creation and exchange listing use a single currency workflow', () => {
+  assert.match(financeSurface, /<div data-finance-currency-catalog>/);
   assert.match(financeSurface, /Создать валюту/);
   assert.match(financeSurface, /Вывести валюту на биржу/);
+  assert.match(financeSurface, /data-finance-currency-owner-status/);
   assert.doesNotMatch(financeSurface, /Создать рынок/);
   assert.match(financeSurface, /data-finance-currency-select data-currency-use="wallet"/);
   assert.match(financeSurface, /пользовательский выпуск от имени владельца ещё не подключён/);
