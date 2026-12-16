@@ -4,14 +4,15 @@ Scope: Web Push/VAPID completion; Finance modules are excluded.
 
 - Routed accepted E2E messages through the push dispatcher using opaque message/scope references only.
 - Added server-side active E2E scope and conversation-membership checks for generic protected-message notifications.
-- Prevented protected-chat previews and remote avatar metadata from entering operating-system notifications.
+- Protected-chat notifications never include decrypted previews, ciphertext, sender profile details or remote avatar URLs.
+- Added per-sender/per-conversation abuse rate limiting for opaque E2E notification requests.
 - Fixed per-device unsubscribe so removing one browser does not disable other account devices.
 - Added regression coverage and VAPID deployment/Android acceptance documentation.
 - Bumped the visible application and package version to Iteration 242.
+- Deployed the updated `rim-push` Edge Function to the production RIM Supabase project as version 9.
 
 Deployment boundary:
 - Source changes are committed to main.
-- The main-branch verification workflow is responsible for rebuilding public browser assets.
-- VAPID secrets and the updated rim-push Edge Function still require configuration/deployment in Supabase.
-- No production database migration or production secret mutation was performed.
+- The production Edge Function is deployed; VAPID secret presence was not readable through the available Supabase integration and was not changed.
 - Physical Android background-delivery acceptance has not yet been run.
+- No production database migration was created or applied for Web Push.
