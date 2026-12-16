@@ -35,9 +35,19 @@ export class FavoritesWorkspace {
     const userId = String(user.id);
     out.innerHTML = '<div class="loading">Загрузка…</div>';
     const types = tab === 'notes' ? ['text','link'] : ['message'];
-    const { data, error } = await this.db.from('rim_favorite_items').select('id,item_type,title,body,metadata,created_at').eq('user_id', user.id).in('item_type', types).order('created_at', { ascending: false }).limit(200);
+    let response;
+    try {
+      response = await this.db.from('rim_favorite_items').select('id,item_type,title,body,metadata,created_at')
+        .eq('user_id', userId).in('item_type', types).order('created_at', { ascending: false }).limit(200);
+    } catch (error) {
+      if (sequence !== this.loadSequence || this.tab !== tab || !this.root || String(this.getUser?.()?.id ?? '') !== userId) return;
+      this.logger?.error?.('favorites.load.exception', error);
+      out.textContent = 'Не удалось загрузить материалы. Повторите попытку.';
+      return;
+    }
     if (sequence !== this.loadSequence || this.tab !== tab || !this.root || String(this.getUser?.()?.id ?? '') !== userId) return;
-    if (error) { this.logger.error('favorites.load.failed', error); out.textContent = 'Не удалось загрузить материалы. Повторите попытку.'; return; }
+    const { data, error } = response || {};
+    if (error) { this.logger?.error?.('favorites.load.failed', error); out.textContent = 'Не удалось загрузить материалы. Повторите попытку.'; return; }
     if (tab === 'notes') this.renderNotes(out, data || [], userId); else this.renderMessages(out, data || [], userId);
   }
   renderNotes(out, rows, userId = String(this.getUser?.()?.id ?? '')) {
