@@ -1,3 +1,11 @@
+## 4.1.8-iteration.240 — 2026-12-16
+
+- Retired four superseded manual-only CI build workflows (Iterations 175–178); Iteration 180 remains the authoritative build, browser-smoke, regression, relay and release pipeline.
+- Made the modular legacy bridge fail fast when required conversation/message state ports are missing, replacing silent no-op state setters.
+- Added regression coverage for required bridge ports and updated the browser smoke fixture to provide the complete bootstrap contract.
+- Kept the active 24-script compatibility chain intact; retirement still requires the staged modular migration and browser characterization.
+- No Finance/Exchange/Bank code, Supabase migration, production database write or E2E cryptographic policy was changed.
+
 ## 2026-12-16 — non-financial architecture cleanup
 
 - Removed four superseded, manual-only iteration build workflows (175–178); the current iteration-180 pipeline remains the authoritative verification and release workflow.
