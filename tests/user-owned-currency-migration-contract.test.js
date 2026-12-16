@@ -17,6 +17,8 @@ test('owner currency creation is authenticated, bounded, and creates a distinct 
   assert.match(body, /issuer_user_id,max_supply_minor_units/i);
   assert.match(body, /values\('issuer',v_actor,p_currency_code,'asset'\)/i);
   assert.match(body, /'RUB','RUB-RIM'/);
+  assert.match(migration, /c\\.currency_code='LUN'/);
+  assert.match(migration, /c\\.allow_trading=true/);
 });
 
 test('owner issuance enforces ownership, cap, exact integer supply, idempotency and balanced immutable entries', () => {
