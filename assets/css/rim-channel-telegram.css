@@ -248,3 +248,19 @@
 @media(min-width:760px){#rimChannelFull .rim-cf-scroll{max-width:720px;padding-left:22px!important;padding-right:22px!important}#rimChannelFull .rim-cf-head{padding-left:max(16px,calc((100vw - 720px)/2));padding-right:max(16px,calc((100vw - 720px)/2))}}
 @media(max-width:600px){#rimChannelFull .rim-cf-head{min-height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}#rimChannelFull .rim-cf-scroll{padding-left:9px!important;padding-right:9px!important}.rim-cs-telegram{max-height:calc(100dvh - 20px);border-radius:14px!important}.rim-cs-telegram .rim-cs-card{padding:12px}.rim-cs-telegram .rim-cs-header .modal-title{font-size:19px!important}}
 @media(prefers-reduced-motion:reduce){#rimChannelFull *,.rim-cs-telegram *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Avatar preview in the Telegram-style channel settings profile. */
+.rim-cs-avatar{position:relative;overflow:hidden}
+.rim-cs-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.rim-cs-profile{min-width:0}
+.rim-cs-profile-copy{overflow:hidden}
+.rim-cs-profile>button{min-height:38px;border:1px solid #385064;border-radius:9px;background:#203545;color:#d9e8f1}
+.rim-cs-profile>button:hover{background:#29465a;border-color:#4b7895}
+.rim-cs-telegram .rim-cs-card-heading small{line-height:1.45}
+.rim-cs-telegram .rim-cs-card:focus-within{border-color:rgba(91,174,222,.38)}
+.rim-cs-telegram .rim-cs-choice{transition:border-color .15s ease,background .15s ease}
+.rim-cs-telegram .rim-cs-action-row{cursor:pointer;transition:background .15s ease}
+.rim-cs-telegram .rim-cs-action-row:hover{background:rgba(90,160,202,.07)}
+@media(max-width:380px){.rim-cs-profile{align-items:flex-start;flex-wrap:wrap}.rim-cs-profile-copy{padding-top:4px}.rim-cs-profile>button{margin-left:52px}}
+@media(prefers-reduced-motion:reduce){.rim-cs-telegram .rim-cs-choice,.rim-cs-telegram .rim-cs-action-row{transition:none}}

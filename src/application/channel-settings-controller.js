@@ -22,6 +22,10 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
   const title = escapeHtml(channel.title || '');
   const description = escapeHtml(channel.description || '');
   const username = escapeHtml(channel.username || '');
+  const avatarUrl = typeof channel.avatar_url === 'string' ? channel.avatar_url.trim() : '';
+  const avatarMarkup = avatarUrl
+    ? `<img src="${escapeHtml(avatarUrl)}" alt="Аватар канала" loading="eager" referrerpolicy="no-referrer">`
+    : '<span aria-hidden="true">⚜</span>';
   const e2eMode = channel.e2e_mode === 'required' ? 'Включено' : channel.e2e_mode === 'pending' ? 'Ожидает настройки' : 'Выключено';
   const roleManagement = canManageRoles ? [
     '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
@@ -34,7 +38,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
   ].join('') : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
     <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span></header>
-    <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-hidden="true">⚜</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
+    <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
     <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Основная информация</span><small>Видна посетителям канала</small></div>
       <label for="rimChTitle">Название канала</label><input id="rimChTitle" class="field" maxlength="80" required value="${title}" autocomplete="off">
       <label for="rimChDesc">Описание</label><textarea id="rimChDesc" class="field" rows="3" maxlength="1000">${description}</textarea><div class="rim-cs-hint">До 1000 символов.</div>

@@ -26,3 +26,10 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 ## Verification
 
 Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Actions build/verification, required browser smoke tests, architecture and syntax checks, full unit/regression suite, Signal relay integration tests and package staging all completed successfully. Platform-hardening verification also completed successfully. Cloudflare Pages build and deployment completed successfully. Android device-level visual verification remains outstanding.
+
+
+## Avatar preview follow-up
+
+- The settings profile now renders the channel's existing `avatar_url` when present, escapes the URL before inserting it into markup, disables referrer transmission for the remote image, and keeps the heraldic fallback when no avatar is set.
+- The avatar is constrained to its circular frame with `object-fit: cover`; the file-picker and existing upload command remain unchanged.
+- Regression tests cover the escaped URL, fallback rendering and responsive image styling.

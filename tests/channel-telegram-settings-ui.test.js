@@ -100,3 +100,19 @@ test('channel feed grants management only to owners and deployed admin role', as
   assert.doesNotMatch(source, /\['admin', 'moderator'\]\.includes\(role\)/);
   assert.match(source, /full\.style\.position = full\.style\.position \|\| 'fixed'/);
 });
+
+
+test('channel settings render the current channel avatar safely and keep a fallback', () => {
+  const withAvatar = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', avatar_url: 'https://cdn.example.test/channel.png?x=1&y=2' });
+  assert.match(withAvatar, /<img src="https:\/\/cdn\.example\.test\/channel\.png\?x=1&amp;y=2" alt="Аватар канала"/);
+  assert.match(withAvatar, /referrerpolicy="no-referrer"/);
+  const withoutAvatar = renderChannelSettingsShell({ id: 'channel-2', title: 'RIM' });
+  assert.match(withoutAvatar, /<span aria-hidden="true">⚜<\/span>/);
+});
+
+test('channel settings avatar is responsive and cropped without stretching', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rim-cs-avatar img\s*\{/);
+  assert.match(css, /object-fit:\s*cover/);
+});
