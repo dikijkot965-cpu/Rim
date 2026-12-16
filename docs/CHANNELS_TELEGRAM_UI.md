@@ -23,4 +23,4 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 
 ## Verification
 
-Run `npm test`, `npm run check`, `npm run check:syntax` and `npm run build:cloudflare`. The focused test file is `tests/channel-telegram-settings-ui.test.js`. Browser verification is still required on Android after the updated Pages build is deployed; a successful CI run and deployment have not yet been confirmed.
+Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Actions build/verification, required browser smoke tests, architecture and syntax checks, full unit/regression suite, Signal relay integration tests and package staging all completed successfully. Platform-hardening verification also completed successfully. Cloudflare Pages build and deployment completed successfully. Android device-level visual verification remains outstanding.
