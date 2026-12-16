@@ -304,12 +304,9 @@
       console.warn('[RIN] chat permissions unavailable:', error?.message || error);
       return;
     }
-    // The client only schedules a server check after this user's own read+trigger consent.
-    // The Edge Function independently verifies every participant before it fetches message text.
-    const eligible = new Set(chats.filter(c =>
-      c.id === state.conversationId ||
-      (c.consent?.read_enabled === true && c.consent?.write_enabled === true && c.consent?.trigger_enabled === true)
-    ).map(c => c.id));
+    // Automatic Realtime triggers are reserved for the installed personal RIN direct chat.
+    // Shared RIM conversations remain unsubscribed and can be analyzed only by explicit request.
+    const eligible = new Set(chats.filter(c => c.id === state.conversationId).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
         try { await client.removeChannel(channel); } catch {}
