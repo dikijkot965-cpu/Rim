@@ -44,18 +44,24 @@ export class DisposableScope {
     const id = setTimeout(() => {
       this.timeouts.delete(id);
       cancel?.();
-      if (!this.disposed) callback();
+      if (!this.disposed) this.#run(callback);
     }, delay);
     this.timeouts.add(id);
     cancel = this.add(() => { clearTimeout(id); this.timeouts.delete(id); });
     return cancel;
   }
 
+  #report(error) {
+    try { this.onError(error); } catch { /* Error reporting must never interrupt cleanup. */ }
+  }
+
   #run(disposer) {
     try {
       const result = disposer();
-      if (result && typeof result.then === 'function') result.catch(this.onError);
-    } catch (error) { this.onError(error); }
+      if (result && typeof result.then === 'function') {
+        void Promise.resolve(result).catch(error => this.#report(error));
+      }
+    } catch (error) { this.#report(error); }
   }
 
   dispose() {
