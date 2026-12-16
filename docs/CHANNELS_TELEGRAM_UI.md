@@ -42,3 +42,12 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Refined publication cards, pinned-post treatment, active tab indicator, empty-feed state and media sizing while keeping the Telegram-inspired dark palette scoped to channel UI.
 - Refined settings hierarchy, selected public/private state, profile card, security status and sticky save action.
 - No backend behavior or Telegram-only server feature is fabricated; existing RIM commands and RPC contracts remain authoritative.
+
+
+## Audience management follow-up
+
+- The subscriber roster now includes live composition counters for total members, administrators, editors and subscribers.
+- Added local search across display name, username, member ID and role, plus a role filter. Filtering is delegated from the settings root and does not issue extra database requests.
+- Each row has a distinct identity marker and role badge; the channel owner is explicitly marked and never receives moderation buttons.
+- The roster announces the visible/total count and provides separate empty-roster and no-search-results states.
+- Search, filter and roster styling are responsive for narrow mobile screens. No new backend contract or permission is introduced.

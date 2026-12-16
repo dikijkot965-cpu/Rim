@@ -336,3 +336,39 @@
  .rim-cf-hero{margin-left:-24px!important;margin-right:-24px!important;padding-left:24px!important;padding-right:24px!important}
  .rim-cf-hero-cover{margin-left:-24px!important;margin-right:-24px!important}
 }
+
+
+/* Channel audience management: searchable roster, role filters and live counters. */
+.rim-cs-member-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.rim-cs-member-stats>div{display:grid;gap:3px;min-width:0;padding:10px 8px;border:1px solid rgba(139,166,185,.14);border-radius:11px;background:#172633;text-align:center}
+.rim-cs-member-stats b{color:#eaf3f8;font-size:17px;font-variant-numeric:tabular-nums}
+.rim-cs-member-stats span{color:#8fa5b5;font-size:10px;line-height:1.25}
+.rim-cs-member-tools{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:8px;margin:10px 0 4px}
+.rim-cs-member-search{display:flex;align-items:center;gap:8px;min-width:0;padding:0 11px;border:1px solid #344958;border-radius:10px;background:#142330;color:#82a2b8}
+.rim-cs-member-search>span{font-size:20px}
+.rim-cs-member-search input{width:100%;min-width:0;height:40px;border:0!important;outline:0!important;background:transparent!important;color:#e8eef4!important;box-shadow:none!important}
+.rim-cs-member-tools select{min-width:0;height:42px;padding:0 8px!important;font-size:11px}
+.rim-cs-member-result{margin:5px 1px 8px;color:#8198aa;font-size:11px}
+.rim-cs-member-list{display:grid;gap:0}
+.rim-cs-member-row{align-items:center}
+.rim-cs-member-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.rim-cs-member-avatar{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#29475d;color:#d9ecf7;font-size:13px;font-weight:700}
+.rim-cs-member-copy{display:grid;gap:2px;min-width:0}
+.rim-cs-member-copy b{overflow:hidden;color:#e3edf3;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.rim-cs-member-copy>span{overflow:hidden;color:#8198aa;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.rim-cs-role-badge,.rim-cs-owner-badge{flex:0 0 auto;padding:4px 7px;border:1px solid #354c5d;border-radius:20px;color:#a8bdca;font-size:9px;white-space:nowrap}
+.rim-cs-role-badge.is-admin{border-color:rgba(95,174,223,.38);background:rgba(49,113,153,.16);color:#8bc9ed}
+.rim-cs-role-badge.is-editor{border-color:rgba(123,183,149,.32);background:rgba(62,119,86,.15);color:#9ed4b0}
+.rim-cs-owner-badge{border-color:rgba(208,177,112,.3);color:#e2c78f}
+.rim-cs-member-empty{padding:18px 12px;border:1px dashed #354c5d;border-radius:11px;text-align:center}
+.rim-cs-member-empty b,.rim-cs-member-empty span{display:block}
+.rim-cs-member-empty b{color:#dce7ef;font-size:12px}
+.rim-cs-member-empty span{margin-top:4px;color:#8198aa;font-size:11px}
+.rim-cs-member-row[hidden],.rim-cs-member-empty[hidden]{display:none!important}
+@media(max-width:480px){
+ .rim-cs-member-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rim-cs-member-tools{grid-template-columns:minmax(0,1fr)}
+ .rim-cs-member-row{align-items:flex-start;flex-direction:column}
+ .rim-cs-member-row>.rim-channel-member-actions{width:100%;padding-left:43px}
+ .rim-cs-member-row>.rim-channel-member-actions button{flex:1}
+}

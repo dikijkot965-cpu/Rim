@@ -150,3 +150,53 @@ test('invite rows escape codes and expose copy/revoke actions only for active li
   assert.match(html, /data-rim-cs-action="revoke-invite"/);
   assert.equal((html.match(/data-rim-cs-action="revoke-invite"/g) || []).length, 1);
 });
+
+test('member roster renders role statistics, safe searchable rows and role filters', () => {
+  const html = renderChannelMembers([
+    { user_id: 'owner', role: 'owner', profile: { username: 'founder', display_name: 'Founder' } },
+    { user_id: 'admin-1', role: 'admin', profile: { username: 'moderator', display_name: 'Admin One' } },
+    { user_id: 'editor-1', role: 'editor', profile: { username: 'writer', display_name: 'Editor One' } },
+    { user_id: 'user-1', role: 'subscriber', profile: { username: 'reader', display_name: 'Reader One' } }
+  ], { id: 'ch1', owner_id: 'owner' });
+  assert.match(html, /rim-cs-member-stats/);
+  assert.match(html, /Администраторов/);
+  assert.match(html, /Редакторов/);
+  assert.match(html, /id="rimChannelMemberSearch"/);
+  assert.match(html, /id="rimChannelMemberRoleFilter"/);
+  assert.match(html, /data-role="admin"/);
+  assert.match(html, /data-role="editor"/);
+  assert.match(html, /data-role="subscriber"/);
+  assert.match(html, /data-search="admin one moderator admin-1 Администратор"/);
+  assert.match(html, /rim-cs-owner-badge/);
+  assert.doesNotMatch(html, /onclick=/);
+});
+
+test('empty member roster has an explicit empty state and no moderation controls', () => {
+  const html = renderChannelMembers([], { id: 'ch1', owner_id: 'owner' });
+  assert.match(html, /Пока никого нет/);
+  assert.match(html, /rimChannelMemberSearch/);
+  assert.doesNotMatch(html, /data-rim-cs-action="moderate"/);
+});
+
+test('settings controller binds and cleans up the delegated member-search listener', async () => {
+  const listeners = new Set();
+  const root = {
+    addEventListener(type) { listeners.add(type); },
+    removeEventListener(type) { listeners.delete(type); },
+    contains() { return true; },
+    querySelector() { return null; }
+  };
+  const controller = new ChannelSettingsController({
+    repository: { canManage: async () => Ok(true), getAncillary: async () => Ok({ groups: [], groupsError: null, members: [], moderation: [], moderationError: null, invites: [], invitesError: null }) },
+    getUser: () => ({ id: 'owner' }),
+    getChannel: () => ({ id: 'ch1', owner_id: 'owner', title: 'Channel', is_public: true }),
+    documentRef: { querySelector: () => root, getElementById: () => null },
+    windowRef: {},
+    showModal: () => {},
+    notify: () => {}
+  });
+  await controller.open();
+  assert.ok(listeners.has('input'));
+  controller.dispose();
+  assert.ok(!listeners.has('input'));
+});

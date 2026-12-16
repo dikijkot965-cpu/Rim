@@ -58,24 +58,48 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
 }
 
 export function renderChannelMembers(members, channel) {
-  if (!members?.length) return '<p class="feature-small">Подписчиков нет.</p>';
-  return members.map(member => {
+  const rows = Array.isArray(members) ? members : [];
+  const admins = rows.filter(member => member.role === 'admin').length;
+  const editors = rows.filter(member => member.role === 'editor').length;
+  const subscribers = rows.length - admins - editors;
+  const summary = `<div class="rim-cs-member-stats" aria-label="Состав канала">
+    <div><b>${rows.length.toLocaleString('ru-RU')}</b><span>Участников</span></div>
+    <div><b>${admins.toLocaleString('ru-RU')}</b><span>Администраторов</span></div>
+    <div><b>${editors.toLocaleString('ru-RU')}</b><span>Редакторов</span></div>
+    <div><b>${subscribers.toLocaleString('ru-RU')}</b><span>Подписчиков</span></div>
+  </div>
+  <div class="rim-cs-member-tools">
+    <label class="rim-cs-member-search" for="rimChannelMemberSearch"><span aria-hidden="true">⌕</span><input id="rimChannelMemberSearch" type="search" placeholder="Имя или @username" autocomplete="off" aria-label="Поиск участников"></label>
+    <select id="rimChannelMemberRoleFilter" class="field" aria-label="Фильтр по роли">
+      <option value="all">Все роли</option><option value="admin">Администраторы</option><option value="editor">Редакторы</option><option value="subscriber">Подписчики</option>
+    </select>
+  </div>
+  <p class="rim-cs-member-result" id="rimChannelMemberResult" aria-live="polite">${rows.length ? `Показано: ${rows.length}` : 'Участников пока нет.'}</p>`;
+  if (!rows.length) return summary + '<div class="rim-cs-member-empty"><b>Пока никого нет</b><span>Подписчики появятся здесь после вступления в канал.</span></div>';
+  const items = rows.map(member => {
     const profile = member.profile || {};
-    const name = escapeHtml(profile.display_name || profile.username || 'Участник');
-    const username = escapeHtml(profile.username || '—');
-    const role = escapeHtml(member.role || 'member');
+    const rawName = profile.display_name || profile.username || 'Участник';
+    const rawUsername = profile.username || '';
+    const name = escapeHtml(rawName);
+    const username = escapeHtml(rawUsername || '—');
+    const roleValue = ['admin', 'editor'].includes(member.role) ? member.role : 'subscriber';
+    const roleLabel = roleValue === 'admin' ? 'Администратор' : roleValue === 'editor' ? 'Редактор' : 'Подписчик';
+    const role = escapeHtml(roleLabel);
+    const searchText = escapeHtml(`${rawName} ${rawUsername} ${member.user_id || ''} ${roleLabel}`.toLocaleLowerCase('ru-RU'));
     const isOwner = String(member.user_id) === String(channel.owner_id);
     const actions = isOwner
-      ? ''
+      ? '<span class="rim-cs-owner-badge">Владелец</span>'
       : `<div class="rim-channel-member-actions">
-          <button class="action-btn" type="button" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="mute">Мут</button>
-          <button class="action-btn" type="button" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="kick">Кик</button>
-          <button class="action-btn danger-btn" type="button" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="ban">Бан</button>
+          <button class="action-btn" type="button" aria-label="Ограничить комментарии участнику ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="mute">Ограничить</button>
+          <button class="action-btn" type="button" aria-label="Удалить участника ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="kick">Удалить</button>
+          <button class="action-btn danger-btn" type="button" aria-label="Заблокировать участника ${name}" data-rim-cs-action="moderate" data-channel-id="${escapeHtml(channel.id)}" data-user-id="${escapeHtml(member.user_id)}" data-mod-action="ban">Бан</button>
         </div>`;
-    return `<div class="rim-channel-member"><div><b>${name}</b><div class="feature-small">@${username} · ${role}</div></div>${actions}</div>`;
+    return `<div class="rim-channel-member rim-cs-member-row" data-search="${searchText}" data-role="${roleValue}">
+      <div class="rim-cs-member-identity"><span class="rim-cs-member-avatar" aria-hidden="true">${escapeHtml(String(rawName).trim().slice(0,1).toUpperCase() || '•')}</span><span class="rim-cs-member-copy"><b>${name}</b><span>@${username}</span></span><span class="rim-cs-role-badge is-${roleValue}">${role}</span></div>${actions}
+    </div>`;
   }).join('');
+  return summary + '<div class="rim-cs-member-list">' + items + '</div><div class="rim-cs-member-empty" data-rim-cs-no-members hidden><b>Ничего не найдено</b><span>Измените запрос или выберите другую роль.</span></div>';
 }
-
 export function renderChannelModeration(rows, channelId, error) {
   if (error) return `<div class="notice">${escapeHtml(error.message || error)}</div>`;
   if (!rows?.length) return '<p class="feature-small">Активных ограничений нет.</p>';
@@ -136,7 +160,7 @@ export class ChannelSettingsController {
     });
     this.requestSequence = 0;
     this.clickHandler = this.#onClick.bind(this);
-    this.changeHandler = this.#onChange.bind(this);
+    this.changeHandler = this.#onChange.bind(this);\n    this.inputHandler = this.#onInput.bind(this);
     this.boundRoot = null;
   }
 
@@ -150,7 +174,7 @@ export class ChannelSettingsController {
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
-    this.boundRoot?.addEventListener?.('change', this.changeHandler);
+    this.boundRoot?.addEventListener?.('change', this.changeHandler);\n    this.boundRoot?.addEventListener?.('input', this.inputHandler);
   }
 
   #onClick(event) {
