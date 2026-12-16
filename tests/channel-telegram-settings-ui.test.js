@@ -91,3 +91,12 @@ test('legacy settings compatibility does not append duplicate role or invite-cre
   assert.doesNotMatch(source, /data-rim-cs-action="create-invite"/);
   assert.match(source, /__RIM_CHANNEL_SETTINGS_OWNED/);
 });
+
+
+test('channel feed grants management only to owners and deployed admin role', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /const manager = isOwner \|\| role === 'admin';/);
+  assert.doesNotMatch(source, /\['admin', 'moderator'\]\.includes\(role\)/);
+  assert.match(source, /full\.style\.position = full\.style\.position \|\| 'fixed'/);
+});
