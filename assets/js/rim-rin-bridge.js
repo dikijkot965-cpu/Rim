@@ -248,7 +248,7 @@
         for (let attempt = 0; attempt < 25; attempt += 1) {
           input = document.getElementById('messageInput');
           const selectedId = activeId();
-          if (input && (!selectedId || selectedId === id)) break;
+          if (input && selectedId === id) break;
           input = null;
           await new Promise(resolve => window.setTimeout(resolve, 80));
         }
