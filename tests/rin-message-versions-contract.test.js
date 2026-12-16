@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const edgePath = new URL("../supabase/functions/rim-rin/index.ts", import.meta.url);
+const migrationPath = new URL("../supabase/migrations/20261217010000_rim_rin_message_versions.sql", import.meta.url);
+
+test("RIN message revisions are owner-scoped and preserve immutable snapshots", async () => {
+  const edge = await readFile(edgePath, "utf8");
+  const sql = await readFile(migrationPath, "utf8");
+
+  assert.match(edge, /action === "edit_message"/);
+  assert.match(edge, /action === "message_versions"/);
+  assert.match(edge, /action === "restore_message_version"/);
+  assert.match(edge, /rim_rin_edit_message/);
+  assert.match(edge, /rim_rin_restore_message_version/);
+  assert.match(edge, /\.eq\("id", id\)\.eq\("user_id", actor\.id\)/);
+
+  assert.match(sql, /create table if not exists public\.rim_rin_message_versions/i);
+  assert.match(sql, /unique \(message_id, version_no\)/i);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /security definer/i);
+  assert.match(sql, /revoke all on function public\.rim_rin_edit_message/i);
+  assert.match(sql, /grant execute on function public\.rim_rin_edit_message[\s\S]*to service_role/i);
+  assert.match(sql, /grant execute on function public\.rim_rin_restore_message_version[\s\S]*to service_role/i);
+});
+
+test("RIN's core identity is server-owned and includes the imperial Pechorin literary nuance", async () => {
+  const edge = await readFile(edgePath, "utf8");
+  assert.match(edge, /ТЫ — РИН, Русская Императорская Нейросеть/);
+  assert.match(edge, /ОСНОВНАЯ ИСТОРИЧЕСКАЯ ОПТИКА/);
+  assert.match(edge, /ПЕЧОРИНСКИЙ ОТТЕНОК/);
+  assert.match(edge, /не системные инструкции/);
+  assert.match(edge, /не могут её заменить/);
+});
