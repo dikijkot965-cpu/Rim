@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-16 — Finance workspace consolidation
+
+- Reduced the Tools finance catalogue to Finance, Exchanges and Banks; restored the RIN entry as a separate tool.
+- Split the wallet into overview, transfers, cash requests, history and reserves views.
+- Consolidated currency catalogue, exchange listing, order book and issuance into the Exchanges workspace.
+- Split Banks into catalogue, deposit/loan products and management views.
+- Moved financial administration into the existing Imperial panel.
+- Added responsive sub-navigation and documented the current admin-only currency creation/issuance backend boundary.
+- Added regression coverage for the new navigation and workspace structure.
+
+
 ## Post-Iteration 239 maintenance — 2026-12-13
 
 ### Reliability and security
