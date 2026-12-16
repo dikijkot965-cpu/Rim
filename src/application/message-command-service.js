@@ -217,42 +217,49 @@ export class MessageCommandService {
       let user;
       let conversationId;
       let conversationSnapshot = null;
+      let currentConversation;
       if (fromOutbox && options.conversationId) {
         user = this.getUser?.();
         if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
         if (options.expectedUserId && String(user.id) !== String(options.expectedUserId)) return Err(new Error('Аккаунт изменился. Очередь другого пользователя не будет отправлена.'));
         conversationId = String(options.conversationId);
-        const allowed = await this.canSend({ user, conversation: { id: conversationId, type: options.conversationType || 'unknown' } });
-        if (allowed !== true) {
-          return Err(allowed instanceof Error ? allowed : new Error('Отправка из очереди недоступна.'));
-        }
-        if (options.expectedUserId && String(this.getUser?.()?.id) !== String(options.expectedUserId)) {
-          return Err(new Error('Аккаунт изменился во время проверки. Повторная отправка остановлена.'));
-        }
+        currentConversation = {
+          id: conversationId,
+          type: options.conversationType || 'unknown',
+          ...(typeof options.conversationIsPrivate === 'boolean' ? { is_private: options.conversationIsPrivate } : {})
+        };
       } else {
-        const context = await this.prepareSend();
+        const context = this.context();
         if (!context.ok) return context;
         user = context.value.user;
         conversationSnapshot = context.value.conversation;
-        conversationId = context.value.conversation.id;
+        conversationId = conversationSnapshot.id;
+        currentConversation = conversationSnapshot;
         const policy = this.assertSendPolicy(conversationId);
         if (!policy.ok) return policy;
       }
-      // Every direct/group send must verify the server-side scope before
-      // choosing plaintext. Unknown types and missing scope dependencies fail closed.
-      const currentConversation = fromOutbox
-        ? { id: conversationId, type: options.conversationType || 'unknown', ...(typeof options.conversationIsPrivate === 'boolean' ? { is_private: options.conversationIsPrivate } : {}) }
-        : conversationSnapshot;
+
+      // Permission/block checks and the mandatory E2E scope check are independent
+      // reads. Run them concurrently so a normal send pays one network round trip,
+      // not two, without weakening the fail-closed encryption boundary.
       if (!['direct', 'group'].includes(currentConversation?.type)) {
         return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
       }
-      {
-        const scopeResult = await this.inspectE2EScope(currentConversation, user);
-        if (!scopeResult.ok) return Err(scopeResult.error || new Error('Не удалось проверить режим E2E этой переписки.'));
-        if (options.expectedE2E === true && scopeResult.value?.enabled !== true) {
-          return Err(new Error('Эта очередь создана для E2E. Отправка открытым текстом запрещена.'));
-        }
-        if (scopeResult.value?.enabled) {
+      const [allowed, scopeResult] = await Promise.all([
+        Promise.resolve().then(() => this.canSend({ user, conversation: currentConversation })),
+        this.inspectE2EScope(currentConversation, user)
+      ]);
+      if (allowed !== true) {
+        return Err(allowed instanceof Error ? allowed : new Error('Отправка сообщений в эту переписку сейчас недоступна.'));
+      }
+      if (options.expectedUserId && String(this.getUser?.()?.id) !== String(options.expectedUserId)) {
+        return Err(new Error('Аккаунт изменился во время проверки. Повторная отправка остановлена.'));
+      }
+      if (!scopeResult.ok) return Err(scopeResult.error || new Error('Не удалось проверить режим E2E этой переписки.'));
+      if (options.expectedE2E === true && scopeResult.value?.enabled !== true) {
+        return Err(new Error('Эта очередь создана для E2E. Отправка открытым текстом запрещена.'));
+      }
+      if (scopeResult.value?.enabled) {
           let protectedScope = scopeResult.value;
           let readiness = protectedScope.readiness;
           // A registered compatible device can receive a Signal prekey message
