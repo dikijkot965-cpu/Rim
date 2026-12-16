@@ -281,7 +281,7 @@ export class MessageListRenderer {
 
   async render() {
     if (this.disposed) return;
-    const sequence = ++this.renderSequence;
+    const sequence = this.renderSequence + 1;
     const box = this.document?.getElementById?.('messages');
     if (!box) return;
 
@@ -294,6 +294,7 @@ export class MessageListRenderer {
     const contextKey = JSON.stringify([user?.id || null, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
 
     if (!messages.length) {
+      this.renderSequence = sequence;
       box.innerHTML = '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
       this.renderedMessageIds = [];
       this.renderedMessageSignatures = [];
@@ -313,6 +314,9 @@ export class MessageListRenderer {
         ids[index] === id && signatures[index] === this.renderedMessageSignatures[index]
       );
     if (canAppend && ids.length === this.renderedMessageIds.length) return;
+
+    // A real content change supersedes any older image hydration pass.
+    this.renderSequence = sequence;
 
     // Only fetch profiles not already cached. This keeps ordinary sends and
     // Realtime appends off the network after the first timeline paint.
@@ -342,8 +346,10 @@ export class MessageListRenderer {
     this.renderedContextKey = contextKey;
     this.hasRenderedTimeline = true;
 
-    // Hydrate only newly appended media; existing image nodes remain untouched.
-    const imageMessages = renderRows.filter(message => message?.image_path);
+    // Revisit all media slots after a render. Already hydrated images have no
+    // pending slot and are skipped; unfinished requests from a superseded render
+    // can safely resume under the new render sequence.
+    const imageMessages = messages.filter(message => message?.image_path);
     if (imageMessages.length) void this.#hydrateImages(imageMessages, sequence, box);
   }
 
