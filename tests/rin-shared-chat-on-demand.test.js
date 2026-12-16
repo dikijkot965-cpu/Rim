@@ -10,8 +10,11 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   const bridge = await readFile(bridgePath, "utf8");
 
   assert.match(edge, /source === "shared_analysis"/);
-  assert.match(edge, /all_participants_must_grant_read_access/);
+  assert.match(edge, /enable_rin_read_access_for_this_chat_first/);
+  assert.match(edge, /analysis_available: ownConsent\?\.read_enabled === true/);
+  assert.doesNotMatch(edge, /all_participants_must_grant_read_access/);
   assert.match(edge, /read_enabled: true, write_enabled: false, trigger_enabled: false/);
+  assert.match(edge, /eq\("user_id", actor\.id\)\.maybeSingle\(\)/);
   assert.match(edge, /automatic_processing: false/);
   assert.match(edge, /reason: "on_demand_only"/);
   assert.match(edge, /is_rin_direct/);
