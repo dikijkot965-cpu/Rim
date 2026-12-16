@@ -35,3 +35,14 @@ Cash-in/out remains a manually reviewed internal request workflow. It is not a p
 The previous Tools tiles for channel economics and financial analytics were disabled placeholders, not working features. They have been removed from the top-level list rather than presented as functional modules. Their intended destinations are channel economics inside Exchanges and financial analytics inside Banks; those screens still require real domain services and data contracts.
 
 The current exchange runtime is the existing internal-currency order book. Pермская securities, assignats as a distinct instrument class, registered-name instruments, and future asset types are not yet implemented as complete exchange products. They must be added as instrument classes inside the same Exchanges workspace, not as additional Tools destinations.
+
+
+## Owner-issued currencies (December 2026)
+
+The production migration `20261216110000_rim_user_owned_currencies_v1.sql` enables authenticated users to create up to ten private closed-loop currencies. Currency codes are globally unique; `RUB` and `RUB-RIM` are reserved. Each currency records its issuer and receives a distinct `issuer` asset account. Owners can issue integer minor units to RIM accounts; PostgreSQL enforces issuer identity, positive amounts, idempotency, append-only balanced ledger entries, and the optional total-supply cap under a currency-row lock.
+
+An owner can create an exchange pair only with their own currency as the base asset and an already trade-enabled quote currency. Owners cannot activate another issuer's quote currency. Exchange administrators retain their existing ability to create approved pairs. RUB/RUB-RIM remain excluded from exchange pairs.
+
+The Exchanges currency view now contains separate workflows for creating an owned currency, reviewing owned currencies, issuing to an @username/UUID recipient, and listing a currency pair. The existing administrative system-currency form remains separately gated. Owner issuance is an internal ledger allocation, not real-money issuance or a redemption promise.
+
+Validation is wired to the disposable PostgreSQL 17 financial-ledger integration workflow and Node.js service/UI contract tests. Production database application and live multi-account runtime behaviour must still be confirmed by deployment and environment-backed tests; a passing CI run alone does not apply the migration to Supabase.
