@@ -4,8 +4,11 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 
 ## Implemented presentation
 
-- Compact Telegram-like channel header, avatar, subscriber line and overflow actions.
-- Message-style publication cards, pinned publication strip, reactions, comments, media gallery and channel tabs.
+- Compact Telegram-like channel header, avatar, subscriber line, channel search trigger and settings/info actions.
+- In-channel search filters the currently loaded publication cards without issuing a new server query; the result count is announced accessibly.
+- Message-style publication cards, pinned publication strip, reactions, lazy-loaded comments, media and links galleries, polls, scheduled posts and channel tabs.
+- Channel-management overview, member/admin lists, join-request review and scheduling controls for authorized managers.
+- Responsive dark Telegram-inspired styling for the feed, settings modal, member rows, polls, search and mobile layouts.
 - Mobile-first spacing and desktop max-width behavior.
 - Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation, member roles, subscriber moderation and active restrictions.
 
@@ -18,4 +21,4 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 
 ## Verification
 
-Run `npm test`, `npm run check`, `npm run check:syntax` and `npm run build:cloudflare`. Browser verification is still required on Android after the updated Pages build is deployed.
+Run `npm test`, `npm run check`, `npm run check:syntax` and `npm run build:cloudflare`. The focused test file is `tests/channel-telegram-settings-ui.test.js`. Browser verification is still required on Android after the updated Pages build is deployed; a successful CI run and deployment have not yet been confirmed.
