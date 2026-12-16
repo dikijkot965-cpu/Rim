@@ -138,3 +138,102 @@ test('Favorites is always pinned at the top of the chat list', () => {
   assert.equal(children[0].id, 'rimFavoritesRow');
   assert.match(children[0].innerHTML, /Избранное/);
 });
+
+
+test('paintList reconciles keyed rows in place and preserves Favorites node identity', () => {
+  class DomNode {
+    constructor(tagName = 'div') {
+      this.tagName = tagName;
+      this.childrenNodes = [];
+      this.parentNode = null;
+      this.dataset = {};
+      this.attributes = {};
+      this.className = '';
+      this.textContent = '';
+      this.innerHTML = '';
+      this.listeners = {};
+    }
+    get children() {
+      const nodes = this.childrenNodes;
+      return { length: nodes.length, [Symbol.iterator]: function* () { yield* nodes; } };
+    }
+    get firstChild() { return this.childrenNodes[0] || null; }
+    append(...nodes) { for (const node of nodes) this.appendChild(node); }
+    appendChild(node) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      this.childrenNodes.push(node);
+      node.parentNode = this;
+      return node;
+    }
+    prepend(node) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      this.childrenNodes.unshift(node);
+      node.parentNode = this;
+    }
+    insertBefore(node, before) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      const index = before ? this.childrenNodes.indexOf(before) : -1;
+      if (index < 0) this.childrenNodes.push(node);
+      else this.childrenNodes.splice(index, 0, node);
+      node.parentNode = this;
+    }
+    removeChild(node) {
+      const index = this.childrenNodes.indexOf(node);
+      if (index >= 0) this.childrenNodes.splice(index, 1);
+      node.parentNode = null;
+      return node;
+    }
+    remove() { this.parentNode?.removeChild(this); }
+    setAttribute(name, value) { this.attributes[name] = String(value); }
+    getAttribute(name) { return this.attributes[name] ?? null; }
+    addEventListener(name, handler) { this.listeners[name] = handler; }
+    contains(node) { return node === this || this.childrenNodes.some(child => child.contains?.(node)); }
+    querySelector(selector) {
+      for (const child of this.childrenNodes) {
+        if (selector === '.empty-state' && child.className === 'empty-state') return child;
+        if (selector === '.chat-item-name' && child.className === 'chat-item-name') return child;
+        if (selector === '.chat-item-preview' && child.className === 'chat-item-preview') return child;
+        const nested = child.querySelector?.(selector);
+        if (nested) return nested;
+      }
+      return null;
+    }
+    querySelectorAll(selector) {
+      if (selector.includes('rimFavoritesRow')) return this.childrenNodes.filter(node => node.id === 'rimFavoritesRow' || node.id === 'rimFavoritesRowStable');
+      if (selector === '.chat-item') return this.childrenNodes.filter(node => node.className.includes('chat-item'));
+      return [];
+    }
+  }
+
+  const list = new DomNode('div');
+  const documentRef = { getElementById: id => id === 'chatList' ? list : null, createElement: tag => new DomNode(tag) };
+  let rows = [
+    { id: 'c1', type: 'direct', title: 'Анна', other_profile: { id: 'p1', display_name: 'Анна' } },
+    { id: 'c2', type: 'group', title: 'Экспедиция' }
+  ];
+  let activeId = 'c1';
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => rows, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => ({ id: activeId }), avatarUrlFor: async () => null,
+    logger: { warn() {} }, documentRef, windowRef: {}
+  });
+
+  controller.paintList();
+  const first = list.childrenNodes.find(node => node.dataset.conversationId === 'c1');
+  const favorites = list.childrenNodes.find(node => node.id === 'rimFavoritesRow');
+  assert.ok(first);
+  assert.ok(favorites);
+
+  rows = [
+    { id: 'c2', type: 'group', title: 'Экспедиция', _rimLastMessagePreview: 'Новое сообщение' },
+    { id: 'c1', type: 'direct', title: 'Анна', other_profile: { id: 'p1', display_name: 'Анна' } }
+  ];
+  activeId = 'c2';
+  controller.paintList();
+
+  assert.equal(list.childrenNodes.find(node => node.dataset.conversationId === 'c1'), first);
+  assert.equal(list.childrenNodes[0], favorites);
+  assert.equal(list.childrenNodes[1].dataset.conversationId, 'c2');
+  assert.equal(list.childrenNodes[1].className, 'chat-item active');
+  assert.equal(list.childrenNodes[1].querySelector('.chat-item-preview').textContent, 'Новое сообщение');
+});
