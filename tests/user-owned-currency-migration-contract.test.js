@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261216110000_rim_user_owned_currencies_v1.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql', import.meta.url), 'utf8');
 
 test('owner currency creation is authenticated, bounded, and creates a distinct issuer asset account', () => {
   const start = migration.indexOf('create or replace function public.rim_finance_create_my_currency');
