@@ -216,7 +216,6 @@ export class MessageCommandService {
     return this.exclusive(exclusiveKey, async () => {
       let user;
       let conversationId;
-      let conversationSnapshot = null;
       let currentConversation;
       if (fromOutbox && options.conversationId) {
         user = this.getUser?.();
@@ -232,9 +231,8 @@ export class MessageCommandService {
         const context = this.context();
         if (!context.ok) return context;
         user = context.value.user;
-        conversationSnapshot = context.value.conversation;
-        conversationId = conversationSnapshot.id;
-        currentConversation = conversationSnapshot;
+        currentConversation = context.value.conversation;
+        conversationId = currentConversation.id;
         const policy = this.assertSendPolicy(conversationId);
         if (!policy.ok) return policy;
       }
