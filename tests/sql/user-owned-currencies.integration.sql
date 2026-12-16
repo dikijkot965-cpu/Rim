@@ -12,8 +12,7 @@ begin
 end
 $platform_quote_currency$;
 
--- TST was created by the isolated financial core integration fixture.
-update rim_private.financial_currencies set allow_trading=true where currency_code='TST';
+-- LUN is the platform quote unit enabled by the staged migration.
 
 set role authenticated;
 do $owner_currency_lifecycle$
@@ -54,8 +53,8 @@ begin
   if (public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01')->>'replayed')::boolean is distinct from true then
     raise exception 'idempotent replay failed after cap reached';
   end if;
-  v_market_id:=public.rim_exchange_create_market('USR2','TST');
-  if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='TST') then
+  v_market_id:=public.rim_exchange_create_market('USR2','LUN');
+  if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='LUN') then
     raise exception 'issuer could not list their own currency';
   end if;
 end
