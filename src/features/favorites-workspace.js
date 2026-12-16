@@ -1,7 +1,7 @@
 export class FavoritesWorkspace {
-  constructor({ db, getUser, writer, logger }) { this.db = db; this.getUser = getUser; this.writer = writer; this.logger = logger; this.root = null; this.tab = 'notes'; }
+  constructor({ db, getUser, writer, logger, documentRef = globalThis.document, windowRef = globalThis.window }) { this.db = db; this.getUser = getUser; this.writer = writer; this.logger = logger; this.document = documentRef; this.window = windowRef; this.root = null; this.tab = 'notes'; }
   mount() {
-    if (!this.root) { this.root = document.createElement('div'); this.root.id = 'rimFavoritesWorkspace'; this.root.className = 'rim-workspace-overlay'; document.body.append(this.root); }
+    if (!this.root) { this.root = this.document.createElement('div'); this.root.id = 'rimFavoritesWorkspace'; this.root.className = 'rim-workspace-overlay'; this.document.body.append(this.root); }
     this.renderShell(); this.openTab('notes');
   }
   renderShell() {
@@ -9,11 +9,26 @@ export class FavoritesWorkspace {
     this.root.querySelector('[data-close]').addEventListener('click', () => this.close());
     this.root.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => this.openTab(b.dataset.tab)));
   }
-  close() { this.root?.remove(); this.root = null; }
+  close({ restoreChatList = true } = {}) {
+    this.root?.remove();
+    this.root = null;
+    if (!restoreChatList) return;
+
+    // Favorites is a full-screen overlay above the mobile chat shell. Closing
+    // it must return to the conversation list, not expose the stale chat pane.
+    const chatWindow = this.document?.getElementById?.('chatWindow');
+    const sidebar = this.document?.getElementById?.('sidebar');
+    const mobileShellWasOpen = chatWindow?.classList?.contains?.('mobile-active')
+      || sidebar?.classList?.contains?.('mobile-hidden');
+    if (mobileShellWasOpen) {
+      chatWindow?.classList?.remove?.('open', 'mobile-active');
+      sidebar?.classList?.remove?.('mobile-hidden');
+    }
+  }
   async openTab(tab) {
     this.tab = tab; this.root?.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     const out = this.root?.querySelector('#rimFavoritesContent'); if (!out) return;
-    if (tab === 'writer') { out.innerHTML = `<div class="rim-writer-launch"><div class="rim-writer-launch-icon">✒</div><h2>Lite Writer</h2><p>Полноэкранный текстовый редактор. Панель инструментов доступна по отдельной кнопке внутри редактора.</p><button class="primary-btn" id="rimLaunchWriter">Открыть редактор</button></div>`; out.querySelector('#rimLaunchWriter').addEventListener('click', () => { this.close(); if (typeof window.rimOpenWriter === 'function') window.rimOpenWriter(); else this.logger.warn('writer.not.available'); }); return; }
+    if (tab === 'writer') { out.innerHTML = `<div class="rim-writer-launch"><div class="rim-writer-launch-icon">✒</div><h2>Lite Writer</h2><p>Полноэкранный текстовый редактор. Панель инструментов доступна по отдельной кнопке внутри редактора.</p><button class="primary-btn" id="rimLaunchWriter">Открыть редактор</button></div>`; out.querySelector('#rimLaunchWriter').addEventListener('click', () => { this.close({ restoreChatList: false }); if (typeof this.window?.rimOpenWriter === 'function') this.window.rimOpenWriter(); else this.logger.warn('writer.not.available'); }); return; }
     const user = this.getUser(); if (!user) { out.textContent = 'Войдите в аккаунт.'; return; }
     out.innerHTML = '<div class="loading">Загрузка…</div>';
     const types = tab === 'notes' ? ['text','link'] : ['message'];
