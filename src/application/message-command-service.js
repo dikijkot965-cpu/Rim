@@ -237,6 +237,7 @@ export class MessageCommandService {
         if (!policy.ok) return policy;
       }
 
+      // Every direct/group send must verify the server-side scope before selecting plaintext.
       // Permission/block checks and the mandatory E2E scope check are independent
       // reads. Run them concurrently so a normal send pays one network round trip,
       // not two, without weakening the fail-closed encryption boundary.
