@@ -89,5 +89,5 @@ test('legacy settings compatibility does not append duplicate role or invite-cre
   assert.doesNotMatch(source, /id="rimChannelRoleUsername"/);
   assert.doesNotMatch(source, /id="rimChannelRoleSelect"/);
   assert.doesNotMatch(source, /data-rim-cs-action="create-invite"/);
-  assert.match(source, /__RIM_CHANNEL_SETTINGS_CONTROLLER_OWNED/);
+  assert.match(source, /__RIM_CHANNEL_SETTINGS_OWNED/);
 });
