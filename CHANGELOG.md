@@ -129,3 +129,27 @@
 - Add Realtime typing tests for conversation-switch throttling and asynchronous unbind/bind races.
 
 ## 4.1.8-iteration.236 — 2026-12-09
+
+
+## 4.1.8-iteration.242 — runtime and security hardening (2026-12-17)
+
+### Runtime correctness
+- Bind conversation projection and read-cursor mutations to the authenticated account that started the request; discard stale completions after account changes.
+- Give Realtime startup and shutdown a generation token so concurrent account transitions cannot attach an obsolete subscription.
+- Rebind read-receipt subscriptions when either the active conversation or authenticated account changes.
+- Prevent a single peer cursor from being represented as a universal group/channel read receipt.
+- Guard modular conversation opening against stale account/navigation results before post-open effects.
+- Restore the mobile composer focus after keyboard or pointer send when the composer previously owned focus.
+- Discard stale E2E channel startup results and wait for the selected RIN forwarding target to become active before filling the composer.
+- Make Favorites tab loads account- and generation-scoped; closing the overlay restores the mobile conversation list.
+
+### RIN and build integrity
+- Acquire the RIN trigger idempotency claim before reading source-message content.
+- Reject oversized RIN Edge Function request bodies with HTTP 413 before action dispatch.
+- Align package/runtime/module-map iteration markers and validate the primary build cache-key convention.
+- Reconcile the production migration ledger against the live Supabase migration inventory (175/175 exact versions); db_push_allowed remains false.
+
+### Verification and known limits
+- Added regression coverage for account-switch races, Realtime startup ordering, read-receipt rebinding, mobile focus, navigation cancellation, RIN forwarding, request-size limits and release marker consistency.
+- GitHub Actions for the latest main commit are still running at the time of this entry; no claim of full-suite success or deployment is made here.
+- Live Supabase lint still reports 101 authenticated-executable SECURITY DEFINER functions (no anon execution in the inspected set), one redundant permissive SELECT-policy pair on E2E diagnostics, and disabled leaked-password protection. These require function-by-function policy review; no blanket grant revocation was applied.
