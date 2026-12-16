@@ -284,7 +284,7 @@
     // The Edge Function independently verifies every participant before it fetches message text.
     // Shared conversations are never read from a realtime trigger. They are
     // available only through an explicit user-requested RIN analysis action.
-    const eligible = new Set(chats.filter(c => c.id === state.conversationId && c.is_rin_direct === true).map(c => c.id));
+    const eligible = new Set(chats.filter(c => c.id === state.conversationId).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
         try { await client.removeChannel(channel); } catch {}
