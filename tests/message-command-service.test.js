@@ -24,7 +24,7 @@ function fixture(overrides = {}) {
   const service = new MessageCommandService({
     repository, storage, getUser: () => state.user, getConversation: () => state.conversation,
     getReplyTarget: () => state.reply, getTopicId: () => state.topic, getMessages: () => state.messages,
-    canSend: async () => state.allow,
+    canSend: overrides.canSend || (async () => state.allow),
     e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
     e2eRuntime: overrides.e2eRuntime || null,
     e2eEncryptedMediaStorageEnabled: overrides.e2eEncryptedMediaStorageEnabled === true,
@@ -713,4 +713,32 @@ test('E2E offline queue policy recovers scope epoch from encrypted scope metadat
   const result = await service.canQueueE2EOutbox({ id: 'direct-new', type: 'direct' }, { id: 'user-1' });
   assert.equal(result.ok, true);
   assert.deepEqual(result.value, { scopeType: 'direct', scopeEpoch: 37 });
+});
+
+
+test('send permission and E2E scope preflight execute concurrently', async () => {
+  const started = [];
+  let releasePermission;
+  let releaseScope;
+  const { service, state } = fixture({
+    canSend: () => {
+      started.push('permission');
+      return new Promise(resolve => { releasePermission = resolve; });
+    },
+    e2eScopeRepository: {
+      getScope: () => {
+        started.push('scope');
+        return new Promise(resolve => { releaseScope = () => resolve(Ok({ enabled: false })); });
+      }
+    }
+  });
+  const sending = service.sendText('parallel preflight');
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(started.sort(), ['permission', 'scope']);
+  releasePermission(true);
+  releaseScope();
+  const result = await sending;
+  assert.equal(result.ok, true);
+  assert.equal(state.inserted.length, 1);
 });
