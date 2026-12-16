@@ -50,3 +50,25 @@ test('closing Favorites for Lite Writer does not collapse the writer host', () =
   assert.equal(chatWindow.classList.contains('mobile-active'), true);
   assert.equal(sidebar.classList.contains('mobile-hidden'), true);
 });
+
+
+test('late Favorites query cannot overwrite the tab selected later', async () => {
+  let resolveNotes;
+  const out = { innerHTML: '', textContent: '', querySelectorAll: () => [] };
+  const root = {
+    querySelectorAll: () => [],
+    querySelector: selector => selector === '#rimFavoritesContent' ? out : null
+  };
+  const workspace = new FavoritesWorkspace({
+    db: { from: () => ({ select() { return this; }, eq() { return this; }, in(_key, values) { this.kind = values[0]; return this; }, order() { return this; }, limit() { return this; }, then(resolve) { if (this.kind === 'text') resolveNotes = resolve; else resolve({ data: [{ id: 'm1', title: 'message-tab' }], error: null }); } }) },
+    getUser: () => ({ id: 'u1' }), writer: {}, logger: { error() {} },
+    documentRef: {}, windowRef: {}
+  });
+  workspace.root = root;
+  const notes = workspace.openTab('notes');
+  await workspace.openTab('messages');
+  resolveNotes({ data: [{ id: 'n1', title: 'stale-note-tab' }], error: null });
+  await notes;
+  assert.match(out.innerHTML, /message-tab/);
+  assert.doesNotMatch(out.innerHTML, /stale-note-tab/);
+});
