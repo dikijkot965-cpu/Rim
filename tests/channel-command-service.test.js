@@ -143,3 +143,41 @@ test('channel creation remains successful when UI callbacks and logging fail aft
   assert.equal(result.value.id, 'c1');
   assert.deepEqual(calls, ['rpc', 'close', 'directory', ['open', 'c1']]);
 });
+
+
+test('setMemberRoleByUsername rejects unsupported roles before database access', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: {
+      from: table => { calls.push(['from', table]); throw new Error('must not query'); },
+      rpc: async (...args) => { calls.push(['rpc', ...args]); return { error: null, data: true }; }
+    },
+    getUser: () => ({ id: 'admin' }),
+    getChannel: () => ({ id: 'c1' })
+  });
+  const result = await service.setMemberRoleByUsername({ username: 'somebody', role: 'moderator' });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Недопустимая роль/);
+  assert.deepEqual(calls, []);
+});
+
+test('setMemberRoleByUsername accepts only deployed role values', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: {
+      from: table => {
+        calls.push(['from', table]);
+        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u2' }, error: null }) }) }) };
+      },
+      rpc: async (name, args) => { calls.push(['rpc', name, args]); return { data: true, error: null }; }
+    },
+    getUser: () => ({ id: 'admin' }),
+    getChannel: () => ({ id: 'c1' }),
+    reopenSettings: async () => {}
+  });
+  for (const role of ['admin', 'editor', 'subscriber']) {
+    const result = await service.setMemberRoleByUsername({ username: 'person', role });
+    assert.equal(result.ok, true);
+  }
+  assert.equal(calls.filter(call => call[0] === 'rpc').length, 3);
+});
