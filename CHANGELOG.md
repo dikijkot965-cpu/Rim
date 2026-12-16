@@ -1,3 +1,10 @@
+## 2026-12-16 — non-financial architecture cleanup
+
+- Removed four superseded, manual-only iteration build workflows (175–178); the current iteration-180 pipeline remains the authoritative verification and release workflow.
+- Hardened the legacy compatibility bridge: modular conversation surfaces now fail at startup when required state getters/setters are absent instead of silently accepting no-op state writes.
+- Added regression coverage for all required bridge ports and their state-forwarding behavior.
+- Preserved the active legacy bootstrap and ordered classic scripts; retirement remains gated on the documented modular migration and browser smoke checks.
+
 ## 2026-12-16 — Telegram-style channel settings
 
 - Rebuilt the channel settings surface as a mobile-first Telegram-like sheet with distinct profile, channel identity, public/private access, linked discussion group, invite creation, role assignment, subscriber moderation and privacy sections.
