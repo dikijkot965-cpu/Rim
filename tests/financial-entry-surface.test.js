@@ -7,6 +7,7 @@ const css = await readFile(new URL('../assets/css/rim-architecture.css', import.
 const financeCss = await readFile(new URL('../assets/css/rim-finance-workspace.css', import.meta.url), 'utf8');
 const navigation = await readFile(new URL('../src/application/navigation-pages-controller.js', import.meta.url), 'utf8');
 const financeSurface = await readFile(new URL('../src/composition/financial-surface.js', import.meta.url), 'utf8');
+const adminSurface = await readFile(new URL('../src/composition/admin-surface.js', import.meta.url), 'utf8');
 
 test('finance workspace no longer occupies the authenticated application shell', () => {
   assert.doesNotMatch(html, /class="rim-finance-entry"/);
@@ -85,6 +86,23 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(css, /\.rim-finance-overlay\{/);
   assert.match(css, /\.rim-finance-transaction\{/);
   assert.match(css, /@media\(max-width:620px\)/);
+});
+
+
+test('bank workspace separates catalogue, products and management screens', () => {
+  assert.match(financeSurface, /rim-bank-workspace-nav/);
+  assert.match(financeSurface, /bankViewDefinitions/);
+  assert.match(financeSurface, /Каталог банков/);
+  assert.match(financeSurface, /Вклады и кредиты/);
+  assert.match(financeSurface, /Управление/);
+  assert.match(financeSurface, /selectBankView/);
+});
+
+test('financial administration is a section of the existing imperial panel', () => {
+  assert.match(adminSurface, /<h3>Финансовое управление<\/h3>/);
+  assert.match(adminSurface, /data-rim-admin-action="finance-open"/);
+  assert.match(adminSurface, /action === 'finance-open'/);
+  assert.match(financeSurface, /rimOpenImperialFinance = \(\) => open\('exchange','issuance'\)/);
 });
 
 test('financial transfers resolve usernames to immutable UUIDs before confirmation and RPC', () => {
