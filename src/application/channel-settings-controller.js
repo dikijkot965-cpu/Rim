@@ -160,7 +160,8 @@ export class ChannelSettingsController {
     });
     this.requestSequence = 0;
     this.clickHandler = this.#onClick.bind(this);
-    this.changeHandler = this.#onChange.bind(this);\n    this.inputHandler = this.#onInput.bind(this);
+    this.changeHandler = this.#onChange.bind(this);
+    this.inputHandler = this.#onInput.bind(this);
     this.boundRoot = null;
   }
 
