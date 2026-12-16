@@ -64,3 +64,20 @@ test('ancillary loads groups, members with profiles and moderation rpc', async (
   assert.equal(result.value.moderation[0].action, 'mute');
   assert.ok(client.calls.some(call => call.rpc === 'rim_channel_moderation_status'));
 });
+
+
+test('legacy moderator role does not grant channel settings access', async () => {
+  const client = createClient({ membership: { role: 'moderator' } });
+  const result = await new ChannelSettingsRepository(client).canManage({ id: 'ch1', owner_id: 'owner' }, 'u2');
+  assert.equal(result.ok, true);
+  assert.equal(result.value, false);
+});
+
+test('editor and subscriber roles do not grant administrator settings access', async () => {
+  for (const role of ['editor', 'subscriber']) {
+    const client = createClient({ membership: { role } });
+    const result = await new ChannelSettingsRepository(client).canManage({ id: 'ch1', owner_id: 'owner' }, 'u2');
+    assert.equal(result.ok, true);
+    assert.equal(result.value, false);
+  }
+});
