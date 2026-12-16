@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const edgePath = new URL("../supabase/functions/rim-rin/index.ts", import.meta.url);
-const migrationPath = new URL("../supabase/archive/unapplied/20261217010000_rim_rin_message_versions.sql", import.meta.url);
+const migrationPath = new URL("../supabase/migrations/20261216200822_rim_rin_message_versions.sql", import.meta.url);
 
 test("RIN message revisions are owner-scoped and preserve immutable snapshots", async () => {
   const edge = await readFile(edgePath, "utf8");
