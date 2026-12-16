@@ -72,10 +72,14 @@ export function bindMessageCommandsSurface({
       const activeId = getConversation?.()?.id;
       if (String(activeId) !== String(conversationId)) return;
       const current = getMessages?.() || [];
+      const optimisticIndex = message._rimOptimisticId
+        ? current.findIndex(row => row?._rimPending === true && String(row.id) === String(message._rimOptimisticId))
+        : -1;
       const existingIndex = current.findIndex(row => String(row.id) === String(message.id));
-      if (existingIndex >= 0) {
+      const targetIndex = optimisticIndex >= 0 ? optimisticIndex : existingIndex;
+      if (targetIndex >= 0) {
         const updated = [...current];
-        updated[existingIndex] = { ...updated[existingIndex], ...message };
+        updated[targetIndex] = { ...updated[targetIndex], ...message };
         setMessages?.(updated);
         await win.renderMessages?.();
         const box = doc.getElementById('messages');
@@ -194,11 +198,29 @@ export function bindMessageCommandsSurface({
 
 
     win.sendMessage = async () => {
+    if (win.__RIM_MESSAGE_SEND_PENDING) return null;
     const input = doc.getElementById('messageInput');
     const submittedText = (input?.value || '').trim();
     if (!submittedText) return;
-    const conversationId = getConversation?.()?.id;
-    // Optimistic UI: clear composer immediately so send feels instant.
+    const conversation = getConversation?.();
+    const conversationId = conversation?.id;
+    const user = getUser?.();
+    const optimisticId = 'rim-pending-' + (win.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+    const optimistic = conversationId && user?.id ? {
+      id: optimisticId,
+      conversation_id: conversationId,
+      sender_id: user.id,
+      body: submittedText,
+      created_at: new Date().toISOString(),
+      _rimPending: true
+    } : null;
+
+    win.__RIM_MESSAGE_SEND_PENDING = true;
+    if (optimistic) {
+      setMessages?.([...(getMessages?.() || []), optimistic]);
+      // Paint the pending bubble before waiting for permission checks or Supabase.
+      void win.renderMessages?.();
+    }
     if (input) {
       input.value = '';
       input.style.height = '40px';
@@ -206,52 +228,62 @@ export function bindMessageCommandsSurface({
       try { input.focus({ preventScroll: true }); } catch { try { input.focus(); } catch {} }
     }
     doc.getElementById('stickerPanel')?.classList.add('hidden');
-    let result = await messageCommands.sendText(submittedText);
-    if (!result?.ok) {
-      const err = result?.error;
-      if (isQueueableSendError(err) || win.navigator?.onLine === false) {
-        const user = getUser?.();
-        const conversation = getConversation?.();
-        const reply = getReplyTarget?.();
-        const e2eQueuePolicy = await messageCommands.canQueueE2EOutbox(conversation, user);
-        if (e2eQueuePolicy.ok) {
-          const queued = await e2eOutbox.enqueueText({
-            conversationId, body: submittedText,
-            scopeType: e2eQueuePolicy.value.scopeType,
-            scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
-            replyToMessageId: reply?.id || null
-          });
-          if (queued.ok) {
-            const local = toRimE2ETimelineMessage(queued.value, user?.id);
-            if (local) await messageCommands.applyLocal?.(local, conversationId);
-            messageCommands.clearReplyIfUnchanged?.(conversationId, reply?.id);
-            notify?.('Нет сети. Сообщение зашифровано и сохранено локально; отправка продолжится после восстановления связи.');
-            return queued;
-          }
-          result = queued;
-        } else {
-          const queuePolicy = await messageCommands.canQueuePlaintextOutbox(conversation, user);
-          if (queuePolicy.ok) {
-            const queued = outbox.enqueueText({
-              userId: user?.id, conversationId,
-              conversationType: conversation?.type || '',
-              conversationIsPrivate: conversation?.is_private ?? null,
-              body: submittedText
+
+    try {
+      let result = await messageCommands.sendText(submittedText, optimistic ? { optimisticId } : {});
+      if (!result?.ok) {
+        // Remove the optimistic row before switching to an offline outbox item
+        // or restoring the text after a permanent failure.
+        if (optimistic) {
+          setMessages?.((getMessages?.() || []).filter(row => String(row.id) !== String(optimisticId)));
+          void win.renderMessages?.();
+        }
+        const err = result?.error;
+        if (isQueueableSendError(err) || win.navigator?.onLine === false) {
+          const reply = getReplyTarget?.();
+          const e2eQueuePolicy = await messageCommands.canQueueE2EOutbox(conversation, user);
+          if (e2eQueuePolicy.ok) {
+            const queued = await e2eOutbox.enqueueText({
+              conversationId, body: submittedText,
+              scopeType: e2eQueuePolicy.value.scopeType,
+              scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
+              replyToMessageId: reply?.id || null
             });
             if (queued.ok) {
-              notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
-              try { await win.renderMessages?.(); } catch { /* optional */ }
+              const local = toRimE2ETimelineMessage(queued.value, user?.id);
+              if (local) await messageCommands.applyLocal?.(local, conversationId);
+              messageCommands.clearReplyIfUnchanged?.(conversationId, reply?.id);
+              notify?.('Нет сети. Сообщение зашифровано и сохранено локально; отправка продолжится после восстановления связи.');
               return queued;
             }
             result = queued;
           } else {
-            result = queuePolicy;
+            const queuePolicy = await messageCommands.canQueuePlaintextOutbox(conversation, user);
+            if (queuePolicy.ok) {
+              const queued = outbox.enqueueText({
+                userId: user?.id, conversationId,
+                conversationType: conversation?.type || '',
+                conversationIsPrivate: conversation?.is_private ?? null,
+                body: submittedText
+              });
+              if (queued.ok) {
+                notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
+                try { await win.renderMessages?.(); } catch { /* optional */ }
+                return queued;
+              }
+              result = queued;
+            } else {
+              result = queuePolicy;
+            }
           }
         }
+        if (input && !input.value) input.value = submittedText;
+        win.resizeComposer?.(input);
       }
-      if (input && !input.value) input.value = submittedText;
+      return report(result);
+    } finally {
+      win.__RIM_MESSAGE_SEND_PENDING = false;
     }
-    return report(result);
   };
 
   win.sendSticker = async sticker => {
