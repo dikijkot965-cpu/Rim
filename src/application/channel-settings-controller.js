@@ -42,6 +42,24 @@ export function renderChannelSettingsShell(channel) {
     <div class="rim-channel-toolbar">
       <button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить</button>
     </div>
+    <section class="rim-cs-section">
+      <div class="rim-cs-section-title">ПРИГЛАШЕНИЯ</div>
+      <p class="rim-cs-hint">Создавайте отдельные ссылки-приглашения с ограничением по числу использований и сроку действия.</p>
+      <button class="action-btn" type="button" data-rim-cs-action="create-invite">＋ Создать ссылку-приглашение</button>
+    </section>
+    <section class="rim-cs-section">
+      <div class="rim-cs-section-title">АДМИНИСТРАТОРЫ И ПРАВА</div>
+      <div class="rim-cs-role-row">
+        <input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="Username участника">
+        <select id="rimChannelRoleSelect" class="field">
+          <option value="admin">Администратор</option>
+          <option value="moderator">Модератор</option>
+          <option value="member">Обычный подписчик</option>
+        </select>
+        <button class="action-btn" type="button" data-rim-cs-action="set-role">Применить роль</button>
+      </div>
+      <p class="rim-cs-hint">Роли ограничиваются серверными правами канала. Владелец канала не может быть понижен через этот интерфейс.</p>
+    </section>
     <h3>Подписчики и модерация</h3>
     <div id="rimChannelSettingsMembers" class="feature-small" role="status">Загружаем подписчиков…</div>
     <h3>Активные ограничения</h3>
@@ -153,6 +171,12 @@ export class ChannelSettingsController {
         break;
       case 'unrestrict':
         this.window?.rimChannelUnrestrict?.(el.dataset.channelId, el.dataset.userId, el.dataset.modAction);
+        break;
+      case 'create-invite':
+        this.window?.rimChannelCreateInvite?.();
+        break;
+      case 'set-role':
+        this.window?.rimSetChannelMemberRoleByName?.();
         break;
       default:
         break;
