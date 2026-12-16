@@ -216,6 +216,7 @@ export class ConversationListController {
     const activeId = this.getActiveConversation?.()?.id;
     const canReconcile = typeof this.document?.createElement === 'function'
       && typeof list.appendChild === 'function'
+      && typeof list.insertBefore === 'function'
       && typeof list.removeChild === 'function'
       && Array.isArray(list.children) === false;
 
@@ -226,6 +227,7 @@ export class ConversationListController {
     }
 
     this.bindListEvents(list);
+    this.ensureFavoritesRow();
     const existing = new Map();
     for (const node of Array.from(list.children || [])) {
       const id = node?.dataset?.conversationId;
@@ -241,24 +243,25 @@ export class ConversationListController {
         empty.textContent = 'Пока нет переписок. Создай новый чат кнопкой ＋';
         list.appendChild(empty);
       }
-      this.ensureFavoritesRow();
       return;
     }
 
     list.querySelector?.('.empty-state')?.remove?.();
+    let cursor = Array.from(list.children || []).find(node => node?.dataset?.rimFavorites === '1') || null;
     for (const chat of rows) {
       const id = String(chat.id);
       if (!id || id === 'undefined') continue;
       let node = existing.get(id);
       if (!node) node = this.createConversationRow(chat);
       this.updateConversationRow(node, chat, activeId);
-      // appendChild moves an existing node when its order changed; it does not
-      // destroy its avatar image, focus state, or attached per-row state.
-      list.appendChild(node);
+      // Insert only when the row is not already at its target position. This
+      // avoids needless detach/reattach layout work on unchanged list renders.
+      const next = cursor ? cursor.nextSibling : list.firstChild;
+      if (node !== next) list.insertBefore(node, next || null);
+      cursor = node;
       existing.delete(id);
     }
     for (const stale of existing.values()) stale.remove?.();
-    this.ensureFavoritesRow();
   }
 
   paintListLegacy(list, rows, activeId) {
