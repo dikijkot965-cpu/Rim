@@ -26,7 +26,7 @@ export class ChannelSettingsRepository {
       .maybeSingle();
 
     if (error) return Err(error);
-    return Ok(['admin', 'moderator'].includes(data?.role));
+    return Ok(data?.role === 'admin');
   }
 
   async getAncillary(channelId) {
