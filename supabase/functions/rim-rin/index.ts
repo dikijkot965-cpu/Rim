@@ -378,8 +378,6 @@ async function handleAction(actor: Actor, body: any) {
   if (action === "prepare_generation") {
     const settings = await getSettings(actor.id);
     const mode = ["browser","server"].includes(body.storage_mode) ? body.storage_mode : settings.storage_mode;
-    const quota = await reserveGeneration(actor.id, mode);
-    if (!quota.allowed) return { error: "daily_limit_reached", quota };
     let messages: Array<{ role: string; content: string }> = [];
     const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : body.source === "shared_analysis" ? "shared_analysis" : "chat";
     if (source === "own_analysis") {
@@ -469,6 +467,8 @@ async function handleAction(actor: Actor, body: any) {
         return { role: m.role, content: m.content };
       });
     }
+    const quota = await reserveGeneration(actor.id, mode);
+    if (!quota.allowed) return { error: "daily_limit_reached", quota };
     return { messages: [{ role: "system", content: buildSystem(settings) }, ...messages], quota, storage_mode: mode, source };
   }
   if (action === "complete_generation") {
