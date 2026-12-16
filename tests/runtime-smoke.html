@@ -13,7 +13,22 @@
     async removeChannel() {}
   };
   let messages = [];
-  window.__RIM_LEGACY_CONTEXT = Object.freeze({ db, getUser: () => null, getActiveConversation: () => null, getConversations: () => [], getMessages: () => messages, setMessages: rows => { messages = rows; }, notify: () => {} });
+  let activeConversation = null;
+  let conversations = [];
+  let replyTarget = null;
+  window.__RIM_LEGACY_CONTEXT = Object.freeze({
+    db,
+    getUser: () => null,
+    getActiveConversation: () => activeConversation,
+    setActiveConversation: value => { activeConversation = value || null; },
+    getConversations: () => conversations,
+    setConversations: rows => { conversations = Array.isArray(rows) ? rows : []; },
+    getMessages: () => messages,
+    setMessages: rows => { messages = Array.isArray(rows) ? rows : []; },
+    getReplyTarget: () => replyTarget,
+    setReplyTarget: value => { replyTarget = value || null; },
+    notify: () => {}
+  });
   window.renderMessages = async () => {};
   window.addEventListener('rim:ready', () => {
     const button = document.querySelector('.rim-history-button');
