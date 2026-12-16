@@ -368,7 +368,7 @@ export class MessageListRenderer {
     this.hasRenderedTimeline = true;
 
     // Profile and media enrichment happen after the text timeline is visible.
-    const profileRows = renderRows.filter(message => String(message?.sender_id || '') !== String(user?.id || ''));
+    const profileRows = messages.filter(message => String(message?.sender_id || '') !== String(user?.id || ''));
     void this.#hydrateProfiles(profileRows, sequence, box);
     const imageMessages = messages.filter(message => message?.image_path);
     if (imageMessages.length) void this.#hydrateImages(imageMessages, sequence, box);
