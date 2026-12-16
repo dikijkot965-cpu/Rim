@@ -72,3 +72,17 @@ test('late Favorites query cannot overwrite the tab selected later', async () =>
   assert.match(out.innerHTML, /message-tab/);
   assert.doesNotMatch(out.innerHTML, /stale-note-tab/);
 });
+
+
+test('Favorites shows an error instead of leaving a permanent loader when a query rejects', async () => {
+  const out = { innerHTML: '', textContent: '', querySelectorAll: () => [] };
+  const root = { querySelectorAll: () => [], querySelector: selector => selector === '#rimFavoritesContent' ? out : null };
+  const workspace = new FavoritesWorkspace({
+    db: { from: () => ({ select() { return this; }, eq() { return this; }, in() { return this; }, order() { return this; }, limit() { return this; }, then(_resolve, reject) { reject(new Error('offline')); } }) },
+    getUser: () => ({ id: 'u1' }), writer: {}, logger: { error() {} },
+    documentRef: {}, windowRef: {}
+  });
+  workspace.root = root;
+  await workspace.openTab('notes');
+  assert.match(out.textContent, /Не удалось загрузить материалы/);
+});
