@@ -70,3 +70,31 @@ test('modular open resolves missing chat via repository', async () => {
   assert.ok(calls.includes('resolve:c9'));
   assert.ok(calls.includes('set:c9'));
 });
+
+
+test('modular open stops stale post-load effects after the signed-in account changes', async () => {
+  let user = { id: 'user-a' };
+  let resolveMessages;
+  const calls = [];
+  const service = new ConversationOpenService({
+    getUser: () => user,
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    beginNavigation: () => ({ sequence: 1, conversationId: 'c1' }),
+    isNavigationCurrent: () => true,
+    commitSelection: () => true,
+    shell: { paintProvisionalHeader() {}, openMobileShell() {}, applyAfterSelection() { calls.push('after'); } },
+    loadMessages: () => new Promise(resolve => { resolveMessages = resolve; }),
+    subscribeMessages: () => calls.push('subscribe'),
+    markRead: () => calls.push('read'),
+    documentRef: { getElementById: () => ({}) },
+    notify: () => {}
+  });
+  const pending = service.open('c1');
+  await Promise.resolve();
+  user = { id: 'user-b' };
+  resolveMessages();
+  const result = await pending;
+  assert.equal(result.ok, true);
+  assert.equal(result.value.stale, true);
+  assert.deepEqual(calls, []);
+});
