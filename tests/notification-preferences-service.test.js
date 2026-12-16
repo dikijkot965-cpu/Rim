@@ -79,3 +79,17 @@ test('notification preference save converts thrown database errors into a Result
   assert.equal(result.ok, false);
   assert.match(result.error.message, /database connection lost/);
 });
+
+test('unsubscribing a device without a local subscription does not write account-wide push_enabled=false', async () => {
+  let writes = 0;
+  const service = new NotificationPreferencesService({
+    client: { from() { writes += 1; throw new Error('unexpected account-wide preference write'); } },
+    getUser: () => ({ id: 'u1' }),
+    notify() {},
+    windowRef: { navigator: { serviceWorker: { getRegistration: async () => null } } }
+  });
+  const result = await service.unsubscribePush();
+  assert.equal(result.ok, true);
+  assert.equal(result.value, false);
+  assert.equal(writes, 0);
+});
