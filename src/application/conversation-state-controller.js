@@ -55,6 +55,8 @@ export class ConversationStateController {
 
   async hydrateActivity(conversationIds = null) {
     const rows = this.getConversations?.() || [];
+    const userId = String(this.getUser?.()?.id ?? '');
+    if (!userId) return;
     const eligibleRows = rows.filter(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
@@ -69,7 +71,7 @@ export class ConversationStateController {
         .order('created_at', { ascending: false })
         .limit(Math.min(500, Math.max(50, ids.length * 3)));
       if (error) throw error;
-      if (token !== this.activityRefreshToken) return;
+      if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
       const latest = new Map();
       for (const message of data || []) {
         const key = String(message.conversation_id);
