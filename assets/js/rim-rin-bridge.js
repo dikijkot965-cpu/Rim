@@ -223,19 +223,43 @@
       layer.remove();
       closeRinChat();
       const id = String(target.id || target.conversation_id);
+      let opening;
       try {
-        if (String(target.type || target.kind).toLowerCase() === 'channel' && typeof window.openChannel === 'function') window.openChannel(id);
-        else if (typeof window.openConversation === 'function') window.openConversation(id);
-        else if (typeof window.openChat === 'function') window.openChat(id);
-      } catch (error) { notify('Не удалось открыть выбранный чат: ' + (error?.message || error)); return; }
-      window.setTimeout(() => {
-        const input = document.getElementById('messageInput');
-        if (!input) { notify('Чат открыт, но поле сообщения не найдено. Ответ РИН скопируйте вручную.'); return; }
+        if (String(target.type || target.kind).toLowerCase() === 'channel' && typeof window.openChannel === 'function') opening = window.openChannel(id);
+        else if (typeof window.openConversation === 'function') opening = window.openConversation(id);
+        else if (typeof window.openChat === 'function') opening = window.openChat(id);
+        else throw new Error('Обработчик открытия чата недоступен.');
+      } catch (error) {
+        notify('Не удалось открыть выбранный чат: ' + (error?.message || error));
+        return;
+      }
+
+      Promise.resolve(opening).then(async result => {
+        if (result?.ok === false) throw result.error || new Error('Не удалось открыть выбранную переписку.');
+        // Modular navigation resolves after the selected conversation is loaded.
+        // Legacy/channel openers may return before their composer is mounted, so
+        // wait briefly for the target shell instead of relying on a fixed 450 ms race.
+        const activeId = () => String(
+          window.__RIM_LEGACY_CONTEXT?.getActiveConversation?.()?.id
+          || window.activeConversation?.id
+          || ''
+        );
+        let input = null;
+        for (let attempt = 0; attempt < 25; attempt += 1) {
+          input = document.getElementById('messageInput');
+          const selectedId = activeId();
+          if (input && selectedId === id) break;
+          input = null;
+          await new Promise(resolve => window.setTimeout(resolve, 80));
+        }
+        if (!input) throw new Error('Чат не успел подготовить поле сообщения. Ответ РИН не был отправлен.');
         input.value = content;
         input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.focus();
-        notify('Ответ РИН вставлен в редактор. Проверьте адресата и нажмите «Отправить».');
-      }, 450);
+        try { input.focus({ preventScroll: true }); } catch { input.focus(); }
+        notify('Ответ РИН вставлен в редактор. В секретной переписке RIM применит её E2E-шифрование. Проверьте адресата и нажмите «Отправить».');
+      }).catch(error => {
+        notify('Не удалось подготовить пересылку: ' + (error?.message || error));
+      });
     };
     actions.append(cancel, forward);
     panel.append(title, note, select, actions);
@@ -282,9 +306,10 @@
     }
     // The client only schedules a server check after this user's own read+trigger consent.
     // The Edge Function independently verifies every participant before it fetches message text.
-    // Shared conversations are never read from a realtime trigger. They are
-    // available only through an explicit user-requested RIN analysis action.
-    const eligible = new Set(chats.filter(c => c.id === state.conversationId).map(c => c.id));
+    const eligible = new Set(chats.filter(c =>
+      c.id === state.conversationId ||
+      (c.consent?.read_enabled === true && c.consent?.write_enabled === true && c.consent?.trigger_enabled === true)
+    ).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
         try { await client.removeChannel(channel); } catch {}

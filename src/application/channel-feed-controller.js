@@ -430,10 +430,12 @@ export class ChannelFeedController {
       const paginationCursor = Array.isArray(posts) ? posts.at(-1) || null : null;
       if ((channel.e2e_mode === 'pending' || channel.e2e_mode === 'required') && this.e2eRuntime?.startIncoming) {
         try { await this.e2eRuntime.startIncoming(); } catch (error) { this.logger?.warn?.('channels.e2e.runtime_start.failed', { message: String(error?.message || error) }); }
+        if (epoch !== this.requestEpoch || this.activeChannelId !== channelId) return null;
       }
       if (channel.e2e_mode === 'required' && this.e2eRuntime?.getLocalConversation) {
         try {
           const localRows = await this.e2eRuntime.getLocalConversation(channelId, { limit: 500 });
+          if (epoch !== this.requestEpoch || this.activeChannelId !== channelId) return null;
           const merged = new Map((posts || []).map(post => [String(post.id), post]));
           for (const row of localRows || []) merged.set(String(row.messageId), { id: String(row.messageId), channel_id: channelId, author_id: row.senderId, body: row.body, created_at: new Date(Number(row.timestamp || Date.now())).toISOString(), _rimE2E: true });
           posts = [...merged.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
@@ -493,6 +495,7 @@ export class ChannelFeedController {
           try { const details = await this.repository.getProfileDetails(channel.id); if (details?.ok) profileDetails = details.value || {}; }
           catch (detailsError) { this.logger?.warn?.('channels.profile.details.failed', { message: detailsError?.message }); }
         }
+        if (epoch !== this.requestEpoch || this.activeChannelId !== channelId || !full.isConnected) return shellResult.value;
         this.feedState = {
           channel, posts: [...posts], polls, reactions, votes, profileById,
           userId: user.id, joined: flags.joined, manager: flags.manager,
