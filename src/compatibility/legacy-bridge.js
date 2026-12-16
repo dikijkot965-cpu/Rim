@@ -2,7 +2,19 @@
 export function createLegacyBridge(context) {
   if (!context?.db) throw new Error('Legacy bridge missing: db');
 
-  const requiredFns = ['getUser', 'getActiveConversation', 'getMessages', 'setMessages'];
+  // These ports are consumed by the modular conversation, timeline and shell
+  // surfaces. A silent no-op here can make a successful UI action diverge from
+  // the lexical state still owned by the classic bootstrap.
+  const requiredFns = [
+    'getUser',
+    'getActiveConversation',
+    'setActiveConversation',
+    'getConversations',
+    'setConversations',
+    'getMessages',
+    'setMessages',
+    'setReplyTarget'
+  ];
   for (const key of requiredFns) {
     if (typeof context[key] !== 'function') {
       throw new Error(`Legacy bridge missing: ${key}`);
@@ -12,13 +24,11 @@ export function createLegacyBridge(context) {
   return Object.freeze({
     db: context.db,
     getUser: context.getUser,
-    getConversations: typeof context.getConversations === 'function' ? context.getConversations : () => [],
-    setConversations: typeof context.setConversations === 'function'
-      ? context.setConversations
-      : (rows) => { throw new Error('Legacy bridge missing: setConversations'); },
+    getConversations: context.getConversations,
+    setConversations: context.setConversations,
     getActiveConversation: context.getActiveConversation,
-    setActiveConversation: typeof context.setActiveConversation === 'function' ? context.setActiveConversation : () => {},
-    setReplyTarget: typeof context.setReplyTarget === 'function' ? context.setReplyTarget : () => {},
+    setActiveConversation: context.setActiveConversation,
+    setReplyTarget: context.setReplyTarget,
     getMessages: context.getMessages,
     setMessages: context.setMessages,
     getReplyTarget: typeof context.getReplyTarget === 'function' ? context.getReplyTarget : () => null,
