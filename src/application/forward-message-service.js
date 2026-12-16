@@ -138,6 +138,7 @@ export class ForwardMessageService {
         return target;
       };
 
+      let insertedMessageId = null;
       try {
         if (source.image_path) {
           payload.image_path = await clonePath(source.image_path, source.image_path);
@@ -155,27 +156,32 @@ export class ForwardMessageService {
           .select('id,conversation_id,created_at')
           .single();
         if (error) throw error;
+        if (!data?.id) throw new Error('Не удалось подтвердить создание пересланного сообщения.');
+        insertedMessageId = data.id;
 
         const { data: rows, error: attError } = await this.client
           .from('chat_message_attachments')
           .select('*')
           .eq('message_id', source.id);
-        if (!attError && rows?.length) {
-          for (const row of rows) {
-            const path = await clonePath(row.storage_path, row.file_name);
-            const { error: metaError } = await this.client.from('chat_message_attachments').insert({
-              message_id: data.id,
-              storage_path: path,
-              file_name: row.file_name,
-              mime_type: row.mime_type,
-              media_kind: row.media_kind,
-              byte_size: row.byte_size,
-              duration_seconds: row.duration_seconds,
-              width: row.width,
-              height: row.height
-            });
-            if (metaError) throw metaError;
-          }
+        if (attError) throw attError;
+        if (!Array.isArray(rows)) throw new Error('Не удалось проверить вложения исходного сообщения.');
+
+        for (const row of rows) {
+          if (!row?.storage_path) throw new Error('У вложения отсутствует путь в хранилище; пересылка отменена.');
+          const storagePath = await clonePath(row.storage_path, row.file_name);
+          if (!storagePath) throw new Error('Не удалось скопировать вложение; пересылка отменена.');
+          const { error: metaError } = await this.client.from('chat_message_attachments').insert({
+            message_id: data.id,
+            storage_path: storagePath,
+            file_name: row.file_name,
+            mime_type: row.mime_type,
+            media_kind: row.media_kind,
+            byte_size: row.byte_size,
+            duration_seconds: row.duration_seconds,
+            width: row.width,
+            height: row.height
+          });
+          if (metaError) throw metaError;
         }
 
         this.closeModal?.();
@@ -185,8 +191,40 @@ export class ForwardMessageService {
         }
         return Ok(data);
       } catch (error) {
-        if (copiedPaths.length) {
-          try { await this.client.storage.from('chat-files').remove(copiedPaths); } catch { /* ignore cleanup */ }
+        // A failed attachment read/copy must not leave a partially forwarded message.
+        // Delete is constrained to the message just created by this authenticated sender.
+        let messageCleanupSucceeded = !insertedMessageId;
+        if (insertedMessageId) {
+          try {
+            const { error: cleanupError } = await this.client
+              .from('chat_messages')
+              .delete()
+              .eq('id', insertedMessageId)
+              .eq('sender_id', user.id);
+            if (cleanupError) throw cleanupError;
+            messageCleanupSucceeded = true;
+          } catch (cleanupError) {
+            this.logger?.error?.('message.forward.rollback.failed', {
+              messageId: String(insertedMessageId),
+              message: cleanupError?.message || String(cleanupError)
+            });
+          }
+        }
+        if (messageCleanupSucceeded && copiedPaths.length) {
+          try {
+            const { error: storageCleanupError } = await this.client.storage.from('chat-files').remove(copiedPaths);
+            if (storageCleanupError) {
+              this.logger?.error?.('message.forward.storage_cleanup.failed', {
+                message: storageCleanupError.message || String(storageCleanupError),
+                copiedCount: copiedPaths.length
+              });
+            }
+          } catch (cleanupError) {
+            this.logger?.error?.('message.forward.storage_cleanup.failed', {
+              message: cleanupError?.message || String(cleanupError),
+              copiedCount: copiedPaths.length
+            });
+          }
         }
         return Err(error);
       }

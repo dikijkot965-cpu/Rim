@@ -104,3 +104,10 @@ The checker is an architectural guardrail, not a substitute for code review, bro
 - `MessageTimelineController` tracks older-page requests per conversation, so an in-flight request from a previous chat does not lock the current chat's history pagination.
 - Realtime channel replacement now uses a separate request sequence and rechecks the active conversation after asynchronous channel removal, preventing stale subscription attachment during rapid switching.
 - These changes have Node-level unit and static integration coverage. A real browser/device two-account test remains required before further legacy wrapper retirement.
+
+
+## Retired legacy assets and public build boundary
+
+The historical `assets/js/legacy/` scripts are retained in the source repository only where regression tests and migration archaeology still depend on their contents. They are not loaded by the current `index.html` runtime entrypoint. The Cloudflare build removes this directory from both `dist/assets/js` and `cloudflare-pages/assets/js` after staging public assets, and fails if the retired directory appears in either deployment output.
+
+This is a deployment-boundary cleanup, not yet a full legacy-runtime removal: `assets/js/rim-runtime-bootstrap.js`, `assets/js/core/rim-core-release.js`, and the explicit `window.__RIM_LEGACY_CONTEXT` compatibility boundary remain active. Replacing those requires incremental migration of the remaining lexical state and entrypoints; do not delete them until their consumers have been moved and covered by tests.
