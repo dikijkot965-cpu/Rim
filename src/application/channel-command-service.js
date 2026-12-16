@@ -432,7 +432,9 @@ export class ChannelCommandService {
     const name = String(username ?? '').trim().replace(/^@/, '');
     if (!name) return Err(new Error('Введите username участника.'));
     const normalizedRole = String(role ?? '').trim();
-    if (!normalizedRole) return Err(new Error('Не указана роль.'));
+    if (!['admin', 'editor', 'subscriber'].includes(normalizedRole)) {
+      return Err(new Error('Недопустимая роль канала.'));
+    }
 
     return this.exclusive(`channel-role:${channel.id}:${name}`, async () => {
       const { data: profile, error: profileError } = await this.client
