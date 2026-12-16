@@ -111,7 +111,11 @@ export function bindMessageCommandsSurface({
     },
     notifyPush: message => {
       if (!message?.id || !client?.functions?.invoke) return;
-      void client.functions.invoke('rim-push', { body: { action: 'send_message', message_id: message.id } })
+      const isE2E = message._rimE2E === true;
+      const body = isE2E
+        ? { action: 'send_e2e_message', conversation_id: message.conversation_id, message_id: message.id }
+        : { action: 'send_message', message_id: message.id };
+      void client.functions.invoke('rim-push', { body })
         .then(({ error, data }) => {
           if (error || data?.error) logger?.warn?.('push.message.delivery.failed', { message: String(error?.message || data?.error || 'unknown') });
         })
