@@ -250,13 +250,11 @@ async function listSharedChats(userId: string) {
   }
   return allowed.map((conversation: any) => {
     const participantIds = memberMap.get(conversation.id) || [];
-    const allReadConsented = participantIds.length > 0 && participantIds.every((participantId: string) =>
-      (consentMap.get(conversation.id + ":" + participantId) as any)?.read_enabled === true
-    );
+    const ownConsent = consentMap.get(conversation.id + ":" + userId) as any;
     return {
       ...conversation,
-      consent: consentMap.get(conversation.id + ":" + userId) || null,
-      all_read_consented: allReadConsented,
+      consent: ownConsent || null,
+      analysis_available: ownConsent?.read_enabled === true,
       participant_count: participantIds.length,
       is_rin_direct: conversation.type === "direct" && botId !== null &&
         conversation.direct_key === [userId, botId].sort().join("_")
@@ -463,18 +461,10 @@ async function handleAction(actor: Actor, body: any) {
           conversation.direct_key === [actor.id, botRegistry.bot_user_id].sort().join("_")) {
         throw new Error("rin_direct_chat_is_not_a_shared_conversation");
       }
-      const [{ data: members, error: membersError }, { data: consents, error: consentsError }, { data: bot }] = await Promise.all([
-        db.from("conversation_members").select("user_id").eq("conversation_id", id),
-        db.from("rim_rin_chat_consents").select("user_id,read_enabled").eq("conversation_id", id),
-        db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle()
-      ]);
-      if (membersError) throw membersError;
-      if (consentsError) throw consentsError;
-      const botId = bot?.bot_user_id || null;
-      const participantIds = (members || []).map((x: any) => x.user_id).filter((uid: string) => uid !== botId);
-      const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x.read_enabled === true]));
-      const allReadConsented = participantIds.length > 0 && participantIds.every((uid: string) => consentMap.get(uid) === true);
-      if (!allReadConsented) throw new Error("all_participants_must_grant_read_access");
+      const { data: ownAccess, error: ownAccessError } = await db.from("rim_rin_chat_consents")
+        .select("read_enabled").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
+      if (ownAccessError) throw ownAccessError;
+      if (ownAccess?.read_enabled !== true) throw new Error("enable_rin_read_access_for_this_chat_first");
       const { data: rows, error: rowsError } = await db.from("chat_messages")
         .select("sender_id,body,created_at").eq("conversation_id", id)
         .is("encryption_version", null).is("encrypted_payload", null)
@@ -590,7 +580,7 @@ async function handleAction(actor: Actor, body: any) {
     const current = chats.find((chat: any) => chat.id === id);
     return {
       enabled,
-      all_read_consented: current?.all_read_consented === true,
+      analysis_available: current?.analysis_available === true,
       automatic_processing: false
     };
   }
