@@ -34,7 +34,7 @@ if (fs.existsSync(appEntrypointPath)) {
     if (visibleIteration !== packageIteration) {
       report(`Visible build marker mismatch: expected Iteration ${packageIteration}, found ${visibleIteration || '(missing)'}`);
     }
-    const cacheIterations = [...html.matchAll(/[?&]v=4\.1\.8\.(\d+)-final\d+/g)].map(match => match[1]);
+    const cacheIterations = [...html.matchAll(/[?&]v=4\.1\.8\.(\d+)-(?:final\d+|push\d+)/g)].map(match => match[1]);
     if (!cacheIterations.length || cacheIterations.some(iteration => iteration !== packageIteration)) {
       report(`HTML asset cache versions do not all match package Iteration ${packageIteration}`);
     }
