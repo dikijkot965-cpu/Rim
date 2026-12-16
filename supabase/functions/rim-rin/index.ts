@@ -230,9 +230,36 @@ async function listSharedChats(userId: string) {
     .select("id,type,title,is_secret,e2e_mode,created_at").in("id", ids).order("created_at", { ascending: false });
   if (convError) throw convError;
   const allowed = (conversations || []).filter((c: any) => c.is_secret !== true && c.e2e_mode === "off");
-  const { data: consents } = await db.from("rim_rin_chat_consents").select("*").eq("user_id", userId).in("conversation_id", allowed.map((c: any) => c.id));
-  const byId = new Map((consents || []).map((x: any) => [x.conversation_id, x]));
-  return allowed.map((c: any) => ({ ...c, consent: byId.get(c.id) || null }));
+  if (!allowed.length) return [];
+  const conversationIds = allowed.map((c: any) => c.id);
+  const [{ data: members, error: membersError }, { data: consents, error: consentError }, { data: bot }] = await Promise.all([
+    db.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
+    db.from("rim_rin_chat_consents").select("conversation_id,user_id,read_enabled,write_enabled,trigger_enabled").in("conversation_id", conversationIds),
+    db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle()
+  ]);
+  if (membersError) throw membersError;
+  if (consentError) throw consentError;
+  const botId = bot?.bot_user_id || null;
+  const consentMap = new Map((consents || []).map((x: any) => [x.conversation_id + ":" + x.user_id, x]));
+  const memberMap = new Map<string, string[]>();
+  for (const member of members || []) {
+    if (member.user_id === botId) continue;
+    const list = memberMap.get(member.conversation_id) || [];
+    list.push(member.user_id);
+    memberMap.set(member.conversation_id, list);
+  }
+  return allowed.map((conversation: any) => {
+    const participantIds = memberMap.get(conversation.id) || [];
+    const allReadConsented = participantIds.length > 0 && participantIds.every((participantId: string) =>
+      (consentMap.get(conversation.id + ":" + participantId) as any)?.read_enabled === true
+    );
+    return {
+      ...conversation,
+      consent: consentMap.get(conversation.id + ":" + userId) || null,
+      all_read_consented: allReadConsented,
+      participant_count: participantIds.length
+    };
+  });
 }
 async function handleAction(actor: Actor, body: any) {
   const action = String(body.action || "");
@@ -352,7 +379,7 @@ async function handleAction(actor: Actor, body: any) {
     const quota = await reserveGeneration(actor.id, mode);
     if (!quota.allowed) return { error: "daily_limit_reached", quota };
     let messages: Array<{ role: string; content: string }> = [];
-    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : "chat";
+    const source = body.source === "trigger" ? "trigger" : body.source === "own_analysis" ? "own_analysis" : body.source === "shared_analysis" ? "shared_analysis" : "chat";
     if (source === "own_analysis") {
       const id = String(body.conversation_id || "");
       if (!id) throw new Error("conversation_required");
@@ -376,6 +403,44 @@ async function handleAction(actor: Actor, body: any) {
       messages = [
         ...rows.map((m: any) => ({ role: "user", content: String(m.body).slice(0, 6000) })),
         { role: "user", content: "Проанализируй исключительно мои собственные сообщения выше: темы, аргументацию, стиль, вопросы и динамику моих интересов. Не делай выводов о других участниках и не утверждай, что видел их сообщения. Отделяй наблюдения от гипотез." }
+      ];
+    } else if (source === "shared_analysis") {
+      const id = String(body.conversation_id || "");
+      const prompt = String(body.message || "").trim();
+      if (!id || !prompt || prompt.length > 4000) throw new Error("conversation_and_analysis_prompt_required");
+      const { data: conversation, error: conversationError } = await db.from("conversations")
+        .select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
+      if (conversationError || !conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
+        throw new Error("protected_conversation");
+      }
+      const { data: membership, error: membershipError } = await db.from("conversation_members")
+        .select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
+      if (membershipError || !membership) throw new Error("not_a_conversation_member");
+      const [{ data: members, error: membersError }, { data: consents, error: consentsError }, { data: bot }] = await Promise.all([
+        db.from("conversation_members").select("user_id").eq("conversation_id", id),
+        db.from("rim_rin_chat_consents").select("user_id,read_enabled").eq("conversation_id", id),
+        db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle()
+      ]);
+      if (membersError) throw membersError;
+      if (consentsError) throw consentsError;
+      const botId = bot?.bot_user_id || null;
+      const participantIds = (members || []).map((x: any) => x.user_id).filter((uid: string) => uid !== botId);
+      const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x.read_enabled === true]));
+      const allReadConsented = participantIds.length > 0 && participantIds.every((uid: string) => consentMap.get(uid) === true);
+      if (!allReadConsented) throw new Error("all_participants_must_grant_read_access");
+      const { data: rows, error: rowsError } = await db.from("chat_messages")
+        .select("sender_id,body,created_at").eq("conversation_id", id)
+        .is("encryption_version", null).is("encrypted_payload", null)
+        .order("created_at", { ascending: false }).limit(100);
+      if (rowsError) throw rowsError;
+      const transcript = (rows || []).reverse().filter((row: any) => typeof row.body === "string" && row.body.trim());
+      if (!transcript.length) throw new Error("no_plaintext_messages_to_analyze");
+      messages = [
+        ...transcript.map((row: any) => ({
+          role: "user",
+          content: "[Сообщение участника переписки; " + String(row.created_at || "") + "] " + String(row.body).slice(0, 5000)
+        })),
+        { role: "user", content: "ЗАПРОС ПОЛЬЗОВАТЕЛЯ К АНАЛИЗУ: " + prompt + "\nАнализ выполняется только по явному запросу пользователя. Не делай выводов о личности участников за пределами содержания переписки; отделяй наблюдения от гипотез." }
       ];
     } else if (mode === "server" && source === "chat") {
       const id = String(body.conversation_id || "");
@@ -440,39 +505,34 @@ async function handleAction(actor: Actor, body: any) {
   if (action === "list_shared_chats") return { chats: await listSharedChats(actor.id) };
   if (action === "grant_chat_access") {
     const id = String(body.conversation_id || "");
-    const { data: member } = await db.from("conversation_members").select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
+    const { data: member } = await db.from("conversation_members").select("conversation_id")
+      .eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
     if (!member) throw new Error("not_a_conversation_member");
-    const { data: conversation } = await db.from("conversations").select("id,is_secret,e2e_mode").eq("id", id).maybeSingle();
-    if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") throw new Error("secret_or_e2e_conversation_excluded");
+    const { data: conversation } = await db.from("conversations").select("id,is_secret,e2e_mode")
+      .eq("id", id).maybeSingle();
+    if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
+      throw new Error("secret_or_e2e_conversation_excluded");
+    }
     const enabled = body.enabled !== false;
     const { error } = enabled
       ? await db.from("rim_rin_chat_consents").upsert({
-          conversation_id: id, user_id: actor.id, read_enabled: true, write_enabled: true, trigger_enabled: true,
+          conversation_id: id, user_id: actor.id,
+          read_enabled: true, write_enabled: false, trigger_enabled: false,
           granted_at: new Date().toISOString(), updated_at: new Date().toISOString()
         }, { onConflict: "conversation_id,user_id" })
       : await db.from("rim_rin_chat_consents").delete().eq("conversation_id", id).eq("user_id", actor.id);
     if (error) throw error;
-    await db.from("rim_rin_chat_audit").insert({ conversation_id: id, actor_user_id: actor.id, event_type: enabled ? "consent_granted" : "consent_revoked" });
-    const { data: members } = await db.from("conversation_members").select("user_id").eq("conversation_id", id);
-    const bot = await ensureBot();
-    const ids = (members || []).map((x: any) => x.user_id).filter((x: string) => x !== bot.bot_user_id);
-    const { data: allConsents } = await db.from("rim_rin_chat_consents").select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
-    const consentMap = new Map((allConsents || []).map((x: any) => [x.user_id, x]));
-    const ready = ids.length > 0 && ids.every((userId: string) => {
-      const c: any = consentMap.get(userId); return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
+    await db.from("rim_rin_chat_audit").insert({
+      conversation_id: id, actor_user_id: actor.id,
+      event_type: enabled ? "read_access_granted" : "read_access_revoked"
     });
-    if (ready && bot.is_active === true) {
-      const { error: botMemberError } = await db.from("conversation_members").upsert(
-        { conversation_id: id, user_id: bot.bot_user_id, role: "member" },
-        { onConflict: "conversation_id,user_id", ignoreDuplicates: true }
-      );
-      if (botMemberError) throw botMemberError;
-    } else {
-      const { error: botMemberError } = await db.from("conversation_members").delete()
-        .eq("conversation_id", id).eq("user_id", bot.bot_user_id);
-      if (botMemberError) throw botMemberError;
-    }
-    return { enabled, all_members_consented: ready, bot_active: bot.is_active === true };
+    const chats = await listSharedChats(actor.id);
+    const current = chats.find((chat: any) => chat.id === id);
+    return {
+      enabled,
+      all_read_consented: current?.all_read_consented === true,
+      automatic_processing: false
+    };
   }
   if (action === "revoke_chat_access") return await handleAction(actor, { action: "grant_chat_access", conversation_id: body.conversation_id, enabled: false });
   if (action === "trigger_chat") {
@@ -488,23 +548,15 @@ async function handleAction(actor: Actor, body: any) {
       install.conversation_id === id &&
       conversation.type === "direct" &&
       conversation.direct_key === expectedDirectKey;
+    // Shared RIM conversations are never processed by realtime triggers.
+    // They can be read only through the explicit shared_analysis action.
+    if (!isDirectRin) return { ignored: true, reason: "on_demand_only" };
     const { data: members, error: membersError } = await db.from("conversation_members")
       .select("user_id").eq("conversation_id", id);
     if (membersError) throw membersError;
     const memberIds = (members || []).map((x: any) => x.user_id);
     if (!memberIds.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
     if (!memberIds.includes(bot.bot_user_id)) return { ignored: true, reason: "bot_not_member" };
-    if (!isDirectRin) {
-      const ids = memberIds.filter((x: string) => x !== bot.bot_user_id);
-      const { data: consents } = await db.from("rim_rin_chat_consents")
-        .select("user_id,read_enabled,write_enabled,trigger_enabled").eq("conversation_id", id).in("user_id", ids);
-      const consentMap = new Map((consents || []).map((x: any) => [x.user_id, x]));
-      const ready = ids.length > 0 && ids.every((uid: string) => {
-        const c: any = consentMap.get(uid);
-        return c?.read_enabled && c?.write_enabled && c?.trigger_enabled;
-      });
-      if (!ready) return { ignored: true, reason: "all_members_must_consent" };
-    }
     // Do not fetch message bodies or conversation history until every participant has consented.
     const { data: message } = await db.from("chat_messages").select("id,sender_id,body,created_at")
       .eq("id", messageId).eq("conversation_id", id).maybeSingle();
