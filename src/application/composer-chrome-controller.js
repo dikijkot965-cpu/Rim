@@ -16,6 +16,8 @@ export class ComposerChromeController {
     this.notify = notify;
     this.logger = logger;
     this._bound = false;
+    this._resizeFrame = null;
+    this._resizePending = null;
   }
 
   messageKeydown(event) {
@@ -39,10 +41,33 @@ export class ComposerChromeController {
   resizeComposer(el) {
     const node = el || this.document?.getElementById?.('messageInput');
     if (!node) return;
+    this._resizePending = node;
+    if (this._resizeFrame != null) return;
+
+    const raf = this.window?.requestAnimationFrame;
+    if (typeof raf !== 'function') {
+      this._applyComposerHeight(node);
+      this._resizePending = null;
+      return;
+    }
+    this._resizeFrame = raf.call(this.window, () => {
+      this._resizeFrame = null;
+      const target = this._resizePending;
+      this._resizePending = null;
+      if (target) this._applyComposerHeight(target);
+    });
+  }
+
+  _applyComposerHeight(node) {
     try {
+      const minHeight = 40;
+      const maxHeight = 120;
       node.style.height = 'auto';
-      const next = Math.min(Math.max(node.scrollHeight, 40), 160);
-      node.style.height = `${next}px`;
+      const measured = Number(node.scrollHeight) || minHeight;
+      const next = Math.min(maxHeight, Math.max(minHeight, measured));
+      const current = Number.parseFloat(node.style.height);
+      if (!Number.isFinite(current) || Math.abs(current - next) > 1) node.style.height = String(next) + 'px';
+      node.style.overflowY = measured > maxHeight ? 'auto' : 'hidden';
     } catch { /* ignore */ }
   }
 
@@ -110,10 +135,17 @@ export class ComposerChromeController {
     if (input && !input.dataset.rimComposerBound) {
       input.dataset.rimComposerBound = '1';
       input.addEventListener('input', () => this.resizeComposer(input));
+      input.addEventListener('compositionend', () => this.resizeComposer(input));
+      this.resizeComposer(input);
     }
   }
 
   dispose() {
-    try { this.window.__RIM_COMPOSER_CHROME_OWNED = false; } catch { /* ignore */ }
+    try {
+      if (this._resizeFrame != null) this.window?.cancelAnimationFrame?.(this._resizeFrame);
+      this._resizeFrame = null;
+      this._resizePending = null;
+      this.window.__RIM_COMPOSER_CHROME_OWNED = false;
+    } catch { /* ignore */ }
   }
 }
