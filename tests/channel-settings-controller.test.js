@@ -115,7 +115,10 @@ test('Telegram-style settings expose supported channel controls without fake tog
   assert.match(html, /id="rimChGroup"/);
   assert.match(html, /data-rim-cs-action="create-invite"/);
   assert.match(html, /data-rim-cs-action="set-role"/);
-  assert.match(html, /value="moderator"/);
+  assert.match(html, /value="editor"/);
+  assert.match(html, /value="subscriber"/);
+  assert.doesNotMatch(html, /value="moderator"/);
+  assert.doesNotMatch(html, /value="member"/);
   assert.match(html, /id="rimChannelSettingsMembers"/);
   assert.match(html, /id="rimChannelSettingsModeration"/);
   assert.match(html, /Сквозное шифрование<\/span><b>Включено/);
