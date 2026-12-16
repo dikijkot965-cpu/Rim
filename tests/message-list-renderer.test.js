@@ -146,6 +146,7 @@ test('timeline appends only the new message and reuses cached sender profiles', 
   await renderer.render();
   rows = [...rows, { id: 'm2', sender_id: 'u2', body: 'second', created_at: '2026-01-01T10:00:01Z' }];
   await renderer.render();
+  await new Promise(resolve => setImmediate(resolve));
 
   assert.equal(fullWrites, 1, 'the existing message DOM should not be replaced on append');
   assert.equal(appendWrites, 1, 'the new message should be appended as a delta');
