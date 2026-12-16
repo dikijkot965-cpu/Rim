@@ -128,16 +128,10 @@ export class NavigationPagesController {
     const section = this.#ensureSection('toolsSection', 'Инструменты');
     this.#showOnly('toolsSection');
     const items = [
-      { action: 'rimOpenFinance', title: 'Финансы', sub: 'Кошелёк, счета, переводы, пополнение и история операций' },
-      { action: 'rimOpenExchanges', title: 'Ассигнационный рынок', sub: 'Частные валюты, стакан заявок и сделки' },
-      { title: 'Пермская биржа', sub: 'Акции, облигации и инвестиционный портфель', disabled: true },
-      { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковский каталог, вклады и кредитные продукты' },
-      { action: 'rimOpenCurrencies', title: 'Валюты', sub: 'RUB, LUNA и частные валюты' },
-      { title: 'Римский Центральный Банк', sub: 'Ключевая ставка, эмиссия и денежная политика', disabled: true },
-      { title: 'Финансовая аналитика', sub: 'Портфель, денежные потоки и экономические показатели', disabled: true },
-      { title: 'Экономика каналов', sub: 'Доходы, подписки, донаты и рекламная биржа', disabled: true },
-      { title: 'Именная биржа', sub: 'Торговля пользовательскими именами', disabled: true },
-      { title: 'Императорская финансовая панель', sub: 'Централизованное управление экономикой', disabled: true },
+      { action: 'rimOpenFinance', title: 'Финансы', sub: 'Счета, переводы, пополнение, вывод и история операций' },
+      { action: 'rimOpenExchanges', title: 'Биржи', sub: 'Валюты, ассигнации, именные инструменты и торговля' },
+      { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковские учреждения, вклады, кредиты и обслуживание' },
+      { action: 'rimOpenRinChat', title: 'РИН', sub: 'Русская Императорская Нейросеть' },
       { action: 'newDirectChat', title: 'Новый чат', sub: 'Найти пользователя и начать переписку' },
       { action: 'rimSearch', title: 'Поиск', sub: 'Поиск по сообщениям и материалам RIM' },
       { action: 'openPinnedMessages', title: 'Закреплённое', sub: 'Сохранённые сообщения текущего чата' },
