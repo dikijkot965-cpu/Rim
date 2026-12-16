@@ -91,3 +91,17 @@ test('skips post-open bindings when the modular opener reports an account-switch
   assert.equal(result.value.stale, true);
   assert.equal(afterCalls, 0);
 });
+
+
+test('skips post-open bindings when the modular opener returns an error result', async () => {
+  let afterCalls = 0;
+  const coordinator = new ConversationOpenCoordinator({
+    afterOpen: async () => { afterCalls += 1; }
+  });
+  const result = await coordinator.open({
+    id: 'missing-chat',
+    original: async () => ({ ok: false, error: new Error('not accessible') })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(afterCalls, 0);
+});
