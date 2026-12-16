@@ -57,3 +57,37 @@ test('financial cash request push is owner-bound, idempotent and only targets ad
   assert.match(source, /rim-finance-request-/);
   assert.match(source, /financial_cash_request/);
 });
+
+test('E2E push notifications are generic, membership-checked and never preview plaintext', () => {
+  const source = fs.readFileSync(path.join(root, 'supabase/functions/rim-push/index.ts'), 'utf8');
+  const composition = fs.readFileSync(path.join(root, 'src/composition/message-commands-surface.js'), 'utf8');
+  assert.match(source, /send_e2e_message/);
+  assert.match(source, /e2e_scope_not_active/);
+  assert.match(source, /conversation\.e2e_mode === "required"/);
+  assert.match(source, /Новое защищённое сообщение/);
+  assert.match(source, /not_a_conversation_member/);
+  assert.match(composition, /action: 'send_e2e_message'/);
+  assert.match(composition, /conversation_id: message\.conversation_id/);
+  assert.doesNotMatch(composition, /body: message\.body/);
+});
+
+test('removing one push subscription preserves account push when another device remains', () => {
+  const source = fs.readFileSync(path.join(root, 'supabase/functions/rim-push/index.ts'), 'utf8');
+  assert.match(source, /remaining_subscriptions_lookup_failed/);
+  assert.match(source, /push_enabled: \(remaining\.data \|\| \[\]\)\.length > 0/);
+  assert.match(source, /account_push_enabled/);
+});
+
+test('missing local browser subscription does not disable other account devices', async () => {
+  let writes = 0;
+  const service = new NotificationPreferencesService({
+    client: { from() { writes += 1; throw new Error('must not update account-wide preference'); } },
+    getUser: () => ({ id: 'u1' }),
+    notify() {},
+    windowRef: { navigator: { serviceWorker: { getRegistration: async () => null } } }
+  });
+  const result = await service.unsubscribePush();
+  assert.equal(result.ok, true);
+  assert.equal(result.value, false);
+  assert.equal(writes, 0);
+});
