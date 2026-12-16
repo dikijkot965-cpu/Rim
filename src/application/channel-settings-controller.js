@@ -172,9 +172,11 @@ export class ChannelSettingsController {
     if (this.boundRoot === root) return;
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
+    this.boundRoot?.removeEventListener?.('input', this.inputHandler);
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
-    this.boundRoot?.addEventListener?.('change', this.changeHandler);\n    this.boundRoot?.addEventListener?.('input', this.inputHandler);
+    this.boundRoot?.addEventListener?.('change', this.changeHandler);
+    this.boundRoot?.addEventListener?.('input', this.inputHandler);\n    this.boundRoot?.addEventListener?.('input', this.inputHandler);
   }
 
   #onClick(event) {
@@ -213,10 +215,35 @@ export class ChannelSettingsController {
     }
   }
 
+  #onInput(event) {
+    if (event.target?.id === 'rimChannelMemberSearch') this.#filterMembers();
+  }
+
+  #filterMembers() {
+    const root = this.boundRoot;
+    if (!root) return;
+    const query = String(root.querySelector?.('#rimChannelMemberSearch')?.value || '').trim().toLocaleLowerCase('ru-RU');
+    const role = root.querySelector?.('#rimChannelMemberRoleFilter')?.value || 'all';
+    const rows = Array.from(root.querySelectorAll?.('.rim-cs-member-row') || []);
+    let visible = 0;
+    for (const row of rows) {
+      const matchesText = !query || String(row.dataset?.search || '').includes(query);
+      const matchesRole = role === 'all' || row.dataset?.role === role;
+      const show = matchesText && matchesRole;
+      row.hidden = !show;
+      if (show) visible += 1;
+    }
+    const result = root.querySelector?.('#rimChannelMemberResult');
+    if (result) result.textContent = rows.length ? `Показано: ${visible} из ${rows.length}` : 'Участников пока нет.';
+    const empty = root.querySelector?.('[data-rim-cs-no-members]');
+    if (empty) empty.hidden = visible !== 0 || rows.length === 0;
+  }
+
   #onChange(event) {
     const input = event.target;
-    if (!input || input.id !== 'rimChannelAvatarFile') return;
-    if (!this.boundRoot?.contains?.(input)) return;
+    if (!input) return;
+    if (input.id === 'rimChannelMemberRoleFilter') { this.#filterMembers(); return; }
+    if (input.id !== 'rimChannelAvatarFile' || !this.boundRoot?.contains?.(input)) return;
     const file = input.files?.[0];
     if (file) this.window?.rimChangeChannelAvatar?.(file);
   }
@@ -331,6 +358,7 @@ export class ChannelSettingsController {
     this.invalidate();
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
+    this.boundRoot?.removeEventListener?.('input', this.inputHandler);
     this.boundRoot = null;
   }
 }
