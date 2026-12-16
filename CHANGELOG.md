@@ -2,6 +2,7 @@
 
 - Completed the existing Web Push path for accepted E2E messages: the client sends only opaque message/scope references and the Edge Function validates active E2E scope and membership before sending a generic notification.
 - Protected-chat notifications never include decrypted message previews, ciphertext, sender profile details or remote avatar URLs.
+- Rate-limited opaque E2E notification requests per sender and conversation to prevent forged push wakeups.
 - Fixed per-device unsubscribe semantics: removing one browser subscription no longer disables push on other devices; account push is disabled only when no registered endpoint remains.
 - Added regression coverage for E2E push routing, generic notification privacy, and multi-device unsubscribe behavior.
 - Added `docs/WEB_PUSH.md` with VAPID secret setup, deployment and Android acceptance steps.
