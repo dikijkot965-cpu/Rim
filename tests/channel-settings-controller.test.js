@@ -166,7 +166,7 @@ test('member roster renders role statistics, safe searchable rows and role filte
   assert.match(html, /data-role="admin"/);
   assert.match(html, /data-role="editor"/);
   assert.match(html, /data-role="subscriber"/);
-  assert.match(html, /data-search="admin one moderator admin-1 Администратор"/);
+  assert.match(html, /data-search="admin one moderator admin-1 администратор"/);
   assert.match(html, /rim-cs-owner-badge/);
   assert.doesNotMatch(html, /onclick=/);
 });
