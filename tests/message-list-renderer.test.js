@@ -153,3 +153,53 @@ test('timeline appends only the new message and reuses cached sender profiles', 
   assert.equal((html.match(/<article class="message/g) || []).length, 2);
   renderer.dispose();
 });
+
+
+test('message timeline paints text before a slow profile lookup resolves', async () => {
+  let resolveProfiles;
+  let profileQueries = 0;
+  const profileRequest = new Promise(resolve => { resolveProfiles = resolve; });
+  const box = {
+    innerHTML: '',
+    scrollHeight: 40, scrollTop: 0, clientHeight: 40,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll() { return []; }
+  };
+  const client = {
+    from() {
+      const query = {
+        select() { return query; },
+        in() { profileQueries += 1; return profileRequest; }
+      };
+      return query;
+    },
+    storage: { from() { return { createSignedUrl: async () => ({ data: null, error: null }) }; } }
+  };
+  const renderer = new MessageListRenderer({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'm1', sender_id: 'u1', body: 'Отображается сразу', created_at: '2026-01-01T12:00:00Z' }],
+    documentRef: { getElementById: id => id === 'messages' ? box : null },
+    windowRef: {}
+  });
+
+  const rendering = renderer.render();
+  assert.match(box.innerHTML, /Отображается сразу/);
+  assert.equal(profileQueries, 0, 'profile lookup should be scheduled after the synchronous first paint');
+  await Promise.resolve();
+  assert.equal(profileQueries, 1);
+  resolveProfiles({ data: [], error: null });
+  await rendering;
+  await new Promise(resolve => setImmediate(resolve));
+  renderer.dispose();
+});
+
+test('pending outgoing messages are marked as not yet delivered', () => {
+  const html = buildMessageArticleHtml({
+    id: 'pending-1', sender_id: 'u1', body: 'sending',
+    created_at: '2026-01-01T12:00:00Z', _rimPending: true
+  }, { currentUserId: 'u1', profiles: {}, messages: [] });
+  assert.match(html, /data-rim-pending="true"/);
+  assert.match(html, /Отправляется/);
+  assert.doesNotMatch(html, /rim-send-check/);
+});
