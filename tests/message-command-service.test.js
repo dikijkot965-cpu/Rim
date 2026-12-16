@@ -10,7 +10,7 @@ function fixture(overrides = {}) {
   const state = {
     user: { id: 'user-1' }, conversation: { id: 'conversation-1', type: 'group', is_private: false },
     reply: { id: 'reply-1' }, topic: 'topic-1', messages: [{ id: 'm1', conversation_id: 'conversation-1', body: 'original' }], inserted: [], updated: [], removed: [],
-    reloads: 0, cleared: 0, notices: [], uploads: [], removals: [], allow: true
+    reloads: 0, cleared: 0, notices: [], uploads: [], removals: [], pushes: [], allow: true
   };
   const repository = {
     async insert(payload) { state.inserted.push(payload); return overrides.insert ? overrides.insert(payload, state) : Ok({ id: `m-${state.inserted.length}`, ...payload }); },
@@ -30,6 +30,7 @@ function fixture(overrides = {}) {
     e2eEncryptedMediaStorageEnabled: overrides.e2eEncryptedMediaStorageEnabled === true,
     applyLocal: overrides.applyLocal || null,
     notify: value => state.notices.push(value),
+    notifyPush: message => { state.pushes.push(message); overrides.notifyPush?.(message, state); },
     reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
   });
   return { service, state };
@@ -345,7 +346,7 @@ test('outbox retry cannot leak plaintext into an E2E-required direct scope', asy
 });
 
 test('required direct scope routes through E2E runtime and never inserts plaintext', async () => {
-  const state = { inserted: [], local: [{ messageId: 'e2e-1', body: 'secret', timestamp: 1700000000000, replyTo: 'reply-1' }], applied: [] };
+  const state = { inserted: [], local: [{ messageId: 'e2e-1', body: 'secret', timestamp: 1700000000000, replyTo: 'reply-1' }], applied: [], pushes: [] };
   const service = new MessageCommandService({
     repository: { insert: async payload => { state.inserted.push(payload); return Ok({ id: 'plain-1' }); } },
     getUser: () => ({ id: 'user-a' }), getConversation: () => ({ id: 'direct-1', type: 'direct' }),
@@ -359,7 +360,9 @@ test('required direct scope routes through E2E runtime and never inserts plainte
       },
       getLocalConversation: async () => state.local
     },
-    applyLocal: async message => state.applied.push(message), clearReply: () => {}
+    applyLocal: async message => state.applied.push(message),
+    notifyPush: message => state.pushes.push(message),
+    clearReply: () => {}
   });
   const result = await service.sendText('secret');
   assert.equal(result.ok, true);
@@ -367,6 +370,10 @@ test('required direct scope routes through E2E runtime and never inserts plainte
   assert.equal(result.value._rimLocalOnly, true);
   assert.equal(state.inserted.length, 0);
   assert.equal(state.applied.length, 1);
+  assert.equal(state.pushes.length, 1);
+  assert.equal(state.pushes[0]._rimE2E, true);
+  assert.equal(state.pushes[0].conversation_id, 'direct-1');
+  assert.equal(state.pushes[0].body, 'secret'); // local callback receives the object; composition serializes only opaque IDs.
 });
 
 test('required direct scope with unready protocol fails closed without plaintext fallback', async () => {
