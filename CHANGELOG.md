@@ -13,7 +13,7 @@
 
 - Added a staged, not-yet-applied Supabase migration for authenticated owner-created closed-loop currencies, issuer-scoped listing, bounded issuance and authenticated-only RPC grants.
 - Added issuer asset accounts and balanced immutable ledger entries for owner issuance, with numeric supply-cap overflow checks and idempotent replay.
-- Allowed a currency issuer to list only their own base currency against an already trade-enabled quote asset; retained admin market creation and prohibited RUB/RUB-RIM exchange pairs.
+- Allowed a currency issuer to list only their own base currency against an already trade-enabled quote asset; retained admin market creation, enabled the platform-issued LUN quote unit, and prohibited RUB/RUB-RIM exchange pairs.
 - Added owner currency creation, owned-currency catalogue and @username/UUID issuance workflows inside Exchanges.
 - Added PostgreSQL 17 lifecycle integration coverage and application/repository/UI contract tests.
 
