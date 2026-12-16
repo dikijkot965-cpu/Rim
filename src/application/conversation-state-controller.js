@@ -54,6 +54,7 @@ export class ConversationStateController {
 
   async hydrateActivity(conversationIds = null) {
     const rows = this.getConversations?.() || [];
+    const eligibleRows = rows.filter(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
     if (!ids.length || !this.client) return;
