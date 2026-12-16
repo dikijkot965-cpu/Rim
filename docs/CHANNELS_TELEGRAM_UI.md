@@ -9,6 +9,8 @@ The channel surface uses the existing RIM channel feed, membership, moderation, 
 - Message-style publication cards, pinned publication strip, reactions, lazy-loaded comments, media and links galleries, polls, scheduled posts and channel tabs.
 - Channel-management overview, member/admin lists, join-request review and scheduling controls for authorized managers.
 - Responsive dark Telegram-inspired styling for the feed, settings modal, member rows, polls, search and mobile layouts.
+- Full-height mobile channel view with safe-area-aware header and scrolling feed; settings sheet has bounded viewport height, internal scrolling, keyboard focus rings and reduced-motion support.
+- The compatibility invite extension is explicitly disabled when the modular settings controller owns the surface; it never adds a second role editor or invite-creation control.
 - Mobile-first spacing and desktop max-width behavior.
 - Channel settings expose avatar, title, description, public/private access, username, discussion group, invite creation/revocation, member roles, subscriber moderation and active restrictions.
 - The role editor has one canonical control set and uses only deployed role values (`admin`, `editor`, `subscriber`); the legacy invite-list extension must not inject duplicate role fields or obsolete role values.
