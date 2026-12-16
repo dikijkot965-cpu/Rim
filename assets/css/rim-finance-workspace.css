@@ -28,3 +28,19 @@
 .rim-finance-schedule th:first-child,.rim-finance-schedule td:first-child{text-align:center}
 .rim-finance-schedule th:nth-child(2),.rim-finance-schedule td:nth-child(2){text-align:left}
 .rim-finance-schedule thead{position:sticky;top:0;background:var(--panel2);color:var(--muted)}
+
+.rim-finance-wallet-nav,.rim-exchange-workspace-nav{display:flex;gap:7px;overflow-x:auto;padding:0 0 12px;margin:0 0 16px;border-bottom:1px solid var(--border);scrollbar-width:thin}
+.rim-finance-wallet-nav button,.rim-exchange-workspace-nav button{flex:0 0 auto;min-height:39px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--muted);font:700 11px system-ui;white-space:nowrap;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.rim-finance-wallet-nav button[aria-current=page],.rim-exchange-workspace-nav button[aria-current=page]{border-color:#b99a61;background:#b99a611c;color:var(--text)}
+.rim-finance-wallet-view[hidden],[data-exchange-view][hidden]{display:none!important}
+.rim-finance-view-title{margin:0 0 14px;color:var(--text);font-size:17px;font-weight:800;letter-spacing:-.02em}
+.rim-finance-wallet-view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:14px}
+.rim-finance-wallet-view>.rim-finance-view-title{grid-column:1/-1}
+.rim-finance-wallet-view>.rim-finance-wallet-hero,.rim-finance-wallet-view>#rimFinanceAccountsBlock,.rim-finance-wallet-view>#rimFinanceHistoryBlock,.rim-finance-wallet-view>.rim-finance-form{min-width:0}
+.rim-finance-wallet-view>.rim-finance-wallet-hero,.rim-finance-wallet-view>#rimFinanceAccountsBlock,.rim-finance-wallet-view>#rimFinanceHistoryBlock{grid-column:1/-1}
+.rim-finance-wallet-view>.rim-finance-form{align-self:start}
+.rim-finance-wallet-view>.rim-finance-form:has([data-finance-my-cash-requests]){grid-column:1/-1}
+.rim-finance-wallet-view>.rim-finance-form[data-finance-transfer],.rim-finance-wallet-view>.rim-finance-form[data-finance-hold]{max-width:760px;width:100%}
+.rim-finance-wallet-view>.rim-finance-form[data-finance-cash-deposit],.rim-finance-wallet-view>.rim-finance-form[data-finance-cash-withdrawal]{width:100%}
+.rim-exchange-workspace-nav{margin-top:0}
+@media(max-width:620px){.rim-finance-wallet-nav,.rim-exchange-workspace-nav{gap:6px;margin:0 -1px 13px;padding:0 0 9px}.rim-finance-wallet-nav button,.rim-exchange-workspace-nav button{min-height:38px;padding:8px 11px;font-size:10px}.rim-finance-wallet-view{grid-template-columns:minmax(0,1fr);gap:12px}.rim-finance-wallet-view>.rim-finance-view-title{font-size:16px}}
