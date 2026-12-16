@@ -126,3 +126,57 @@ test('repeated render passes do not write the same read cursor more than once', 
   await controller.markActiveConversationRead();
   assert.equal(writes.length, 1);
 });
+
+test('hydrateActivity excludes channel entities and updates only eligible conversations', async () => {
+  const chats = [
+    { id: 'group-1', type: 'group' },
+    { id: 'channel-1', type: 'channel' },
+    { id: 'channel-2', _rimEntityKind: 'channel' },
+    { id: 'direct-1', type: 'direct' }
+  ];
+  let requestedIds = null;
+  let queriedTable = null;
+  const client = {
+    from(table) {
+      queriedTable = table;
+      return {
+        select() { return this; },
+        in(column, ids) {
+          assert.equal(column, 'conversation_id');
+          requestedIds = ids;
+          return this;
+        },
+        order(column, options) {
+          assert.equal(column, 'created_at');
+          assert.deepEqual(options, { ascending: false });
+          return this;
+        },
+        async limit(count) {
+          assert.equal(count, 50);
+          return {
+            data: [
+              { id: 'm-group', conversation_id: 'group-1', body: 'Группа', created_at: '2026-12-01T10:00:00Z' },
+              { id: 'm-direct', conversation_id: 'direct-1', body: 'Личное', created_at: '2026-12-01T11:00:00Z' }
+            ],
+            error: null
+          };
+        }
+      };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats,
+    getUser: () => ({ id: 'me' }), getActiveConversation: () => null,
+    getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+
+  await controller.hydrateActivity(['group-1', 'channel-1', 'channel-2', 'direct-1']);
+
+  assert.equal(queriedTable, 'chat_messages');
+  assert.deepEqual(requestedIds, ['group-1', 'direct-1']);
+  assert.equal(chats[0]._rimLastMessageId, 'm-group');
+  assert.equal(chats[1]._rimLastMessageId, undefined);
+  assert.equal(chats[2]._rimLastMessageId, undefined);
+  assert.equal(chats[3]._rimLastMessageId, 'm-direct');
+});
+
