@@ -116,3 +116,31 @@ test('channel settings avatar is responsive and cropped without stretching', asy
   assert.match(css, /\.rim-cs-avatar img\s*\{/);
   assert.match(css, /object-fit:\s*cover/);
 });
+
+
+test('Telegram channel identity hero shows the channel avatar, title and subscriber count', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rim-cf-hero-main \.rim-cf-hero-avatar\{display:grid!important/);
+  assert.match(css, /\.rim-cf-hero-title\{display:block!important/);
+  assert.match(css, /\.rim-cf-hero-count\{display:grid!important/);
+  assert.match(css, /grid-template-columns:52px minmax\(0,1fr\)/);
+});
+
+test('Telegram channel feed has distinct publication, pinned and empty states', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  for (const selector of ['.rim-cf-post{', '.rim-cf-pinned-list{', '.rim-cf-empty{', '.rim-cf-tab.active:after']) {
+    assert.ok(css.includes(selector), 'missing visual state: ' + selector);
+  }
+  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /@media\(max-width:420px\)/);
+});
+
+test('Telegram channel settings distinguish selected visibility and security states', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rim-cs-choice:has\(input:checked\)/);
+  assert.match(css, /\.rim-cs-security-card/);
+  assert.match(css, /\.rim-cs-footer\{box-shadow/);
+});

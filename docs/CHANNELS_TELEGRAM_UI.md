@@ -33,3 +33,12 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - The settings profile now renders the channel's existing `avatar_url` when present, escapes the URL before inserting it into markup, disables referrer transmission for the remote image, and keeps the heraldic fallback when no avatar is set.
 - The avatar is constrained to its circular frame with `object-fit: cover`; the file-picker and existing upload command remain unchanged.
 - Regression tests cover the escaped URL, fallback rendering and responsive image styling.
+
+
+## Full channel identity and responsive visual pass
+
+- Restored the full channel identity block in the enriched feed: circular channel avatar, title, public/private descriptor, subscriber count and description are visible together rather than being hidden by compact-shell overrides.
+- Reworked the identity block for narrow phones: avatar and title remain visible, subscriber count wraps beneath the title, and primary actions become a two-column grid.
+- Refined publication cards, pinned-post treatment, active tab indicator, empty-feed state and media sizing while keeping the Telegram-inspired dark palette scoped to channel UI.
+- Refined settings hierarchy, selected public/private state, profile card, security status and sticky save action.
+- No backend behavior or Telegram-only server feature is fabricated; existing RIM commands and RPC contracts remain authoritative.

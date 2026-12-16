@@ -264,3 +264,75 @@
 .rim-cs-telegram .rim-cs-action-row:hover{background:rgba(90,160,202,.07)}
 @media(max-width:380px){.rim-cs-profile{align-items:flex-start;flex-wrap:wrap}.rim-cs-profile-copy{padding-top:4px}.rim-cs-profile>button{margin-left:52px}}
 @media(prefers-reduced-motion:reduce){.rim-cs-telegram .rim-cs-choice,.rim-cs-telegram .rim-cs-action-row{transition:none}}
+
+
+/* Full channel identity block: closer to Telegram's channel profile header. */
+.rim-cf-hero{margin:0 -12px 12px!important;padding:0 16px 14px!important;background:#17212b!important;border-radius:0 0 15px 15px!important;border-bottom:1px solid rgba(151,180,199,.12)!important}
+.rim-cf-hero-cover{display:block!important;height:5px!important;margin:0 -16px 13px!important;background:linear-gradient(90deg,#2c82b9 0%,#4ca5d9 48%,#8ac8e9 100%)!important;opacity:.72}
+.rim-cf-hero-main{display:grid!important;grid-template-columns:64px minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important;min-height:70px!important;padding:0 0 8px!important}
+.rim-cf-hero-main .rim-cf-hero-avatar{display:grid!important;width:60px!important;height:60px!important;min-width:60px!important;overflow:hidden!important;place-items:center!important;border-radius:50%!important;background:#315878!important;color:#f0d48b!important;font-size:25px!important;box-shadow:0 0 0 3px rgba(104,184,233,.12)!important}
+.rim-cf-hero-main .rim-cf-hero-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+.rim-cf-hero-title{display:block!important;min-width:0!important}
+.rim-cf-hero-title h1{display:block!important;margin:0 0 4px!important;color:#f2f6f9!important;font-size:17px!important;font-weight:700!important;line-height:1.25!important;overflow-wrap:anywhere}
+.rim-cf-hero-title>span{display:block!important;color:#8fa5b5!important;font-size:11px!important;line-height:1.4!important}
+.rim-cf-hero-count{display:grid!important;gap:1px!important;justify-items:end!important;align-self:center!important;white-space:nowrap!important;color:#8fa5b5!important;font-size:10px!important}
+.rim-cf-hero-count b{color:#e1edf4!important;font-size:15px!important}
+.rim-cf-hero-description{margin:7px 0 11px!important;padding:0 1px!important;color:#c2d0da!important;font-size:13px!important;line-height:1.5!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+.rim-cf-hero-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+.rim-cf-hero-actions>*{max-width:100%}
+.rim-cf-hero-actions .rim-cf-follow-btn{min-width:138px!important;flex:1 1 138px!important}
+.rim-cf-hero-secondary{min-height:38px!important;padding:0 13px!important;border-radius:10px!important;font-size:12px!important}
+.rim-cf-tabs{background:#17212b!important;backdrop-filter:blur(16px)!important}
+.rim-cf-tab{position:relative;min-height:44px!important;color:#8fa5b5!important;font-weight:550!important;white-space:nowrap!important}
+.rim-cf-tab.active{color:#65b8ec!important}
+.rim-cf-tab.active:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:#48a5dc}
+.rim-cf-post{background:#17212b!important;border:1px solid rgba(142,169,188,.12)!important;border-radius:14px!important;box-shadow:0 5px 16px rgba(0,0,0,.12)!important;margin:10px 0!important}
+.rim-cf-post-author{gap:9px!important;padding-bottom:9px!important}
+.rim-cf-post-channel-avatar{width:38px!important;height:38px!important;flex-basis:38px!important}
+.rim-cf-post-author>div:nth-child(2){min-width:0!important}
+.rim-cf-post-author small{display:block!important;margin-top:3px!important;color:#849aaa!important;font-size:11px!important}
+.rim-cf-post-body{color:#e2eaf0!important;font-size:14px!important;line-height:1.55!important;overflow-wrap:anywhere!important}
+.rim-cf-post-image{max-height:520px!important}
+.rim-cf-post-footer{padding-top:10px!important;border-top:1px solid rgba(142,169,188,.1)!important}
+.rim-cf-pinned-list{border:1px solid rgba(85,169,223,.22)!important;border-left:3px solid #55a9df!important}
+.rim-cf-empty{margin:18px 0!important;padding:26px 18px!important;border:1px dashed #354c5d!important;border-radius:14px!important;background:rgba(23,33,43,.7)!important;text-align:center!important}
+.rim-cf-empty b,.rim-cf-empty span{display:block!important}
+.rim-cf-empty b{color:#dce7ef!important;font-size:14px!important}
+.rim-cf-empty span{margin-top:5px!important;color:#8198aa!important;font-size:12px!important;line-height:1.45!important}
+.rim-cs-header{align-items:flex-start!important}
+.rim-cs-header>div{min-width:0!important}
+.rim-cs-header .modal-title{margin:2px 0 4px!important;color:#f0f5f8!important;font-size:20px!important;font-weight:700!important}
+.rim-cs-header p{margin:0!important;color:#8fa5b5!important;font-size:12px!important;line-height:1.45!important}
+.rim-cs-header-icon{display:grid!important;width:38px!important;height:38px!important;flex:0 0 38px!important;place-items:center!important;border:1px solid #385064!important;border-radius:12px!important;background:#203545!important;color:#8ec9ed!important}
+.rim-cs-profile{align-items:center!important;padding:13px!important;background:linear-gradient(135deg,#20394a,#1a2a37)!important;border-color:rgba(106,174,214,.24)!important}
+.rim-cs-avatar{box-shadow:0 0 0 3px rgba(100,179,224,.13)!important}
+.rim-cs-profile-copy b{font-size:15px!important}
+.rim-cs-card{background:#192936!important;border-color:rgba(139,166,185,.16)!important;border-radius:14px!important}
+.rim-cs-card-heading{padding-bottom:9px!important;border-bottom:1px solid rgba(139,166,185,.1)!important}
+.rim-cs-card-heading>span{font-size:14px!important}
+.rim-cs-choice{min-height:58px!important;padding:10px 11px!important;border:1px solid #304858!important;border-radius:11px!important;background:#172633!important}
+.rim-cs-choice:has(input:checked){border-color:#438fbd!important;background:#1a3445!important}
+.rim-cs-choice span{display:grid!important;gap:3px!important}
+.rim-cs-choice b{color:#e7f0f5!important;font-size:13px!important}
+.rim-cs-choice small{color:#8fa5b5!important;font-size:11px!important;line-height:1.4!important}
+.rim-cs-security-card{background:linear-gradient(135deg,#1b2c39,#192633)!important}
+.rim-cs-security-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:10px 0!important}
+.rim-cs-security-row b{color:#8fd3ad!important;font-size:12px!important}
+.rim-cs-footer{box-shadow:0 -8px 20px rgba(0,0,0,.12)!important}
+.rim-cs-footer .primary-btn{font-weight:650!important;letter-spacing:.01em!important}
+@media(max-width:420px){
+ .rim-cf-hero{margin-left:-9px!important;margin-right:-9px!important;padding-left:12px!important;padding-right:12px!important}
+ .rim-cf-hero-cover{margin-left:-12px!important;margin-right:-12px!important}
+ .rim-cf-hero-main{grid-template-columns:52px minmax(0,1fr)!important;gap:10px!important}
+ .rim-cf-hero-main .rim-cf-hero-avatar{width:50px!important;height:50px!important;min-width:50px!important}
+ .rim-cf-hero-count{grid-column:2;display:flex!important;justify-items:start!important;gap:5px!important;margin-top:-3px!important}
+ .rim-cf-hero-count b{font-size:12px!important}
+ .rim-cf-hero-title h1{font-size:15px!important}
+ .rim-cf-hero-actions{display:grid!important;grid-template-columns:1fr 1fr!important}
+ .rim-cf-hero-actions>*{width:100%!important;min-width:0!important}
+ .rim-cf-post{margin:8px 0!important}
+}
+@media(min-width:700px){
+ .rim-cf-hero{margin-left:-24px!important;margin-right:-24px!important;padding-left:24px!important;padding-right:24px!important}
+ .rim-cf-hero-cover{margin-left:-24px!important;margin-right:-24px!important}
+}
