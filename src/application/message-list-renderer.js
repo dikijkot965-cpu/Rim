@@ -59,7 +59,7 @@ export function buildMessageArticleHtml(message, {
     ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
     ${message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
     <div class="message-meta">
-      ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${e2eOutboxHint}
+      ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">◌ Отправляется</span>' : ''}${e2eOutboxHint}
       ${(() => {
         if (message._rimLocalOnly || !shouldShowDeliveryTicks(message, currentUserId)) return '';
         const d = resolveDeliveryStatus(message, { peerReadAt, receiptsEnabled });
