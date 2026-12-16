@@ -181,3 +181,46 @@ test('hydrateActivity excludes channel entities and updates only eligible conver
   assert.equal(chatsById.get('direct-1')._rimLastMessageId, 'm-direct');
 });
 
+test('unread refresh does not cancel an in-flight activity hydration', async () => {
+  const chats = [{ id: 'group-1', type: 'group' }];
+  let releaseActivity;
+  let activityRequested = false;
+  const client = {
+    from() {
+      return {
+        select() { return this; },
+        in() { return this; },
+        order() { return this; },
+        limit() {
+          activityRequested = true;
+          return new Promise(resolve => {
+            releaseActivity = () => resolve({
+              data: [{ id: 'm1', conversation_id: 'group-1', body: 'Новое сообщение', created_at: '2026-12-01T12:00:00Z' }],
+              error: null
+            });
+          });
+        }
+      };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {
+      async getReadStates() { return Ok([]); },
+      async countUnreadMessages() { return Ok(0); }
+    },
+    client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [],
+    renderList() {}, logger: { warn() {} }
+  });
+
+  const activity = controller.hydrateActivity();
+  await wait(0);
+  assert.equal(activityRequested, true);
+  await controller.refreshUnread();
+  releaseActivity();
+  await activity;
+
+  assert.equal(chats[0]._rimLastMessageId, 'm1');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новое сообщение');
+});
+

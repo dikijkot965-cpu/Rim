@@ -728,11 +728,18 @@ const messageCommandsSurface = bindMessageCommandsSurface({
     try { return window.activeTopicId || null; } catch { return null; }
   },
   noteOutgoing: async () => {
-    try {
-      await conversationState.hydrateActivity?.();
-      conversationState.sort?.();
-      await conversationState.refreshUnread?.();
-    } catch { /* ignore */ }
+    try { await conversationState.hydrateActivity?.(); }
+    catch (error) {
+      logger?.warn?.('conversation.activity.outgoing_hydration.failed', { message: error?.message || String(error) });
+    }
+    try { conversationState.sort?.(); }
+    catch (error) {
+      logger?.warn?.('conversation.activity.outgoing_sort.failed', { message: error?.message || String(error) });
+    }
+    try { await conversationState.refreshUnread?.(); }
+    catch (error) {
+      logger?.warn?.('conversation.activity.outgoing_unread_refresh.failed', { message: error?.message || String(error) });
+    }
   },
   notify: message => legacy.notify(message),
   logger,

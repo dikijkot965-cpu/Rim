@@ -28,6 +28,7 @@ export class ConversationStateController {
     this.logger = logger;
     this.maxConcurrentCounts = Math.max(1, Math.min(12, Math.trunc(maxConcurrentCounts) || 6));
     this.refreshToken = 0;
+    this.activityRefreshToken = 0;
     this.messageChannel = null;
     this.readStateChannel = null;
     this.startedForUser = null;
@@ -58,7 +59,7 @@ export class ConversationStateController {
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
     if (!ids.length || !this.client) return;
-    const token = ++this.refreshToken;
+    const token = ++this.activityRefreshToken;
     try {
       // Newest messages across the membership set; derive per-chat last activity client-side.
       const { data, error } = await this.client
@@ -68,7 +69,7 @@ export class ConversationStateController {
         .order('created_at', { ascending: false })
         .limit(Math.min(500, Math.max(50, ids.length * 3)));
       if (error) throw error;
-      if (token !== this.refreshToken) return;
+      if (token !== this.activityRefreshToken) return;
       const latest = new Map();
       for (const message of data || []) {
         const key = String(message.conversation_id);
@@ -205,6 +206,7 @@ export class ConversationStateController {
 
   async stopRealtime() {
     this.refreshToken++;
+    this.activityRefreshToken++;
     const channels = [this.messageChannel, this.readStateChannel].filter(Boolean);
     this.messageChannel = null;
     this.readStateChannel = null;
