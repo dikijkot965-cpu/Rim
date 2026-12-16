@@ -18,7 +18,7 @@ Supabase Realtime remains responsible for live updates while RIM is open. Web Pu
 
 ## Required Supabase secrets
 
-The source code is committed, but delivery is not operational until a VAPID key pair is configured in the Supabase project and the Edge Function is deployed.
+The updated `rim-push` Edge Function is deployed to the production RIM Supabase project (version 9). Delivery still requires a valid VAPID key pair to be present in Supabase; the available integration cannot read or verify secret values, and no secret values were changed.
 
 Generate one VAPID key pair using a trusted local environment:
 
