@@ -83,3 +83,13 @@
 .rim-cs-role-row .field{flex:1;min-width:120px}
 @media(min-width:700px){.rim-cf-scroll{padding:0 24px 32px!important}.rim-cf-tabs{margin-left:-24px;margin-right:-24px;padding-left:22px}.rim-cf-post{padding:15px 17px!important}.rim-cf-post-image{width:calc(100% + 34px)!important;margin-left:-17px!important;margin-right:-17px!important}}
 @media(max-width:480px){.rim-cf-head{padding-left:9px;padding-right:9px}.rim-cf-scroll{padding-left:8px!important;padding-right:8px!important}.rim-cf-tabs{top:60px;margin-left:-8px;margin-right:-8px}.rim-cf-tab{padding:0 12px}.rim-cf-post{border-radius:11px!important}.rim-cf-post-admin-actions{width:100%}}
+
+/* The hydrated channel profile replaces the initial loading hero. Keep it compact like Telegram's channel info strip. */
+.rim-cf-hero{margin:0 -12px 10px!important;padding:0 14px 12px!important;background:#17212b!important;border-radius:0 0 13px 13px!important;border:0!important;box-shadow:none!important}
+.rim-cf-hero-cover{display:none!important}
+.rim-cf-hero-main{display:flex!important;align-items:center!important;gap:8px!important;min-height:0!important;padding:10px 0 4px!important}
+.rim-cf-hero-main .rim-cf-hero-avatar,.rim-cf-hero-title{display:none!important}
+.rim-cf-hero-count{display:flex!important;align-items:baseline!important;gap:5px!important;margin:0!important;color:#91a5b6!important;font-size:12px!important}
+.rim-cf-hero-count b{color:#dce7ef!important;font-size:13px!important}
+.rim-cf-hero-description{margin:4px 0 9px!important;color:#b5c4d0!important;font-size:13px!important;line-height:1.45!important}
+.rim-cf-hero-actions{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important}
