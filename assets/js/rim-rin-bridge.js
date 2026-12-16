@@ -282,10 +282,9 @@
     }
     // The client only schedules a server check after this user's own read+trigger consent.
     // The Edge Function independently verifies every participant before it fetches message text.
-    const eligible = new Set(chats.filter(c =>
-      c.id === state.conversationId ||
-      (c.consent?.read_enabled === true && c.consent?.write_enabled === true && c.consent?.trigger_enabled === true)
-    ).map(c => c.id));
+    // Shared conversations are never read from a realtime trigger. They are
+    // available only through an explicit user-requested RIN analysis action.
+    const eligible = new Set(chats.filter(c => c.id === state.conversationId && c.is_rin_direct === true).map(c => c.id));
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
         try { await client.removeChannel(channel); } catch {}
