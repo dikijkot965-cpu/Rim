@@ -93,7 +93,7 @@ test('composer resize falls back to a synchronous measurement without requestAni
 test('Enter send restores composer focus so the mobile keyboard stays available', async () => {
   let focused = 0;
   const input = {
-    style: { height: '40px' }, scrollHeight: 40,
+    dataset: {}, style: { height: '40px' }, scrollHeight: 40,
     focus(options) { focused += 1; this.lastFocusOptions = options; }
   };
   const documentRef = { activeElement: input, getElementById: id => id === 'messageInput' ? input : null };
