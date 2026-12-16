@@ -137,28 +137,36 @@
   window.rimChannelCopyInvite=async code=>{try{await navigator.clipboard.writeText(code);say('Код приглашения скопирован.');}catch(_){say('Код приглашения: '+code);}};
   window.rimJoinChannelByInvite=async()=>{const code=prompt('Вставьте код приглашения в канал:');if(!code)return;const {data,error}=await DB().rpc('rim_channel_join_invite',{p_code:code.trim()});if(error)return say(errText(error));say('Вы подписались на канал.');await window.openChannel(data);};
   window.rimSetChannelMemberRoleByName=async()=>{const c=window.currentChannel,name=$('rimChannelRoleUsername')?.value.trim().replace(/^@/,'')||'',role=$('rimChannelRoleSelect')?.value;if(!c||!name)return say('Введите username участника.');const {data:p,error:pe}=await DB().from('profiles').select('id,username').eq('username',name).maybeSingle();if(pe||!p)return say('Пользователь не найден.');const {data:changed,error}=await DB().rpc('rim_channel_set_member_role',{p_channel_id:c.id,p_user_id:p.id,p_role:role});if(error)return say(errText(error));if(!changed)return say('Этот пользователь не состоит в канале.');say('Роль участника изменена.');await window.rimOpenChannelSettings();};
+  // The modular settings controller owns the settings shell and role editor.
+  // This compatibility add-on only hydrates invite links when modular settings are absent.
   const baseChannelSettings=window.rimOpenChannelSettings;
-  if(typeof baseChannelSettings==='function')window.rimOpenChannelSettings=async function(){
-    await baseChannelSettings.apply(this,arguments);
-    const c=window.currentChannel,modal=$('modalRoot')?.querySelector('.modal'),box=modal?.querySelector('.rim-channel-settings');
-    if(!c||!box||$('rimChannelExtraSettings'))return;
-    const owner=USER(),roleAdmin=c.owner_id===owner?.id||(window.isImperator?.()===true);
-    if(!roleAdmin)return;
-    // Render the settings modal immediately; ancillary role/invite data must not
-    // block the primary controls from appearing.
-    const extra=document.createElement('section');extra.id='rimChannelExtraSettings';extra.className='rim-update-card';
-    extra.innerHTML='<h3>Роли и приглашения</h3><div class="rim-update-muted" role="status">Загружаем роли и приглашения…</div>';
-    box.appendChild(extra);
-    const channelId=c.id,d=DB();
-    Promise.all([
-      d.from('channel_invite_links').select('id,invite_code,max_uses,uses_count,expires_at,revoked,created_at').eq('channel_id',channelId).order('created_at',{ascending:false}).limit(20),
-      d.from('channel_members').select('user_id,role').eq('channel_id',channelId).order('joined_at',{ascending:false}).limit(200)
-    ]).then(([inviteResult,memberResult])=>{
-      if(!extra.isConnected||window.currentChannel?.id!==channelId)return;
-      const invites=inviteResult.data||[],members=memberResult.data||[];
-      const inviteError=inviteResult.error||memberResult.error;
-      extra.innerHTML='<h3>Пригласительные ссылки</h3><p class="rim-update-muted">Активные и отозванные ссылки канала. Создание новой ссылки доступно в основном разделе настроек выше.</p>'+(inviteError?'<div class="notice">'+esc(errText(inviteError))+'</div>':'')+invites.map(x=>'<div class="rim-group-member"><div><b>'+esc(x.invite_code)+'</b><div class="rim-update-muted">Использовано: '+x.uses_count+(x.max_uses?' / '+x.max_uses:'')+' · До: '+when(x.expires_at)+'</div><div class="rim-update-muted">'+(x.revoked?'Отозвано':'Активно')+'</div></div><div class="row"><button class="action-btn" onclick="rimChannelCopyInvite(\''+esc(x.invite_code)+'\')">Копировать</button>'+(x.revoked?'':'<button class="action-btn danger-btn" onclick="rimChannelRevokeInvite(\''+esc(x.id)+'\')">Отозвать</button>')+'</div></div>').join('')+'<div class="rim-update-muted" style="margin-top:8px">Участников в канале: '+members.length+'</div>';
-    }).catch(error=>{if(extra.isConnected)extra.innerHTML='<h3>Роли и приглашения</h3><div class="notice">Не удалось загрузить дополнительные настройки: '+esc(errText(error))+'</div>';});
-  };
+  if(typeof baseChannelSettings==='function'&&!window.__RIM_CHANNEL_SETTINGS_CONTROLLER_OWNED){
+    window.rimOpenChannelSettings=async function(){
+      await baseChannelSettings.apply(this,arguments);
+      const c=window.currentChannel,modal=$('modalRoot')?.querySelector('.modal'),box=modal?.querySelector('.rim-channel-settings');
+      if(!c||!box||box.querySelector('#rimChannelLegacyInvites'))return;
+      const owner=String(c.owner_id||'')===String(USER()?.id||'')||window.isImperator?.()===true;
+      if(!owner)return;
+      const extra=document.createElement('section');extra.id='rimChannelLegacyInvites';extra.className='rim-cs-card';
+      extra.innerHTML='<div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Совместимый режим</small></div><div class="rim-cs-data-list" role="status">Загружаем ссылки…</div>';
+      box.appendChild(extra);
+      const channelId=c.id;
+      try{
+        const {data,error}=await DB().from('channel_invite_links').select('id,invite_code,max_uses,uses_count,expires_at,revoked,created_at').eq('channel_id',channelId).order('created_at',{ascending:false}).limit(20);
+        if(!extra.isConnected||String(window.currentChannel?.id)!==String(channelId))return;
+        if(error)throw error;
+        const list=extra.querySelector('.rim-cs-data-list');
+        const rows=data||[];
+        list.innerHTML=rows.map(x=>{
+          const code=esc(x.invite_code||'');
+          const expired=x.expires_at&&new Date(x.expires_at).getTime()<=Date.now();
+          const status=x.revoked?'Отозвана':expired?'Истекла':'Активна';
+          const uses=String(x.uses_count||0)+(x.max_uses?' / '+x.max_uses:'');
+          const revoke=x.revoked||expired?'':'<button class="action-btn danger-btn" type="button" data-rim-cs-action="revoke-invite" data-invite-id="'+esc(x.id)+'">Отозвать</button>';
+          return '<div class="rim-channel-member"><div><b>'+code+'</b><div class="feature-small">'+status+' · Использовано: '+uses+' · '+esc(when(x.expires_at))+'</div></div><div class="rim-channel-member-actions"><button class="action-btn" type="button" data-rim-cs-action="copy-invite" data-invite-code="'+code+'">Копировать</button>'+revoke+'</div></div>';
+        }).join('')||'<p class="rim-cs-hint">Пригласительных ссылок пока нет.</p>';
+      }catch(error){if(extra.isConnected)extra.querySelector('.rim-cs-data-list').innerHTML='<div class="notice">'+esc(errText(error))+'</div>';}
+    };
+  }
 })();
 
