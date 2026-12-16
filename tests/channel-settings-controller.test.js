@@ -166,7 +166,7 @@ test('member roster renders role statistics, safe searchable rows and role filte
   assert.match(html, /data-role="admin"/);
   assert.match(html, /data-role="editor"/);
   assert.match(html, /data-role="subscriber"/);
-  assert.match(html, /data-search="admin one moderator admin-1 Администратор"/);
+  assert.match(html, /data-search="admin one moderator admin-1 администратор"/);
   assert.match(html, /rim-cs-owner-badge/);
   assert.doesNotMatch(html, /onclick=/);
 });
@@ -178,11 +178,12 @@ test('empty member roster has an explicit empty state and no moderation controls
   assert.doesNotMatch(html, /data-rim-cs-action="moderate"/);
 });
 
-test('settings controller binds and cleans up the delegated member-search listener', async () => {
-  const listeners = new Set();
+test('settings controller binds each delegated listener once and cleans all listeners up', async () => {
+  const added = new Map();
+  const removed = new Map();
   const root = {
-    addEventListener(type) { listeners.add(type); },
-    removeEventListener(type) { listeners.delete(type); },
+    addEventListener(type) { added.set(type, (added.get(type) || 0) + 1); },
+    removeEventListener(type) { removed.set(type, (removed.get(type) || 0) + 1); },
     contains() { return true; },
     querySelector() { return null; }
   };
@@ -196,7 +197,12 @@ test('settings controller binds and cleans up the delegated member-search listen
     notify: () => {}
   });
   await controller.open();
-  assert.ok(listeners.has('input'));
+  await controller.open();
+  for (const type of ['click', 'change', 'input']) {
+    assert.equal(added.get(type), 1, `expected one ${type} listener`);
+  }
   controller.dispose();
-  assert.ok(!listeners.has('input'));
+  for (const type of ['click', 'change', 'input']) {
+    assert.equal(removed.get(type), 1, `expected one ${type} listener cleanup`);
+  }
 });

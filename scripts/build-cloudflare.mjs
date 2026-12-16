@@ -27,6 +27,12 @@ for (const target of [output, pagesOutput]) {
   }
 }
 
+// Historical compatibility scripts are retained in the source repository for
+// migration tests and rollback archaeology, but Stage C removed them from the
+// runtime entrypoint. Do not ship this dead legacy tree to public deployments.
+fs.rmSync(path.join(output, 'assets/js/legacy'), { recursive: true, force: true });
+fs.rmSync(path.join(pagesOutput, 'assets/js/legacy'), { recursive: true, force: true });
+
 // Build the initial browser entrypoint as a small minified ESM entry and keep
 // dynamic imports in separate same-origin chunks. Without splitting, esbuild
 // folds the on-demand Signal SDK imports into the initial app bundle, forcing
@@ -183,6 +189,9 @@ for (const ref of localRefs) {
 
 for (const entry of forbiddenPublicEntries) {
   if (fs.existsSync(path.join(output, entry))) fail(`Server/build-only entry leaked into dist: ${entry}`);
+}
+if (fs.existsSync(path.join(output, 'assets/js/legacy')) || fs.existsSync(path.join(pagesOutput, 'assets/js/legacy'))) {
+  fail('Retired legacy JavaScript tree leaked into a public deployment output');
 }
 
 const files = [];

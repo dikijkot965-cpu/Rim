@@ -180,3 +180,61 @@ test('forward refuses a target conversation that requires E2E before copying att
   assert.equal(copied, 0);
   assert.equal(inserted, 0);
 });
+
+
+test('forward rolls back the inserted message and copied files when attachment metadata cannot be read', async () => {
+  let messageDeleted = false;
+  const copiedPaths = [];
+  let removedPaths = [];
+  const client = {
+    from(table) {
+      if (table === 'conversation_members') {
+        return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { conversation_id: 'target' }, error: null }) };
+      }
+      if (table === 'conversations') {
+        return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id: 'target', type: 'direct', is_private: false }, error: null }) };
+      }
+      if (table === 'chat_messages') {
+        return {
+          insert() {
+            return { select() { return { single: async () => ({ data: { id: 'forwarded-message', conversation_id: 'target' }, error: null }) }; } };
+          },
+          delete() {
+            return { eq() { return { eq: async () => { messageDeleted = true; return { error: null }; } }; } };
+          }
+        };
+      }
+      if (table === 'chat_message_attachments') {
+        return {
+          select() {
+            return { eq: async () => ({ data: null, error: new Error('attachment metadata unavailable') }) };
+          }
+        };
+      }
+      throw new Error('unexpected table ' + table);
+    },
+    storage: {
+      from() {
+        return {
+          copy: async (_source, destination) => { copiedPaths.push(destination); return { error: null }; },
+          remove: async paths => { removedPaths = [...paths]; return { error: null }; }
+        };
+      }
+    }
+  };
+  const service = new ForwardMessageService({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'source', sender_id: 'u2', body: 'hello', image_path: 'source/image.png' }],
+    getActiveConversation: () => ({ id: 'source-chat' }),
+    notify: () => {}
+  });
+
+  const result = await service.forward('source', 'target');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /attachment metadata unavailable/);
+  assert.equal(messageDeleted, true, 'partially created message must be removed');
+  assert.equal(copiedPaths.length, 1);
+  assert.deepEqual(removedPaths, copiedPaths, 'copied storage objects must be removed after message rollback');
+});
