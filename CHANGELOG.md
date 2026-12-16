@@ -1,3 +1,10 @@
+## 2026-12-16 — Telegram-style channel settings
+
+- Rebuilt the channel settings surface as a mobile-first Telegram-like sheet with distinct profile, channel identity, public/private access, linked discussion group, invite creation, role assignment, subscriber moderation and privacy sections.
+- Replaced the visibility dropdown with accessible public/private radio choices and updated the composition binding to persist the selected option.
+- Kept mutations on existing authenticated application commands and Supabase RPCs; no new fake controls, schema changes or production database writes.
+- Added regression coverage for the settings controls and refreshed the stylesheet cache key.
+
 # Changelog
 
 ## 2026-12-16 — Chat delivery and mobile composer performance
