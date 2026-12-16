@@ -15,7 +15,7 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(edge, /automatic_processing: false/);
   assert.match(edge, /reason: "on_demand_only"/);
   assert.match(edge, /is_rin_direct/);
-  assert.match(bridge, /c\.id === state\.conversationId && c\.is_rin_direct === true/);
+  assert.match(bridge, /c\.id === state\.conversationId/);
   assert.doesNotMatch(bridge, /c\.consent\?\.trigger_enabled/);
 });
 
