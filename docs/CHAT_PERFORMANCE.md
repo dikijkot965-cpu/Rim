@@ -37,7 +37,13 @@ Scope: message send path, timeline rendering, composer sizing and Android viewpo
 - Preserve existing row nodes, avatar elements, focus and row-local state when previews, unread counts or ordering change.
 - Move existing rows when sort order changes and remove only stale rows.
 - Keep the Favorites destination node stable instead of deleting and recreating it on every refresh.
+- Use minimal keyed insertions: unchanged rows are not detached and reattached during a no-op render.
 - Return the loaded conversation list as soon as the first paint is available; peer/profile and avatar enrichment continues asynchronously and cannot hold navigation open.
+
+### Search
+- Cache signed avatar URLs in memory for 55 minutes (shorter than the one-hour URL lifetime).
+- Deduplicate concurrent signed-URL requests by storage path and share the same cache across people, channels and groups.
+- Bound the cache to 500 entries and clear it when the search controller is disposed.
 
 ### Composer and viewport
 - Remove the duplicate inline textarea input handler; the controller owns the resize listener.
