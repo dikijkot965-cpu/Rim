@@ -51,6 +51,7 @@ test('search reuses signed avatar URLs across repeated queries', async () => {
     querySelectorAll() { return []; }
   };
   let signedUrlCalls = 0;
+  let activeUserId = 'me';
   const query = {
     select() { return this; },
     or() { return this; },
@@ -68,11 +69,14 @@ test('search reuses signed avatar URLs across repeated queries', async () => {
       } };
     } }
   };
-  const controller = new SearchController({ client, documentRef, windowRef: {}, getUser: () => ({ id: 'me' }) });
+  const controller = new SearchController({ client, documentRef, windowRef: {}, getUser: () => ({ id: activeUserId }) });
   controller.kind = 'users';
   await controller.run();
   await controller.run();
   assert.equal(signedUrlCalls, 1);
+  activeUserId = 'other-account';
+  await controller.run();
+  assert.equal(signedUrlCalls, 2);
   assert.match(out.innerHTML, /signed\.example\/avatar/);
   controller.dispose();
 });
