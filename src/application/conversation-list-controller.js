@@ -45,7 +45,18 @@ export class ConversationListController {
     const user = this.getUser?.();
     const sequence = ++this.loadSequence;
 
-    if (list) list.innerHTML = '<div class="loading">Загрузка...</div>';
+    const hasVisibleConversations = Boolean(list?.querySelector?.('[data-conversation-id]'));
+    if (list && !hasVisibleConversations) {
+      let loading = list.querySelector?.('.loading');
+      if (!loading && typeof this.document?.createElement === 'function') {
+        loading = this.document.createElement('div');
+        loading.className = 'loading';
+        loading.textContent = 'Загрузка...';
+        list.appendChild?.(loading);
+      } else if (!loading) {
+        list.innerHTML = '<div class="loading">Загрузка...</div>';
+      }
+    }
     if (!user?.id) {
       if (list) list.innerHTML = '<div class="notice">Не удалось определить пользователя.</div>';
       return [];
@@ -82,8 +93,10 @@ export class ConversationListController {
       if (sequence !== this.loadSequence) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
       const message = error?.message || String(error);
-      if (list) {
+      if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
+      } else if (list) {
+        this.notify('Не удалось обновить список переписок. Показаны последние загруженные данные.');
       }
       throw error;
     }
@@ -228,6 +241,8 @@ export class ConversationListController {
 
     this.bindListEvents(list);
     this.ensureFavoritesRow();
+    list.querySelector?.('.loading')?.remove?.();
+    list.querySelector?.('.notice')?.remove?.();
     const existing = new Map();
     for (const node of Array.from(list.children || [])) {
       const id = node?.dataset?.conversationId;
