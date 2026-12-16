@@ -70,11 +70,13 @@ test('Lite Writer groups chapters by section and persists the selected section',
   assert.match(source, /folder: String\(doc\.folder \|\| 'Основное'\)/);
 });
 
-test('Android keyboard focus and blur trigger delayed viewport remeasurement', async () => {
+test('Android keyboard viewport events are coalesced instead of using stacked delay timers', async () => {
   const viewport = await read('src/application/viewport-controller.js');
   const html = await read('index.html');
-  assert.match(viewport, /\[80, 180, 320, 460\]/);
+  assert.match(viewport, /scheduleUpdate\(\)/);
+  assert.match(viewport, /requestAnimationFrame/);
   assert.match(viewport, /visualViewport\.addEventListener\('resize'/);
+  assert.doesNotMatch(viewport, /\[80, 180, 320, 460\]/);
   assert.match(html, /interactive-widget=resizes-content/);
 });
 
