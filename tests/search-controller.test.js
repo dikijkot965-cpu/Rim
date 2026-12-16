@@ -41,3 +41,38 @@ test('run renders empty state for short query', async () => {
   assert.match(out.innerHTML, /не менее двух/);
   controller.dispose();
 });
+
+
+test('search reuses signed avatar URLs across repeated queries', async () => {
+  const out = { innerHTML: '', addEventListener() {}, removeEventListener() {}, contains() { return true; } };
+  const input = { value: 'alex' };
+  const documentRef = {
+    getElementById(id) { return id === 'rimSearchResults' ? out : id === 'rimSearchInput' ? input : null; },
+    querySelectorAll() { return []; }
+  };
+  let signedUrlCalls = 0;
+  const query = {
+    select() { return this; },
+    or() { return this; },
+    limit() { return Promise.resolve({ data: [{ id: 'u1', username: 'alex', display_name: 'Alex', avatar_path: 'avatars/alex.png' }], error: null }); }
+  };
+  const client = {
+    from(table) { assert.equal(table, 'profiles'); return query; },
+    storage: { from(bucket) {
+      assert.equal(bucket, 'avatars');
+      return { async createSignedUrl(path, ttl) {
+        signedUrlCalls += 1;
+        assert.equal(path, 'avatars/alex.png');
+        assert.equal(ttl, 3600);
+        return { data: { signedUrl: 'https://signed.example/avatar' }, error: null };
+      } };
+    } }
+  };
+  const controller = new SearchController({ client, documentRef, windowRef: {}, getUser: () => ({ id: 'me' }) });
+  controller.kind = 'users';
+  await controller.run();
+  await controller.run();
+  assert.equal(signedUrlCalls, 1);
+  assert.match(out.innerHTML, /signed\.example\/avatar/);
+  controller.dispose();
+});
