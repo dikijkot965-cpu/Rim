@@ -43,7 +43,7 @@ Scope: message send path, timeline rendering, composer sizing and Android viewpo
 
 ### Search
 - Cache signed avatar URLs in memory for 55 minutes (shorter than the one-hour URL lifetime).
-- Deduplicate concurrent signed-URL requests by storage path and share the same cache across people, channels and groups.
+- Deduplicate concurrent signed-URL requests by account and storage path; share the same cache across people, channels and groups without reusing signed URLs after an account switch.
 - Bound the cache to 500 entries and clear it when the search controller is disposed.
 
 ### Composer and viewport
