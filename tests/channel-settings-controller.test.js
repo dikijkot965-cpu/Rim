@@ -95,3 +95,30 @@ test('settings shell allows the complete 32-character channel handle', () => {
   const html = renderChannelSettingsShell({ id: 'ch1', title: 'News', username: 'a'.repeat(32), is_public: true });
   assert.match(html, /id="rimChUsername" class="field" maxlength="32"/);
 });
+
+
+test('Telegram-style settings expose supported channel controls without fake toggles', () => {
+  const html = renderChannelSettingsShell({
+    id: 'ch-settings',
+    title: 'RIM News',
+    description: 'Official updates',
+    username: 'rim_news',
+    is_public: false,
+    e2e_mode: 'required'
+  });
+  assert.match(html, /rim-cs-telegram/);
+  assert.match(html, /id="rimChTitle"/);
+  assert.match(html, /id="rimChDesc"/);
+  assert.match(html, /id="rimChUsername"/);
+  assert.match(html, /name="rimChPublic" value="true"/);
+  assert.match(html, /name="rimChPublic" value="false" checked/);
+  assert.match(html, /id="rimChGroup"/);
+  assert.match(html, /data-rim-cs-action="create-invite"/);
+  assert.match(html, /data-rim-cs-action="set-role"/);
+  assert.match(html, /value="moderator"/);
+  assert.match(html, /id="rimChannelSettingsMembers"/);
+  assert.match(html, /id="rimChannelSettingsModeration"/);
+  assert.match(html, /Сквозное шифрование<\/span><b>Включено/);
+  assert.match(html, /data-rim-cs-action="save"/);
+  assert.doesNotMatch(html, /onclick=/);
+});
