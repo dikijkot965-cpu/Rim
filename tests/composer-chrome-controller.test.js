@@ -138,6 +138,8 @@ test('send-button tap restores focus only when the composer owned focus before t
   frames.shift()();
   assert.equal(focused, 1);
   assert.deepEqual(input.lastFocusOptions, { preventScroll: true });
+  // Focus restoration requests one coalesced textarea measurement frame.
+  frames.splice(0).forEach(callback => callback());
 
   documentRef.activeElement = null;
   handlers.pointerdown();
