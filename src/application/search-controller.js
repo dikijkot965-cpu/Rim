@@ -21,6 +21,8 @@ export class SearchController {
     this.timer = null;
     this.sequence = 0;
     this.disposed = false;
+    this.avatarUrlCache = new Map();
+    this.avatarUrlPending = new Map();
     this.boundResultsRoot = null;
     this.resultsClickHandler = event => this.#onResultsClick(event);
     this.historyClickHandler = event => this.#onHistoryClick(event);
@@ -151,8 +153,34 @@ export class SearchController {
 
   async #avatarUrl(path) {
     if (!path) return '';
-    try { const { data, error } = await this.client.storage.from('avatars').createSignedUrl(path, 3600); return error ? '' : (data?.signedUrl || ''); }
-    catch { return ''; }
+    const key = String(path);
+    const cached = this.avatarUrlCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.url;
+    const pending = this.avatarUrlPending.get(key);
+    if (pending) return pending;
+
+    const request = (async () => {
+      try {
+        const { data, error } = await this.client.storage.from('avatars').createSignedUrl(key, 3600);
+        const url = error ? '' : (data?.signedUrl || '');
+        if (url) {
+          // Keep the cache shorter than the signed URL lifetime to avoid using
+          // an expired URL when a user returns to search later.
+          if (this.avatarUrlCache.size >= 500) {
+            const oldest = this.avatarUrlCache.keys().next().value;
+            if (oldest !== undefined) this.avatarUrlCache.delete(oldest);
+          }
+          this.avatarUrlCache.set(key, { url, expiresAt: Date.now() + 55 * 60 * 1000 });
+        }
+        return url;
+      } catch {
+        return '';
+      } finally {
+        this.avatarUrlPending.delete(key);
+      }
+    })();
+    this.avatarUrlPending.set(key, request);
+    return request;
   }
 
   async #searchUsers(q) {
@@ -165,10 +193,8 @@ export class SearchController {
     const rows = await Promise.all((data || []).map(async profile => {
       let url = profile.avatar_url || '';
       if (profile.avatar_path) {
-        try {
-          const { data: signed } = await this.client.storage.from('avatars').createSignedUrl(profile.avatar_path, 3600);
-          url = signed?.signedUrl || url;
-        } catch { /* ignore an unavailable avatar; keep the profile result */ }
+        const signedUrl = await this.#avatarUrl(profile.avatar_path);
+        url = signedUrl || url;
       }
       const username = escapeHtml(profile.username || '');
       return `<div class="rim-search-result" data-rim-search-user="${username}">
@@ -287,6 +313,8 @@ export class SearchController {
     this.boundResultsRoot = null;
     this.document?.getElementById?.('rimSearchHistory')?.removeEventListener?.('click', this.historyClickHandler);
     this.sequence += 1;
+    this.avatarUrlCache.clear();
+    this.avatarUrlPending.clear();
   }
 }
 
