@@ -337,6 +337,7 @@ export class MessageCommandService {
             id: messageId, conversation_id: conversationId, sender_id: String(user.id),
             body: String(local.body || body), created_at: new Date(Number(local.timestamp || Date.now())).toISOString(),
             reply_to_message_id: local.replyTo || null, _rimE2E: true, _rimLocalOnly: true, _rimEncrypted: true,
+            ...(options.optimisticId ? { _rimOptimisticId: String(options.optimisticId) } : {}),
             ...(failedRecipientCount > 0 ? { _rimE2EPartialDelivery: true, _rimE2EAcceptedRecipientCount: acceptedRecipientCount, _rimE2EFailedRecipientCount: failedRecipientCount } : {})
           };
           this.clearReplyIfUnchanged(conversationId, reply?.id);
@@ -360,7 +361,10 @@ export class MessageCommandService {
       try { void this.notifyPush?.(result.value); } catch { /* push is best-effort and never blocks message delivery */ }
       if (!fromOutbox) this.noteSuccessfulSend(conversationId);
       this.clearReplyIfUnchanged(conversationId, reply?.id);
-      await this.refreshIfCurrent(conversationId, result.value);
+      const timelineMessage = options.optimisticId
+        ? { ...result.value, _rimOptimisticId: String(options.optimisticId) }
+        : result.value;
+      await this.refreshIfCurrent(conversationId, timelineMessage);
       return result;
     });
   }
