@@ -174,9 +174,10 @@ test('hydrateActivity excludes channel entities and updates only eligible conver
 
   assert.equal(queriedTable, 'chat_messages');
   assert.deepEqual(requestedIds, ['group-1', 'direct-1']);
-  assert.equal(chats[0]._rimLastMessageId, 'm-group');
-  assert.equal(chats[1]._rimLastMessageId, undefined);
-  assert.equal(chats[2]._rimLastMessageId, undefined);
-  assert.equal(chats[3]._rimLastMessageId, 'm-direct');
+  const chatsById = new Map(chats.map(chat => [chat.id, chat]));
+  assert.equal(chatsById.get('group-1')._rimLastMessageId, 'm-group');
+  assert.equal(chatsById.get('channel-1')._rimLastMessageId, undefined);
+  assert.equal(chatsById.get('channel-2')._rimLastMessageId, undefined);
+  assert.equal(chatsById.get('direct-1')._rimLastMessageId, 'm-direct');
 });
 
