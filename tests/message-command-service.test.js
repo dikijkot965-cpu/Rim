@@ -28,6 +28,7 @@ function fixture(overrides = {}) {
     e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
     e2eRuntime: overrides.e2eRuntime || null,
     e2eEncryptedMediaStorageEnabled: overrides.e2eEncryptedMediaStorageEnabled === true,
+    applyLocal: overrides.applyLocal || null,
     notify: value => state.notices.push(value),
     reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
   });
@@ -741,4 +742,14 @@ test('send permission and E2E scope preflight execute concurrently', async () =>
   const result = await sending;
   assert.equal(result.ok, true);
   assert.equal(state.inserted.length, 1);
+});
+
+
+test('successful send reconciles the optimistic timeline row by its local ID', async () => {
+  let applied = null;
+  const { service } = fixture({ applyLocal: async message => { applied = message; } });
+  const result = await service.sendText('optimistic message', { optimisticId: 'pending-123' });
+  assert.equal(result.ok, true);
+  assert.equal(applied?._rimOptimisticId, 'pending-123');
+  assert.equal(applied?.body, 'optimistic message');
 });
