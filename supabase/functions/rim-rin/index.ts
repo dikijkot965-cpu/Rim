@@ -617,16 +617,8 @@ async function handleAction(actor: Actor, body: any) {
     const memberIds = (members || []).map((x: any) => x.user_id);
     if (!memberIds.includes(actor.id)) return { ignored: true, reason: "actor_not_member" };
     if (!memberIds.includes(bot.bot_user_id)) return { ignored: true, reason: "bot_not_member" };
-    // Do not fetch message bodies or conversation history until every participant has consented.
-    const { data: message } = await db.from("chat_messages").select("id,sender_id,body,created_at")
-      .eq("id", messageId).eq("conversation_id", id).maybeSingle();
-    if (!message || message.sender_id === bot.bot_user_id) return { ignored: true, reason: "not_user_message" };
-    if (!isDirectRin && !/(?:^|[^\p{L}\p{N}_])(?:рин|rin)(?=$|[^\p{L}\p{N}_])/iu.test(String(message.body || ""))) {
-      return { ignored: true, reason: "no_trigger" };
-    }
-
-    // One source message can arrive on several consenting clients at once.
-    // The database lease coordinates tabs, browsers and devices.
+    // Claim before reading any message content. This prevents duplicate clients from
+    // fetching the same private context while another invocation owns the lease.
     const claimToken = crypto.randomUUID();
     const claim = await db.rpc("rim_rin_claim_trigger", {
       p_message_id: messageId,
@@ -638,6 +630,14 @@ async function handleAction(actor: Actor, body: any) {
     if (claim.data !== true) return { ignored: true, reason: "duplicate_or_in_progress" };
 
     try {
+      const { data: message, error: messageError } = await db.from("chat_messages")
+        .select("id,sender_id,body,created_at")
+        .eq("id", messageId).eq("conversation_id", id).maybeSingle();
+      if (messageError) throw messageError;
+      if (!message || message.sender_id === bot.bot_user_id) {
+        await releaseTriggerClaim(messageId, claimToken);
+        return { ignored: true, reason: "not_user_message" };
+      }
       const { data: context, error: contextError } = await db.rpc("rim_rin_get_trigger_context", {
         p_message_id: messageId,
         p_conversation_id: id,

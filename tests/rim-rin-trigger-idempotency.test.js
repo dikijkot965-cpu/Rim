@@ -55,7 +55,8 @@ test('RIN trigger claims are unique and revalidate membership and protected scop
   assert.match(edge, /reason: "bot_not_member"/);
   assert.match(edge, /if \(bot\.is_active !== true\) return \{ ignored: true, reason: "bot_inactive" \}/);
   assert.match(edge, /if \(bot\.is_active !== true\) throw new Error\("rin_bot_inactive"\)/);
-  assert.match(edge, /if \(ready && bot\.is_active === true\)/);
+  assert.ok(edge.includes('if (!isDirectRin) return { ignored: true, reason: "on_demand_only" }'));
+  assert.ok(!edge.includes('all_members_must_consent'));
   assert.match(integration, /inactive RIN bot claimed a shared message/);
   assert.match(edge, /priorConversation\.direct_key === directKey/);
   assert.match(edge, /restored = await db\.from\("conversation_members"\)/);

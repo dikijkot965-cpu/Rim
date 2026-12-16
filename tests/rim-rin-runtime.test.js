@@ -31,25 +31,25 @@ test('RIN conversation opener is rebound after the application bundle becomes av
   assert.match(bridge, /embedded=1&v=0\.3\.0-20261209/);
 });
 
-test('RIN shared-chat trigger does not fetch message text before unanimous consent', () => {
+test('RIN automatic triggers are restricted to the installed personal direct chat', () => {
   const edge = read('supabase/functions/rim-rin/index.ts');
-  const bridge = read('assets/js/rim-rin-bridge.js');
   const migration = read('supabase/migrations/20261208182236_rim_rin_trigger_runtime.sql');
-  const consentCheck = edge.indexOf('if (!ready) return { ignored: true, reason: "all_members_must_consent" }');
-  const messageRead = edge.indexOf('select("id,sender_id,body,created_at")');
-  assert.match(edge, /!\[\"direct\", \"group\"\]\.includes\(conversation\.type\)/);
-  assert.ok(consentCheck >= 0 && messageRead > consentCheck,
-    'Edge Function must check all participants before selecting message body');
-  assert.match(edge, /\[\^\\p\{L\}\\p\{N\}_\]/);
-  assert.match(migration, /c\.read_enabled is true[\s\S]*c\.write_enabled is true[\s\S]*c\.trigger_enabled is true/);
-  assert.match(migration, /return v_member_count = v_consented_count/);
-  assert.match(bridge, /write_enabled === true/);
+  const trigger = edge.slice(edge.indexOf('if (action === "trigger_chat")'));
+  const directGate = trigger.indexOf('if (!isDirectRin) return { ignored: true, reason: "on_demand_only" }');
+  const memberCheck = trigger.indexOf('memberIds.includes(actor.id)');
+  const claim = trigger.indexOf('rim_rin_claim_trigger');
+  const messageRead = trigger.indexOf('select("id,sender_id,body,created_at")');
+  assert.ok(directGate >= 0 && memberCheck > directGate && claim > memberCheck && messageRead > claim,
+    'Only the installed personal chat may claim a trigger, and source content is read after the claim');
+  assert.ok(trigger.includes('if (bot.is_active !== true) return { ignored: true, reason: "bot_inactive" }'));
+  assert.ok(!trigger.includes('all_members_must_consent'));
+  assert.ok(migration.includes('c.read_enabled is true') && migration.includes('c.write_enabled is true') && migration.includes('c.trigger_enabled is true'));
+  assert.ok(migration.includes('return v_member_count = v_consented_count'));
   const contextFunction = migration.slice(migration.indexOf('function public.rim_rin_get_trigger_context'));
   assert.ok(contextFunction.indexOf('rim_rin_trigger_access_allowed') < contextFunction.indexOf('select m.created_at,m.sender_id'),
     'Context RPC must re-check access before reading message content');
-  assert.match(migration, /encryption_version is null and m\.encrypted_payload is null/);
+  assert.ok(migration.includes('encryption_version is null and m.encrypted_payload is null'));
 });
-
 test('RIN internal RPCs are service-role-only and worker tokens are short-lived', () => {
   const migration = read('supabase/migrations/20261208182236_rim_rin_trigger_runtime.sql');
   for (const name of [

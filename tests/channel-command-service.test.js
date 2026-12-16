@@ -155,7 +155,7 @@ test('setMemberRoleByUsername rejects unsupported roles before database access',
     getUser: () => ({ id: 'admin' }),
     getChannel: () => ({ id: 'c1' })
   });
-  const result = await service.setMemberRoleByUsername({ username: 'somebody', role: 'moderator' });
+  const result = await service.setMemberRoleByUsername({ username: 'somebody', role: 'editor' });
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Недопустимая роль/);
   assert.deepEqual(calls, []);
@@ -175,7 +175,7 @@ test('setMemberRoleByUsername accepts only deployed role values', async () => {
     getChannel: () => ({ id: 'c1' }),
     reopenSettings: async () => {}
   });
-  for (const role of ['admin', 'editor', 'subscriber']) {
+  for (const role of ['admin', 'moderator', 'subscriber']) {
     const result = await service.setMemberRoleByUsername({ username: 'person', role });
     assert.equal(result.ok, true);
   }

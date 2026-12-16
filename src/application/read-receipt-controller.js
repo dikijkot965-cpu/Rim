@@ -30,6 +30,7 @@ export class ReadReceiptController {
     this.logger = logger;
     this.channel = null;
     this.conversationId = null;
+    this.boundUserId = null;
     this.bindSequence = 0;
     this.renderSequence = 0;
     this.lastPeerReadAt = null;
@@ -120,11 +121,12 @@ export class ReadReceiptController {
 
   async bind(conversationId) {
     const id = conversationId == null ? null : String(conversationId);
-    if (!this.isReadReceiptsEnabled()) {
+    const userId = String(this.getUser?.()?.id ?? '');
+    if (!this.isReadReceiptsEnabled() || !id || !userId || this.disposed) {
       await this.unbind();
       return;
     }
-    if (id === this.conversationId && this.channel) {
+    if (id === this.conversationId && userId === this.boundUserId && this.channel) {
       await this.render();
       return;
     }
@@ -133,6 +135,7 @@ export class ReadReceiptController {
     const previous = this.channel;
     this.channel = null;
     this.conversationId = null;
+    this.boundUserId = null;
     this.lastPeerReadAt = null;
     if (previous) {
       try { await this.client.removeChannel(previous); }
@@ -140,13 +143,16 @@ export class ReadReceiptController {
     }
     if (sequence !== this.bindSequence || !id || this.disposed) return;
     this.conversationId = id;
+    this.boundUserId = userId;
     try {
       const channel = this.client.channel(`rim-read-receipts-${id}`)
         .on('postgres_changes', {
           event: '*', schema: 'public', table: 'conversation_read_state',
           filter: `conversation_id=eq.${id}`
         }, async () => {
-          if (sequence !== this.bindSequence || this.conversationId !== id) return;
+          if (sequence !== this.bindSequence || this.conversationId !== id
+            || this.boundUserId !== userId
+            || String(this.getUser?.()?.id ?? '') !== userId) return;
           await this.render();
         })
         .subscribe();

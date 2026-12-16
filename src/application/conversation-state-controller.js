@@ -32,6 +32,7 @@ export class ConversationStateController {
     this.messageChannel = null;
     this.readStateChannel = null;
     this.startedForUser = null;
+    this.realtimeSequence = 0;
     this.lastMarkedMessageByConversation = new Map();
   }
 
@@ -137,7 +138,7 @@ export class ConversationStateController {
       return delta > 0 || (delta === 0 && String(row.id) > String(best.id)) ? row : best;
     }, null);
     if (!latest?.id || !latest.created_at) return false;
-    const conversationKey = String(conversation.id);
+    const conversationKey = String(user.id) + ':' + String(conversation.id);
     if (this.lastMarkedMessageByConversation.get(conversationKey) === String(latest.id)) return true;
     const result = await this.repository.markRead({
       user_id: user.id,
@@ -145,6 +146,8 @@ export class ConversationStateController {
       last_read_message_id: latest.id,
       last_read_at: latest.created_at
     });
+    if (String(this.getUser?.()?.id ?? '') !== String(user.id)
+      || String(this.getActiveConversation?.()?.id ?? '') !== String(conversation.id)) return false;
     if (!result.ok) {
       this.logger?.warn?.('chat.read_state.write.failed', { message: result.error?.message, conversationId: conversation.id });
       return false;
@@ -155,7 +158,9 @@ export class ConversationStateController {
     return true;
   }
 
-  async applyMessageEvent(payload) {
+  async applyMessageEvent(payload, expectedUserId = null) {
+    const userId = String(expectedUserId ?? this.getUser?.()?.id ?? '');
+    if (!userId || String(this.getUser?.()?.id ?? '') !== userId) return;
     const event = String(payload?.eventType || payload?.event || '').toUpperCase();
     const message = event === 'DELETE' ? payload?.old : payload?.new;
     if (!message?.conversation_id) return;
@@ -177,11 +182,14 @@ export class ConversationStateController {
       if (knownLatest && event === 'UPDATE') chat._rimLastMessagePreview = messagePreview(message);
       if (knownLatest && event === 'DELETE') {
         const latest = resultValue(await this.repository.getLatestMessage(chat.id), null);
+        if (String(this.getUser?.()?.id ?? '') !== userId
+          || !(this.getConversations?.() || []).some(row => String(row.id) === String(chat.id))) return;
         chat._rimLastMessageAt = latest?.created_at || null;
         chat._rimLastMessageId = latest?.id || null;
         chat._rimLastMessagePreview = latest ? messagePreview(latest) : '';
       }
     }
+    if (String(this.getUser?.()?.id ?? '') !== userId) return;
     this.sort();
     this.renderList?.();
   }
@@ -189,24 +197,31 @@ export class ConversationStateController {
   async startRealtime() {
     const user = this.getUser?.();
     if (!user?.id || !this.client) return;
-    if (this.startedForUser === String(user.id) && this.messageChannel && this.readStateChannel) return;
-    await this.stopRealtime();
-    this.startedForUser = String(user.id);
     const userId = String(user.id);
-    this.messageChannel = this.client.channel(`rim-conversation-projection-${userId}`)
+    if (this.startedForUser === userId && this.messageChannel && this.readStateChannel) return;
+    const sequence = ++this.realtimeSequence;
+    await this.stopRealtime({ preserveSequence: true });
+    if (sequence !== this.realtimeSequence || String(this.getUser?.()?.id ?? '') !== userId) return;
+
+    this.startedForUser = userId;
+    this.messageChannel = this.client.channel('rim-conversation-projection-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, payload => {
-        this.applyMessageEvent(payload).catch(error => this.logger?.warn?.('chat.list.realtime.failed', { message: error?.message }));
+        if (sequence !== this.realtimeSequence || this.startedForUser !== userId
+          || String(this.getUser?.()?.id ?? '') !== userId) return;
+        this.applyMessageEvent(payload, userId).catch(error => this.logger?.warn?.('chat.list.realtime.failed', { message: error?.message }));
       })
       .subscribe();
-    this.readStateChannel = this.client.channel(`rim-conversation-read-cursor-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state', filter: `user_id=eq.${userId}` }, payload => {
+    this.readStateChannel = this.client.channel('rim-conversation-read-cursor-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state', filter: 'user_id=eq.' + userId }, payload => {
+        if (sequence !== this.realtimeSequence || this.startedForUser !== userId
+          || String(this.getUser?.()?.id ?? '') !== userId) return;
         const conversationId = payload?.new?.conversation_id || payload?.old?.conversation_id;
         this.refreshUnread(conversationId ? [conversationId] : null).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
       })
       .subscribe();
   }
-
-  async stopRealtime() {
+  async stopRealtime({ preserveSequence = false } = {}) {
+    if (!preserveSequence) this.realtimeSequence++;
     this.refreshToken++;
     this.activityRefreshToken++;
     const channels = [this.messageChannel, this.readStateChannel].filter(Boolean);

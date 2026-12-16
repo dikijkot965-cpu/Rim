@@ -82,3 +82,103 @@ test('disabling read receipts removes the existing Realtime subscription', async
   assert.equal(removed, 1);
   assert.equal(controller.channel, null);
 });
+
+test('read cursor completion cannot mutate a conversation after an account switch', async () => {
+  const request = deferred();
+  let user = { id: 'account-a' };
+  const conversation = { id: 'chat-a', _rimUnreadCount: 4 };
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: { markRead: () => request.promise },
+    client: {}, getConversations: () => [conversation], getUser: () => user,
+    getActiveConversation: () => conversation,
+    getMessages: () => [{ id: 'message-a', created_at: '2026-12-17T00:00:00Z' }],
+    renderList: () => { renders += 1; }
+  });
+  const pending = controller.markActiveConversationRead();
+  user = { id: 'account-b' };
+  request.resolve({ ok: true, value: true });
+  assert.equal(await pending, false);
+  assert.equal(conversation._rimUnreadCount, 4);
+  assert.equal(renders, 0);
+});
+
+test('stale Realtime message callback cannot update the newly active account projection', async () => {
+  let user = { id: 'account-a' };
+  const conversation = { id: 'chat-a', _rimUnreadCount: 0 };
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {}, client: {},
+    getConversations: () => [conversation], getUser: () => user,
+    getActiveConversation: () => null, getMessages: () => [],
+    renderList: () => { renders += 1; }
+  });
+  await controller.applyMessageEvent({ eventType: 'INSERT', new: {
+    id: 'message-a', conversation_id: 'chat-a', sender_id: 'someone',
+    body: 'private preview', created_at: '2026-12-17T00:00:00Z'
+  } }, 'account-a');
+  user = { id: 'account-b' };
+  await controller.applyMessageEvent({ eventType: 'INSERT', new: {
+    id: 'message-b', conversation_id: 'chat-a', sender_id: 'someone',
+    body: 'stale preview', created_at: '2026-12-17T00:01:00Z'
+  } }, 'account-a');
+  assert.equal(conversation._rimLastMessagePreview, 'private preview');
+  assert.equal(renders, 1);
+});
+
+test('concurrent Realtime startup keeps only the latest account subscription', async () => {
+  let user = { id: 'account-a' };
+  const channels = [];
+  const client = {
+    channel(name) {
+      const channel = { name, on() { return this; }, subscribe() { return this; } };
+      channels.push(channel);
+      return channel;
+    },
+    removeChannel: async () => {}
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => [], getUser: () => user,
+    getActiveConversation: () => null, getMessages: () => [], renderList: () => {}
+  });
+  const first = controller.startRealtime();
+  user = { id: 'account-b' };
+  const second = controller.startRealtime();
+  await Promise.all([first, second]);
+  assert.equal(controller.startedForUser, 'account-b');
+  assert.ok(channels.every(channel => channel.name.includes('account-b')));
+  await controller.stopRealtime();
+});
+
+test('read-receipt subscription is rebound when the authenticated account changes', async () => {
+  let user = { id: 'account-a' };
+  const callbacks = [];
+  const removed = [];
+  const client = {
+    channel(name) {
+      const channel = {
+        name,
+        on(event, filter, callback) { callbacks.push(callback); return this; },
+        subscribe() { return this; }
+      };
+      return channel;
+    },
+    removeChannel: async channel => { removed.push(channel.name); }
+  };
+  const controller = new ReadReceiptController({
+    client, getUser: () => user,
+    getActiveConversation: () => ({ id: 'chat-a', type: 'direct' }),
+    getMessages: () => [], getPreferences: () => ({ showRead: true })
+  });
+  let renders = 0;
+  controller.render = async () => { renders += 1; };
+  await controller.bind('chat-a');
+  const staleCallback = callbacks[0];
+  user = { id: 'account-b' };
+  await controller.bind('chat-a');
+  await staleCallback();
+  assert.equal(controller.boundUserId, 'account-b');
+  assert.equal(removed.length, 1);
+  assert.equal(renders, 2);
+  await controller.dispose();
+});
