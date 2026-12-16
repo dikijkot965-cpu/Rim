@@ -233,3 +233,18 @@
   .rim-cs-profile>button{max-width:96px;white-space:normal}
   .rim-cs-footer{margin-left:-18px;margin-right:-18px}
 }
+
+
+/* Final mobile polish: channel surfaces follow Telegram's compact hierarchy. */
+#rimChannelFull{position:fixed;inset:0;z-index:1100;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#0e1720!important;color:#e8eef4!important}
+#rimChannelFull .rim-cf-head{flex:0 0 auto;padding-top:max(7px,env(safe-area-inset-top))}
+#rimChannelFull .rim-cf-scroll{width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+#rimChannelFull .rim-cf-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#rimChannelFull .rim-cf-toolbar button{min-height:38px;border-radius:9px}
+#rimChannelFull .rim-cf-post{max-width:100%;overflow-wrap:anywhere}
+#rimChannelFull button:focus-visible,#rimChannelFull input:focus-visible,#rimChannelFull textarea:focus-visible,.rim-cs-telegram button:focus-visible,.rim-cs-telegram input:focus-visible,.rim-cs-telegram select:focus-visible,.rim-cs-telegram textarea:focus-visible{outline:2px solid #65b8ec;outline-offset:2px}
+.rim-cs-telegram{max-height:min(90dvh,900px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)!important}
+.rim-cs-telegram .rim-cs-card{scroll-margin-top:12px}
+@media(min-width:760px){#rimChannelFull .rim-cf-scroll{max-width:720px;padding-left:22px!important;padding-right:22px!important}#rimChannelFull .rim-cf-head{padding-left:max(16px,calc((100vw - 720px)/2));padding-right:max(16px,calc((100vw - 720px)/2))}}
+@media(max-width:600px){#rimChannelFull .rim-cf-head{min-height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}#rimChannelFull .rim-cf-scroll{padding-left:9px!important;padding-right:9px!important}.rim-cs-telegram{max-height:calc(100dvh - 20px);border-radius:14px!important}.rim-cs-telegram .rim-cs-card{padding:12px}.rim-cs-telegram .rim-cs-header .modal-title{font-size:19px!important}}
+@media(prefers-reduced-motion:reduce){#rimChannelFull *,.rim-cs-telegram *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
