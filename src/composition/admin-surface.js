@@ -75,6 +75,7 @@ export function bindAdminSurface({
     else if (action === 'save-ad') void win.rimSaveAd?.();
     else if (action === 'load-stats') void win.rimLoadStats?.();
     else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
+    else if (action === 'finance-open') void win.rimOpenImperialFinance?.();
     else if (action === 'rin-limits-load') void win.rimAdminLoadRinLimits?.();
     else if (action === 'rin-limits-save') void win.rimAdminSaveRinLimits?.();
     else if (action === 'users-search') void win.rimAdminUsersMode?.('search');
@@ -442,6 +443,11 @@ export function bindAdminSurface({
       main.appendChild(root);
     });
     open('Императорская панель', `
+      <div class="card">
+        <h3>Финансовое управление</h3>
+        <p class="feature-small">Эмиссия внутренних валют, реквизиты пополнения и проверка финансовых заявок. Доступ к операциям дополнительно проверяется сервером.</p>
+        <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="finance-open">Открыть финансовое управление</button>
+      </div>
       <div class="card">
         <h3>Управление рекламой</h3>
         <p class="feature-small">Кампании, баннеры, ссылки и оплата (вручную).</p>
