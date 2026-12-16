@@ -53,8 +53,8 @@ export function renderChannelSettingsShell(channel) {
         <input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="Username участника">
         <select id="rimChannelRoleSelect" class="field">
           <option value="admin">Администратор</option>
-          <option value="moderator">Модератор</option>
-          <option value="member">Обычный подписчик</option>
+          <option value="editor">Редактор</option>
+          <option value="subscriber">Обычный подписчик</option>
         </select>
         <button class="action-btn" type="button" data-rim-cs-action="set-role">Применить роль</button>
       </div>
