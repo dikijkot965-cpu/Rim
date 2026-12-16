@@ -6,6 +6,7 @@
 - Fixed per-device unsubscribe semantics: removing one browser subscription no longer disables push on other devices; account push is disabled only when no registered endpoint remains.
 - Added regression coverage for E2E push routing, generic notification privacy, and multi-device unsubscribe behavior.
 - Added `docs/WEB_PUSH.md` with VAPID secret setup, deployment and Android acceptance steps.
+- Deployed the updated `rim-push` Edge Function to the production RIM Supabase project (version 9); no secrets were changed.
 - No production database migration or production secret mutation was performed. Push delivery still requires VAPID secrets and deployment of the updated `rim-push` Edge Function.
 
 ## 4.1.8-iteration.241 — 2026-12-16
