@@ -101,13 +101,17 @@ export class LiteWriterWorkspace {
     root.className = 'rim-workspace-overlay';
     root.innerHTML = `
       <header class="rim-workspace-head">
-        <button class="icon-btn" type="button" data-back title="Назад">‹</button>
-        <div class="grow"><h2>Lite Writer</h2></div>
-        <button class="action-btn rim-writer-mobile-docs" type="button" data-docs>Документы</button>
-        <button class="action-btn" type="button" data-new-section>＋ Раздел</button>
-        <button class="action-btn" type="button" data-new>＋ Глава</button>
-        <button class="primary-btn" type="button" data-save>Сохранить</button>
-        <button class="icon-btn" type="button" data-tools title="Ещё">⋯</button>
+        <div class="rim-writer-head-leading">
+          <button class="icon-btn" type="button" data-back title="Назад">‹</button>
+          <div class="grow"><h2>Lite Writer</h2></div>
+        </div>
+        <nav class="rim-writer-head-actions" aria-label="Действия редактора">
+          <button class="action-btn rim-writer-mobile-docs" type="button" data-docs>Документы</button>
+          <button class="action-btn" type="button" data-new-section>＋ Раздел</button>
+          <button class="action-btn" type="button" data-new>＋ Глава</button>
+          <button class="primary-btn" type="button" data-save>Сохранить</button>
+          <button class="icon-btn" type="button" data-tools title="Ещё">⋯</button>
+        </nav>
       </header>
       <div class="rim-writer-shell" id="rimWriterShell">
         <aside class="rim-writer-docs" id="rimWriterDocs" aria-label="Документы"></aside>
@@ -151,7 +155,12 @@ export class LiteWriterWorkspace {
     const style = document.createElement('style');
     style.id = 'rim-lite-writer-v30-css';
     style.textContent = `
-      #rimWriterToolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
+      .rim-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px}
+      .rim-writer-head-leading{display:flex;align-items:center;gap:10px;flex:1 1 170px;min-width:0}
+      .rim-writer-head-leading h2{margin:0;font-size:17px;white-space:nowrap}
+      .rim-writer-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 1 auto;flex-wrap:wrap}
+      .rim-writer-head-actions button{min-height:36px;white-space:nowrap}
+            #rimWriterToolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
       #rimWriterToolbar button{min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font-size:12px}
       #rimWriterToolbar button:active{background:var(--gold);color:#17130e}
       #rimWriterEditor{min-height:65vh;outline:none;color:#252525;background:#fff;font:17px/1.72 Georgia,'Times New Roman',serif;overflow-wrap:anywhere}
@@ -160,7 +169,7 @@ export class LiteWriterWorkspace {
       #rimWriterEditor a{color:#245b9a;text-decoration:underline}
       .rim-writer-docs{overflow:auto}.rim-writer-doc{width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid transparent}
       .rim-writer-doc.active{border-color:var(--gold)}.rim-writer-paper{background:#fff!important;color:#252525!important}
-      @media(max-width:700px){#rimWriterToolbar{max-height:110px;overflow:auto;padding:6px}.rim-writer-paper{min-height:100%;padding:20px 16px!important}#rimWriterEditor{min-height:68vh;font-size:16px}}
+      @media(max-width:700px){.rim-workspace-head{align-items:flex-start;gap:8px;padding:8px 10px}.rim-writer-head-leading{flex:1 1 100%;}.rim-writer-head-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rim-writer-head-actions [data-save]{grid-column:span 2}.rim-writer-head-actions [data-tools]{position:absolute;right:10px;top:8px}.rim-writer-head-actions{padding-right:40px}#rimWriterToolbar{max-height:110px;overflow:auto;padding:6px}.rim-writer-paper{min-height:100%;padding:20px 16px!important}#rimWriterEditor{min-height:68vh;font-size:16px}}
     `;
     document.head.append(style);
   }
