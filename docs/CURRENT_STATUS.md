@@ -173,7 +173,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 179 applied production migrations; 179 local SQL sources; 179 exact version matches; db push blocked.
+- Production migration ledger: 181 applied production migrations; 181 local SQL sources; 181 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
@@ -670,3 +670,12 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Remaining live warnings: leaked-password protection is disabled; rim_e2e_diagnostics has two permissive SELECT policies that can be consolidated in a reviewed migration.
 - Production db push remains blocked pending full live-schema diff, migration replay and function/RLS/policy equivalence checks. Two additive RIN migrations were applied and reconciled; no broad db push was run.
 - Financial code, financial migrations and banking behavior were excluded from this maintenance work.
+
+
+## Telegram Channel Bridge — 2026-12-17
+- Added the owner-scoped Telegram-to-RIM channel bridge schema and atomic post-publication RPC in production migrations `20261217042858` and `20261217043002`.
+- Deployed Supabase Edge Function `telegram-channel-bridge` (ACTIVE, version 1, `verify_jwt=false` with request-level Telegram secret validation and explicit RIM JWT validation for management actions).
+- Verified the Edge Function health endpoint reports `ok=true` and `telegram_token_configured=true`; the secret value is never returned.
+- Backend mapping management supports list/create/activate/deactivate/delete and webhook setup. Creating a mapping verifies Telegram bot administrator status and RIM channel ownership; E2E-enabled RIM channels are rejected.
+- Text and photo posts are supported; edits update the corresponding RIM post; the delivery ledger and post write are atomic. Video/document/audio/voice/animation payloads currently preserve source text/link with a clear unsupported-media note. Albums are currently mirrored as individual posts.
+- Activation remains pending: a RIM owner must create a mapping for the chosen Telegram channel and RIM destination. No channel identifiers were available in this implementation session.
