@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   collectTelegramMedia,
   collectPrivateTelegramImage,
+  privateImageRejectionMessage,
   privateImageExtension,
   privateImageRejectionMessage,
   sniffPrivateImageMime,
@@ -157,4 +158,12 @@ test('private image permanent validation failures are acknowledged without webho
     assert.match(privateImageRejectionMessage(new Error(code)), /формат изображения/);
   }
   assert.equal(privateImageRejectionMessage(new Error('telegram_file_download_failed')), null);
+});
+
+
+test('private Telegram image rejection helper returns safe user-facing messages', () => {
+  assert.match(privateImageRejectionMessage(new Error('telegram_private_image_too_large')), /5 МБ/);
+  assert.match(privateImageRejectionMessage(new Error('telegram_private_image_type_mismatch')), /формат изображения/);
+  assert.match(privateImageRejectionMessage(new Error('telegram_photo_path_invalid')), /формат изображения/);
+  assert.equal(privateImageRejectionMessage(new Error('network_timeout')), null);
 });
