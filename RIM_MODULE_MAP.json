@@ -180,7 +180,8 @@
       "src/security/e2e/device-link-transfer-crypto.js",
       "src/security/e2e/device-link-transfer-vault.js",
       "src/security/e2e/media-crypto.js",
-      "src/security/e2e/signal-group-state-store.js"
+      "src/security/e2e/signal-group-state-store.js",
+      "src/security/e2e/protocol-provider.js"
     ],
     "tests": [
       "tests/banking-directory-migration-contract.test.js",
