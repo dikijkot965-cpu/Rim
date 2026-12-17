@@ -74,4 +74,9 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 ## `/last` image history
 - The private bot's `/last [N]` now has source support for sending image messages and GIFs inline, with short-lived signed URLs. Other attachments retain safe placeholder text. Messages are sent in chronological order.
 - The history RPC checks active link, selected conversation membership, `e2e_mode='off'`, `is_secret=false`, and message-level encryption markers. Its execution is restricted to `service_role`.
-- Production migrations `20261217124904` and `20261217125005` are applied. The Edge Function v13 deployment is pending automated verification.
+- Production migrations `20261217124904` and `20261217125005` are applied. The Edge Function v14 is deployed and ACTIVE; automated verification passed.
+## v14 deployment
+- Supabase `telegram-channel-bridge` v14 is ACTIVE with two-way private image transport and image-aware `/last` history.
+- Deployment bundle SHA-256: `3c4ea46b845f51c803b3e36c354cf857fd5da2c32f259a8ba7e68d86fd456c5d`.
+- Production migration ledger is aligned at 194/194. The private-image SQL integration verifies RPC grants, idempotency, E2E/secret filtering and attachment placeholders.
+- Live user acceptance is still outstanding because there are currently no active Telegram bot links.
