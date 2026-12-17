@@ -105,3 +105,14 @@ test('Telegram media downloader uses a defined MIME allowlist and bounded networ
   assert.ok(edge.includes('AbortSignal.timeout(8000)'));
   assert.ok(mediaHelpers.includes('function isAllowedMediaMimeType'));
 });
+
+
+test('Private Telegram bot supports bounded image uploads and media-aware notification claims', () => {
+  assert.match(edge, /collectPrivateTelegramImage\(message\)/);
+  assert.match(edge, /rim_telegram_bot_send_photo/);
+  assert.match(edge, /rim_telegram_claim_notifications_with_media/);
+  assert.match(edge, /createSignedUrl\(String\(job\.image_path\), 120\)/);
+  assert.match(edge, /sendAnimation/);
+  assert.match(edge, /telegram_private_image_too_large/);
+  assert.match(edge, /telegram_private_image_type_mismatch/);
+});
