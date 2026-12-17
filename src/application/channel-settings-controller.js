@@ -19,7 +19,7 @@ function formatWhen(value) {
   }
 }
 
-export function renderChannelSettingsShell(channel, { canManageRoles = false } = {}) {
+export function renderChannelSettingsShell(channel, { canManageRoles = false, canManageTelegramBridge = false } = {}) {
   const id = escapeHtml(channel.id);
   const title = escapeHtml(channel.title || '');
   const description = escapeHtml(channel.description || '');
@@ -38,6 +38,15 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
     `<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="${CHANNEL_MEMBER_ROLES.ADMIN}">Администратор</option><option value="${CHANNEL_MEMBER_ROLES.MODERATOR}">Модератор</option><option value="${CHANNEL_MEMBER_ROLES.SUBSCRIBER}">Подписчик</option></select>`,
     '<button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Назначать роли может владелец канала. Владелец защищён от изменения собственной роли.</p></section>'
   ].join('') : '';
+  const telegramBridgeManagement = canManageTelegramBridge ? `
+    <section class="rim-cs-card rim-cs-telegram-bridge">
+      <div class="rim-cs-card-heading"><span>Автопубликация из Telegram</span><small>Telegram → RIM</small></div>
+      <p class="rim-cs-hint">Публикации из выбранного Telegram-канала будут автоматически появляться в этом канале RIM. Бот должен быть администратором источника.</p>
+      <label for="rimTelegramBridgeSource">Username или ID Telegram-канала</label>
+      <input id="rimTelegramBridgeSource" class="field" maxlength="32" placeholder="@channelname или -100…" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="telegram-bridge-create">Подключить Telegram-канал</button>
+      <div id="rimTelegramBridgeList" class="rim-cs-data-list" role="status">Загружаем подключения…</div>
+    </section>` : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
     <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span></header>
     <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
@@ -52,6 +61,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false } =
       <div class="rim-cs-card-heading rim-cs-discussion-heading"><span>Обсуждение</span><small>Связанный групповой чат</small></div><select id="rimChGroup" class="field" disabled><option value="">Загрузка групп…</option></select>
       <p class="rim-cs-hint">Подключённая группа используется для обсуждений публикаций.</p></section>
     ${roleManagement}
+    ${telegramBridgeManagement}
     <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
     <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
     <section class="rim-cs-card rim-cs-security-card"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
@@ -216,8 +226,135 @@ export class ChannelSettingsController {
       case 'set-role':
         this.window?.rimSetChannelMemberRoleByName?.();
         break;
+      case 'telegram-bridge-create':
+        void this.#createTelegramBridge(el);
+        break;
+      case 'telegram-bridge-toggle':
+        void this.#setTelegramBridgeActive(el);
+        break;
+      case 'telegram-bridge-delete':
+        void this.#deleteTelegramBridge(el);
+        break;
       default:
         break;
+    }
+  }
+
+  async #invokeTelegramBridge(body) {
+    const invoke = this.repository?.client?.functions?.invoke;
+    if (typeof invoke !== 'function') throw new Error('Telegram Bridge API недоступен. Обновите клиент РИМа.');
+    const { data, error } = await invoke.call(this.repository.client.functions, 'telegram-channel-bridge', { body });
+    if (error) throw error;
+    if (data?.error) throw new Error(this.#telegramBridgeError(data.error));
+    return data;
+  }
+
+  #telegramBridgeError(code) {
+    const messages = {
+      telegram_bot_must_be_channel_admin: 'Добавьте Telegram-бота администратором исходного канала и повторите попытку.',
+      telegram_source_must_be_a_channel: 'Укажите именно Telegram-канал, а не группу или пользователя.',
+      e2e_channels_cannot_be_mirrored: 'В канал с обязательным E2E-шифрованием нельзя передавать открытые публикации.',
+      rim_channel_not_owned: 'Подключать Telegram-источник может только владелец канала RIM.',
+      telegram_bot_token_missing: 'В Supabase не настроен токен Telegram-бота.',
+      invalid_telegram_chat_or_rim_channel: 'Проверьте username Telegram-канала и выбранный канал RIM.'
+    };
+    return messages[code] || code || 'Не удалось выполнить операцию Telegram Bridge.';
+  }
+
+  async #loadTelegramBridges(root, channel) {
+    const output = root?.querySelector?.('#rimTelegramBridgeList');
+    if (!output) return;
+    output.textContent = 'Загружаем подключения…';
+    try {
+      const result = await this.#invokeTelegramBridge({ action: 'list' });
+      if (!root.isConnected || String(this.getChannel?.()?.id) !== String(channel.id)) return;
+      const bridges = (Array.isArray(result.bridges) ? result.bridges : [])
+        .filter(item => String(item.rim_channel_id) === String(channel.id));
+      if (!bridges.length) {
+        output.innerHTML = '<p class="rim-cs-hint">Telegram-источники пока не подключены.</p>';
+        return;
+      }
+      output.innerHTML = bridges.map(item => {
+        const title = escapeHtml(item.telegram_title || item.telegram_username || String(item.telegram_chat_id));
+        const source = escapeHtml(item.telegram_username ? '@' + item.telegram_username : String(item.telegram_chat_id));
+        const status = item.is_active ? 'Активен' : 'Приостановлен';
+        const toggleLabel = item.is_active ? 'Приостановить' : 'Включить';
+        return \`<div class="rim-cs-telegram-bridge-row">
+          <div class="rim-cs-telegram-bridge-copy"><b>\${title}</b><small>\${source} · \${status}</small></div>
+          <div class="rim-channel-member-actions">
+            <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-toggle" data-bridge-id="\${escapeHtml(item.id)}" data-next-active="\${String(!item.is_active)}">\${toggleLabel}</button>
+            <button class="action-btn danger-btn" type="button" data-rim-cs-action="telegram-bridge-delete" data-bridge-id="\${escapeHtml(item.id)}">Удалить</button>
+          </div>
+        </div>\`;
+      }).join('');
+    } catch (error) {
+      if (root?.isConnected) output.innerHTML = \`<p class="notice">\${escapeHtml(error?.message || 'Не удалось загрузить подключения.')}</p>\`;
+      this.logger?.warn?.('channels.telegram_bridge.list.failed', { message: error?.message });
+    }
+  }
+
+  async #createTelegramBridge(button) {
+    const root = this.boundRoot;
+    const channel = this.getChannel?.();
+    const input = root?.querySelector?.('#rimTelegramBridgeSource');
+    const source = String(input?.value || '').trim();
+    if (!channel?.id || !source) { this.#say('Укажите @username или числовой ID Telegram-канала.'); return; }
+    if (button?.disabled) return;
+    if (button) { button.disabled = true; button.textContent = 'Подключаем…'; }
+    try {
+      await this.#invokeTelegramBridge({
+        action: 'create',
+        telegram_chat_id: source,
+        rim_channel_id: channel.id,
+        sync_edits: true,
+        include_source_link: true
+      });
+      if (input) input.value = '';
+      this.#say('Telegram-канал подключён. Webhook настроен автоматически.');
+      await this.#loadTelegramBridges(root, channel);
+    } catch (error) {
+      this.#say(error?.message || 'Не удалось подключить Telegram-канал.');
+      this.logger?.warn?.('channels.telegram_bridge.create.failed', { message: error?.message });
+    } finally {
+      if (button?.isConnected) { button.disabled = false; button.textContent = 'Подключить Telegram-канал'; }
+    }
+  }
+
+  async #setTelegramBridgeActive(button) {
+    const root = this.boundRoot;
+    const channel = this.getChannel?.();
+    const bridgeId = button?.dataset?.bridgeId;
+    if (!bridgeId || !channel?.id) return;
+    button.disabled = true;
+    try {
+      await this.#invokeTelegramBridge({
+        action: 'set_active',
+        bridge_id: bridgeId,
+        is_active: button.dataset.nextActive === 'true'
+      });
+      await this.#loadTelegramBridges(root, channel);
+    } catch (error) {
+      this.#say(error?.message || 'Не удалось изменить состояние подключения.');
+    } finally {
+      if (button?.isConnected) button.disabled = false;
+    }
+  }
+
+  async #deleteTelegramBridge(button) {
+    const root = this.boundRoot;
+    const channel = this.getChannel?.();
+    const bridgeId = button?.dataset?.bridgeId;
+    if (!bridgeId || !channel?.id) return;
+    if (typeof this.window?.confirm === 'function' && !this.window.confirm('Удалить связь Telegram с этим каналом RIM?')) return;
+    button.disabled = true;
+    try {
+      await this.#invokeTelegramBridge({ action: 'delete', bridge_id: bridgeId });
+      this.#say('Связь Telegram удалена.');
+      await this.#loadTelegramBridges(root, channel);
+    } catch (error) {
+      this.#say(error?.message || 'Не удалось удалить подключение.');
+    } finally {
+      if (button?.isConnected) button.disabled = false;
     }
   }
 
@@ -306,13 +443,17 @@ export class ChannelSettingsController {
       }
 
       const canManageRoles = String(channel.owner_id) === String(user.id) || this.window?.isImperator?.() === true;
-      const html = renderChannelSettingsShell(channel, { canManageRoles });
+      const canManageTelegramBridge = String(channel.owner_id) === String(user.id);
+      const html = renderChannelSettingsShell(channel, { canManageRoles, canManageTelegramBridge });
       this.showModal(html);
 
       const safeId = String(channel.id).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const root = this.document?.querySelector?.(`.rim-channel-settings[data-channel-settings="${safeId}"]`)
         || this.document?.querySelector?.('.rim-channel-settings');
-      if (root) this.#bindRoot(root);
+      if (root) {
+        this.#bindRoot(root);
+        if (canManageTelegramBridge) void this.#loadTelegramBridges(root, channel);
+      }
 
       // Ancillary hydration after shell is visible — same contract as legacy.
       const ancillary = await this.repository.getAncillary(channel.id, { includeInvites: canManageRoles });
