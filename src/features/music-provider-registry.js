@@ -11,13 +11,9 @@ export class MusicProviderRegistry {
   }
 
   async search(query, { limit = 20, offset = 0, signal } = {}) {
-    const jobs = [
-      this.audius.search(query, { limit, offset, signal }).then(rows => rows.map(track => ({ ...track, provider: 'audius' })))
-    ];
-    if (Number(offset) === 0 && this.youtubeMusic) {
-      jobs.push(this.youtubeMusic.search(query, { limit, offset, signal })
-        .then(rows => rows.map(track => ({ ...track, provider: 'youtube-music' }))));
-    }
+    const jobs = [];
+    if (Number(offset) === 0 && this.youtubeMusic) jobs.push(this.youtubeMusic.search(query, { limit: Math.min(50, limit), offset, signal }).then(rows => rows.map(track => ({ ...track, provider: 'youtube-music' }))));
+    jobs.push(this.audius.search(query, { limit: Math.min(30, limit), offset, signal }).then(rows => rows.map(track => ({ ...track, provider: 'audius' }))));
     const settled = await Promise.allSettled(jobs);
     const tracks = [];
     const failures = [];
