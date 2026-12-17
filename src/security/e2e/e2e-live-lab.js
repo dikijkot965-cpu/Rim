@@ -24,7 +24,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
     .rim-e2e-lab h2{font-size:18px;margin:0 0 6px}.rim-e2e-lab p{margin:6px 0;color:#b9c7d8}.rim-e2e-lab label{display:block;margin:10px 0 4px;color:#cbd7e5}.rim-e2e-lab input{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #52647a;background:#172333;color:#fff}.rim-e2e-lab button{border:1px solid #61748b;border-radius:8px;background:#24364c;color:#fff;padding:9px 11px;margin:8px 6px 0 0;font-weight:600}.rim-e2e-lab button:disabled{opacity:.5}.rim-e2e-lab .danger{border-color:#9c684a}.rim-e2e-lab pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1019;border-radius:8px;padding:10px;max-height:190px;overflow:auto;color:#dce8f5}.rim-e2e-lab .muted{font-size:12px;color:#9eb0c5}
   `;
   const title = el('h2', 'RIM · E2E Live Lab');
-  const intro = el('p', 'Экспериментальная проверка реального Signal SDK и Supabase Relay в уже активированных E2E-областях. Лаборатория не включает E2E и не меняет режим переписки.');
+  const intro = el('p', 'Проверка реального Signal SDK и Supabase Relay в уже активированных E2E-областях. Отправка тестового сообщения не требует challenge/ACK: проверка подлинности собеседника — отдельная необязательная операция.');
   const status = el('p', 'Состояние: проверка сессии…');
   const account = el('p', 'Аккаунт: —');
   const warning = el('p', 'Регистрация устройства создаст локальную криптографическую идентичность и опубликует публичные prekeys. Приватные ключи остаются на этом устройстве. Не очищайте данные браузера после регистрации.', 'muted');
@@ -120,7 +120,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       if (!['direct', 'group', 'private_channel'].includes(selectedScope)) throw new Error('Выбран неподдерживаемый тип E2E-области.');
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) throw new Error('Укажи корректный UUID E2E-переписки.');
       if (selectedScope === 'direct' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) throw new Error('Для личного теста укажи UUID второго аккаунта.');
-      if (!runtime.client || runtime.userId !== senderId || !['relay-connected-unverified', 'relay-verified'].includes(runtime.state)) throw new Error('Сначала запусти SDK и подключи Relay на этом аккаунте. Второй участник также должен быть подключён.');
+      if (!runtime.client || runtime.userId !== senderId || !['relay-connected-unverified', 'relay-verified'].includes(runtime.state)) throw new Error('Сначала запусти SDK и подключи Relay на этом аккаунте. У получателя должно быть зарегистрировано совместимое устройство с опубликованными prekeys; он может быть офлайн.');
 
       const table = selectedScope === 'private_channel' ? 'channels' : 'conversations';
       const fields = selectedScope === 'private_channel' ? 'id,is_public,e2e_mode' : 'id,type,is_private,is_secret,e2e_mode';
@@ -140,9 +140,8 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       if (selectedScope === 'direct' && (memberIds.length !== 2 || !memberIds.includes(targetId))) throw new Error('Личный диалог не содержит ровно эти два аккаунта. Отправка отменена.');
 
       const testText = `RIM E2E LIVE TEST ${selectedScope} ${new Date().toISOString()} ${windowRef.crypto.randomUUID()}`;
-      log(`Проверяю зашифрованный challenge/ACK для ${memberIds.length} участников (${selectedScope}).`);
-      const verification = await runtime.verifyScopeExchange({ type: selectedScope, id: conversationId }, memberIds);
-      log(`Проверка участников завершена: подтверждено ${verification.verifiedPeerCount}.`);
+      log(`Отправляю первое E2E-сообщение без предварительного challenge/ACK. Участников: ${memberIds.length}; область: ${selectedScope}.`);
+      log('SDK самостоятельно использует опубликованные prekeys для установления зашифрованной сессии. Отдельная проверка отпечатка не блокирует отправку.');
       const result = selectedScope === 'direct'
         ? await runtime.sendDirect(targetId, testText, { conversationId, clientMessageId: windowRef.crypto.randomUUID() })
         : await runtime.sendGroup(memberIds, testText, { conversationId, scopeType: selectedScope, clientMessageId: windowRef.crypto.randomUUID() });
