@@ -1,6 +1,6 @@
 ## Current production state — 2026-12-17
 
-- Production migration parity: 178 applied / 178 repository SQL sources / 178 exact matches; `db_push_allowed=false`.
+- Production migration parity: 179 applied / 179 repository SQL sources / 179 exact matches; `db_push_allowed=false`.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -8,7 +8,7 @@
 ## Current financial production state — 2026-12-13
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
-- Migration parity: 178 applied / 178 repository SQL sources / 178 exact matches; `db_push_allowed=false`.
+- Migration parity: 179 applied / 179 repository SQL sources / 179 exact matches; `db_push_allowed=false`.
 - Financial domain: 28 guarded finance/bank/exchange RPCs; private ledger and banking schema are deployed.
 - Live usage remains minimal: 2 currencies, 2 accounts, 0 posted transactions, 0 journal entries, 0 holds, 1 bank, 1 deposit product, no loan products or exchange orders/trades.
 - Finance workspaces in Tools are split into Wallet, Currencies, Emission, Banks and Exchanges. A manual deposit/withdrawal request queue is now deployed; it does not process payments automatically. RCB and financial analytics remain explicitly unavailable.
@@ -173,7 +173,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 178 applied production migrations; 178 local SQL sources; 178 exact version matches; db push blocked.
+- Production migration ledger: 179 applied production migrations; 179 local SQL sources; 179 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
@@ -664,7 +664,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Main includes account-scoped conversation projections, generation-guarded Realtime lifecycle, account-aware read receipts, stale-navigation cancellation, mobile composer focus restoration, channel E2E epoch checks, Favorites lifecycle guards, and safer RIN forwarding.
 - RIN automatic triggers are restricted to the installed personal direct conversation. The trigger claim is acquired before source-message content is read. Edge requests are capped at 1 MiB and oversized requests return HTTP 413.
-- Live RIM Supabase project xxvcsaomkyknudoaixbs reports 178 migration versions; the repository contains 178 migration files and the production ledger records 178 exact matches. The separate Studio project is not the RIM database.
+- Live RIM Supabase project xxvcsaomkyknudoaixbs reports 179 migration versions; the repository contains 179 migration files and the production ledger records 179 exact matches. The separate Studio project is not the RIM database.
 - rim_rin_message_versions has RLS enabled and grants only to service_role and the database owner; no anon or authenticated table grants were observed.
 - Security lint reports 101 authenticated-executable SECURITY DEFINER functions; the inspected functions deny anon execution and use authenticated identity checks. Admin RPCs inspected explicitly require superadmin. Do not revoke grants wholesale because some functions are used by RLS policies and application RPC contracts.
 - Remaining live warnings: leaked-password protection is disabled; rim_e2e_diagnostics has two permissive SELECT policies that can be consolidated in a reviewed migration.
