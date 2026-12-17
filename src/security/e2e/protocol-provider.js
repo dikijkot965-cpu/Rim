@@ -58,20 +58,43 @@ export function createOpenE2EEProtocolProvider({
   importClientModule = () => import('@open-e2ee/signal-protocol-sdk/client')
 } = {}) {
   let modulesPromise = null;
+  let webStorePromise = null;
+  let clientModulePromise = null;
   const load = () => {
     if (!modulesPromise) {
-      modulesPromise = Promise.all([
-        importSdk(), importWebSqliteStore(), importWebStore(), importClientModule()
-      ]).then(([sdk, webSqlite, webStore, clientModule]) => ({
-        sdk, webSqlite, webStore, clientModule
-      })).catch(error => {
-        modulesPromise = null;
-        throw error;
-      });
+      modulesPromise = Promise.all([importSdk(), importWebSqliteStore()])
+        .then(([sdk, webSqlite]) => ({ sdk, webSqlite }))
+        .catch(error => {
+          modulesPromise = null;
+          throw error;
+        });
     }
     return modulesPromise;
   };
-
+  const loadWebStore = async modules => {
+    if (modules?.webStore) return modules.webStore;
+    if (!webStorePromise) {
+      webStorePromise = importWebStore().catch(error => {
+        webStorePromise = null;
+        throw error;
+      });
+    }
+    const webStore = await webStorePromise;
+    if (modules && typeof modules === 'object') modules.webStore = webStore;
+    return webStore;
+  };
+  const loadClientModule = async modules => {
+    if (modules?.clientModule) return modules.clientModule;
+    if (!clientModulePromise) {
+      clientModulePromise = importClientModule().catch(error => {
+        clientModulePromise = null;
+        throw error;
+      });
+    }
+    const clientModule = await clientModulePromise;
+    if (modules && typeof modules === 'object') modules.clientModule = clientModule;
+    return clientModule;
+  };
   return Object.freeze({
     id: 'open-e2ee-signal',
     contractVersion: RIM_E2E_PROTOCOL_CONTRACT_VERSION,
@@ -89,7 +112,8 @@ export function createOpenE2EEProtocolProvider({
     },
 
     async openFallbackStorage(modules, { name } = {}) {
-      const Store = modules?.webStore?.IndexedDbSignalProtocolStore;
+      const webStore = await loadWebStore(modules);
+      const Store = webStore?.IndexedDbSignalProtocolStore;
       if (typeof Store !== 'function') {
         throw new Error('The selected protocol provider has no encrypted IndexedDB fallback store.');
       }
@@ -119,8 +143,9 @@ export function createOpenE2EEProtocolProvider({
       return client;
     },
 
-    bindLifecycle(modules, client, appState) {
-      const bind = modules?.clientModule?.bindSignalProtocolRelayLifecycle;
+    async bindLifecycle(modules, client, appState) {
+      const clientModule = await loadClientModule(modules);
+      const bind = clientModule?.bindSignalProtocolRelayLifecycle;
       return typeof bind === 'function' ? bind(client, appState) : null;
     }
   });
