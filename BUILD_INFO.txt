@@ -1,20 +1,16 @@
-RIM 4.1.8 — Iteration 242 (client source); Web Push delivery hardening
+RIM 4.1.8 — Iteration 243 (client source); immutable release provenance
 
-Scope: Web Push/VAPID completion; Finance modules are excluded.
+Scope: production release integrity and readiness evidence. No feature-completeness or GA certification is implied.
 
-- Routed accepted E2E messages through the push dispatcher using opaque message/scope references only.
-- Added server-side active E2E scope and conversation-membership checks for generic protected-message notifications.
-- Protected-chat notifications never include decrypted previews, ciphertext, sender profile details or remote avatar URLs.
-- Added per-sender/per-conversation abuse rate limiting for opaque E2E notification requests.
-- Fixed per-device unsubscribe so removing one browser does not disable other account devices.
-- Added regression coverage and VAPID deployment/Android acceptance documentation.
-- Bumped the visible application and package version to Iteration 242.
-- Deployed the updated `rim-push` Edge Function to the production RIM Supabase project as version 10.
+- Require a new, unused package iteration for every published GitHub Release.
+- Refuse to overwrite an existing release or mutate an existing Git tag.
+- Verify the created release tag resolves to the exact source commit that passed the build and packaging workflow.
+- Add pull-request preflight checks for tag/release uniqueness and regression tests for release provenance.
+- Record the current production readiness gates and the verified Supabase security-function inventory in docs/PRODUCTION_READINESS.md.
 
 Deployment boundary:
-- Source changes are committed to main.
-- Production `rim-push` is ACTIVE at version 10 with `verify_jwt=true`; deployed source exactly matches `main`.
-- Added strict VAPID public/private key and subject validation, browser-side key validation, stale-key rotation cleanup, and concurrent subscribe deduplication.
-- VAPID secret values were not read or changed; physical Android delivery remains unverified.
-- Physical Android background-delivery acceptance has not yet been run.
-- No production database migration was created or applied for Web Push.
+- This source change is prepared on release/production-readiness-20261217; it is not yet merged or deployed.
+- No production database migration was created or applied.
+- No production Edge Function was deployed or changed.
+- No production secret or Auth setting was changed.
+- Existing v4.1.8-iteration.242 tag is intentionally left untouched; its historical tag/Release metadata mismatch is documented. Iteration 243 will use a new tag.
