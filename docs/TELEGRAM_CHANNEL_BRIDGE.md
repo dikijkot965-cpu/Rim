@@ -70,7 +70,7 @@ Commands:
 - `/use 1` — choose the conversation used for outgoing Telegram text.
 - `/last` or `/last 15` — retrieve recent messages from the selected eligible conversation.
 - `/notify_on` and `/notify_off` — enable or disable incoming RIM message notifications.
-- `/stop` — disable the bot link and clear queued notifications without deleting the RIM account or message history.
+- `/stop` — disable the bot link and clear queued notifications without deleting the RIM account or message history.\n\nThe same setup call registers these commands with Telegram, so they appear in the client's native bot-command menu.
 
 Private bot messages are inserted into the canonical `chat_messages` table with an idempotency key derived from Telegram's update ID. Incoming RIM notifications use an outbox containing only a message ID and recipient ID; the text is read from the canonical RIM row when dispatching. No second RIM message copy is stored. Telegram necessarily stores the messages it sends to the user's Telegram chat, under Telegram's own service and retention rules.
 

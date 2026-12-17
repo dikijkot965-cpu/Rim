@@ -65,6 +65,18 @@ async function configureWebhook() {
     drop_pending_updates: false,
     max_connections: 20
   });
+  await telegram("setMyCommands", {
+    commands: [
+      { command: "start", description: "Подключить Telegram к RIM" },
+      { command: "help", description: "Показать справку" },
+      { command: "chats", description: "Список доступных бесед" },
+      { command: "use", description: "Выбрать беседу по номеру" },
+      { command: "last", description: "Последние сообщения выбранной беседы" },
+      { command: "notify_on", description: "Включить уведомления RIM" },
+      { command: "notify_off", description: "Выключить уведомления RIM" },
+      { command: "stop", description: "Отключить Telegram-бота" }
+    ]
+  });
   return { configured: result === true, bot_username: me.username ?? null, webhook_url: url };
 }
 
