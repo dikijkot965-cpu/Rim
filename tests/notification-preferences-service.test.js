@@ -164,7 +164,7 @@ test('VAPID key rotation removes the old endpoint before subscribing with the ne
     }
   });
   const result = await service.subscribePush();
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, true, result.error?.message || 'push subscription failed without an error');
   assert.equal(oldUnsubscribed, true);
   assert.deepEqual(calls.map(call => call[0]), ['public_key', 'unsubscribe', 'subscribe']);
   assert.equal(calls[1][1], 'https://push.example/old');
