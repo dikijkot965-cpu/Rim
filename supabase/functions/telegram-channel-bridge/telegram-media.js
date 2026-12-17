@@ -7,6 +7,10 @@ const MIME_BY_EXTENSION = {
   wav: "audio/wav", pdf: "application/pdf", zip: "application/zip"
 };
 
+export function mimeTypeForExtension(extension) {
+  return MIME_BY_EXTENSION[String(extension ?? "").toLowerCase()] ?? null;
+}
+
 export function safeMediaExtension(filePath, mimeType, kind) {
   const match = /\.([a-z0-9]{1,8})$/i.exec(String(filePath ?? ""));
   if (match) return match[1].toLowerCase();

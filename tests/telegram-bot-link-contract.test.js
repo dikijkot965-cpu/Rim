@@ -55,3 +55,11 @@ test('Telegram bot webhook supports private messages and channel posts on the sa
   assert.match(bridge, /action === "bot-info"/);
   assert.match(bridge, /url\.pathname\.endsWith\("\/dispatch"\)/);
 });
+
+test('Telegram bridge media fallback and dispatch are bounded', () => {
+  assert.match(bridge, /mimeTypeForExtension\(extension\)/);
+  assert.doesNotMatch(bridge, /MIME_BY_EXTENSION\[extension\]/);
+  assert.match(bridge, /AbortSignal\.timeout\(8000\)/);
+  assert.match(bridge, /p_limit: 10/);
+  assert.match(bridge, /Promise\.all\(\(jobs \?\? \[\]\)\.map/);
+});

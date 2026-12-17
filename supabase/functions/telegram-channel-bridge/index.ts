@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import {
   MAX_TELEGRAM_FILE_BYTES,
   collectTelegramMedia,
+  mimeTypeForExtension,
   readBoundedRequest,
   readBoundedResponse,
   safeMediaExtension,
@@ -35,7 +36,8 @@ async function telegram(method: string, payload?: Record<string, unknown>) {
   const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload ?? {})
+    body: JSON.stringify(payload ?? {}),
+    signal: AbortSignal.timeout(8000)
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok) {
@@ -78,7 +80,7 @@ async function downloadTelegramMedia(descriptor: any, channelId: string, message
   if (!response.ok) throw new Error("telegram_file_download_failed");
   const bytes = await readBoundedResponse(response);
   const extension = safeMediaExtension(filePath, descriptor.mime_type, descriptor.kind);
-  const requestedMime = String(descriptor.mime_type || MIME_BY_EXTENSION[extension] || "application/octet-stream").toLowerCase();
+  const requestedMime = String(descriptor.mime_type || mimeTypeForExtension(extension) || "application/octet-stream").toLowerCase();
   const contentType = ALLOWED_MEDIA_MIME_TYPES.has(requestedMime) ? requestedMime : "application/octet-stream";
   const path = "channels/" + channelId + "/telegram/" + String(message.chat.id) + "/" +
     String(message.message_id) + "/" + String(index) + "." + extension;
@@ -272,10 +274,10 @@ async function handleDispatch(req: Request) {
   if (supplied.length < 32) return json({ ok: false }, 401);
   const authorized = await db.rpc("rim_telegram_dispatch_authorized", { p_secret: supplied });
   if (authorized.error || authorized.data !== true) return json({ ok: false }, 401);
-  const { data: jobs, error } = await db.rpc("rim_telegram_claim_notifications", { p_limit: 40 });
+  const { data: jobs, error } = await db.rpc("rim_telegram_claim_notifications", { p_limit: 10 });
   if (error) throw new Error("telegram_notification_claim_failed");
   let sent = 0, failed = 0;
-  for (const job of jobs ?? []) {
+  await Promise.all((jobs ?? []).map(async (job: any) => {
     try {
       const sender = String(job.sender_name || "Пользователь RIM").slice(0, 80);
       const conversation = String(job.conversation_title || "RIM").slice(0, 80);
@@ -292,7 +294,7 @@ async function handleDispatch(req: Request) {
         p_error: (error instanceof Error ? error.message : "delivery_failed").slice(0, 400)
       });
     }
-  }
+  }));
   return json({ ok: true, sent, failed });
 }
 

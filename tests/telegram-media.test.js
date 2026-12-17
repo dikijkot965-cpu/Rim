@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectTelegramMedia,
+  mimeTypeForExtension,
   readBoundedRequest,
   readBoundedResponse,
   safeMediaExtension,
@@ -88,4 +89,11 @@ test('bounded request reader rejects declared and streamed oversize request bodi
 test('bounded request reader accepts a request at the exact byte limit', async () => {
   const request = new Request('https://rim.invalid', { method: 'POST', body: '12345' });
   assert.equal(await readBoundedRequest(request, 5), '12345');
+});
+
+test('MIME lookup for extension is exported and handles unknown extensions safely', () => {
+  assert.equal(mimeTypeForExtension('pdf'), 'application/pdf');
+  assert.equal(mimeTypeForExtension('webm'), 'video/webm');
+  assert.equal(mimeTypeForExtension('tgs'), null);
+  assert.equal(mimeTypeForExtension('unknown'), null);
 });
