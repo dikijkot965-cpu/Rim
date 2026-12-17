@@ -88,3 +88,22 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - Private bot supports text and image relay (JPG, PNG, WEBP, GIF up to 5 MiB) in both directions. `/last` includes image/GIF previews; other private attachments remain placeholders. Permanent invalid/oversized image updates receive a user-facing rejection and an acknowledged webhook response; transient failures remain retryable.
 - Migrations `20261217123559`, `20261217124904` and `20261217125005` are applied; production migration parity is 194/194.
 - CI: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 Chromium smoke tests, PostgreSQL private-image/history integration, platform hardening, Cloudflare build and Pages deployment passed. No linked bot users exist yet, so live account-linked acceptance remains outstanding.
+
+## Integration reliability correction — 2026-12-17
+
+Production log review identified two Telegram API failure modes during channel linking:
+- `getChatMember` can return `Bad Request: member list is inaccessible` when the bot cannot inspect channel membership. The management endpoint now returns the actionable `telegram_bot_must_be_channel_admin` response (HTTP 409) instead of an opaque HTTP 500.
+- Repeated mapping creation called `setWebhook` each time. Telegram rate-limited this with HTTP 429 (`retry_after`). Webhook setup now checks `getWebhookInfo` first and only calls `setWebhook` when the configured URL differs. Telegram `retry_after` is preserved in the API response.
+
+The RIM client now reads the structured JSON body attached to Supabase Functions HTTP errors before displaying a message. It distinguishes channel-admin requirements, Telegram rate limiting and transport/network failures. Public `t.me/<username>` links are normalized to the Bot API's `@username` format; numeric channel IDs remain supported.
+
+### Acceptance checklist
+1. Add the configured RIM bot as an administrator of the source Telegram channel.
+2. Open the destination RIM channel → Settings → Автопубликация из Telegram.
+3. Enter `@username`, `t.me/username` or the numeric channel ID.
+4. Confirm the bridge appears in the list and remains present after closing/reopening settings.
+5. Create a second mapping and verify the function does not issue another `setWebhook` request when the webhook URL is already correct.
+6. Verify missing admin rights produce an actionable message, and a Telegram 429 displays its retry delay.
+7. Publish a text post and a media post, then verify both arrive in the intended RIM channel without duplicates.
+
+The production function was inspected at version 15. This PR changes repository source and tests only; deployment and an authenticated real-channel acceptance run remain separate rollout steps.
