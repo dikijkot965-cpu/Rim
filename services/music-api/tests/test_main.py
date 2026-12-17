@@ -1,10 +1,14 @@
 import asyncio
 import unittest
+from types import SimpleNamespace
 
 from fastapi import HTTPException
 
 from app.main import (
+    MAX_RATE_LIMIT_KEYS,
+    _request_times,
     convert_user_supplied_audio,
+    enforce_rate_limit,
     health,
     inspect_youtube_url,
     is_allowed_youtube_url,
@@ -13,6 +17,29 @@ from app.main import (
 
 
 class MusicApiContractTests(unittest.TestCase):
+
+    def test_rate_limiter_bounds_source_cardinality_and_fails_closed(self):
+        _request_times.clear()
+        try:
+            for index in range(MAX_RATE_LIMIT_KEYS):
+                request = SimpleNamespace(client=SimpleNamespace(host=f"2001:db8::{index:x}"))
+                enforce_rate_limit(request)
+
+            self.assertEqual(len(_request_times), MAX_RATE_LIMIT_KEYS)
+
+            # Existing active clients retain their quota at capacity.
+            first_client = SimpleNamespace(client=SimpleNamespace(host="2001:db8::0"))
+            enforce_rate_limit(first_client)
+
+            # A new source cannot force an active key out and grow memory.
+            new_client = SimpleNamespace(client=SimpleNamespace(host="2001:db8::ffff"))
+            with self.assertRaises(HTTPException) as raised:
+                enforce_rate_limit(new_client)
+            self.assertEqual(raised.exception.status_code, 429)
+            self.assertEqual(len(_request_times), MAX_RATE_LIMIT_KEYS)
+        finally:
+            _request_times.clear()
+
     def test_youtube_music_search_result_is_metadata_only(self):
         track = safe_track({
             "videoId": "abcdefghijk",
