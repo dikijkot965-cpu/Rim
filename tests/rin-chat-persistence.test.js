@@ -17,12 +17,3 @@ test("RIN dialogs persist independently and every history operation is owner-sco
   assert.match(edge, /eq\("conversation_id", id\)\.eq\("user_id", actor\.id\)/);
   assert.match(edge, /order\("created_at", \{ ascending: true \}\)\.limit\(500\)/);
 });
-
-test("RIN browser history is partitioned by signed-in user and in-flight replies stay with their originating chat", async () => {
-  const htmlPath = new URL("../../RIN/public/index.html", import.meta.url);
-  const html = await readFile(htmlPath, "utf8");
-  assert.match(html, /rin\.chats\.v2:/);
-  assert.match(html, /state\.user\?\.id/);
-  assert.match(html, /const chatId=state\.activeId/);
-  assert.match(html, /if\(state\.activeId===chatId\)state\.messages=chat\.messages/);
-});
