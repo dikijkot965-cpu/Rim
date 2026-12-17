@@ -46,8 +46,8 @@ test('music workspace exposes Audius catalog search and provider-direct actions'
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-search-form/);
   assert.match(source, /async searchCatalog\(query\)/);
-  assert.match(source, /this\.catalog\.streamUrl\(track\)/);
-  assert.match(source, /this\.catalog\.downloadUrl\(track\)/);
+  assert.match(source, /this\.providers\.streamUrl\(track\)/);
+  assert.match(source, /this\.providers\.downloadUrl\(track\)/);
   assert.match(source, /this\.renderCatalogResults\(\)/);
 });
 
@@ -73,7 +73,7 @@ test('external catalog offers a download action for every result and paginates',
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
-  assert.match(source, /Запрос загрузки отправлен Audius/);
+  assert.match(source, /Запрос загрузки отправлен источнику/);
   assert.match(source, /Фактическую выдачу файла определяет ответ источника/);
   assert.ok(source.includes("this.catalogStatus === 'В Audius совпадений не найдено.'"));
   assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
@@ -86,4 +86,14 @@ test('catalog pagination ignores results from a superseded search', async () => 
   const method = source.slice(start, end);
   assert.match(method, /const sequence = this\.catalogSearchSequence/);
   assert.match(method, /if \(sequence !== this\.catalogSearchSequence \|\| query !== this\.catalogQuery\) return \[\]/);
+});
+
+test('music workspace combines Audius and optional YouTube Music metadata providers', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const registry = await readFile(new URL('../src/features/music-provider-registry.js', import.meta.url), 'utf8');
+  assert.match(source, /new MusicProviderRegistry\(\{ audius: this\.catalog, logger \}\)/);
+  assert.match(source, /this\.providers\.search\(normalized/);
+  assert.match(source, /Открыть в YouTube Music/);
+  assert.match(registry, /Promise\.allSettled/);
+  assert.match(registry, /providerFailures/);
 });
