@@ -18,7 +18,8 @@ test('Python music sidecar uses ytmusicapi for metadata search and yt-dlp in ski
 
 test('Python music sidecar restricts yt-dlp inspection to HTTPS YouTube hosts', async () => {
   const source = await read('services/music-api/app/main.py');
-  assert.match(source, /parsed\.scheme != "https"/);
+  assert.match(source, /def is_allowed_youtube_url/);
+  assert.match(source, /parsed\.scheme == "https"/);
   assert.match(source, /allowed_hosts = \{"youtube\.com"/);
   assert.match(source, /Only HTTPS YouTube URLs are accepted/);
   assert.match(source, /parsed\.username or parsed\.password or parsed\.port not in \(None, 443\)/);
