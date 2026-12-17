@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-17T04:36:00Z",
+  "captured_at": "2026-12-17T08:50:00Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 182,
-  "repository_migration_file_count": 182,
-  "exact_version_matches": 182,
+  "production_applied_migration_count": 183,
+  "repository_migration_file_count": 183,
+  "exact_version_matches": 183,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1100,6 +1100,12 @@
       "version": "20261217043542",
       "name": "telegram_channel_bridge_channel_media_read_v1",
       "source_path": "supabase/migrations/20261217043542_telegram_channel_bridge_channel_media_read_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217084745",
+      "name": "telegram_channel_bridge_multi_media_v1",
+      "source_path": "supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql",
       "source_status": "present"
     }
   ],
