@@ -1,8 +1,9 @@
 /**
  * RIM E2E scope policy.
- * This module deliberately separates eligibility from protocol readiness:
- * a private scope may be eligible, but it must not be advertised as encrypted
- * until a reviewed protocol adapter and every participant device are ready.
+ * This module separates send readiness from optional peer identity verification:
+ * a private scope is send-ready only when every participant has a compatible
+ * device and the protected transport is connected. Identity verification is
+ * surfaced independently and never silently downgraded into plaintext.
  */
 
 export const E2E_PROTOCOL_PROFILE = 'OPEN-E2EE-SP1';
