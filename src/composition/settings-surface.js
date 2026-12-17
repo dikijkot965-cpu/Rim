@@ -291,6 +291,46 @@ export function bindSettingsSurface({
   win.rimOpenMCPSettings = () => mcpConnections.open();
   lifecycle?.add?.(() => mcpConnections.dispose?.());
 
+  win.rimOpenTelegramBotSettings = async () => {
+    try {
+      const session = await client?.auth?.getSession?.();
+      if (session?.error || !session?.data?.session?.access_token) throw new Error('Сначала войдите в RIM.');
+      const [settingsResult, botResult] = await Promise.all([
+        client.rpc('rim_telegram_get_settings'),
+        client.functions.invoke('telegram-channel-bridge', { body: { action: 'bot-info' } })
+      ]);
+      if (settingsResult.error) throw settingsResult.error;
+      const state = settingsResult.data || {};
+      const bot = botResult?.data?.bot || null;
+      const botLink = bot?.username ? 'https://t.me/' + encodeURIComponent(bot.username) : '';
+      const linked = state.account_linked === true;
+      const chatLinked = state.bot_chat_linked === true;
+      const safeLink = botLink ? escapeHtml(botLink) : '';
+      const status = !linked
+        ? '<p>Telegram ещё не привязан к этому профилю RIM. Сначала подтвердите владение аккаунтом через Telegram OAuth.</p>'
+        : !chatLinked
+          ? '<p>Аккаунт Telegram привязан. Теперь откройте бота и отправьте команду <b>/start</b>, чтобы включить переписку.</p>'
+          : '<p>Telegram-бот подключён к вашему аккаунту RIM.</p>';
+      win.showModal?.(`<h2 class="modal-title">Telegram и RIM</h2><div class="rim-recovery-explainer">${status}<p><b>Безопасность:</b> привязка выполняется только из уже открытой сессии RIM и не переносит аккаунт без подтверждения.</p></div>
+        ${!linked ? '<button class="primary-btn" style="width:100%" onclick="rimLinkTelegramAccount()">Привязать Telegram к этому аккаунту</button>' : ''}
+        ${linked && botLink ? '<a class="primary-btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + safeLink + '" target="_blank" rel="noopener">Открыть Telegram-бота</a>' : ''}
+        ${chatLinked ? '<label class="rim-settings-line"><span><b>Уведомления о сообщениях</b><small>Текст новых сообщений будет отправляться в личный чат с ботом. E2E-переписка исключена.</small></span><input class="rim-switch" type="checkbox" id="rimTelegramNotifications" ' + (state.notifications_enabled === true ? 'checked' : '') + '></label><button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimSaveTelegramNotifications()">Сохранить</button>' : ''}
+        <button class="action-btn" style="width:100%;margin-top:8px" onclick="closeModal()">Закрыть</button>`);
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось открыть настройки Telegram.');
+    }
+  };
+  win.rimSaveTelegramNotifications = async () => {
+    try {
+      const enabled = !!doc.getElementById('rimTelegramNotifications')?.checked;
+      const { data, error } = await client.rpc('rim_telegram_set_notifications', { p_enabled: enabled });
+      if (error || data !== true) throw error || new Error('Сначала подключите Telegram-бота через /start.');
+      notify?.(enabled ? 'Уведомления Telegram включены.' : 'Уведомления Telegram отключены.');
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось сохранить уведомления Telegram.');
+    }
+  };
+
   const settingsShell = new SettingsShellController({
     getTheme: () => appearancePreferences.getTheme(),
     getLanguage: () => appearancePreferences.getLanguage(),
