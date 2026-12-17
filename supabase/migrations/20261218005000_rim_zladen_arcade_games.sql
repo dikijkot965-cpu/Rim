@@ -115,7 +115,7 @@ declare
   v_roll integer;
   v_result text;
   v_events jsonb;
-  v_event jsonb;
+  v_event public.rim_zladen_rail_events%rowtype;
   v_options jsonb;
   v_option jsonb;
   v_step integer;
@@ -155,18 +155,18 @@ begin
     if not found then v_reply:='У тебя нет ожидающей дуэли.'; else
       v_roll:=floor(random()*100)::integer+1;
       if v_roll<=12 then v_result:='Ничья: оба игрока промахнулись по мишени.';
-      elsif v_roll<=34 then v_result:='У первого игрока касание края мишени. Очко не засчитано.';
-      elsif v_roll<=56 then v_result:='У второго игрока касание края мишени. Очко не засчитано.';
+      elsif v_roll<=34 then v_result:='Первый игрок едва задел край мишени, второй набрал очко.';
+      elsif v_roll<=56 then v_result:='Второй игрок едва задел край мишени, первый набрал очко.';
       elsif v_roll<=76 then v_result:='Первый игрок набрал одно очко.';
       elsif v_roll<=94 then v_result:='Второй игрок набрал одно очко.';
       else v_result:='Редкий идеальный раунд: оба игрока набрали по очку.';
       end if;
       update public.rim_zladen_arcade_duels set status='completed',outcome=jsonb_build_object('roll',v_roll,'text',v_result),completed_at=now() where id=v_duel.id;
       insert into public.rim_zladen_arcade_scores(conversation_id,user_id,game_key,plays,wins,points)
-      values(v_duel.conversation_id,v_duel.challenger_id,'duel',1,case when v_roll between 13 and 76 or v_roll>94 then 1 else 0 end,case when v_roll between 13 and 76 or v_roll>94 then 1 else 0 end)
+      values(v_duel.conversation_id,v_duel.challenger_id,'duel',1,case when v_roll between 35 and 76 or v_roll>94 then 1 else 0 end,case when v_roll between 13 and 76 or v_roll>94 then 1 else 0 end)
       on conflict(conversation_id,user_id,game_key) do update set plays=public.rim_zladen_arcade_scores.plays+1,wins=public.rim_zladen_arcade_scores.wins+excluded.wins,points=public.rim_zladen_arcade_scores.points+excluded.points,updated_at=now();
       insert into public.rim_zladen_arcade_scores(conversation_id,user_id,game_key,plays,wins,points)
-      values(v_duel.conversation_id,v_duel.opponent_id,'duel',1,case when v_roll between 56 and 94 or v_roll>94 then 1 else 0 end,case when v_roll between 56 and 94 or v_roll>94 then 1 else 0 end)
+      values(v_duel.conversation_id,v_duel.opponent_id,'duel',1,case when v_roll between 13 and 34 or v_roll between 77 and 94 or v_roll>94 then 1 else 0 end,case when v_roll between 56 and 94 or v_roll>94 then 1 else 0 end)
       on conflict(conversation_id,user_id,game_key) do update set plays=public.rim_zladen_arcade_scores.plays+1,wins=public.rim_zladen_arcade_scores.wins+excluded.wins,points=public.rim_zladen_arcade_scores.points+excluded.points,updated_at=now();
       v_reply:='🎯 Дуэль завершена! '||v_result||E'\n'||'Злыдя записал результат в рейтинг игр.';
     end if;
