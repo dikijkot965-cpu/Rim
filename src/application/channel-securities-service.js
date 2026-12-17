@@ -27,6 +27,10 @@ export class ChannelSecuritiesService {
     return capture(async()=>{this.requireUser();return this.repository.getMarkets();});
   }
 
+  getMyChannels() {
+    return capture(async()=>{this.requireUser();return this.repository.getMyChannels();});
+  }
+
   getMarketSnapshot(marketId,{depth=20}={}) {
     return capture(async()=>{
       this.requireUser();
