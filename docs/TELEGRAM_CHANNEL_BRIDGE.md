@@ -60,8 +60,14 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - **Production smoke limitation:** zero bot links, channel mappings and delivery rows exist. HTTP dispatch and empty-queue handling are verified, but a real account-linked message/media round-trip is not yet verified.
 - **CI:** main verification run `50028434355` passed 1,661/1,661 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build and release packaging. Platform-hardening run `50028434377` and Pages deployment run `50028433045` also passed.
 
-## Private bot image transport
+## Private bot image transport (Edge Function v12)
 - Inbound Telegram photos and image documents are accepted only for JPEG, PNG, WEBP or GIF MIME types, up to 5 MiB. The Edge Function applies an 8-second download timeout, a streamed byte cap and image-signature verification before uploading to the existing private `chat-files` bucket.
 - Private image objects use a per-user/per-conversation path and Telegram update ID. The service-only `rim_telegram_bot_send_photo` RPC validates the active link, current membership, plaintext conversation scope, exact storage path and object existence before inserting the canonical `chat_messages.image_path` row. Telegram update IDs provide idempotency.
 - RIM-to-Telegram notifications use a media-aware claim RPC and 120-second signed URLs; GIFs use Telegram animation delivery and other accepted images use photo delivery. The outbox continues to store references and delivery metadata, not message bodies or file bytes.
 - This is image transport, not a general file bridge: PDFs, arbitrary documents, video, audio, stickers, edits and deletes are not relayed by the private bot. Channel-post media remains a separate capability.
+
+## Deployment verification — 2026-12-17
+- Supabase Edge Function `telegram-channel-bridge` v12 is ACTIVE; the existing webhook endpoint and `verify_jwt=false` configuration are preserved. Webhook requests continue to authenticate with the Telegram secret token, while administrative actions validate the RIM JWT in the function.
+- Production migration `20261217123559` is applied and the production/repository migration ledger is aligned at 192/192.
+- Automated verification passed on main: 1,672 unit/regression tests, 6 Signal Relay integration tests, 3 browser smoke tests, PostgreSQL private-image bridge integration, platform hardening and Pages deployment.
+- No linked-user production round trip has yet been performed: current active bot-link count is zero.
