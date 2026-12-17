@@ -40,6 +40,7 @@ class MusicApiContractTests(unittest.TestCase):
         self.assertFalse(is_allowed_youtube_url("https://attacker.example/watch?v=abcdefghijk"))
         self.assertFalse(is_allowed_youtube_url("https://user@youtube.com/watch?v=abcdefghijk"))
         self.assertFalse(is_allowed_youtube_url("https://youtube.com:8443/watch?v=abcdefghijk"))
+        self.assertFalse(is_allowed_youtube_url("https://youtube.com:not-a-port/watch?v=abcdefghijk"))
 
     def test_inspect_route_rejects_invalid_url_without_network_access(self):
         with self.assertRaises(HTTPException) as raised:
