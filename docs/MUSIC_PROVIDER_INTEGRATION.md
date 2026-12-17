@@ -41,3 +41,6 @@ The weekly `music-api-check` workflow installs the newest compatible `yt-dlp` an
 - YouTube Music metadata cards link to the official source. RIM does not extract YouTube audio, bypass DRM, login, subscriptions, paywalls, or provider restrictions.
 - Never expose yt-dlp's internal `formats`, `url`, `http_headers`, or cookies in API responses.
 - Add an edge-level shared rate limiter before public deployment. The in-process per-IP limiter is a safety floor, not a distributed quota.
+
+
+The player exposes an explicit `⇄ MP3` action for local files only when `mediaConversionEnabled: true` and a conversion API base are configured. Pressing it sends that one selected file to the sidecar, receives an MP3, and stores the converted copy in IndexedDB. The original remains unchanged; the converted copy is not automatically uploaded to cloud storage. The server must separately have `RIM_MUSIC_ENABLE_CONVERSION=true`.
