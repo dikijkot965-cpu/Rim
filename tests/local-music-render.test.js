@@ -106,3 +106,11 @@ test('YouTube Music results expose on-demand MusicBrainz matching without auto-e
   assert.match(source, /this\.catalogMetadata\.set/);
   assert.match(registry, /async lookupMetadata\(track/);
 });
+
+test('local MP3 conversion is opt-in and preserves the original file', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /new MusicMediaConverter\(\{ logger \}\)/);
+  assert.match(source, /data-convert=/);
+  assert.match(source, /async convertLocalTrack\(id\)/);
+  assert.match(source, /Исходный файл не изменён и не отправлен в облако/);
+});
