@@ -1,3 +1,8 @@
+## Current production state — 2026-12-17
+
+- RIN message revisions now use a production transaction RPC that serializes edits/restores by locking the owning message row.
+- RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
+
 ## Current financial production state — 2026-12-13
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
