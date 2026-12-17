@@ -356,6 +356,12 @@ async function handleAction(actor: Actor, body: any) {
     const id = String(body.message_id || "");
     const content = String(body.content || "").trim();
     if (!id || !content || content.length > 12000) throw new Error("message_id_and_valid_content_required");
+    const atomic = await db.rpc("rim_rin_mutate_message_version", {
+      p_user_id: actor.id, p_message_id: id, p_action: "edit", p_content: content, p_version_no: null
+    });
+    if (!atomic.error) return atomic.data;
+    if (atomic.error.code !== "PGRST202" && atomic.error.code !== "42883") throw atomic.error;
+    // Compatibility path remains active only until the staged transaction RPC is deployed.
     const { data: message, error: messageError } = await db.from("rim_rin_messages")
       .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
     if (messageError) throw messageError;
@@ -383,26 +389,16 @@ async function handleAction(actor: Actor, body: any) {
     if (updateError) throw updateError;
     return { message: updated };
   }
-  if (action === "message_versions") {
-    const id = String(body.message_id || "");
-    if (!id) throw new Error("message_id_required");
-    const { data: message, error: messageError } = await db.from("rim_rin_messages")
-      .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
-    if (messageError) throw messageError;
-    if (!message) throw new Error("message_not_found");
-    const { data: versions, error } = await db.from("rim_rin_message_versions")
-      .select("version_no,content,created_at").eq("message_id", id).eq("user_id", actor.id)
-      .order("version_no", { ascending: true });
-    if (error) throw error;
-    const history = versions?.length ? versions : [{
-      version_no: 1, content: message.content, created_at: message.created_at
-    }];
-    return { versions: history, current_content: message.content };
-  }
   if (action === "restore_message_version") {
     const id = String(body.message_id || "");
     const versionNo = Number(body.version_no);
     if (!id || !Number.isInteger(versionNo) || versionNo < 1) throw new Error("message_id_and_version_required");
+    const atomic = await db.rpc("rim_rin_mutate_message_version", {
+      p_user_id: actor.id, p_message_id: id, p_action: "restore", p_content: null, p_version_no: versionNo
+    });
+    if (!atomic.error) return atomic.data;
+    if (atomic.error.code !== "PGRST202" && atomic.error.code !== "42883") throw atomic.error;
+    // Compatibility path remains active only until the staged transaction RPC is deployed.
     const { data: message, error: messageError } = await db.from("rim_rin_messages")
       .select("id,role,content,created_at").eq("id", id).eq("user_id", actor.id).maybeSingle();
     if (messageError) throw messageError;
