@@ -5,11 +5,13 @@ import { readFile } from "node:fs/promises";
 const edgePath = new URL("../supabase/functions/rim-rin/index.ts", import.meta.url);
 const bridgePath = new URL("../assets/js/rim-rin-bridge.js", import.meta.url);
 const migrationPath = new URL("../supabase/migrations/20261217040136_rim_rin_realtime_shared_context.sql", import.meta.url);
+const retentionMigrationPath = new URL("../supabase/migrations/20261217041526_rim_rin_shared_context_retention.sql", import.meta.url);
 
 test("shared RIM conversations are read-only and analyzed only on explicit request", async () => {
   const edge = await readFile(edgePath, "utf8");
   const bridge = await readFile(bridgePath, "utf8");
   const migration = await readFile(migrationPath, "utf8");
+  const retentionMigration = await readFile(retentionMigrationPath, "utf8");
 
   assert.match(edge, /source === "shared_analysis"/);
   assert.match(edge, /enable_rin_read_access_for_this_chat_first/);
@@ -43,6 +45,10 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(migration, /revoke all on table public\.rim_rin_shared_context from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert, update, delete on table public\.rim_rin_shared_context to service_role/i);
   assert.doesNotMatch(bridge, /body:\s*row\.body/);
+  assert.match(edge, /\.order\("created_at", \{ ascending: false \}\)\.limit\(500\)/);
+  assert.match(edge, /ОГРАНИЧЕНИЕ ОХВАТА/);
+  assert.match(retentionMigration, /cron\.schedule/i);
+  assert.match(retentionMigration, /interval '30 days'/i);
   assert.doesNotMatch(bridge, /c\.consent\?\.trigger_enabled/);
 });
 
