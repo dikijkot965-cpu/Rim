@@ -55,7 +55,7 @@ The current product domain foundation provides:
 - Verified-purchase review eligibility.
 - A bounded RIN catalogue permission contract.
 
-RIN may search, compare and recommend eligible products, summarize reviews and prepare a cart. It cannot bypass moderation or silently submit an order; purchase requires explicit user confirmation. Age-restricted products require verified age eligibility and are unavailable to minors. The supported category allowlist excludes adult-only and other prohibited product classes.
+RIN may search, compare and recommend only active, moderated, age-eligible products, summarize reviews and prepare a cart. It cannot bypass moderation or silently submit an order; purchase requires explicit user confirmation. Age-restricted products require verified age eligibility and are unavailable to minors. The supported category allowlist excludes adult-only and other prohibited product classes.
 
 The full seller portal, product catalogue persistence, inventory, order lifecycle, payments, delivery, returns, comments/questions and marketplace UI are not yet implemented.
 
