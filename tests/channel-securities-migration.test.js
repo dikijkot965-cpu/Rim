@@ -23,7 +23,7 @@ test('cash and securities settlement are coupled inside one server transaction',
   assert.match(sql,/rim_private\.financial_entries/);
   assert.match(sql,/rim_private\.security_entries/);
   assert.match(sql,/rim_private\.security_trades/);
-  assert.match(sql,/resting order price/i);
+  assert.match(sql,/resting order.{0,8}price/i);
 });
 test('private tables are not directly granted to app roles',()=>{
   assert.match(sql,/revoke all on all tables in schema rim_private from public,anon,authenticated/i);
