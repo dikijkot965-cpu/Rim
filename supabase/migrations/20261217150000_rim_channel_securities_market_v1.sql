@@ -560,6 +560,7 @@ begin
         'replayed',false,'fill_count',v_fill_count,'fills',v_fills);
     end if;
     v_qty:=least(v_remaining,v_counter.quantity_units-v_counter.filled_quantity_units);
+    -- Execute at the resting order's price (price-time priority).
     v_price:=v_counter.limit_price_minor_units;
     v_notional:=v_price::numeric*v_qty::numeric;
     if v_notional<=0 or v_notional>9223372036854775807 then
@@ -650,14 +651,25 @@ begin
 end;
 $$;
 
+create or replace function public.rim_security_my_channels()
+returns table(channel_id uuid,channel_title text,created_at timestamptz)
+language sql stable security definer
+set search_path=pg_catalog,public,auth
+as $
+  select c.id,c.title,c.created_at
+  from public.channels c
+  where c.owner_id=auth.uid()
+  order by c.created_at desc,c.id
+$;
+
 create or replace function public.rim_security_list_markets()
 returns table(market_id uuid,instrument_id uuid,channel_id uuid,channel_title text,instrument_type text,
-  symbol text,instrument_name text,currency_code text,currency_name text,currency_symbol text,
+  symbol text,instrument_name text,currency_code text,currency_name text,currency_symbol text,currency_fraction_digits smallint,
   initial_price_minor_units bigint,last_price_minor_units bigint,last_trade_at timestamptz,market_status text)
 language sql stable security definer
 set search_path=pg_catalog,public,auth,rim_private
 as $$
-  select m.id,i.id,i.channel_id,c.title,i.instrument_type,i.symbol,i.name,m.quote_currency_code,fc.name,fc.symbol,
+  select m.id,i.id,i.channel_id,c.title,i.instrument_type,i.symbol,i.name,m.quote_currency_code,fc.name,fc.symbol,fc.fraction_digits,
     q.initial_price_minor_units,q.last_price_minor_units,q.last_trade_at,m.status
   from rim_private.security_markets m
   join rim_private.channel_securities i on i.id=m.instrument_id
@@ -757,6 +769,7 @@ $$;
 revoke all on function public.rim_security_issue_instrument(uuid,text,text,text,text,text,bigint,bigint,bigint,integer,integer,timestamptz,text) from public,anon;
 revoke all on function public.rim_security_place_limit_order(uuid,text,bigint,bigint,text,timestamptz) from public,anon;
 revoke all on function public.rim_security_cancel_order(uuid) from public,anon;
+revoke all on function public.rim_security_my_channels() from public,anon;
 revoke all on function public.rim_security_list_markets() from public,anon;
 revoke all on function public.rim_security_market_snapshot(uuid,integer) from public,anon;
 revoke all on function public.rim_security_my_positions(integer) from public,anon;
@@ -764,6 +777,7 @@ revoke all on function public.rim_security_my_orders(integer) from public,anon;
 grant execute on function public.rim_security_issue_instrument(uuid,text,text,text,text,text,bigint,bigint,bigint,integer,integer,timestamptz,text) to authenticated;
 grant execute on function public.rim_security_place_limit_order(uuid,text,bigint,bigint,text,timestamptz) to authenticated;
 grant execute on function public.rim_security_cancel_order(uuid) to authenticated;
+grant execute on function public.rim_security_my_channels() to authenticated;
 grant execute on function public.rim_security_list_markets() to authenticated;
 grant execute on function public.rim_security_market_snapshot(uuid,integer) to authenticated;
 grant execute on function public.rim_security_my_positions(integer) to authenticated;
