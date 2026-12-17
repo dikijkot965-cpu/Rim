@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261217091348_rim_telegram_bot_link_and_notifications.sql', import.meta.url), 'utf8');
-const hardeningMigration = await readFile(new URL('../supabase/migrations/20261217091750_harden_telegram_dispatch_and_exclude_secret_chats.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261217091348_20261217110000_rim_telegram_bot_link_and_notifications.sql', import.meta.url), 'utf8');
+const hardeningMigration = await readFile(new URL('../supabase/migrations/20261217091750_20261217112500_harden_telegram_dispatch_and_exclude_secret_chats.sql', import.meta.url), 'utf8');
 const claimHardeningMigration = await readFile(new URL('../supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql', import.meta.url), 'utf8');
-const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
+const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_20261217111500_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
 const bridge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../supabase/functions/telegram-auth/index.ts', import.meta.url), 'utf8');
 const authService = await readFile(new URL('../src/application/telegram-auth-service.js', import.meta.url), 'utf8');
