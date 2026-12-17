@@ -2,6 +2,23 @@ export const MAX_TELEGRAM_FILE_BYTES = 20 * 1024 * 1024;
 
 export const MAX_PRIVATE_TELEGRAM_IMAGE_BYTES = 5 * 1024 * 1024;
 
+export function privateImageRejectionMessage(error) {
+  const code = String(error?.message ?? error ?? "");
+  if (["telegram_private_image_too_large", "telegram_media_too_large"].includes(code)) {
+    return "Изображение превышает ограничение 5 МБ. Отправьте файл меньшего размера.";
+  }
+  if ([
+    "telegram_private_image_type_mismatch",
+    "telegram_private_image_type_unsupported",
+    "telegram_file_path_invalid",
+    "telegram_media_size_invalid",
+    "telegram_media_empty"
+  ].includes(code)) {
+    return "Не удалось подтвердить формат изображения. Отправьте JPG, PNG, WEBP или GIF.";
+  }
+  return null;
+}
+
 const PRIVATE_IMAGE_MIME_EXTENSIONS = Object.freeze({
   "image/jpeg": "jpg",
   "image/png": "png",

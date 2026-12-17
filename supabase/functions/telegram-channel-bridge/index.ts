@@ -4,6 +4,7 @@ import {
   MAX_PRIVATE_TELEGRAM_IMAGE_BYTES,
   collectPrivateTelegramImage,
   privateImageExtension,
+  privateImageRejectionMessage,
   sniffPrivateImageMime,
   isAllowedMediaMimeType,
   collectTelegramMedia,
@@ -394,6 +395,11 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     } catch (error) {
       if (imagePath) {
         try { await db.storage.from("chat-files").remove([imagePath]); } catch { /* best-effort orphan cleanup */ }
+      }
+      const rejection = privateImageRejectionMessage(error);
+      if (rejection) {
+        await replyToTelegram(chatId, rejection);
+        return json({ ok: true, ignored: true, reason: "private_image_rejected" });
       }
       throw error;
     }

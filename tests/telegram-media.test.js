@@ -4,6 +4,7 @@ import {
   collectTelegramMedia,
   collectPrivateTelegramImage,
   privateImageExtension,
+  privateImageRejectionMessage,
   sniffPrivateImageMime,
   isAllowedMediaMimeType,
   mimeTypeForExtension,
@@ -140,4 +141,20 @@ test('private Telegram image signature validation rejects mismatched or arbitrar
   assert.equal(sniffPrivateImageMime(new TextEncoder().encode('not an image')), null);
   assert.equal(privateImageExtension('image/gif'), 'gif');
   assert.equal(privateImageExtension('image/svg+xml'), null);
+});
+
+test('private image permanent validation failures are acknowledged without webhook retries', () => {
+  for (const code of ['telegram_private_image_too_large', 'telegram_media_too_large']) {
+    assert.match(privateImageRejectionMessage(new Error(code)), /5 МБ/);
+  }
+  for (const code of [
+    'telegram_private_image_type_mismatch',
+    'telegram_private_image_type_unsupported',
+    'telegram_file_path_invalid',
+    'telegram_media_size_invalid',
+    'telegram_media_empty'
+  ]) {
+    assert.match(privateImageRejectionMessage(new Error(code)), /формат изображения/);
+  }
+  assert.equal(privateImageRejectionMessage(new Error('telegram_file_download_failed')), null);
 });
