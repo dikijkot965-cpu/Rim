@@ -174,3 +174,10 @@ test('Telegram bridge avoids redundant setWebhook calls and handles Telegram ret
   assert.match(edge, /member list is inaccessible/);
   assert.match(edge, /return json\(\{ error: "telegram_bot_must_be_channel_admin"/);
 });
+
+test('Telegram bridge distinguishes Telegram network and timeout failures', () => {
+  assert.match(edge, /telegram_request_timeout/);
+  assert.match(edge, /telegram_network_unreachable/);
+  assert.match(edge, /telegram_api_timeout/);
+  assert.match(edge, /telegram_api_unavailable/);
+});
