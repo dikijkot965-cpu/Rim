@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,7 +8,7 @@ plugins {
 val rimBaseUrl = providers.gradleProperty("RIM_BASE_URL")
     .orElse("https://dikijkot965-cpu.github.io/Rim/")
     .get()
-val parsedRimUrl = java.net.URI(rimBaseUrl)
+val parsedRimUrl = URI(rimBaseUrl)
 require(parsedRimUrl.scheme == "https" && !parsedRimUrl.host.isNullOrBlank() && parsedRimUrl.userInfo == null) {
     "RIM_BASE_URL must be an HTTPS URL without embedded credentials."
 }
@@ -20,7 +22,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "4.1.8-android.1"
+        versionName = "4.1.8-android.2"
         buildConfigField("String", "RIM_BASE_URL", "\"$escapedRimUrl\"")
     }
     buildFeatures { buildConfig = true }
