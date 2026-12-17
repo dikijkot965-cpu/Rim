@@ -12,6 +12,7 @@ A provider exposes:
 - `openPrimaryStorage(modules, options)`: open the durable encrypted local store.
 - `openFallbackStorage(modules, { name })`: open the approved encrypted fallback store.
 - `createClient(modules, config)`: return a protocol client implementing the RIM runtime client surface.
+- `createGroupStateStore(modules, { storage })`: create the provider-specific group/session state adapter for the supplied encrypted local store.
 - `bindLifecycle(modules, client, appState)`: bind foreground/background lifecycle behavior and return an unsubscribe function, or `null` when unsupported.
 - `contractVersion: 1`: explicit compatibility boundary.
 
@@ -20,7 +21,7 @@ The RIM profile identifier is `rim-pq-v1`. The provider maps this stable RIM pol
 ## Ownership boundaries
 
 - RIM owns conversation authorization, membership, scope epochs, relay authorization, local message timeline, delivery semantics, diagnostics, and user experience.
-- The provider owns cryptographic protocol initialization, vendor module imports, protocol-client adaptation, and provider-specific durable-store construction.
+- The provider owns cryptographic protocol initialization, vendor module imports, protocol-client adaptation, provider-specific durable-store construction, and provider-specific group-state encoding.
 - The Supabase relay remains a RIM-owned transport adapter. It stores opaque envelopes and public device/prekey material, never private identity keys or plaintext.
 - Device-local identity and ratchet state must remain inside the provider's secure local storage boundary.
 
