@@ -33,10 +33,10 @@ export function validateProductDraft(input = {}) {
   if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) throw new TypeError('Product attributes must be an object.');
   const entries = Object.entries(attributes);
   if (entries.length > 40) throw new RangeError('A product may contain at most 40 characteristics.');
-  const normalizedAttributes = {};
+  const normalizedAttributes = Object.create(null);
   for (const [key, value] of entries) {
     const name = text(key, 'Characteristic name', 1, 60);
-    if (!['string', 'number', 'boolean'].includes(typeof value)) throw new TypeError('Characteristics must be scalar values.');
+    if (!['string', 'number', 'boolean'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value))) throw new TypeError('Characteristics must be finite scalar values.');
     normalizedAttributes[name] = text(String(value), 'Characteristic value', 1, 240);
   }
   const company = input.company == null ? null : Object.freeze({
