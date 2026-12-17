@@ -892,7 +892,7 @@
     ]
   },
   "telegram_channel_bridge": {
-    "status": "multi_media_pipeline_implemented_pending_ci_and_live_media_smoke_test",
+    "status": "deployed_v5_health_ok_pending_owner_mapping_and_media_smoke_test",
     "supabase_function": "telegram-channel-bridge",
     "migrations": [
       "20261217042858",
@@ -935,6 +935,9 @@
       "Animated TGS stickers are stored and linked as downloadable files but are not animated inline because the current RIM client has no TGS/Lottie renderer.",
       "Telegram albums are mirrored as separate RIM posts; media-group IDs are retained for future grouping.",
       "Protected Telegram content cannot be copied, and E2E-enabled RIM destination channels are not eligible for server-side mirroring."
-    ]
+    ],
+    "production_edge_function_version": 5,
+    "live_mappings": 0,
+    "live_deliveries": 0
   }
 }
