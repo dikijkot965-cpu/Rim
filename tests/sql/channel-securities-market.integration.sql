@@ -41,11 +41,6 @@ begin
     '00000000-0000-4000-8000-000000000101','bond','RIMB1','RIM Channel Bond',
     'Integration-test bond','TST',100,10000,10000,500,180,now()+interval '3 years','issue-rimb-test-01'
   );
-  if (select count(*) from rim_private.channel_securities
-      where id=bond_id and coupon_rate_bps=500 and coupon_period_days=180 and maturity_at>now())<>1 then
-    raise exception 'bond terms were not persisted exactly';
-  end if;
-
   begin
     perform public.rim_security_issue_instrument(
       '00000000-0000-4000-8000-000000000101','equity','NOPE','Unauthorized Issue',
@@ -149,6 +144,11 @@ reset role;
 do $securities_audit$
 declare trade_count integer; cash_entry_count integer; position_entry_count integer; quote_tick_count integer;
 begin
+  if (select count(*) from rim_private.channel_securities
+      where instrument_type='bond' and symbol='RIMB1' and coupon_rate_bps=500
+        and coupon_period_days=180 and maturity_at>now())<>1 then
+    raise exception 'bond terms were not persisted exactly';
+  end if;
   select count(*) into trade_count from rim_private.security_trades;
   select count(*) into cash_entry_count from rim_private.financial_entries e
     join rim_private.financial_transactions f on f.id=e.transaction_id
