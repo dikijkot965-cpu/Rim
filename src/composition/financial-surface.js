@@ -689,7 +689,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       setStatus(successMessage || 'Операция выполнена.');
       await refresh();
       await refreshExchange();
-      await refreshSecurities();
+      if (activePane === 'exchange' && activeExchangeView === 'securities') await refreshSecurities();
       await refreshBanking();
       return result.value;
     } catch (error) {
@@ -1035,7 +1035,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       setStatus('Обновляем счета и историю операций…');
       void refresh({ announce: true });
       void refreshExchange();
-      void refreshSecurities();
+      if (activePane === 'exchange' && activeExchangeView === 'securities') void refreshSecurities();
       void refreshBanking();
       void refreshCashRequests();
     });
@@ -1222,7 +1222,6 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (activePane === 'exchange') overlay.querySelector('[data-exchange-view-button="' + activeExchangeView + '"]')?.click();
     void refresh();
     void refreshExchange();
-    void refreshSecurities();
     void refreshBanking();
   }
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
