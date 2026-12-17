@@ -892,13 +892,16 @@
     ]
   },
   "telegram_channel_bridge": {
-    "status": "deployed_v5_health_ok_pending_owner_mapping_and_media_smoke_test",
+    "status": "deployed_v7_unified_webhook_pending_owner_mapping_and_private_chat_smoke_test",
     "supabase_function": "telegram-channel-bridge",
     "migrations": [
       "20261217042858",
       "20261217043002",
       "20261217043542",
-      "20261217084745"
+      "20261217084745",
+      "20261217091348",
+      "20261217091554",
+      "20261217091750"
     ],
     "webhook_token_secret_configured": true,
     "supports": [
@@ -928,7 +931,10 @@
       "locations",
       "venues",
       "contacts",
-      "bounded_20mb_media_downloads"
+      "bounded_20mb_media_downloads",
+      "private_message_webhook",
+      "unified_channel_and_private_webhook",
+      "bot_info_and_webhook_setup_from_settings"
     ],
     "limitations": [
       "Telegram Bot API getFile cloud downloads are limited to 20 MB per file; larger media currently fails delivery and triggers Telegram webhook retry.",
@@ -936,8 +942,51 @@
       "Telegram albums are mirrored as separate RIM posts; media-group IDs are retained for future grouping.",
       "Protected Telegram content cannot be copied, and E2E-enabled RIM destination channels are not eligible for server-side mirroring."
     ],
-    "production_edge_function_version": 5,
+    "production_edge_function_version": 7,
     "live_mappings": 0,
     "live_deliveries": 0
+  },
+  "telegram_user_bot": {
+    "status": "deployed_v7_and_auth_v12_pending_user_link_and_live_smoke_test",
+    "edge_function": "telegram-channel-bridge",
+    "edge_function_version": 7,
+    "auth_function": "telegram-auth",
+    "auth_function_version": 12,
+    "migrations": [
+      "20261217091348",
+      "20261217091554",
+      "20261217091750"
+    ],
+    "capabilities": [
+      "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
+      "no_auto_provisioning_for_unlinked_Telegram_login",
+      "private_bot_start_and_stop",
+      "list_non_E2E_non_secret_conversations",
+      "select_conversation_by_short_index",
+      "send_text_from_Telegram_into_canonical_RIM_chat_messages",
+      "idempotent_Telegram_update_to_RIM_message_mapping",
+      "opt_in_RIM_to_Telegram_message_notifications",
+      "private_notification_outbox_with_retry",
+      "pg_cron_pg_net_dispatch_every_minute",
+      "dispatch_secret_in_Supabase_Vault"
+    ],
+    "restrictions": [
+      "E2E conversations are excluded",
+      "secret conversations are excluded",
+      "private-chat bot relay currently supports text only",
+      "media, edit and delete synchronization are not implemented",
+      "Telegram identity already linked to another RIM account cannot be silently transferred",
+      "existing duplicate accounts are not automatically merged"
+    ],
+    "live_user_links": 0,
+    "pending_notifications": 0,
+    "notification_schedule": "once_per_minute",
+    "notification_outbox_stores": "message_id,user_id,status,attempts only; no message body",
+    "verification": {
+      "database_migrations": "186 production versions; repository migration files aligned 186/186",
+      "pg_net": "enabled",
+      "cron": "active; last 2 dispatch requests HTTP 200",
+      "live_bot_delivery": "not yet tested; requires user account linking and /start"
+    }
   }
 }
