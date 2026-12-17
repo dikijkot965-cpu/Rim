@@ -304,9 +304,13 @@
       console.warn('[RIN] chat permissions unavailable:', error?.message || error);
       return;
     }
-    // Automatic Realtime triggers are reserved for the installed personal RIN direct chat.
-    // Shared RIM conversations remain unsubscribed and can be analyzed only by explicit request.
-    const eligible = new Set(chats.filter(c => c.id === state.conversationId).map(c => c.id));
+    // The personal RIN direct chat keeps its reply trigger. Shared chats subscribe only
+    // when this account explicitly enables background context capture for that chat.
+    const eligible = new Set();
+    if (state.conversationId) eligible.add(state.conversationId);
+    for (const chat of chats) {
+      if (chat.is_rin_direct !== true && chat.background_read_enabled === true) eligible.add(chat.id);
+    }
     for (const [id, channel] of state.subscriptions) {
       if (!eligible.has(id)) {
         try { await client.removeChannel(channel); } catch {}
@@ -323,8 +327,9 @@
         const row = payload?.new || {};
         if (!row.id || row.sender_id === state.botUserId || state.triggerBusy.has(row.id)) return;
         state.triggerBusy.add(row.id);
-        void invoke('trigger_chat', { conversation_id: id, message_id: row.id })
-          .catch(error => console.warn('[RIN] trigger ignored:', error?.message || error))
+        const action = id === state.conversationId ? 'trigger_chat' : 'capture_shared_message';
+        void invoke(action, { conversation_id: id, message_id: row.id })
+          .catch(error => console.warn('[RIN] realtime context sync ignored:', error?.message || error))
           .finally(() => state.triggerBusy.delete(row.id));
       }).subscribe();
       state.subscriptions.set(id, channel);
