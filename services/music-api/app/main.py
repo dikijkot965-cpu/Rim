@@ -163,7 +163,7 @@ async def health():
 @app.get("/v1/search")
 async def search_youtube_music(
     query: str = Query(min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(default=20, ge=1, le=MAX_RESULTS),
+    limit: int = Query(default=50, ge=1, le=MAX_RESULTS),
 ):
     normalized = " ".join(query.split())
     if not normalized:
