@@ -32,12 +32,15 @@ begin
   if p_telegram_message_id is null or p_telegram_message_id <= 0
      or p_body is null or char_length(p_body) > 12000
      or (p_image_path is not null and char_length(p_image_path) > 1024)
-     or (p_media_group_id is not null and char_length(p_media_group_id) > 64)
-     or p_media_items is null
-     or jsonb_typeof(p_media_items) <> 'array'
-     or jsonb_array_length(p_media_items) > 10
-     or octet_length(p_media_items::text) > 65536 then
+     or (p_media_group_id is not null and char_length(p_media_group_id) > 64) then
     raise exception 'invalid_telegram_bridge_payload' using errcode = '22023';
+  end if;
+
+  if p_media_items is null or jsonb_typeof(p_media_items) <> 'array' then
+    raise exception 'invalid_telegram_bridge_media_array' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_media_items) > 10 or octet_length(p_media_items::text) > 65536 then
+    raise exception 'telegram_bridge_media_limit_exceeded' using errcode = '22023';
   end if;
 
   select * into v_bridge
