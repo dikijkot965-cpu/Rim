@@ -17,11 +17,15 @@ test('shared music discovery is fail-closed until the E2E-safe SQL migration is 
   assert.doesNotMatch(remote, /createSignedUrls|createSignedUrl/);
 });
 
-test('cloud music rows retain their Storage path and owner, not a pre-issued bearer URL', () => {
+test('cloud Storage rows retain owner and object path while saved catalog links use public provider streams', () => {
   assert.match(remote, /select\('id,user_id,title,artist,file_path/);
   assert.match(remote, /remotePath: row\.file_path/);
   assert.match(remote, /this\.remoteTrackOwners\.set/);
-  assert.doesNotMatch(remote, /remoteUrl:/);
+  const storageRows = remote.slice(0, remote.indexOf("client.from('music_catalog_saves')"));
+  assert.doesNotMatch(storageRows, /remoteUrl:/);
+  assert.ok(remote.includes("sourceType: 'catalog-link'"));
+  assert.ok(remote.includes("remoteUrl: row.provider === 'audius' ? this.providers.streamUrl"));
+  assert.doesNotMatch(remote, /createSignedUrl|createSignedUrls/);
 });
 
 test('remote playback downloads bytes with the current authenticated Storage client', () => {
