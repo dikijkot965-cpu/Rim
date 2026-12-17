@@ -92,8 +92,9 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
 
   start.addEventListener('click', async () => {
     if (busy) return;
-    const accepted = windowRef.confirm('Продолжить? SDK подключится к Relay. Если у аккаунта ещё нет E2E-устройства, будет зарегистрировано основное устройство №1 и созданы ключи. Если устройство уже существует, но локальных ключей нет, операция должна остановиться без перезаписи.');
-    if (!accepted) return;
+    // The explicit Start button is the lab user's consent to initialize this
+    // browser device. Do not add a second confirmation dialog that looks like
+    // peer acceptance; first-message delivery does not require challenge/ACK.
     setBusy(true);
     try {
       await getAuthenticatedUser();
@@ -104,6 +105,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       log(`SDK запущен. Состояние=${result.state}; protocolReady=${result.protocolReady}.`);
       log(`Зарегистрированных устройств: ${devices.length}.`);
       if (inventory) log(`Prekeys: EC=${inventory.ecOneTimePreKeyCount}, KEM=${inventory.kemOneTimePreKeyCount}; signed=${Boolean(inventory.ecSignedPreKey)}, last-resort=${Boolean(inventory.kemLastResortPreKey)}.`);
+      log('Устройство инициализировано по явному нажатию Start. Приватные ключи остаются в локальном хранилище; на Relay публикуются только необходимые публичные prekeys.');
       log('Важно: запуск SDK не означает активацию E2E-режима чата.');
     } catch (error) { status.textContent = `Ошибка запуска: ${error.message}`; log(`ОШИБКА запуска: ${error.message}`); }
     finally { setBusy(false); }
