@@ -252,7 +252,8 @@ begin
     select account_id,sum(case when side='credit' then quantity_units else -quantity_units end)::numeric balance
     from rim_private.security_entries group by account_id
   ) b on b.account_id=a.id
-  where a.owner_type='user' and b.balance<0;
+  where a.owner_type='user' and b.balance<0
+    and a.id in (select account_id from rim_private.security_entries where transaction_id=new.id);
   if v_negative>0 then
     raise exception 'security_position_cannot_be_negative' using errcode='23514';
   end if;
@@ -508,6 +509,9 @@ begin
     where owner_type='user' and owner_id=v_actor and currency_code=v_market.quote_currency_code and account_type='liability';
   select id into v_security_account from rim_private.security_accounts
     where owner_type='user' and owner_id=v_actor and instrument_id=v_instrument.id;
+  if not exists(select 1 from rim_private.financial_accounts where id=v_account and status='active') then
+    raise exception 'financial_account_not_active' using errcode='55000';
+  end if;
   if p_side='buy' then
     v_reserve:=p_limit_price_minor_units::numeric*p_quantity_units::numeric;
     if v_reserve>9223372036854775807 then raise exception 'security_order_reserve_overflow' using errcode='22003'; end if;
@@ -574,6 +578,9 @@ begin
       where owner_type='user' and owner_id=v_buyer and instrument_id=v_instrument.id;
     select id into v_seller_security from rim_private.security_accounts
       where owner_type='user' and owner_id=v_seller and instrument_id=v_instrument.id;
+    if not exists(select 1 from rim_private.financial_accounts where id in (v_buyer_cash,v_seller_cash) and status='active' group by currency_code having count(*)=2) then
+      raise exception 'financial_account_not_active' using errcode='55000';
+    end if;
     v_trade:=gen_random_uuid();
     insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
       values(v_actor,'sec-trade-'||v_trade::text,
