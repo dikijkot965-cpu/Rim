@@ -163,7 +163,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     return json({ ok: true });
   }
 
-  const command = text.split(/\\s+/, 1)[0].toLowerCase().split("@")[0];
+  const command = text.split(/\s+/, 1)[0].toLowerCase().split("@")[0];
   if (command === "/start" || command === "/help") {
     const { data: identity, error: identityError } = await db.from("rim_auth_identities")
       .select("user_id,status").eq("provider", "telegram")
@@ -185,7 +185,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       is_active: true, last_seen_at: new Date().toISOString()
     }, { onConflict: "telegram_user_id" });
     if (linkError) throw new Error("telegram_bot_link_failed");
-    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\\n/chats — список ваших бесед\\n/use 1 — выбрать беседу\\n/stop — отключить бота\\n\\nПосле выбора беседы просто отправляйте текст — он появится в RIM от вашего имени. E2E-беседы через бота недоступны.");
+    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\n/chats — список ваших бесед\n/use 1 — выбрать беседу\n/stop — отключить бота\n\nПосле выбора беседы просто отправляйте текст — он появится в RIM от вашего имени. E2E-беседы через бота недоступны.");
     return json({ ok: true });
   }
 
@@ -218,12 +218,12 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     const lines = chats.map((item: any, index: number) =>
       `/use ${index + 1} — ${String(item.title || "Беседа").slice(0, 100)}${item.is_selected ? " ✓" : ""}`
     );
-    await replyToTelegram(chatId, "Ваши беседы RIM (E2E-чаты скрыты):\\n" + lines.join("\\n"));
+    await replyToTelegram(chatId, "Ваши беседы RIM (E2E-чаты скрыты):\n" + lines.join("\n"));
     return json({ ok: true });
   }
 
   if (command === "/use") {
-    const match = text.match(/^\\/use\\s+(\\d{1,2})$/i);
+    const match = text.match(/^\/use\s+(\d{1,2})$/i);
     if (!match) {
       await replyToTelegram(chatId, "Формат: /use 1. Сначала получите список командой /chats.");
       return json({ ok: true });
@@ -280,7 +280,7 @@ async function handleDispatch(req: Request) {
       const sender = String(job.sender_name || "Пользователь RIM").slice(0, 80);
       const conversation = String(job.conversation_title || "RIM").slice(0, 80);
       const body = String(job.body || "").slice(0, 3200);
-      const notification = `RIM · ${conversation}\\n${sender}: ${body}`;
+      const notification = `RIM · ${conversation}\n${sender}: ${body}`;
       await telegram("sendMessage", { chat_id: Number(job.telegram_chat_id), text: notification, disable_web_page_preview: true });
       const result = await db.rpc("rim_telegram_finish_notification", { p_id: job.id, p_success: true, p_error: null });
       if (result.error) throw new Error("notification_ack_failed");
