@@ -96,8 +96,12 @@ test('Telegram bot can read recent safe chat history and control opt-in notifica
 test('Telegram /last excludes message-level encrypted rows even if conversation metadata is stale', () => {
   assert.ok(encryptedHistoryMigration.includes("c.e2e_mode = 'off'"));
   assert.ok(encryptedHistoryMigration.includes("c.is_secret = false"));
-  assert.ok(encryptedHistoryMigration.includes("m.encryption_version is null"));
-  assert.ok(encryptedHistoryMigration.includes("m.encrypted_payload is null"));
+  const whereClause = encryptedHistoryMigration.slice(
+    encryptedHistoryMigration.indexOf("where l.telegram_user_id"),
+    encryptedHistoryMigration.indexOf("order by m.created_at")
+  );
+  assert.ok(whereClause.includes("and m.encryption_version is null"));
+  assert.ok(whereClause.includes("and m.encrypted_payload is null"));
   assert.ok(encryptedHistoryMigration.includes("set search_path = pg_catalog, public"));
   assert.ok(encryptedHistoryMigration.includes("revoke all on function public.rim_telegram_bot_read_messages"));
   assert.ok(encryptedHistoryMigration.includes("grant execute on function public.rim_telegram_bot_read_messages"));
