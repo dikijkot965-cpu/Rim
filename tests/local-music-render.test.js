@@ -57,14 +57,18 @@ test('music catalog ignores stale asynchronous search responses', async () => {
   assert.match(source, /if \(sequence !== this\.catalogSearchSequence\) return \[\]/);
 });
 
-test('external catalog exposes explicit download availability and pagination', async () => {
+test('external catalog offers a download action for every result and paginates', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
-  assert.match(source, /Загрузка: недоступна/);
+  const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
+  assert.match(source, /const download = '<button/);
+  assert.doesNotMatch(source, /Загрузка: недоступна/);
+  assert.match(catalog, /downloadUrl\\(track\\)/);
+  assert.doesNotMatch(catalog, /downloadUrl\\(track\\)[\\s\\S]{0,300}isDownloadable/);
   assert.match(source, /data-catalog-more/);
-  assert.match(source, /async loadMoreCatalog\(\)/);
-  assert.match(source, /offset: this\.catalogOffset/);
-  assert.match(source, /this\.catalogHasMore = rows\.length === this\.catalogPageSize/);
+  assert.match(source, /async loadMoreCatalog\\(\\)/);
+  assert.match(source, /offset: this\\.catalogOffset/);
+  assert.match(source, /this\\.catalogHasMore = rows\\.length === this\\.catalogPageSize/);
 });
 
 test('catalog pagination ignores results from a superseded search', async () => {
