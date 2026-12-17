@@ -42,13 +42,13 @@ import { createLegacyBridge } from './compatibility/legacy-bridge.js';
 import { ChatInfoController } from './application/chat-info-controller.js';
 import { bindFinancialSurface } from './composition/financial-surface.js';
 
-// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.243; runtime release version follows package.json.
+// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; runtime release version follows package.json.
 const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
 const financialSurface = bindFinancialSurface({ client: legacy.db, getUser: legacy.getUser, notify: message => legacy.notify?.(message) });
 const container = new Container();
-const logger = new Logger({ version: '4.1.8-iteration.242' });
+const logger = new Logger({ version: '4.1.8-iteration.243' });
 const events = new EventBus();
 const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
@@ -477,7 +477,7 @@ const writer = featuresSurface.writer;
 const music = featuresSurface.music;
 
 window.RIM = Object.freeze({
-  version: '4.1.8-iteration.242',
+  version: '4.1.8-iteration.243',
   container,
   events,
   logger,
@@ -856,4 +856,4 @@ logger.info('app.ready', { modules: ['core', 'supabase-adapter', 'chat-identity'
 // and every global compatibility wrapper has been installed. This prevents a
 // fast Supabase session restore from running the temporary no-op chat loader.
 window.__rimMarkAppModulesReady?.();
-window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.242' } }));
+window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.243' } }));
