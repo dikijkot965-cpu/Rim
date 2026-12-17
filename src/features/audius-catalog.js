@@ -14,9 +14,11 @@ const safeArtwork = value => {
 };
 
 export class AudiusCatalog {
-  constructor({ fetchImpl = globalThis.fetch, apiBase = API_BASE, logger = null } = {}) {
-    if (typeof fetchImpl !== 'function') throw new TypeError('Fetch API is unavailable.');
-    this.fetchImpl = fetchImpl;
+  constructor({ fetchImpl = null, apiBase = API_BASE, logger = null } = {}) {
+    const selectedFetch = fetchImpl || globalThis.fetch;
+    if (typeof selectedFetch !== 'function') throw new TypeError('Fetch API is unavailable.');
+    // Native Window.fetch requires its Window receiver; detached calls throw Illegal invocation.
+    this.fetchImpl = selectedFetch === globalThis.fetch ? selectedFetch.bind(globalThis) : selectedFetch;
     this.apiBase = String(apiBase).replace(/\/+$/, '');
     this.logger = logger;
   }
