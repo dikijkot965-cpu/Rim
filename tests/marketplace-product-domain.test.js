@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateProductDraft, assertReviewEligible, RIN_MARKET_PERMISSIONS
+  validateProductDraft, assertReviewEligible, assertRinProductEligible, RIN_MARKET_PERMISSIONS
 } from '../src/domain/marketplace-product.js';
 
 const draft = () => validateProductDraft({
@@ -40,6 +40,15 @@ test('only the buyer of a completed order may review its product', () => {
     orderStatus:'pending',orderBuyerId:'u1',reviewerUserId:'u1',
     orderProductId:'p1',productId:'p1'
   }),/completed/i);
+});
+
+test('RIN enforces age eligibility and preserves exact minor-unit product prices',()=>{
+  const item=draft();
+  assert.equal(item.priceMinorUnits,59900n);
+  assert.throws(()=>assertRinProductEligible({ageRestriction:18},{userAge:16,ageVerified:false}),/unavailable to minors/i);
+  assert.throws(()=>assertRinProductEligible({ageRestriction:18},{userAge:18,ageVerified:false}),/verified age/i);
+  assert.equal(assertRinProductEligible({ageRestriction:18},{userAge:18,ageVerified:true}),true);
+  assert.equal(assertRinProductEligible({ageRestriction:0},{userAge:16,ageVerified:false}),true);
 });
 
 test('RIN can discover and recommend products but cannot silently submit orders', () => {
