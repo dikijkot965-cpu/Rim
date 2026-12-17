@@ -56,64 +56,17 @@ async function verifyTelegramIdToken(token: string, expectedNonce: string) {
   return claims;
 }
 
-async function getOrCreateUser(claims: Record<string, unknown>) {
+async function getLinkedUser(claims: Record<string, unknown>) {
   const subject = String(claims.sub);
   const digest = Array.from(await sha256(subject), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
   const email = `tg_${digest}@users.rim.invalid`;
-  const profile = {
-    telegram_id: subject,
-    full_name: String(claims.name || [claims.given_name, claims.family_name].filter(Boolean).join(" ") || "Пользователь Telegram").slice(0, 120),
-    username: `rim_tg_${digest.slice(0, 10)}`,
-    telegram_username: String(claims.preferred_username || "").slice(0, 64),
-    avatar_url: typeof claims.picture === "string" && claims.picture.startsWith("https://") ? claims.picture.slice(0, 2048) : null
-  };
-
-  const { data: existing, error: lookupError } = await admin.from("rim_auth_identities")
+  const { data: existing, error } = await admin.from("rim_auth_identities")
     .select("user_id,status").eq("provider", "telegram").eq("provider_subject", subject).maybeSingle();
-  if (lookupError) throw new Error("identity_lookup_failed");
+  if (error) throw new Error("identity_lookup_failed");
   if (existing?.status === "active" && existing.user_id) return { userId: existing.user_id, email };
   if (existing?.status === "provisioning") throw new Error("identity_provisioning_retry");
-
-  const { error: reservationError } = await admin.from("rim_auth_identities").insert({
-    provider: "telegram", provider_subject: subject, status: "provisioning", profile
-  });
-  if (reservationError) {
-    const { data: winner } = await admin.from("rim_auth_identities").select("user_id,status")
-      .eq("provider", "telegram").eq("provider_subject", subject).maybeSingle();
-    if (winner?.status === "active" && winner.user_id) return { userId: winner.user_id, email };
-    throw new Error("identity_provisioning_retry");
-  }
-
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email,
-    password: randomSecret(48),
-    email_confirm: true,
-    user_metadata: {
-      auth_provider: "telegram",
-      telegram_id: subject,
-      full_name: profile.full_name,
-      display_name: profile.full_name,
-      username: profile.username,
-      telegram_username: profile.telegram_username || null,
-      avatar_url: profile.avatar_url
-    }
-  });
-  if (createError || !created.user) {
-    await admin.from("rim_auth_identities").delete().eq("provider", "telegram").eq("provider_subject", subject).eq("status", "provisioning");
-    throw new Error(createError?.message || "user_creation_failed");
-  }
-
-  const { error: activateError } = await admin.from("rim_auth_identities").update({
-    user_id: created.user.id, status: "active", updated_at: new Date().toISOString()
-  }).eq("provider", "telegram").eq("provider_subject", subject).eq("status", "provisioning");
-  if (activateError) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    await admin.from("rim_auth_identities").delete().eq("provider", "telegram").eq("provider_subject", subject);
-    throw new Error("identity_activation_failed");
-  }
-  return { userId: created.user.id, email };
+  throw new Error("telegram_identity_not_linked");
 }
-
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -191,7 +144,7 @@ Deno.serve(async (request: Request) => {
       }
       return json({ linked: true, user_id: currentAuth.user.id });
     }
-    const { userId, email } = await getOrCreateUser(claims);
+    const { userId, email } = await getLinkedUser(claims);
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     if (linkError || !link?.properties?.hashed_token) return json({ error: "session_issue_failed" }, 500);
 
@@ -199,7 +152,13 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "internal_error";
     const retry = message === "identity_provisioning_retry";
+    const unlinked = message === "telegram_identity_not_linked";
     console.error("Telegram auth rejected", message);
-    return json({ error: retry ? "identity_provisioning_retry" : "telegram_auth_failed", message: retry ? "Авторизация ещё обрабатывается. Повторите попытку через несколько секунд." : "Не удалось подтвердить вход Telegram. Начните вход заново." }, retry ? 409 : 401);
+    return json({
+      error: retry ? "identity_provisioning_retry" : unlinked ? "telegram_identity_not_linked" : "telegram_auth_failed",
+      message: retry ? "Авторизация ещё обрабатывается. Повторите попытку через несколько секунд." :
+        unlinked ? "Этот Telegram ещё не привязан. Войдите в существующий аккаунт RIM обычным способом и привяжите Telegram в Настройках." :
+        "Не удалось подтвердить вход Telegram. Начните вход заново."
+    }, retry ? 409 : unlinked ? 409 : 401);
   }
 });
