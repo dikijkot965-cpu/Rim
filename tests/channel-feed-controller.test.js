@@ -521,3 +521,30 @@ test('subscribers do not receive the channel publishing composer', async () => {
   assert.equal(controller.feedState.canPost, false);
   controller.dispose();
 });
+
+
+test('channel feed renders Telegram videos and animated sticker downloads safely', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ posts: [{
+    id: 'p-media', author_id: 'owner-1', body: 'Видео и стикер',
+    created_at: '2026-01-05T00:00:00Z',
+    media_items: [
+      { kind: 'video', mime_type: 'video/mp4', media_url: 'https://cdn.example.com/clip.mp4', file_name: 'clip.mp4' },
+      { kind: 'sticker', mime_type: 'application/octet-stream', media_url: 'https://cdn.example.com/sticker.tgs', file_name: 'sticker.tgs', emoji: '✨', is_animated: true }
+    ]
+  }] });
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: async () => Ok(shell),
+      getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+    },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.match(html, /<video/);
+  assert.match(html, /clip\.mp4/);
+  assert.match(html, /sticker\.tgs/);
+  assert.match(html, /✨/);
+  controller.dispose();
+});
