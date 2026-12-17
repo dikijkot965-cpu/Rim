@@ -12,7 +12,7 @@ test('Python music sidecar uses ytmusicapi for metadata search and yt-dlp in ski
   assert.match(source, /get_ytmusic\(\)\.search/);
   assert.match(source, /"skip_download": True/);
   assert.match(source, /"extract_flat": False/);
-  assert.match(source, /metadata inspection only/i);
+  assert.match(source, /metadata[- ]inspection[- ]only/i);
   assert.doesNotMatch(source, /info\.get\(["']formats["']\)/);
 });
 
