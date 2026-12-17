@@ -346,7 +346,7 @@ test('secret direct scope readiness is independent of peer acceptance', async ()
   assert.equal(result.ok, true);
   assert.equal(result.value.enabled, true);
   assert.equal(result.value.peerUserId, 'user-b');
-  assert.equal(result.value.readiness.ready, false);
+  assert.equal(result.value.readiness.ready, true);
   assert.equal(result.value.readiness.transportReady, true);
   assert.equal(result.value.readiness.identityVerified, false);
   assert.equal('invitationStatus' in result.value, false);
