@@ -72,7 +72,7 @@ begin
   exception when sqlstate '22023' then if sqlerrm <> 'telegram_photo_path_invalid' then raise; end if;
   end;
 end
-$;
+$$;
 reset role;
 
 do $$
@@ -81,7 +81,7 @@ begin
     raise exception 'telegram photo retry created duplicate canonical messages';
   end if;
 end
-$;
+$$;
 
 update public.rim_telegram_user_links
 set selected_conversation_id='44444444-4444-4444-8444-444444444444'
@@ -95,7 +95,7 @@ begin
   exception when sqlstate '42501' then if sqlerrm <> 'e2e_conversation_not_supported' then raise; end if;
   end;
 end
-$;
+$$;
 reset role;
 update public.rim_telegram_user_links
 set selected_conversation_id='22222222-2222-4222-8222-222222222222'
