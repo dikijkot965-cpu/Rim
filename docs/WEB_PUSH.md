@@ -37,7 +37,7 @@ supabase secrets set \
   RIM_VAPID_SUBJECT="mailto:<operator-address>"
 ```
 
-The public key is returned by the `public_key` action and is safe to expose to browsers; the private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI. The client validates that the public key decodes to an uncompressed 65-byte P-256 point before creating a subscription. If the browser exposes a different existing application-server key, RIM removes the old endpoint from the server before creating a replacement subscription.
+The public key is returned by the `public_key` action and is safe to expose to browsers; the private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI. The Edge Function validates the public key (65-byte uncompressed P-256 point), private key (32-byte scalar), and VAPID subject before exposing the public key or attempting delivery. The client independently validates the public key before creating a subscription. If the browser exposes a different existing application-server key, RIM removes the old endpoint from the server before creating a replacement subscription.
 
 Deploy the function to the intended Supabase project:
 

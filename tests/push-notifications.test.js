@@ -18,6 +18,11 @@ test('push notifications include sender/chat/channel context with per-user previ
   assert.match(source, /messages_enabled/);
   assert.match(source, /push_enabled === true/);
   assert.match(source, /rim_check_recovery_rate_limit/);
+  assert.match(source, /function decodeVapidKey/);
+  assert.match(source, /function validVapidSubject/);
+  assert.match(source, /publicKey\?\.length === 65/);
+  assert.match(source, /privateKey\?\.length === 32/);
+  assert.match(source, /if \(!configured\(\)\) return json\(\{ error: "push_not_configured" \}, 503\)/);
 });
 
 test('service worker displays server-provided chat context and focuses RIM', () => {

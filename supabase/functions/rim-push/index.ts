@@ -31,8 +31,35 @@ async function sha256Hex(value: string) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
   return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }
+function decodeVapidKey(value: string) {
+  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(value)) return null;
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+  try {
+    const binary = atob(padded);
+    return Uint8Array.from(binary, char => char.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+function validVapidSubject(value: string) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "mailto:") return /^[^@\\s]+@[^@\\s]+$/.test(url.pathname);
+    if (url.protocol === "https:") return Boolean(url.hostname && !url.username && !url.password);
+    return false;
+  } catch {
+    return false;
+  }
+}
 function configured() {
-  return Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && /^mailto:|^https:\/\//.test(VAPID_SUBJECT));
+  const publicKey = decodeVapidKey(VAPID_PUBLIC_KEY);
+  const privateKey = decodeVapidKey(VAPID_PRIVATE_KEY);
+  return Boolean(
+    publicKey?.length === 65 && publicKey[0] === 4 &&
+    privateKey?.length === 32 &&
+    validVapidSubject(VAPID_SUBJECT)
+  );
 }
 
 Deno.serve(async request => {
@@ -46,7 +73,7 @@ Deno.serve(async request => {
     const action = String(body.action || "");
 
     if (action === "public_key") {
-      if (!VAPID_PUBLIC_KEY) return json({ error: "push_not_configured" }, 503);
+      if (!configured()) return json({ error: "push_not_configured" }, 503);
       return json({ public_key: VAPID_PUBLIC_KEY });
     }
 
