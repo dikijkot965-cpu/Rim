@@ -60,55 +60,26 @@ export class SettingsShellController {
     )).join('') + '<option value="zh" disabled>中文 — в разработке</option>';
 
     const html = `
-      <h2 class="modal-title">Настройки</h2>
-      <button class="primary-btn" style="width:100%;margin-bottom:12px" type="button" data-rim-settings-action="profile">Мой профиль</button>
-      <div class="settings-row">
-        <span>Оформление</span>
-        <select id="themeSelect">${themeOptions}</select>
+      <div class="rim-settings-shell">
+        <header class="rim-settings-header"><div><span class="rim-settings-eyebrow">ПЕРСОНАЛЬНОЕ ПРОСТРАНСТВО</span><h2 class="modal-title">Настройки</h2><p>Управляйте оформлением, конфиденциальностью и защитой аккаунта.</p></div><span class="rim-settings-emblem" aria-hidden="true">⚜</span></header>
+        <button class="rim-settings-profile" type="button" data-rim-settings-action="profile"><span class="rim-settings-profile-icon">◉</span><span><b>Мой профиль</b><small>Личные данные и публичная информация</small></span><span class="rim-settings-chevron">›</span></button>
+        <section class="rim-settings-card"><div class="rim-settings-card-title"><span class="rim-settings-icon">◐</span><span><b>Внешний вид</b><small>Оформление приложения и язык</small></span></div><div class="rim-settings-control"><label for="themeSelect">Тема оформления</label><select id="themeSelect">${themeOptions}</select></div><div class="rim-settings-control"><label for="languageSelect">Язык интерфейса</label><select id="languageSelect">${languageOptions}</select></div></section>
+        <section class="rim-settings-card"><div class="rim-settings-card-title"><span class="rim-settings-icon">◉</span><span><b>Конфиденциальность</b><small>Что видят другие пользователи</small></span></div>
+          <label class="rim-settings-toggle"><span><b>Время последней активности</b><small>Показывать, когда вы были в сети.</small></span><input class="rim-switch" type="checkbox" id="rimOnline" ${showOnline ? 'checked' : ''}></label>
+          <label class="rim-settings-toggle"><span><b>Пересылка сообщений</b><small>Разрешить другим пересылать ваши сообщения.</small></span><input class="rim-switch" type="checkbox" id="rimForward" ${allowForward ? 'checked' : ''}></label>
+          <label class="rim-settings-toggle"><span><b>Отметки о прочтении</b><small>Показывать отправителям статус прочтения.</small></span><input class="rim-switch" type="checkbox" id="rimRead" ${showRead ? 'checked' : ''}></label>
+          <button class="primary-btn rim-settings-save" type="button" data-rim-settings-action="save-privacy">Сохранить настройки приватности</button></section>
+        <section class="rim-settings-card"><div class="rim-settings-card-title"><span class="rim-settings-icon">⬡</span><span><b>Безопасность аккаунта</b><small>Восстановление, устройства и защита входа</small></span></div>
+          <div class="rim-recovery-explainer"><b>Секретная фраза RIM — резервный ключ вашего аккаунта.</b><p>Она состоит из 24 слов в строго заданном порядке. Используйте её, если потеряли доступ к основному способу входа. При восстановлении RIM проверяет фразу, выдаёт новую сессию и помечает фразу использованной — после этого её нужно заменить.</p><p><b>Как хранить:</b> запишите на бумаге; храните в закрытом месте; при необходимости держите вторую копию отдельно. Можно использовать надёжный менеджер паролей. Не отправляйте слова другим людям, не публикуйте их, не вставляйте в сторонние сайты и не сохраняйте в обычных заметках или скриншотах.</p><p><b>Если фраза потеряна:</b> RIM не может восстановить её или показать повторно. Если вы всё ещё вошли в аккаунт, создайте новую фразу здесь. Выпуск новой фразы аннулирует старую.</p><p><b>Границы защиты:</b> фраза помогает подтвердить право на восстановление аккаунта, но не шифрует сообщения и не скрывает IP-адрес или другие сетевые метаданные. Администраторы RIM не видят сами слова.</p></div>
+          <div class="rim-settings-actions"><button type="button" data-rim-settings-action="recovery-phrase"><b>Создать / заменить секретную фразу</b><small>24 слова для восстановления аккаунта</small></button><button type="button" data-rim-settings-action="recovery-codes"><b>Одноразовые коды восстановления</b><small>Создать или заменить 10 кодов</small></button><button type="button" data-rim-settings-action="seed-only"><b>Строгий вход по seed-фразе</b><small>Дополнительное ограничение способов входа</small></button><button type="button" data-rim-settings-action="device-lock"><b>Код-пароль приложения</b><small>Локальная блокировка этого устройства</small></button><button type="button" data-rim-settings-action="e2e-devices"><b>Защищённые E2E-устройства</b><small>Управление доверенными устройствами Signal</small></button></div></section>
+        <section class="rim-settings-card"><div class="rim-settings-card-title"><span class="rim-settings-icon">↗</span><span><b>Подключения и интеграции</b><small>Связанные сервисы и внешние инструменты</small></span></div>
+          <button class="rim-settings-link" type="button" data-rim-settings-action="telegram-bot"><span><b>Telegram</b><small>Привязка аккаунта, бот и уведомления</small></span><span class="rim-settings-chevron">›</span></button>
+          <button class="rim-settings-link" type="button" data-rim-settings-action="mcp"><span><b>MCP-подключения</b><small>Внешние AI-клиенты и разрешения доступа</small></span><span class="rim-settings-chevron">›</span></button>
+          <button class="rim-settings-link" type="button" data-rim-settings-action="notifications"><span><b>Уведомления</b><small>Настройка способов оповещения</small></span><span class="rim-settings-chevron">›</span></button>
+          <button class="rim-settings-link" type="button" data-rim-settings-action="blocks"><span><b>Заблокированные пользователи</b><small>Просмотр и управление блокировками</small></span><span class="rim-settings-chevron">›</span></button></section>
+        <footer class="rim-settings-footer"><button class="primary-btn" type="button" data-rim-settings-action="done">Готово</button></footer>
       </div>
-      <div class="settings-row">
-        <span>Язык</span>
-        <select id="languageSelect">${languageOptions}</select>
-      </div>
-      <div class="settings-row">
-        <span>Уведомления</span>
-        <button class="action-btn" type="button" data-rim-settings-action="notifications">Настроить</button>
-      </div>
-
-      <h3 style="color:var(--gold2);font-family:'Playfair Display',serif;margin:18px 0 4px">Конфиденциальность</h3>
-      <div class="rim-settings-line">
-        <div><b>Показывать время в сети</b><small>Позволяет другим видеть, когда вы были активны.</small></div>
-        <input class="rim-switch" type="checkbox" id="rimOnline" ${showOnline ? 'checked' : ''}>
-      </div>
-      <div class="rim-settings-line">
-        <div><b>Разрешить пересылку сообщений</b><small>Запрещённую к пересылке переписку нельзя будет переслать через приложение.</small></div>
-        <input class="rim-switch" type="checkbox" id="rimForward" ${allowForward ? 'checked' : ''}>
-      </div>
-      <div class="rim-settings-line">
-        <div><b>Показывать прочтение сообщений</b><small>Расширенная настройка статуса прочтения. В будущем может войти в платную подписку; сейчас доступна в тестовом режиме.</small></div>
-        <input class="rim-switch" type="checkbox" id="rimRead" ${showRead ? 'checked' : ''}>
-      </div>
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-settings-action="save-privacy">Сохранить конфиденциальность</button>
-
-      <h3 style="color:var(--gold2);font-family:'Playfair Display',serif;margin:18px 0 4px">Безопасность аккаунта</h3>
-      <div class="rim-recovery-explainer"><b>Секретная фраза RIM — резервный ключ вашего аккаунта.</b><p>Она состоит из 24 слов в строго заданном порядке. Используйте её, если потеряли доступ к основному способу входа. При восстановлении RIM проверяет фразу, выдаёт новую сессию и помечает фразу использованной — после этого её нужно заменить.</p><p><b>Как хранить:</b> запишите на бумаге; храните в закрытом месте; при необходимости держите вторую копию отдельно. Можно использовать надёжный менеджер паролей. Не отправляйте слова другим людям, не публикуйте их, не вставляйте в сторонние сайты и не сохраняйте в обычных заметках или скриншотах.</p><p><b>Если фраза потеряна:</b> RIM не может восстановить её или показать повторно. Если вы всё ещё вошли в аккаунт, создайте новую фразу здесь. Выпуск новой фразы аннулирует старую.</p><p><b>Границы защиты:</b> фраза помогает подтвердить право на восстановление аккаунта, но не шифрует сообщения и не скрывает IP-адрес или другие сетевые метаданные. Администраторы RIM не видят сами слова.</p></div>
-      <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="recovery-phrase">Создать / заменить секретную фразу</button>
-      <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="recovery-codes">Создать / заменить 10 одноразовых кодов</button>
-      <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="seed-only">Строгий вход: только по seed-фразе</button>
-      <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="device-lock">Код-пароль / графический ключ приложения</button>
-      <div class="feature-small">Локальная блокировка экрана этого устройства. Не заменяет серверную аутентификацию и не отзывает сессию.</div>
-      <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="e2e-devices">Привязка защищённых E2E-устройств</button>
-      <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="telegram-bot">Telegram: привязка аккаунта и бот</button>
-      <div class="feature-small">Свяжите Telegram с уже существующим аккаунтом RIM, затем используйте бота для отправки сообщений и уведомлений.</div>
-      <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-settings-action="mcp">MCP-подключения и разрешения</button>
-      <div class="feature-small">Управление внешними AI-клиентами. Токены с ограниченными правами, только чтение в первой версии.</div>
-      <div class="feature-small">Перенос Signal-идентичности на отдельное устройство через подтверждение основным устройством.</div>
-
-      <button class="action-btn" id="rimOpenBlocksBtn" style="width:100%;margin-top:10px" type="button" data-rim-settings-action="blocks">Заблокированные пользователи</button>
-
-      <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-settings-action="done">Готово</button>
     `;
-
     this.showModal(html);
     queueMicrotask(() => this.#bind());
   }
