@@ -118,9 +118,9 @@ export class E2EScopeRepository {
       ? this.isPeerExchangeVerified(readinessScope) === true
       : typeof this.protocolReady === 'function'
         ? this.protocolReady(readinessScope) === true
-        : this.peerExchangeVerified === true;
+        : this.protocolReady === true;
     // First evaluate only account/device readiness. The peer challenge/ACK is
-    // a separate identity check and must not block a first prekey-encrypted send.
+    // a separate peer challenge/ACK check and must not block a first prekey-encrypted send.
     const deviceReadiness = evaluateE2EReadiness({
       scope: readinessScope,
       members: members.data || [],
