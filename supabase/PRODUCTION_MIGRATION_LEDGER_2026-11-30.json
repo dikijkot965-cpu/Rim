@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-17",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 188,
-  "repository_migration_file_count": 188,
-  "exact_version_matches": 188,
+  "production_applied_migration_count": 189,
+  "repository_migration_file_count": 189,
+  "exact_version_matches": 189,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1136,6 +1136,12 @@
       "version": "20261217093124",
       "name": "telegram_notification_dispatch_lease_and_timeout",
       "source_path": "supabase/migrations/20261217093124_telegram_notification_dispatch_lease_and_timeout.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217094233",
+      "name": "rim_telegram_bot_history_and_notification_commands",
+      "source_path": "supabase/migrations/20261217094233_rim_telegram_bot_history_and_notification_commands.sql",
       "source_status": "present"
     }
   ],

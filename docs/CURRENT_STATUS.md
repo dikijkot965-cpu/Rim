@@ -1,6 +1,8 @@
 ## Current production state — 2026-12-17
 
-- Production migration parity: 188 applied / 188 repository SQL sources / 188 exact matches; `db_push_allowed=false`.
+- Telegram private bot: Edge Function `telegram-channel-bridge` v9 active. Added `/last [N]`, `/notify_on`, and `/notify_off`; history reads are limited to the selected non-E2E, non-secret conversation. Text-only bot transport remains in place; Telegram media upload/forwarding for private chats is not yet implemented.
+
+- Production migration parity: 189 applied / 189 repository SQL sources / 189 exact matches; `db_push_allowed=false`.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
