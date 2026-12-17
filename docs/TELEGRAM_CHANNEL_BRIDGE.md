@@ -48,3 +48,4 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - These helpers are imported by the Edge Function and tested directly by Node's built-in test runner; no network or Supabase credentials are required.
 - Generic `application/octet-stream` documents default to `.bin`; only sticker descriptors use `.tgs` when Telegram provides no more specific file extension.
 - Regression tests cover Telegram media deduplication, photo-size selection, TGS/video stickers, exact and exceeded byte limits, empty payloads and private-channel source links.
+- Both webhook updates (1 MiB) and authenticated management requests (16 KiB) are now bounded while streaming the request body; oversized bodies are rejected before the full payload is buffered.

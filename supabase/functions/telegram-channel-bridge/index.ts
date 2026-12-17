@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import {
   MAX_TELEGRAM_FILE_BYTES,
   collectTelegramMedia,
+  readBoundedRequest,
   readBoundedResponse,
   safeMediaExtension,
   telegramBody
@@ -148,8 +149,13 @@ async function handleWebhook(req: Request) {
   if (!TELEGRAM_BOT_TOKEN) return json({ ok: false, error: "telegram_bot_token_missing" }, 503);
   const supplied = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
   if (!supplied || supplied !== await webhookSecret()) return json({ ok: false }, 401);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > 1024 * 1024) return json({ ok: false, error: "request_too_large" }, 413);
+  let raw: string;
+  try {
+    raw = await readBoundedRequest(req, 1024 * 1024);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "request_too_large";
+    return json({ ok: false, error: tooLarge ? "request_too_large" : "invalid_request_body" }, tooLarge ? 413 : 400);
+  }
   let update: any;
   try { update = JSON.parse(raw); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
 
@@ -207,8 +213,13 @@ Deno.serve(async (req: Request) => {
 
   const user = await requireUser(req);
   if (!user) return json({ error: "unauthorized" }, 401);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > 16 * 1024) return json({ error: "request_too_large" }, 413);
+  let raw: string;
+  try {
+    raw = await readBoundedRequest(req, 16 * 1024);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "request_too_large";
+    return json({ error: tooLarge ? "request_too_large" : "invalid_request_body" }, tooLarge ? 413 : 400);
+  }
   let body: Record<string, unknown>;
   try { body = JSON.parse(raw); } catch { return json({ error: "invalid_json" }, 400); }
   const action = String(body.action ?? "");

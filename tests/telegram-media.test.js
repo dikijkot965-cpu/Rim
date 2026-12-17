@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectTelegramMedia,
+  readBoundedRequest,
   readBoundedResponse,
   safeMediaExtension,
   telegramBody
@@ -63,4 +64,28 @@ test('Telegram post formatter preserves captions and private source links', () =
   assert.match(body, /^Пример публикации/);
   assert.match(body, /https:\/\/t\.me\/c\/1234567890\/42/);
   assert.equal(telegramBody({ message_id: 1 }, false), '[Публикация из Telegram]');
+});
+
+
+test('bounded request reader rejects declared and streamed oversize request bodies', async () => {
+  await assert.rejects(
+    readBoundedRequest(new Request('https://rim.invalid', { method: 'POST', headers: { 'content-length': '6' }, body: '123456' }), 5),
+    /request_too_large/
+  );
+  const streamed = new Request('https://rim.invalid', {
+    method: 'POST',
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('123456'));
+        controller.close();
+      }
+    }),
+    duplex: 'half'
+  });
+  await assert.rejects(readBoundedRequest(streamed, 5), /request_too_large/);
+});
+
+test('bounded request reader accepts a request at the exact byte limit', async () => {
+  const request = new Request('https://rim.invalid', { method: 'POST', body: '12345' });
+  assert.equal(await readBoundedRequest(request, 5), '12345');
 });
