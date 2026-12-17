@@ -427,7 +427,8 @@ export class LocalMusicLibrary {
     this.activeCatalogTrack = null;
     if (this.youtubeStatsTimer) clearInterval(this.youtubeStatsTimer);
     this.youtubeStatsTimer = null; this.youtubeSessionStarted = false;
-    try { this.youtubePlayer?.pauseVideo?.(); } catch { /* optional player */ }
+    try { this.youtubePlayer?.pauseVideo?.(); this.youtubePlayer?.destroy?.(); } catch { /* optional player */ }
+    this.youtubePlayer = null;
     const youtubeHost = this.root?.querySelector?.('[data-youtube-player]'); if (youtubeHost) youtubeHost.hidden = true;
     if (audio) audio.hidden = false;
     let url = null;
@@ -717,7 +718,11 @@ export class LocalMusicLibrary {
       if (this.youtubeStatsTimer) clearInterval(this.youtubeStatsTimer);
       this.youtubeStatsTimer = null; await this.finishSession(true);
       this.youtubeSessionStarted = false; this.activeCatalogTrack = null;
+      try { this.youtubePlayer?.destroy?.(); } catch { /* detached player */ }
+      this.youtubePlayer = null;
+      const host = this.root?.querySelector?.('[data-youtube-player]'); if (host) host.hidden = true;
       this.catalogStatus = 'Композиция завершена.'; this.updateCatalogPanel();
+      await this.render();
     }
   }
 
@@ -896,6 +901,7 @@ export class LocalMusicLibrary {
 
   async render() {
     if (!this.root) return;
+    if (this.youtubePlayer && this.youtubeSessionStarted) return;
     this.renderSequence = (this.renderSequence || 0) + 1;
     const sequence = this.renderSequence;
     if (!this.root.querySelector?.('.rim-local-music')) {
