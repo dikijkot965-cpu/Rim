@@ -1,6 +1,6 @@
 const DEFAULT_ENDPOINT = '/api/music';
 const MAX_QUERY_LENGTH = 160;
-const MAX_RESULTS = 20;
+const MAX_RESULTS = 50;
 
 const cleanText = (value, max = 180) => String(value ?? '')
   .replace(/[\u0000-\u001f\u007f]/g, ' ')
@@ -87,6 +87,7 @@ export class YouTubeMusicCatalog {
       artist,
       artworkUrl,
       duration: Math.max(0, Number(row.durationSeconds ?? row.duration) || 0),
+      kind: row.kind === 'video' || row.resultType === 'video' ? 'video' : 'song',
       permalink,
       isStreamable: false,
       isDownloadable: false,
