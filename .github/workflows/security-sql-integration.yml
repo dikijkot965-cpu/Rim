@@ -133,6 +133,15 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_supabase_admin_default_acl_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-supabase-admin-default-acl.integration.sql
+      - name: Verify Telegram private image bridge authorization and delivery
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_telegram_private_image_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_telegram_private_image_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/telegram-private-image-bridge.integration.sql
+
       - name: Verify E2E diagnostics policy consolidation and visibility
         env:
           PGPASSWORD: postgres

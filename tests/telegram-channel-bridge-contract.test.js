@@ -130,3 +130,20 @@ test('Private Telegram image RPCs are service-role-only and enforce user/chat/pa
   assert.match(privateMediaMigration, /grant execute on function public\.rim_telegram_bot_send_photo[\s\S]*to service_role/i);
   assert.match(privateMediaMigration, /rim_telegram_claim_notifications_with_media/i);
 });
+
+test('Private image validation rejects permanent failures without Telegram webhook retry loops', () => {
+  assert.match(edge, /privateImageRejectionMessage\(error\)/);
+  assert.match(edge, /reason: "private_image_rejected"/);
+  assert.match(mediaHelpers, /telegram_private_image_too_large/);
+});
+
+
+test('Private Telegram image handling acknowledges unsupported media and preserves persisted objects', () => {
+  assert.match(edge, /const hasAnyMedia = Boolean/);
+  assert.match(edge, /ignored_media: true/);
+  assert.match(edge, /messagePersisted = true/);
+  assert.match(edge, /imagePath && !messagePersisted/);
+  assert.match(edge, /telegram_photo_path_invalid/);
+  assert.match(edge, /conversation_membership_required/);
+  assert.match(edge, /telegram_bot_not_linked/);
+});
