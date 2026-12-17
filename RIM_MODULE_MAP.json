@@ -255,7 +255,8 @@
     "tests/channel-securities-migration.test.js",
     "tests/channel-securities-workspace-ui.test.js",
     "tests/financial-entry-surface.test.js",
-    "tests/sql/channel-securities-market.integration.sql"
+    "tests/sql/channel-securities-market.integration.sql",
+    "tests/rim-id-edge-contract.test.js"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
@@ -1269,5 +1270,22 @@
       "pages_deploy_run": 50130838141,
       "result": "success"
     }
-  }
+  },
+  "edge_functions": [
+    "supabase/functions/rim-account-security/index.ts",
+    "supabase/functions/rim-auto-lab/index.ts",
+    "supabase/functions/rim-bot-api/index.ts",
+    "supabase/functions/rim-bot-manage/index.ts",
+    "supabase/functions/rim-e2e-device-link/index.ts",
+    "supabase/functions/rim-e2e-relay/index.ts",
+    "supabase/functions/rim-id/index.ts",
+    "supabase/functions/rim-id-connections/index.ts",
+    "supabase/functions/rim-mcp/index.ts",
+    "supabase/functions/rim-mcp-manage/index.ts",
+    "supabase/functions/rim-push/index.ts",
+    "supabase/functions/rim-rin/index.ts",
+    "supabase/functions/rim-zladen/index.ts",
+    "supabase/functions/telegram-auth/index.ts",
+    "supabase/functions/telegram-channel-bridge/index.ts"
+  ]
 }
