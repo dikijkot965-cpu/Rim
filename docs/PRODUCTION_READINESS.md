@@ -5,6 +5,7 @@
 Verified against the connected production project and current GitHub mainline:
 
 - Production migration ledger: 196 applied migrations, 196 local SQL sources and 196 exact version matches. `db_push_allowed=false` remains intentional; no broad schema push was attempted.
+- Follow-up: `docs/CURRENT_STATUS.md` now uses the exact canonical `196 applied / 196 local / 196 exact / db push blocked` summary in commit `570a5bf9`; the previous build on `8a7297c` predates that correction.
 - The canonical `docs/CURRENT_STATUS.md` migration summary was corrected in commit `0e3bef1` to match the architecture check's required `196/196/196/db push blocked` contract; the next main build is the verification gate.
 - RIN: `rim-rin` ACTIVE v17; deployed `index.ts` and `feedback.js` match main byte-for-byte. Shared analysis requires unanimous participant read consent; background capture separately requires unanimous background-read consent. Two-account revocation acceptance is still open.
 - E2E server contract: `rim-e2e-device-link` ACTIVE v3 and `rim-e2e-relay` ACTIVE v4, both `verify_jwt=true` and byte-for-byte equal to main. Production contains the primary-device approval-key migration and both approval-key columns. Real two-account/device acceptance, Android WebView storage recovery, revocation propagation and independent cryptographic review remain open.
