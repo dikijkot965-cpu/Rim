@@ -56,7 +56,44 @@ Verified before this audit's source change:
 - These are different commits. The Release metadata had been retargeted while the immutable Git ref remained unchanged; this is a confirmed release-provenance mismatch.
 - The previous publisher used `gh release upload --clobber` and `gh release edit --target`, allowing existing release assets and metadata to be overwritten.
 
-The release workflow is being hardened to fail closed when either the Release or Git tag already exists, create only a new version after verification, fetch the new tag, and compare its resolved commit with the published commit. The historical v242 tag and Release are intentionally not rewritten. No new v243 tag or Release is created by this source-only correction; a new release version must be selected and verified separately.
+The release publisher in main now fails closed when either the Release or Git tag already exists, does not use asset clobbering or retarget existing releases, fetches the newly created tag, and compares its resolved commit with the intended published commit. Regression tests cover the immutability contract. The historical v242 tag and Release are intentionally not rewritten. No new v243 tag or Release is created by this source-only correction; a new release version must be selected and verified separately. The release change is not considered accepted until the current-main build and platform-hardening workflows complete successfully.
+
+## RIN shared-conversation privacy finding and source remediation
+
+### Finding
+
+The production `rim-rin` Edge Function was inspected live at ACTIVE version 16. Its shared-analysis path used the requesting participant's `read_enabled` consent as the gate for reading the conversation transcript, including messages authored by other participants. Background context capture had the same one-participant consent weakness. Secret chats and E2E-encrypted messages were already excluded, but that did not resolve the shared-chat consent gap.
+
+### Source remediation committed to main
+
+- `getSharedConversationConsentStatus` enumerates all non-bot conversation members and their per-user consent records. Exact row counts are checked; incomplete or truncated membership/consent results fail closed.
+- On-demand shared analysis requires every human participant to have `read_enabled=true`, and rechecks consent after loading plaintext rows.
+- Cached background context is included only when every participant has both read and background-read consent.
+- Background capture requires unanimous read and background-read consent, then rechecks after the upsert. If consent changed during capture, the conversation-wide cache is purged.
+- Revoking read consent or background-read consent purges every cached copy for that conversation, not just the requesting user's copy.
+- The shared-chat listing reports effective all-participant consent state and consent counts rather than reporting only the requesting user's setting.
+- Regression coverage is in `tests/rin-shared-consent.test.js` and the updated `tests/rin-shared-chat-on-demand.test.js`.
+
+### Production boundary
+
+The live production Edge Function remains ACTIVE v16. The source change in GitHub does **not** deploy an Edge Function. Therefore this finding remains a production P0 until the new function is deployed and verified with at least two separate user accounts. The live schema already contains the per-user `read_enabled` and `background_read_enabled` columns; no SQL migration was needed or applied. No user messages were read during this audit.
+
+## RLS and advisor-warning interpretation
+
+- The 89 application-table “RLS enabled, no policy” findings comprise 73 `public`, 15 `rim_private`, and 1 `private` table. All 89 had zero direct table privileges for both `anon` and `authenticated`; they are default-deny, not 89 confirmed exposures.
+- No `public` tables were found with RLS disabled.
+- The advisor reported 41 unindexed foreign keys and 243 unused indexes. Neither set should be changed in bulk: index candidates need table-size, query-plan and workload review first.
+- Three public-schema default-ACL records are owned by `supabase_admin` and include default grants to API roles. Existing objects were not changed. Before future objects are created under that owner, confirm the migration execution role and whether those defaults are intended.
+- `pg_net` is installed in `public`; relocation was not attempted because extension dependencies and Supabase-managed behavior require a separate migration review.
+
+## Optional Music API sidecar
+
+- `services/music-api` is a separate optional Python service, not part of the static Cloudflare deployment and not deployed to production.
+- YouTube Music search and YouTube inspection return descriptive metadata only. The API does not expose media formats, signed stream URLs, cookies or third-party download endpoints.
+- FFmpeg conversion accepts user-supplied audio only and is disabled by default. It has a 25 MiB upload cap, a 64 MiB FFmpeg file-size cap, a 60-second timeout and a two-process semaphore.
+- CI now builds the actual service container, checks FFmpeg inside that container and smoke-tests its health endpoint. A green run on the exact current main commit is still required.
+- Before any production rollout, add a distributed edge rate limit, an explicit authentication/proxy decision, production CORS allowlisting, HTTPS, monitoring and abuse controls. The current in-process IP limiter is not a distributed rate limiter.
+- Before enabling conversion in production, replace the buffered subprocess collection with a strictly bounded streaming output reader; keep conversion disabled until that hardening is complete.
 
 ## P0 — release blockers
 
@@ -64,7 +101,8 @@ The release workflow is being hardened to fail closed when either the Release or
 2. Complete semantic review of all 103 authenticated-executable SECURITY DEFINER functions; add targeted tests for ownership, membership, superadmin and cross-account denial paths.
 3. Enable Supabase Auth leaked-password protection through supported project Auth settings and verify the advisor clears. The connected tools do not expose this setting for modification.
 4. Review the seven verify_jwt=false Edge Functions and document the route-level authentication mechanism for every public route. Keep webhook/OIDC routes custom-authenticated only where that behavior is deliberate.
-5. Complete two-account and multi-device E2E acceptance, including device revocation, stale prekeys, offline delivery, replay/idempotency and media boundaries.
+5. Deploy and two-account-test the RIN unanimous shared-chat consent fix. Until production `rim-rin` is updated, do not treat shared group analysis/background capture as privacy-safe.
+6. Complete two-account and multi-device E2E acceptance, including device revocation, stale prekeys, offline delivery, replay/idempotency and media boundaries.
 6. Fix GitHub repository governance in settings: protect main, require PRs and successful build/E2E/security checks, and disallow force-push/deletion.
 7. Publish only a new immutable release tag whose commit and artifacts match the tested candidate.
 
@@ -77,6 +115,7 @@ The release workflow is being hardened to fail closed when either the Release or
 5. Validate message ordering, retries, rate limits, large media, offline recovery, account switching and stale asynchronous response rejection in a real browser/device matrix.
 6. Add monitoring and alerts for auth failures, Edge Function 5xx/latency, Postgres saturation, Realtime disconnects, Storage failures and notification delivery.
 7. Review privacy, account deletion/export, retention and incident-response documentation.
+8. Do not deploy the Music API sidecar until authentication/edge rate limits and bounded conversion output are implemented and the exact container has passed CI.
 
 ## P2 — engineering maturity
 
