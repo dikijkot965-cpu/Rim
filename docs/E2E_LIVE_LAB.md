@@ -14,7 +14,7 @@ Append `?rim-e2e-lab=1` to the existing RIM URL. If the URL already has query pa
 4. Open RIM as account B in a separate browser profile/device. Open the same direct chat and repeat steps 2–3.
 5. On A, verify the peer UUID and direct conversation UUID, then press **Отправить E2E-тест**. The lab sends through the Signal prekey/session path without first requiring challenge/ACK. On B, the panel should report that the synthetic test message was received and decrypted.
 6. Reverse direction from B to A. This verifies both directions across independent authenticated sessions.
-7. Identity challenge/ACK is a separate optional safety-verification operation. It is not a prerequisite for creating a secret chat or sending its first encrypted message.
+7. The peer challenge/ACK round-trip is an optional additional check. It is not a prerequisite for creating a secret chat or sending its first encrypted message, and it does not by itself prove a person's real-world identity.
 8. Press **Остановить локальную сессию** on each side when finished. This stops the protocol client and Realtime subscription only; it does not revoke server device registrations.
 
 ## Important safety boundaries
@@ -23,7 +23,7 @@ Append `?rim-e2e-lab=1` to the existing RIM URL. If the URL already has query pa
 - If the account already has a registered primary E2E device but this browser has no matching local identity, startup deliberately fails. Do not attempt to remove/re-register it; secure device linking/key transfer is a separate unfinished workflow.
 - The test payload is sent through the encrypted SDK and relay, but it is not inserted into the ordinary RIM message timeline. This avoids confusing a transport test with production message integration.
 - The lab deliberately does not call `verifyScopeExchange` before sending. A recipient can be offline if a compatible device is already registered and has published valid prekeys; a user without a registered device cannot receive an encrypted first message yet.
-- `protocolReady` tracks peer identity verification, not whether the first message can be encrypted. A client can be transport-ready and send prekey-encrypted messages while identity verification remains optional. The lab itself does not change a conversation's `e2e_mode` or insert its synthetic test message into the normal timeline.
+- `protocolReady` tracks peer peer exchange verification, not whether the first message can be encrypted. A client can be transport-ready and send prekey-encrypted messages while peer challenge/ACK verification remains optional. The lab itself does not change a conversation's `e2e_mode` or insert its synthetic test message into the normal timeline.
 - Never paste a password, access token, refresh token, or private key into the lab or into ChatGPT.
 
 ## What the result proves
