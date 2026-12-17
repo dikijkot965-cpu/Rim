@@ -46,7 +46,7 @@ All direct access to private securities tables is revoked from anon and authenti
 - Coupon payment scheduling, record-date snapshots and coupon distribution are not part of this iteration. Bond terms are recorded, but coupons are not yet paid automatically or manually by this migration.
 - No dividends, voting rights, transfer agent, legal shareholder register, external pricing feeds, real money, external custody or fiat settlement.
 - There is no market-making or guaranteed liquidity. An order can remain unfilled.
-- This migration is additive and has not been applied to production. It must first pass isolated PostgreSQL 17 migration replay and two-account integration tests. Do not db push it directly into production.
+- This migration is staged under supabase/archive/unapplied and has not been applied to production. It must first pass isolated PostgreSQL 17 migration replay and two-account integration tests. Do not db push it directly into production.
 
 ## Verification
 
