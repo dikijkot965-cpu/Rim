@@ -85,3 +85,5 @@
 .rim-security-order button{grid-column:2;grid-row:1/3;align-self:center;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px}
 .rim-security-workspace .rim-exchange-lower{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:760px){.rim-security-workspace .rim-exchange-lower{grid-template-columns:1fr}.rim-security-quote small{width:100%;margin-left:0}}
+
+.rim-security-quote [data-security-instrument-meta]{flex-basis:100%;margin-left:0;color:#d4deea;font-size:10px;line-height:1.45}
