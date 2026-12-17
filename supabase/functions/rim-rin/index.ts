@@ -236,6 +236,53 @@ async function releaseTriggerClaim(messageId: string, claimToken: string) {
     return false;
   }
 }
+async function getSharedConversationConsentStatus(conversationId: string, botUserId: string | null) {
+  const { data: members, count: memberCount, error: membersError } = await db.from("conversation_members")
+    .select("user_id", { count: "exact" }).eq("conversation_id", conversationId).range(0, 9999);
+  if (membersError) throw membersError;
+  const participantIds = [...new Set((members || []).map((row: any) => String(row.user_id))
+    .filter((userId: string) => userId && userId !== botUserId))];
+  const memberSetComplete = memberCount === (members || []).length;
+  if (!memberSetComplete || participantIds.length === 0) {
+    return {
+      participantCount: participantIds.length,
+      readConsentedCount: 0,
+      backgroundReadConsentedCount: 0,
+      allReadConsented: false,
+      allBackgroundReadConsented: false,
+      complete: false
+    };
+  }
+  const { data: consents, count: consentCount, error: consentError } = await db.from("rim_rin_chat_consents")
+    .select("user_id,read_enabled,background_read_enabled", { count: "exact" })
+    .eq("conversation_id", conversationId).in("user_id", participantIds).range(0, 9999);
+  if (consentError) throw consentError;
+  if (consentCount !== (consents || []).length) {
+    return {
+      participantCount: participantIds.length,
+      readConsentedCount: 0,
+      backgroundReadConsentedCount: 0,
+      allReadConsented: false,
+      allBackgroundReadConsented: false,
+      complete: false
+    };
+  }
+  const consentByUser = new Map((consents || []).map((row: any) => [String(row.user_id), row]));
+  const readConsentedCount = participantIds.filter(userId => consentByUser.get(userId)?.read_enabled === true).length;
+  const backgroundReadConsentedCount = participantIds.filter(userId => {
+    const consent = consentByUser.get(userId) as any;
+    return consent?.read_enabled === true && consent?.background_read_enabled === true;
+  }).length;
+  return {
+    participantCount: participantIds.length,
+    readConsentedCount,
+    backgroundReadConsentedCount,
+    allReadConsented: readConsentedCount === participantIds.length,
+    allBackgroundReadConsented: backgroundReadConsentedCount === participantIds.length,
+    complete: true
+  };
+}
+
 async function listSharedChats(userId: string) {
   const expiry = new Date(Date.now() - 30 * 86400000).toISOString();
   const { error: expiryError } = await db.from("rim_rin_shared_context").delete()
@@ -252,31 +299,48 @@ async function listSharedChats(userId: string) {
   const allowed = (conversations || []).filter((c: any) => c.is_secret !== true && c.e2e_mode === "off");
   if (!allowed.length) return [];
   const conversationIds = allowed.map((c: any) => c.id);
-  const [{ data: members, error: membersError }, { data: consents, error: consentError }, { data: bot }] = await Promise.all([
-    db.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
-    db.from("rim_rin_chat_consents").select("conversation_id,read_enabled,write_enabled,trigger_enabled,background_read_enabled")
-      .in("conversation_id", conversationIds).eq("user_id", userId),
+  const [
+    { data: members, count: memberCount, error: membersError },
+    { data: consents, count: consentCount, error: consentError },
+    { data: bot, error: botError }
+  ] = await Promise.all([
+    db.from("conversation_members").select("conversation_id,user_id", { count: "exact" })
+      .in("conversation_id", conversationIds).range(0, 9999),
+    db.from("rim_rin_chat_consents").select("conversation_id,user_id,read_enabled,write_enabled,trigger_enabled,background_read_enabled", { count: "exact" })
+      .in("conversation_id", conversationIds).range(0, 9999),
     db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle()
   ]);
   if (membersError) throw membersError;
   if (consentError) throw consentError;
+  if (botError) throw botError;
   const botId = bot?.bot_user_id || null;
-  const consentMap = new Map((consents || []).map((x: any) => [x.conversation_id, x]));
+  const dataComplete = memberCount === (members || []).length && consentCount === (consents || []).length;
+  const consentMap = new Map((consents || []).map((x: any) => [String(x.conversation_id) + ":" + String(x.user_id), x]));
   const memberMap = new Map<string, string[]>();
   for (const member of members || []) {
     if (member.user_id === botId) continue;
     const list = memberMap.get(member.conversation_id) || [];
-    list.push(member.user_id);
+    list.push(String(member.user_id));
     memberMap.set(member.conversation_id, list);
   }
   return allowed.map((conversation: any) => {
-    const participantIds = memberMap.get(conversation.id) || [];
-    const ownConsent = consentMap.get(conversation.id) as any;
+    const participantIds = [...new Set(memberMap.get(conversation.id) || [])];
+    const ownConsent = consentMap.get(String(conversation.id) + ":" + userId) as any;
+    const participantConsents = participantIds.map(userId => consentMap.get(String(conversation.id) + ":" + userId) as any);
+    const readConsentedCount = participantConsents.filter(consent => consent?.read_enabled === true).length;
+    const backgroundReadConsentedCount = participantConsents.filter(consent =>
+      consent?.read_enabled === true && consent?.background_read_enabled === true).length;
+    const analysisAvailable = dataComplete && participantIds.length > 0 && readConsentedCount === participantIds.length;
+    const backgroundReadAvailable = analysisAvailable && backgroundReadConsentedCount === participantIds.length;
     return {
       ...conversation,
       consent: ownConsent || null,
-      analysis_available: ownConsent?.read_enabled === true,
-      background_read_enabled: ownConsent?.background_read_enabled === true,
+      analysis_available: analysisAvailable,
+      background_read_enabled: backgroundReadAvailable,
+      other_participant_consent_required: !analysisAvailable,
+      consent_status_complete: dataComplete,
+      read_consented_count: readConsentedCount,
+      background_read_consented_count: backgroundReadConsentedCount,
       participant_count: participantIds.length,
       is_rin_direct: conversation.type === "direct" && botId !== null &&
         conversation.direct_key === [userId, botId].sort().join("_")
@@ -504,13 +568,20 @@ async function handleAction(actor: Actor, body: any) {
         .select("read_enabled,background_read_enabled").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
       if (ownAccessError) throw ownAccessError;
       if (ownAccess?.read_enabled !== true) throw new Error("enable_rin_read_access_for_this_chat_first");
+      const { data: botRegistry, error: botRegistryError } = await db.from("rim_rin_bot_registry")
+        .select("bot_user_id").eq("id", true).maybeSingle();
+      if (botRegistryError) throw botRegistryError;
+      const consentStatus = await getSharedConversationConsentStatus(id, botRegistry?.bot_user_id || null);
+      if (!consentStatus.allReadConsented) throw new Error("all_participants_must_enable_rin_read_access");
       const { data: liveRows, error: rowsError } = await db.from("chat_messages")
         .select("id,sender_id,body,created_at").eq("conversation_id", id)
         .is("encryption_version", null).is("encrypted_payload", null)
         .order("created_at", { ascending: false }).limit(500);
       if (rowsError) throw rowsError;
+      const postReadConsentStatus = await getSharedConversationConsentStatus(id, botRegistry?.bot_user_id || null);
+      if (!postReadConsentStatus.allReadConsented) throw new Error("all_participants_must_enable_rin_read_access");
       let rows = liveRows || [];
-      if (ownAccess?.background_read_enabled === true) {
+      if (consentStatus.allBackgroundReadConsented && postReadConsentStatus.allBackgroundReadConsented) {
         const { data: cachedRows, error: cacheError } = await db.from("rim_rin_shared_context")
           .select("message_id,sender_id,body,message_created_at").eq("user_id", actor.id)
           .eq("conversation_id", id).gte("captured_at", new Date(Date.now() - 30 * 86400000).toISOString())
@@ -645,8 +716,7 @@ async function handleAction(actor: Actor, body: any) {
         }).eq("conversation_id", id).eq("user_id", actor.id);
     if (write.error) throw write.error;
     if (!enabled) {
-      const { error: purgeError } = await db.from("rim_rin_shared_context").delete()
-        .eq("user_id", actor.id).eq("conversation_id", id);
+      const { error: purgeError } = await db.from("rim_rin_shared_context").delete().eq("conversation_id", id);
       if (purgeError) throw purgeError;
     }
     const { error: auditError } = await db.from("rim_rin_chat_audit").insert({
@@ -654,7 +724,17 @@ async function handleAction(actor: Actor, body: any) {
       event_type: enabled ? "background_read_enabled" : "background_read_disabled"
     });
     if (auditError) throw auditError;
-    return { enabled, automatic_analysis: false, other_participant_consent_required: false };
+    const { data: bot } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+    const consentStatus = await getSharedConversationConsentStatus(id, bot?.bot_user_id || null);
+    return {
+      enabled,
+      active: enabled && consentStatus.allBackgroundReadConsented,
+      background_read_enabled: enabled && consentStatus.allBackgroundReadConsented,
+      automatic_analysis: false,
+      other_participant_consent_required: enabled && !consentStatus.allBackgroundReadConsented,
+      participant_count: consentStatus.participantCount,
+      background_read_consented_count: consentStatus.backgroundReadConsentedCount
+    };
   }
   if (action === "grant_chat_access") {
     const id = String(body.conversation_id || "");
@@ -676,19 +756,23 @@ async function handleAction(actor: Actor, body: any) {
       : await db.from("rim_rin_chat_consents").delete().eq("conversation_id", id).eq("user_id", actor.id);
     if (error) throw error;
     if (!enabled) {
-      const { error: purgeError } = await db.from("rim_rin_shared_context").delete()
-        .eq("user_id", actor.id).eq("conversation_id", id);
+      const { error: purgeError } = await db.from("rim_rin_shared_context").delete().eq("conversation_id", id);
       if (purgeError) throw purgeError;
     }
-    await db.from("rim_rin_chat_audit").insert({
+    const { error: auditError } = await db.from("rim_rin_chat_audit").insert({
       conversation_id: id, actor_user_id: actor.id,
       event_type: enabled ? "consent_granted" : "consent_revoked"
     });
-    const chats = await listSharedChats(actor.id);
-    const current = chats.find((chat: any) => chat.id === id);
+    if (auditError) throw auditError;
+    const { data: bot } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+    const consentStatus = await getSharedConversationConsentStatus(id, bot?.bot_user_id || null);
     return {
       enabled,
-      analysis_available: current?.analysis_available === true,
+      analysis_available: consentStatus.allReadConsented,
+      other_participant_consent_required: enabled && !consentStatus.allReadConsented,
+      background_read_enabled: consentStatus.allBackgroundReadConsented,
+      participant_count: consentStatus.participantCount,
+      read_consented_count: consentStatus.readConsentedCount,
       automatic_processing: false
     };
   }
@@ -715,10 +799,15 @@ async function handleAction(actor: Actor, body: any) {
     if (consent?.read_enabled !== true || consent?.background_read_enabled !== true) {
       return { captured: false, reason: "background_read_not_enabled" };
     }
-    const { data: bot } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+    const { data: bot, error: botError } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+    if (botError) throw botError;
     if (conversation.type === "direct" && bot?.bot_user_id &&
         conversation.direct_key === [actor.id, bot.bot_user_id].sort().join("_")) {
       return { captured: false, reason: "rin_direct_chat_excluded" };
+    }
+    const consentStatus = await getSharedConversationConsentStatus(id, bot?.bot_user_id || null);
+    if (!consentStatus.allReadConsented || !consentStatus.allBackgroundReadConsented) {
+      return { captured: false, reason: "participant_consent_incomplete", other_participant_consent_required: true };
     }
     const { data: message, error: messageError } = await db.from("chat_messages")
       .select("id,sender_id,body,created_at,encryption_version,encrypted_payload")
@@ -734,6 +823,12 @@ async function handleAction(actor: Actor, body: any) {
       message_created_at: message.created_at
     }, { onConflict: "user_id,message_id", ignoreDuplicates: true });
     if (saveError) throw saveError;
+    const postCaptureConsentStatus = await getSharedConversationConsentStatus(id, bot?.bot_user_id || null);
+    if (!postCaptureConsentStatus.allReadConsented || !postCaptureConsentStatus.allBackgroundReadConsented) {
+      const { error: purgeError } = await db.from("rim_rin_shared_context").delete().eq("conversation_id", id);
+      if (purgeError) throw purgeError;
+      return { captured: false, reason: "participant_consent_revoked", other_participant_consent_required: true };
+    }
     await db.from("rim_rin_shared_context").delete().eq("user_id", actor.id)
       .eq("conversation_id", id).lt("captured_at", new Date(Date.now() - 30 * 86400000).toISOString());
     return { captured: true, automatic_analysis: false, retention_days: 30 };
@@ -863,7 +958,8 @@ Deno.serve(async (req: Request) => {
     const forbidden = new Set([
       "owner_only", "not_a_conversation_member", "protected_conversation",
       "rin_direct_chat_is_not_a_shared_conversation", "secret_or_e2e_conversation_excluded",
-      "enable_rin_read_access_for_this_chat_first", "background_read_limit_reached", "background_read_unsupported_conversation"
+      "enable_rin_read_access_for_this_chat_first", "all_participants_must_enable_rin_read_access",
+      "background_read_limit_reached", "background_read_unsupported_conversation"
     ]);
     const status = message === "request_too_large" ? 413 : message === "background_read_limit_reached" ? 409 : forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
       message.includes("required") || message.startsWith("invalid") ? 400 : 500;
