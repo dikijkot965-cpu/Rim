@@ -901,7 +901,8 @@
       "20261217084745",
       "20261217091348",
       "20261217091554",
-      "20261217091750"
+      "20261217091750",
+      "20261217092152"
     ],
     "webhook_token_secret_configured": true,
     "supports": [
@@ -955,7 +956,8 @@
     "migrations": [
       "20261217091348",
       "20261217091554",
-      "20261217091750"
+      "20261217091750",
+      "20261217092152"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -976,14 +978,15 @@
       "private-chat bot relay currently supports text only",
       "media, edit and delete synchronization are not implemented",
       "Telegram identity already linked to another RIM account cannot be silently transferred",
-      "existing duplicate accounts are not automatically merged"
+      "existing duplicate accounts are not automatically merged",
+      "Notification claim query independently rechecks secret-chat exclusion"
     ],
     "live_user_links": 0,
     "pending_notifications": 0,
     "notification_schedule": "once_per_minute",
     "notification_outbox_stores": "message_id,user_id,status,attempts only; no message body",
     "verification": {
-      "database_migrations": "186 production versions; repository migration files aligned 186/186",
+      "database_migrations": "187 production versions; repository migration files aligned 187/187",
       "pg_net": "enabled",
       "cron": "active; last 2 dispatch requests HTTP 200",
       "live_bot_delivery": "not yet tested; requires user account linking and /start"
