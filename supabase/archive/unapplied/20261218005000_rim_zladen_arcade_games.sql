@@ -127,7 +127,7 @@ declare
   v_name text;
 begin
   if v_user is null or v_text='' then return new; end if;
-  if v_text not in ('найди груз','квест начать','мини-ркн','мини ркн','принять дуэль','отклонить дуэль')
+  if v_text not in ('найди груз','найди бочки с марихуаной','квест начать','мини-ркн','мини ркн','принять дуэль','отклонить дуэль')
      and v_text !~ '^(дуэль|бочка|решение)[[:space:]]+' then return new; end if;
 
   select * into v_bot from public.rim_system_bot_registry where bot_key='zladen' and is_active=true;
@@ -175,12 +175,12 @@ begin
     where id=(select id from public.rim_zladen_arcade_duels where conversation_id=new.conversation_id and opponent_id=v_user and status='pending' order by created_at desc limit 1);
     get diagnostics v_pick=row_count;
     v_reply:=case when v_pick>0 then 'Вызов отклонён.' else 'Нет ожидающего вызова.' end;
-  elsif v_text='найди груз' then
+  elsif v_text in ('найди груз','найди бочки с марихуаной') then
     v_hidden:=floor(random()*3)::integer+1;
     insert into public.rim_zladen_arcade_state(conversation_id,user_id,game_key,state)
     values(new.conversation_id,v_user,'barrels',jsonb_build_object('hidden',v_hidden,'streak',0,'round',1))
     on conflict(conversation_id,user_id,game_key) do update set state=excluded.state,updated_at=now();
-    v_reply:='🛢️🛢️🛢️ Загадочный груз спрятан в одной из трёх бочек. Выбери: «Бочка 1», «Бочка 2» или «Бочка 3». Злыдя сразу покажет ответ и откроет следующий раунд.';
+    v_reply:='🛢️🛢️🛢️ Три бочки с контрабандной марихуаной. В одной — товар, в двух других — пустышки. Угадай, где спрятан груз: «Бочка 1», «Бочка 2» или «Бочка 3». Никакой торговли или употребления — только провокационная игра на удачу.';
   elsif v_text like 'бочка %' then
     begin v_pick:=split_part(v_text,' ',2)::integer; exception when others then v_pick:=0; end;
     select state into v_state from public.rim_zladen_arcade_state where conversation_id=new.conversation_id and user_id=v_user and game_key='barrels' for update;
@@ -209,7 +209,7 @@ begin
       on conflict(conversation_id,user_id,game_key) do update set state=excluded.state,updated_at=now();
       select * into v_event from public.rim_zladen_rail_events where event_key=(v_events->>0);
       v_options:=v_event.options;
-      v_reply:='🚄 Квест «ВСМ Луганск—Донецк: альтернативная гражданская стройка» начат. Это управленческая симуляция без боевых действий. Ресурсы: бюджет 100, готовность 0%, мораль 50.'||E'\n'||v_event.title||': '||v_event.story||E'\n';
+      v_reply:='🚄 Квест «ВСМ Донецк—Луганск» начат. Стройка идёт во время продолжающихся боевых действий: перебои, тревоги, пожары, мобилизация, политический кризис и забастовки могут сорвать проект. Ресурсы: бюджет 100, готовность 0%, мораль 50.'||E'\n'||v_event.title||': '||v_event.story||E'\n';
       for v_pick in 0..5 loop v_reply:=v_reply||(v_pick+1)::text||'. '||(v_options->v_pick->>'label')||E'\n'; end loop;
       v_reply:=v_reply||'Напиши «Решение 1» … «Решение 6». Всего будет 10 случайно перемешанных событий.';
     end if;
@@ -277,4 +277,4 @@ create trigger rim_zladen_handle_arcade_games after insert on public.chat_messag
 for each row execute function private.rim_zladen_handle_arcade_games();
 
 comment on table public.rim_zladen_arcade_scores is 'Per-group Zladen game statistics; non-cash points only.';
-comment on table public.rim_zladen_rail_events is 'Alternative civilian infrastructure management quest event catalogue.';
+comment on table public.rim_zladen_rail_events is 'Wartime political and infrastructure-management quest event catalogue.';
