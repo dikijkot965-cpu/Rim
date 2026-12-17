@@ -198,6 +198,12 @@ export class ConversationListController {
         if (preview.textContent !== value) preview.textContent = value;
       }
 
+      const isSecret = chat.is_secret === true || chat.e2e_mode === 'required';
+      node.classList?.toggle('rim-secret-chat', isSecret);
+      if (node.dataset) node.dataset.rimE2E = isSecret ? 'required' : 'off';
+      const securityMark = node.querySelector?.('.rim-secret-chat-indicator');
+      if (securityMark) securityMark.hidden = !isSecret;
+
       const unread = Math.max(0, Number(chat._rimUnreadCount) || 0);
       let badge = name?.querySelector('.feature-count');
       if (unread > 0 && name) {
@@ -294,12 +300,14 @@ export class ConversationListController {
       const id = escapeHtml(chat.id);
       const glyph = chat.type === 'group' ? '♧' : chat.type === 'channel' ? '◉' : '⚜';
       const entityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
-      return `<div class="chat-item ${active}" data-conversation-id="${id}" data-rim-entity-kind="${entityKind}" role="button" tabindex="0">
+      const isSecret = chat.is_secret === true || chat.e2e_mode === 'required';
+      return `<div class="chat-item ${active}${isSecret ? ' rim-secret-chat' : ''}" data-conversation-id="${id}" data-rim-entity-kind="${entityKind}" data-rim-e2e="${isSecret ? 'required' : 'off'}" role="button" tabindex="0" aria-label="${isSecret ? 'Секретный чат с E2E: ' : ''}${title}">
         <div class="avatar">${glyph}</div>
         <div class="chat-item-info">
           <div class="chat-item-name">${title}</div>
           <div class="chat-item-preview">${preview}</div>
         </div>
+        ${isSecret ? '<span class="rim-secret-chat-indicator" role="img" aria-label="Сквозное шифрование включено" title="Секретный чат · сквозное шифрование">🔒</span>' : ''}
       </div>`;
     }).join('');
   }
@@ -319,8 +327,15 @@ export class ConversationListController {
     name.className = 'chat-item-name';
     const preview = this.document.createElement('div');
     preview.className = 'chat-item-preview';
+    const securityMark = this.document.createElement('span');
+    securityMark.className = 'rim-secret-chat-indicator';
+    securityMark.textContent = '🔒';
+    securityMark.title = 'Секретный чат · сквозное шифрование';
+    securityMark.setAttribute('role', 'img');
+    securityMark.setAttribute('aria-label', 'Сквозное шифрование включено');
+    securityMark.hidden = true;
     info.append(name, preview);
-    row.append(avatar, info);
+    row.append(avatar, info, securityMark);
     return row;
   }
 
@@ -328,7 +343,21 @@ export class ConversationListController {
     const id = String(chat.id);
     node.dataset.conversationId = id;
     node.dataset.rimEntityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
-    node.className = String(chat.id) === String(activeId) ? 'chat-item active' : 'chat-item';
+    const isSecret = chat.is_secret === true || chat.e2e_mode === 'required';
+    node.className = `chat-item${String(chat.id) === String(activeId) ? ' active' : ''}${isSecret ? ' rim-secret-chat' : ''}`;
+    node.dataset.rimE2E = isSecret ? 'required' : 'off';
+    node.setAttribute?.('aria-label', `${isSecret ? 'Секретный чат с E2E: ' : ''}${this.conversationTitle(chat)}`);
+    let securityMark = node.querySelector?.('.rim-secret-chat-indicator');
+    if (isSecret && !securityMark && this.document?.createElement) {
+      securityMark = this.document.createElement('span');
+      securityMark.className = 'rim-secret-chat-indicator';
+      securityMark.textContent = '🔒';
+      securityMark.title = 'Секретный чат · сквозное шифрование';
+      securityMark.setAttribute?.('role', 'img');
+      securityMark.setAttribute?.('aria-label', 'Сквозное шифрование включено');
+      node.append?.(securityMark);
+    }
+    if (securityMark) securityMark.hidden = !isSecret;
     const peer = chat.type === 'direct' ? (chat.other_profile || chat.peer_profile || null) : null;
     const title = chat.type === 'direct'
       ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
