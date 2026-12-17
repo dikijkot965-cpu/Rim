@@ -3545,3 +3545,7 @@ body:not(.rim-app-ready) #app{display:none!important}
 .rim-settings-footer{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(180deg,transparent,var(--panel) 30%)}
 .rim-settings-footer .primary-btn{width:100%;min-height:44px}
 @media(max-width:480px){.rim-settings-shell{max-height:calc(88dvh - 8px);gap:10px}.rim-settings-card{padding:11px}.rim-settings-header .modal-title{font-size:21px}.rim-settings-toggle{gap:8px}.rim-settings-toggle small{max-width:250px}}
+
+#modalRoot .modal:has(.rim-settings-shell){width:min(620px,calc(100vw - 32px));max-width:620px;max-height:88dvh;padding:20px}
+.rim-settings-shell :focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+@media(max-width:480px){#modalRoot .modal:has(.rim-settings-shell){width:calc(100vw - 20px);padding:14px}}
