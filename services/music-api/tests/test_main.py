@@ -83,6 +83,7 @@ class MusicApiContractTests(unittest.TestCase):
     def test_invalid_youtube_rows_are_dropped(self):
         self.assertIsNone(safe_track({"title": "No video id"}))
         self.assertIsNone(safe_track({"videoId": "abcdefghijk"}))
+        self.assertIsNone(safe_track({"videoId": "bad&id=inject", "title": "Invalid ID"}))
 
     def test_yt_dlp_inspection_accepts_only_https_youtube_hosts(self):
         self.assertTrue(is_allowed_youtube_url("https://music.youtube.com/watch?v=abcdefghijk"))
