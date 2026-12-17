@@ -1,4 +1,4 @@
--- STAGED / NOT APPLIED. Promote to supabase/migrations only after review and controlled deployment.
+-- Applied to the production RIM Supabase project as migration 20261217040059.
 -- Serializes RIN revision mutations by locking the owning message row and commits
 -- the immutable revision snapshots and current-message update in one transaction.
 create or replace function public.rim_rin_mutate_message_version(
