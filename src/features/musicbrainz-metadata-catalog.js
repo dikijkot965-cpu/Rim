@@ -77,7 +77,8 @@ export class MusicBrainzMetadataCatalog {
     for (const recording of recordings) {
       const candidateTitle = normalize(recording?.title);
       if (!candidateTitle) continue;
-      let score = candidateTitle === title ? 0.75 : 0;
+      if (candidateTitle !== title) continue;
+      let score = 0.75;
       if (artist && normalize(recording?.artist) === artist) score += 0.2;
       if (Number(recording?.score) > 0) score += Math.min(0.05, Number(recording.score) / 2000);
       if (score > bestScore) {
@@ -85,6 +86,7 @@ export class MusicBrainzMetadataCatalog {
         bestScore = score;
       }
     }
-    return best && bestScore >= 0.75 ? Object.freeze({ ...best, matchConfidence: Math.min(1, bestScore) }) : null;
+    const minimumConfidence = artist ? 0.9 : 0.75;
+    return best && bestScore >= minimumConfidence ? Object.freeze({ ...best, matchConfidence: Math.min(1, bestScore) }) : null;
   }
 }
