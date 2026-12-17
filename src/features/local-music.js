@@ -273,7 +273,7 @@ export class LocalMusicLibrary {
         : '<span>Audius</span>';
       return '<article class="rim-local-track"><div class="rim-local-track-top">' + artwork + '<div class="rim-local-track-title"><b>' + this.escape(track.title) + '</b><small>' + this.escape(track.artist) + (duration ? ' · ' + duration : '') + '</small></div></div><div class="rim-music-playback-actions">' + play + download + link + '</div></article>';
     }).join('');
-    const empty = !rows && this.catalogStatus && !this.catalogLoading ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
+    const empty = !rows && this.catalogStatus === 'В Audius совпадений не найдено.' ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
     const more = this.catalogHasMore
       ? '<div class="rim-music-catalog-more"><button class="action-btn" type="button" data-catalog-more' + (this.catalogLoadingMore ? ' disabled' : '') + '>' + (this.catalogLoadingMore ? 'Загружаем…' : 'Показать ещё') + '</button></div>'
       : '';
@@ -481,8 +481,14 @@ const q = this.query.trim().toLocaleLowerCase('ru');
       }
       if (downloadButton) {
         const track = this.catalogTracks.get(String(downloadButton.dataset.catalogDownload));
-        try { this.downloadCatalogTrack(track); }
-        catch (error) { this.catalogStatus = error?.message || 'Не удалось начать загрузку.'; this.updateCatalogPanel(); }
+        try {
+          this.downloadCatalogTrack(track);
+          this.catalogStatus = 'Запрос загрузки отправлен Audius. Фактическую выдачу файла определяет ответ источника.';
+          this.updateCatalogPanel();
+        } catch (error) {
+          this.catalogStatus = error?.message || 'Не удалось начать загрузку.';
+          this.updateCatalogPanel();
+        }
       }
     });
     this.root.querySelector('[data-close]')?.addEventListener('click', () => { this.dispose(); this.root.innerHTML = ''; document.getElementById('app')?.classList.remove('rim-feature-hidden'); });
