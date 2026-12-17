@@ -65,13 +65,6 @@ function getSourceLink(message: any) {
   return internalId ? "https://t.me/c/" + internalId + "/" + message.message_id : null;
 }
 
-function telegramBody(message: any, includeSource: boolean) {
-  const original = String(message?.text ?? message?.caption ?? "").trim();
-  const link = getSourceLink(message);
-  const mediaOnly = !original ? "[Публикация из Telegram]" : original;
-  return includeSource && link ? mediaOnly + "\n\nИсточник: " + link : mediaOnly;
-}
-
 const MAX_TELEGRAM_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_MEDIA_MIME_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp", "image/gif",
