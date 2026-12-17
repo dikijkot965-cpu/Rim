@@ -21,6 +21,7 @@ test('Python music sidecar restricts yt-dlp inspection to HTTPS YouTube hosts', 
   assert.match(source, /parsed\.scheme != "https"/);
   assert.match(source, /allowed_hosts = \{"youtube\.com"/);
   assert.match(source, /Only HTTPS YouTube URLs are accepted/);
+  assert.match(source, /parsed\.username or parsed\.password or parsed\.port not in \(None, 443\)/);
 });
 
 test('FFmpeg conversion is opt-in, bounded, and does not invoke a shell', async () => {
@@ -28,6 +29,8 @@ test('FFmpeg conversion is opt-in, bounded, and does not invoke a shell', async 
   assert.match(source, /ENABLE_CONVERSION = .*false/);
   assert.match(source, /MAX_UPLOAD_BYTES = 25 \* 1024 \* 1024/);
   assert.match(source, /create_subprocess_exec/);
+  assert.match(source, /_conversion_semaphore = asyncio\.Semaphore\(2\)/);
+  assert.match(source, /\"-fs\", str\(MAX_CONVERTED_BYTES\)/);
   assert.doesNotMatch(source, /create_subprocess_shell/);
   assert.match(source, /timeout=60/);
   assert.match(source, /-codec:a", "libmp3lame"/);
