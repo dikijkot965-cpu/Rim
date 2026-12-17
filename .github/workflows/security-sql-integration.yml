@@ -151,6 +151,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/e2e-diagnostics-policy-consolidation.integration.sql
 
+      - name: Verify legacy E2E device directory is read-only to API roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_e2e_legacy_directory_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_e2e_legacy_directory_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/e2e-legacy-directory-privileges.integration.sql
+
       - name: Exercise financial ledger invariants on isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
