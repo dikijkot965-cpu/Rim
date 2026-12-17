@@ -19,3 +19,25 @@ Native browser `fetch` must be invoked with its owning `Window` receiver. The Au
 ## Verification
 
 Run `node --test tests/audius-catalog.test.js`, then `npm run check`, `npm run check:syntax`, and `npm run build:cloudflare`.
+
+
+## Multi-provider catalog and Python sidecar
+
+The browser catalog is routed through `MusicProviderRegistry`:
+
+- **Audius** remains the directly playable provider and supplies its public stream/download endpoints.
+- **YouTube Music** is an optional metadata/search provider. The browser adapter is enabled only when `globalThis.RIM_MUSIC_CONFIG.youtubeMusicApiBase` is configured. Its cards open the official YouTube Music page; they are not represented as playable or downloadable RIM tracks.
+- **MusicBrainz** is exposed by the optional Python sidecar for recording metadata normalization. Requests are serialized with a minimum 1.05-second interval.
+- **yt-dlp** is included only for metadata inspection of HTTPS YouTube URLs. The service deliberately does not return media formats, signed stream URLs, cookies, or download endpoints.
+- **FFmpeg** conversion is opt-in and accepts only a user-uploaded audio file (25 MiB input cap, fixed arguments, no shell, 60-second timeout). It is disabled by default.
+
+The Python sidecar lives in `services/music-api/` and is not part of the static Cloudflare deployment. Deploy it as a separately managed HTTPS container, set the exact RIM origin allowlist, and then inject the public API base into the page configuration. Do not put private service credentials in browser code. The optional sidecar must not be described as production-enabled until it has been deployed and its live health/search endpoints have been tested.
+
+The weekly `music-api-check` workflow installs the newest compatible `yt-dlp` and `ytmusicapi` versions allowed by the declared ranges, compiles the service, and builds its container. Container rebuilds therefore resolve current compatible versions; a successful scheduled check does not itself deploy a new container.
+
+### Operational boundaries
+
+- Audius download buttons are offered for every Audius result; the provider response determines whether bytes are actually returned.
+- YouTube Music metadata cards link to the official source. RIM does not extract YouTube audio, bypass DRM, login, subscriptions, paywalls, or provider restrictions.
+- Never expose yt-dlp's internal `formats`, `url`, `http_headers`, or cookies in API responses.
+- Add an edge-level shared rate limiter before public deployment. The in-process per-IP limiter is a safety floor, not a distributed quota.
