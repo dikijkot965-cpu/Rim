@@ -8,11 +8,14 @@
 export const RIM_E2E_PROTOCOL_CONTRACT_VERSION = 1;
 export const RIM_E2E_PROTOCOL_PROFILE = 'rim-pq-v1';
 
+import { RimSignalGroupStateStore } from './signal-group-state-store.js';
+
 const REQUIRED_PROVIDER_METHODS = Object.freeze([
   'load',
   'openPrimaryStorage',
   'openFallbackStorage',
   'createClient',
+  'createGroupStateStore',
   'bindLifecycle'
 ]);
 
@@ -95,6 +98,10 @@ export function createOpenE2EEProtocolProvider({
       storage.storeIdentity = String(name || '');
       await storage.initialize();
       return storage;
+    },
+
+    createGroupStateStore(_modules, { storage } = {}) {
+      return new RimSignalGroupStateStore(storage);
     },
 
     async createClient(modules, config) {
