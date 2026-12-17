@@ -892,7 +892,7 @@
     ]
   },
   "telegram_channel_bridge": {
-    "status": "deployed_backend_pending_channel_mapping",
+    "status": "deployed_ui_available_pending_owner_mapping",
     "supabase_function": "telegram-channel-bridge",
     "migrations": [
       "20261217042858",
@@ -905,7 +905,10 @@
       "text",
       "photo",
       "source_link",
-      "idempotent_delivery"
+      "idempotent_delivery",
+      "in_app_channel_settings_management",
+      "public_channel_username_lookup",
+      "pause_resume_and_delete_mapping"
     ],
     "limitations": [
       "video/document/audio/voice/animation are not mirrored as media",
