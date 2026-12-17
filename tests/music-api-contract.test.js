@@ -67,3 +67,11 @@ test('music API CI verifies FFmpeg and the health endpoint inside the built cont
   assert.doesNotMatch(workflow, /^\s*ffmpeg -version\s*$/m,
     'the Ubuntu host is not the deployment container and must not be expected to provide FFmpeg');
 });
+
+test('music API dependency verification runs weekly and installs latest compatible versions', async () => {
+  const workflow = await read('.github/workflows/music-api-check.yml');
+  assert.match(workflow, /cron: "23 6 \* \* 1"/);
+  assert.match(workflow, /pip install --upgrade -r services\/music-api\/requirements\.txt/);
+  assert.match(workflow, /docker build -t rim-music-api:ci services\/music-api/);
+  assert.match(workflow, /workflow_dispatch/);
+});
