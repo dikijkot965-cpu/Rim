@@ -381,8 +381,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "bot-info") {
+      const webhook = await configureWebhook();
       const me = await telegram("getMe");
-      return json({ bot: { id: me.id, username: me.username ?? null, first_name: me.first_name ?? null } });
+      return json({ bot: { id: me.id, username: me.username ?? null, first_name: me.first_name ?? null }, webhook_configured: webhook.configured });
     }
     if (action === "list") {
       const { data, error } = await db.from("rim_telegram_channel_bridges")
