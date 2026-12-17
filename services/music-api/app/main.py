@@ -6,7 +6,7 @@ import os
 import shutil
 import subprocess
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from urllib.parse import urlparse
 
 import httpx
@@ -23,6 +23,7 @@ MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_CONVERTED_BYTES = 64 * 1024 * 1024
 RATE_WINDOW_SECONDS = 60
 RATE_LIMIT_PER_IP = 30
+MAX_RATE_LIMIT_KEYS = 5000
 MUSICBRAINZ_USER_AGENT = os.getenv(
     "MUSICBRAINZ_USER_AGENT",
     "RIM-Music/1.0 (https://github.com/dikijkot965-cpu/Rim)",
@@ -43,7 +44,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Accept"],
 )
 
-_request_times: dict[str, deque[float]] = defaultdict(deque)
+_request_times: OrderedDict[str, deque[float]] = OrderedDict()
 _musicbrainz_lock = asyncio.Lock()
 _musicbrainz_last_request = 0.0
 _conversion_semaphore = asyncio.Semaphore(2)
@@ -60,12 +61,26 @@ def client_key(request: Request) -> str:
 
 def enforce_rate_limit(request: Request) -> None:
     now = time.monotonic()
-    if len(_request_times) > 5000:
-        for stale_key, stale_events in list(_request_times.items()):
-            if not stale_events or now - stale_events[-1] > RATE_WINDOW_SECONDS:
-                _request_times.pop(stale_key, None)
     key = client_key(request)
-    events = _request_times[key]
+    events = _request_times.get(key)
+
+    if events is None:
+        # Keep the in-process limiter bounded even when requests arrive from a
+        # high-cardinality set of source addresses. Evict only expired LRU keys;
+        # when every slot is active, fail closed instead of growing memory or
+        # evicting a live client's quota.
+        while len(_request_times) >= MAX_RATE_LIMIT_KEYS:
+            oldest_key, oldest_events = next(iter(_request_times.items()))
+            if oldest_events and now - oldest_events[-1] <= RATE_WINDOW_SECONDS:
+                break
+            _request_times.pop(oldest_key, None)
+        if len(_request_times) >= MAX_RATE_LIMIT_KEYS:
+            raise HTTPException(status_code=429, detail="Rate limit capacity reached; retry later.")
+        events = deque()
+        _request_times[key] = events
+    else:
+        _request_times.move_to_end(key)
+
     while events and now - events[0] > RATE_WINDOW_SECONDS:
         events.popleft()
     if len(events) >= RATE_LIMIT_PER_IP:
