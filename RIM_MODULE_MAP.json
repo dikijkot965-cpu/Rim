@@ -1092,14 +1092,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 194,
-    "repository_sources": 194,
-    "exact_matches": 194,
+    "applied": 196,
+    "repository_sources": 196,
+    "exact_matches": 196,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261217125005"
+    "latest_version": "20261217192427"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
