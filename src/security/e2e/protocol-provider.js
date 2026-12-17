@@ -5,10 +5,10 @@
  * package paths or initialization options. A replacement provider must map
  * its implementation to the same RIM client/storage contracts.
  */
+import { RimSignalGroupStateStore } from './signal-group-state-store.js';
+
 export const RIM_E2E_PROTOCOL_CONTRACT_VERSION = 1;
 export const RIM_E2E_PROTOCOL_PROFILE = 'rim-pq-v1';
-
-import { RimSignalGroupStateStore } from './signal-group-state-store.js';
 
 const REQUIRED_PROVIDER_METHODS = Object.freeze([
   'load',
