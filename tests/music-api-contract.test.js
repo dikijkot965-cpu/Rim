@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Python music sidecar uses ytmusicapi for metadata search and yt-dlp in skip-download mode', async () => {
+  const source = await read('services/music-api/app/main.py');
+  const requirements = await read('services/music-api/requirements.txt');
+  assert.match(requirements, /ytmusicapi/);
+  assert.match(requirements, /yt-dlp/);
+  assert.match(source, /get_ytmusic\(\)\.search/);
+  assert.match(source, /"skip_download": True/);
+  assert.match(source, /"extract_flat": False/);
+  assert.match(source, /metadata inspection only/i);
+  assert.doesNotMatch(source, /info\.get\(["']formats["']\)/);
+});
+
+test('Python music sidecar restricts yt-dlp inspection to HTTPS YouTube hosts', async () => {
+  const source = await read('services/music-api/app/main.py');
+  assert.match(source, /parsed\.scheme != "https"/);
+  assert.match(source, /allowed_hosts = \{"youtube\.com"/);
+  assert.match(source, /Only HTTPS YouTube URLs are accepted/);
+});
+
+test('FFmpeg conversion is opt-in, bounded, and does not invoke a shell', async () => {
+  const source = await read('services/music-api/app/main.py');
+  assert.match(source, /ENABLE_CONVERSION = .*false/);
+  assert.match(source, /MAX_UPLOAD_BYTES = 25 \* 1024 \* 1024/);
+  assert.match(source, /create_subprocess_exec/);
+  assert.doesNotMatch(source, /create_subprocess_shell/);
+  assert.match(source, /timeout=60/);
+  assert.match(source, /-codec:a", "libmp3lame"/);
+});
+
+test('MusicBrainz requests are serialized and rate-limited', async () => {
+  const source = await read('services/music-api/app/main.py');
+  assert.match(source, /_musicbrainz_lock = asyncio\.Lock\(\)/);
+  assert.match(source, /await asyncio\.sleep\(delay\)/);
+  assert.match(source, /1\.05/);
+  assert.match(source, /MUSICBRAINZ_USER_AGENT/);
+});
+
+test('music API container keeps the Python sidecar outside the static browser asset build', async () => {
+  const build = await read('scripts/build-cloudflare.mjs');
+  const dockerfile = await read('services/music-api/Dockerfile');
+  assert.match(dockerfile, /apt-get install .*ffmpeg/);
+  assert.match(dockerfile, /USER rim-music/);
+  assert.doesNotMatch(build, /services\/music-api/);
+});
