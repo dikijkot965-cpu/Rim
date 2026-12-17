@@ -45,7 +45,7 @@ function decodeVapidKey(value: string) {
 function validVapidSubject(value: string) {
   try {
     const url = new URL(value);
-    if (url.protocol === "mailto:") return /^[^@\\s]+@[^@\\s]+$/.test(url.pathname);
+    if (url.protocol === "mailto:") return /^[^@\s]+@[^@\s]+$/.test(url.pathname);
     if (url.protocol === "https:") return Boolean(url.hostname && !url.username && !url.password);
     return false;
   } catch {

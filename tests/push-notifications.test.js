@@ -20,6 +20,7 @@ test('push notifications include sender/chat/channel context with per-user previ
   assert.match(source, /rim_check_recovery_rate_limit/);
   assert.match(source, /function decodeVapidKey/);
   assert.match(source, /function validVapidSubject/);
+  assert.ok(source.includes(String.raw`if (url.protocol === "mailto:") return /^[^@\s]+@[^@\s]+$/.test(url.pathname);`));
   assert.match(source, /publicKey\?\.length === 65/);
   assert.match(source, /privateKey\?\.length === 32/);
   assert.match(source, /if \(!configured\(\)\) return json\(\{ error: "push_not_configured" \}, 503\)/);
