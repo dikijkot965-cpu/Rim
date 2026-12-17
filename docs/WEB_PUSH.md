@@ -26,7 +26,9 @@ Generate one VAPID key pair using a trusted local environment:
 npx --yes web-push@3.6.7 generate-vapid-keys
 ```
 
-Store the values as Supabase Edge Function secrets (never in Git, browser code, SQL migrations, or build artifacts):
+Store the values as Supabase Edge Function secrets (never in Git, browser code, SQL migrations, or build artifacts).
+
+**Dashboard route (no CLI required):** open the production project `Императорский Мессенджер` (project ref `xxvcsaomkyknudoaixbs`) at [Supabase Dashboard](https://supabase.com/dashboard/project/xxvcsaomkyknudoaixbs), then open **Edge Functions → Secrets** (in some Dashboard layouts this is under **Project Settings → Edge Functions → Secrets**). Add each name below as a separate secret and paste its matching value. Do not paste the private key into SQL Editor, GitHub, or this chat.
 
 ```sh
 supabase secrets set \

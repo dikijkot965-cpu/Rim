@@ -130,6 +130,7 @@ test('VAPID key rotation removes the old endpoint before subscribing with the ne
   const newKey = new Uint8Array(65); newKey[0] = 4; newKey[1] = 2;
   const encode = bytes => globalThis.btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   const calls = [];
+  let browserSubscribedKey = null;
   let oldUnsubscribed = false;
   const replacement = {
     endpoint: 'https://push.example/new',
@@ -142,7 +143,7 @@ test('VAPID key rotation removes the old endpoint before subscribing with the ne
   };
   const pushManager = {
     getSubscription: async () => oldSubscription,
-    subscribe: async options => { calls.push(['subscribe', options.applicationServerKey]); return replacement; }
+    subscribe: async options => { browserSubscribedKey = options.applicationServerKey; return replacement; }
   };
   const service = new NotificationPreferencesService({
     client: { functions: { invoke: async (_name, { body }) => {
@@ -166,6 +167,7 @@ test('VAPID key rotation removes the old endpoint before subscribing with the ne
   const result = await service.subscribePush();
   assert.equal(result.ok, true, result.error?.message || 'push subscription failed without an error');
   assert.equal(oldUnsubscribed, true);
+  assert.deepEqual(new Uint8Array(browserSubscribedKey), newKey);
   assert.deepEqual(calls.map(call => call[0]), ['public_key', 'unsubscribe', 'subscribe']);
   assert.equal(calls[1][1], 'https://push.example/old');
 });
