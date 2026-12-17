@@ -285,7 +285,7 @@ export class MessageCommandService {
           if (options.expectedScopeEpoch != null && currentScopeEpoch !== Number(options.expectedScopeEpoch)) {
             return Err(new Error('Версия E2E-переписки изменилась после постановки сообщения в очередь. Открой переписку и отправь сообщение заново.'));
           }
-          if (!readiness?.ready && !readiness?.transportReady) {
+          if (!readiness?.ready) {
             return Err(new Error(readiness?.reason || 'Эта переписка требует E2E, но нет активных устройств участников или подключения Signal Relay. Открытый текст не отправлен.'));
           }
           if (typeof this.e2eRuntime?.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
