@@ -31,32 +31,28 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --upgrade -r services/music-api/requirements.txt
-      - name: Compile Python service
-        run: python -m compileall -q services/music-api/app
-      - name: Verify Python provider dependency versions
+      - name: Compile and import Python service
+        run: |
+          python -m compileall -q services/music-api/app
+          PYTHONPATH=services/music-api python -c "from app.main import app; assert app.title == 'RIM Music API'; print('FastAPI routes:', len(app.routes))"
+      - name: Verify provider package versions
         run: |
           python -c "import fastapi, httpx, yt_dlp, ytmusicapi; print('FastAPI', fastapi.__version__); print('yt-dlp', yt_dlp.version.__version__); print('ytmusicapi', ytmusicapi.__version__ if hasattr(ytmusicapi, '__version__') else 'installed')"
       - name: Build isolated music API container
         run: docker build -t rim-music-api:ci services/music-api
-      - name: Verify FFmpeg inside the built service container
+      - name: Verify FFmpeg in the runtime container
         run: docker run --rm --entrypoint ffmpeg rim-music-api:ci -version
-      - name: Smoke test the container health endpoint
+      - name: Smoke test the API container
         run: |
-          docker run --detach --name rim-music-api-ci --publish 8080:8080 \
-            --env RIM_MUSIC_ALLOWED_ORIGINS=https://rim.example \
-            rim-music-api:ci
-          cleanup() { docker rm --force rim-music-api-ci >/dev/null 2>&1 || true; }
-          trap cleanup EXIT
-          ready=false
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8080/v1/health --output /tmp/rim-music-health.json; then
-              ready=true
-              break
+          docker run -d --name rim-music-api-ci -p 8080:8080 rim-music-api:ci
+          trap 'docker rm -f rim-music-api-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/v1/health > /tmp/rim-music-health.json; then
+              cat /tmp/rim-music-health.json
+              python -c "import json; d=json.load(open('/tmp/rim-music-health.json')); assert d['status'] == 'ok'; assert d['ytDlp'] == 'metadata-inspection-only'; assert d['ffmpeg'] is True"
+              exit 0
             fi
             sleep 1
           done
-          if [[ "$ready" != "true" ]]; then
-            docker logs rim-music-api-ci
-            exit 1
-          fi
-          python -c "import json; health=json.load(open('/tmp/rim-music-health.json')); assert health.get('status') == 'ok' and health.get('ffmpeg') is True and health.get('conversionEnabled') is False, health"
+          docker logs rim-music-api-ci
+          exit 1
