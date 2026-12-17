@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { transformSync } from 'esbuild';
 
 const edgePath = new URL('../supabase/functions/rim-rin/index.ts', import.meta.url);
 
@@ -98,4 +99,13 @@ test('RIN fails closed when membership or consent query results are incomplete',
   assert.match(listing, /memberCount === \(members \|\| \[\]\)\.length && consentCount === \(consents \|\| \[\]\)\.length/);
   assert.match(listing, /analysisAvailable = dataComplete && participantIds\.length > 0 && readConsentedCount === participantIds\.length/);
   assert.match(listing, /backgroundReadAvailable = analysisAvailable && backgroundReadConsentedCount === participantIds\.length/);
+});
+
+test('RIN Edge Function source parses as TypeScript before deployment', async () => {
+  const edge = await readFile(edgePath, 'utf8');
+  assert.doesNotThrow(() => transformSync(edge, {
+    loader: 'ts',
+    target: 'es2022',
+    logLevel: 'silent'
+  }));
 });
