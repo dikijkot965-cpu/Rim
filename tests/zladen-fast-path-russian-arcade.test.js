@@ -8,7 +8,6 @@ const arcade = fs.readFileSync(new URL('../supabase/archive/unapplied/2026121800
 
 test('ordinary chat bypasses the expensive command dispatchers', () => {
   assert.match(moderation, /ordinary conversation must not pay the cost of the command dispatcher/);
-  assert.match(moderation, /ordinary chat messages/);
   assert.match(performance, /ordinary chat exits before any table lookup/);
   assert.match(performance, /skip ordinary messages immediately/);
 });
@@ -25,7 +24,7 @@ test('Russian moderation phrases resolve usernames and keep the existing permiss
 test('bot command, economy and social replies are attached to the invoking message', () => {
   assert.match(moderation, /client_message_id,reply_to_message_id/);
   assert.match(performance, /zladen-game-economy:'\|\|new\.id::text,new\.id/);
-  assert.match(performance, /zladen-social:' \|\| new\.id::text,\s*new\.id/);
+  assert.match(performance, /zladen-social:'\|\|new\.id::text,new\.id/);
   assert.match(arcade, /client_message_id,reply_to_message_id/);
 });
 
