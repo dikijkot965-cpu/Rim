@@ -21,7 +21,14 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(edge, /automatic_processing: false/);
   assert.match(edge, /reason: "on_demand_only"/);
   assert.match(edge, /is_rin_direct/);
-  assert.match(bridge, /c\.id === state\.conversationId/);
+  assert.match(bridge, /chat\.background_read_enabled === true/);
+  assert.match(bridge, /capture_shared_message/);
+  assert.match(edge, /action === "capture_shared_message"/);
+  assert.match(edge, /background_read_enabled: ownConsent\?\.background_read_enabled === true/);
+  assert.match(edge, /automatic_analysis: false/);
+  assert.match(edge, /retention_days: 30/);
+  assert.match(edge, /rim_rin_shared_context/);
+  assert.match(edge, /action === "set_background_read"/);
   assert.doesNotMatch(bridge, /c\.consent\?\.trigger_enabled/);
 });
 
