@@ -17,7 +17,7 @@ test('Exchanges exposes a dedicated channel securities workspace and owner issua
 });
 
 test('securities workspace renders quotes, order book, trade tape, positions and user orders',()=>{
-  for(const selector of ['data-security-quote','data-security-book','data-security-trades','data-security-positions','data-security-orders']){
+  for(const selector of ['data-security-quote','data-security-instrument-meta','data-security-book','data-security-trades','data-security-positions','data-security-orders']){
     assert.ok(surface.includes(selector),'missing '+selector);
   }
   assert.match(surface,/data-security-cancel/);
