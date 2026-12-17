@@ -10,12 +10,36 @@ import { RimSignalGroupStateStore } from './signal-group-state-store.js';
 export const RIM_E2E_PROTOCOL_CONTRACT_VERSION = 1;
 export const RIM_E2E_PROTOCOL_PROFILE = 'rim-pq-v1';
 
+const REQUIRED_RELAY_METHODS = Object.freeze([
+  'send', 'subscribe', 'subscribeRelayConnectionState', 'markDelivered',
+  'getDevices', 'registerDevice', 'setCurrentDevice', 'removeDevice', 'provisionIdentityKey',
+  'rotateIdentityKey', 'getIdentityKey', 'uploadPreKeys', 'fetchPreKeyBundle',
+  'getPreKeyCount', 'getPreKeyInventory', 'clearStaleKemPreKeys',
+  'publishPlannedPreKeys', 'getActiveDevices', 'getEcSignedPreKeyMetadata',
+  'getKemLastResortPreKeyMetadata'
+]);
+
+export function inspectE2EProtocolRelayAdapter(relay) {
+  if (!relay || typeof relay !== 'object') {
+    return { valid: false, missing: [...REQUIRED_RELAY_METHODS, 'relayConnectionState'] };
+  }
+  const missing = REQUIRED_RELAY_METHODS.filter(name => typeof relay[name] !== 'function');
+  const connection = relay.relayConnectionState;
+  if (!connection || typeof connection !== 'object'
+    || !['stopped', 'connecting', 'connected', 'reconnecting'].includes(connection.state)
+    || !Number.isFinite(connection.since)) {
+    missing.push('relayConnectionState');
+  }
+  return { valid: missing.length === 0, missing };
+}
+
 const REQUIRED_PROVIDER_METHODS = Object.freeze([
   'load',
   'openPrimaryStorage',
   'openFallbackStorage',
   'createClient',
   'createGroupStateStore',
+  'inspectRelayAdapter',
   'bindLifecycle'
 ]);
 
@@ -127,6 +151,8 @@ export function createOpenE2EEProtocolProvider({
     createGroupStateStore(_modules, { storage } = {}) {
       return new RimSignalGroupStateStore(storage);
     },
+
+    inspectRelayAdapter: inspectE2EProtocolRelayAdapter,
 
     async createClient(modules, config) {
       if (config?.protocolProfile !== RIM_E2E_PROTOCOL_PROFILE) {
