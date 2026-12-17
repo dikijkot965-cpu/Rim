@@ -6,7 +6,7 @@ export class E2EScopeRepository {
   constructor(client, { protocolReady = false, isScopeVerified = null, isTransportReady = null } = {}) {
     this.client = client;
     this.protocolReady = protocolReady;
-    this.isScopeVerified = isScopeVerified;
+    this.isPeerExchangeVerified = isPeerExchangeVerified || isScopeVerified;
     this.isTransportReady = isTransportReady;
   }
 
@@ -114,30 +114,30 @@ export class E2EScopeRepository {
     if (devices.error) return Err(devices.error);
 
     const readinessScope = { ...scopeInput, ...result.data };
-    const protocolReady = typeof this.isScopeVerified === 'function'
-      ? this.isScopeVerified(readinessScope) === true
+    const peerExchangeVerified = typeof this.isPeerExchangeVerified === 'function'
+      ? this.isPeerExchangeVerified(readinessScope) === true
       : typeof this.protocolReady === 'function'
         ? this.protocolReady(readinessScope) === true
-        : this.protocolReady === true;
+        : this.peerExchangeVerified === true;
     // First evaluate only account/device readiness. The peer challenge/ACK is
     // a separate identity check and must not block a first prekey-encrypted send.
     const deviceReadiness = evaluateE2EReadiness({
       scope: readinessScope,
       members: members.data || [],
       devices: devices.data || [],
-      protocolReady: true,
+      peerExchangeVerified: true,
       transportReady: true
     });
     const transportReady = Array.isArray(deviceReadiness.missingUserIds)
       && deviceReadiness.missingUserIds.length === 0
       && (typeof this.isTransportReady === 'function'
         ? this.isTransportReady(readinessScope) === true
-        : protocolReady === true);
+        : peerExchangeVerified === true);
     const readiness = evaluateE2EReadiness({
       scope: readinessScope,
       members: members.data || [],
       devices: devices.data || [],
-      protocolReady,
+      peerExchangeVerified,
       transportReady
     });
     const peerUserId = scope.type === 'direct' ? (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId)) || null : null;
@@ -205,7 +205,7 @@ export class E2EScopeRepository {
 
   isProtocolReady(scope) {
     if (typeof this.isScopeVerified === 'function') return this.isScopeVerified(scope) === true;
-    return typeof this.protocolReady === 'function' ? this.protocolReady(scope) === true : this.protocolReady === true;
+    return typeof this.protocolReady === 'function' ? this.protocolReady(scope) === true : this.peerExchangeVerified === true;
   }
 
   async requestPending(scopeInput) {
