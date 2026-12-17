@@ -718,7 +718,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Source implementation adds inbound Telegram photo/image-document relay (JPEG/PNG/WEBP/GIF, 5 MiB maximum), bounded downloads, image magic-byte validation and per-user/per-conversation storage paths.
 - A service-role-only RPC checks the active Telegram link, selected conversation membership, non-secret/non-E2E scope, update-specific storage path and uploaded object before inserting a canonical RIM image message. The Telegram update ID is used as the idempotency key.
 - RIM-to-Telegram notifications now use a separate media-aware claim RPC and short-lived signed URLs; GIFs are delivered as animations. The outbox remains metadata-only.
-- Migration 20261217123559 is applied to production and reconciled with all 194 local migration sources. Edge Function v14 is deployed and ACTIVE; automated verification passed. A real linked-user round trip remains unverified until the Android smoke test is performed. A real linked-user round trip remains unverified until the Android smoke test is performed.
+- Migrations 20261217123559, 20261217124904 and 20261217125005 are applied to production and reconciled with all 194 local migration sources. Edge Function v15 is deployed and ACTIVE; automated verification passed. A real linked-user round trip remains unverified until a linked Android account completes the smoke test.
 
 ## Telegram private image bridge deployment — 2026-12-17
 
@@ -731,7 +731,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Production migrations `20261217124904` and `20261217125005` add a service-role-only history RPC that returns image paths while retaining attachment/sticker placeholders.
 - The private bot source now uses signed URLs to render image/GIF messages directly in `/last`, preserving chronological order and filtering message-level E2E and secret conversations.
-- Edge Function v14 is ACTIVE with two-way image sending and image-aware `/last`; automated verification passed. A real linked-user round trip remains outstanding.
+- Edge Function v15 is ACTIVE with two-way image sending and image-aware `/last`; automated verification passed. A real linked-user round trip remains outstanding.
 
 ## Telegram bot v15 deployment — 2026-12-17
 

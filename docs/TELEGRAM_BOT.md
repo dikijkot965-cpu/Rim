@@ -35,7 +35,7 @@ E2E-enabled and secret conversations are excluded from listing, selection, histo
 - RIM notifications are opt-in and default off.
 - The notification outbox stores message/user references and delivery state, not message bodies. The dispatcher reads the canonical RIM message when sending.
 - Telegram necessarily retains its own copy of messages delivered to the Telegram chat under Telegram's service and retention rules.
-- `/last` represents attachments with placeholders; it does not download or forward their bytes.
+- `/last` renders image and GIF previews from signed Storage URLs; non-image attachments and stickers are shown as placeholders and their bytes are not forwarded.
 - Private-chat media, edit and delete synchronization are not implemented.
 
 ## Delivery reliability
