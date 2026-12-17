@@ -208,7 +208,10 @@
       "tests/channel-securities-service.test.js",
       "tests/channel-securities-migration.test.js",
       "tests/channel-securities-workspace-ui.test.js",
-      "tests/sql/channel-securities-market.integration.sql"
+      "tests/sql/channel-securities-market.integration.sql",
+      "tests/channel-securities-domain.test.js",
+      "tests/username-marketplace-domain.test.js",
+      "tests/marketplace-product-domain.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
@@ -238,7 +241,10 @@
     "tests/channel-securities-migration.test.js",
     "tests/channel-securities-workspace-ui.test.js",
     "tests/financial-entry-surface.test.js",
-    "tests/sql/channel-securities-market.integration.sql"
+    "tests/sql/channel-securities-market.integration.sql",
+    "tests/channel-securities-domain.test.js",
+    "tests/username-marketplace-domain.test.js",
+    "tests/marketplace-product-domain.test.js"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
