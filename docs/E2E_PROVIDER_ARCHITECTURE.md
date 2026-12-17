@@ -13,6 +13,7 @@ A provider exposes:
 - `openFallbackStorage(modules, { name })`: open the approved encrypted fallback store.
 - `createClient(modules, config)`: return a protocol client implementing the RIM runtime client surface.
 - `createGroupStateStore(modules, { storage })`: create the provider-specific group/session state adapter for the supplied encrypted local store.
+- `inspectRelayAdapter(relay)`: validate the provider's normalized relay-adapter surface.
 - `bindLifecycle(modules, client, appState)`: bind foreground/background lifecycle behavior and return an unsubscribe function, or `null` when unsupported.
 - `contractVersion: 1`: explicit compatibility boundary.
 
@@ -33,4 +34,4 @@ A provider replacement is a reviewed migration, not a package swap: existing dev
 
 ## Current limitations
 
-This boundary removes vendor package imports and vendor-specific initialization/storage flags from `RimSignalProtocolRuntime`. The current default adapter still uses `@open-e2ee/signal-protocol-sdk@14.7.0`; no alternative provider has yet been implemented or independently audited. The SDK's client surface is adapted at the provider boundary, and production compatibility tests remain required before any replacement is selected.
+This boundary removes vendor package imports and vendor-specific initialization/storage flags from `RimE2EProtocolRuntime`. The current default adapter still uses `@open-e2ee/signal-protocol-sdk@14.7.0`; no alternative provider has yet been implemented or independently audited. The SDK's client surface is adapted at the provider boundary, and production compatibility tests remain required before any replacement is selected.
