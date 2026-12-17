@@ -569,16 +569,16 @@
   "latest_ci": {
     "source_commit": "ae8dd32d498e820dcb344474190a93a435de24bf",
     "generated_assets_commit": "ae8dd32d498e820dcb344474190a93a435de24bf",
-    "main_commit": "7e21173ab26bdced02c29d64e77f14a1b8f9341b",
-    "verification_run": 50028434355,
-    "build_run": 50028434355,
-    "unit_regression_tests": 1661,
+    "main_commit": "642981a6669aa6ec78507874e9ceff99d4382115",
+    "verification_run": 50056040539,
+    "build_run": 50056040539,
+    "unit_regression_tests": 1672,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3,
     "result": "success",
-    "platform_hardening_run": 50028434377,
+    "platform_hardening_run": 50056040672,
     "platform_hardening_result": "success",
-    "pages_deploy_run": 50028433045,
+    "pages_deploy_run": 50056038031,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.242",
     "release_asset_name": "RIM_4.1.8_ITERATION_242.zip",
@@ -592,7 +592,10 @@
     "docs_only_followup_commit": "b8bbc150acc500fe72610c132b6d54daad622f17",
     "release_archive_includes_latest_code_commit": true,
     "security_policy_migration": "20261217122905 applied; production policy query verified; performance advisor multiple_permissive_policies=0",
-    "ci_status": "rerun pending after migration filename reconciliation"
+    "ci_status": "rerun pending after migration filename reconciliation",
+    "verification_result": "success",
+    "security_sql_run": 50056040607,
+    "security_sql_result": "success"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -955,9 +958,9 @@
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v11_private_image_migration_applied_function_v12_pending_deployment_and_live_smoke_test",
+    "status": "deployed_v12_private_image_bridge_pending_user_link_and_live_smoke_test",
     "edge_function": "telegram-channel-bridge",
-    "edge_function_version": 11,
+    "edge_function_version": 12,
     "auth_function": "telegram-auth",
     "auth_function_version": 12,
     "migrations": [
@@ -984,6 +987,7 @@
       "private_notification_outbox_with_retry",
       "pg_cron_pg_net_dispatch_every_minute",
       "dispatch_secret_in_Supabase_Vault",
+      "idempotent_private_image_uploads",
       "send_photo_from_Telegram_into_canonical_RIM_chat_messages",
       "send_RIM_images_to_Telegram_notifications",
       "idempotent_private_image_uploads"
@@ -1003,15 +1007,18 @@
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
       "database_migrations": "192 applied production versions; 192 repository SQL sources; 192 exact version matches",
-      "edge_function": "v11 remains deployed; private image transport source is committed and migration 20261217123559 is applied; v12 deployment pending CI",
+      "edge_function": "v12 ACTIVE; deployed source SHA-256 764234af0a38ba54e39a8a3bd766799dffd6524321a6b5d1cf88e80a35255ab1; main source commit 642981a6669aa6ec78507874e9ceff99d4382115",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
       "pending_notifications": 0,
       "live_bot_delivery": "not yet tested; requires user account linking and /start",
-      "message_history_guard": "rim_telegram_bot_read_messages excludes rows with encryption_version or encrypted_payload even when conversation metadata says e2e_mode=off; anon/authenticated EXECUTE=false; service_role EXECUTE=true"
+      "message_history_guard": "rim_telegram_bot_read_messages excludes rows with encryption_version or encrypted_payload even when conversation metadata says e2e_mode=off; anon/authenticated EXECUTE=false; service_role EXECUTE=true",
+      "private_image_sql_integration_run": 50056040607,
+      "full_build_verification_run": 50056040539,
+      "platform_hardening_run": 50056040672
     },
-    "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1"
+    "source_commit": "642981a6669aa6ec78507874e9ceff99d4382115"
   },
   "production_migration_ledger": {
     "applied": 192,
