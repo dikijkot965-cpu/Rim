@@ -60,7 +60,7 @@ insert into storage.objects(bucket_id,name) values (
  'chat-files','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg'
 );
 set role service_role;
-do $
+do $$
 declare first_id uuid; duplicate_id uuid;
 begin
   first_id := public.rim_telegram_bot_send_photo(123456,456,'caption','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg');
@@ -75,7 +75,7 @@ end
 $;
 reset role;
 
-do $
+do $$
 begin
   if (select count(*) from public.chat_messages where sender_id='11111111-1111-4111-8111-111111111111' and client_message_id='telegram:123456:456') <> 1 then
     raise exception 'telegram photo retry created duplicate canonical messages';
@@ -87,7 +87,7 @@ update public.rim_telegram_user_links
 set selected_conversation_id='44444444-4444-4444-8444-444444444444'
 where telegram_user_id=123456;
 set role service_role;
-do $
+do $$
 begin
   begin
     perform public.rim_telegram_bot_send_photo(123456,458,'encrypted target','11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444/telegram/458.jpg');
