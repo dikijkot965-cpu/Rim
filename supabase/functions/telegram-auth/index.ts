@@ -155,6 +155,42 @@ Deno.serve(async (request: Request) => {
     if (!tokenResponse.ok || typeof tokenSet.id_token !== "string") return json({ error: "telegram_code_exchange_failed" }, 401);
 
     const claims = await verifyTelegramIdToken(tokenSet.id_token, nonce);
+    const mode = body.mode === "link" ? "link" : "login";
+    if (mode === "link") {
+      const authorization = request.headers.get("authorization") ?? "";
+      const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+      if (accessToken.length < 20 || accessToken.length > 8192) return json({ error: "existing_rim_session_required", message: "Сначала войдите в существующий аккаунт RIM, затем привяжите Telegram в настройках." }, 401);
+      const { data: currentAuth, error: currentAuthError } = await admin.auth.getUser(accessToken);
+      if (currentAuthError || !currentAuth.user) return json({ error: "existing_rim_session_required", message: "Сессия RIM недействительна. Войдите в нужный аккаунт и повторите привязку." }, 401);
+      const subject = String(claims.sub);
+      const { data: existing, error: lookupError } = await admin.from("rim_auth_identities")
+        .select("user_id,status").eq("provider", "telegram").eq("provider_subject", subject).maybeSingle();
+      if (lookupError) throw new Error("identity_lookup_failed");
+      if (existing?.status === "active" && existing.user_id && existing.user_id !== currentAuth.user.id) {
+        return json({ error: "telegram_already_linked", message: "Этот Telegram уже привязан к другому аккаунту RIM." }, 409);
+      }
+      if (!existing) {
+        const profile = {
+          telegram_id: subject,
+          full_name: String(claims.name || [claims.given_name, claims.family_name].filter(Boolean).join(" ") || "Пользователь Telegram").slice(0, 120),
+          telegram_username: String(claims.preferred_username || "").slice(0, 64),
+          avatar_url: typeof claims.picture === "string" && claims.picture.startsWith("https://") ? claims.picture.slice(0, 2048) : null
+        };
+        const { error: insertError } = await admin.from("rim_auth_identities").insert({
+          provider: "telegram", provider_subject: subject, user_id: currentAuth.user.id, status: "active", profile
+        });
+        if (insertError) {
+          const { data: winner } = await admin.from("rim_auth_identities").select("user_id,status")
+            .eq("provider", "telegram").eq("provider_subject", subject).maybeSingle();
+          if (winner?.status !== "active" || winner.user_id !== currentAuth.user.id) {
+            return json({ error: "telegram_identity_conflict", message: "Не удалось безопасно привязать Telegram. Возможно, он уже используется другим аккаунтом." }, 409);
+          }
+        }
+      } else if (existing.status !== "active" || existing.user_id !== currentAuth.user.id) {
+        return json({ error: "telegram_identity_conflict", message: "Идентичность Telegram занята или ещё обрабатывается." }, 409);
+      }
+      return json({ linked: true, user_id: currentAuth.user.id });
+    }
     const { userId, email } = await getOrCreateUser(claims);
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     if (linkError || !link?.properties?.hashed_token) return json({ error: "session_issue_failed" }, 500);
