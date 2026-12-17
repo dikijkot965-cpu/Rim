@@ -10,7 +10,7 @@ create table public.channels(
 insert into public.channels(id,owner_id,title) values
  ('00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000002','Channel Securities Test');
 
-\i supabase/migrations/20261217150000_rim_channel_securities_market_v1.sql
+\i supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql
 
 set role authenticated;
 do $securities$
