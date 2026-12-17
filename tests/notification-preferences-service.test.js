@@ -128,7 +128,7 @@ test('push subscribe rejects malformed VAPID public keys before registering a wo
 test('VAPID key rotation removes the old endpoint before subscribing with the new key', async () => {
   const oldKey = new Uint8Array(65); oldKey[0] = 4; oldKey[1] = 1;
   const newKey = new Uint8Array(65); newKey[0] = 4; newKey[1] = 2;
-  const encode = bytes => globalThis.btoa(String.fromCharCode(...bytes)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  const encode = bytes => globalThis.btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   const calls = [];
   let oldUnsubscribed = false;
   const replacement = {

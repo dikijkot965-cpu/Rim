@@ -35,7 +35,7 @@ supabase secrets set \
   RIM_VAPID_SUBJECT="mailto:<operator-address>"
 ```
 
-The public key is returned to authenticated clients by the `public_key` action. The private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI.
+The public key is returned by the `public_key` action and is safe to expose to browsers; the private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI. The client validates that the public key decodes to an uncompressed 65-byte P-256 point before creating a subscription. If the browser exposes a different existing application-server key, RIM removes the old endpoint from the server before creating a replacement subscription.
 
 Deploy the function to the intended Supabase project:
 
@@ -73,7 +73,7 @@ A browser may delay delivery because of its own push service, network availabili
 
 ## Troubleshooting
 
-- **“VAPID public key” / push not configured:** verify all three `RIM_VAPID_*` secrets and redeploy `rim-push`.
+- **“VAPID public key” / push not configured:** verify all three `RIM_VAPID_*` secrets and redeploy `rim-push`. A malformed public key is rejected before the browser creates a subscription.\n- **VAPID keys were rotated:** reconnect push on each device. If the browser exposes its original application-server key, RIM removes the stale endpoint and creates a replacement; browsers that do not expose that key may require manually disabling and reconnecting push.
 - **Permission denied:** enable notifications for the browser/site in Android settings; RIM cannot override a browser-level denial.
 - **Subscription saved but no notification:** inspect Edge Function logs, confirm the sender's push action succeeds, verify the recipient has `push_enabled = true`, and check that at least one endpoint remains in `push_subscriptions`.
 - **Works with RIM open but not closed:** verify the registered service worker controls the site and the browser has not been force-stopped or background-restricted.
