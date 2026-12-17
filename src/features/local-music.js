@@ -1,6 +1,7 @@
 import { summarizeMusic, formatListeningTime, formatBytes } from '../domain/music-statistics.js';
 import { RadioPlayer } from './radio-player.js';
 import { AudiusCatalog } from './audius-catalog.js';
+import { MusicProviderRegistry } from './music-provider-registry.js';
 const DB_NAME = 'rim-local-media';
 const DB_VERSION = 2;
 const STORE = 'tracks';
@@ -13,7 +14,7 @@ const transaction = async (mode, action) => { const db = await openDb(); return 
 const requestValue = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
 export class LocalMusicLibrary {
-  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.catalogTracks = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
+  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.catalogTracks = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
   async all() { const db = await openDb(); try { return await requestValue(db.transaction(STORE).objectStore(STORE).getAll()); } finally { db.close(); } }
   playlistStorageKey() { return 'rim.music.playlists.v1:' + (this.getUser?.()?.id || 'local'); }
   readPlaylists() { try { const rows = JSON.parse(globalThis.localStorage?.getItem(this.playlistStorageKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.trackIds)) : []; } catch { return []; } }
@@ -264,16 +265,21 @@ export class LocalMusicLibrary {
         ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="' + this.escape(track.artworkUrl) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px">'
         : '<span aria-hidden="true" style="width:52px;height:52px;display:grid;place-items:center">♫</span>';
       const duration = track.duration ? Math.floor(track.duration / 60) + ':' + String(track.duration % 60).padStart(2, '0') : '';
-      const play = track.isStreamable
-        ? '<button class="action-btn" type="button" data-catalog-play="' + this.escape(track.id) + '">▶ Слушать</button>'
-        : '<span class="caption">Прослушивание недоступно</span>';
-      const download = '<button class="action-btn" type="button" data-catalog-download="' + this.escape(track.id) + '">↓ Скачать</button>';
+      const play = track.provider === 'youtube-music'
+        ? '<a class="action-btn" href="' + this.escape(track.permalink) + '" target="_blank" rel="noopener noreferrer">Открыть в YouTube Music</a>'
+        : track.isStreamable
+          ? '<button class="action-btn" type="button" data-catalog-play="' + this.escape(track.id) + '">▶ Слушать</button>'
+          : '<span class="caption">Прослушивание недоступно</span>';
+      const download = this.providers.downloadUrl(track)
+        ? '<button class="action-btn" type="button" data-catalog-download="' + this.escape(track.id) + '">↓ Скачать</button>'
+        : '<span class="caption">Загрузка недоступна у источника</span>';
+      const providerLabel = track.source === 'YouTube Music' ? 'YouTube Music' : 'Audius';
       const link = track.permalink
-        ? '<a href="' + this.escape(track.permalink) + '" target="_blank" rel="noopener noreferrer">Audius</a>'
-        : '<span>Audius</span>';
+        ? '<a href="' + this.escape(track.permalink) + '" target="_blank" rel="noopener noreferrer">' + providerLabel + '</a>'
+        : '<span>' + providerLabel + '</span>';
       return '<article class="rim-local-track"><div class="rim-local-track-top">' + artwork + '<div class="rim-local-track-title"><b>' + this.escape(track.title) + '</b><small>' + this.escape(track.artist) + (duration ? ' · ' + duration : '') + '</small></div></div><div class="rim-music-playback-actions">' + play + download + link + '</div></article>';
     }).join('');
-    const empty = !rows && this.catalogStatus === 'В Audius совпадений не найдено.' ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
+    const empty = !rows && this.catalogStatus.includes('Совпадений') ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
     const more = this.catalogHasMore
       ? '<div class="rim-music-catalog-more"><button class="action-btn" type="button" data-catalog-more' + (this.catalogLoadingMore ? ' disabled' : '') + '>' + (this.catalogLoadingMore ? 'Загружаем…' : 'Показать ещё') + '</button></div>'
       : '';
@@ -324,12 +330,13 @@ export class LocalMusicLibrary {
     this.catalogTracks.clear();
     this.updateCatalogPanel();
     try {
-      const rows = await this.catalog.search(normalized, { limit: this.catalogPageSize, offset: 0 });
+      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0 });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
-      this.catalogOffset = rows.length;
-      this.catalogHasMore = rows.length === this.catalogPageSize;
-      this.catalogStatus = rows.length ? 'Найдено: ' + rows.length + '. Источник: Audius.' : 'В Audius совпадений не найдено.';
+      this.catalogOffset = rows.filter(track => track.provider === 'audius').length;
+      this.catalogHasMore = this.catalogOffset === this.catalogPageSize;
+      const sources = [...new Set(rows.map(track => track.source))].join(' + ');
+      this.catalogStatus = rows.length ? 'Найдено: ' + rows.length + '. Источники: ' + sources + '.' : 'Совпадений в подключённых каталогах не найдено.';
       return rows;
     } catch (error) {
       if (sequence !== this.catalogSearchSequence) return [];
@@ -351,15 +358,15 @@ export class LocalMusicLibrary {
     this.catalogLoadingMore = true;
     this.updateCatalogPanel();
     try {
-      const rows = await this.catalog.search(query, { limit: this.catalogPageSize, offset: this.catalogOffset });
+      const rows = await this.providers.search(query, { limit: this.catalogPageSize, offset: this.catalogOffset });
       if (sequence !== this.catalogSearchSequence || query !== this.catalogQuery) return [];
       for (const track of rows) {
         const id = String(track.id);
         if (!this.catalogTracks.has(id)) this.catalogTracks.set(id, track);
       }
-      this.catalogOffset += rows.length;
-      this.catalogHasMore = rows.length === this.catalogPageSize;
-      this.catalogStatus = 'Загружено треков: ' + this.catalogTracks.size + '. Источник: Audius.';
+      this.catalogOffset += rows.filter(track => track.provider === 'audius').length;
+      this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === this.catalogPageSize;
+      this.catalogStatus = 'Загружено треков: ' + this.catalogTracks.size + '. Источники: Audius + YouTube Music.';
       return rows;
     } catch (error) {
       if (sequence === this.catalogSearchSequence) {
@@ -376,11 +383,12 @@ export class LocalMusicLibrary {
   }
 
   async playCatalogTrack(track) {
+    if (track?.provider === 'youtube-music') throw new Error('Откройте композицию в YouTube Music: этот каталог предоставляет метаданные и ссылку на источник, но не аудиопоток.');
     if (!track || !track.isStreamable) throw new Error('Поток этой композиции недоступен.');
     const audio = this.root?.querySelector?.('[data-player]');
     const wrap = this.root?.querySelector?.('[data-player-wrap]');
     const title = this.root?.querySelector?.('[data-player-title]');
-    const streamUrl = this.catalog.streamUrl(track);
+    const streamUrl = this.providers.streamUrl(track);
     if (!audio || !streamUrl) throw new Error('Не удалось подготовить аудиопоток.');
     if (this.activeTrack) await this.finishSession(false);
     audio.pause();
@@ -398,7 +406,7 @@ export class LocalMusicLibrary {
   }
 
   downloadCatalogTrack(track) {
-    const url = this.catalog.downloadUrl(track);
+    const url = this.providers.downloadUrl(track);
     if (!url) throw new Error('Не удалось сформировать ссылку загрузки: у трека отсутствует идентификатор.');
     const anchor = this.root?.ownerDocument?.createElement?.('a') || globalThis.document?.createElement?.('a');
     if (!anchor) throw new Error('Браузер не поддерживает загрузку файлов.');
@@ -449,7 +457,7 @@ const q = this.query.trim().toLocaleLowerCase('ru');
     const topTracks = stats.topTracks.map((track, index) => `<div class="rim-music-top-track"><span>${index + 1}</span><b>${this.escape(track.title)}</b><small>${this.escape(track.artist)} · ${track.plays || 0} запусков</small></div>`).join('');
     const artistStats = stats.topArtists.map(a => `<span>${this.escape(a.artist)} · ${a.plays} запусков</span>`).join('');
     const weeklyBars = stats.dailyLast7.map(day => `<div class="rim-music-day"><div class="rim-music-bar-track"><i style="height:${Math.max(3, Math.round((day.plays / dailyMax) * 100))}%"></i></div><small>${this.escape(day.label)}</small><b>${day.plays}</b></div>`).join('');
-    this.root.innerHTML = `<section class="rim-local-music"><header class="rim-local-music-head"><div><h1>Музыкальная библиотека</h1><p>Локальные файлы, личная облачная библиотека и прямой эфир интернет-радио.</p></div><button class="icon-btn" type="button" data-close>×</button></header><section class="rim-music-catalog" aria-labelledby="rimMusicCatalogTitle"><h2 id="rimMusicCatalogTitle">Поиск во внешнем каталоге</h2><p>Аудио воспроизводится и загружается напрямую у поставщика, без загрузки на серверы RIM. Кнопка скачивания доступна у каждого результата; фактическую возможность выдачи файла определяет ответ самого источника.</p><form data-catalog-search-form><input class="field" type="search" maxlength="160" placeholder="Название, исполнитель или альбом" aria-label="Поиск музыки в Audius" value="${this.escape(this.catalogQuery)}" data-catalog-query><button class="action-btn" type="submit">Найти</button></form><div data-catalog-status role="status" aria-live="polite">${this.escape(this.catalogStatus)}</div><div data-catalog-results>${this.renderCatalogResults()}</div></section><div class="rim-local-music-actions"><label class="primary-btn rim-file-pick">＋ Добавить файлы с телефона<input type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden data-files></label><label class="action-btn rim-file-pick">Выбрать папку<input type="file" accept="audio/*" webkitdirectory directory multiple hidden data-folder></label></div><div class="rim-music-upload-status" data-music-status role="status" aria-live="polite" hidden><span data-status-text></span><progress data-status-progress max="100" value="0" hidden></progress></div><details class="rim-music-insights"><summary>Статистика и аналитика прослушиваний</summary><div class="rim-local-music-stats"><div><b>${all.length}</b><span>Треков</span></div><div><b>${plays}</b><span>Запусков · всего</span></div><div><b>${favorites}</b><span>Избранное</span></div><div><b>${completed}</b><span>Дослушано ≥90%</span></div><div><b>${durationLabel}</b><span>Время прослушивания</span></div><div><b>${todayPlays} / ${weekPlays}</b><span>Сегодня / 7 дней</span></div><div><b>${stats.artistCount}</b><span>Исполнителей</span></div><div><b>${stats.completionRate}%</b><span>Доля дослушиваний</span></div><div><b>${formatListeningTime(stats.averageListenSeconds)}</b><span>Среднее на запуск</span></div><div><b>${formatBytes(stats.totalBytes)}</b><span>Размер библиотеки</span></div></div><section class="rim-music-analytics"><div class="rim-music-analytics-head"><b>Активность за 7 дней</b><span>${weekPlays} запусков</span></div><div class="rim-music-week-chart">${weeklyBars}</div><div class="rim-music-lists"><section><b>Часто слушаете</b>${topTracks || '<small>Статистика появится после прослушивания</small>'}</section><section><b>Исполнители</b>${artistStats || '<small>Добавьте музыку, чтобы увидеть статистику</small>'}</section></div></section></details><div class="rim-local-filters"><button class="action-btn ${this.filter==='all'?'active':''}" data-filter="all">Все</button><button class="action-btn ${this.filter==='favorites'?'active':''}" data-filter="favorites">★ Избранное</button><button class="action-btn ${this.filter==='top'?'active':''}" data-filter="top">Часто слушаю</button></div><input class="field" type="search" placeholder="Поиск по названию или исполнителю" value="${this.escape(this.query)}" data-search><div class="rim-local-player" data-player-wrap hidden><div class="rim-local-player-title" data-player-title>Выберите трек</div><audio controls preload="metadata" data-player></audio></div><div class="rim-music-playback-actions"><label>Плейлист <select class="field" data-playlist-select><option value="">Выберите плейлист</option>${this.playlists.map(item => `<option value="${this.escape(item.id)}">${this.escape(item.name)}</option>`).join('')}</select></label><button class="action-btn" type="button" data-play-playlist>▶ Слушать плейлист</button><button class="action-btn" type="button" data-previous>Предыдущий</button><button class="action-btn" type="button" data-next>Следующий трек</button><button class="action-btn" type="button" data-repeat>Повтор: ${this.repeatMode === 'off' ? 'выкл.' : this.repeatMode === 'all' ? 'всё' : 'один'}</button><button class="action-btn" type="button" data-create-playlist>＋ Создать плейлист из списка</button></div><div class="rim-local-track-list">${tracks.map(t => `<article class="rim-local-track"><div class="rim-local-track-top"><button class="rim-local-track-toggle" data-expand="${t.id}" aria-expanded="${this.expanded.has(t.id)}">${this.expanded.has(t.id) ? '⌄' : '›'}</button><div class="rim-local-track-title"><b>${this.escape(t.title)}</b><small>${this.escape(t.artist)} · ${(t.size / 1048576).toFixed(1)} МБ</small></div><button class="action-btn" data-play="${t.id}">▶</button><button class="action-btn" data-fav="${t.id}">${t.favorite ? '★' : '☆'}</button></div><div class="rim-local-track-details" ${this.expanded.has(t.id) ? '' : 'hidden'}><div data-track-stats="${t.id}">${t.plays || 0} запусков · ${t.completedPlays || 0} полных · ${Math.floor((t.listenedSeconds || 0) / 60)} мин</div><div>Добавлен: ${new Date(t.addedAt).toLocaleDateString('ru-RU')}</div><div>Последнее прослушивание: ${t.lastPlayedAt ? new Date(t.lastPlayedAt).toLocaleString('ru-RU') : '—'}</div><button class="action-btn danger-btn" data-remove="${t.id}">Удалить с устройства</button></div></article>`).join('') || `<div class="empty-state">${all.length ? 'Ничего не найдено.' : 'Музыкальная библиотека пуста. Выберите аудиофайлы на телефоне.'}</div>`}</div></section>`;
+    this.root.innerHTML = `<section class="rim-local-music"><header class="rim-local-music-head"><div><h1>Музыкальная библиотека</h1><p>Локальные файлы, личная облачная библиотека и прямой эфир интернет-радио.</p></div><button class="icon-btn" type="button" data-close>×</button></header><section class="rim-music-catalog" aria-labelledby="rimMusicCatalogTitle"><h2 id="rimMusicCatalogTitle">Поиск по музыкальным каталогам</h2><p>Аудио воспроизводится и загружается напрямую у поставщика, без загрузки на серверы RIM. Кнопка скачивания доступна у каждого результата; фактическую возможность выдачи файла определяет ответ самого источника.</p><form data-catalog-search-form><input class="field" type="search" maxlength="160" placeholder="Название, исполнитель или альбом" aria-label="Поиск музыки в Audius и YouTube Music" value="${this.escape(this.catalogQuery)}" data-catalog-query><button class="action-btn" type="submit">Найти</button></form><div data-catalog-status role="status" aria-live="polite">${this.escape(this.catalogStatus)}</div><div data-catalog-results>${this.renderCatalogResults()}</div></section><div class="rim-local-music-actions"><label class="primary-btn rim-file-pick">＋ Добавить файлы с телефона<input type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden data-files></label><label class="action-btn rim-file-pick">Выбрать папку<input type="file" accept="audio/*" webkitdirectory directory multiple hidden data-folder></label></div><div class="rim-music-upload-status" data-music-status role="status" aria-live="polite" hidden><span data-status-text></span><progress data-status-progress max="100" value="0" hidden></progress></div><details class="rim-music-insights"><summary>Статистика и аналитика прослушиваний</summary><div class="rim-local-music-stats"><div><b>${all.length}</b><span>Треков</span></div><div><b>${plays}</b><span>Запусков · всего</span></div><div><b>${favorites}</b><span>Избранное</span></div><div><b>${completed}</b><span>Дослушано ≥90%</span></div><div><b>${durationLabel}</b><span>Время прослушивания</span></div><div><b>${todayPlays} / ${weekPlays}</b><span>Сегодня / 7 дней</span></div><div><b>${stats.artistCount}</b><span>Исполнителей</span></div><div><b>${stats.completionRate}%</b><span>Доля дослушиваний</span></div><div><b>${formatListeningTime(stats.averageListenSeconds)}</b><span>Среднее на запуск</span></div><div><b>${formatBytes(stats.totalBytes)}</b><span>Размер библиотеки</span></div></div><section class="rim-music-analytics"><div class="rim-music-analytics-head"><b>Активность за 7 дней</b><span>${weekPlays} запусков</span></div><div class="rim-music-week-chart">${weeklyBars}</div><div class="rim-music-lists"><section><b>Часто слушаете</b>${topTracks || '<small>Статистика появится после прослушивания</small>'}</section><section><b>Исполнители</b>${artistStats || '<small>Добавьте музыку, чтобы увидеть статистику</small>'}</section></div></section></details><div class="rim-local-filters"><button class="action-btn ${this.filter==='all'?'active':''}" data-filter="all">Все</button><button class="action-btn ${this.filter==='favorites'?'active':''}" data-filter="favorites">★ Избранное</button><button class="action-btn ${this.filter==='top'?'active':''}" data-filter="top">Часто слушаю</button></div><input class="field" type="search" placeholder="Поиск по названию или исполнителю" value="${this.escape(this.query)}" data-search><div class="rim-local-player" data-player-wrap hidden><div class="rim-local-player-title" data-player-title>Выберите трек</div><audio controls preload="metadata" data-player></audio></div><div class="rim-music-playback-actions"><label>Плейлист <select class="field" data-playlist-select><option value="">Выберите плейлист</option>${this.playlists.map(item => `<option value="${this.escape(item.id)}">${this.escape(item.name)}</option>`).join('')}</select></label><button class="action-btn" type="button" data-play-playlist>▶ Слушать плейлист</button><button class="action-btn" type="button" data-previous>Предыдущий</button><button class="action-btn" type="button" data-next>Следующий трек</button><button class="action-btn" type="button" data-repeat>Повтор: ${this.repeatMode === 'off' ? 'выкл.' : this.repeatMode === 'all' ? 'всё' : 'один'}</button><button class="action-btn" type="button" data-create-playlist>＋ Создать плейлист из списка</button></div><div class="rim-local-track-list">${tracks.map(t => `<article class="rim-local-track"><div class="rim-local-track-top"><button class="rim-local-track-toggle" data-expand="${t.id}" aria-expanded="${this.expanded.has(t.id)}">${this.expanded.has(t.id) ? '⌄' : '›'}</button><div class="rim-local-track-title"><b>${this.escape(t.title)}</b><small>${this.escape(t.artist)} · ${(t.size / 1048576).toFixed(1)} МБ</small></div><button class="action-btn" data-play="${t.id}">▶</button><button class="action-btn" data-fav="${t.id}">${t.favorite ? '★' : '☆'}</button></div><div class="rim-local-track-details" ${this.expanded.has(t.id) ? '' : 'hidden'}><div data-track-stats="${t.id}">${t.plays || 0} запусков · ${t.completedPlays || 0} полных · ${Math.floor((t.listenedSeconds || 0) / 60)} мин</div><div>Добавлен: ${new Date(t.addedAt).toLocaleDateString('ru-RU')}</div><div>Последнее прослушивание: ${t.lastPlayedAt ? new Date(t.lastPlayedAt).toLocaleString('ru-RU') : '—'}</div><button class="action-btn danger-btn" data-remove="${t.id}">Удалить с устройства</button></div></article>`).join('') || `<div class="empty-state">${all.length ? 'Ничего не найдено.' : 'Музыкальная библиотека пуста. Выберите аудиофайлы на телефоне.'}</div>`}</div></section>`;
     this.root.append(this.radioPlayer.element);
     const sectionNav = document.createElement('nav');
     sectionNav.className = 'rim-music-bottom-nav';
@@ -483,7 +491,7 @@ const q = this.query.trim().toLocaleLowerCase('ru');
         const track = this.catalogTracks.get(String(downloadButton.dataset.catalogDownload));
         try {
           this.downloadCatalogTrack(track);
-          this.catalogStatus = 'Запрос загрузки отправлен Audius. Фактическую выдачу файла определяет ответ источника.';
+          this.catalogStatus = `Запрос загрузки отправлен источнику ${track?.source || 'музыкального каталога'}. Фактическую выдачу файла определяет ответ источника.`;
           this.updateCatalogPanel();
         } catch (error) {
           this.catalogStatus = error?.message || 'Не удалось начать загрузку.';
