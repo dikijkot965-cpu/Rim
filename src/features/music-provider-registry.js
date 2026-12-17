@@ -1,10 +1,12 @@
 import { AudiusCatalog } from './audius-catalog.js';
 import { YouTubeMusicCatalog } from './youtube-music-catalog.js';
+import { MusicBrainzMetadataCatalog } from './musicbrainz-metadata-catalog.js';
 
 export class MusicProviderRegistry {
-  constructor({ audius = null, youtubeMusic = null, logger = null } = {}) {
+  constructor({ audius = null, youtubeMusic = null, musicBrainz = null, logger = null } = {}) {
     this.audius = audius || new AudiusCatalog({ logger });
     this.youtubeMusic = youtubeMusic || new YouTubeMusicCatalog({ logger });
+    this.musicBrainz = musicBrainz || new MusicBrainzMetadataCatalog({ logger });
     this.logger = logger;
   }
 
@@ -38,6 +40,13 @@ export class MusicProviderRegistry {
       seen.add(key);
       return true;
     });
+  }
+
+  async lookupMetadata(track, { signal } = {}) {
+    if (!track?.title || !this.musicBrainz) return null;
+    const query = [track.title, track.artist].filter(Boolean).join(' ');
+    const recordings = await this.musicBrainz.search(query, { limit: 5, signal });
+    return this.musicBrainz.bestMatch(track, recordings);
   }
 
   streamUrl(track) {
