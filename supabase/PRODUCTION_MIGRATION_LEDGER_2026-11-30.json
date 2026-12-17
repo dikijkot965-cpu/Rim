@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-17T04:20:00Z",
+  "captured_at": "2026-12-17T04:34:00Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 179,
-  "repository_migration_file_count": 179,
-  "exact_version_matches": 179,
+  "production_applied_migration_count": 181,
+  "repository_migration_file_count": 181,
+  "exact_version_matches": 181,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -986,8 +986,7 @@
       "version": "20261209064722",
       "name": "rim_rin_personality_feedback",
       "source_path": "supabase/migrations/20261209064722_rim_rin_personality_feedback.sql",
-      "source_status": "present",
-      "recovery_status": "reconstructed_from_live_production_catalog"
+      "source_status": "present"
     },
     {
       "version": "20261209100558",
@@ -1083,6 +1082,18 @@
       "version": "20261217041949",
       "name": "rim_rin_background_read_audit_events",
       "source_path": "supabase/migrations/20261217041949_rim_rin_background_read_audit_events.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217042858",
+      "name": "telegram_channel_bridge_v1",
+      "source_path": "supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217043002",
+      "name": "telegram_channel_bridge_atomic_publish_v1",
+      "source_path": "supabase/migrations/20261217043002_telegram_channel_bridge_atomic_publish_v1.sql",
       "source_status": "present"
     }
   ],
