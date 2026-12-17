@@ -75,7 +75,7 @@ export class AudiusCatalog {
   }
 
   downloadUrl(track) {
-    if (!track?.id || track.isDownloadable !== true) return null;
+    if (!track?.id) return null;
     const url = new URL(this.apiBase + '/tracks/' + encodeURIComponent(String(track.id)) + '/download');
     const filename = [track.artist, track.title].filter(Boolean).join(' - ')
       .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, '_').slice(0, 180);
