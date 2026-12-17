@@ -164,3 +164,25 @@ test('Private Telegram /last returns image paths and preserves safe attachment p
   assert.match(historyMediaMigration, /chat_message_attachments/);
   assert.match(historyMediaMigration, /m\.sticker_id is not null/);
 });
+
+test('Telegram bridge configures the exact Supabase Edge Function webhook endpoint', () => {
+  assert.ok(edge.includes('const url = SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/telegram-channel-bridge/webhook";'));
+  assert.ok(edge.includes('String(current?.url ?? "") === url'));
+});
+
+test('Telegram bridge avoids redundant setWebhook calls and handles Telegram retry_after', () => {
+  assert.match(edge, /getWebhookInfo/);
+  assert.match(edge, /alreadyConfigured/);
+  assert.match(edge, /if \(!alreadyConfigured\)/);
+  assert.match(edge, /telegram_rate_limited/);
+  assert.match(edge, /telegram_webhook_rate_limited/);
+  assert.match(edge, /member list is inaccessible/);
+  assert.match(edge, /return json\(\{ error: "telegram_bot_must_be_channel_admin"/);
+});
+
+test('Telegram bridge distinguishes Telegram network and timeout failures', () => {
+  assert.match(edge, /telegram_request_timeout/);
+  assert.match(edge, /telegram_network_unreachable/);
+  assert.match(edge, /telegram_api_timeout/);
+  assert.match(edge, /telegram_api_unavailable/);
+});
