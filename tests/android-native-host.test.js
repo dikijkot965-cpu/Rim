@@ -19,7 +19,9 @@ test('Android WebMessage bridge resolves asynchronous permission and MediaStore 
             ? { granted: true }
             : request.method === 'listAudio'
               ? { permissionRequired: false, tracks: [{ id: '1', uri: 'content://media/external/audio/media/1' }] }
-              : { requested: true }
+              : request.method === 'saveAudio'
+                ? { saved: true, uri: 'content://media/external/audio/media/2' }
+                : { requested: true }
         })
       }));
     }
@@ -27,7 +29,9 @@ test('Android WebMessage bridge resolves asynchronous permission and MediaStore 
   const client = createAndroidMusicBridge(bridge);
   assert.equal(await client.hasAudioPermission(), true);
   assert.equal((await client.listAudio()).tracks[0].uri, 'content://media/external/audio/media/1');
-  assert.deepEqual(calls, ['hasAudioPermission', 'listAudio']);
+  const saved = await client.saveAudio({ fileName: 'track.mp3', mimeType: 'audio/mpeg', base64: 'YXVkaW8=' });
+  assert.equal(saved.saved, true);
+  assert.deepEqual(calls, ['hasAudioPermission', 'listAudio', 'saveAudio']);
 });
 
 test('Android WebMessage bridge rejects native error responses', async () => {
@@ -55,6 +59,10 @@ test('Android APK host is origin-scoped and requests only audio-library permissi
   assert.doesNotMatch(native, /@JavascriptInterface/);
   assert.match(native, /MediaStore\.Audio\.Media\.EXTERNAL_CONTENT_URI/);
   assert.match(native, /MAX_TRACKS = 50_000/);
+  assert.match(native, /"saveAudio" -> worker\.execute/);
+  assert.match(native, /MediaStore\.Audio\.Media\.RELATIVE_PATH/);
+  assert.match(native, /MAX_SAVED_AUDIO_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(native, /bytes\.fill\(0\)/);
   assert.match(manifest, /READ_MEDIA_AUDIO/);
   assert.match(manifest, /READ_EXTERNAL_STORAGE/);
   assert.match(manifest, /usesCleartextTraffic="false"/);
