@@ -153,3 +153,18 @@ test('sticky channel tabs account for the mobile safe-area header height', async
   assert.ok(css.includes('top:var(--rim-cf-head-height)!important'));
   assert.ok(css.includes('calc(58px + env(safe-area-inset-top))'));
 });
+
+
+test('channel owner settings expose the Telegram-to-RIM bridge controls', () => {
+  const html = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', is_public: true }, { canManageTelegramBridge: true });
+  assert.match(html, /rimTelegramBridgeSource/);
+  assert.match(html, /telegram-bridge-create/);
+  assert.match(html, /Автопубликация из Telegram/);
+});
+
+test('channel settings controller wires Telegram bridge create, toggle and delete actions', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  for (const action of ['telegram-bridge-create', 'telegram-bridge-toggle', 'telegram-bridge-delete']) assert.ok(source.includes(action));
+  assert.match(source, /functions\?\.invoke/);
+});
