@@ -27,6 +27,23 @@ export function assertE2EProtocolProvider(provider) {
   return provider;
 }
 
+const REQUIRED_CLIENT_METHODS = Object.freeze([
+  'send',
+  'syncToServer',
+  'startRelaySubscription',
+  'stopRelaySubscription',
+  'rotatePreKeys',
+  'checkPreKeyStatus'
+]);
+
+export function assertE2EProtocolClient(client) {
+  const missing = REQUIRED_CLIENT_METHODS.filter(name => typeof client?.[name] !== 'function');
+  if (missing.length) {
+    throw new TypeError(`E2E protocol client is incomplete: ${missing.join(', ')}.`);
+  }
+  return client;
+}
+
 /**
  * Default vendor adapter. All OpenE2EE package imports, storage constructors,
  * and vendor-specific protocol flags live here instead of in the RIM runtime.
