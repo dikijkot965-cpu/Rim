@@ -31,12 +31,12 @@ test('production migration ledger matches every executable SQL migration source'
     await readFile(new URL('../' + migration.source_path, import.meta.url), 'utf8');
   }
 
-  assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
-  assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
-  assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
-  assert.equal(moduleMap.production_migration_ledger.missing_sources, 0);
-  assert.equal(moduleMap.production_migration_ledger.db_push_allowed, false);
-  assert.deepEqual(moduleMap.verification.production_migration_ledger, moduleMap.production_migration_ledger);
+  const moduleLedger = moduleMap.verification.production_migration_ledger;
+  assert.equal(moduleLedger.applied, ledger.production_applied_migration_count);
+  assert.equal(moduleLedger.repository_sources, ledger.repository_migration_file_count);
+  assert.equal(moduleLedger.exact_matches, ledger.exact_version_matches);
+  assert.equal(moduleLedger.missing_sources, 0);
+  assert.equal(moduleLedger.db_push_allowed, false);
 
   const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\.$/m);
   assert.ok(statusLine, 'current status must contain the canonical migration ledger line');

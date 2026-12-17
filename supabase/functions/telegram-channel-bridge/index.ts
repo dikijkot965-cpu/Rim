@@ -206,6 +206,9 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       is_active: false, notifications_enabled: false, selected_conversation_id: null
     }).eq("telegram_user_id", telegramUserId);
     if (error) throw new Error("telegram_bot_unlink_failed");
+    const { error: clearError } = await db.from("rim_telegram_notification_outbox")
+      .delete().eq("user_id", link.user_id).in("status", ["pending", "processing"]);
+    if (clearError) throw new Error("telegram_bot_notification_cleanup_failed");
     await replyToTelegram(chatId, "Бот отключён. В RIM ваш аккаунт и история сообщений не удаляются. Для повторного подключения отправьте /start.");
     return json({ ok: true });
   }

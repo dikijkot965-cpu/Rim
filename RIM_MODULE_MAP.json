@@ -301,9 +301,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 187,
-      "repository_sources": 187,
-      "exact_matches": 187,
+      "applied": 188,
+      "repository_sources": 188,
+      "exact_matches": 188,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -893,7 +893,8 @@
       "20261217091348",
       "20261217091554",
       "20261217091750",
-      "20261217092152"
+      "20261217092152",
+      "20261217093124"
     ],
     "webhook_token_secret_configured": true,
     "supports": [
@@ -936,7 +937,8 @@
     ],
     "production_edge_function_version": 7,
     "live_mappings": 0,
-    "live_deliveries": 0
+    "live_deliveries": 0,
+    "production_migration_count": 188
   },
   "telegram_user_bot": {
     "status": "deployed_v7_and_auth_v12_pending_user_link_and_live_smoke_test",
@@ -948,7 +950,8 @@
       "20261217091348",
       "20261217091554",
       "20261217091750",
-      "20261217092152"
+      "20261217092152",
+      "20261217093124"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -974,10 +977,10 @@
     ],
     "live_user_links": 0,
     "pending_notifications": 0,
-    "notification_schedule": "once_per_minute",
-    "notification_outbox_stores": "message_id,user_id,status,attempts only; no message body",
+    "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
+    "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "187 production versions; repository migration files aligned 187/187",
+      "database_migrations": "188 production versions; repository migration files aligned 188/188",
       "pg_net": "enabled",
       "cron": "active; last 2 dispatch requests HTTP 200",
       "live_bot_delivery": "not yet tested; requires user account linking and /start"

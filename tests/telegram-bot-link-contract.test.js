@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const migration = await readFile(new URL('../supabase/migrations/20261217091348_20261217110000_rim_telegram_bot_link_and_notifications.sql', import.meta.url), 'utf8');
 const hardeningMigration = await readFile(new URL('../supabase/migrations/20261217091750_20261217112500_harden_telegram_dispatch_and_exclude_secret_chats.sql', import.meta.url), 'utf8');
 const claimHardeningMigration = await readFile(new URL('../supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql', import.meta.url), 'utf8');
+const dispatchLeaseMigration = await readFile(new URL('../supabase/migrations/20261217093124_telegram_notification_dispatch_lease_and_timeout.sql', import.meta.url), 'utf8');
 const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_20261217111500_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
 const bridge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../supabase/functions/telegram-auth/index.ts', import.meta.url), 'utf8');
@@ -17,7 +18,8 @@ test('Telegram identity linking binds only to the authenticated existing RIM acc
   assert.match(auth, /existing\.user_id !== currentAuth\.user\.id/);
   assert.match(auth, /telegram_identity_not_linked/);
   assert.doesNotMatch(auth, /admin\.auth\.admin\.createUser/);
-  assert.match(authService, /mode: 'link'/);
+  assert.match(authService, /mode === 'link'/);
+  assert.match(authService, /mode: intent/);
   assert.match(authService, /requestHeaders\.authorization =/);
   assert.match(settings, /data-rim-settings-action="telegram-bot"/);
 });
@@ -43,6 +45,12 @@ test('Telegram notifications are opt-in, retried and excluded from E2E and secre
   assert.match(hardeningMigration, /c\.is_secret=false/);
   assert.match(hardeningMigration, /rim_telegram_dispatch_authorized/);
   assert.match(claimHardeningMigration, /c\.is_secret=false/);
+  assert.match(dispatchLeaseMigration, /claimed_at timestamptz/);
+  assert.match(dispatchLeaseMigration, /interval '2 minutes'/);
+  assert.match(dispatchLeaseMigration, /notifications_enabled = true/);
+  assert.ok(dispatchLeaseMigration.includes("c.is_secret = false"));
+  assert.ok(dispatchLeaseMigration.includes("status in ('pending', 'processing')"));
+  assert.match(dispatchLeaseMigration, /timeout_milliseconds := 25000/);
   assert.match(bridge, /x-rim-telegram-dispatch-secret/);
   assert.match(bridge, /rim_telegram_claim_notifications/);
   assert.match(pgNetMigration, /create extension if not exists pg_net/i);
@@ -62,4 +70,10 @@ test('Telegram bridge media fallback and dispatch are bounded', () => {
   assert.match(bridge, /AbortSignal\.timeout\(8000\)/);
   assert.match(bridge, /p_limit: 10/);
   assert.match(bridge, /Promise\.all\(\(jobs \?\? \[\]\)\.map/);
+});
+
+test('Telegram unlink clears pending notification deliveries', () => {
+  assert.match(bridge, /rim_telegram_notification_outbox/);
+  assert.match(bridge, /clearError/);
+  assert.match(bridge, /telegram_bot_notification_cleanup_failed/);
 });
