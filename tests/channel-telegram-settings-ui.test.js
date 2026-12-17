@@ -169,10 +169,11 @@ test('channel settings controller wires Telegram bridge create, toggle and delet
   assert.match(source, /functions\?\.invoke/);
 });
 
-test('Telegram bridge UI accepts t.me links and explains transport errors', () => {
-  const controller = readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /t\\\\\.me/);
-  assert.match(controller, /error\.context\.clone/);
+test('Telegram bridge UI accepts t.me links and explains transport errors', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  assert.ok(controller.includes(String.raw`t\\.me`));
+  assert.match(controller, /error\\.context\\.clone/);
   assert.match(controller, /Не удалось связаться с Telegram Bridge/);
   assert.match(controller, /telegram_webhook_rate_limited/);
 });
