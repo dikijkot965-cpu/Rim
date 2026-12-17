@@ -1,5 +1,4 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
-import { RimSignalGroupStateStore } from './signal-group-state-store.js';
 import { assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
 
 function safeRuntimeErrorMetadata(error, phase) {
@@ -85,10 +84,10 @@ export function inspectSignalRelayContract(relay) {
 
 export class RimSignalProtocolRuntime {
   constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, groupStoreFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
-    importSdk = () => import('@open-e2ee/signal-protocol-sdk'),
-    importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
-    importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'),
-    importClientModule = () => import('@open-e2ee/signal-protocol-sdk/client'),
+    importSdk = null,
+    importWebSqliteStore = null,
+    importWebStore = null,
+    importClientModule = null,
     protocolProvider = null,
     environment = globalThis } = {}) {
     this.getUser = getUser;
@@ -106,13 +105,13 @@ export class RimSignalProtocolRuntime {
     this.diagnostics = diagnostics;
     this.messageStore = messageStore;
     this.logger = logger;
-    this.importSdk = importSdk;
-    this.importWebSqliteStore = importWebSqliteStore;
-    this.importWebStore = importWebStore;
-    this.importClientModule = importClientModule;
-    this.protocolProvider = assertE2EProtocolProvider(protocolProvider || createOpenE2EEProtocolProvider({
-      importSdk, importWebSqliteStore, importWebStore, importClientModule
-    }));
+    const providerImporters = Object.fromEntries(
+      Object.entries({ importSdk, importWebSqliteStore, importWebStore, importClientModule })
+        .filter(([, importer]) => typeof importer === 'function')
+    );
+    this.protocolProvider = assertE2EProtocolProvider(
+      protocolProvider || createOpenE2EEProtocolProvider(providerImporters)
+    );
     this.protocolModules = null;
     this.environment = environment;
     this.client = null;
@@ -222,11 +221,9 @@ export class RimSignalProtocolRuntime {
       }
       let groupStore = null;
       try {
-        groupStore = this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage }) : null;
-        if (!groupStore && typeof storage.getMetadata === 'function' &&
-            typeof storage.setMetadata === 'function' && typeof storage.deleteMetadata === 'function') {
-          groupStore = new RimSignalGroupStateStore(storage);
-        }
+        groupStore = this.groupStoreFactory
+          ? await this.groupStoreFactory({ userId, storage, protocolProvider: this.protocolProvider, providerModules })
+          : await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
       } catch (error) {
         try { await storage?.close?.(); } catch { /* preserve the group-store error */ }
         throw error;
@@ -345,7 +342,6 @@ export class RimSignalProtocolRuntime {
 
     const providerModules = await this.protocolProvider.load();
     this.#assertActiveAccount(userId, 'загрузка протокольного провайдера', generation);
-    const sdk = providerModules?.sdk || null;
     let approvalVault = null;
     let approvalRecord = null;
     let requestedDeviceId = 1;
@@ -415,14 +411,12 @@ export class RimSignalProtocolRuntime {
     let relay = null;
     let client = null;
     try {
-      groupStore ||= this.groupStoreFactory ? await this.groupStoreFactory({ userId, storage, sdk }) : null;
-      if (!groupStore && typeof storage.getMetadata === 'function' &&
-          typeof storage.setMetadata === 'function' && typeof storage.deleteMetadata === 'function') {
-        groupStore = new RimSignalGroupStateStore(storage);
-      }
+      groupStore ||= this.groupStoreFactory
+        ? await this.groupStoreFactory({ userId, storage, protocolProvider: this.protocolProvider, providerModules })
+        : await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
       let deviceId = requestedDeviceId;
       if (this.relayFactory) {
-        relay = await this.relayFactory({ userId, storage, sdk, deviceId });
+        relay = await this.relayFactory({ userId, storage, deviceId, protocolProvider: this.protocolProvider });
         const contract = inspectSignalRelayContract(relay);
         if (!contract.valid) throw new Error(`E2E relay не реализует обязательный контракт SDK: ${contract.missing.join(', ')}.`);
         let deviceRows;
@@ -522,8 +516,12 @@ export class RimSignalProtocolRuntime {
     this.deviceId = requestedDeviceId;
     this.protocolReady = false;
     this.state = relay ? 'client-ready-relay-unverified' : 'local-client-ready';
-    this.logger?.info?.('e2e.signal_sdk.initialized', {
-      sdk: '14.7.0', relayConfigured: Boolean(relay), storageBackend, userId
+    this.logger?.info?.('e2e.protocol_provider.initialized', {
+      provider: this.protocolProvider.id || 'custom',
+      protocolProfile: RIM_E2E_PROTOCOL_PROFILE,
+      relayConfigured: Boolean(relay),
+      storageBackend,
+      userId
     });
     return client;
   }
