@@ -368,6 +368,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       return json({ ok: true });
     }
     let imagePath: string | null = null;
+    let messagePersisted = false;
     try {
       imagePath = await downloadPrivateTelegramImage(privateImage, String(link.user_id), conversationId, updateId);
       const { data: messageId, error } = await db.rpc("rim_telegram_bot_send_photo", {
@@ -390,10 +391,11 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
         }
         throw new Error("telegram_photo_forward_failed");
       }
+      messagePersisted = true;
       await replyToTelegram(chatId, "Изображение отправлено в RIM ✓");
       return json({ ok: true, message_id: messageId, media: "image" });
     } catch (error) {
-      if (imagePath) {
+      if (imagePath && !messagePersisted) {
         try { await db.storage.from("chat-files").remove([imagePath]); } catch { /* best-effort orphan cleanup */ }
       }
       const rejection = privateImageRejectionMessage(error);
