@@ -2,10 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MusicMediaConverter } from '../src/features/music-media-converter.js';
 
-const file = (name = 'song.webm', size = 1024) => {
-  const blob = new Blob([new Uint8Array(Math.min(size, 2048))], { type: 'audio/webm' });
+const file = (name = 'song.webm') => {
+  const blob = new Blob([new Uint8Array(1024)], { type: 'audio/webm' });
   Object.defineProperty(blob, 'name', { value: name });
-  if (size > 2048) Object.defineProperty(blob, 'size', { value: size });
   return blob;
 };
 
@@ -40,7 +39,7 @@ test('media converter rejects oversized files before network access', async () =
     enabled: true,
     fetchImpl: async () => { calls += 1; }
   });
-  await assert.rejects(() => converter.convert(file('large.wav', 26 * 1024 * 1024)), /25 МиБ/);
+  await assert.rejects(() => converter.convert({ name: 'large.wav', size: 26 * 1024 * 1024 }), /25 МиБ/);
   assert.equal(calls, 0);
 });
 
