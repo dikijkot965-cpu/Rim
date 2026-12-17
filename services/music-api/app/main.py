@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -117,7 +118,7 @@ def get_ytmusic() -> YTMusic:
 def safe_track(row: dict) -> dict | None:
     video_id = str(row.get("videoId") or "").strip()
     title = str(row.get("title") or "").strip()
-    if not video_id or len(video_id) > 32 or not title:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,32}", video_id) or not title:
         return None
     artists = [
         {"name": str(item.get("name") if isinstance(item, dict) else item)[:100]}
