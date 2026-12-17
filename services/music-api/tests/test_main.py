@@ -75,6 +75,12 @@ class MusicApiContractTests(unittest.TestCase):
         self.assertNotIn("streamUrl", track)
         self.assertNotIn("downloadUrl", track)
 
+    def test_video_results_and_string_artist_names_are_normalized(self):
+        track = safe_track({"videoId": "abcdefghijk", "title": "Live version", "artists": ["Example Artist"], "duration": "205", "kind": "video"})
+        self.assertEqual(track["kind"], "video")
+        self.assertEqual(track["artists"][0]["name"], "Example Artist")
+        self.assertEqual(track["durationSeconds"], 205)
+
     def test_invalid_youtube_rows_are_dropped(self):
         self.assertIsNone(safe_track({"title": "No video id"}))
         self.assertIsNone(safe_track({"videoId": "abcdefghijk"}))
