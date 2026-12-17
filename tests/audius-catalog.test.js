@@ -37,9 +37,13 @@ test('Audius stream and download URLs are direct provider URLs, not RIM proxy UR
   assert.equal(download.searchParams.get('filename'), 'Artist - Song');
 });
 
-test('Audius download is hidden unless the track is explicitly downloadable', () => {
+test('Audius download URL is offered for every catalog track and provider decides availability', () => {
   const catalog = new AudiusCatalog({ fetchImpl: async () => response([]) });
-  assert.equal(catalog.downloadUrl({ id: '123', isDownloadable: false }), null);
+  const url = new URL(catalog.downloadUrl({ id: '123', artist: 'Artist', title: 'Song', isDownloadable: false }));
+  assert.equal(url.pathname, '/v1/tracks/123/download');
+  assert.equal(url.searchParams.get('filename'), 'Artist - Song');
+  assert.equal(catalog.downloadUrl({ id: '123', isDownloadable: true }) !== null, true);
+  assert.equal(catalog.downloadUrl({ isDownloadable: true }), null);
   assert.equal(catalog.streamUrl({ id: '123', isStreamable: false }), null);
 });
 
