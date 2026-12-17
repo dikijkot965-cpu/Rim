@@ -1,0 +1,252 @@
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import os
+import shutil
+import subprocess
+import time
+from collections import defaultdict, deque
+from urllib.parse import urlparse
+
+import httpx
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from ytmusicapi import YTMusic
+from yt_dlp import YoutubeDL
+
+APP_NAME = "RIM Music API"
+MAX_QUERY = 160
+MAX_RESULTS = 20
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_CONVERTED_BYTES = 64 * 1024 * 1024
+RATE_WINDOW_SECONDS = 60
+RATE_LIMIT_PER_IP = 30
+MUSICBRAINZ_USER_AGENT = os.getenv(
+    "MUSICBRAINZ_USER_AGENT",
+    "RIM-Music/1.0 (metadata integration; configure a contact URL)",
+)
+ALLOWED_ORIGINS = [
+    value.strip()
+    for value in os.getenv("RIM_MUSIC_ALLOWED_ORIGINS", "").split(",")
+    if value.strip()
+]
+ENABLE_CONVERSION = os.getenv("RIM_MUSIC_ENABLE_CONVERSION", "false").lower() == "true"
+
+app = FastAPI(title=APP_NAME, version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Accept"],
+)
+
+_request_times: dict[str, deque[float]] = defaultdict(deque)
+_musicbrainz_lock = asyncio.Lock()
+_musicbrainz_last_request = 0.0
+_ytmusic: YTMusic | None = None
+
+
+def client_key(request: Request) -> str:
+    host = request.client.host if request.client else "unknown"
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        return "unknown"
+
+
+def enforce_rate_limit(request: Request) -> None:
+    now = time.monotonic()
+    key = client_key(request)
+    events = _request_times[key]
+    while events and now - events[0] > RATE_WINDOW_SECONDS:
+        events.popleft()
+    if len(events) >= RATE_LIMIT_PER_IP:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded; retry later.")
+    events.append(now)
+
+
+def get_ytmusic() -> YTMusic:
+    global _ytmusic
+    if _ytmusic is None:
+        _ytmusic = YTMusic()
+    return _ytmusic
+
+
+def safe_track(row: dict) -> dict | None:
+    video_id = str(row.get("videoId") or "").strip()
+    title = str(row.get("title") or "").strip()
+    if not video_id or len(video_id) > 32 or not title:
+        return None
+    artists = [
+        {"name": str(item.get("name") or "")[:100]}
+        for item in (row.get("artists") or [])
+        if isinstance(item, dict) and item.get("name")
+    ]
+    thumbnails = [
+        {"url": str(item.get("url") or "")}
+        for item in (row.get("thumbnails") or [])
+        if isinstance(item, dict) and str(item.get("url", "")).startswith("https://")
+    ]
+    return {
+        "videoId": video_id,
+        "title": title[:180],
+        "artists": artists,
+        "durationSeconds": max(0, int(row.get("duration_seconds") or 0)),
+        "thumbnails": thumbnails[-3:],
+        "url": f"https://music.youtube.com/watch?v={video_id}",
+    }
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if request.url.path.startswith("/v1/") and request.url.path != "/v1/health":
+        enforce_rate_limit(request)
+    return await call_next(request)
+
+
+@app.get("/v1/health")
+async def health():
+    return {
+        "status": "ok",
+        "youtubeMusic": "metadata-search",
+        "ytDlp": "metadata-inspection-only",
+        "ffmpeg": bool(shutil.which("ffmpeg")),
+        "conversionEnabled": ENABLE_CONVERSION,
+    }
+
+
+@app.get("/v1/search")
+async def search_youtube_music(
+    query: str = Query(min_length=1, max_length=MAX_QUERY),
+    limit: int = Query(default=20, ge=1, le=MAX_RESULTS),
+):
+    normalized = " ".join(query.split())
+    if not normalized:
+        return {"tracks": []}
+    try:
+        rows = await asyncio.to_thread(
+            get_ytmusic().search,
+            normalized,
+            filter="songs",
+            limit=limit,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="YouTube Music search failed.") from exc
+    tracks = [track for row in rows if isinstance(row, dict) and (track := safe_track(row))]
+    return {"tracks": tracks[:limit]}
+
+
+@app.get("/v1/metadata")
+async def musicbrainz_metadata(
+    request: Request,
+    query: str = Query(min_length=1, max_length=MAX_QUERY),
+    limit: int = Query(default=5, ge=1, le=10),
+):
+    global _musicbrainz_last_request
+    normalized = " ".join(query.split())
+    if not normalized:
+        return {"recordings": []}
+    async with _musicbrainz_lock:
+        delay = 1.05 - (time.monotonic() - _musicbrainz_last_request)
+        if delay > 0:
+            await asyncio.sleep(delay)
+        try:
+            async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": MUSICBRAINZ_USER_AGENT}) as client:
+                response = await client.get(
+                    "https://musicbrainz.org/ws/2/recording/",
+                    params={"query": normalized, "fmt": "json", "limit": limit},
+                )
+                response.raise_for_status()
+                payload = response.json()
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail="MusicBrainz metadata service failed.") from exc
+        finally:
+            _musicbrainz_last_request = time.monotonic()
+    recordings = []
+    for row in payload.get("recordings", []):
+        artists = [
+            item.get("artist", {}).get("name", "")
+            for item in row.get("artist-credit", [])
+            if isinstance(item, dict) and isinstance(item.get("artist"), dict)
+        ]
+        recordings.append({
+            "id": row.get("id"),
+            "title": str(row.get("title") or "")[:180],
+            "artist": ", ".join(filter(None, artists))[:160],
+            "lengthMs": row.get("length"),
+            "firstReleaseDate": row.get("first-release-date"),
+        })
+    return {"recordings": recordings}
+
+
+@app.get("/v1/inspect")
+async def inspect_youtube_url(url: str = Query(min_length=12, max_length=2048)):
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    allowed_hosts = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"}
+    if parsed.scheme != "https" or host not in allowed_hosts:
+        raise HTTPException(status_code=400, detail="Only HTTPS YouTube URLs are accepted.")
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "skip_download": True,
+        "noplaylist": True,
+        "extract_flat": False,
+    }
+    try:
+        with YoutubeDL(options) as downloader:
+            info = await asyncio.to_thread(downloader.extract_info, url, download=False)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="YouTube metadata inspection failed.") from exc
+    # Deliberately return descriptive metadata only: no media formats, signed URLs,
+    # cookies, headers, or download endpoints are exposed to the browser.
+    return {
+        "title": str(info.get("title") or "")[:180],
+        "artist": str(info.get("artist") or info.get("uploader") or "")[:160],
+        "durationSeconds": max(0, int(info.get("duration") or 0)),
+        "webpageUrl": str(info.get("webpage_url") or url)[:2048],
+    }
+
+
+@app.post("/v1/convert")
+async def convert_user_supplied_audio(file: UploadFile = File(...)):
+    if not ENABLE_CONVERSION:
+        raise HTTPException(status_code=404, detail="Audio conversion is disabled on this service.")
+    if not shutil.which("ffmpeg"):
+        raise HTTPException(status_code=503, detail="FFmpeg is not installed.")
+    if file.content_type and not file.content_type.startswith("audio/") and file.content_type != "application/octet-stream":
+        raise HTTPException(status_code=415, detail="An audio file is required.")
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Audio upload exceeds the 25 MiB limit.")
+    command = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
+        "-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", "192k",
+        "-f", "mp3", "pipe:1",
+    ]
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        output, error = await asyncio.wait_for(process.communicate(data), timeout=60)
+    except asyncio.TimeoutError as exc:
+        process.kill()
+        await process.wait()
+        raise HTTPException(status_code=408, detail="Audio conversion timed out.") from exc
+    if process.returncode != 0:
+        raise HTTPException(status_code=422, detail="FFmpeg could not convert this audio file.")
+    if not output or len(output) > MAX_CONVERTED_BYTES:
+        raise HTTPException(status_code=413, detail="Converted audio is empty or exceeds the output limit.")
+    return Response(
+        content=output,
+        media_type="audio/mpeg",
+        headers={"Content-Disposition": 'attachment; filename="rim-converted-audio.mp3"'},
+    )
