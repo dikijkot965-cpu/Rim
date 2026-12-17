@@ -3,10 +3,12 @@ import { normalizeE2EScope, evaluateE2EReadiness } from '../../security/e2e/scop
 
 /** Supabase adapter for E2E eligibility and readiness. It never stores private keys. */
 export class E2EScopeRepository {
-  constructor(client, { protocolReady = false, isScopeVerified = null, isTransportReady = null } = {}) {
+  constructor(client, { protocolReady = false, isPeerExchangeVerified = null, isScopeVerified = null, isTransportReady = null } = {}) {
     this.client = client;
     this.protocolReady = protocolReady;
-    this.isPeerExchangeVerified = isPeerExchangeVerified || isScopeVerified;
+    this.isPeerExchangeVerified = typeof isPeerExchangeVerified === 'function'
+      ? isPeerExchangeVerified
+      : typeof isScopeVerified === 'function' ? isScopeVerified : null;
     this.isTransportReady = isTransportReady;
   }
 

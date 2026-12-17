@@ -126,21 +126,21 @@ export class ChatInfoController {
       ? `<button class="action-btn rim-info-btn" type="button" data-rim-info-action="add-member">＋ Добавить участника</button>`
       : '';
     const groupE2ELabel = conversation.e2e_mode === 'required'
-      ? 'Проверить личности участников'
+      ? 'Проверить защищённую связь участников'
       : conversation.e2e_mode === 'pending'
         ? 'Завершить настройку E2E'
         : 'Включить E2E';
     const e2eAction = conversation.type === 'group' && conversation.is_private === true
       ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="enable-group-e2e" data-conversation-id="' + escapeHtml(conversation.id) + '">' + groupE2ELabel + '</button>'
       : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode === 'required'
-        ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">Проверить личность собеседника</button>'
+        ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">Проверить защищённую связь</button>'
         : '';
     const e2eInfo = conversation.type === 'group' && conversation.e2e_mode === 'pending'
       ? '<div class="rim-info-e2e-note"><b>Настройка E2E не завершена</b><br>Отправка открытого текста и вложений заблокирована до завершения защищённой настройки для участников группы.</div>'
       : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode !== 'required'
         ? '<div class="rim-info-e2e-note"><b>⚠ Состояние секретной переписки не подтверждено</b><br>Обязательное E2E не подтверждено. Отправка сообщений остаётся заблокированной; Открытый текст не используется.</div>'
         : conversation.e2e_mode === 'required'
-          ? '<div class="rim-info-e2e-note"><b>E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Проверка личности ключей — отдельная дополнительная процедура.</div>'
+          ? '<div class="rim-info-e2e-note"><b>E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Дополнительная проверка связи устройств не требуется для отправки первого сообщения и не заменяет сверку криптографического отпечатка собеседника.</div>'
           : '';
 
     this.showModal(`

@@ -339,7 +339,7 @@ test('secret direct scope readiness is independent of peer acceptance', async ()
   };
   const repository = new E2EScopeRepository(client, {
     protocolReady: false,
-    isScopeVerified: () => false,
+    isPeerExchangeVerified: () => false,
     isTransportReady: () => true
   });
   const result = await repository.getScope({ type: 'direct', id: 'direct-no-consent' }, 'user-a');
@@ -487,4 +487,15 @@ test('secret direct chat is send-ready with registered devices and connected rel
   assert.equal(result.value.readiness.transportReady, true);
   assert.equal(result.value.readiness.peerExchangeVerified, false);
   assert.equal(result.value.readiness.reason, null);
+});
+
+
+test('E2E scope repository accepts the legacy isScopeVerified callback alias without weakening transport readiness', async () => {
+  const repository = new E2EScopeRepository({ rpc: async () => ({ data: [], error: null }) }, {
+    protocolReady: false,
+    isScopeVerified: () => true,
+    isTransportReady: () => false
+  });
+  assert.equal(repository.isPeerExchangeVerified({ type: 'direct', id: 'd1' }), true);
+  assert.equal(repository.isTransportReady({ type: 'direct', id: 'd1' }), false);
 });

@@ -189,7 +189,7 @@ test('member display names are escaped in both labels and avatar glyphs', async 
 
 
 
-test('secret direct chat exposes identity verification without recipient consent actions', async () => {
+test('secret direct chat exposes optional encrypted-link check without recipient consent actions', async () => {
   let modalHtml = '';
   const ctrl = new ChatInfoController({
     client: makeClient({ members: [{ user_id: 'u1' }, { user_id: 'u2' }] }),
@@ -202,6 +202,8 @@ test('secret direct chat exposes identity verification without recipient consent
   assert.equal(result.ok, true);
   assert.match(modalHtml, /data-rim-info-action="verify-e2e"/);
   assert.match(modalHtml, /E2E-шифрование обязательно/);
+  assert.match(modalHtml, /не требуется для отправки первого сообщения/);
+  assert.match(modalHtml, /не заменяет сверку криптографического отпечатка/);
   assert.doesNotMatch(modalHtml, /accept-secret-invitation|decline-secret-invitation|cancel-secret-invitation|Ожидается согласие/);
 });
 
