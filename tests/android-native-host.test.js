@@ -60,6 +60,8 @@ test('Android APK host is origin-scoped and requests only audio-library permissi
   assert.match(manifest, /usesCleartextTraffic="false"/);
   assert.match(host, /allowFileAccess = false/);
   assert.match(host, /allowContentAccess = true/);
+  assert.match(host, /if \(isTrustedOrigin\(uri\)\) return false/);
+  assert.match(host, /Intent\.ACTION_VIEW/);
   assert.match(host, /MIXED_CONTENT_NEVER_ALLOW/);
   assert.match(host, /handler\.cancel\(\)/);
 });

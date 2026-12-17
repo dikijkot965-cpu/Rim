@@ -3,24 +3,40 @@
 ## Website and PWA
 
 - **Add files** uses the standard file picker and copies selected bytes into IndexedDB. This remains the compatibility path.
-- **Connect folder without copying** uses `showDirectoryPicker({ mode: "read" })`. The user chooses a directory and grants read permission. RIM stores the directory and file handles plus metadata in IndexedDB; it does not copy audio bytes.
+- **Connect folder without copying** uses `showDirectoryPicker({ mode: "read" })`. The user chooses a directory and grants read permission. RIM stores directory/file handles plus metadata in IndexedDB; it does not copy audio bytes.
 - **Refresh linked folders** is an explicit user action. RIM rechecks permissions and rescans at most 15,000 entries and 16 directory levels per source. There is no background scan.
 - Playback calls `getFile()` at play time and creates a temporary object URL. Revoked or stale handles fail visibly; reconnect the folder to restore access.
 - Browser support is capability-detected. If directory handles are unavailable, the standard file picker and copy-based directory fallback remain.
 
-## Native Android APK integration
+## Native Android APK
 
-The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge source is provided for integration by the APK host; it is not represented as a compiled or deployed APK change.
+A standalone Android host now lives in `native/android`. It loads the HTTPS RIM deployment configured by `RIM_BASE_URL` and provides Android MediaStore access.
 
-1. Add `native/android/RimMusicBridge.kt` to the Android source set (package `app.rim.music`).
-2. Declare `android.permission.READ_MEDIA_AUDIO` for Android 13+ and `android.permission.READ_EXTERNAL_STORAGE` with `android:maxSdkVersion="32"` for Android 12 and earlier.
-3. In the trusted RIM WebView host, set `webView.settings.allowContentAccess = true` and inject `RimMusicBridge(activity)` as `RIMNativeMusic`.
-4. Expose the JavaScript bridge only on the first-party RIM origin. Never expose it to arbitrary remote pages, untrusted iframes or user-generated HTML; remove it before navigating away from RIM.
-5. The client calls `hasAudioPermission()`, `requestAudioPermission()` and `listAudio()`. After the Android permission dialog is accepted, the user taps **Сканировать Android** again.
-6. Verify playback of MediaStore `content://` URIs in the host WebView on every supported Android version. If HTMLAudio cannot play them, add a narrowly scoped native content-URI stream endpoint; do not convert whole tracks to base64.
+- Android 13+: `READ_MEDIA_AUDIO`; Android 8–12: `READ_EXTERNAL_STORAGE`. Permission is requested only after the user taps **Сканировать Android**.
+- The bridge uses AndroidX `WebMessageListener`, restricted to the configured HTTPS origin and main frame. It does not use `addJavascriptInterface`.
+- The WebView blocks cleartext traffic, mixed content, local file access and SSL-error bypasses. External HTTPS navigation opens outside the app WebView so the app's content-URI access is not exposed to arbitrary websites.
+- The MediaStore catalog is metadata plus `content://media/...` references. Audio bytes remain in Android shared storage and are read at playback time; RIM does not upload them.
+- To keep the UI bounded, the bridge returns at most 50,000 rows and explicitly marks a larger library as truncated.
+- `allowContentAccess` is enabled only in the first-party app WebView because HTML audio must resolve the MediaStore content URI.
 
-Do not request `MANAGE_EXTERNAL_STORAGE`: MediaStore plus READ_MEDIA_AUDIO is the narrower Android permission model.
+### Build
+
+From `native/android` with JDK 17 and Android SDK 35 installed:
+
+```sh
+gradle --no-daemon :app:assembleDebug
+```
+
+Optionally override the hosted RIM URL:
+
+```sh
+gradle --no-daemon :app:assembleDebug -PRIM_BASE_URL=https://your-trusted-rim-host.example/
+```
+
+GitHub Actions workflow `.github/workflows/rim-android-apk.yml` builds `app-debug.apk` and publishes artifact `rim-android-debug-apk` for 14 days. This is an unsigned debug APK, not a Play Store release. Release signing, auth/OAuth callback validation and physical-device acceptance are still required.
 
 ## Privacy and acceptance
 
-Local handles and content URIs remain on-device and are never uploaded automatically. Cloud tracks continue to use authenticated Supabase Storage downloads. Test website file import, PWA folder linking/reload/revocation/nested folders, Android permission grant/revocation, multi-folder MediaStore enumeration, content-URI playback and bridge origin isolation.
+Local handles and content URIs remain on-device and are never uploaded automatically. Cloud tracks continue to use authenticated Supabase Storage downloads. Test website file import, PWA folder linking/reload/revocation/nested folders, Android permission grant/revocation, MediaStore enumeration, content-URI playback and seeking, external navigation isolation and WebMessage origin isolation.
+
+Do not request `MANAGE_EXTERNAL_STORAGE`: MediaStore plus the narrow audio permission is the appropriate access model.

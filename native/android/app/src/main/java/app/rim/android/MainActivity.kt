@@ -3,6 +3,8 @@ package app.rim.android
 import android.app.Activity
 import android.graphics.Color
 import android.net.Uri
+import android.content.Intent
+import android.util.Log
 import android.os.Bundle
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -16,11 +18,12 @@ import app.rim.music.RimMusicBridge
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var musicBridge: RimMusicBridge
+    private lateinit var trustedUri: Uri
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val rimUri = Uri.parse(BuildConfig.RIM_BASE_URL)
-        require(rimUri.scheme == "https" && !rimUri.host.isNullOrBlank()) {
+        trustedUri = Uri.parse(BuildConfig.RIM_BASE_URL)
+        require(trustedUri.scheme == "https" && !trustedUri.host.isNullOrBlank()) {
             "RIM_BASE_URL must be an HTTPS URL."
         }
 
@@ -45,15 +48,20 @@ class MainActivity : Activity() {
         }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         musicBridge = RimMusicBridge(this)
-        musicBridge.attach(webView, rimUri)
+        try {
+            musicBridge.attach(webView, trustedUri)
+        } catch (error: Exception) {
+            Log.e("RIM", "Origin-scoped MediaStore bridge is unavailable", error)
+            musicBridge.close()
+        }
 
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                if (uri.scheme.equals("https", true)) return false
-                if (uri.scheme.equals("mailto", true) || uri.scheme.equals("tel", true)) {
-                    return try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)); true }
+                if (isTrustedOrigin(uri)) return false
+                if (uri.scheme.equals("https", true) || uri.scheme.equals("mailto", true) || uri.scheme.equals("tel", true)) {
+                    return try { startActivity(Intent(Intent.ACTION_VIEW, uri)); true }
                     catch (_: Exception) { true }
                 }
                 return true
@@ -69,8 +77,22 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
         })
-        if (savedInstanceState == null) webView.loadUrl(BuildConfig.RIM_BASE_URL)
-        else webView.restoreState(savedInstanceState)
+        val restored = if (savedInstanceState != null) webView.restoreState(savedInstanceState) else null
+        if (restored == null || webView.url?.let { isTrustedOrigin(Uri.parse(it)) } != true) {
+            webView.loadUrl(BuildConfig.RIM_BASE_URL)
+        }
+    }
+
+    private fun isTrustedOrigin(uri: Uri): Boolean =
+        uri.scheme.equals(trustedUri.scheme, true) &&
+            uri.host.equals(trustedUri.host, true) &&
+            effectivePort(uri) == effectivePort(trustedUri)
+
+    private fun effectivePort(uri: Uri): Int = when {
+        uri.port != -1 -> uri.port
+        uri.scheme.equals("https", true) -> 443
+        uri.scheme.equals("http", true) -> 80
+        else -> -1
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

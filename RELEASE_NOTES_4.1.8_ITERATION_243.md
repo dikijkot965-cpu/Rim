@@ -20,3 +20,11 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 - Platform hardening run 50127718236 passed. Pages deployment run 50127810338 succeeded.
 - Browser-specific folder-picker acceptance, Android host compilation and physical-device acceptance remain outstanding.
 - No production SQL migration, Supabase policy, Edge Function, secret or user data was changed.
+
+
+## Native Android host follow-up
+
+- Added an Android Gradle application (`app.rim.android`) and an origin-scoped MediaStore WebMessage bridge.
+- Added an APK workflow that publishes an unsigned debug APK artifact.
+- First APK build exposed a Kotlin DSL import issue, which was fixed. The next attempt reached dependency resolution but Maven Central returned HTTP 429; a Google-hosted Maven Central mirror is now configured for retry.
+- The full web build/verification on commit `ea33dd54dc0f1cf4ce1b21b53740736a14ae136f` passed. APK compilation remains pending.

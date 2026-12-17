@@ -1,7 +1,7 @@
-RIM 4.1.8 — Iteration 243 (client source); Android host 4.1.8-android.1
+RIM 4.1.8 — Iteration 243 (client source); Android host 4.1.8-android.2
 
 - Added a standalone Android Gradle application under native/android/app.
-- WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL.
+- WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
 - AndroidX WebMessageListener exposes MediaStore operations only to the configured first-party HTTPS origin and main frame.
 - READ_MEDIA_AUDIO (Android 13+) and READ_EXTERNAL_STORAGE through Android 12 are requested only when the user explicitly scans the Android library.
 - WebView blocks cleartext traffic, mixed content, file URL access and SSL-error bypasses.
