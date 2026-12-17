@@ -1,3 +1,14 @@
+## 4.1.8-iteration.247 — 2026-12-17
+
+- Added the channel securities market backend: channel-owner/admin equity and bond issuance, exact integer-unit position journal, limit-order matching and per-market price-time priority.
+- Coupled each trade fill to the existing cash Ledger in one PostgreSQL transaction; buy cash and sell security units are reserved, and cancellation/expiry release the unfilled reservation.
+- Added idempotent issuance and order placement, self-trade prevention, account-status checks, append-only trade/position journals and non-negative user positions.
+- Added market catalogue, depth snapshot, recent trades, personal positions/orders and authenticated-only Realtime quote ticks that omit trader/account identifiers.
+- Integrated the securities workspace into Exchanges with owner-channel discovery, equity/bond issue form, order book, trade tape, portfolio, order cancellation and live quote refresh.
+- Added isolated PostgreSQL 17 integration coverage and Node service/migration/UI contract tests.
+- Bond coupon terms are recorded, but coupon accrual, record-date snapshots, payouts and maturity redemption are not implemented.
+- Migration 20261217150000 is staged in PR #95 and has not been applied to production. No real-money, custody, payment-provider or external brokerage functionality is claimed.
+
 ## 4.1.8-iteration.242 — 2026-12-17
 
 - Completed the existing Web Push path for accepted E2E messages: the client sends only opaque message/scope references and the Edge Function validates active E2E scope and membership before sending a generic notification.
