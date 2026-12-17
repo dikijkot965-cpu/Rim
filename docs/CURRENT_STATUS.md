@@ -1,8 +1,9 @@
 ## Current production state — 2026-12-17
 
-- Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat relay remains text-only; media/edit/delete synchronization is not implemented. Migration parity is 189/189; the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
+- Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat relay remains text-only; media/edit/delete synchronization is not implemented. Migration parity is 190/190; the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 - Production migration parity: 190 applied / 190 repository SQL sources / 190 exact matches; `db_push_allowed=false`. Migration `20261217101500` makes Telegram `/last` reject message-level E2E markers independently of conversation metadata.
+- Production migration ledger: 190 applied production migrations; 190 local SQL sources; 190 exact version matches; db push blocked.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -175,7 +176,6 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 189 applied production migrations; 189 local SQL sources; 189 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
@@ -701,7 +701,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 ## Telegram user bot — 2026-12-17
 
 - Telegram OIDC can link an identity only to an already authenticated RIM account; unlinked Telegram identities are not auto-provisioned and existing accounts are never silently merged.
-- Private bot commands support start/stop, listing eligible non-E2E/non-secret conversations, selecting a conversation and sending text into the canonical RIM message table. Private-bot media, edit and delete synchronization remain unimplemented; channel-post media mirroring is a separate bridge.
+- Private bot commands support `/start`, `/stop`, `/chats`, `/use N`, `/last [N]`, `/notify_on` and `/notify_off`; it lists eligible non-E2E/non-secret conversations and relays text into canonical RIM messages. Private-bot media, edit and delete synchronization remain unimplemented; channel-post media mirroring is a separate bridge.
 - RIM-to-Telegram notifications are opt-in and default off. The outbox stores message/user references and delivery state, not message bodies. E2E and secret conversations are excluded.
-- Production migration 20261217093124 adds a two-minute claim lease, stale-worker recovery, eligibility checks before claiming, cleanup when notifications are disabled, and a 25-second pg_net dispatch timeout. Production migration parity is 189/189; db push remains blocked.
-- Source commit b5d11334 includes bounded/concurrent dispatch and the MIME fallback correction. Production Edge Function v8 is deployed and its source hash is verified. There are currently zero linked bot users and zero queued notifications; live user delivery has not been tested.
+- Production migration 20261217093124 adds a two-minute claim lease, stale-worker recovery, eligibility checks before claiming, cleanup when notifications are disabled, and a 25-second pg_net dispatch timeout. Migration 20261217101500 adds message-level encrypted-history exclusion for `/last`. Production migration parity is 190/190; db push remains blocked.
+- Source commit 9e643fbd includes the MIME allowlist runtime fix and bounded Telegram file downloads. Production Edge Function v11 is deployed and its source hash is verified. There are currently zero linked bot users and zero queued notifications; live user delivery has not been tested.
