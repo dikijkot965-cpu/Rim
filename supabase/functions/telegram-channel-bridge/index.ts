@@ -325,7 +325,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       return json({ ok: true });
     }
     const limit = Math.min(20, Math.max(1, Number(match[1] || 10)));
-    const { data: rows, error } = await db.rpc("rim_telegram_bot_read_messages", {
+    const { data: rows, error } = await db.rpc("rim_telegram_bot_read_messages_with_media", {
       p_telegram_user_id: telegramUserId,
       p_limit: limit
     });
@@ -338,9 +338,30 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     let chunk = "Последние сообщения RIM (E2E и секретные чаты исключены):\n\n";
     for (const row of ordered) {
       const sender = String(row.sender_name || "Пользователь RIM").slice(0, 80);
-      const body = String(row.body || (row.has_attachment ? "[Вложение]" : "[Пустое сообщение]")).slice(0, 1200);
+      const body = String(row.body || "").slice(0, 1200);
       const when = row.created_at ? new Date(row.created_at).toLocaleString("ru-RU") : "";
-      const block = sender + (when ? " · " + when : "") + "\n" + body + "\n\n";
+      const heading = sender + (when ? " · " + when : "");
+      if (row.image_path) {
+        if (chunk.trim()) {
+          await replyToTelegram(chatId, chunk.trim());
+          chunk = "";
+        }
+        const { data: signed, error: signedError } = await db.storage.from("chat-files").createSignedUrl(String(row.image_path), 120);
+        if (signedError || !signed?.signedUrl) throw new Error("telegram_history_media_sign_failed");
+        const mediaText = heading + (body ? "\n" + body : "");
+        const isGif = String(row.image_path).toLowerCase().endsWith(".gif");
+        await telegram(isGif ? "sendAnimation" : "sendPhoto", {
+          chat_id: chatId,
+          [isGif ? "animation" : "photo"]: signed.signedUrl,
+          caption: mediaText.slice(0, 1024)
+        });
+        if (mediaText.length > 1024) {
+          await replyToTelegram(chatId, mediaText.slice(1024, 4096));
+        }
+        continue;
+      }
+      const displayBody = body || (row.has_attachment ? "[Вложение]" : "[Пустое сообщение]");
+      const block = heading + "\n" + displayBody + "\n\n";
       if (chunk.length + block.length > 3800) {
         await replyToTelegram(chatId, chunk.trim());
         chunk = "";
