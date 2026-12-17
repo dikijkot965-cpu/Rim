@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261217091348_rim_telegram_bot_link_and_notifications.sql', import.meta.url), 'utf8');
 const hardeningMigration = await readFile(new URL('../supabase/migrations/20261217091750_harden_telegram_dispatch_and_exclude_secret_chats.sql', import.meta.url), 'utf8');
+const claimHardeningMigration = await readFile(new URL('../supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql', import.meta.url), 'utf8');
 const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
 const bridge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../supabase/functions/telegram-auth/index.ts', import.meta.url), 'utf8');
@@ -41,6 +42,7 @@ test('Telegram notifications are opt-in, retried and excluded from E2E and secre
   assert.match(migration, /new\.encrypted_payload is not null/);
   assert.match(hardeningMigration, /c\.is_secret=false/);
   assert.match(hardeningMigration, /rim_telegram_dispatch_authorized/);
+  assert.match(claimHardeningMigration, /c\.is_secret=false/);
   assert.match(bridge, /x-rim-telegram-dispatch-secret/);
   assert.match(bridge, /rim_telegram_claim_notifications/);
   assert.match(pgNetMigration, /create extension if not exists pg_net/i);
