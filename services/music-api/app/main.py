@@ -193,6 +193,7 @@ async def inspect_youtube_url(url: str = Query(min_length=12, max_length=2048)):
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
+        "socket_timeout": 10,
         "noplaylist": True,
         "extract_flat": False,
     }
@@ -227,7 +228,7 @@ async def convert_user_supplied_audio(file: UploadFile = File(...)):
     command = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
         "-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", "192k",
-        "-f", "mp3", "pipe:1",
+        "-fs", str(MAX_CONVERTED_BYTES), "-f", "mp3", "pipe:1",
     ]
     try:
         process = await asyncio.create_subprocess_exec(
