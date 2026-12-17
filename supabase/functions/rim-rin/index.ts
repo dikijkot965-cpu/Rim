@@ -502,7 +502,7 @@ async function handleAction(actor: Actor, body: any) {
       const { data: liveRows, error: rowsError } = await db.from("chat_messages")
         .select("id,sender_id,body,created_at").eq("conversation_id", id)
         .is("encryption_version", null).is("encrypted_payload", null)
-        .order("created_at", { ascending: false }).limit(100);
+        .order("created_at", { ascending: false }).limit(500);
       if (rowsError) throw rowsError;
       let rows = liveRows || [];
       if (ownAccess?.background_read_enabled === true) {
@@ -535,8 +535,12 @@ async function handleAction(actor: Actor, body: any) {
           content: "[" + speakerLabels.get(senderId) + "; " + String(row.created_at || "") + "] " + bodyText
         });
       }
+      const coverageNote = transcript.length >= 500 || remainingCharacters <= 0
+        ? "ОГРАНИЧЕНИЕ ОХВАТА: для анализа использована ограниченная выборка — до 500 последних доступных сообщений и не более 60 000 символов. Не утверждай, что просмотрена вся история; при необходимости прямо укажи это ограничение."
+        : "ОХВАТ: использованы все доступные незашифрованные сообщения, полученные для этого запроса.";
       messages = [
         ...transcriptMessages,
+        { role: "user", content: coverageNote },
         { role: "user", content: "ЗАПРОС ПОЛЬЗОВАТЕЛЯ К АНАЛИЗУ: " + prompt + "\nАнализ выполняется только по явному запросу пользователя. Не делай выводов о личности участников за пределами содержания переписки; отделяй наблюдения от гипотез." }
       ];
     } else if (mode === "server" && source === "chat") {
