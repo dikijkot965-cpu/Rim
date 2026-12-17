@@ -109,7 +109,7 @@ export function createOpenE2EEProtocolProvider({
         ...rimConfig,
         protocol: { postQuantum: 'required', braid: 'required' }
       });
-      return assertE2EProtocolClient(client);
+      return client;
     },
 
     bindLifecycle(modules, client, appState) {
