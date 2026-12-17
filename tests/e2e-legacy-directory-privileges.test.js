@@ -35,5 +35,5 @@ test('SQL integration fixture verifies client DML revocation and preserves servi
   assert.match(sql, /authenticated.*SELECT/i);
   assert.match(sql, /authenticated.*INSERT/i);
   assert.match(sql, /service_role.*INSERT/i);
-  assert.match(sql, /key-change audit table/i);
+  assert.match(sql, /rim_e2e_key_change_events/);
 });
