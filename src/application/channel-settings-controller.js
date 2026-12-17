@@ -324,7 +324,7 @@ export class ChannelSettingsController {
     const channel = this.getChannel?.();
     const input = root?.querySelector?.('#rimTelegramBridgeSource');
     const rawSource = String(input?.value || '').trim();
-    const source = rawSource.replace(/^https?:\\/\\/(?:www\\.)?t\\.me\\//i, '').replace(/^t\\.me\\//i, '').replace(/\\/+$/, '');
+    const source = rawSource.replace(/^https?:\/\/(?:www\.)?t\.me\//i, '').replace(/^t\.me\//i, '').replace(/\/+$/, '');
     const normalizedSource = /^-?[0-9]+$/.test(source) ? source : (source.startsWith('@') ? source : '@' + source);
     if (!channel?.id || !source) { this.#say('Укажите @username, ссылку t.me/username или числовой ID Telegram-канала.'); return; }
     if (!/^-?[0-9]+$/.test(normalizedSource) && !/^@[A-Za-z0-9_]{5,32}$/.test(normalizedSource)) {
