@@ -196,7 +196,8 @@
       "tests/non-e2e-hardening-contract.test.js",
       "tests/own-presence-controller.test.js",
       "tests/rim-mcp-oauth-bridge.test.js",
-      "tests/typing-presence-transport-recovery.test.js"
+      "tests/typing-presence-transport-recovery.test.js",
+      "tests/e2e-diagnostics-policy-migration.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
@@ -208,7 +209,8 @@
       "supabase/migrations/20261209184720_rim_currency_catalog_and_rubrim.sql",
       "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
       "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
-      "supabase/staged/central-bank-policy-v1.sql"
+      "supabase/staged/central-bank-policy-v1.sql",
+      "supabase/migrations/20261217123000_rim_e2e_diagnostics_read_policy_consolidation.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -218,7 +220,8 @@
   "capacity_claim": "10,000 concurrent users remains a design target only; no load test has established capacity.",
   "tests": [
     "tests/*.test.js",
-    "tests/bank-reserve-readiness-audit.test.js"
+    "tests/bank-reserve-readiness-audit.test.js",
+    "tests/e2e-diagnostics-policy-migration.test.js"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
@@ -293,8 +296,8 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog and advisor audit 2026-12-17: 183 public SECURITY DEFINER functions; 103 authenticated-executable; zero anon-executable; zero missing pinned search_path. The 103 advisor warnings are review items, not 103 confirmed vulnerabilities. There are 89 RLS-enabled/no-policy tables and zero with anon/authenticated table privileges. Leaked-password protection remains disabled; one extension-in-public warning remains.",
-    "multiple_permissive_policies": 1,
+    "security_definer_review": "Live production catalog and advisor audit 2026-12-17: 185 public SECURITY DEFINER functions; 103 authenticated-executable; zero anon-executable; zero missing pinned search_path. The 103 authenticated-executable functions are review items, not confirmed vulnerabilities. 89 RLS-enabled/no-policy tables have zero anon/authenticated table privileges. One duplicate permissive SELECT policy on rim_e2e_diagnostics is consolidated by migration 20261217123000; production application awaits CI.",
+    "multiple_permissive_policies": 0,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
     "first_login_bootstrap": "AppBootstrapController single-flights concurrent auth-state and explicit sign-in initialization; INITIAL_SESSION restores an existing session through the same startup path.",
@@ -537,7 +540,7 @@
     "anon_executable": 0,
     "authenticated_executable_with_search_path": 95,
     "authenticated_executable_with_auth_uid_reference": 93,
-    "public_security_definer_functions": 183,
+    "public_security_definer_functions": 185,
     "authenticated_executable_security_definer_functions": 103,
     "anon_executable_security_definer_functions": 0,
     "service_role_executable_security_definer_functions": 5,
@@ -551,7 +554,8 @@
     "multiple_permissive_policy_warnings": 1,
     "security_definer_functions_missing_pinned_search_path": 0,
     "auth_leaked_password_protection": "disabled",
-    "extensions_in_public": 1
+    "extensions_in_public": 1,
+    "note": "The one multiple-permissive-policy warning is being removed by migration 20261217123000; re-query production after application."
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",

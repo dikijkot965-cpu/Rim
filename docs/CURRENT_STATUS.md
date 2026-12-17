@@ -1,3 +1,10 @@
+## Security review — 2026-12-17
+
+- Live PostgreSQL catalog: 185 public SECURITY DEFINER functions; 103 are executable by authenticated, zero by anon, and all have a pinned search_path. The 103 authenticated-executable functions are a function-by-function authorization review queue, not confirmed vulnerabilities.
+- Supabase advisor reports 89 RLS-enabled tables without policies. A separate live privilege query confirms zero anon/authenticated SELECT, INSERT, UPDATE or DELETE grants on those no-policy tables.
+- One multiple-permissive-policy warning was traced to the two SELECT policies on `public.rim_e2e_diagnostics`. Migration `20261217123000_rim_e2e_diagnostics_read_policy_consolidation.sql` replaces them with one equivalent self-read OR superadmin policy; CI and production application are pending.
+- Leaked-password protection remains disabled; one extension-in-public warning and three Supabase-admin default ACL ownership records remain for supported platform-level remediation.
+
 ## Current production state — 2026-12-17
 
 - Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat relay remains text-only; media/edit/delete synchronization is not implemented. Migration parity is 190/190; the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
