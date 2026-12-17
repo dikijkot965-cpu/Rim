@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const migration = await readFile(new URL('../supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql', import.meta.url), 'utf8');
 const atomicMigration = await readFile(new URL('../supabase/migrations/20261217043002_telegram_channel_bridge_atomic_publish_v1.sql', import.meta.url), 'utf8');
 const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/20261217043542_telegram_channel_bridge_channel_media_read_v1.sql', import.meta.url), 'utf8');
-const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084500_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
+const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
