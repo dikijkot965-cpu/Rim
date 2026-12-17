@@ -6,7 +6,7 @@ import { DisposableScope } from './core/disposable-scope.js';
 import { ConversationRepository } from './infrastructure/supabase/conversation-repository.js';
 import { MessageRepository } from './infrastructure/supabase/message-repository.js';
 import { E2EScopeRepository } from './infrastructure/supabase/e2e-scope-repository.js';
-import { RimSignalProtocolRuntime } from './security/e2e/signal-protocol-runtime.js';
+import { RimE2EProtocolRuntime } from './security/e2e/signal-protocol-runtime.js';
 import { SupabaseSignalProtocolRelay } from './security/e2e/supabase-signal-relay.js';
 import { SupabaseE2EDeviceLinkClient } from './security/e2e/supabase-e2e-device-link-client.js';
 import { RimE2ELocalMessageStore } from './security/e2e/local-message-store.js';
@@ -94,7 +94,7 @@ const emitE2EMessage = (eventName, message) => {
   events.emit(eventName, message);
   try { window.dispatchEvent(new CustomEvent('rim:e2e-message', { detail: { eventName, message } })); } catch { /* non-browser test runtime */ }
 };
-const e2eSignalRuntime = new RimSignalProtocolRuntime({
+const e2eSignalRuntime = new RimE2EProtocolRuntime({
   getUser: legacy.getUser,
   logger,
   messageStore: e2eMessageStore,
