@@ -101,7 +101,7 @@ test('Telegram channel bridge accepts private messages and preserves channel pos
 
 
 test('Telegram media downloader uses a defined MIME allowlist and bounded network timeout', () => {
-  assert.match(edge, /isAllowedMediaMimeType\\(requestedMime\\)/);
-  assert.match(edge, /AbortSignal\\.timeout\\(8000\\)/);
-  assert.match(mediaHelpers, /function isAllowedMediaMimeType/);
+  assert.ok(edge.includes('isAllowedMediaMimeType(requestedMime)'));
+  assert.ok(edge.includes('AbortSignal.timeout(8000)'));
+  assert.ok(mediaHelpers.includes('function isAllowedMediaMimeType'));
 });
