@@ -136,3 +136,11 @@ test('Private image validation rejects permanent failures without Telegram webho
   assert.match(edge, /reason: "private_image_rejected"/);
   assert.match(mediaHelpers, /telegram_private_image_too_large/);
 });
+
+
+test('Private Telegram image handling acknowledges unsupported media and preserves persisted objects', () => {
+  assert.match(edge, /const hasAnyMedia = Boolean/);
+  assert.match(edge, /ignored_media: true/);
+  assert.match(edge, /messagePersisted = true/);
+  assert.match(edge, /imagePath && !messagePersisted/);
+});
