@@ -1,7 +1,8 @@
 import asyncio
 import unittest
+import time
+from collections import deque
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from fastapi import HTTPException
 
@@ -45,14 +46,12 @@ class MusicApiContractTests(unittest.TestCase):
     def test_rate_limiter_reclaims_expired_source_keys_at_capacity(self):
         _request_times.clear()
         try:
-            with patch("app.main.time.monotonic", return_value=100.0):
-                for index in range(MAX_RATE_LIMIT_KEYS):
-                    request = SimpleNamespace(client=SimpleNamespace(host=f"2001:db8::{index:x}"))
-                    enforce_rate_limit(request)
+            expired_at = time.monotonic() - 61.0
+            for index in range(MAX_RATE_LIMIT_KEYS):
+                _request_times[f"expired-source-{index}"] = deque([expired_at])
 
-            with patch("app.main.time.monotonic", return_value=161.0):
-                new_client = SimpleNamespace(client=SimpleNamespace(host="2001:db8::ffff"))
-                enforce_rate_limit(new_client)
+            new_client = SimpleNamespace(client=SimpleNamespace(host="2001:db8::ffff"))
+            enforce_rate_limit(new_client)
 
             self.assertEqual(len(_request_times), 1)
             self.assertIn("2001:db8::ffff", _request_times)
