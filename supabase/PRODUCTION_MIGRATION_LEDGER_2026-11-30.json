@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-17",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 189,
-  "repository_migration_file_count": 189,
-  "exact_version_matches": 189,
+  "production_applied_migration_count": 190,
+  "repository_migration_file_count": 190,
+  "exact_version_matches": 190,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1142,6 +1142,12 @@
       "version": "20261217094233",
       "name": "rim_telegram_bot_history_and_notification_commands",
       "source_path": "supabase/migrations/20261217094233_rim_telegram_bot_history_and_notification_commands.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217101500",
+      "name": "telegram_bot_exclude_encrypted_history",
+      "source_path": "supabase/migrations/20261217101500_telegram_bot_exclude_encrypted_history.sql",
       "source_status": "present"
     }
   ],
