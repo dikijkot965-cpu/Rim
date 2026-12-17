@@ -237,6 +237,10 @@ async function releaseTriggerClaim(messageId: string, claimToken: string) {
   }
 }
 async function listSharedChats(userId: string) {
+  const expiry = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { error: expiryError } = await db.from("rim_rin_shared_context").delete()
+    .eq("user_id", userId).lt("captured_at", expiry);
+  if (expiryError) throw expiryError;
   const { data: memberships, error } = await db.from("conversation_members")
     .select("conversation_id").eq("user_id", userId).limit(200);
   if (error) throw error;
@@ -504,7 +508,8 @@ async function handleAction(actor: Actor, body: any) {
       if (ownAccess?.background_read_enabled === true) {
         const { data: cachedRows, error: cacheError } = await db.from("rim_rin_shared_context")
           .select("message_id,sender_id,body,message_created_at").eq("user_id", actor.id)
-          .eq("conversation_id", id).order("message_created_at", { ascending: false }).limit(500);
+          .eq("conversation_id", id).gte("captured_at", new Date(Date.now() - 30 * 86400000).toISOString())
+          .order("message_created_at", { ascending: false }).limit(500);
         if (cacheError) throw cacheError;
         const merged = new Map<string, any>();
         for (const row of cachedRows || []) merged.set(String(row.message_id), {
@@ -606,11 +611,12 @@ async function handleAction(actor: Actor, body: any) {
     if (memberError) throw memberError;
     if (!member) throw new Error("not_a_conversation_member");
     const { data: conversation, error: conversationError } = await db.from("conversations")
-      .select("id,is_secret,e2e_mode").eq("id", id).maybeSingle();
+      .select("id,type,is_secret,e2e_mode").eq("id", id).maybeSingle();
     if (conversationError) throw conversationError;
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
       throw new Error("secret_or_e2e_conversation_excluded");
     }
+    if (!["direct", "group"].includes(conversation.type)) throw new Error("background_read_unsupported_conversation");
     if (enabled) {
       const { data: enabledRows, error: enabledError } = await db.from("rim_rin_chat_consents")
         .select("conversation_id").eq("user_id", actor.id).eq("background_read_enabled", true);
@@ -687,6 +693,7 @@ async function handleAction(actor: Actor, body: any) {
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
       return { captured: false, reason: "protected_conversation" };
     }
+    if (!["direct", "group"].includes(conversation.type)) return { captured: false, reason: "unsupported_conversation_type" };
     const { data: membership, error: membershipError } = await db.from("conversation_members")
       .select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
     if (membershipError) throw membershipError;
@@ -846,7 +853,7 @@ Deno.serve(async (req: Request) => {
     const forbidden = new Set([
       "owner_only", "not_a_conversation_member", "protected_conversation",
       "rin_direct_chat_is_not_a_shared_conversation", "secret_or_e2e_conversation_excluded",
-      "enable_rin_read_access_for_this_chat_first", "background_read_limit_reached"
+      "enable_rin_read_access_for_this_chat_first", "background_read_limit_reached", "background_read_unsupported_conversation"
     ]);
     const status = message === "request_too_large" ? 413 : message === "background_read_limit_reached" ? 409 : forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
       message.includes("required") || message.startsWith("invalid") ? 400 : 500;
