@@ -60,6 +60,10 @@ def client_key(request: Request) -> str:
 
 def enforce_rate_limit(request: Request) -> None:
     now = time.monotonic()
+    if len(_request_times) > 5000:
+        for stale_key, stale_events in list(_request_times.items()):
+            if not stale_events or now - stale_events[-1] > RATE_WINDOW_SECONDS:
+                _request_times.pop(stale_key, None)
     key = client_key(request)
     events = _request_times[key]
     while events and now - events[0] > RATE_WINDOW_SECONDS:
