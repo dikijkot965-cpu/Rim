@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql', import.meta.url), 'utf8');
+const atomicMigration = await readFile(new URL('../supabase/migrations/20261217043002_telegram_channel_bridge_atomic_publish_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
@@ -31,4 +32,13 @@ test('Telegram bridge supports update and edit events with duplicate protection'
 test('Telegram bridge mirrors photo bytes through the existing private chat-files bucket', () => {
   assert.match(edge, /storage\.from\("chat-files"\)\.upload/);
   assert.match(edge, /18 \* 1024 \* 1024/);
+});
+
+
+test('Telegram bridge publication is atomic and service-role-only', () => {
+  assert.match(atomicMigration, /create or replace function public\\.rim_telegram_bridge_publish_post/i);
+  assert.match(atomicMigration, /security invoker/i);
+  assert.match(atomicMigration, /for update/i);
+  assert.match(atomicMigration, /revoke all on function public\\.rim_telegram_bridge_publish_post[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(atomicMigration, /grant execute on function public\\.rim_telegram_bridge_publish_post[\\s\\S]*to service_role/i);
 });
