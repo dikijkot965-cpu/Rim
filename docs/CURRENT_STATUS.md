@@ -175,7 +175,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 188 applied production migrations; 188 local SQL sources; 188 exact version matches; db push blocked.
+- Production migration ledger: 189 applied production migrations; 189 local SQL sources; 189 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
@@ -703,5 +703,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Telegram OIDC can link an identity only to an already authenticated RIM account; unlinked Telegram identities are not auto-provisioned and existing accounts are never silently merged.
 - Private bot commands support start/stop, listing eligible non-E2E/non-secret conversations, selecting a conversation and sending text into the canonical RIM message table. Private-bot media, edit and delete synchronization remain unimplemented; channel-post media mirroring is a separate bridge.
 - RIM-to-Telegram notifications are opt-in and default off. The outbox stores message/user references and delivery state, not message bodies. E2E and secret conversations are excluded.
-- Production migration 20261217093124 adds a two-minute claim lease, stale-worker recovery, eligibility checks before claiming, cleanup when notifications are disabled, and a 25-second pg_net dispatch timeout. Production migration parity is 188/188; db push remains blocked.
+- Production migration 20261217093124 adds a two-minute claim lease, stale-worker recovery, eligibility checks before claiming, cleanup when notifications are disabled, and a 25-second pg_net dispatch timeout. Production migration parity is 189/189; db push remains blocked.
 - Source commit b5d11334 includes bounded/concurrent dispatch and the MIME fallback correction. Production Edge Function v8 is deployed and its source hash is verified. There are currently zero linked bot users and zero queued notifications; live user delivery has not been tested.
