@@ -54,3 +54,23 @@ test('Audius search fails with a bounded actionable message on provider errors',
   const catalog = new AudiusCatalog({ fetchImpl: async () => ({ ok: false, status: 429 }) });
   await assert.rejects(() => catalog.search('song'), /ограничил частоту поиска/);
 });
+
+
+test('Audius catalog binds the native global fetch receiver', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const nativeLikeFetch = function (url, options) {
+    assert.equal(this, globalThis);
+    calls.push({ url, options });
+    return Promise.resolve(response([]));
+  };
+  globalThis.fetch = nativeLikeFetch;
+  try {
+    const catalog = new AudiusCatalog();
+    await catalog.search('receiver check');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /tracks\\/search/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
