@@ -28,3 +28,19 @@ test('superseded consent guard remains archived and explicitly forbidden from de
   assert.match(doc, /Do not apply this migration/);
   assert.match(doc, /does not mean.*send plaintext/i);
 });
+
+test('first secret direct message does not require peer challenge acknowledgement', async () => {
+  const commands = await read('src/application/message-command-service.js');
+  const runtime = await read('src/security/e2e/signal-protocol-runtime.js');
+  const sendStart = commands.indexOf('async sendText(');
+  const sendEnd = commands.indexOf('\n  async ', sendStart + 20);
+  const sendBody = commands.slice(sendStart, sendEnd > sendStart ? sendEnd : undefined);
+  assert.match(sendBody, /transportReady/);
+  assert.match(sendBody, /sendDirect\(protectedScope\.peerUserId/);
+  assert.doesNotMatch(sendBody, /verifyScopeExchange|verifyPeerExchange/);
+  const directStart = runtime.indexOf('async sendDirect(');
+  const directEnd = runtime.indexOf('\n  async sendGroup(', directStart);
+  const directBody = runtime.slice(directStart, directEnd > directStart ? directEnd : undefined);
+  assert.match(directBody, /client\.send\(recipient, payload/);
+  assert.doesNotMatch(directBody, /verifyPeerExchange|challenge|ACK/);
+});
