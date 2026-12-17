@@ -165,6 +165,7 @@
       "src/security/e2e/identity-vault.js",
       "src/security/e2e/local-message-store.js",
       "src/security/e2e/scope-policy.js",
+      "src/security/e2e/protocol-provider.js",
       "src/security/e2e/signal-protocol-runtime.js",
       "src/security/e2e/supabase-signal-relay.js",
       "src/security/e2e/device-link-approval-vault.js",
@@ -197,7 +198,8 @@
       "tests/own-presence-controller.test.js",
       "tests/rim-mcp-oauth-bridge.test.js",
       "tests/typing-presence-transport-recovery.test.js",
-      "tests/e2e-diagnostics-policy-migration.test.js"
+      "tests/e2e-diagnostics-policy-migration.test.js",
+      "tests/e2e-protocol-provider.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
