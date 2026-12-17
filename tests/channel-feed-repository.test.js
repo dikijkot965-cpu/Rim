@@ -257,3 +257,45 @@ test('older channel posts receive signed media URLs just like the initial page',
   assert.equal(result.ok, true);
   assert.equal(result.value[0].image_url, 'https://example.com/signed-older-image');
 });
+
+
+test('channel feed signs every Telegram media attachment and keeps legacy image URLs', async () => {
+  const client = createClient({
+    channel: { id: 'ch1', title: 'Media', owner_id: 'o1', is_public: true },
+    membership: { role: 'member' },
+    posts: [{
+      id: 'p-media', author_id: 'o1', body: 'Mixed media', image_path: 'channels/ch1/legacy.jpg',
+      media_items: [
+        { kind: 'video', path: 'channels/ch1/telegram/1.mp4', mime_type: 'video/mp4' },
+        { kind: 'sticker', path: 'channels/ch1/telegram/2.webp', mime_type: 'image/webp' }
+      ],
+      created_at: '2026-01-03T00:00:00Z'
+    }]
+  });
+  const result = await new ChannelFeedRepository(client).getShell('ch1', 'u1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.posts[0].image_url, 'https://example.com/channels/ch1/legacy.jpg');
+  assert.deepEqual(result.value.posts[0].media_items.map(item => item.media_url), [
+    'https://example.com/channels/ch1/telegram/1.mp4',
+    'https://example.com/channels/ch1/telegram/2.webp'
+  ]);
+  const postsCall = client.calls.find(call => call.table === 'channel_posts');
+  assert.match(postsCall.columns, /media_items/);
+});
+
+test('channel assets gallery returns video and sticker media items, not only image_path', async () => {
+  const client = createClient({
+    posts: [{
+      id: 'p-assets', body: 'Assets', image_path: null,
+      media_items: [
+        { kind: 'video', path: 'channels/ch1/clip.mp4', mime_type: 'video/mp4' },
+        { kind: 'sticker', path: 'channels/ch1/sticker.webp', mime_type: 'image/webp' }
+      ],
+      created_at: '2026-01-04T00:00:00Z'
+    }]
+  });
+  const result = await new ChannelFeedRepository(client).getChannelAssets('ch1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.media.map(item => item.kind), ['video', 'sticker']);
+  assert.equal(result.value.media[0].media_url, 'https://example.com/channels/ch1/clip.mp4');
+});
