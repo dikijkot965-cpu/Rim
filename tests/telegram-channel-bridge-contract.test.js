@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const migration = await readFile(new URL('../supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql', import.meta.url), 'utf8');
+const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
+
+test('Telegram bridge migration keeps bridge and delivery state private', () => {
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /revoke all on public\.rim_telegram_channel_bridges, public\.rim_telegram_bridge_deliveries from public, anon, authenticated/i);
+  assert.match(migration, /grant all on public\.rim_telegram_channel_bridges, public\.rim_telegram_bridge_deliveries to service_role/i);
+  assert.match(migration, /unique index if not exists rim_telegram_bridge_delivery_unique/i);
+});
+
+test('Telegram bridge validates Telegram webhook secret and RIM channel ownership', () => {
+  assert.match(edge, /x-telegram-bot-api-secret-token/i);
+  assert.match(edge, /rim_channel_not_owned/);
+  assert.match(edge, /e2e_channels_cannot_be_mirrored/);
+  assert.match(edge, /telegram_bot_must_be_channel_admin/);
+});
+
+test('Telegram bridge supports update and edit events with duplicate protection', () => {
+  assert.match(edge, /channel_post/);
+  assert.match(edge, /edited_channel_post/);
+  assert.match(edge, /rim_telegram_bridge_deliveries/);
+  assert.match(edge, /onConflict: "telegram_chat_id,rim_channel_id"/);
+  assert.match(edge, /telegram_media_group_id/);
+});
+
+test('Telegram bridge mirrors photo bytes through the existing private chat-files bucket', () => {
+  assert.match(edge, /storage\.from\("chat-files"\)\.upload/);
+  assert.match(edge, /18 \* 1024 \* 1024/);
+});
