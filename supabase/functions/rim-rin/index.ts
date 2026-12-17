@@ -644,10 +644,11 @@ async function handleAction(actor: Actor, body: any) {
         .eq("user_id", actor.id).eq("conversation_id", id);
       if (purgeError) throw purgeError;
     }
-    await db.from("rim_rin_chat_audit").insert({
+    const { error: auditError } = await db.from("rim_rin_chat_audit").insert({
       conversation_id: id, actor_user_id: actor.id,
       event_type: enabled ? "background_read_enabled" : "background_read_disabled"
     });
+    if (auditError) throw auditError;
     return { enabled, automatic_analysis: false, other_participant_consent_required: false };
   }
   if (action === "grant_chat_access") {
