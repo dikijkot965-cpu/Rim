@@ -35,7 +35,7 @@ test('Telegram bridge supports update and edit events with duplicate protection'
 
 test('Telegram bridge mirrors photo bytes through the existing private chat-files bucket', () => {
   assert.match(edge, /storage\.from\("chat-files"\)\.upload/);
-  assert.match(edge, /18 \* 1024 \* 1024/);
+  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
 });
 
 
@@ -68,7 +68,7 @@ test('Telegram bridge downloads all common Bot API media types with bounded file
   for (const field of ['photo', 'video', 'animation', 'sticker', 'video_note', 'voice', 'audio', 'document', 'live_photo', 'paid_media']) {
     assert.match(edge, new RegExp('message\\?\\.' + field));
   }
-  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \\* 1024 \\* 1024/);
+  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
   assert.match(edge, /readBoundedResponse/);
   assert.match(edge, /p_media_items: mediaItems/);
   assert.doesNotMatch(edge, /downloadTelegramPhoto/);
