@@ -140,7 +140,8 @@
       "src/features/favorites-workspace.js",
       "src/features/lite-writer.js",
       "src/features/local-music.js",
-      "src/features/radio-player.js"
+      "src/features/radio-player.js",
+      "src/features/audius-catalog.js"
     ],
     "compatibility": [
       "src/compatibility/legacy-bridge.js"
