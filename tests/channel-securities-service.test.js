@@ -14,6 +14,7 @@ test('securities reads fail closed without an authenticated user',async()=>{
   const {repository,calls}=fakeRepository();
   const service=new ChannelSecuritiesService({repository,getUser:()=>null});
   assert.equal((await service.getMarkets()).ok,false);
+  assert.equal((await service.getMyChannels()).ok,false);
   assert.equal((await service.getMyPositions()).ok,false);
   assert.equal((await service.getMarketSnapshot('market-1')).ok,false);
   assert.equal(calls.length,0);
