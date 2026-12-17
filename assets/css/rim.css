@@ -3510,3 +3510,38 @@ body:not(.rim-app-ready) #app{display:none!important}
     background: rgba(39, 133, 111, .28);
   }
 }
+
+/* Unified settings workspace: responsive sections, readable hierarchy and touch targets. */
+.rim-settings-shell{display:grid;gap:12px;max-height:min(78dvh,820px);overflow:auto;padding:2px 2px 12px;color:var(--text)}
+.rim-settings-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:4px 2px 10px}
+.rim-settings-header>div{min-width:0}
+.rim-settings-eyebrow{font-size:9px;letter-spacing:.17em;color:var(--muted)}
+.rim-settings-header .modal-title{margin:5px 0 4px;font-size:24px}
+.rim-settings-header p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.rim-settings-emblem{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(205,170,95,.28);border-radius:13px;background:var(--panel2);color:var(--gold2);font-size:21px}
+.rim-settings-profile,.rim-settings-card{border:1px solid var(--border);border-radius:15px;background:var(--panel2)}
+.rim-settings-profile{display:flex;align-items:center;gap:11px;width:100%;padding:13px;text-align:left;color:var(--text)}
+.rim-settings-profile-icon,.rim-settings-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:11px;background:rgba(205,170,95,.11);color:var(--gold2);font-size:17px}
+.rim-settings-profile>span:nth-child(2),.rim-settings-card-title>span:last-child,.rim-settings-link>span:first-child{display:grid;gap:3px;min-width:0}
+.rim-settings-profile b,.rim-settings-card-title b,.rim-settings-link b{font-size:13px}
+.rim-settings-profile small,.rim-settings-card-title small,.rim-settings-link small{font-size:10px;line-height:1.4;color:var(--muted)}
+.rim-settings-chevron{margin-left:auto;color:var(--muted);font-size:22px;line-height:1}
+.rim-settings-card{padding:13px}
+.rim-settings-card-title{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rim-settings-control{display:grid;gap:6px;padding:9px 0;border-top:1px solid var(--border)}
+.rim-settings-control label{font-size:11px;color:var(--muted)}
+.rim-settings-control select{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text)}
+.rim-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.rim-settings-toggle>span{display:grid;gap:4px;min-width:0}
+.rim-settings-toggle b{font-size:12px}
+.rim-settings-toggle small{font-size:10px;line-height:1.45;color:var(--muted)}
+.rim-settings-save{width:100%;margin-top:10px}
+.rim-settings-actions{display:grid;gap:7px;margin-top:10px}
+.rim-settings-actions button,.rim-settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 11px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);text-align:left}
+.rim-settings-actions button{display:grid;justify-content:stretch;gap:4px}
+.rim-settings-actions button b{font-size:11px}
+.rim-settings-actions button small{font-size:10px;color:var(--muted)}
+.rim-settings-link{margin-top:7px}
+.rim-settings-footer{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(180deg,transparent,var(--panel) 30%)}
+.rim-settings-footer .primary-btn{width:100%;min-height:44px}
+@media(max-width:480px){.rim-settings-shell{max-height:calc(88dvh - 8px);gap:10px}.rim-settings-card{padding:11px}.rim-settings-header .modal-title{font-size:21px}.rim-settings-toggle{gap:8px}.rim-settings-toggle small{max-width:250px}}
