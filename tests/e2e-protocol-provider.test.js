@@ -4,6 +4,7 @@ import {
   assertE2EProtocolClient,
   assertE2EProtocolProvider,
   createOpenE2EEProtocolProvider,
+  inspectE2EProtocolRelayAdapter,
   RIM_E2E_PROTOCOL_PROFILE
 } from '../src/security/e2e/protocol-provider.js';
 
@@ -79,4 +80,21 @@ test('runtime rejects incomplete or incompatible provider adapters', () => {
     load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
     createGroupStateStore() {}, bindLifecycle() {}
   }), /contract version/);
+});
+
+test('provider validates the relay adapter surface before handing it to the protocol client', () => {
+  const incomplete = inspectE2EProtocolRelayAdapter({ send() {}, subscribe() {} });
+  assert.equal(incomplete.valid, false);
+  assert.ok(incomplete.missing.includes('fetchPreKeyBundle'));
+  const names = [
+    'send', 'subscribe', 'subscribeRelayConnectionState', 'markDelivered',
+    'getDevices', 'registerDevice', 'setCurrentDevice', 'removeDevice', 'provisionIdentityKey',
+    'rotateIdentityKey', 'getIdentityKey', 'uploadPreKeys', 'fetchPreKeyBundle',
+    'getPreKeyCount', 'getPreKeyInventory', 'clearStaleKemPreKeys',
+    'publishPlannedPreKeys', 'getActiveDevices', 'getEcSignedPreKeyMetadata',
+    'getKemLastResortPreKeyMetadata'
+  ];
+  const relay = Object.fromEntries(names.map(name => [name, () => {}]));
+  relay.relayConnectionState = { state: 'stopped', since: 0 };
+  assert.deepEqual(inspectE2EProtocolRelayAdapter(relay), { valid: true, missing: [] });
 });
