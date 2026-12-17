@@ -4,10 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const edgePath = new URL("../supabase/functions/rim-rin/index.ts", import.meta.url);
 const bridgePath = new URL("../assets/js/rim-rin-bridge.js", import.meta.url);
+const migrationPath = new URL("../supabase/migrations/20261217040136_rim_rin_realtime_shared_context.sql", import.meta.url);
 
 test("shared RIM conversations are read-only and analyzed only on explicit request", async () => {
   const edge = await readFile(edgePath, "utf8");
   const bridge = await readFile(bridgePath, "utf8");
+  const migration = await readFile(migrationPath, "utf8");
 
   assert.match(edge, /source === "shared_analysis"/);
   assert.match(edge, /enable_rin_read_access_for_this_chat_first/);
@@ -33,6 +35,14 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(edge, /\.limit\(500\)/);
   assert.match(edge, /rim_rin_shared_context/);
   assert.match(edge, /action === "set_background_read"/);
+  assert.match(edge, /background_read_unsupported_conversation/);
+  assert.match(edge, /\.gte\("captured_at"/);
+  assert.match(migration, /add column if not exists background_read_enabled/i);
+  assert.match(migration, /create table if not exists public\.rim_rin_shared_context/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /revoke all on table public\.rim_rin_shared_context from public, anon, authenticated/i);
+  assert.match(migration, /grant select, insert, update, delete on table public\.rim_rin_shared_context to service_role/i);
+  assert.doesNotMatch(bridge, /body:\s*row\.body/);
   assert.doesNotMatch(bridge, /c\.consent\?\.trigger_enabled/);
 });
 
