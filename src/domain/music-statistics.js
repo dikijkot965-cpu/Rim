@@ -37,6 +37,8 @@ export function summarizeMusic(tracks, now = new Date()) {
   const result = {
     ...totals,
     trackCount: tracks.length,
+    downloadedTrackCount: tracks.filter(track => !!track.blob || !!track.remotePath).length,
+    catalogTrackCount: tracks.filter(track => track.sourceType === 'catalog-link').length,
     artistCount: artists.size,
     favoriteCount: tracks.filter(track => track.favorite).length,
     completionRate: totals.starts ? Math.min(100, Math.round((totals.completed / totals.starts) * 100)) : 0,
