@@ -79,6 +79,21 @@ jobs:
         run: npm test
       - name: Signal relay integration tests
         run: npm run test:e2e:relay
+      - name: Ensure this PR uses a new immutable release version
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Bump package.json and all release markers before merging." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Git tag $TAG already exists, even though no Release was found. Use a new package iteration." >&2
+            exit 1
+          fi
       - name: Package complete source project
         run: |
           VERSION="$(node -p "require('./package.json').version")"
@@ -184,12 +199,24 @@ jobs:
             cd "$STAGING"
             sha256sum --check "$(basename "$CHECKSUM")"
           )
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ARCHIVE" "$CHECKSUM" --clobber
-          else
-            gh release create "$TAG" "$ARCHIVE" "$CHECKSUM" \
-              --title "RIM ${VERSION}" \
-              --notes-file "$NOTES" \
-              --target "$(git rev-parse HEAD)"
+          # Published tags are immutable. Never clobber assets or retarget an existing release.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to mutate published release artifacts." >&2
+            exit 1
           fi
-          gh release edit "$TAG" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
+          if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Git tag $TAG already exists; refusing to retarget it." >&2
+            exit 1
+          fi
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          gh release create "$TAG" "$ARCHIVE" "$CHECKSUM" \
+            --title "RIM ${VERSION}" \
+            --notes-file "$NOTES" \
+            --target "$SOURCE_COMMIT"
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+          TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
+          if [[ "$TAG_COMMIT" != "$SOURCE_COMMIT" ]]; then
+            echo "Release tag $TAG resolves to $TAG_COMMIT, expected verified source $SOURCE_COMMIT." >&2
+            exit 1
+          fi
+          echo "Verified immutable release $TAG -> $TAG_COMMIT"
