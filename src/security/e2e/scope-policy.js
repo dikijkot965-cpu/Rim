@@ -1,6 +1,6 @@
 /**
  * RIM E2E scope policy.
- * This module separates send readiness from optional peer identity verification:
+ * This module separates send readiness from optional peer challenge/ACK exchange verification:
  * a private scope is send-ready only when every participant has a compatible
  * device and the protected transport is connected. Identity verification is
  * surfaced independently and never silently downgraded into plaintext.
@@ -38,15 +38,16 @@ export function evaluateE2EReadiness({
   members = [],
   devices = [],
   protocolReady = false,
-  transportReady = protocolReady
+  peerExchangeVerified = protocolReady,
+  transportReady = peerExchangeVerified
 } = {}) {
   const normalized = normalizeE2EScope(scope);
   if (!normalized.eligible) {
-    return Object.freeze({ ready: false, transportReady: false, identityVerified: protocolReady === true, reason: normalized.reason, scope: normalized });
+    return Object.freeze({ ready: false, transportReady: false, peerExchangeVerified: peerExchangeVerified === true, reason: normalized.reason, scope: normalized });
   }
   const memberIds = [...new Set(members.map(row => String(row?.user_id ?? row?.userId ?? '')).filter(Boolean))];
   if (!memberIds.length) {
-    return Object.freeze({ ready: false, transportReady: false, identityVerified: protocolReady === true, reason: 'Список участников пуст.', scope: normalized });
+    return Object.freeze({ ready: false, transportReady: false, peerExchangeVerified: protocolReady === true, reason: 'Список участников пуст.', scope: normalized });
   }
   const activeByUser = new Set(devices
     .filter(row => row?.status === 'active' && (row?.protocol_profile ?? row?.algorithm_suite) === E2E_PROTOCOL_PROFILE)
@@ -56,7 +57,7 @@ export function evaluateE2EReadiness({
     return Object.freeze({
       ready: false,
       transportReady: false,
-      identityVerified: protocolReady === true,
+      peerExchangeVerified: protocolReady === true,
       reason: 'Не все участники зарегистрировали совместимые E2E-устройства.',
       missingUserIds: missing,
       scope: normalized
@@ -66,7 +67,7 @@ export function evaluateE2EReadiness({
     return Object.freeze({
       ready: false,
       transportReady: false,
-      identityVerified: protocolReady === true,
+      peerExchangeVerified: protocolReady === true,
       reason: 'Зашифрованный транспорт Signal Relay ещё не подключён.',
       missingUserIds: [],
       scope: normalized
@@ -75,7 +76,7 @@ export function evaluateE2EReadiness({
   return Object.freeze({
     ready: true,
     transportReady: true,
-    identityVerified: protocolReady === true,
+    peerExchangeVerified: protocolReady === true,
     reason: null,
     missingUserIds: [],
     scope: normalized
