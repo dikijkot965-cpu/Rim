@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-17T08:50:00Z",
+  "captured_at": "2026-12-17",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 183,
-  "repository_migration_file_count": 183,
-  "exact_version_matches": 183,
+  "production_applied_migration_count": 187,
+  "repository_migration_file_count": 187,
+  "exact_version_matches": 187,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1106,6 +1106,30 @@
       "version": "20261217084745",
       "name": "telegram_channel_bridge_multi_media_v1",
       "source_path": "supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217091348",
+      "name": "20261217110000_rim_telegram_bot_link_and_notifications",
+      "source_path": "supabase/migrations/20261217091348_20261217110000_rim_telegram_bot_link_and_notifications.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217091554",
+      "name": "20261217111500_enable_pg_net_telegram_dispatch",
+      "source_path": "supabase/migrations/20261217091554_20261217111500_enable_pg_net_telegram_dispatch.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217091750",
+      "name": "20261217112500_harden_telegram_dispatch_and_exclude_secret_chats",
+      "source_path": "supabase/migrations/20261217091750_20261217112500_harden_telegram_dispatch_and_exclude_secret_chats.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217092152",
+      "name": "harden_telegram_claim_secret_scope",
+      "source_path": "supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql",
       "source_status": "present"
     }
   ],
