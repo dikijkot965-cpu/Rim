@@ -220,7 +220,7 @@
       "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
       "supabase/staged/central-bank-policy-v1.sql",
       "supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql",
-      "supabase/migrations/20261217150000_rim_channel_securities_market_v1.sql"
+      "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1094,7 +1094,7 @@
     "infrastructure": [
       "src/infrastructure/supabase/channel-securities-repository.js"
     ],
-    "database_migration": "supabase/migrations/20261217150000_rim_channel_securities_market_v1.sql",
+    "database_migration": "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
     "tests": [
       "tests/channel-securities-domain.test.js",
       "tests/username-marketplace-domain.test.js",
