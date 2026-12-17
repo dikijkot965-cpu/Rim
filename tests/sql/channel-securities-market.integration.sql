@@ -54,15 +54,15 @@ begin
   select market_id into market from public.rim_security_list_markets() where instrument_id=equity_id;
   if market is null then raise exception 'issued equity market missing'; end if;
   select * into market_row from public.rim_security_list_markets() where market_id=market;
-  if market_row.currency_code<>'USR2' or market_row.currency_fraction_digits<>2 then
+  if market_row.currency_code<>'USR2' or market_row.currency_fraction_digits<>3 then
     raise exception 'quote currency metadata/precision is incorrect';
   end if;
 
-  -- Seller (channel owner) rests 20 whole shares at 1.00 USR2 per share.
+  -- Seller (channel owner) rests 20 whole shares at 0.100 USR2 per share.
   sell_order:=public.rim_security_place_limit_order(market,'sell',100,20,'security-sell-0001',null);
   if sell_order->>'status'<>'open' then raise exception 'sell order did not rest: %',sell_order; end if;
 
-  -- Buyer has 50.00 USR2. The 24.00 USR2 limit reserve covers 20 shares at 1.20;
+  -- Buyer has 40.000 USR2. The 2.400 USR2 limit reserve covers 20 shares at 0.120;
   -- execution must occur at the resting ask price of 1.00 USR2.
   perform set_config('request.jwt.claim.sub',u3::text,false);
   buy_order:=public.rim_security_place_limit_order(market,'buy',120,20,'security-buy-0001',null);
