@@ -44,3 +44,11 @@ test('Telegram bridge publication is atomic and service-role-only', () => {
   assert.match(atomicMigration, /revoke all on function public\.rim_telegram_bridge_publish_post[\s\S]*from public, anon, authenticated/i);
   assert.match(atomicMigration, /grant execute on function public\.rim_telegram_bridge_publish_post[\s\S]*to service_role/i);
 });
+
+
+test('Telegram bridge webhook responds to browser preflight requests', () => {
+  assert.match(edge, /Access-Control-Allow-Origin/);
+  assert.match(edge, /Access-Control-Allow-Headers/);
+  assert.match(edge, /x-client-info/);
+  assert.match(edge, /req\.method === "OPTIONS"/);
+});
