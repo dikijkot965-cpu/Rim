@@ -958,9 +958,9 @@
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v12_private_image_bridge_read_history_v13_pending_deployment",
+    "status": "deployed_v14_private_image_bridge_and_image_aware_last_pending_live_user_roundtrip",
     "edge_function": "telegram-channel-bridge",
-    "edge_function_version": 12,
+    "edge_function_version": 14,
     "auth_function": "telegram-auth",
     "auth_function_version": 12,
     "migrations": [
@@ -1010,19 +1010,19 @@
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
       "database_migrations": "194 applied production versions; 194 repository SQL sources; 194 exact version matches",
-      "edge_function": "v12 ACTIVE; deployed source SHA-256 764234af0a38ba54e39a8a3bd766799dffd6524321a6b5d1cf88e80a35255ab1; main source commit 642981a6669aa6ec78507874e9ceff99d4382115",
+      "edge_function": "v14 ACTIVE; deployed source SHA-256 3c4ea46b845f51c803b3e36c354cf857fd5da2c32f259a8ba7e68d86fd456c5d; main source commit 5b98abec99ca3cab8ba6b93e5cc535ad0780f238",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
       "pending_notifications": 0,
       "live_bot_delivery": "not yet tested; requires user account linking and /start",
       "message_history_guard": "rim_telegram_bot_read_messages excludes rows with encryption_version or encrypted_payload even when conversation metadata says e2e_mode=off; anon/authenticated EXECUTE=false; service_role EXECUTE=true",
-      "private_image_sql_integration_run": 50056040607,
+      "private_image_sql_integration_run": 50057145118,
       "full_build_verification_run": 50056040539,
       "platform_hardening_run": 50056040672,
-      "latest_history_migration": "20261217125005 applied; /last image-history source committed, Edge Function v13 deployment pending"
+      "latest_history_migration": "20261217125005 applied; image-aware /last deployed in v14"
     },
-    "source_commit": "642981a6669aa6ec78507874e9ceff99d4382115"
+    "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
     "applied": 194,
