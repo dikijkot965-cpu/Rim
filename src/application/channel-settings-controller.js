@@ -43,7 +43,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
       <div class="rim-cs-card-heading"><span>Автопубликация из Telegram</span><small>Telegram → RIM</small></div>
       <p class="rim-cs-hint">Публикации из выбранного Telegram-канала будут автоматически появляться в этом канале RIM. Бот должен быть администратором источника.</p>
       <label for="rimTelegramBridgeSource">Username или ID Telegram-канала</label>
-      <input id="rimTelegramBridgeSource" class="field" maxlength="32" placeholder="@channelname или -100…" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <input id="rimTelegramBridgeSource" class="field" maxlength="256" placeholder="@channelname, t.me/channelname или -100…" autocomplete="off" autocapitalize="none" spellcheck="false">
       <button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="telegram-bridge-create">Подключить Telegram-канал</button>
       <div id="rimTelegramBridgeList" class="rim-cs-data-list" role="status">Загружаем подключения…</div>
     </section>` : '';
@@ -241,10 +241,34 @@ export class ChannelSettingsController {
   }
 
   async #invokeTelegramBridge(body) {
-    const invoke = this.repository?.client?.functions?.invoke;
+    const functions = this.repository?.client?.functions;
+    const invoke = functions?.invoke;
     if (typeof invoke !== 'function') throw new Error('Telegram Bridge API недоступен. Обновите клиент РИМа.');
-    const { data, error } = await invoke.call(this.repository.client.functions, 'telegram-channel-bridge', { body });
-    if (error) throw error;
+    let response;
+    try {
+      response = await invoke.call(functions, 'telegram-channel-bridge', { body });
+    } catch (error) {
+      if (/failed to fetch|networkerror|load failed/i.test(String(error?.message || ''))) {
+        throw new Error('Не удалось связаться с Telegram Bridge. Проверьте подключение к интернету и повторите попытку.');
+      }
+      throw error;
+    }
+    const { data, error } = response || {};
+    if (error) {
+      let payload = null;
+      try {
+        if (error.context && typeof error.context.clone === 'function') payload = await error.context.clone().json();
+      } catch { /* non-JSON error response */ }
+      if (payload?.error) {
+        const mapped = this.#telegramBridgeError(payload.error);
+        const retry = Number(payload.retry_after);
+        throw new Error(retry > 0 ? mapped + ' Повторите через ' + retry + ' сек.' : mapped);
+      }
+      if (/failed to fetch|networkerror|load failed/i.test(String(error.message || ''))) {
+        throw new Error('Не удалось связаться с Telegram Bridge. Проверьте подключение к интернету и повторите попытку.');
+      }
+      throw error;
+    }
     if (data?.error) throw new Error(this.#telegramBridgeError(data.error));
     return data;
   }
@@ -256,6 +280,8 @@ export class ChannelSettingsController {
       e2e_channels_cannot_be_mirrored: 'В канал с обязательным E2E-шифрованием нельзя передавать открытые публикации.',
       rim_channel_not_owned: 'Подключать Telegram-источник может только владелец канала RIM.',
       telegram_bot_token_missing: 'В Supabase не настроен токен Telegram-бота.',
+      telegram_webhook_rate_limited: 'Telegram временно ограничил настройку webhook. Подождите несколько секунд и повторите попытку.',
+      telegram_api_rate_limited: 'Telegram временно ограничил запросы бота. Повторите попытку чуть позже.',
       invalid_telegram_chat_or_rim_channel: 'Проверьте username Telegram-канала и выбранный канал RIM.'
     };
     return messages[code] || code || 'Не удалось выполнить операцию Telegram Bridge.';
@@ -297,14 +323,19 @@ export class ChannelSettingsController {
     const root = this.boundRoot;
     const channel = this.getChannel?.();
     const input = root?.querySelector?.('#rimTelegramBridgeSource');
-    const source = String(input?.value || '').trim();
-    if (!channel?.id || !source) { this.#say('Укажите @username или числовой ID Telegram-канала.'); return; }
+    const rawSource = String(input?.value || '').trim();
+    const source = rawSource.replace(/^https?:\\/\\/(?:www\\.)?t\\.me\\//i, '').replace(/^t\\.me\\//i, '').replace(/\\/+$/, '');
+    const normalizedSource = /^-?[0-9]+$/.test(source) ? source : (source.startsWith('@') ? source : '@' + source);
+    if (!channel?.id || !source) { this.#say('Укажите @username, ссылку t.me/username или числовой ID Telegram-канала.'); return; }
+    if (!/^-?[0-9]+$/.test(normalizedSource) && !/^@[A-Za-z0-9_]{5,32}$/.test(normalizedSource)) {
+      this.#say('Проверьте ссылку или username Telegram-канала.'); return;
+    }
     if (button?.disabled) return;
     if (button) { button.disabled = true; button.textContent = 'Подключаем…'; }
     try {
       await this.#invokeTelegramBridge({
         action: 'create',
-        telegram_chat_id: source,
+        telegram_chat_id: normalizedSource,
         rim_channel_id: channel.id,
         sync_edits: true,
         include_source_link: true
