@@ -346,7 +346,7 @@ test('Signal Protocol runtime serializes concurrent waiters after an account swi
   const [clientOne, clientTwo] = await Promise.all([waiterOne, waiterTwo]);
   assert.equal(clientOne, clientTwo);
   assert.equal(clientCreates, 1);
-  assert.equal(importCalls, 2);
+  assert.equal(importCalls, 1, 'provider modules are cached across account switches');
   assert.equal(runtime.userId, 'account-b');
   await runtime.dispose();
 });
