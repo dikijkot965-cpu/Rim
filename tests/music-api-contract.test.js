@@ -48,3 +48,15 @@ test('music API container keeps the Python sidecar outside the static browser as
   assert.match(dockerfile, /USER rim-music/);
   assert.doesNotMatch(build, /services\/music-api/);
 });
+
+
+test('music API CI verifies FFmpeg and the health endpoint inside the built container', async () => {
+  const workflow = await read('.github/workflows/music-api-check.yml');
+  assert.match(workflow, /docker build -t rim-music-api:ci services\/music-api/);
+  assert.match(workflow, /docker run --rm --entrypoint ffmpeg rim-music-api:ci -version/);
+  assert.match(workflow, /docker run --detach --name rim-music-api-ci/);
+  assert.match(workflow, /127\.0\.0\.1:8080\/v1\/health/);
+  assert.match(workflow, /conversionEnabled\) is False/);
+  assert.doesNotMatch(workflow, /^\s*ffmpeg -version\s*$/m,
+    'the Ubuntu host is not the deployment container and must not be expected to provide FFmpeg');
+});
