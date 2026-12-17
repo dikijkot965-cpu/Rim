@@ -1,4 +1,4 @@
-import { normalizeCurrencyCode, toMinorUnits } from './money.js';
+import { normalizeCurrencyCode } from './money.js';
 
 const ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const ALLOWED_CATEGORIES = new Set([
@@ -25,8 +25,15 @@ const safeImage = value => {
 export function validateProductDraft(input = {}) {
   const category = String(input.category ?? '');
   if (!ALLOWED_CATEGORIES.has(category)) throw new TypeError('Unsupported or restricted product category.');
-  const priceMinorUnits = toMinorUnits(input.priceMinorUnits);
+  let priceMinorUnits;
+  try {
+    if(typeof input.priceMinorUnits==='number'&&!Number.isSafeInteger(input.priceMinorUnits))throw new TypeError();
+    priceMinorUnits=BigInt(input.priceMinorUnits);
+  } catch { throw new TypeError('Product price must be integer minor units.'); }
   if (priceMinorUnits <= 0n) throw new RangeError('Product price must be positive.');
+  const ageRestriction=Number(input.ageRestriction??0);
+  if(!Number.isInteger(ageRestriction)||ageRestriction<0||ageRestriction>21)throw new RangeError('Invalid product age restriction.');
+  const requiresAgeVerification=input.requiresAgeVerification===true;
   const images = Array.isArray(input.images) ? input.images.map(safeImage) : [];
   if (images.length < 1 || images.length > 12) throw new RangeError('A product must contain 1–12 images.');
   const attributes = input.attributes ?? {};
@@ -51,6 +58,7 @@ export function validateProductDraft(input = {}) {
     category, brand: input.brand == null ? null : text(input.brand, 'Brand', 1, 80),
     priceMinorUnits, currencyCode: normalizeCurrencyCode(input.currencyCode),
     images: Object.freeze(images), attributes: Object.freeze(normalizedAttributes),
+    ageRestriction, requiresAgeVerification,
     company, status: 'draft'
   });
 }
@@ -63,9 +71,22 @@ export function assertReviewEligible({ orderStatus, orderBuyerId, reviewerUserId
   return true;
 }
 
+/** Enforce age gates before RIN may surface a product or add it to a cart. */
+export function assertRinProductEligible(product,{userAge=null,ageVerified=false}={}) {
+  if(!product||typeof product!=='object')throw new TypeError('A verified product is required.');
+  const minimumAge=Number(product.ageRestriction??0);
+  if(!Number.isInteger(minimumAge)||minimumAge<0||minimumAge>21)throw new Error('Product age metadata is invalid.');
+  const requiresAgeVerification=product.requiresAgeVerification===true||minimumAge>0;
+  if(requiresAgeVerification&&(userAge==null||Number(userAge)<minimumAge||ageVerified!==true)) {
+    throw new Error('This product requires verified age eligibility and is unavailable to minors.');
+  }
+  return true;
+}
+
 /** RIN can discover and compare safe catalogue items; it cannot silently check out. */
 export const RIN_MARKET_PERMISSIONS = Object.freeze({
   searchProducts: true, recommendProducts: true, summarizeReviews: true,
   addToCart: true, submitOrder: false, bypassModeration: false,
-  purchaseRequiresExplicitUserConfirmation: true, restrictedCategoriesAvailable: false
+  purchaseRequiresExplicitUserConfirmation: true, restrictedCategoriesAvailable: false,
+  ageRestrictedItemsAccessibleToMinors: false
 });
