@@ -152,3 +152,29 @@ test('Telegram provider-denied callback consumes the pending PKCE verifier', asy
   assert.doesNotMatch(win.history.lastUrl, /error=|error_description=/);
 });
 
+
+
+test('Telegram account linking requires an existing RIM session and stores link intent', async () => {
+  const win = makeWindow();
+  const client = { auth: { async getSession() { return { data: { session: { access_token: 'rim-access-token-123456789', user: { id: 'existing-user' } } }, error: null }; } } };
+  const service = new TelegramAuthService({ client, windowRef: win, fetchRef: async () => ({}) });
+  await service.start({ mode: 'link' });
+  const pending = JSON.parse(win.values.get(TELEGRAM_AUTH_STORAGE_KEY));
+  assert.equal(pending.mode, 'link');
+  assert.equal(win.assigned.length, 1);
+});
+
+test('Telegram link callback sends the current RIM bearer token and does not replace the session', async () => {
+  const win = makeWindow('https://rim.example/index.html?code=auth-code-123456&state=link-state');
+  win.sessionStorage.setItem(TELEGRAM_AUTH_STORAGE_KEY, JSON.stringify({ state: 'link-state', nonce: 'nonce-value-which-is-long-enough', verifier: 'v'.repeat(48), redirectUri: 'https://rim.example/index.html', createdAt: Date.now(), mode: 'link' }));
+  let requestOptions; let verifyOtpCalls = 0; const user = { id: 'existing-user' };
+  const client = { supabaseUrl: 'https://project.supabase.co', rest: { headers: { apikey: 'sb_publishable_test' } }, auth: {
+    async getSession() { return { data: { session: { access_token: 'current-rim-access-token', user } }, error: null }; },
+    async verifyOtp() { verifyOtpCalls += 1; return { data: {}, error: null }; }
+  } };
+  const service = new TelegramAuthService({ client, windowRef: win, fetchRef: async (_url, options) => { requestOptions = options; return { ok: true, async json() { return { linked: true, user_id: 'existing-user' }; } }; } });
+  const result = await service.handleCallback();
+  assert.equal(result.ok, true); assert.equal(result.linked, true); assert.equal(result.user.id, 'existing-user');
+  assert.equal(requestOptions.headers.authorization, 'Bearer current-rim-access-token');
+  assert.equal(JSON.parse(requestOptions.body).mode, 'link'); assert.equal(verifyOtpCalls, 0);
+});
