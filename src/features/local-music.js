@@ -14,7 +14,7 @@ const transaction = async (mode, action) => { const db = await openDb(); return 
 const requestValue = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
 export class LocalMusicLibrary {
-  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.catalogTracks = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
+  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.catalogTracks = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
   async all() { const db = await openDb(); try { return await requestValue(db.transaction(STORE).objectStore(STORE).getAll()); } finally { db.close(); } }
   playlistStorageKey() { return 'rim.music.playlists.v1:' + (this.getUser?.()?.id || 'local'); }
   readPlaylists() { try { const rows = JSON.parse(globalThis.localStorage?.getItem(this.playlistStorageKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.trackIds)) : []; } catch { return []; } }
@@ -199,7 +199,7 @@ export class LocalMusicLibrary {
       catch (error) { this.logger?.warn?.('music.queue.advance.failed', { message: error?.message || String(error) }); }
     });
   }
-  dispose() { this.activeCatalogTrack = null; this.audio?.pause?.(); if (this.activeTrack) this.finishSession(false).catch(() => {}); try { const session = globalThis.navigator?.mediaSession; for (const action of ['play','pause','nexttrack','previoustrack']) session?.setActionHandler?.(action, null); if (session) session.metadata = null; } catch { /* ignore */ } this.radioPlayer?.dispose?.(); for (const url of this.objectUrls.values()) URL.revokeObjectURL(url); this.objectUrls.clear(); this.audio = null; }
+  dispose() { this.catalogAbortController?.abort(); this.catalogAbortController = null; this.activeCatalogTrack = null; this.audio?.pause?.(); if (this.activeTrack) this.finishSession(false).catch(() => {}); try { const session = globalThis.navigator?.mediaSession; for (const action of ['play','pause','nexttrack','previoustrack']) session?.setActionHandler?.(action, null); if (session) session.metadata = null; } catch { /* ignore */ } this.radioPlayer?.dispose?.(); for (const url of this.objectUrls.values()) URL.revokeObjectURL(url); this.objectUrls.clear(); this.audio = null; }
   async play(id, audio, { preserveQueue = false } = {}) {
     const tracks = await this.allMerged();
     const track = tracks.find(item => String(item.id) === String(id));
@@ -310,6 +310,8 @@ export class LocalMusicLibrary {
     const normalized = String(query || '').trim();
     if (!normalized) {
       this.catalogSearchSequence += 1;
+      this.catalogAbortController?.abort();
+      this.catalogAbortController = null;
       this.catalogQuery = '';
       this.catalogOffset = 0;
       this.catalogHasMore = false;
@@ -324,13 +326,16 @@ export class LocalMusicLibrary {
     this.catalogOffset = 0;
     this.catalogHasMore = false;
     this.catalogLoadingMore = false;
+    this.catalogAbortController?.abort();
+    this.catalogAbortController = new AbortController();
+    const signal = this.catalogAbortController.signal;
     const sequence = ++this.catalogSearchSequence;
     this.catalogLoading = true;
     this.catalogStatus = '';
     this.catalogTracks.clear();
     this.updateCatalogPanel();
     try {
-      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0 });
+      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
       this.catalogOffset = rows.filter(track => track.provider === 'audius').length;
@@ -358,7 +363,7 @@ export class LocalMusicLibrary {
     this.catalogLoadingMore = true;
     this.updateCatalogPanel();
     try {
-      const rows = await this.providers.search(query, { limit: this.catalogPageSize, offset: this.catalogOffset });
+      const rows = await this.providers.search(query, { limit: this.catalogPageSize, offset: this.catalogOffset, signal: this.catalogAbortController?.signal });
       if (sequence !== this.catalogSearchSequence || query !== this.catalogQuery) return [];
       for (const track of rows) {
         const id = String(track.id);
