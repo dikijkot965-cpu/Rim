@@ -40,6 +40,15 @@ CORS settings are not treated as an authentication control. The custom credentia
 - The deployed source has now been restored to `supabase/functions/rim-id/index.ts` on `main`. A 32 KiB streaming request-body limit and explicit 400/413 handling were added to the repository copy.
 - The production function remains v13 and has not received this request-size hardening. Deploy only after CI passes and the OIDC/PKCE contract is reviewed against the live provider.
 
+## Additional gateway-JWT-enforced functions restored to source control
+
+Two more live functions had no source directory in the repository. Their deployed source has been restored to `main` without behavior changes:
+
+- `rim-id-connections` v9 (`verify_jwt=true`): verifies the current Supabase user and scopes connection listing/revocation to that user's access and refresh tokens.
+- `rim-auto-lab` v2 (`verify_jwt=true`): verifies the Supabase user, requires the unique configured/superadmin owner, caps requests, and performs read-only table diagnostics except for inserting the diagnostic-run record.
+
+The architecture map now tracks all 15 active production Edge Function entrypoints. These source restorations are not deployments; live versions remain unchanged.
+
 ## Database security findings still open
 
 - 103 public `SECURITY DEFINER` functions are executable by `authenticated`; none of this set are executable by `anon`. This is an inventory requiring function-by-function semantic review, not proof that all 103 are vulnerabilities. Do not apply a blanket revoke.
