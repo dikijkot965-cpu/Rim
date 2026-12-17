@@ -301,9 +301,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 189,
-      "repository_sources": 189,
-      "exact_matches": 189,
+      "applied": 190,
+      "repository_sources": 190,
+      "exact_matches": 190,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -940,12 +940,12 @@
     "production_edge_function_version": 11,
     "live_mappings": 0,
     "live_deliveries": 0,
-    "production_migration_count": 189,
+    "production_migration_count": 190,
     "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v11_pending_user_link_and_live_smoke_test",
+    "status": "deployed_v11_pending_user_link_and_live_smoke_test; message-level encrypted-history guard migration 20261217101500 applied",
     "edge_function": "telegram-channel-bridge",
     "edge_function_version": 11,
     "auth_function": "telegram-auth",
@@ -956,7 +956,8 @@
       "20261217091750",
       "20261217092152",
       "20261217093124",
-      "20261217094233"
+      "20261217094233",
+      "20261217101500"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -987,14 +988,24 @@
     "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "189 production versions; repository migration files aligned 189/189 exact matches",
+      "database_migrations": "190 production versions; repository migration files aligned 190/190 exact matches",
       "edge_function": "v11 deployed; index.ts and telegram-media.js byte-identical to main source commit; bundle SHA-256 9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
       "pending_notifications": 0,
-      "live_bot_delivery": "not yet tested; requires user account linking and /start"
+      "live_bot_delivery": "not yet tested; requires user account linking and /start",
+      "message_history_guard": "rim_telegram_bot_read_messages excludes rows with encryption_version or encrypted_payload even when conversation metadata says e2e_mode=off; anon/authenticated EXECUTE=false; service_role EXECUTE=true"
     },
     "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1"
+  },
+  "production_migration_ledger": {
+    "applied": 190,
+    "repository_sources": 190,
+    "exact_matches": 190,
+    "missing_sources": 0,
+    "duplicate_local_versions": 0,
+    "unregistered_local_versions": 0,
+    "db_push_allowed": false
   }
 }

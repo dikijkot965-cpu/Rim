@@ -5,7 +5,7 @@
 - Unified Supabase Edge Function: `telegram-channel-bridge`, version **11**.
 - Telegram OIDC Edge Function: `telegram-auth`, version **12**.
 - Deployed v11 `index.ts` and `telegram-media.js` match the source at main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte.
-- Production migration ledger and repository inventory: **189/189 exact version matches**. Broad `supabase db push` remains disabled.
+- Production migration ledger and repository inventory: **190/190 exact version matches**. Broad `supabase db push` remains disabled.
 - The private bot currently relays text only. Media upload/forwarding, edit synchronization and delete synchronization in private chats are not implemented.
 - The separate Telegram channel-post bridge supports media mirroring; it is not the same feature path as private-chat relay.
 
@@ -48,6 +48,8 @@ E2E-enabled and secret conversations are excluded from listing, selection, histo
 - The latest five cron requests returned HTTP 200 with `sent=0` and `failed=0`.
 
 ## Security boundaries
+
+- The `/last` database function requires `e2e_mode='off'` and `is_secret=false` and independently rejects any message row with E2E encryption markers. Its EXECUTE grant is service-role-only.
 
 - Webhook updates are authenticated with Telegram's configured secret token.
 - The dispatch endpoint checks a separate secret held in Supabase Vault.
