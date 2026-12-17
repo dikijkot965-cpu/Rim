@@ -10,6 +10,29 @@ const FIELDS = Object.freeze([
   ['show_message_preview', 'Показывать имя, чат и текст сообщения в уведомлениях']
 ]);
 
+function decodeVapidPublicKey(value, atobRef) {
+  const encoded = String(value || '').trim();
+  if (!encoded || !/^[A-Za-z0-9_+/-]+={0,2}$/.test(encoded)) throw new Error('Сервер вернул некорректный VAPID public key.');
+  const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+  let binary;
+  try { binary = atobRef(padded); } catch { throw new Error('Не удалось декодировать VAPID public key.'); }
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (bytes.length !== 65 || bytes[0] !== 4) throw new Error('VAPID public key должен содержать 65 байт и точку P-256.');
+  return bytes;
+}
+
+function subscriptionUsesKey(subscription, expectedKey) {
+  const current = subscription?.options?.applicationServerKey;
+  if (!current) return true;
+  try {
+    const actual = ArrayBuffer.isView(current)
+      ? new Uint8Array(current.buffer, current.byteOffset, current.byteLength)
+      : new Uint8Array(current);
+    return actual.length === expectedKey.length && actual.every((byte, index) => byte === expectedKey[index]);
+  } catch { return true; }
+}
+
 /**
  * Notification preference load/save over notification_preferences.
  */
@@ -46,6 +69,8 @@ export class NotificationPreferencesService {
   #show(html) {
     this.showModal(html);
     const root = this.document?.getElementById?.('modalRoot');
+    // modalRoot is reused; prevent delegated click handlers accumulating on reopen.
+    root?.removeEventListener?.('click', this.handleModalAction);
     root?.addEventListener?.('click', this.handleModalAction);
   }
 
@@ -94,16 +119,21 @@ export class NotificationPreferencesService {
     if (permission !== 'granted') return Err(new Error('Разрешение на уведомления не выдано.'));
     const { data: keyData, error: keyError } = await this.client.functions.invoke('rim-push', { body: { action: 'public_key' } });
     if (keyError || !keyData?.public_key) return Err(new Error('Сервер push ещё не настроен: требуется VAPID public key.'));
-    const registration = await nav.serviceWorker.register('/service-worker.js', { scope: '/' });
-    await nav.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      const key = String(keyData.public_key).replace(/-/g, '+').replace(/_/g, '/');
-      const padded = key.padEnd(Math.ceil(key.length / 4) * 4, '=');
-      const binary = this.window.atob(padded);
-      const applicationServerKey = Uint8Array.from(binary, char => char.charCodeAt(0));
-      subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+    const applicationServerKey = decodeVapidPublicKey(keyData.public_key, this.window.atob?.bind(this.window));
+    await nav.serviceWorker.register('/service-worker.js', { scope: '/' });
+    const registration = await nav.serviceWorker.ready;
+    const pushManager = registration?.pushManager;
+    if (!pushManager) return Err(new Error('Service Worker активирован, но PushManager недоступен.'));
+    let subscription = await pushManager.getSubscription();
+    if (subscription && !subscriptionUsesKey(subscription, applicationServerKey)) {
+      const { data: removed, error: removeError } = await this.client.functions.invoke('rim-push', {
+        body: { action: 'unsubscribe', endpoint: subscription.endpoint }
+      });
+      if (removeError || removed?.error) return Err(removeError || new Error('Не удалось заменить старую push-подписку.'));
+      await subscription.unsubscribe();
+      subscription = null;
     }
+    if (!subscription) subscription = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
     const value = subscription.toJSON();
     const endpoint = String(value.endpoint || '');
     if (!/^https:\/\//i.test(endpoint) || !value.keys?.p256dh || !value.keys?.auth) return Err(new Error('Браузер вернул некорректную push-подписку.'));
