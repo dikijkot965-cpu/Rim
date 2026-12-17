@@ -378,3 +378,11 @@
 #rimChannelFull{--rim-cf-head-height:62px}
 #rimChannelFull .rim-cf-tabs{top:var(--rim-cf-head-height)!important}
 @media(max-width:600px){#rimChannelFull{--rim-cf-head-height:calc(58px + env(safe-area-inset-top))}}
+
+
+/* Telegram channel mirroring controls inside channel settings. */
+.rim-cs-telegram-bridge-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #30414e}
+.rim-cs-telegram-bridge-copy{min-width:0;display:grid;gap:3px;color:#e6edf3}
+.rim-cs-telegram-bridge-copy small{color:#8198aa;font-size:11px;overflow-wrap:anywhere}
+.rim-cs-telegram-bridge .rim-cs-primary-action{margin-top:9px}
+@media(max-width:480px){.rim-cs-telegram-bridge-row{align-items:flex-start;flex-direction:column}}
