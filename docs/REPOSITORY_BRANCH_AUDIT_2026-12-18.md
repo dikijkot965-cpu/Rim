@@ -4,7 +4,7 @@
 
 Repository: `dikijkot965-cpu/Rim`  
 Default branch: `main`  
-Main HEAD at the end of this audit: `102f3deaeb9db2ad93f4a1d288b8bef98415a9c6`
+Main HEAD at the branch-comparison snapshot (before this audit file was committed): `102f3deaeb9db2ad93f4a1d288b8bef98415a9c6`
 
 This audit inventoried all 103 branch refs returned by GitHub (100 on page 1 and 3 on page 2) and all 96 pull requests. Comparative diffs were prioritized for open PRs, recent implementation branches, E2E/security candidates, music, finance, and the production-readiness branch. **This is not a claim that every one of the 103 branch tips received a complete file-by-file semantic review.** Remaining branch comparisons are explicitly left open below.
 
