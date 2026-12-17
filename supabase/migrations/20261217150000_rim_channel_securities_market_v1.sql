@@ -676,7 +676,7 @@ as $$
   join public.channels c on c.id=i.channel_id
   join rim_private.financial_currencies fc on fc.currency_code=m.quote_currency_code
   join rim_private.security_quotes q on q.market_id=m.id
-  where m.status in ('active','paused') and i.status in ('active','paused')
+  where auth.uid() is not null and m.status in ('active','paused') and i.status in ('active','paused')
   order by m.created_at desc,m.id
 $$;
 
