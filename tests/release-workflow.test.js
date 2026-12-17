@@ -76,6 +76,6 @@ test('release workflow rebuilds after changelog-only commits and refuses stale p
 
 test('publishing a GitHub Release requires an explicit release commit marker', () => {
   const publishJob = workflow.split('  publish-main:')[1]?.split('\n    needs:')[0] ?? '';
-  assert.match(publishJob, /contains\(github\.event\.head_commit\.message, '\\[release\\]'\)/);
-  assert.match(publishJob, /!contains\(github\.event\.head_commit\.message, '\\[skip-release\\]'\)/);
+  assert.match(publishJob, /contains\(github\.event\.head_commit\.message, '\[release\]'\)/);
+  assert.match(publishJob, /!contains\(github\.event\.head_commit\.message, '\[skip-release\]'\)/);
 });
