@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import {
   MAX_TELEGRAM_FILE_BYTES,
+  MAX_PRIVATE_TELEGRAM_IMAGE_BYTES,
+  collectPrivateTelegramImage,
+  privateImageExtension,
+  sniffPrivateImageMime,
   isAllowedMediaMimeType,
   collectTelegramMedia,
   mimeTypeForExtension,
@@ -124,6 +128,38 @@ async function downloadTelegramMedia(descriptor: any, channelId: string, message
   };
 }
 
+
+async function downloadPrivateTelegramImage(descriptor: any, userId: string, conversationId: string, updateId: number) {
+  const file = await telegram("getFile", { file_id: descriptor.file_id });
+  const filePath = String(file?.file_path ?? "");
+  if (!filePath || filePath.includes("..") || filePath.startsWith("/") || filePath.includes("\\")) {
+    throw new Error("telegram_file_path_invalid");
+  }
+  const fileSize = Number(file?.file_size ?? descriptor.file_size ?? 0);
+  if (Number.isFinite(fileSize) && fileSize > MAX_PRIVATE_TELEGRAM_IMAGE_BYTES) {
+    throw new Error("telegram_private_image_too_large");
+  }
+  const response = await fetch("https://api.telegram.org/file/bot" + TELEGRAM_BOT_TOKEN + "/" + filePath, {
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error("telegram_file_download_failed");
+  const bytes = await readBoundedResponse(response, MAX_PRIVATE_TELEGRAM_IMAGE_BYTES);
+  const detectedMime = sniffPrivateImageMime(bytes);
+  if (!detectedMime || detectedMime !== descriptor.mime_type) {
+    throw new Error("telegram_private_image_type_mismatch");
+  }
+  const extension = privateImageExtension(detectedMime);
+  if (!extension) throw new Error("telegram_private_image_type_unsupported");
+  const path = userId + "/" + conversationId + "/telegram/" + String(updateId) + "." + extension;
+  const { error } = await db.storage.from("chat-files").upload(path, bytes, {
+    contentType: detectedMime,
+    upsert: true,
+    cacheControl: "3600"
+  });
+  if (error) throw new Error("telegram_private_image_storage_failed");
+  return path;
+}
+
 async function publishMessage(bridge: any, message: any, edited: boolean) {
   const messageId = Number(message?.message_id);
   if (!Number.isSafeInteger(messageId) || messageId <= 0) throw new Error("telegram_message_id_invalid");
@@ -174,13 +210,9 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       message?.from?.is_bot === true || chatId !== telegramUserId) {
     return json({ ok: true, ignored: true });
   }
-  const text = String(message?.text ?? "").trim();
-  if (!text) {
-    await replyToTelegram(chatId, "Пока бот принимает текстовые сообщения. Отправка файлов и голосовых сообщений появится отдельным этапом.");
-    return json({ ok: true });
-  }
-
-  const command = text.split(/\s+/, 1)[0].toLowerCase().split("@")[0];
+  const text = String(message?.text ?? message?.caption ?? "").trim();
+  const privateImage = collectPrivateTelegramImage(message);
+  const command = privateImage ? "" : text.split(/\s+/, 1)[0].toLowerCase().split("@")[0];
   if (command === "/start" || command === "/help") {
     const { data: identity, error: identityError } = await db.from("rim_auth_identities")
       .select("user_id,status").eq("provider", "telegram")
@@ -207,7 +239,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
   }
 
   const { data: link, error: linkError } = await db.from("rim_telegram_user_links")
-    .select("user_id,is_active").eq("telegram_user_id", telegramUserId).maybeSingle();
+    .select("user_id,is_active,selected_conversation_id").eq("telegram_user_id", telegramUserId).maybeSingle();
   if (linkError) throw new Error("telegram_bot_link_lookup_failed");
   if (!link?.is_active) {
     await replyToTelegram(chatId, "Бот ещё не подключён. Выполните /start и следуйте инструкции.");
@@ -318,6 +350,50 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     return json({ ok: true });
   }
   if (!Number.isSafeInteger(updateId) || updateId <= 0) throw new Error("telegram_update_id_invalid");
+  if (privateImage) {
+    const conversationId = String(link.selected_conversation_id || "");
+    if (!conversationId) {
+      await replyToTelegram(chatId, "Сначала выберите беседу: отправьте /chats, затем /use 1.");
+      return json({ ok: true });
+    }
+    let imagePath: string | null = null;
+    try {
+      imagePath = await downloadPrivateTelegramImage(privateImage, String(link.user_id), conversationId, updateId);
+      const { data: messageId, error } = await db.rpc("rim_telegram_bot_send_photo", {
+        p_telegram_user_id: telegramUserId,
+        p_update_id: updateId,
+        p_text: text,
+        p_image_path: imagePath
+      });
+      if (error || !messageId) {
+        const reason = String(error?.message || "");
+        if (reason.includes("no_selected_conversation")) {
+          await db.storage.from("chat-files").remove([imagePath]);
+          await replyToTelegram(chatId, "Сначала выберите беседу: отправьте /chats, затем /use 1.");
+          return json({ ok: true });
+        }
+        if (reason.includes("e2e_conversation_not_supported")) {
+          await db.storage.from("chat-files").remove([imagePath]);
+          await replyToTelegram(chatId, "Эта беседа защищена E2E и недоступна через Telegram-бота. Откройте её непосредственно в RIM.");
+          return json({ ok: true });
+        }
+        throw new Error("telegram_photo_forward_failed");
+      }
+      await replyToTelegram(chatId, "Изображение отправлено в RIM ✓");
+      return json({ ok: true, message_id: messageId, media: "image" });
+    } catch (error) {
+      if (imagePath) {
+        try { await db.storage.from("chat-files").remove([imagePath]); } catch { /* best-effort orphan cleanup */ }
+      }
+      throw error;
+    }
+  }
+
+  if (!text) {
+    await replyToTelegram(chatId, "Сейчас бот принимает текст, фотографии и изображения-документы JPG, PNG, WEBP или GIF размером до 5 МБ. Остальные типы вложений пока не поддерживаются.");
+    return json({ ok: true });
+  }
+
   const { data: messageId, error } = await db.rpc("rim_telegram_bot_send_message", {
     p_telegram_user_id: telegramUserId, p_update_id: updateId, p_text: text
   });
@@ -342,7 +418,7 @@ async function handleDispatch(req: Request) {
   if (supplied.length < 32) return json({ ok: false }, 401);
   const authorized = await db.rpc("rim_telegram_dispatch_authorized", { p_secret: supplied });
   if (authorized.error || authorized.data !== true) return json({ ok: false }, 401);
-  const { data: jobs, error } = await db.rpc("rim_telegram_claim_notifications", { p_limit: 10 });
+  const { data: jobs, error } = await db.rpc("rim_telegram_claim_notifications_with_media", { p_limit: 10 });
   if (error) throw new Error("telegram_notification_claim_failed");
   let sent = 0, failed = 0;
   await Promise.all((jobs ?? []).map(async (job: any) => {
@@ -351,7 +427,27 @@ async function handleDispatch(req: Request) {
       const conversation = String(job.conversation_title || "RIM").slice(0, 80);
       const body = String(job.body || "").slice(0, 3200);
       const notification = `RIM · ${conversation}\n${sender}: ${body}`;
-      await telegram("sendMessage", { chat_id: Number(job.telegram_chat_id), text: notification, disable_web_page_preview: true });
+      if (job.image_path) {
+        const { data: signed, error: signedError } = await db.storage.from("chat-files").createSignedUrl(String(job.image_path), 120);
+        if (signedError || !signed?.signedUrl) throw new Error("telegram_notification_media_sign_failed");
+        const isGif = String(job.image_path).toLowerCase().endsWith(".gif");
+        const mediaMethod = isGif ? "sendAnimation" : "sendPhoto";
+        const mediaField = isGif ? "animation" : "photo";
+        await telegram(mediaMethod, {
+          chat_id: Number(job.telegram_chat_id),
+          [mediaField]: signed.signedUrl,
+          caption: notification.slice(0, 1024)
+        });
+        if (notification.length > 1024) {
+          await telegram("sendMessage", {
+            chat_id: Number(job.telegram_chat_id),
+            text: notification.slice(1024, 4096),
+            disable_web_page_preview: true
+          });
+        }
+      } else {
+        await telegram("sendMessage", { chat_id: Number(job.telegram_chat_id), text: notification, disable_web_page_preview: true });
+      }
       const result = await db.rpc("rim_telegram_finish_notification", { p_id: job.id, p_success: true, p_error: null });
       if (result.error) throw new Error("notification_ack_failed");
       sent += 1;
