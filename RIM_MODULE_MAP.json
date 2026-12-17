@@ -141,7 +141,9 @@
       "src/features/lite-writer.js",
       "src/features/local-music.js",
       "src/features/radio-player.js",
-      "src/features/audius-catalog.js"
+      "src/features/audius-catalog.js",
+      "src/features/youtube-music-catalog.js",
+      "src/features/music-provider-registry.js"
     ],
     "compatibility": [
       "src/compatibility/legacy-bridge.js"
@@ -212,7 +214,8 @@
       "tests/channel-securities-service.test.js",
       "tests/channel-securities-migration.test.js",
       "tests/channel-securities-workspace-ui.test.js",
-      "tests/sql/channel-securities-market.integration.sql"
+      "tests/sql/channel-securities-market.integration.sql",
+      "tests/youtube-music-catalog.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
