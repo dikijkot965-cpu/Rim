@@ -758,10 +758,38 @@ export class LocalMusicLibrary {
     const maxBytes = 20 * 1024 * 1024;
     const declared = Number(response.headers?.get?.('content-length')) || 0;
     if (declared > maxBytes) throw new Error('Файл превышает лимит хранилища RIM — 20 МБ.');
-    const blob = await response.blob();
+    const declaredMime = String(response.headers?.get?.('content-type') || '').split(';')[0].trim().toLowerCase();
+    let blob;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value?.byteLength || 0;
+          if (received > maxBytes) {
+            await reader.cancel();
+            throw new Error('Файл превышает лимит 20 МБ.');
+          }
+          if (value?.byteLength) chunks.push(value);
+        }
+      } finally {
+        try { reader.releaseLock(); } catch { /* reader may already be released */ }
+      }
+      blob = new Blob(chunks, { type: declaredMime || 'audio/mpeg' });
+    } else {
+      blob = await response.blob();
+    }
     if (!blob?.size || blob.size > maxBytes) throw new Error('Файл пустой или превышает лимит 20 МБ.');
-    const mimeType = String(blob.type || response.headers?.get?.('content-type') || 'audio/mpeg').split(';')[0].trim();
-    if (!mimeType.startsWith('audio/') && mimeType !== 'application/octet-stream') throw new Error('Источник вернул не аудиофайл.');
+    let mimeType = String(blob.type || declaredMime || 'audio/mpeg').split(';')[0].trim().toLowerCase();
+    if (mimeType === 'application/octet-stream') mimeType = 'audio/mpeg';
+    if (mimeType === 'audio/opus') mimeType = 'audio/ogg';
+    if (mimeType === 'audio/x-wav') mimeType = 'audio/wav';
+    if (mimeType === 'audio/x-m4a') mimeType = 'audio/mp4';
+    if (!mimeType.startsWith('audio/')) throw new Error('Источник вернул не аудиофайл.');
+    if (blob.type !== mimeType) blob = new Blob([blob], { type: mimeType });
     const safeBase = [track.artist, track.title].filter(Boolean).join(' - ').replace(/[\\u0000-\\u001f\\u007f\\\\/:*?"<>|]+/g, '_').slice(0, 150) || 'RIM track';
     const extension = mimeType.includes('ogg') ? '.ogg' : mimeType.includes('mp4') ? '.m4a' : mimeType.includes('webm') ? '.webm' : mimeType.includes('wav') ? '.wav' : '.mp3';
     const record = { id: crypto.randomUUID(), title: track.title, artist: track.artist, fileName: safeBase + extension, mimeType, size: blob.size, blob, sourceType: 'downloaded-catalog', provider: track.provider, providerId: track.providerId || track.id, addedAt: new Date().toISOString(), plays: 0, completedPlays: 0, listenedSeconds: 0, dailyPlays: {}, favorite: false, lastPlayedAt: null };
