@@ -1,3 +1,11 @@
+## Unreleased — release provenance and production-readiness hardening
+
+- Harden GitHub Release publishing so an existing release or Git tag cannot be overwritten or retargeted.
+- Verify a newly published tag resolves to the commit selected by the release publisher; fail closed on an existing version.
+- Add an evidence-based production-readiness tracker and reproducible read-only Supabase SECURITY DEFINER inventory.
+- Record the v4.1.8-iteration.242 tag/Release metadata mismatch without rewriting the historical tag.
+- This source-only hardening does not claim general-availability readiness or alter production database, Edge Functions, secrets, Auth settings or user data.
+
 ## 4.1.8-iteration.247 — 2026-12-17
 
 - Added the channel securities market backend: channel-owner/admin equity and bond issuance, exact integer-unit position journal, limit-order matching and per-market price-time priority.

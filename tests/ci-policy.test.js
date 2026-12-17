@@ -128,3 +128,25 @@ test('SDK bootstrap workflow remains read-only and its actions are covered by th
 });
 
 
+
+
+test('release publisher treats Git tags and GitHub Releases as immutable', () => {
+  const workflow = readWorkflow('iteration-180-build.yml');
+  const verifyJob = workflow.split('  publish-main:')[0];
+  const publishJob = workflow.split('  publish-main:')[1] ?? '';
+
+  assert.ok(verifyJob.includes('Ensure this PR uses a new immutable release version'), 'PRs must reject an already published version');
+  assert.ok(verifyJob.includes('gh release view "$TAG" --repo "$GITHUB_REPOSITORY"'), 'PR preflight must check existing GitHub Releases');
+  assert.ok(verifyJob.includes('git ls-remote --exit-code origin "refs/tags/$TAG"'), 'PR preflight must check existing Git tags');
+
+  assert.ok(publishJob.includes("!contains(github.event.head_commit.message, '[skip-release]')"), 'source-only maintenance commits must be able to skip release publication');
+  assert.ok(publishJob.includes('gh release view "$TAG" --repo "$GITHUB_REPOSITORY"'), 'publisher must refuse an existing Release');
+  assert.ok(publishJob.includes('git ls-remote --exit-code origin "refs/tags/$TAG"'), 'publisher must refuse an existing Git tag');
+  assert.ok(publishJob.includes('gh release create "$TAG"'), 'publisher must create a new Release');
+  assert.ok(!publishJob.includes('gh release upload'), 'publisher must never upload over an existing Release');
+  assert.ok(!publishJob.includes('--clobber'), 'publisher must never clobber immutable release assets');
+  assert.ok(!publishJob.includes('gh release edit'), 'publisher must never retarget or edit a previously published Release');
+  assert.ok(publishJob.includes('git fetch origin "refs/tags/$TAG:refs/tags/$TAG"'), 'publisher must fetch the newly created tag');
+  assert.ok(publishJob.includes('TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"'), 'publisher must resolve the actual tagged commit');
+  assert.ok(publishJob.includes('if [[ "$TAG_COMMIT" != "$SOURCE_COMMIT" ]]'), 'publisher must fail if the tag does not resolve to the intended commit');
+});
