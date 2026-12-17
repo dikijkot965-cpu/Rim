@@ -304,14 +304,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 191,
+      "applied": 192,
       "repository_sources": 192,
-      "exact_matches": 191,
+      "exact_matches": 192,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 1,
+      "unregistered_local_versions": 0,
       "db_push_allowed": false,
-      "latest_version": "20261217122905"
+      "latest_version": "20261217123559"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -955,7 +955,7 @@
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v11_pending_user_link_and_live_smoke_test; message-level encrypted-history guard migration 20261217101500 applied",
+    "status": "deployed_v11_private_image_migration_applied_function_v12_pending_deployment_and_live_smoke_test",
     "edge_function": "telegram-channel-bridge",
     "edge_function_version": 11,
     "auth_function": "telegram-auth",
@@ -968,7 +968,7 @@
       "20261217093124",
       "20261217094233",
       "20261217101500",
-      "20261217130000"
+      "20261217123559"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -983,13 +983,16 @@
       "notification_toggle_commands",
       "private_notification_outbox_with_retry",
       "pg_cron_pg_net_dispatch_every_minute",
-      "dispatch_secret_in_Supabase_Vault"
+      "dispatch_secret_in_Supabase_Vault",
+      "send_photo_from_Telegram_into_canonical_RIM_chat_messages",
+      "send_RIM_images_to_Telegram_notifications",
+      "idempotent_private_image_uploads"
     ],
     "restrictions": [
       "E2E conversations are excluded",
       "secret conversations are excluded",
-      "private-chat bot relay currently supports text only",
-      "private-chat media, edit and delete synchronization are not implemented",
+      "private-chat image relay limited to JPEG, PNG, WEBP and GIF up to 5 MiB",
+      "private-chat arbitrary documents, video, audio, stickers, edit and delete synchronization remain unsupported",
       "Telegram identity already linked to another RIM account cannot be silently transferred",
       "existing duplicate accounts are not automatically merged",
       "Notification claim query independently rechecks secret-chat exclusion"
@@ -999,8 +1002,8 @@
     "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "191 applied production versions; 192 repository SQL sources; 191 exact matches; migration 20261217130000 pending",
-      "edge_function": "v11 deployed; index.ts and telegram-media.js byte-identical to main source commit; bundle SHA-256 9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
+      "database_migrations": "192 applied production versions; 192 repository SQL sources; 192 exact version matches",
+      "edge_function": "v11 remains deployed; private image transport source is committed and migration 20261217123559 is applied; v12 deployment pending CI",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
@@ -1011,13 +1014,13 @@
     "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1"
   },
   "production_migration_ledger": {
-    "applied": 191,
+    "applied": 192,
     "repository_sources": 192,
-    "exact_matches": 191,
+    "exact_matches": 192,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 1,
+    "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261217122905"
+    "latest_version": "20261217123559"
   }
 }
