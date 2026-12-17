@@ -1,5 +1,10 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
-import { assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
+import {
+  assertE2EProtocolProvider,
+  createOpenE2EEProtocolProvider,
+  inspectE2EProtocolRelayAdapter,
+  RIM_E2E_PROTOCOL_PROFILE
+} from './protocol-provider.js';
 
 function safeRuntimeErrorMetadata(error, phase) {
   const name = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
@@ -64,25 +69,10 @@ import {
  * fan-out and a device-local encrypted timeline. A scope is ready only after
  * a real production challenge/ack exchange has been verified for its members.
  */
-const REQUIRED_RELAY_METHODS = Object.freeze([
-  'send', 'subscribe', 'subscribeRelayConnectionState', 'markDelivered',
-  'getDevices', 'registerDevice', 'setCurrentDevice', 'removeDevice', 'provisionIdentityKey',
-  'rotateIdentityKey', 'getIdentityKey', 'uploadPreKeys', 'fetchPreKeyBundle',
-  'getPreKeyCount', 'getPreKeyInventory', 'clearStaleKemPreKeys',
-  'publishPlannedPreKeys', 'getActiveDevices', 'getEcSignedPreKeyMetadata',
-  'getKemLastResortPreKeyMetadata'
-]);
+/** Backward-compatible export; the implementation now belongs to the provider boundary. */
+export const inspectSignalRelayContract = inspectE2EProtocolRelayAdapter;
 
-/** Reject partial/mock transports before the SDK can mistake them for a relay. */
-export function inspectSignalRelayContract(relay) {
-  if (!relay || typeof relay !== 'object') return { valid: false, missing: [...REQUIRED_RELAY_METHODS, 'relayConnectionState'] };
-  const missing = REQUIRED_RELAY_METHODS.filter(name => typeof relay[name] !== 'function');
-  const connection = relay.relayConnectionState;
-  if (!connection || typeof connection !== 'object' || !['stopped', 'connecting', 'connected', 'reconnecting'].includes(connection.state) || !Number.isFinite(connection.since)) missing.push('relayConnectionState');
-  return { valid: missing.length === 0, missing };
-}
-
-export class RimSignalProtocolRuntime {
+export class RimE2EProtocolRuntime{
   constructor({ getUser, relayFactory = null, getDeviceLinkClient = null, requirePrimaryDeviceLinkProof = false, deviceLinkApprovalKeyStore = null, deviceLinkApprovalVaultFactory = null, groupStoreFactory = null, messageStore = null, onDecryptedMessage = null, onOutgoingMessage = null, authorizePeerVerification = null, diagnostics = null, logger = null,
     importSdk = null,
     importWebSqliteStore = null,
@@ -423,7 +413,7 @@ export class RimSignalProtocolRuntime {
       let deviceId = requestedDeviceId;
       if (this.relayFactory) {
         relay = await this.relayFactory({ userId, storage, deviceId, protocolProvider: this.protocolProvider });
-        const contract = inspectSignalRelayContract(relay);
+        const contract = this.protocolProvider.inspectRelayAdapter(relay);
         if (!contract.valid) throw new Error(`E2E relay не реализует обязательный контракт SDK: ${contract.missing.join(', ')}.`);
         let deviceRows;
         if (this.requirePrimaryDeviceLinkProof) {
@@ -1095,3 +1085,6 @@ export class RimSignalProtocolRuntime {
     finally { if (this.disposing === task) this.disposing = null; }
   }
 }
+
+/** @deprecated Use RimE2EProtocolRuntime; retained for existing imports. */
+export const RimSignalProtocolRuntime = RimE2EProtocolRuntime;
