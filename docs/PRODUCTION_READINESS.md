@@ -4,12 +4,11 @@
 
 Verified against the connected production project and current GitHub mainline:
 
-- Production migration ledger: 196 applied migrations, 196 local SQL sources and 196 exact version matches. `db_push_allowed=false` remains intentional; no broad schema push was attempted.
+- Production migration ledger: 197 applied migrations, 197 local SQL sources and 197 exact version matches. `db_push_allowed=false` remains intentional; no broad schema push was attempted.
 - Zlydya changes are source-only/staged: profile editor and owner navigation are in main; three new SQL files are retained under `supabase/archive/unapplied/` so the production migration ledger remains exact. They have not been applied to the live database. The new game UI still lacks wheel animation and barrel artwork.
-- Follow-up: `docs/CURRENT_STATUS.md` now uses the exact canonical `196 applied / 196 local / 196 exact / db push blocked` summary in commit `570a5bf9`; the previous build on `8a7297c` predates that correction.
-- The canonical `docs/CURRENT_STATUS.md` migration summary was corrected in commit `0e3bef1` to match the architecture check's required `196/196/196/db push blocked` contract; the next main build is the verification gate.
 - RIN: `rim-rin` ACTIVE v17; deployed `index.ts` and `feedback.js` match main byte-for-byte. Shared analysis requires unanimous participant read consent; background capture separately requires unanimous background-read consent. Two-account revocation acceptance is still open.
 - E2E server contract: `rim-e2e-device-link` ACTIVE v3 and `rim-e2e-relay` ACTIVE v4, both `verify_jwt=true` and byte-for-byte equal to main. Production contains the primary-device approval-key migration and both approval-key columns. Real two-account/device acceptance, Android WebView storage recovery, revocation propagation and independent cryptographic review remain open.
+- Legacy E2E directory privilege lockdown: migration `20261217200146` is applied in production and committed to main. Authenticated clients retain SELECT but no longer have INSERT/UPDATE/DELETE on the legacy device, signed-prekey, one-time-prekey or key-change-event tables; `anon` has no DML, and service-role DML remains intact. This closes a dormant direct-table mutation surface; it does not certify end-to-end cryptographic acceptance.
 - Main CI on commit `14fb983`: browser smoke and architecture/syntax checks passed; full unit/regression suite is still running. Platform-hardening verification passed. Music API container, FFmpeg and API smoke checks passed.
 - Android: APK assembly passed; Android 15 emulator launch remains in progress. No completed emulator smoke result or physical-device acceptance is claimed.
 - Music API container success does not establish media rights. Only official playback and provider-authorized downloads are acceptable; protected catalog audio extraction is not approved for production.
