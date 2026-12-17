@@ -15,5 +15,8 @@ test("RIN dialogs persist independently and every history operation is owner-sco
   assert.match(edge, /delete\(\)\.eq\("id", id\)\.eq\("user_id", actor\.id\)/);
   assert.match(edge, /action === "list_messages"/);
   assert.match(edge, /eq\("conversation_id", id\)\.eq\("user_id", actor\.id\)/);
-  assert.match(edge, /order\("created_at", \{ ascending: true \}\)\.limit\(500\)/);
+  assert.match(edge, /body\.before/);
+  assert.match(edge, /order\("created_at", \{ ascending: false \}\)\.limit\(101\)/);
+  assert.match(edge, /has_more: page\.length > 100/);
+  assert.match(edge, /page\.slice\(0, 100\)\.reverse\(\)/);
 });
