@@ -665,12 +665,14 @@ $$;
 create or replace function public.rim_security_list_markets()
 returns table(market_id uuid,instrument_id uuid,channel_id uuid,channel_title text,instrument_type text,
   symbol text,instrument_name text,currency_code text,currency_name text,currency_symbol text,currency_fraction_digits smallint,
-  initial_price_minor_units bigint,last_price_minor_units bigint,last_trade_at timestamptz,market_status text)
+  initial_price_minor_units bigint,last_price_minor_units bigint,last_trade_at timestamptz,market_status text,
+  par_value_minor_units bigint,coupon_rate_bps integer,coupon_period_days integer,maturity_at timestamptz)
 language sql stable security definer
 set search_path=pg_catalog,public,auth,rim_private
 as $$
   select m.id,i.id,i.channel_id,c.title,i.instrument_type,i.symbol,i.name,m.quote_currency_code,fc.name,fc.symbol,fc.fraction_digits,
-    q.initial_price_minor_units,q.last_price_minor_units,q.last_trade_at,m.status
+    q.initial_price_minor_units,q.last_price_minor_units,q.last_trade_at,m.status,
+    i.par_value_minor_units,i.coupon_rate_bps,i.coupon_period_days,i.maturity_at
   from rim_private.security_markets m
   join rim_private.channel_securities i on i.id=m.instrument_id
   join public.channels c on c.id=i.channel_id
