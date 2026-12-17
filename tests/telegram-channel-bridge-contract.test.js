@@ -9,6 +9,7 @@ const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const mediaHelpers = await readFile(new URL('../supabase/functions/telegram-channel-bridge/telegram-media.js', import.meta.url), 'utf8');
 const privateMediaMigration = await readFile(new URL('../supabase/migrations/20261217123559_rim_telegram_private_image_bridge.sql', import.meta.url), 'utf8');
+const historyMediaMigration = await readFile(new URL('../supabase/migrations/20261217125005_rim_telegram_bot_read_history_attachment_semantics.sql', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
   assert.match(migration, /enable row level security/i);
@@ -146,4 +147,18 @@ test('Private Telegram image handling acknowledges unsupported media and preserv
   assert.match(edge, /telegram_photo_path_invalid/);
   assert.match(edge, /conversation_membership_required/);
   assert.match(edge, /telegram_bot_not_linked/);
+});
+
+
+test('Private Telegram /last returns image paths and preserves safe attachment placeholders', () => {
+  assert.match(edge, /rim_telegram_bot_read_messages_with_media/);
+  assert.match(edge, /createSignedUrl\(String\(row\.image_path\), 120\)/);
+  assert.match(edge, /sendAnimation/);
+  assert.match(historyMediaMigration, /public\.rim_telegram_bot_read_messages_with_media/i);
+  assert.match(historyMediaMigration, /m\.encryption_version is null/);
+  assert.match(historyMediaMigration, /m\.encrypted_payload is null/);
+  assert.match(historyMediaMigration, /c\.e2e_mode = 'off'/);
+  assert.match(historyMediaMigration, /c\.is_secret = false/);
+  assert.match(historyMediaMigration, /chat_message_attachments/);
+  assert.match(historyMediaMigration, /m\.sticker_id is not null/);
 });
