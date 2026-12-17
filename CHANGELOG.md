@@ -15,6 +15,7 @@
 - This source-only hardening does not claim general-availability readiness or alter production database, Edge Functions, secrets, Auth settings or user data.
 - Require every human participant to opt in before RIN can analyze shared-chat messages; require unanimous background consent for cached context and purge all conversation context on revocation. This is a source-only fix and is not yet deployed to production `rim-rin` v16.
 - Add regression coverage for unanimous RIN shared-chat consent, fail-closed membership checks and conversation-wide cache purging.
+- Require an explicit `[release]` commit marker before publishing a GitHub Release; normal main pushes build and verify without publishing, while `[skip-release]` remains a hard veto.
 - Harden the optional Music API CI to build the actual container, verify FFmpeg inside it and smoke-test its health endpoint; the sidecar remains undeployed and audio conversion remains disabled by default.
 
 ## 4.1.8-iteration.247 — 2026-12-17
