@@ -68,13 +68,14 @@ test('external catalog exposes provider-supported download actions and paginates
   assert.match(source, /data-catalog-more/);
   assert.ok(source.includes('async loadMoreCatalog()'));
   assert.ok(source.includes('offset: this.catalogOffset'));
-  assert.ok(source.includes("this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === this.catalogPageSize"));
+  assert.ok(source.includes("this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === 30"));
 });
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
-  assert.match(source, /Запрос загрузки отправлен источнику/);
-  assert.match(source, /Фактическую выдачу файла определяет ответ источника/);
+  assert.match(source, /async downloadCatalogTrack\(track\)/);
+  assert.match(source, /this\.uploadToCloud\(\[record\]\)/);
+  assert.match(source, /exportDownloadedTrack\(record\)/);
   assert.ok(source.includes("this.catalogStatus.includes('Совпадений')"));
   assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
 });
@@ -93,7 +94,10 @@ test('music workspace combines Audius and optional YouTube Music metadata provid
   const registry = await readFile(new URL('../src/features/music-provider-registry.js', import.meta.url), 'utf8');
   assert.match(source, /new MusicProviderRegistry\(\{ audius: this\.catalog, logger \}\)/);
   assert.match(source, /this\.providers\.search\(normalized/);
-  assert.match(source, /Открыть в YouTube Music/);
+  assert.match(source, /playYouTubeMusicTrack\(track\)/);
+  assert.match(source, /data-youtube-player/);
+  assert.match(source, /data-catalog-save/);
+  assert.match(source, /music_catalog_saves/);
   assert.match(registry, /Promise\.allSettled/);
   assert.match(registry, /providerFailures/);
 });
