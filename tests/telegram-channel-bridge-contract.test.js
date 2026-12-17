@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const migration = await readFile(new URL('../supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql', import.meta.url), 'utf8');
 const atomicMigration = await readFile(new URL('../supabase/migrations/20261217043002_telegram_channel_bridge_atomic_publish_v1.sql', import.meta.url), 'utf8');
 const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/20261217043542_telegram_channel_bridge_channel_media_read_v1.sql', import.meta.url), 'utf8');
+const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084500_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
@@ -60,4 +61,24 @@ test('Telegram channel media is readable only through visible channel posts', ()
   assert.match(mediaPolicyMigration, /bucket_id = 'chat-files'/i);
   assert.match(mediaPolicyMigration, /p\.image_path = objects\.name/i);
   assert.match(mediaPolicyMigration, /app_can_view_channel\(p\.channel_id\)/i);
+});
+
+
+test('Telegram bridge downloads all common Bot API media types with bounded file reads', () => {
+  for (const field of ['photo', 'video', 'animation', 'sticker', 'video_note', 'voice', 'audio', 'document', 'live_photo', 'paid_media']) {
+    assert.match(edge, new RegExp('message\\?\\.' + field));
+  }
+  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \\* 1024 \\* 1024/);
+  assert.match(edge, /readBoundedResponse/);
+  assert.match(edge, /p_media_items: mediaItems/);
+  assert.doesNotMatch(edge, /downloadTelegramPhoto/);
+});
+
+test('Telegram multi-media migration adds validated JSON attachments and a channel-scoped read policy', () => {
+  assert.match(multiMediaMigration, /add column if not exists media_items jsonb/i);
+  assert.match(multiMediaMigration, /jsonb_array_length\(p_media_items\) > 10/i);
+  assert.match(multiMediaMigration, /create or replace function public\.rim_telegram_bridge_publish_post[\s\S]*p_media_items jsonb/i);
+  assert.match(multiMediaMigration, /grant execute on function public\.rim_telegram_bridge_publish_post[\s\S]*jsonb\) to service_role/i);
+  assert.match(multiMediaMigration, /jsonb_array_elements\(p\.media_items\)/i);
+  assert.match(multiMediaMigration, /app_can_view_channel\(p\.channel_id\)/i);
 });
