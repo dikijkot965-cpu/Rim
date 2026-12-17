@@ -8,7 +8,7 @@ const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/2026
 const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const mediaHelpers = await readFile(new URL('../supabase/functions/telegram-channel-bridge/telegram-media.js', import.meta.url), 'utf8');
-const privateMediaMigration = await readFile(new URL('../supabase/migrations/20261217130000_rim_telegram_private_image_bridge.sql', import.meta.url), 'utf8');
+const privateMediaMigration = await readFile(new URL('../supabase/migrations/20261217123559_rim_telegram_private_image_bridge.sql', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
   assert.match(migration, /enable row level security/i);
