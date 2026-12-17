@@ -129,7 +129,7 @@ test('finance navigation has exactly three destinations and exchange owns curren
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
   assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks'\]/);
-  assert.match(financeSurface, /activePane = \['currencies','issuance'\]\.includes\(pane\) \? 'exchange'/);
+  assert.match(financeSurface, /activePane = \['currencies','issuance','securities'\]\.includes\(pane\) \? 'exchange'/);
   assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks'\]\)/);
 });
 
