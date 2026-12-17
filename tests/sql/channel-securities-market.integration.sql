@@ -41,6 +41,7 @@ begin
     '00000000-0000-4000-8000-000000000101','bond','RIMB1','RIM Channel Bond',
     'Integration-test bond','TST',100,10000,10000,500,180,now()+interval '3 years','issue-rimb-test-01'
   );
+  perform set_config('request.jwt.claim.sub',u3::text,false);
   begin
     perform public.rim_security_issue_instrument(
       '00000000-0000-4000-8000-000000000101','equity','NOPE','Unauthorized Issue',
@@ -48,6 +49,7 @@ begin
     );
     raise exception 'non-owner issued securities for another channel';
   exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',u2::text,false);
 
   select market_id into market from public.rim_security_list_markets() where instrument_id=equity_id;
   if market is null then raise exception 'issued equity market missing'; end if;
