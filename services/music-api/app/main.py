@@ -69,11 +69,13 @@ def enforce_rate_limit(request: Request) -> None:
         # high-cardinality set of source addresses. Evict only expired LRU keys;
         # when every slot is active, fail closed instead of growing memory or
         # evicting a live client's quota.
-        while len(_request_times) >= MAX_RATE_LIMIT_KEYS:
-            oldest_key, oldest_events = next(iter(_request_times.items()))
-            if oldest_events and now - oldest_events[-1] <= RATE_WINDOW_SECONDS:
-                break
-            _request_times.pop(oldest_key, None)
+        if len(_request_times) >= MAX_RATE_LIMIT_KEYS:
+            expired_keys = [
+                stale_key for stale_key, stale_events in _request_times.items()
+                if not stale_events or now - stale_events[-1] > RATE_WINDOW_SECONDS
+            ]
+            for stale_key in expired_keys:
+                _request_times.pop(stale_key, None)
         if len(_request_times) >= MAX_RATE_LIMIT_KEYS:
             raise HTTPException(status_code=429, detail="Rate limit capacity reached; retry later.")
         events = deque()
