@@ -171,3 +171,49 @@ test('VAPID key rotation removes the old endpoint before subscribing with the ne
   assert.deepEqual(calls.map(call => call[0]), ['public_key', 'unsubscribe', 'subscribe']);
   assert.equal(calls[1][1], 'https://push.example/old');
 });
+
+
+test('concurrent push subscribe clicks share one browser and server registration operation', async () => {
+  const publicKeyBytes = new Uint8Array(65); publicKeyBytes[0] = 4;
+  const publicKey = globalThis.btoa(String.fromCharCode(...publicKeyBytes)).replace(/=/g, '');
+  let permissionRequests = 0;
+  let registrations = 0;
+  let browserSubscriptions = 0;
+  const actions = [];
+  const subscription = {
+    endpoint: 'https://push.example/concurrent',
+    toJSON: () => ({ endpoint: 'https://push.example/concurrent', keys: { p256dh: 'p256dh', auth: 'auth' } })
+  };
+  const pushManager = {
+    getSubscription: async () => null,
+    subscribe: async () => { browserSubscriptions += 1; return subscription; }
+  };
+  const service = new NotificationPreferencesService({
+    client: { functions: { invoke: async (_name, { body }) => {
+      actions.push(body.action);
+      if (body.action === 'public_key') return { data: { public_key: publicKey }, error: null };
+      return { data: { subscribed: true }, error: null };
+    } } },
+    getUser: () => ({ id: 'u1' }),
+    notify() {},
+    windowRef: {
+      isSecureContext: true,
+      atob: value => globalThis.atob(value),
+      navigator: { serviceWorker: {
+        register: async () => { registrations += 1; return {}; },
+        ready: Promise.resolve({ pushManager })
+      } },
+      PushManager: class {},
+      Notification: { requestPermission: async () => { permissionRequests += 1; return 'granted'; } }
+    }
+  });
+  const first = service.subscribePush();
+  const second = service.subscribePush();
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, true);
+  assert.equal(permissionRequests, 1);
+  assert.equal(registrations, 1);
+  assert.equal(browserSubscriptions, 1);
+  assert.deepEqual(actions, ['public_key', 'subscribe']);
+});
