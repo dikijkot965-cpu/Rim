@@ -453,3 +453,38 @@ test('incoming E2E messages require current membership of both sender and receiv
   assert.equal(wrongRecipient.ok, false);
   assert.match(wrongRecipient.error.message, /не адресован этому участнику/i);
 });
+
+test('secret direct chat is send-ready with registered devices and connected relay before optional identity ACK', async () => {
+  const responses = {
+    conversations: { data: { id: 'direct-first-message', type: 'direct', is_secret: true, e2e_mode: 'required', e2e_epoch: 1 }, error: null },
+    conversation_members: { data: [{ user_id: 'user-a' }, { user_id: 'user-b' }], error: null },
+  };
+  const client = {
+    rpc: async name => {
+      assert.equal(name, 'rim_e2e_get_scope_device_readiness');
+      return { data: [
+        { user_id: 'user-a', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+        { user_id: 'user-b', status: 'active', protocol_profile: 'OPEN-E2EE-SP1' },
+      ], error: null };
+    },
+    from(table) {
+      const query = {
+        select() { return query; },
+        eq() { return query; },
+        maybeSingle: async () => responses[table],
+        then(resolve, reject) { return Promise.resolve(responses[table]).then(resolve, reject); },
+      };
+      return query;
+    },
+  };
+  const repository = new E2EScopeRepository(client, {
+    protocolReady: false,
+    isTransportReady: () => true
+  });
+  const result = await repository.getScope({ type: 'direct', id: 'direct-first-message' }, 'user-a');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.readiness.ready, true);
+  assert.equal(result.value.readiness.transportReady, true);
+  assert.equal(result.value.readiness.identityVerified, false);
+  assert.equal(result.value.readiness.reason, null);
+});
