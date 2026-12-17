@@ -389,6 +389,16 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
           await replyToTelegram(chatId, "Эта беседа защищена E2E и недоступна через Telegram-бота. Откройте её непосредственно в RIM.");
           return json({ ok: true });
         }
+        if (reason.includes("telegram_photo_path_invalid") || reason.includes("conversation_membership_required")) {
+          await db.storage.from("chat-files").remove([imagePath]);
+          await replyToTelegram(chatId, "Выбранная беседа изменилась или больше недоступна. Обновите список через /chats и выберите беседу командой /use.");
+          return json({ ok: true, rejected_media: true });
+        }
+        if (reason.includes("telegram_bot_not_linked")) {
+          await db.storage.from("chat-files").remove([imagePath]);
+          await replyToTelegram(chatId, "Связь с ботом отключена. Для повторного подключения выполните /start.");
+          return json({ ok: true, rejected_media: true });
+        }
         throw new Error("telegram_photo_forward_failed");
       }
       messagePersisted = true;
