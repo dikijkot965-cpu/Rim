@@ -777,6 +777,25 @@ export class LocalMusicLibrary {
   }
 
   async exportDownloadedTrack(record) {
+    const bridge = getAndroidMusicBridge();
+    if (typeof bridge?.saveAudio === 'function') {
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(reader.error || new Error('Не удалось подготовить аудиофайл для Android.'));
+          reader.onload = () => {
+            const value = String(reader.result || ''), comma = value.indexOf(',');
+            if (comma < 0) reject(new Error('Не удалось прочитать аудиофайл.'));
+            else resolve(value.slice(comma + 1));
+          };
+          reader.readAsDataURL(record.blob);
+        });
+        await bridge.saveAudio({ fileName: record.fileName, mimeType: record.mimeType === 'application/octet-stream' ? 'audio/mpeg' : record.mimeType, base64 });
+        return 'Файл сохранён в папку Музыка/RIM на телефоне.';
+      } catch (error) {
+        this.logger?.warn?.('music.android.save.failed', { message: error?.message || String(error) });
+      }
+    }
     const url = URL.createObjectURL(record.blob);
     this.objectUrls.set('download:' + record.id, url);
     const anchor = (this.root?.ownerDocument || globalThis.document)?.createElement?.('a');
