@@ -25,3 +25,10 @@ test('consolidated policy preserves self-read and superadmin visibility for auth
 test('migration is narrowly scoped to policy consolidation', () => {
   assert.doesNotMatch(normalized, /alter table|drop table|truncate|delete from|update public\./);
 });
+
+test('PostgreSQL integration fixture exercises self and superadmin visibility', async () => {
+  const sql = await readFile(new URL('../tests/sql/e2e-diagnostics-policy-consolidation.integration.sql', import.meta.url), 'utf8');
+  assert.match(sql, /rim_e2e_diagnostics_read_policy_consolidation\.sql/);
+  assert.match(sql, /self-read policy exposed rows outside the current user/);
+  assert.match(sql, /superadmin policy did not preserve global diagnostics visibility/);
+});
