@@ -18,7 +18,7 @@ The SQL migration is now tracked at:
 
 `supabase/migrations/20261217040059_rim_rin_message_versions_atomic_rpc.sql`
 
-The production migration inventory includes version `20261217040059`. Live catalog verification confirmed the function is installed as `SECURITY DEFINER`, uses pinned `search_path = pg_catalog, public`, denies EXECUTE to `anon` and `authenticated`, and grants EXECUTE only to `service_role`. The repository Edge Function source calls the RPC and retains a missing-function compatibility fallback. The deployed Edge Function version still requires a separate source deployment before the transactional path is active in live requests.
+The production migration inventory includes version `20261217040059`. Live catalog verification confirmed the function is installed as `SECURITY DEFINER`, uses pinned `search_path = pg_catalog, public`, denies EXECUTE to `anon` and `authenticated`, and grants EXECUTE only to `service_role`. The repository Edge Function source calls the RPC and retains a missing-function compatibility fallback. The `rim-rin` Edge Function was deployed as ACTIVE version 12; its live `index.ts` was verified byte-for-byte against the current `main` source, including both transactional RPC call sites and the 1 MiB request-body guard.
 
 ## Verification
 
