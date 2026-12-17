@@ -215,7 +215,8 @@
       "tests/channel-securities-migration.test.js",
       "tests/channel-securities-workspace-ui.test.js",
       "tests/sql/channel-securities-market.integration.sql",
-      "tests/youtube-music-catalog.test.js"
+      "tests/youtube-music-catalog.test.js",
+      "tests/music-api-contract.test.js"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
