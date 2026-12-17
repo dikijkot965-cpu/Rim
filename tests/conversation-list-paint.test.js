@@ -43,3 +43,35 @@ test('paintList renders chat items with data-conversation-id', () => {
   assert.match(list.innerHTML, /Штаб/);
   assert.doesNotMatch(list.innerHTML, /onclick=/);
 });
+
+test('secret chat rows render a lock icon and protected tint marker', () => {
+  const list = {
+    innerHTML: '', dataset: {},
+    contains() { return true; },
+    addEventListener() {},
+    querySelectorAll() { return []; },
+    prepend() {},
+    appendChild() {},
+    insertBefore() {}
+  };
+  const controller = new ConversationListController({
+    repository: {},
+    getConversations: () => [{
+      id: 'secret-1', type: 'direct', title: 'Секретная переписка',
+      is_secret: true, e2e_mode: 'required'
+    }],
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: null }),
+    avatarUrlFor: async () => null,
+    documentRef: {
+      getElementById: id => id === 'chatList' ? list : null,
+      createElement: tag => ({ tagName: tag, className: '', dataset: {}, style: {}, setAttribute() {} })
+    },
+    windowRef: {}
+  });
+  controller.paintList();
+  assert.match(list.innerHTML, /rim-secret-chat/);
+  assert.match(list.innerHTML, /data-rim-e2e="required"/);
+  assert.match(list.innerHTML, /rim-secret-chat-indicator/);
+  assert.match(list.innerHTML, /🔒/);
+});
