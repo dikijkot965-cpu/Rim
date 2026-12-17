@@ -168,3 +168,11 @@ test('channel settings controller wires Telegram bridge create, toggle and delet
   for (const action of ['telegram-bridge-create', 'telegram-bridge-toggle', 'telegram-bridge-delete']) assert.ok(source.includes(action));
   assert.match(source, /functions\?\.invoke/);
 });
+
+test('Telegram bridge UI accepts t.me links and explains transport errors', () => {
+  const controller = readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /t\\\\\.me/);
+  assert.match(controller, /error\.context\.clone/);
+  assert.match(controller, /Не удалось связаться с Telegram Bridge/);
+  assert.match(controller, /telegram_webhook_rate_limited/);
+});
