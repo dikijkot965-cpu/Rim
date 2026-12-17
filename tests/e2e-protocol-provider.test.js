@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertE2EProtocolProvider,
+  createOpenE2EEProtocolProvider,
+  RIM_E2E_PROTOCOL_PROFILE
+} from '../src/security/e2e/protocol-provider.js';
+
+test('default provider maps the stable RIM profile to the pinned SDK policy', async () => {
+  let clientConfig = null;
+  let importCount = 0;
+  const primaryStore = { close() {} };
+  const sdk = {
+    async createSignalProtocolClient(config) {
+      clientConfig = config;
+      return { send() {} };
+    }
+  };
+  const provider = createOpenE2EEProtocolProvider({
+    importSdk: async () => { importCount += 1; return sdk; },
+    importWebSqliteStore: async () => ({ webSqliteStore: async options => ({ ...primaryStore, options }) }),
+    importWebStore: async () => ({ IndexedDbSignalProtocolStore: class { async initialize() { this.initialized = true; } } }),
+    importClientModule: async () => ({ bindSignalProtocolRelayLifecycle: () => () => {} })
+  });
+
+  const modules = await provider.load();
+  assert.equal((await provider.load()), modules, 'provider module loading is memoized');
+  assert.equal(importCount, 1);
+
+  const storage = await provider.openPrimaryStorage(modules, { name: 'rim-test.db', encryptionAtRest: true });
+  assert.equal(storage.options.name, 'rim-test.db');
+  assert.equal(storage.options.encryptionAtRest, true);
+
+  const client = await provider.createClient(modules, {
+    protocolProfile: RIM_E2E_PROTOCOL_PROFILE,
+    identity: { userId: 'account-a', deviceId: 1 },
+    adapters: { storage }
+  });
+  assert.equal(typeof client.send, 'function');
+  assert.deepEqual(clientConfig.protocol, { postQuantum: 'required', braid: 'required' });
+  assert.deepEqual(clientConfig.identity, { userId: 'account-a', deviceId: 1 });
+  assert.equal('protocolProfile' in clientConfig, false);
+  assert.equal(provider.bindLifecycle(modules, client, { currentState: 'active' }) instanceof Function, true);
+});
+
+test('provider owns fallback-store construction and account namespace metadata', async () => {
+  let instance;
+  class FallbackStore {
+    constructor() { instance = this; }
+    async initialize() { this.initialized = true; }
+  }
+  const provider = createOpenE2EEProtocolProvider({
+    importSdk: async () => ({}),
+    importWebSqliteStore: async () => ({}),
+    importWebStore: async () => ({ IndexedDbSignalProtocolStore: FallbackStore }),
+    importClientModule: async () => ({})
+  });
+  const modules = await provider.load();
+  const storage = await provider.openFallbackStorage(modules, { name: 'account-hash-device-1.db' });
+  assert.equal(storage, instance);
+  assert.equal(storage.dbName, 'account-hash-device-1.db');
+  assert.equal(storage.storeIdentity, 'account-hash-device-1.db');
+  assert.equal(storage.initialized, true);
+});
+
+test('runtime rejects incomplete or incompatible provider adapters', () => {
+  assert.throws(() => assertE2EProtocolProvider({}), /incomplete/);
+  assert.throws(() => assertE2EProtocolProvider({
+    contractVersion: 999,
+    load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {}, bindLifecycle() {}
+  }), /contract version/);
+});
