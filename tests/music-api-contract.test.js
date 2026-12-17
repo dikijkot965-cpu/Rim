@@ -106,6 +106,8 @@ test('music API per-IP rate limiter has bounded key cardinality and fails closed
   assert.match(source, /MAX_RATE_LIMIT_KEYS = 5000/);
   assert.match(source, /OrderedDict\[str, deque\[float\]\]/);
   assert.match(source, /Rate limit capacity reached; retry later/);
-  assert.match(source, /oldest_events and now - oldest_events\[-1\] <= RATE_WINDOW_SECONDS/);
+  assert.match(source, /expired_keys = \[/);
+  assert.match(source, /now - stale_events\[-1\] > RATE_WINDOW_SECONDS/);
+  assert.match(source, /raise HTTPException\(status_code=429, detail="Rate limit capacity reached; retry later\."\)/);
   assert.match(source, /_request_times\.move_to_end\(key\)/);
 });

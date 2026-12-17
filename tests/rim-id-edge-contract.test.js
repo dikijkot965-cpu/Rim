@@ -63,7 +63,7 @@ test('RIM ID connection management is user-scoped and revokes both token familie
 });
 
 test('RIM Auto Lab is owner-only and read-only except for its diagnostics run record', () => {
-  assert.match(autoLab, /admin\.auth\.getUser\(jwt\)/);
+  assert.match(autoLab, /db\.auth\.getUser\(jwt\)/);
   assert.match(autoLab, /auth\.user\.id !== ownerId/);
   assert.match(autoLab, /body\.action !== "run"/);
   assert.match(autoLab, /count: "exact", head: true/);
