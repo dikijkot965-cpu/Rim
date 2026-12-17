@@ -43,7 +43,7 @@ begin
     if p_content is null or length(btrim(p_content)) = 0 or length(btrim(p_content)) > 12000 then
       raise exception using errcode = '22023', message = 'message_id_and_valid_content_required';
     end if;
-    if v_latest_no is null or v_target.content is distinct from v_message.content then
+    if v_latest_no is null or v_latest_content is distinct from v_message.content then
       v_next_no := coalesce(v_latest_no, 0) + 1;
       insert into public.rim_rin_message_versions(message_id, user_id, version_no, content)
       values (p_message_id, p_user_id, v_next_no, v_message.content);
@@ -56,7 +56,7 @@ begin
     update public.rim_rin_messages set content = btrim(p_content)
     where id = p_message_id and user_id = p_user_id
     returning * into v_message;
-    return jsonb_build_object('message', to_jsonb(v_message));
+    return jsonb_build_object('message', jsonb_build_object('id', v_message.id, 'role', v_message.role, 'content', v_message.content, 'created_at', v_message.created_at));
   elsif p_action = 'restore' then
     if p_version_no is null or p_version_no < 1 then
       raise exception using errcode = '22023', message = 'message_id_and_version_required';
@@ -77,7 +77,7 @@ begin
       where id = p_message_id and user_id = p_user_id
       returning * into v_message;
     end if;
-    return jsonb_build_object('message', to_jsonb(v_message));
+    return jsonb_build_object('message', jsonb_build_object('id', v_message.id, 'role', v_message.role, 'content', v_message.content, 'created_at', v_message.created_at));
   else
     raise exception using errcode = '22023', message = 'unsupported_message_version_action';
   end if;
