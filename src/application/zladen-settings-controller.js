@@ -1,5 +1,3 @@
-import { escapeHtml } from '../core/html.js';
-
 export class ZladenSettingsController {
   constructor({ service, isOwner = () => false, notify = () => {}, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
     this.service = service;
