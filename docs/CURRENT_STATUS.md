@@ -173,7 +173,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 181 applied production migrations; 181 local SQL sources; 181 exact version matches; db push blocked.
+- Production migration ledger: 182 applied production migrations; 182 local SQL sources; 182 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
@@ -678,4 +678,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Verified the Edge Function health endpoint reports `ok=true` and `telegram_token_configured=true`; the secret value is never returned.
 - Backend mapping management supports list/create/activate/deactivate/delete and webhook setup. Creating a mapping verifies Telegram bot administrator status and RIM channel ownership; E2E-enabled RIM channels are rejected.
 - Text and photo posts are supported; edits update the corresponding RIM post; the delivery ledger and post write are atomic. Video/document/audio/voice/animation payloads currently preserve source text/link with a clear unsupported-media note. Albums are currently mirrored as individual posts.
-- The owner-facing channel-settings UI now supports adding a public Telegram username or numeric channel ID, listing mappings, pausing/resuming and deleting them. Activation remains pending until the owner adds the bot as administrator in the source channel and creates the mapping for the chosen RIM destination. No channel identifiers were available in this implementation session.
+- The owner-facing channel-settings UI now supports adding a public Telegram username or numeric channel ID, listing mappings, pausing/resuming and deleting them. Added a narrow Storage SELECT policy so channel viewers can access only media paths referenced by posts in channels they can view. Activation remains pending until the owner adds the bot as administrator in the source channel and creates the mapping for the chosen RIM destination. No channel identifiers were available in this implementation session.
