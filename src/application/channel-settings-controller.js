@@ -279,16 +279,16 @@ export class ChannelSettingsController {
         const source = escapeHtml(item.telegram_username ? '@' + item.telegram_username : String(item.telegram_chat_id));
         const status = item.is_active ? 'Активен' : 'Приостановлен';
         const toggleLabel = item.is_active ? 'Приостановить' : 'Включить';
-        return \`<div class="rim-cs-telegram-bridge-row">
-          <div class="rim-cs-telegram-bridge-copy"><b>\${title}</b><small>\${source} · \${status}</small></div>
+        return `<div class="rim-cs-telegram-bridge-row">
+          <div class="rim-cs-telegram-bridge-copy"><b>${title}</b><small>${source} · ${status}</small></div>
           <div class="rim-channel-member-actions">
-            <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-toggle" data-bridge-id="\${escapeHtml(item.id)}" data-next-active="\${String(!item.is_active)}">\${toggleLabel}</button>
-            <button class="action-btn danger-btn" type="button" data-rim-cs-action="telegram-bridge-delete" data-bridge-id="\${escapeHtml(item.id)}">Удалить</button>
+            <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-toggle" data-bridge-id="${escapeHtml(item.id)}" data-next-active="${String(!item.is_active)}">${toggleLabel}</button>
+            <button class="action-btn danger-btn" type="button" data-rim-cs-action="telegram-bridge-delete" data-bridge-id="${escapeHtml(item.id)}">Удалить</button>
           </div>
-        </div>\`;
+        </div>`;
       }).join('');
     } catch (error) {
-      if (root?.isConnected) output.innerHTML = \`<p class="notice">\${escapeHtml(error?.message || 'Не удалось загрузить подключения.')}</p>\`;
+      if (root?.isConnected) output.innerHTML = `<p class="notice">${escapeHtml(error?.message || 'Не удалось загрузить подключения.')}</p>`;
       this.logger?.warn?.('channels.telegram_bridge.list.failed', { message: error?.message });
     }
   }
