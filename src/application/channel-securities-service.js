@@ -111,6 +111,11 @@ export class ChannelSecuritiesService {
     });
   }
 
+  subscribeToQuotes(marketId,onTick) {
+    this.requireUser();
+    return this.repository.subscribeToQuotes(requiredId(marketId,'Market ID'),onTick);
+  }
+
   cancelOrder(orderId) {
     return capture(async()=>{this.requireUser();return this.repository.cancelOrder(requiredId(orderId,'Order ID'));});
   }
