@@ -71,6 +71,14 @@ test('external catalog offers a download action for every result and paginates',
   assert.ok(source.includes('this.catalogHasMore = rows.length === this.catalogPageSize'));
 });
 
+test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /Запрос загрузки отправлен Audius/);
+  assert.match(source, /Фактическую выдачу файла определяет ответ источника/);
+  assert.ok(source.includes("this.catalogStatus === 'В Audius совпадений не найдено.'"));
+  assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
+});
+
 test('catalog pagination ignores results from a superseded search', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   const start = source.indexOf('  async loadMoreCatalog()');
