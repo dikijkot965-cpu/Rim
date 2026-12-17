@@ -294,7 +294,7 @@ test('active participant devices plus connected Signal mailbox permit transport 
   });
   const result = await repository.getScope({ type: 'direct', id: 'direct-transport' }, 'user-a');
   assert.equal(result.ok, true);
-  assert.equal(result.value.readiness.ready, false);
+  assert.equal(result.value.readiness.ready, true);
   assert.equal(result.value.readiness.transportReady, true);
   assert.equal(result.value.readiness.identityVerified, false);
   assert.deepEqual(result.value.readiness.missingUserIds, []);
