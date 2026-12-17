@@ -198,3 +198,23 @@ test('Audius downloads are streamed with a strict size bound before IndexedDB an
   assert.match(source, /this\.uploadToCloud\(\[record\]\)/);
   assert.match(source, /exportDownloadedTrack\(record\)/);
 });
+
+
+test('YouTube Music embeds the official player and records real playback sessions', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /new YT\.Player/);
+  assert.match(source, /handleYouTubeStateChange/);
+  assert.match(source, /recordYouTubePlaybackTick/);
+  assert.match(source, /completedForSession/);
+  assert.match(source, /music_catalog_saves/);
+});
+
+test('music analytics dashboard separates offline files from saved catalog links', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const stats = await readFile(new URL('../src/domain/music-statistics.js', import.meta.url), 'utf8');
+  assert.match(source, /rim-music-kpis/);
+  assert.match(source, /rim-music-week-chart/);
+  assert.match(source, /downloadedTrackCount/);
+  assert.match(stats, /catalogTrackCount/);
+  assert.match(stats, /downloadedTrackCount/);
+});
