@@ -35,3 +35,17 @@ Run:
     npm run build:cloudflare
 
 The test suite uses a mocked fetch implementation and does not download real music.
+
+## Search result pagination and availability UI
+
+The catalog view requests 20 results at a time and offers a "Показать ещё" control when a full page is returned. Additional pages append without replacing existing results, and stale page responses are discarded if the user starts a different search.
+
+Each result displays playback availability separately from download availability. The download control appears only when the provider explicitly marks the track downloadable; otherwise the UI states that downloading is unavailable from the provider. This is a provider capability signal, not a promise that every browser or network will complete a transfer.
+
+## User-side verification
+
+1. Open **Музыка** and search for an artist or track.
+2. Confirm that each result shows its title, artist, source, playback action when streamable, and download availability.
+3. Scroll to **Показать ещё** when more results exist; verify that the next page is appended and earlier results remain visible.
+4. Start another search while a page is loading; results from the older query must not be mixed into the new result list.
+5. For tracks marked downloadable, test the provider-direct download. For tracks marked unavailable, confirm that RIM does not expose a bypass action.
