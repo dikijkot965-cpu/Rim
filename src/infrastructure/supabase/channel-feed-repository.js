@@ -9,7 +9,7 @@ async function signPostMedia(client, posts) {
   const paths = [...new Set((posts || []).flatMap(post => [
     post?.image_path,
     ...(Array.isArray(post?.media_items) ? post.media_items.map(item => item?.path) : [])
-  ]).filter(path => typeof path === 'string' && path.length > 0)];
+  ]).filter(path => typeof path === 'string' && path.length > 0))];
   const signedByPath = new Map();
   for (let offset = 0; offset < paths.length; offset += 100) {
     try {
