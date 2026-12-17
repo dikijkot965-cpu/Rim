@@ -114,7 +114,7 @@ test('provider does not create an SDK group-state store for incompatible storage
     deleteMetadata: async () => {}
   };
   const groupStore = await provider.createGroupStateStore(modules, { storage });
-  assert.equal(typeof groupStore.get, 'function');
-  assert.equal(typeof groupStore.set, 'function');
-  assert.equal(typeof groupStore.delete, 'function');
+  assert.equal(typeof groupStore.getGroupState, 'function');
+  assert.equal(typeof groupStore.storeGroupState, 'function');
+  assert.equal(typeof groupStore.deleteGroupState, 'function');
 });
