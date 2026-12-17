@@ -98,3 +98,10 @@ test('Telegram channel bridge accepts private messages and preserves channel pos
   assert.match(edge, /rim_telegram_claim_notifications/);
   assert.match(edge, /url\.pathname\.endsWith\("\/dispatch"\)/);
 });
+
+
+test('Telegram media downloader uses a defined MIME allowlist and bounded network timeout', () => {
+  assert.match(edge, /isAllowedMediaMimeType\\(requestedMime\\)/);
+  assert.match(edge, /AbortSignal\\.timeout\\(8000\\)/);
+  assert.match(mediaHelpers, /function isAllowedMediaMimeType/);
+});

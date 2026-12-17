@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectTelegramMedia,
+  isAllowedMediaMimeType,
   mimeTypeForExtension,
   readBoundedRequest,
   readBoundedResponse,
@@ -96,4 +97,19 @@ test('MIME lookup for extension is exported and handles unknown extensions safel
   assert.equal(mimeTypeForExtension('webm'), 'video/webm');
   assert.equal(mimeTypeForExtension('tgs'), null);
   assert.equal(mimeTypeForExtension('unknown'), null);
+});
+
+
+test('Telegram bridge MIME allowlist accepts supported media and downgrades unknown types', () => {
+  for (const mime of [
+    'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+    'video/mp4', 'video/webm', 'video/quicktime',
+    'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/aac', 'audio/wav',
+    'application/pdf', 'application/zip', 'application/octet-stream'
+  ]) assert.equal(isAllowedMediaMimeType(mime), true, mime);
+  assert.equal(isAllowedMediaMimeType('IMAGE/PNG'), true);
+  assert.equal(isAllowedMediaMimeType('text/html'), false);
+  assert.equal(isAllowedMediaMimeType('application/x-msdownload'), false);
+  assert.equal(isAllowedMediaMimeType(''), false);
+  assert.equal(isAllowedMediaMimeType(null), false);
 });

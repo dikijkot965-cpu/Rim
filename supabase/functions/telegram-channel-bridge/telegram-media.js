@@ -1,5 +1,16 @@
 export const MAX_TELEGRAM_FILE_BYTES = 20 * 1024 * 1024;
 
+const ALLOWED_MEDIA_MIME_TYPES = new Set([
+  "application/octet-stream", "application/pdf", "application/zip",
+  "audio/aac", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav",
+  "image/gif", "image/jpeg", "image/png", "image/webp",
+  "video/mp4", "video/quicktime", "video/webm"
+]);
+
+export function isAllowedMediaMimeType(value) {
+  return ALLOWED_MEDIA_MIME_TYPES.has(String(value ?? "").trim().toLowerCase());
+}
+
 const MIME_BY_EXTENSION = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
   mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime",

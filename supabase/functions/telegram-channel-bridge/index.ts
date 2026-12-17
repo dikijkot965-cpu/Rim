@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import {
   MAX_TELEGRAM_FILE_BYTES,
+  isAllowedMediaMimeType,
   collectTelegramMedia,
   mimeTypeForExtension,
   readBoundedRequest,
@@ -88,12 +89,14 @@ async function downloadTelegramMedia(descriptor: any, channelId: string, message
   }
   const fileSize = Number(file?.file_size ?? 0);
   if (Number.isFinite(fileSize) && fileSize > MAX_TELEGRAM_FILE_BYTES) throw new Error("telegram_media_too_large");
-  const response = await fetch("https://api.telegram.org/file/bot" + TELEGRAM_BOT_TOKEN + "/" + filePath);
+  const response = await fetch("https://api.telegram.org/file/bot" + TELEGRAM_BOT_TOKEN + "/" + filePath, {
+    signal: AbortSignal.timeout(8000)
+  });
   if (!response.ok) throw new Error("telegram_file_download_failed");
   const bytes = await readBoundedResponse(response);
   const extension = safeMediaExtension(filePath, descriptor.mime_type, descriptor.kind);
   const requestedMime = String(descriptor.mime_type || mimeTypeForExtension(extension) || "application/octet-stream").toLowerCase();
-  const contentType = ALLOWED_MEDIA_MIME_TYPES.has(requestedMime) ? requestedMime : "application/octet-stream";
+  const contentType = isAllowedMediaMimeType(requestedMime) ? requestedMime : "application/octet-stream";
   const path = "channels/" + channelId + "/telegram/" + String(message.chat.id) + "/" +
     String(message.message_id) + "/" + String(index) + "." + extension;
   const { error } = await db.storage.from("chat-files").upload(path, bytes, {
