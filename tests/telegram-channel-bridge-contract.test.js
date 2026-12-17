@@ -164,3 +164,13 @@ test('Private Telegram /last returns image paths and preserves safe attachment p
   assert.match(historyMediaMigration, /chat_message_attachments/);
   assert.match(historyMediaMigration, /m\.sticker_id is not null/);
 });
+
+test('Telegram bridge avoids redundant setWebhook calls and handles Telegram retry_after', () => {
+  assert.match(edge, /getWebhookInfo/);
+  assert.match(edge, /alreadyConfigured/);
+  assert.match(edge, /if \(!alreadyConfigured\)/);
+  assert.match(edge, /telegram_rate_limited/);
+  assert.match(edge, /telegram_webhook_rate_limited/);
+  assert.match(edge, /member list is inaccessible/);
+  assert.match(edge, /return json\(\{ error: "telegram_bot_must_be_channel_admin"/);
+});
