@@ -17,6 +17,7 @@ declare
   v_message public.rim_rin_messages%rowtype;
   v_target public.rim_rin_message_versions%rowtype;
   v_latest_no integer;
+  v_latest_content text;
   v_next_no integer;
 begin
   if p_user_id is null or p_message_id is null then
@@ -32,7 +33,7 @@ begin
     raise exception using errcode = 'P0002', message = 'message_not_found';
   end if;
 
-  select version_no, content into v_latest_no, v_target.content
+  select version_no, content into v_latest_no, v_latest_content
   from public.rim_rin_message_versions
   where message_id = p_message_id and user_id = p_user_id
   order by version_no desc
@@ -67,7 +68,7 @@ begin
       raise exception using errcode = 'P0002', message = 'message_version_not_found';
     end if;
     if v_target.content is distinct from v_message.content then
-      if v_latest_no is null or v_target.content is distinct from v_message.content then
+      if v_latest_no is null or v_latest_content is distinct from v_message.content then
         v_next_no := coalesce(v_latest_no, 0) + 1;
         insert into public.rim_rin_message_versions(message_id, user_id, version_no, content)
         values (p_message_id, p_user_id, v_next_no, v_message.content);
