@@ -1,5 +1,6 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
 import { RimSignalGroupStateStore } from './signal-group-state-store.js';
+import { assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
 
 function createDocumentAppState(environment) {
   const document = environment?.document;
@@ -77,6 +78,7 @@ export class RimSignalProtocolRuntime {
     importWebSqliteStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web-sqlite'),
     importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'),
     importClientModule = () => import('@open-e2ee/signal-protocol-sdk/client'),
+    protocolProvider = null,
     environment = globalThis } = {}) {
     this.getUser = getUser;
     this.relayFactory = relayFactory;
@@ -97,6 +99,10 @@ export class RimSignalProtocolRuntime {
     this.importWebSqliteStore = importWebSqliteStore;
     this.importWebStore = importWebStore;
     this.importClientModule = importClientModule;
+    this.protocolProvider = assertE2EProtocolProvider(protocolProvider || createOpenE2EEProtocolProvider({
+      importSdk, importWebSqliteStore, importWebStore, importClientModule
+    }));
+    this.protocolModules = null;
     this.environment = environment;
     this.client = null;
     this.storage = null;
@@ -173,18 +179,16 @@ export class RimSignalProtocolRuntime {
       if (!this.environment.isSecureContext || !this.environment.indexedDB || !this.environment.crypto?.subtle) {
         throw new Error('Для E2E нужны HTTPS, IndexedDB и Web Crypto в браузере.');
       }
-      const webSqlite = await this.importWebSqliteStore();
-      this.#assertActiveAccount(userId, 'загрузка хранилища привязки устройства', generation);
-      if (typeof webSqlite.webSqliteStore !== 'function') throw new Error('OPFS SQLite store недоступен в установленной версии Signal SDK.');
+      const providerModules = await this.protocolProvider.load();
+      this.#assertActiveAccount(userId, 'загрузка протокольного провайдера для хранилища привязки', generation);
       const digest = await this.environment.crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
       const suffix = Array.from(new Uint8Array(digest).slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
       const name = `rim-signal-${suffix}-d${slot}.db`;
       let storage;
-      let storageBackend = 'web-sqlite-opfs';
+      let storageBackend = this.protocolProvider.primaryStorageBackend || 'encrypted-primary';
       try {
-        storage = await webSqlite.webSqliteStore({
-          name,
-          encryptionAtRest: true,
+        storage = await this.protocolProvider.openPrimaryStorage(providerModules, {
+          name, encryptionAtRest: true,
           workerUrl: new URL('./e2e/sqlite-worker.js', import.meta.url),
           wasmUrl: new URL('./e2e/sqlite3.wasm', import.meta.url)
         });
@@ -196,15 +200,10 @@ export class RimSignalProtocolRuntime {
           throw error;
         }
         try {
-          const webStore = await this.importWebStore();
-          this.#assertActiveAccount(userId, 'загрузка IndexedDB-хранилища привязки устройства', generation);
-          if (typeof webStore.IndexedDbSignalProtocolStore !== 'function') throw new Error('IndexedDB fallback is unavailable in the installed Signal SDK.');
-          storage = new webStore.IndexedDbSignalProtocolStore();
-          storage.dbName = name;
-          storage.storeIdentity = name;
-          await storage.initialize();
+          storage = await this.protocolProvider.openFallbackStorage(providerModules, { name });
+          this.#assertActiveAccount(userId, 'открытие резервного хранилища привязки устройства', generation);
           this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища привязки устройства', generation);
-          storageBackend = 'indexeddb-record-cipher-fallback';
+          storageBackend = this.protocolProvider.fallbackStorageBackend || 'encrypted-fallback';
         } catch (fallbackError) {
           try { await storage?.close?.(); } catch { /* preserve the original error */ }
           throw fallbackError;
@@ -333,11 +332,9 @@ export class RimSignalProtocolRuntime {
       throw new Error('Для E2E нужны HTTPS, IndexedDB и Web Crypto в браузере.');
     }
 
-    const [sdk, webSqlite] = await Promise.all([this.importSdk(), this.importWebSqliteStore()]);
-    this.#assertActiveAccount(userId, 'загрузка SDK', generation);
-    if (typeof sdk.createSignalProtocolClient !== 'function' || typeof webSqlite.webSqliteStore !== 'function') {
-      throw new Error('Установленная версия Signal Protocol SDK не содержит ожидаемого browser API.');
-    }
+    const providerModules = await this.protocolProvider.load();
+    this.#assertActiveAccount(userId, 'загрузка протокольного провайдера', generation);
+    const sdk = providerModules?.sdk || null;
     let approvalVault = null;
     let approvalRecord = null;
     let requestedDeviceId = 1;
@@ -373,7 +370,7 @@ export class RimSignalProtocolRuntime {
     // a second account cannot reuse the first account's local identity/session DB.
     let storage;
     let groupStore = null;
-    let storageBackend = 'web-sqlite-opfs';
+    let storageBackend = this.protocolProvider.primaryStorageBackend || 'encrypted-primary';
     if (this.preopenedDeviceStore) {
       storage = this.preopenedDeviceStore.storage;
       storageBackend = this.preopenedDeviceStore.storageBackend;
@@ -381,11 +378,9 @@ export class RimSignalProtocolRuntime {
       this.preopenedDeviceStore = null;
     } else {
       try {
-        storage = await webSqlite.webSqliteStore({
+        storage = await this.protocolProvider.openPrimaryStorage(providerModules, {
           name: storageName,
           encryptionAtRest: true,
-          // These same-origin assets are emitted by scripts/build-cloudflare.mjs.
-          // The SDK's worker and Wasm are not discovered automatically by the main app bundle.
           workerUrl: new URL('./e2e/sqlite-worker.js', import.meta.url),
           wasmUrl: new URL('./e2e/sqlite3.wasm', import.meta.url)
         });
@@ -407,7 +402,7 @@ export class RimSignalProtocolRuntime {
           storage.storeIdentity = storageName;
           await storage.initialize();
           this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища', generation);
-          storageBackend = 'indexeddb-record-cipher-fallback';
+          storageBackend = this.protocolProvider.fallbackStorageBackend || 'encrypted-fallback';
         } catch (fallbackError) {
           try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
           throw fallbackError;
@@ -484,15 +479,13 @@ export class RimSignalProtocolRuntime {
       const adapters = { storage };
       if (relay) adapters.relay = relay;
       this.#assertActiveAccount(userId, 'создание криптографического клиента', generation);
-      client = await sdk.createSignalProtocolClient({
-        // SDK 14.7.0 reads deviceId from identity.deviceId, not the top-level config.
+      client = await this.protocolProvider.createClient(providerModules, {
+        // This is the stable RIM provider contract. Vendor-specific options are
+        // translated inside the selected provider adapter, not in this runtime.
+        protocolProfile: RIM_E2E_PROTOCOL_PROFILE,
         identity: { userId, deviceId },
         adapters,
-        // RIM currently delivers private-group messages by pairwise Signal fan-out.
-        // Do not activate the SDK's group-session manager unless the relay exposes
-        // its complete groupServer contract; a store alone is not sufficient.
         ...(groupStore && relay?.groupServer ? { groups: { store: groupStore } } : {}),
-        protocol: { postQuantum: 'required', braid: 'required' },
         hooks: {
           onMessageDecrypted: async message => {
             // Control frames are processed only after Signal SDK decryption and
@@ -517,6 +510,7 @@ export class RimSignalProtocolRuntime {
     }
 
     this.client = client;
+    this.protocolModules = providerModules;
     this.storage = storage;
     this.groupStore = groupStore;
     this.relay = relay;
@@ -690,14 +684,12 @@ export class RimSignalProtocolRuntime {
     const appState = createDocumentAppState(this.environment);
     if (!appState) return false;
     try {
-      const clientModule = await this.importClientModule();
+      const unsubscribe = await this.protocolProvider.bindLifecycle(this.protocolModules, client, appState);
       this.#assertActiveAccount(userId, 'загрузка relay lifecycle binding', generation);
       if (this.client !== client) return false;
-      if (typeof clientModule?.bindSignalProtocolRelayLifecycle !== 'function') {
-        throw new Error('SDK relay lifecycle binding is unavailable.');
-      }
+      if (typeof unsubscribe !== 'function') return false;
       try { this.relayLifecycleUnsubscribe?.(); } catch { /* best effort */ }
-      this.relayLifecycleUnsubscribe = clientModule.bindSignalProtocolRelayLifecycle(client, appState);
+      this.relayLifecycleUnsubscribe = unsubscribe;
       return true;
     } catch (error) {
       const errorName = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
