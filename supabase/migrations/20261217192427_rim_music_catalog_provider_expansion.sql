@@ -1,3 +1,4 @@
+-- Allow Audius and YouTube Music catalog links to share owner-scoped playback statistics.
 alter table public.music_catalog_saves
   drop constraint if exists music_catalog_saves_provider_check,
   drop constraint if exists music_catalog_saves_provider_track_id_check,
