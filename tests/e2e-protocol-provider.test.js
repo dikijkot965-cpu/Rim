@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  assertE2EProtocolClient,
   assertE2EProtocolProvider,
   createOpenE2EEProtocolProvider,
   RIM_E2E_PROTOCOL_PROFILE
@@ -13,7 +14,10 @@ test('default provider maps the stable RIM profile to the pinned SDK policy', as
   const sdk = {
     async createSignalProtocolClient(config) {
       clientConfig = config;
-      return { send() {} };
+      return {
+        send() {}, syncToServer() {}, startRelaySubscription() {},
+        stopRelaySubscription() {}, rotatePreKeys() {}, checkPreKeyStatus() {}
+      };
     }
   };
   const provider = createOpenE2EEProtocolProvider({
@@ -37,6 +41,7 @@ test('default provider maps the stable RIM profile to the pinned SDK policy', as
     adapters: { storage }
   });
   assert.equal(typeof client.send, 'function');
+  assert.equal(assertE2EProtocolClient(client), client);
   assert.deepEqual(clientConfig.protocol, { postQuantum: 'required', braid: 'required' });
   assert.deepEqual(clientConfig.identity, { userId: 'account-a', deviceId: 1 });
   assert.equal('protocolProfile' in clientConfig, false);
@@ -61,6 +66,10 @@ test('provider owns fallback-store construction and account namespace metadata',
   assert.equal(storage.dbName, 'account-hash-device-1.db');
   assert.equal(storage.storeIdentity, 'account-hash-device-1.db');
   assert.equal(storage.initialized, true);
+});
+
+test('runtime rejects incomplete provider clients before starting subscriptions', () => {
+  assert.throws(() => assertE2EProtocolClient({ send() {} }), /incomplete/);
 });
 
 test('runtime rejects incomplete or incompatible provider adapters', () => {
