@@ -501,7 +501,11 @@
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
-    "db_push_allowed": false
+    "db_push_allowed": false,
+    "production_applied_migration_count": 187,
+    "repository_migration_file_count": 187,
+    "exact_version_matches": 187,
+    "applied_migrations_missing_local_source": 0
   },
   "production_security_snapshot": {
     "public_table_count": 188,
