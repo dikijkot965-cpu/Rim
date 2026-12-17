@@ -559,7 +559,9 @@ async function handleAction(actor: Actor, body: any) {
       const { data: membership, error: membershipError } = await db.from("conversation_members")
         .select("conversation_id").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
       if (membershipError || !membership) throw new Error("not_a_conversation_member");
-      const { data: botRegistry } = await db.from("rim_rin_bot_registry").select("bot_user_id").eq("id", true).maybeSingle();
+      const { data: botRegistry, error: botRegistryError } = await db.from("rim_rin_bot_registry")
+        .select("bot_user_id").eq("id", true).maybeSingle();
+      if (botRegistryError) throw botRegistryError;
       if (conversation.type === "direct" && botRegistry?.bot_user_id &&
           conversation.direct_key === [actor.id, botRegistry.bot_user_id].sort().join("_")) {
         throw new Error("rin_direct_chat_is_not_a_shared_conversation");
@@ -568,9 +570,6 @@ async function handleAction(actor: Actor, body: any) {
         .select("read_enabled,background_read_enabled").eq("conversation_id", id).eq("user_id", actor.id).maybeSingle();
       if (ownAccessError) throw ownAccessError;
       if (ownAccess?.read_enabled !== true) throw new Error("enable_rin_read_access_for_this_chat_first");
-      const { data: botRegistry, error: botRegistryError } = await db.from("rim_rin_bot_registry")
-        .select("bot_user_id").eq("id", true).maybeSingle();
-      if (botRegistryError) throw botRegistryError;
       const consentStatus = await getSharedConversationConsentStatus(id, botRegistry?.bot_user_id || null);
       if (!consentStatus.allReadConsented) throw new Error("all_participants_must_enable_rin_read_access");
       const { data: liveRows, error: rowsError } = await db.from("chat_messages")
