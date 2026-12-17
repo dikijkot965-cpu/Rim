@@ -53,7 +53,7 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 ## Production verification — 2026-12-17 (updated)
 
 - **Active Edge Function:** `telegram-channel-bridge` v11. `telegram-auth` remains v12. The deployed v11 `index.ts` and `telegram-media.js` match main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte. Deployed bundle SHA-256: `9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1`.
-- **Migration parity:** 192 production migrations / 192 repository SQL sources / 192 exact version matches, including private Telegram image RPCs. Broad `supabase db push` remains disabled; migrations are applied individually after review.
+- **Migration parity:** 194 production migrations / 194 repository SQL sources / 194 exact version matches, including private Telegram image RPCs. Broad `supabase db push` remains disabled; migrations are applied individually after review.
 - **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with `sent=0` and `failed=0`.
 - **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Downloads are streamed with a hard 20 MB limit and an 8-second network timeout. MIME types are now checked through an explicit allowlist; unsupported values are downgraded to `application/octet-stream` rather than reaching an undefined runtime variable.
 - **Private bot media:** personal chats now support inbound Telegram photos and image documents (JPG, PNG, WEBP, GIF) up to 5 MiB, plus outbound RIM image notifications via short-lived signed URLs. Other files, voice/video, edit and delete synchronization remain unsupported. E2E and secret conversations remain excluded.
@@ -71,3 +71,7 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - Production migration `20261217123559` is applied and the production/repository migration ledger is aligned at 192/192.
 - Automated verification passed on main: 1,672 unit/regression tests, 6 Signal Relay integration tests, 3 browser smoke tests, PostgreSQL private-image bridge integration, platform hardening and Pages deployment.
 - No linked-user production round trip has yet been performed: current active bot-link count is zero.
+## `/last` image history
+- The private bot's `/last [N]` now has source support for sending image messages and GIFs inline, with short-lived signed URLs. Other attachments retain safe placeholder text. Messages are sent in chronological order.
+- The history RPC checks active link, selected conversation membership, `e2e_mode='off'`, `is_secret=false`, and message-level encryption markers. Its execution is restricted to `service_role`.
+- Production migrations `20261217124904` and `20261217125005` are applied. The Edge Function v13 deployment is pending automated verification.
