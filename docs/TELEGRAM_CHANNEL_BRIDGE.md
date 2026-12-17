@@ -27,15 +27,17 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 ## Delivery behavior and limits
 - New channel posts and edited channel posts are received by webhook.
 - A delivery ledger deduplicates Telegram message IDs per mapping; the database publication RPC inserts/edits the RIM post and commits the delivery record in one transaction.
-- Text, captions and photo media are mirrored. Photos are copied into the existing private `chat-files` bucket and referenced by `channel_posts.image_path`.
-- Videos, documents, audio, voice notes and animations currently retain source text/link with an explicit unsupported-media note; they are not silently represented as copied media.
+- Text, captions, photos, videos, GIF animations, stickers, video notes, audio, voice notes, documents and supported paid-media attachments are copied into the existing private `chat-files` bucket. A JSON `channel_posts.media_items` manifest stores safe display metadata and object paths; `image_path` remains populated for the first photo/static image to preserve legacy clients.
+- The channel feed signs every referenced object and renders native image, video, audio and download controls. WebM video stickers and MP4 animations loop inline; static WebP stickers render as images. Animated `.tgs` stickers are preserved as downloadable files with their emoji label, but are not yet animated in the RIM feed because the current client has no TGS/Lottie renderer.
+- The hosted Telegram Bot API `getFile` download limit is 20 MB per file. Larger files are recorded as failed deliveries and Telegram retries the webhook; support for larger files requires a separately operated local Bot API server or another authorized media transport.
 - Protected Telegram content cannot be copied through Telegram's Bot API.
 - Posts are authored by the RIM channel owner and include a source link when available.
-- Telegram album items arrive as separate message updates and are mirrored as separate RIM posts.
+- Telegram album items arrive as separate message updates and are currently mirrored as separate RIM posts; the media-group ID is retained in the delivery ledger for future album grouping.
 - Failed deliveries are recorded for diagnostics. Repeated Telegram webhook updates are idempotent.
 
 ## Verification
 - Check `GET /functions/v1/telegram-channel-bridge/health` for service and token configuration (only booleans are returned).
 - In RIM, open the destination channel → Settings → Автопубликация из Telegram, then enter the source channel username or numeric ID.
 - Add the Telegram bot as an administrator of the source channel before connecting it. The mapping flow verifies this and configures the webhook automatically.
-- Publish a text post and a photo post, then verify the matching RIM posts and delivery ledger.
+- Publish text, photo, video, GIF, static sticker, video sticker, voice and document examples, then verify the RIM rendering and `rim_telegram_bridge_deliveries` ledger.
+- Files over 20 MB cannot be downloaded through Telegram's hosted Bot API `getFile` endpoint; the webhook returns a retryable failure rather than silently publishing a media-less post.
