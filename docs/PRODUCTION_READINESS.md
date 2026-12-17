@@ -1,8 +1,26 @@
 # RIM — Production Readiness Tracker
 
-Snapshot date: 2026-12-17
+## Live evidence addendum — 2026-12-18
+
+Verified against the connected production project and current GitHub mainline:
+
+- Production migration ledger: 196 applied migrations, 196 local SQL sources and 196 exact version matches. `db_push_allowed=false` remains intentional; no broad schema push was attempted.
+- RIN: `rim-rin` ACTIVE v17; deployed `index.ts` and `feedback.js` match main byte-for-byte. Shared analysis requires unanimous participant read consent; background capture separately requires unanimous background-read consent. Two-account revocation acceptance is still open.
+- E2E server contract: `rim-e2e-device-link` ACTIVE v3 and `rim-e2e-relay` ACTIVE v4, both `verify_jwt=true` and byte-for-byte equal to main. Production contains the primary-device approval-key migration and both approval-key columns. Real two-account/device acceptance, Android WebView storage recovery, revocation propagation and independent cryptographic review remain open.
+- Main CI on commit `14fb983`: browser smoke and architecture/syntax checks passed; full unit/regression suite is still running. Platform-hardening verification passed. Music API container, FFmpeg and API smoke checks passed.
+- Android: APK assembly passed; Android 15 emulator launch remains in progress. No completed emulator smoke result or physical-device acceptance is claimed.
+- Music API container success does not establish media rights. Only official playback and provider-authorized downloads are acceptable; protected catalog audio extraction is not approved for production.
+- Security inventory: 188 public SECURITY DEFINER functions; 103 authenticated-executable; zero anon-executable; all 188 have explicit `search_path`; 101 authenticated-executable functions reference `auth.uid()`; zero dynamic SQL markers. The 103 callable functions remain a semantic authorization review queue.
+- Supabase Auth leaked-password protection remains disabled. The `pg_net` extension-in-public warning and `net` schema grants require a separate platform configuration review; the Data API exposure of `net` was not verified.
+- GitHub reports `main` unprotected. Direct-main development remains the configured workflow; release governance still needs a controlled administrator path and required verification checks.
+
+**Release decision: NO-GO.** Do not create a new release tag until the current full regression and Android emulator runs finish successfully, two-account E2E/RIN acceptance is completed, backup/restore is rehearsed, and Auth/media-rights/financial-compliance gates are resolved.
+
+---
+
+Snapshot date: 2026-12-18
 Repository: dikijkot965-cpu/Rim
-Audited main baseline before release-provenance hardening: 174bd5de811b95d7349a650bbddaddf9bced3c40
+Audited main baseline before this evidence addendum: 14fb9833f44b5000fea8ca1b4967d942bb9db003
 Production Supabase project: xxvcsaomkyknudoaixbs (PostgreSQL 17.11)
 
 This is an evidence ledger, not a declaration that RIM is production-ready. A status is only green when its stated evidence exists for the exact current release candidate.

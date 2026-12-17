@@ -1,19 +1,24 @@
-## Security review — 2026-12-17
+## Security review — 2026-12-18
 
-- Live PostgreSQL catalog: 185 public SECURITY DEFINER functions; 103 are executable by authenticated, zero by anon, and all have a pinned search_path. The 103 authenticated-executable functions are a function-by-function authorization review queue, not confirmed vulnerabilities.
-- Supabase advisor reports 89 RLS-enabled tables without policies. A separate live privilege query confirms zero anon/authenticated SELECT, INSERT, UPDATE or DELETE grants on those no-policy tables.
-- One multiple-permissive-policy warning was traced to the two SELECT policies on `public.rim_e2e_diagnostics`. Migration `20261217123000_rim_e2e_diagnostics_read_policy_consolidation.sql` replaces them with one equivalent self-read OR superadmin policy; CI and production application are pending.
+- Live PostgreSQL catalog (2026-12-18): 188 public SECURITY DEFINER functions; 103 are executable by authenticated, zero by anon; all 188 have explicit search_path; 101 authenticated-executable functions reference auth.uid(); zero contain dynamic EXECUTE. The 103 authenticated-executable functions remain a semantic authorization review queue, not confirmed vulnerabilities.
+- Supabase advisor reports 89 RLS-enabled relations without policies. A direct live query over 73 public ordinary tables without policies confirms zero anon/authenticated SELECT, INSERT, UPDATE or DELETE grants; the remaining 16-relation scope difference is not yet reconciled.
+
 - The duplicate permissive SELECT policies on `public.rim_e2e_diagnostics` have been consolidated in production migration `20261217122905`; live catalog now shows one self-or-superadmin SELECT policy, and the Supabase performance advisor reports zero multiple-permissive-policy warnings. Leaked-password protection remains disabled; one extension-in-public warning and three Supabase-admin default ACL ownership records remain for supported platform-level remediation.
 
-## Current production state — 2026-12-17
+## Current production state — 2026-12-18
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
-- Production migration parity after private-image migration: 192 applied / 192 repository SQL sources / 192 exact matches; `db_push_allowed=false`.
-- Production migration ledger: 196 applied production migrations; 196 local SQL sources; 196 exact version matches; db push blocked.
+
+- Production migration ledger: 196 applied production migrations; 196 local SQL sources; 196 exact version matches; `db_push_allowed=false`. Latest applied version: `20261217192427`.
+- E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
+- Current CI snapshot on `main` 14fb983: platform-hardening verification passed; Music API container build/FFmpeg/API smoke passed; full build's browser smoke and architecture/syntax checks passed and unit/regression tests are running. Android APK assembly passed; Android 15 emulator launch remains in progress.
+- Music API container verification is not a content-rights approval. Only official playback and provider-authorized downloads may ship; unauthorized extraction or copying of protected catalog audio is not accepted for production.
+- `pg_net` remains installed in `public`; the live `net` schema grants USAGE and EXECUTE on 12 functions to `anon`/`authenticated` via a Supabase-managed event trigger. Data API schema exposure was not verified; grants were not changed.
+- RIM's financial ledger currently appears to represent internal virtual assets. Do not present it as a real bank/broker or enable real-money deposits, withdrawals or securities services until qualified legal, regulatory, consumer-protection and age-control review is complete.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
-- `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
-- RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
+- `rim-rin` Edge Function is ACTIVE v17; deployed `index.ts` and `feedback.js` match the current `main` source byte-for-byte; shared-chat analysis now requires unanimous read consent and background capture requires unanimous background-read consent.
+- RIN shared conversations require every human participant to enable read consent before on-demand analysis. Background capture additionally requires every participant to enable background-read consent; the function rechecks consent after reading/upserting and purges the conversation-wide cache on revocation. Secret and E2E conversations remain excluded.
 
 ## Current financial production state — 2026-12-13
 

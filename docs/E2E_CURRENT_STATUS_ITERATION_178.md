@@ -1,5 +1,15 @@
 # RIM E2E — current code status at Iteration 178
 
+## Production verification addendum — 2026-12-18
+
+- Production `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE; both use `verify_jwt=true` and match current mainline source byte-for-byte.
+- Production schema includes the device-link approval-key columns; migrations `20261122124324`, `20261122124707` and `20261209101443` are applied.
+- The current message-send path no longer requires challenge/ACK before the first encrypted prekey message. Challenge/ACK remains an explicit peer-identity verification step; it is not the transport-readiness signal.
+- E2E-required scopes still fail closed when device/prekey/relay readiness is missing. There is no plaintext fallback. The automated relay suite uses an in-memory test relay and is not a real two-account acceptance test.
+- Remaining release gates: two real accounts and devices; device-link approval/redemption; encrypted send/receive in both directions; offline recipient; account switch; browser restart/local history recovery; Android Chrome/WebView OPFS/IndexedDB; device revocation; independent protocol review.
+
+---
+
 ## Connected in code
 - `RimSignalProtocolRuntime` uses `@open-e2ee/signal-protocol-sdk@14.7.0` and the RIM-owned `SupabaseSignalProtocolRelay`.
 - `src/app.js` creates `E2EScopeRepository` with scope-specific `e2eSignalRuntime.isScopeVerified(scope)`.

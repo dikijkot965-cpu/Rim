@@ -1,3 +1,11 @@
+## Unreleased — production verification — 2026-12-18
+
+- Reconcile the current production migration ledger and architecture map at 196/196; keep broad `db push` disabled.
+- Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
+- Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
+- Serialize Android emulator CI, extend boot timeout, and retain the Android 15 emulator smoke as a release gate until it completes.
+- Record the Supabase Auth, pg_net, media-rights and financial-compliance limitations; do not mark the product production-ready solely from a successful container build.
+
 ## Unreleased — native Android host and origin-scoped MediaStore bridge
 
 - Add a standalone Android Gradle application wrapping the HTTPS RIM deployment.
@@ -21,7 +29,7 @@
 - Add an evidence-based production-readiness tracker and reproducible read-only Supabase SECURITY DEFINER inventory.
 - Record the v4.1.8-iteration.242 tag/Release metadata mismatch without rewriting the historical tag.
 - This source-only hardening does not claim general-availability readiness or alter production database, Edge Functions, secrets, Auth settings or user data.
-- Require every human participant to opt in before RIN can analyze shared-chat messages; require unanimous background consent for cached context and purge all conversation context on revocation. This is a source-only fix and is not yet deployed to production `rim-rin` v16.
+- Require every human participant to opt in before RIN can analyze shared-chat messages; require unanimous background consent for cached context and purge all conversation context on revocation. Deployed as production `rim-rin` v17 and verified byte-for-byte against `main`; two-account acceptance remains outstanding.
 - Add regression coverage for unanimous RIN shared-chat consent, fail-closed membership checks and conversation-wide cache purging.
 - Require an explicit `[release]` commit marker before publishing a GitHub Release; normal main pushes build and verify without publishing, while `[skip-release]` remains a hard veto.
 - Harden the optional Music API CI to build the actual container, verify FFmpeg inside it and smoke-test its health endpoint; the sidecar remains undeployed and audio conversion remains disabled by default.

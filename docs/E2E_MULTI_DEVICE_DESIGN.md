@@ -1,5 +1,18 @@
 # RIM E2E multi-device design and implementation boundary
 
+## Current production verification — 2026-12-18
+
+- `rim-e2e-device-link` is ACTIVE v3 with `verify_jwt=true`; the deployed `index.ts` is byte-for-byte identical to `supabase/functions/rim-e2e-device-link/index.ts` on main.
+- `rim-e2e-relay` is ACTIVE v4 with `verify_jwt=true`; the deployed `index.ts` is byte-for-byte identical to `supabase/functions/rim-e2e-relay/index.ts` on main and includes `get_device_directory`.
+- Production migrations include `20261122124324` (device-link foundation), `20261122124707` (device-link telemetry) and `20261209101443` (primary-device link proof). `device_link_approval_public_key` exists on both `rim_e2e_relay_devices` and `rim_e2e_device_link_requests`.
+- `MessageCommandService.sendText` routes E2E-required scopes through `sendDirect`/`sendGroup`; missing transport/device readiness fails closed and never falls back to plaintext. The first encrypted prekey message no longer requires a live challenge/ACK; peer identity verification remains a separate explicit action.
+- `protocolReady` still represents verified peer challenge/ACK, not transport readiness. A registered compatible device with published prekeys can receive an encrypted first message while offline; this does not prove real-world identity.
+- The implementation is not yet release-accepted: no two independent real accounts/devices have completed link, send/receive, restart, offline/reconnect and revocation acceptance. Secondary-device history/session-state transfer is not provided; group delivery remains pairwise fan-out; shared Sender Key group sessions and full offline mailbox recovery remain unfinished.
+
+**Status:** server-side deployment and source/schema parity verified; real-device acceptance remains a release gate.
+
+---
+
 **Status: client implementation present; production rollout disabled.**  
 **Last reviewed:** 2026-12-09  
 **Authoritative production evidence:** [E2E multi-device runtime status](security/E2E_MULTI_DEVICE_RUNTIME_STATUS_2026-12-08.md)
@@ -24,7 +37,7 @@ This document supersedes the older primary-device-only implementation descriptio
 - `protocolReady` remains false until a real peer challenge/ack exchange has been verified. Initialization or a connected relay alone is not proof of E2E readiness.
 - Full device inventory, revocation propagation, offline mailbox recovery and real browser/Android two-device acceptance remain release gates.
 
-## Production rollout status — read-only verified
+## Historical production rollout snapshot — superseded 2026-12-18
 
 The connected production project does not yet satisfy the current mainline contract:
 
