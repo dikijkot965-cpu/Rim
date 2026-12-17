@@ -6,7 +6,7 @@ import { ChannelSecuritiesRepository } from '../src/infrastructure/supabase/chan
 function fakeRepository(){
   const calls=[];
   const repository=Object.fromEntries(['getMarkets','getMyChannels','getMarketSnapshot','getMyPositions','getMyOrders','issueInstrument','placeLimitOrder','cancelOrder']
-    .map(name=>[name,async(...args)=>{calls.push({name,args});return name==='getMarkets'||name==='getMyPositions'||name==='getMyOrders'?[]:{accepted:true};}]));
+    .map(name=>[name,async(...args)=>{calls.push({name,args});return name==='getMarkets'||name==='getMyChannels'||name==='getMyPositions'||name==='getMyOrders'?[]:{accepted:true};}]));
   return{repository,calls};
 }
 
