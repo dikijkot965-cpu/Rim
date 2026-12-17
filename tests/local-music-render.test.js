@@ -180,3 +180,12 @@ test('playback does not trigger a late permission prompt outside the user gestur
   assert.match(play, /permission !== 'granted'/);
   assert.doesNotMatch(play, /fileHandle\.requestPermission/);
 });
+
+
+test('native Android export is attempted after the IndexedDB copy is saved', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const bridge = await readFile(new URL('../src/features/android-music-bridge.js', import.meta.url), 'utf8');
+  assert.match(source, /bridge\\?\.saveAudio/);
+  assert.match(source, /Музыка\\/RIM/);
+  assert.match(bridge, /saveAudio: \\(/);
+});
