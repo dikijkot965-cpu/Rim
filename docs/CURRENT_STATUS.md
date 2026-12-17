@@ -1,6 +1,6 @@
 ## Current production state — 2026-12-17
 
-- Production migration parity: 179 applied / 179 repository SQL sources / 179 exact matches; `db_push_allowed=false`.
+- Production migration parity: 183 applied / 183 repository SQL sources / 183 exact matches; `db_push_allowed=false`.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -8,7 +8,7 @@
 ## Current financial production state — 2026-12-13
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
-- Migration parity: 179 applied / 179 repository SQL sources / 179 exact matches; `db_push_allowed=false`.
+- Migration parity: 183 applied / 183 repository SQL sources / 183 exact matches; `db_push_allowed=false`.
 - Financial domain: 28 guarded finance/bank/exchange RPCs; private ledger and banking schema are deployed.
 - Live usage remains minimal: 2 currencies, 2 accounts, 0 posted transactions, 0 journal entries, 0 holds, 1 bank, 1 deposit product, no loan products or exchange orders/trades.
 - Finance workspaces in Tools are split into Wallet, Currencies, Emission, Banks and Exchanges. A manual deposit/withdrawal request queue is now deployed; it does not process payments automatically. RCB and financial analytics remain explicitly unavailable.
@@ -678,4 +678,4 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Verified the Edge Function health endpoint reports `ok=true` and `telegram_token_configured=true`; the secret value is never returned.
 - Backend mapping management supports list/create/activate/deactivate/delete and webhook setup. Creating a mapping verifies Telegram bot administrator status and RIM channel ownership; E2E-enabled RIM channels are rejected.
 - Text and photo posts are supported; edits update the corresponding RIM post; the delivery ledger and post write are atomic. Video/document/audio/voice/animation payloads currently preserve source text/link with a clear unsupported-media note. Albums are currently mirrored as individual posts.
-- The owner-facing channel-settings UI now supports adding a public Telegram username or numeric channel ID, listing mappings, pausing/resuming and deleting them. Added a narrow Storage SELECT policy so channel viewers can access only media paths referenced by posts in channels they can view. Activation remains pending until the owner adds the bot as administrator in the source channel and creates the mapping for the chosen RIM destination. No channel identifiers were available in this implementation session.
+- The owner-facing channel-settings UI supports adding a public Telegram username or numeric channel ID, listing mappings, pausing/resuming and deleting them. Telegram mirroring now stores media manifests in channel_posts.media_items and renders supported image, video, audio and document attachments; animated TGS stickers remain downloadable but are not yet played inline. Activation remains pending until the owner adds the bot as administrator in the source channel and creates the mapping for the chosen RIM destination. No channel identifiers were available in this implementation session.
