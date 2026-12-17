@@ -5,7 +5,7 @@ import { ChannelSecuritiesRepository } from '../src/infrastructure/supabase/chan
 
 function fakeRepository(){
   const calls=[];
-  const repository=Object.fromEntries(['getMarkets','getMarketSnapshot','getMyPositions','getMyOrders','issueInstrument','placeLimitOrder','cancelOrder']
+  const repository=Object.fromEntries(['getMarkets','getMyChannels','getMarketSnapshot','getMyPositions','getMyOrders','issueInstrument','placeLimitOrder','cancelOrder']
     .map(name=>[name,async(...args)=>{calls.push({name,args});return name==='getMarkets'||name==='getMyPositions'||name==='getMyOrders'?[]:{accepted:true};}]));
   return{repository,calls};
 }
@@ -18,6 +18,13 @@ test('securities reads fail closed without an authenticated user',async()=>{
   assert.equal((await service.getMyPositions()).ok,false);
   assert.equal((await service.getMarketSnapshot('market-1')).ok,false);
   assert.equal(calls.length,0);
+});
+
+test('authenticated channel discovery is routed through the repository',async()=>{
+  const {repository,calls}=fakeRepository();
+  const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'u1'})});
+  assert.deepEqual((await service.getMyChannels()).value,[]);
+  assert.equal(calls[0].name,'getMyChannels');
 });
 
 test('market snapshot and list bounds are validated before RPC',async()=>{
