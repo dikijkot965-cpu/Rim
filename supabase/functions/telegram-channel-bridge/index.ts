@@ -39,12 +39,18 @@ const webhookSecret = async () => sha256(TELEGRAM_BOT_TOKEN + ":rim-telegram-cha
 
 async function telegram(method: string, payload?: Record<string, unknown>) {
   if (!TELEGRAM_BOT_TOKEN) throw new Error("telegram_bot_token_missing");
-  const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload ?? {}),
-    signal: AbortSignal.timeout(8000)
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload ?? {}),
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    throw new Error((timedOut ? "telegram_request_timeout:" : "telegram_network_unreachable:") + method);
+  }
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok) {
     const retryAfter = Number(result?.parameters?.retry_after ?? 0);
@@ -708,6 +714,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "telegram_bot_must_be_channel_admin",
         detail: "Telegram не разрешил проверить права бота. Добавьте бота администратором канала и повторите подключение." }, 409);
     }
+    const transport = message.match(/^telegram_(request_timeout|network_unreachable):([A-Za-z]+)$/);
+    if (transport) return json({
+      error: transport[1] === "request_timeout" ? "telegram_api_timeout" : "telegram_api_unavailable",
+      method: transport[2]
+    }, 502);
     const rateLimit = message.match(/^telegram_rate_limited:([A-Za-z]+):(\d+)$/);
     if (rateLimit) return json({
       error: rateLimit[1] === "setWebhook" ? "telegram_webhook_rate_limited" : "telegram_api_rate_limited",
