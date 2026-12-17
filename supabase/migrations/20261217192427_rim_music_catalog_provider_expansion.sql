@@ -1,4 +1,5 @@
 -- Allow Audius and YouTube Music catalog links to share owner-scoped playback statistics.
+-- Migration ledger and architecture counters are reconciled at 196/196.
 alter table public.music_catalog_saves
   drop constraint if exists music_catalog_saves_provider_check,
   drop constraint if exists music_catalog_saves_provider_track_id_check,
