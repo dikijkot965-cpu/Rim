@@ -27,4 +27,4 @@ RIM already has a double-entry cash Ledger and a virtual-currency order book. Ch
 
 ## Rollout
 
-The migration is additive and remains unapplied to production until it passes PostgreSQL 17 replay, two-account integration tests, concurrent-order tests, Supabase advisors and a reviewed production schema diff.
+The migration is staged under supabase/archive/unapplied and remains unapplied to production until it passes PostgreSQL 17 replay, two-account integration tests, concurrent-order tests, Supabase advisors and a reviewed production schema diff.
