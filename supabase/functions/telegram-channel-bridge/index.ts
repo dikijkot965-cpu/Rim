@@ -202,9 +202,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create") {
-      const chatId = Number(body.telegram_chat_id);
+      const rawChatId = String(body.telegram_chat_id ?? "").trim();
+      const numericChatId = /^-?\\d+$/.test(rawChatId) ? Number(rawChatId) : null;
+      const chatLookup: number | string = numericChatId ?? rawChatId;
       const channelId = String(body.rim_channel_id ?? "");
-      if (!Number.isSafeInteger(chatId) || chatId === 0 || !/^[0-9a-f-]{36}$/i.test(channelId)) {
+      const validNumericId = numericChatId !== null && Number.isSafeInteger(numericChatId) && numericChatId !== 0;
+      const validUsername = /^@[A-Za-z0-9_]{5,32}$/.test(rawChatId);
+      if ((!validNumericId && !validUsername) || !/^[0-9a-f-]{36}$/i.test(channelId)) {
         return json({ error: "invalid_telegram_chat_or_rim_channel" }, 400);
       }
       const { data: channel, error: channelError } = await db.from("channels")
@@ -213,8 +217,11 @@ Deno.serve(async (req: Request) => {
       if (channel.e2e_mode !== "off") return json({ error: "e2e_channels_cannot_be_mirrored" }, 409);
 
       const me = await telegram("getMe");
-      const chat = await telegram("getChat", { chat_id: chatId });
-      if (Number(chat.id) !== chatId || chat.type !== "channel") return json({ error: "telegram_source_must_be_a_channel" }, 400);
+      const chat = await telegram("getChat", { chat_id: chatLookup });
+      const chatId = Number(chat.id);
+      if (!Number.isSafeInteger(chatId) || chatId === 0 || (validNumericId && chatId !== numericChatId) || chat.type !== "channel") {
+        return json({ error: "telegram_source_must_be_a_channel" }, 400);
+      }
       const member = await telegram("getChatMember", { chat_id: chatId, user_id: me.id });
       if (!["administrator", "creator"].includes(String(member.status))) {
         return json({ error: "telegram_bot_must_be_channel_admin" }, 409);
