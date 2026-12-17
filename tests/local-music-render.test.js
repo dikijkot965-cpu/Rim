@@ -61,7 +61,7 @@ test('external catalog exposes provider-supported download actions and paginates
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
-  assert.match(source, /const download = this\.providers\.downloadUrl\(track\)/);
+  assert.match(source, /this\.providers\.downloadUrl\(track\)/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
   assert.ok(catalog.includes('downloadUrl(track)'));
   assert.doesNotMatch(catalog.slice(catalog.indexOf('downloadUrl(track)')), /isDownloadable/);
@@ -188,4 +188,13 @@ test('native Android export is attempted after the IndexedDB copy is saved', asy
   assert.match(source, /bridge\\?\.saveAudio/);
   assert.match(source, /Музыка\\/RIM/);
   assert.match(bridge, /saveAudio: \\(/);
+});
+
+
+test('Audius downloads are streamed with a strict size bound before IndexedDB and cloud storage', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /response\.body\?\.getReader/);
+  assert.match(source, /received > maxBytes/);
+  assert.match(source, /this\.uploadToCloud\(\[record\]\)/);
+  assert.match(source, /exportDownloadedTrack\(record\)/);
 });
