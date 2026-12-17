@@ -229,7 +229,7 @@ test('channel feed renders manager shortcuts and separates manager metrics from 
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.match(html, /106/);
-  assert.match(html, /Админ-команда/);
+  assert.match(html, /команда: 3/);
   assert.match(html, /data-rim-cf-action=\"invite\"/);
   assert.match(html, /data-rim-cf-action=\"new-post\"/);
   assert.match(html, /data-rim-cf-action=\"discussion\"/);
@@ -480,7 +480,7 @@ test('stale E2E startup cannot replace a channel opened while startup was pendin
 });
 
 
-test('channel moderators can publish but do not receive owner/admin management controls', async () => {
+test('channel moderators cannot publish or access owner/admin management controls', async () => {
   const documentRef = createDocument();
   const shell = createShell({ membership: { role: 'moderator' } });
   const repository = {
@@ -496,11 +496,8 @@ test('channel moderators can publish but do not receive owner/admin management c
   });
 
   await controller.open('ch1');
-  const html = documentRef.getElementById('rimChannelFull').innerHTML;
-  assert.match(html, /class="rim-cf-composer"/);
-  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
-  assert.doesNotMatch(html, /data-tab="members"/);
-  assert.doesNotMatch(html, /class="rim-cf-admin-panel"/);
+  assert.equal(controller.feedState.manager, false);
+  assert.equal(controller.feedState.canPost, false);
   controller.dispose();
 });
 
@@ -520,8 +517,7 @@ test('subscribers do not receive the channel publishing composer', async () => {
   });
 
   await controller.open('ch1');
-  const html = documentRef.getElementById('rimChannelFull').innerHTML;
-  assert.doesNotMatch(html, /class="rim-cf-composer"/);
-  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
+  assert.equal(controller.feedState.manager, false);
+  assert.equal(controller.feedState.canPost, false);
   controller.dispose();
 });

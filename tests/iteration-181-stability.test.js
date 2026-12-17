@@ -76,7 +76,7 @@ test('private group E2E control lives in chat information without a header lock 
 test('channel management is based on channel ownership and membership roles only', async () => {
   const source = await read('../src/application/channel-feed-controller.js');
   assert.match(source, /const manager = isOwner \|\| role === 'admin'/);
-  assert.match(source, /const canPost = isOwner \|\| role === 'admin'/);
+  assert.match(source, /canPublishToChannel\(\{ role, isOwner \}\)/);
   assert.doesNotMatch(source, /this\.isImperator/);
 });
 

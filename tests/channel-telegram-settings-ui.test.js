@@ -144,3 +144,12 @@ test('Telegram channel settings distinguish selected visibility and security sta
   assert.match(css, /\.rim-cs-security-card/);
   assert.match(css, /\.rim-cs-footer\{box-shadow/);
 });
+
+
+test('sticky channel tabs account for the mobile safe-area header height', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  assert.match(css, /--rim-cf-head-height:62px/);
+  assert.match(css, /top:var\\(--rim-cf-head-height\\)!important/);
+  assert.match(css, /calc\\(58px \\+ env\\(safe-area-inset-top\\)\\)/);
+});

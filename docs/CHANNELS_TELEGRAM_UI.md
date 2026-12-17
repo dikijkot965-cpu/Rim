@@ -55,7 +55,7 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 
 ## Role and mobile navigation consistency
 
-- The channel composer now uses the canonical domain publishing rule: owners, administrators and moderators can publish; moderators do not gain owner/admin-only settings, invitations, roster or scheduling controls.
+- The channel composer uses the canonical domain publishing rule: channel owners and administrators can publish; moderators and subscribers cannot. The separate manager flag remains owner/admin-only.
 - The aggregate manager count includes both administrators and moderators and is labelled as the channel admin team, avoiding a misleading administrator-only count.
 - Sticky section tabs use the safe-area-aware mobile header height so they do not overlap the top bar on devices with a status-bar inset.
-- Regression coverage verifies moderator publishing access, subscriber restrictions, and continued separation of moderator publishing from privileged channel management.
+- Regression coverage verifies that moderator and subscriber memberships cannot publish, and that publishing permissions stay consistent between the domain and feed controllers.

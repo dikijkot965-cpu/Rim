@@ -35,5 +35,5 @@ export function normalizeChannelPostBody(value) {
 export function canPublishToChannel({ role, isOwner = false } = {}) {
   const r = String(role || '').toLowerCase();
   if (isOwner) return true;
-  return r === 'owner' || r === CHANNEL_MEMBER_ROLES.ADMIN || r === CHANNEL_MEMBER_ROLES.MODERATOR;
+  return r === 'owner' || r === CHANNEL_MEMBER_ROLES.ADMIN;
 }
