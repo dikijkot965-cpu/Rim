@@ -33,9 +33,30 @@ jobs:
           python -m pip install --upgrade -r services/music-api/requirements.txt
       - name: Compile Python service
         run: python -m compileall -q services/music-api/app
-      - name: Verify provider and media tool versions
+      - name: Verify Python provider dependency versions
         run: |
           python -c "import fastapi, httpx, yt_dlp, ytmusicapi; print('FastAPI', fastapi.__version__); print('yt-dlp', yt_dlp.version.__version__); print('ytmusicapi', ytmusicapi.__version__ if hasattr(ytmusicapi, '__version__') else 'installed')"
-          ffmpeg -version
       - name: Build isolated music API container
         run: docker build -t rim-music-api:ci services/music-api
+      - name: Verify FFmpeg inside the built service container
+        run: docker run --rm --entrypoint ffmpeg rim-music-api:ci -version
+      - name: Smoke test the container health endpoint
+        run: |
+          docker run --detach --name rim-music-api-ci --publish 8080:8080 \
+            --env RIM_MUSIC_ALLOWED_ORIGINS=https://rim.example \
+            rim-music-api:ci
+          cleanup() { docker rm --force rim-music-api-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/v1/health --output /tmp/rim-music-health.json; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != "true" ]]; then
+            docker logs rim-music-api-ci
+            exit 1
+          fi
+          python -c "import json; health=json.load(open('/tmp/rim-music-health.json')); assert health.get('status') == 'ok' and health.get('ffmpeg') is True and health.get('conversionEnabled') is False, health"
