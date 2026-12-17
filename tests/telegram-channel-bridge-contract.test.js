@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261217042858_telegram_channel_bridge_v1.sql', import.meta.url), 'utf8');
 const atomicMigration = await readFile(new URL('../supabase/migrations/20261217043002_telegram_channel_bridge_atomic_publish_v1.sql', import.meta.url), 'utf8');
+const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/20261217043542_telegram_channel_bridge_channel_media_read_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
@@ -51,4 +52,12 @@ test('Telegram bridge webhook responds to browser preflight requests', () => {
   assert.match(edge, /Access-Control-Allow-Headers/);
   assert.match(edge, /x-client-info/);
   assert.match(edge, /req\.method === "OPTIONS"/);
+});
+
+
+test('Telegram channel media is readable only through visible channel posts', () => {
+  assert.match(mediaPolicyMigration, /create policy "channel_post_media_visible_to_channel_members"/i);
+  assert.match(mediaPolicyMigration, /bucket_id = 'chat-files'/i);
+  assert.match(mediaPolicyMigration, /p\.image_path = objects\.name/i);
+  assert.match(mediaPolicyMigration, /app_can_view_channel\(p\.channel_id\)/i);
 });
