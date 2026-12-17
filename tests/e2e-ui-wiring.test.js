@@ -83,5 +83,5 @@ test('secret direct conversations are visually distinct in the chat list and ope
   assert.match(list, /chat\.is_secret === true \|\| chat\.e2e_mode === 'required'/);
   assert.match(open, /rim-secret-chat-open/);
   assert.match(css, /\.chat-item\.rim-secret-chat/);
-  assert.match(css, /\.chat-window\.rim-secret-chat-open \.chat-head::before/);
+  assert.match(css, /\.chat-window\.rim-secret-chat-open \.chat-head-name::before/);
 });
