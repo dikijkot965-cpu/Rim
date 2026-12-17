@@ -1187,7 +1187,8 @@
     "age_gate": "Age-restricted products require verified age eligibility and are unavailable to minors.",
     "checkout": "RIN may search, compare, recommend, summarize reviews and prepare a cart; it cannot submit orders or bypass moderation.",
     "explicit_confirmation": true,
-    "implementation": "src/domain/marketplace-product.js"
+    "implementation": "src/domain/marketplace-product.js",
+    "moderation_gate": "Only active, moderated products may be surfaced to RIN; draft and unmoderated listings are rejected."
   },
   "username_exchange_audit": {
     "status": "audit_only_no_production_mutation",
