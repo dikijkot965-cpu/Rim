@@ -119,16 +119,27 @@ export class E2EScopeRepository {
       : typeof this.protocolReady === 'function'
         ? this.protocolReady(readinessScope) === true
         : this.protocolReady === true;
-    const baseReadiness = evaluateE2EReadiness({ scope: readinessScope, members: members.data || [], devices: devices.data || [], protocolReady });
-    // Transport readiness is intentionally distinct from peer identity verification.
-    // If every member has an active compatible device and the production Signal
-    // mailbox is connected, prekey-encrypted messages can be queued for offline
-    // recipients. The separate challenge/ACK remains available for identity checks.
-    const transportReady = Array.isArray(baseReadiness.missingUserIds)
-      && baseReadiness.missingUserIds.length === 0
-      && typeof this.isTransportReady === 'function'
-      && this.isTransportReady(readinessScope) === true;
-    const readiness = Object.freeze({ ...baseReadiness, transportReady, identityVerified: protocolReady });
+    // First evaluate only account/device readiness. The peer challenge/ACK is
+    // a separate identity check and must not block a first prekey-encrypted send.
+    const deviceReadiness = evaluateE2EReadiness({
+      scope: readinessScope,
+      members: members.data || [],
+      devices: devices.data || [],
+      protocolReady: true,
+      transportReady: true
+    });
+    const transportReady = Array.isArray(deviceReadiness.missingUserIds)
+      && deviceReadiness.missingUserIds.length === 0
+      && (typeof this.isTransportReady === 'function'
+        ? this.isTransportReady(readinessScope) === true
+        : protocolReady === true);
+    const readiness = evaluateE2EReadiness({
+      scope: readinessScope,
+      members: members.data || [],
+      devices: devices.data || [],
+      protocolReady,
+      transportReady
+    });
     const peerUserId = scope.type === 'direct' ? (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId)) || null : null;
     return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
   }
