@@ -34,7 +34,10 @@
       "src/domain/outbox.js",
       "src/domain/recovery-phrase.js",
       "src/domain/send-policy.js",
-      "src/domain/username.js"
+      "src/domain/username.js",
+      "src/domain/channel-securities.js",
+      "src/domain/username-marketplace.js",
+      "src/domain/marketplace-product.js"
     ],
     "application": [
       "src/application/admin-command-service.js",
@@ -1022,5 +1025,20 @@
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
     "latest_version": "20261217123559"
+  },
+  "channel_assets_marketplace": {
+    "scope": "Iteration 246 domain contracts only. Channel equity/bond definitions and exact coupon math; verified handle listings and admin reserve issuance; marketplace product-draft validation and RIN discovery permissions. No live security settlement, coupon worker, username-transfer RPC, marketplace checkout, external payment rail or UI wiring.",
+    "domain": [
+      "src/domain/channel-securities.js",
+      "src/domain/username-marketplace.js",
+      "src/domain/marketplace-product.js"
+    ],
+    "tests": [
+      "tests/channel-securities-domain.test.js",
+      "tests/username-marketplace-domain.test.js",
+      "tests/marketplace-product-domain.test.js"
+    ],
+    "documentation": "docs/FINANCE_EXCHANGE_MARKETPLACE_ITERATION_246.md",
+    "status": "Draft PR #95. Domain contracts and tests added; server-authoritative persistence, RLS, real-time quotes, settlement and UI remain unimplemented. No production migration or payment integration."
   }
 }
