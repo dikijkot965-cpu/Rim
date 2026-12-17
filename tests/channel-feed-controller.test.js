@@ -229,7 +229,7 @@ test('channel feed renders manager shortcuts and separates manager metrics from 
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.match(html, /106/);
-  assert.match(html, /3 администраторов/);
+  assert.match(html, /Админ-команда/);
   assert.match(html, /data-rim-cf-action=\"invite\"/);
   assert.match(html, /data-rim-cf-action=\"new-post\"/);
   assert.match(html, /data-rim-cf-action=\"discussion\"/);
@@ -477,4 +477,51 @@ test('stale E2E startup cannot replace a channel opened while startup was pendin
   await staleOpen;
   assert.equal(windowRef.currentChannel.id, 'ch2');
   assert.equal(controller.feedState.channel.id, 'ch2');
+});
+
+
+test('channel moderators can publish but do not receive owner/admin management controls', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ membership: { role: 'moderator' } });
+  const repository = {
+    getShell: async () => Ok(shell),
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+  };
+  const controller = new ChannelFeedController({
+    repository,
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.match(html, /class="rim-cf-composer"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
+  assert.doesNotMatch(html, /data-tab="members"/);
+  assert.doesNotMatch(html, /class="rim-cf-admin-panel"/);
+  controller.dispose();
+});
+
+test('subscribers do not receive the channel publishing composer', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ membership: { role: 'subscriber' } });
+  const repository = {
+    getShell: async () => Ok(shell),
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+  };
+  const controller = new ChannelFeedController({
+    repository,
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.doesNotMatch(html, /class="rim-cf-composer"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
+  controller.dispose();
 });

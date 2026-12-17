@@ -372,3 +372,9 @@
  .rim-cs-member-row>.rim-channel-member-actions{width:100%;padding-left:43px}
  .rim-cs-member-row>.rim-channel-member-actions button{flex:1}
 }
+
+
+/* Keep the sticky channel section tabs below the actual safe-area-aware header. */
+#rimChannelFull{--rim-cf-head-height:62px}
+#rimChannelFull .rim-cf-tabs{top:var(--rim-cf-head-height)!important}
+@media(max-width:600px){#rimChannelFull{--rim-cf-head-height:calc(58px + env(safe-area-inset-top))}}

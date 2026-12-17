@@ -51,3 +51,11 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Each row has a distinct identity marker and role badge; the channel owner is explicitly marked and never receives moderation buttons.
 - The roster announces the visible/total count and provides separate empty-roster and no-search-results states.
 - Search, filter and roster styling are responsive for narrow mobile screens. No new backend contract or permission is introduced.
+
+
+## Role and mobile navigation consistency
+
+- The channel composer now uses the canonical domain publishing rule: owners, administrators and moderators can publish; moderators do not gain owner/admin-only settings, invitations, roster or scheduling controls.
+- The aggregate manager count includes both administrators and moderators and is labelled as the channel admin team, avoiding a misleading administrator-only count.
+- Sticky section tabs use the safe-area-aware mobile header height so they do not overlap the top bar on devices with a status-bar inset.
+- Regression coverage verifies moderator publishing access, subscriber restrictions, and continued separation of moderator publishing from privileged channel management.
