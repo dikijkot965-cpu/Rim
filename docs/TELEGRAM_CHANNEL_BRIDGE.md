@@ -58,3 +58,20 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Telegram Bot API downloads remain limited to 20 MB per file. TGS is downloadable but not animated inline; albums are separate posts.
 - **Private bot distinction:** the private DM bot currently relays text only. Its media/edit/delete path is not yet implemented. This does not limit the separate channel-post media bridge.
 - **Production smoke limitation:** zero bot links, channel mappings and delivery rows exist. HTTP dispatch and empty-queue handling are verified, but a real account-linked message/media round-trip is not yet verified.
+
+
+## Private bot mode
+
+The same Telegram bot also has a private chat interface linked to the user's existing RIM identity. It does not create a second RIM account.
+
+Commands:
+- `/start` — activate the private bot link after Telegram identity linking in RIM settings.
+- `/chats` — list eligible conversations; E2E and secret chats are hidden.
+- `/use 1` — choose the conversation used for outgoing Telegram text.
+- `/last` or `/last 15` — retrieve recent messages from the selected eligible conversation.
+- `/notify_on` and `/notify_off` — enable or disable incoming RIM message notifications.
+- `/stop` — disable the bot link and clear queued notifications without deleting the RIM account or message history.
+
+Private bot messages are inserted into the canonical `chat_messages` table with an idempotency key derived from Telegram's update ID. Incoming RIM notifications use an outbox containing only a message ID and recipient ID; the text is read from the canonical RIM row when dispatching. No second RIM message copy is stored. Telegram necessarily stores the messages it sends to the user's Telegram chat, under Telegram's own service and retention rules.
+
+The private bot currently accepts and sends text only. `/last` represents attachments with a short placeholder rather than duplicating their bytes. Media upload from Telegram into a RIM chat, and media forwarding from RIM notifications into Telegram, remain separate work items. E2E and secret conversations are excluded in both directions.

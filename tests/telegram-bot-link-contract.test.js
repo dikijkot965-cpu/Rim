@@ -6,6 +6,7 @@ const migration = await readFile(new URL('../supabase/migrations/20261217091348_
 const hardeningMigration = await readFile(new URL('../supabase/migrations/20261217091750_20261217112500_harden_telegram_dispatch_and_exclude_secret_chats.sql', import.meta.url), 'utf8');
 const claimHardeningMigration = await readFile(new URL('../supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql', import.meta.url), 'utf8');
 const dispatchLeaseMigration = await readFile(new URL('../supabase/migrations/20261217093124_telegram_notification_dispatch_lease_and_timeout.sql', import.meta.url), 'utf8');
+const botCommandsMigration = await readFile(new URL('../supabase/migrations/20261217094233_rim_telegram_bot_history_and_notification_commands.sql', import.meta.url), 'utf8');
 const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_20261217111500_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
 const bridge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../supabase/functions/telegram-auth/index.ts', import.meta.url), 'utf8');
@@ -76,4 +77,16 @@ test('Telegram unlink clears pending notification deliveries', () => {
   assert.match(bridge, /rim_telegram_notification_outbox/);
   assert.match(bridge, /clearError/);
   assert.match(bridge, /telegram_bot_notification_cleanup_failed/);
+});
+
+test('Telegram bot can read recent safe chat history and control opt-in notifications', () => {
+  assert.match(botCommandsMigration, /rim_telegram_bot_read_messages/);
+  assert.match(botCommandsMigration, /c\\.e2e_mode = 'off'/);
+  assert.match(botCommandsMigration, /c\\.is_secret = false/);
+  assert.match(botCommandsMigration, /grant execute on function public\\.rim_telegram_bot_read_messages[\\s\\S]*to service_role/i);
+  assert.match(botCommandsMigration, /rim_telegram_bot_set_notifications/);
+  assert.match(bridge, /command === "\\/last"/);
+  assert.match(bridge, /command === "\\/notify_on" \\|\\| command === "\\/notify_off"/);
+  assert.match(bridge, /rim_telegram_bot_read_messages/);
+  assert.match(bridge, /rim_telegram_bot_set_notifications/);
 });

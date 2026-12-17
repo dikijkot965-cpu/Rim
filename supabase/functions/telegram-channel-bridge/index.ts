@@ -187,7 +187,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       is_active: true, last_seen_at: new Date().toISOString()
     }, { onConflict: "telegram_user_id" });
     if (linkError) throw new Error("telegram_bot_link_failed");
-    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\n/chats — список ваших бесед\n/use 1 — выбрать беседу\n/stop — отключить бота\n\nПосле выбора беседы просто отправляйте текст — он появится в RIM от вашего имени. E2E-беседы через бота недоступны.");
+    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\n/chats — список бесед\n/use 1 — выбрать беседу\n/last [N] — последние сообщения выбранной беседы\n/notify_on — включить уведомления\n/notify_off — выключить уведомления\n/stop — отключить бота\n\nПосле выбора беседы отправляйте текст — он появится в RIM от вашего имени. E2E и секретные чаты недоступны через Telegram.");
     return json({ ok: true });
   }
 
@@ -248,8 +248,58 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     return json({ ok: true });
   }
 
+  if (command === "/notify_on" || command === "/notify_off") {
+    const enabled = command === "/notify_on";
+    const { data: changed, error } = await db.rpc("rim_telegram_bot_set_notifications", {
+      p_telegram_user_id: telegramUserId,
+      p_enabled: enabled
+    });
+    if (error) throw new Error("telegram_notification_preference_failed");
+    if (changed !== true) {
+      await replyToTelegram(chatId, "Не удалось изменить настройку. Проверьте привязку Telegram и повторите /start.");
+      return json({ ok: true });
+    }
+    await replyToTelegram(chatId, enabled
+      ? "Уведомления RIM включены. Новые сообщения из обычных бесед будут приходить сюда."
+      : "Уведомления RIM выключены. Отправка сообщений из Telegram в RIM продолжит работать.");
+    return json({ ok: true });
+  }
+
+  if (command === "/last") {
+    const match = text.match(/^\\/last(?:\\s+(\\d{1,2}))?$/i);
+    if (!match) {
+      await replyToTelegram(chatId, "Формат: /last или /last 15 (от 1 до 20 сообщений).");
+      return json({ ok: true });
+    }
+    const limit = Math.min(20, Math.max(1, Number(match[1] || 10)));
+    const { data: rows, error } = await db.rpc("rim_telegram_bot_read_messages", {
+      p_telegram_user_id: telegramUserId,
+      p_limit: limit
+    });
+    if (error) throw new Error("telegram_bot_history_failed");
+    if (!Array.isArray(rows) || rows.length === 0) {
+      await replyToTelegram(chatId, "В выбранной беседе пока нет доступной истории. Выберите беседу командой /chats и /use.");
+      return json({ ok: true });
+    }
+    const ordered = rows.slice().reverse();
+    let chunk = "Последние сообщения RIM (E2E и секретные чаты исключены):\\n\\n";
+    for (const row of ordered) {
+      const sender = String(row.sender_name || "Пользователь RIM").slice(0, 80);
+      const body = String(row.body || (row.has_attachment ? "[Вложение]" : "[Пустое сообщение]")).slice(0, 1200);
+      const when = row.created_at ? new Date(row.created_at).toLocaleString("ru-RU") : "";
+      const block = sender + (when ? " · " + when : "") + "\\n" + body + "\\n\\n";
+      if (chunk.length + block.length > 3800) {
+        await replyToTelegram(chatId, chunk.trim());
+        chunk = "";
+      }
+      chunk += block;
+    }
+    if (chunk.trim()) await replyToTelegram(chatId, chunk.trim());
+    return json({ ok: true, count: rows.length });
+  }
+
   if (text.startsWith("/")) {
-    await replyToTelegram(chatId, "Неизвестная команда. Доступно: /chats, /use, /stop, /help.");
+    await replyToTelegram(chatId, "Неизвестная команда. Доступно: /chats, /use, /last, /notify_on, /notify_off, /stop, /help.");
     return json({ ok: true });
   }
   if (!Number.isSafeInteger(updateId) || updateId <= 0) throw new Error("telegram_update_id_invalid");
