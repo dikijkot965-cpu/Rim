@@ -319,6 +319,19 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if(price)price.placeholder='Цена в '+displayCurrencyCode(market.currency_code)+' за 1 '+market.symbol;
   }
 
+  function securityRpcMessage(error) {
+    const code=String(error?.code||'');
+    if(['PGRST202','42883','42P01'].includes(code))return 'Биржа ценных бумаг ещё не активирована на сервере. Торговля станет доступна после установки проверенной миграции.';
+    if(code==='42501')return 'Недостаточно прав для этой операции с ценными бумагами.';
+    return error?.message||'Ошибка сервера ценных бумаг.';
+  }
+
+  function disableSecurityActions() {
+    for(const selector of ['[data-security-issue-submit]','[data-security-order-submit]']) {
+      const button=overlay?.querySelector(selector);if(button)button.disabled=true;
+    }
+  }
+
   async function refreshSecurities({subscribe=true}={}) {
     if(!overlay)return;
     const bookTarget=overlay.querySelector('[data-security-book]');
@@ -330,10 +343,10 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       securitiesService.getMarkets(),securitiesService.getMyChannels(),
       securitiesService.getMyPositions({limit:100}),securitiesService.getMyOrders({limit:100})
     ]);
-    if(!marketsResult.ok){setStatus('Не удалось загрузить рынки ценных бумаг: '+(marketsResult.error?.message||'RPC error'),true);return;}
-    if(!channelsResult.ok){setStatus('Не удалось загрузить ваши каналы: '+(channelsResult.error?.message||'RPC error'),true);return;}
-    if(!positionsResult.ok){setStatus('Не удалось загрузить портфель: '+(positionsResult.error?.message||'RPC error'),true);return;}
-    if(!ordersResult.ok){setStatus('Не удалось загрузить заявки: '+(ordersResult.error?.message||'RPC error'),true);return;}
+    if(!marketsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(marketsResult.error),true);if(bookTarget)bookTarget.innerHTML='<div class="rim-finance-empty">Биржа временно недоступна.</div>';return;}
+    if(!channelsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(channelsResult.error),true);return;}
+    if(!positionsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(positionsResult.error),true);return;}
+    if(!ordersResult.ok){disableSecurityActions();setStatus(securityRpcMessage(ordersResult.error),true);return;}
     securityMarketsCache=marketsResult.value||[];
     securityChannelsCache=channelsResult.value||[];
     const marketSelect=overlay.querySelector('[data-security-market]');
@@ -364,7 +377,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     marketSelect.value=activeSecurityMarketId;
     const market=securityMarketsCache.find(item=>item.market_id===activeSecurityMarketId);
     const snapshotResult=await securitiesService.getMarketSnapshot(activeSecurityMarketId,{depth:20});
-    if(!snapshotResult.ok){setStatus('Не удалось загрузить стакан ценных бумаг: '+(snapshotResult.error?.message||'RPC error'),true);return;}
+    if(!snapshotResult.ok){disableSecurityActions();setStatus(securityRpcMessage(snapshotResult.error),true);return;}
     renderSecurityWorkspace(market,snapshotResult.value||{},positionsResult.value||[],ordersResult.value||[]);
     if(subscribe&&securitySubscribedMarketId!==activeSecurityMarketId){
       securityQuoteUnsubscribe?.();securityQuoteUnsubscribe=null;securitySubscribedMarketId=null;
