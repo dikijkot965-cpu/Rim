@@ -269,8 +269,8 @@ begin
   end if;
 
   if v_reply is not null and v_reply<>'' then
-    insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)
-    values(new.conversation_id,v_bot.bot_user_id,left(v_reply,4000),'zladen-game-economy:'||new.id::text)
+    insert into public.chat_messages(conversation_id,sender_id,body,client_message_id,reply_to_message_id)
+    values(new.conversation_id,v_bot.bot_user_id,left(v_reply,4000),'zladen-game-economy:'||new.id::text,new.id)
     on conflict(sender_id,client_message_id) do nothing;
     update public.conversations set last_message_at=now() where id=new.conversation_id;
   end if;
@@ -441,8 +441,8 @@ begin
     insert into public.rim_zladen_game_events(conversation_id,user_id,game_key) values(new.conversation_id,new.sender_id,v_game);
   end if;
   if v_reply is not null and v_reply<>'' then
-    insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)
-    values(new.conversation_id,v_bot.bot_user_id,left(v_reply,3000),'zladen-social:'||new.id::text)
+    insert into public.chat_messages(conversation_id,sender_id,body,client_message_id,reply_to_message_id)
+    values(new.conversation_id,v_bot.bot_user_id,left(v_reply,3000),'zladen-social:'||new.id::text,new.id)
     on conflict(sender_id,client_message_id) do nothing;
     update public.conversations set last_message_at=now() where id=new.conversation_id;
   end if;
