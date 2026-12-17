@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const moderation = fs.readFileSync(new URL('../supabase/migrations/20261218003000_rim_zladen_fast_dispatch_russian_commands_replies.sql', import.meta.url), 'utf8');
-const performance = fs.readFileSync(new URL('../supabase/migrations/20261218004000_rim_zladen_game_dispatch_fast_path.sql', import.meta.url), 'utf8');
-const arcade = fs.readFileSync(new URL('../supabase/migrations/20261218005000_rim_zladen_arcade_games.sql', import.meta.url), 'utf8');
+const moderation = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218003000_rim_zladen_fast_dispatch_russian_commands_replies.sql', import.meta.url), 'utf8');
+const performance = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218004000_rim_zladen_game_dispatch_fast_path.sql', import.meta.url), 'utf8');
+const arcade = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218005000_rim_zladen_arcade_games.sql', import.meta.url), 'utf8');
 
 test('ordinary chat bypasses the expensive command dispatchers', () => {
   assert.match(moderation, /ordinary conversation must not pay the cost of the command dispatcher/);
