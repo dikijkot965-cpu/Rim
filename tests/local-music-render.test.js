@@ -61,7 +61,7 @@ test('external catalog offers a download action for every result and paginates',
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
-  assert.match(source, /const download = '<button/);
+  assert.match(source, /const download = this\.providers\.downloadUrl\(track\)/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
   assert.ok(catalog.includes('downloadUrl(track)'));
   assert.doesNotMatch(catalog.slice(catalog.indexOf('downloadUrl(track)')), /isDownloadable/);
