@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MusicMediaConverter } from '../src/features/music-media-converter.js';
 
-const file = (name = 'song.webm', size = 1024) => ({
-  name,
-  size,
-  type: 'audio/webm',
-  slice: () => new Blob(['audio'])
-});
+const file = (name = 'song.webm', size = 1024) => {
+  const blob = new Blob([new Uint8Array(Math.min(size, 2048))], { type: 'audio/webm' });
+  Object.defineProperty(blob, 'name', { value: name });
+  if (size > 2048) Object.defineProperty(blob, 'size', { value: size });
+  return blob;
+};
 
 test('media converter remains disabled unless explicitly enabled with an API endpoint', async () => {
   const converter = new MusicMediaConverter({ fetchImpl: async () => { throw new Error('should not call'); } });
