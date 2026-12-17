@@ -1,5 +1,57 @@
 export const MAX_TELEGRAM_FILE_BYTES = 20 * 1024 * 1024;
 
+export const MAX_PRIVATE_TELEGRAM_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const PRIVATE_IMAGE_MIME_EXTENSIONS = Object.freeze({
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif"
+});
+
+export function collectPrivateTelegramImage(message) {
+  const photos = Array.isArray(message?.photo) ? message.photo : [];
+  if (photos.length) {
+    const file = photos[photos.length - 1];
+    const fileId = String(file?.file_id ?? "");
+    return fileId ? {
+      file_id: fileId,
+      file_size: Number(file?.file_size ?? 0) || null,
+      mime_type: "image/jpeg",
+      file_name: "telegram-photo.jpg"
+    } : null;
+  }
+
+  const document = message?.document;
+  const mimeType = String(document?.mime_type ?? "").trim().toLowerCase();
+  const fileId = String(document?.file_id ?? "");
+  const extension = PRIVATE_IMAGE_MIME_EXTENSIONS[mimeType];
+  if (!extension || !fileId) return null;
+  return {
+    file_id: fileId,
+    file_size: Number(document?.file_size ?? 0) || null,
+    mime_type: mimeType,
+    file_name: String(document?.file_name || "telegram-image." + extension).slice(0, 180)
+  };
+}
+
+export function sniffPrivateImageMime(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 12) return null;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+  const prefix = new TextDecoder().decode(bytes.subarray(0, 6));
+  if (prefix === "GIF87a" || prefix === "GIF89a") return "image/gif";
+  if (String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP") return "image/webp";
+  return null;
+}
+
+export function privateImageExtension(mimeType) {
+  return PRIVATE_IMAGE_MIME_EXTENSIONS[String(mimeType ?? "").trim().toLowerCase()] ?? null;
+}
+
+
 const ALLOWED_MEDIA_MIME_TYPES = new Set([
   "application/octet-stream", "application/pdf", "application/zip",
   "audio/aac", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav",
