@@ -98,3 +98,23 @@ test('provider validates the relay adapter surface before handing it to the prot
   relay.relayConnectionState = { state: 'stopped', since: 0 };
   assert.deepEqual(inspectE2EProtocolRelayAdapter(relay), { valid: true, missing: [] });
 });
+
+test('provider does not create an SDK group-state store for incompatible storage', async () => {
+  const provider = createOpenE2EEProtocolProvider({
+    importSdk: async () => ({}),
+    importWebSqliteStore: async () => ({}),
+    importWebStore: async () => ({}),
+    importClientModule: async () => ({})
+  });
+  const modules = await provider.load();
+  assert.equal(await provider.createGroupStateStore(modules, { storage: {} }), null);
+  const storage = {
+    getMetadata: async () => null,
+    setMetadata: async () => {},
+    deleteMetadata: async () => {}
+  };
+  const groupStore = await provider.createGroupStateStore(modules, { storage });
+  assert.equal(typeof groupStore.get, 'function');
+  assert.equal(typeof groupStore.set, 'function');
+  assert.equal(typeof groupStore.delete, 'function');
+});
