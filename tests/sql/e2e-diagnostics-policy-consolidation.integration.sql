@@ -1,10 +1,10 @@
 \set ON_ERROR_STOP on
 
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then
     execute 'create role authenticated';
   end if;
-end $;
+end $$;
 create schema auth;
 create function auth.uid()
 returns uuid
