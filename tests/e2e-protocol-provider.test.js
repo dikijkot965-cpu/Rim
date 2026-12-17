@@ -45,7 +45,7 @@ test('default provider maps the stable RIM profile to the pinned SDK policy', as
   assert.deepEqual(clientConfig.protocol, { postQuantum: 'required', braid: 'required' });
   assert.deepEqual(clientConfig.identity, { userId: 'account-a', deviceId: 1 });
   assert.equal('protocolProfile' in clientConfig, false);
-  assert.equal(provider.bindLifecycle(modules, client, { currentState: 'active' }) instanceof Function, true);
+  assert.equal(await provider.bindLifecycle(modules, client, { currentState: 'active' }) instanceof Function, true);
 });
 
 test('provider owns fallback-store construction and account namespace metadata', async () => {
