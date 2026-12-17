@@ -52,7 +52,7 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 
 ## Production verification — 2026-12-17 (updated)
 
-- **Active Edge Function:** `telegram-channel-bridge` v11. `telegram-auth` remains v12. The deployed v11 `index.ts` and `telegram-media.js` match main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte. Deployed bundle SHA-256: `9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1`.
+- **Active Edge Function:** `telegram-channel-bridge` v15. `telegram-auth` remains v12. The deployed v15 `index.ts` and `telegram-media.js` match main code commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Deployed bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`.
 - **Migration parity:** 194 production migrations / 194 repository SQL sources / 194 exact version matches, including private Telegram image RPCs. Broad `supabase db push` remains disabled; migrations are applied individually after review.
 - **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with `sent=0` and `failed=0`.
 - **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Downloads are streamed with a hard 20 MB limit and an 8-second network timeout. MIME types are now checked through an explicit allowlist; unsupported values are downgraded to `application/octet-stream` rather than reaching an undefined runtime variable.
@@ -75,10 +75,16 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - The private bot's `/last [N]` now has source support for sending image messages and GIFs inline, with short-lived signed URLs. Other attachments retain safe placeholder text. Messages are sent in chronological order.
 - The history RPC checks active link, selected conversation membership, `e2e_mode='off'`, `is_secret=false`, and message-level encryption markers. Its execution is restricted to `service_role`.
 - Production migrations `20261217124904` and `20261217125005` are applied. The Edge Function v14 is deployed and ACTIVE; automated verification passed.
-## v14 deployment
+## v15 deployment
 - Supabase `telegram-channel-bridge` v15 is ACTIVE with two-way private image transport and image-aware `/last` history.
 - Deployment bundle SHA-256: `3c4ea46b845f51c803b3e36c354cf857fd5da2c32f259a8ba7e68d86fd456c5d`.
 - Production migration ledger is aligned at 194/194. The private-image SQL integration verifies RPC grants, idempotency, E2E/secret filtering and attachment placeholders.
 - Live user acceptance is still outstanding because there are currently no active Telegram bot links.
-- Latest v14 source verification: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, browser smoke tests, PostgreSQL private-image integration, platform hardening and Pages deployment all passed.
+- Latest v15 source verification: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, browser smoke tests, PostgreSQL private-image integration, platform hardening and Pages deployment all passed.
 - Deployment recheck: Edge Function v15 is ACTIVE and both deployed source files match current `main` exactly. Bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`.
+## v15 deployment verification — 2026-12-17
+
+- Supabase Edge Function `telegram-channel-bridge` v15 is ACTIVE. Deployed bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`; source commit: `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Telegram OIDC remains v12.
+- Private bot supports text and image relay (JPG, PNG, WEBP, GIF up to 5 MiB) in both directions. `/last` includes image/GIF previews; other private attachments remain placeholders. Permanent invalid/oversized image updates receive a user-facing rejection and an acknowledged webhook response; transient failures remain retryable.
+- Migrations `20261217123559`, `20261217124904` and `20261217125005` are applied; production migration parity is 194/194.
+- CI: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 Chromium smoke tests, PostgreSQL private-image/history integration, platform hardening, Cloudflare build and Pages deployment passed. No linked bot users exist yet, so live account-linked acceptance remains outstanding.

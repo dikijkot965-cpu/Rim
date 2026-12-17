@@ -46,3 +46,11 @@ No production database migration or production secret mutation was performed in 
 - Production migration ledger is 190/190. Migration `20261217101500` adds a second fail-closed boundary to Telegram `/last`: rows with non-null `encryption_version` or `encrypted_payload` are excluded regardless of the conversation's E2E metadata. The notification dispatcher is active; the latest five cron calls returned HTTP 200 with `sent=0` and `failed=0`. There are no active bot links or channel mappings yet, so live user delivery has not been tested.
 - CI run `50028434355`: 1,661/1,661 unit/regression tests, 6/6 Signal Relay tests, required browser smoke tests, architecture/syntax checks, Cloudflare build and release packaging passed. Platform-hardening run `50028434377` and Pages deployment run `50028433045` passed.
 - Private Telegram DM bot remains text-only. Private-chat media, edit and delete synchronization are still outstanding; the separate channel-post bridge has its own media pipeline and 20 MB Telegram Bot API download limit.
+
+
+## Telegram private image history and v15 production deployment — 2026-12-17
+
+- Deployed Supabase Edge Function `telegram-channel-bridge` v15 from code commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`. Telegram OIDC remains v12.
+- Private Telegram bot supports text and bounded image relay (JPG, PNG, WEBP, GIF up to 5 MiB) in both directions. `/last` includes image/GIF previews; other attachments remain placeholders. Permanent validation failures are acknowledged without retry loops.
+- Migrations `20261217123559`, `20261217124904`, and `20261217125005` are applied; production/repository migration parity is 194/194.
+- Verification: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 browser smoke tests, PostgreSQL private-image/history integration, platform hardening, Cloudflare build and Pages deployment passed. Production has zero linked bot users; real linked-account acceptance remains outstanding.

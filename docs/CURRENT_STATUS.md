@@ -7,7 +7,7 @@
 
 ## Current production state — 2026-12-17
 
-- Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v14 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
+- Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 - Production migration parity after private-image migration: 192 applied / 192 repository SQL sources / 192 exact matches; `db_push_allowed=false`.
 - Production migration ledger: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
@@ -718,7 +718,7 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Source implementation adds inbound Telegram photo/image-document relay (JPEG/PNG/WEBP/GIF, 5 MiB maximum), bounded downloads, image magic-byte validation and per-user/per-conversation storage paths.
 - A service-role-only RPC checks the active Telegram link, selected conversation membership, non-secret/non-E2E scope, update-specific storage path and uploaded object before inserting a canonical RIM image message. The Telegram update ID is used as the idempotency key.
 - RIM-to-Telegram notifications now use a separate media-aware claim RPC and short-lived signed URLs; GIFs are delivered as animations. The outbox remains metadata-only.
-- Migration 20261217123559 is applied to production and reconciled with all 192 local migration sources. Edge Function v14 is deployed and ACTIVE; automated verification passed. A real linked-user round trip remains unverified until the Android smoke test is performed. A real linked-user round trip remains unverified until the Android smoke test is performed.
+- Migration 20261217123559 is applied to production and reconciled with all 194 local migration sources. Edge Function v14 is deployed and ACTIVE; automated verification passed. A real linked-user round trip remains unverified until the Android smoke test is performed. A real linked-user round trip remains unverified until the Android smoke test is performed.
 
 ## Telegram private image bridge deployment — 2026-12-17
 
@@ -733,12 +733,13 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - The private bot source now uses signed URLs to render image/GIF messages directly in `/last`, preserving chronological order and filtering message-level E2E and secret conversations.
 - Edge Function v14 is ACTIVE with two-way image sending and image-aware `/last`; automated verification passed. A real linked-user round trip remains outstanding.
 
-## Telegram bot v14 deployment — 2026-12-17
+## Telegram bot v15 deployment — 2026-12-17
 
-- `telegram-channel-bridge` v15 is ACTIVE. Bundle SHA-256: `3c4ea46b845f51c803b3e36c354cf857fd5da2c32f259a8ba7e68d86fd456c5d`.
-- v14 includes private photo/image-document relay in both directions and image/GIF previews in `/last`. Signed URLs expire after 120 seconds; other attachment types remain placeholders in history.
+- `telegram-channel-bridge` v15 is ACTIVE. Bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`.
+- v15 includes private photo/image-document relay in both directions, image/GIF previews in `/last`, and acknowledgement of permanent image validation failures without webhook retry loops. Signed URLs expire after 120 seconds; other attachment types remain placeholders in history.
 - Migrations `20261217123559`, `20261217124904`, and `20261217125005` are applied. Production/repository migration parity is 194/194.
 - SQL integration verifies photo idempotency, history filtering, attachment placeholders and service-role-only grants. Production has zero active bot links; linked-user delivery remains unverified.
 
-- Latest v14 source verification on main `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, browser smoke tests passed, PostgreSQL Telegram private-image integration passed, platform hardening passed and Pages deployment passed.
+- Latest v15 source verification on main code commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, browser smoke tests passed, PostgreSQL Telegram private-image integration passed, platform hardening passed and Pages deployment passed.
 - Deployment recheck: Supabase reports `telegram-channel-bridge` v15 ACTIVE. Its deployed `index.ts` and `telegram-media.js` match the current `main` files byte-for-byte. Bundle SHA-256: `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`.
+- Current deployment verification: Supabase Edge Function `telegram-channel-bridge` v15 ACTIVE; deployed bundle SHA-256 `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`, source commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Production migration ledger is 194/194. CI passed 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 browser smoke tests, PostgreSQL Telegram private-image/history integration, platform hardening and Pages deployment. No production bot users are linked, so a real account-linked round trip remains unverified.

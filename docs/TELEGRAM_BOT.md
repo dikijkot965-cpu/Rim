@@ -2,7 +2,7 @@
 
 ## Production state — 2026-12-17
 
-- Unified Supabase Edge Function: `telegram-channel-bridge`, version **11**.
+- Unified Supabase Edge Function: `telegram-channel-bridge`, version **15**.
 - Telegram OIDC Edge Function: `telegram-auth`, version **12**.
 - Deployed v11 `index.ts` and `telegram-media.js` match the source at main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte.
 - Production migration ledger and repository inventory: **190/190 exact version matches**. Broad `supabase db push` remains disabled.
@@ -62,3 +62,12 @@ E2E-enabled and secret conversations are excluded from listing, selection, histo
 Production currently has **zero active Telegram user links**, zero pending notification rows, zero active channel mappings and zero channel delivery rows. Empty-queue dispatch is working, but an account-linked round-trip has not yet been demonstrated.
 
 Acceptance requires linking a test RIM account, sending `/start`, selecting a non-secret conversation, sending text in both directions, toggling notifications and verifying cleanup after `/stop`. Private-bot media relay remains outstanding.
+
+
+## v15 production state — 2026-12-17
+
+- Active Edge Function: `telegram-channel-bridge` v15; deployed bundle SHA-256 `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`, source commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Telegram OIDC remains v12.
+- Private bot supports text and bounded image relay (JPG, PNG, WEBP, GIF up to 5 MiB) in both directions. The `/last` command now includes image/GIF previews and safe placeholders for non-image attachments.
+- Permanent image validation failures are acknowledged to the user without repeated Telegram webhook retries; transient download/storage failures remain retryable.
+- Migrations `20261217123559`, `20261217124904` and `20261217125005` are applied. Production migration ledger is 194/194.
+- CI passed 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 browser smoke tests, PostgreSQL private-image/history integration, platform hardening and Pages deployment. Production still has zero linked bot users; live round-trip acceptance remains outstanding.

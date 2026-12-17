@@ -86,3 +86,10 @@
 - Added regression coverage for account-switch races, Realtime startup ordering, read-receipt rebinding, mobile focus, navigation cancellation, RIN forwarding, request-size limits and release marker consistency.
 - GitHub Actions for the latest main commit are still running at the time of this entry; no claim of full-suite success or deployment is made here.
 - Live Supabase lint still reports 101 authenticated-executable SECURITY DEFINER functions (no anon execution in the inspected set), one redundant permissive SELECT-policy pair on E2E diagnostics, and disabled leaked-password protection. These require function-by-function policy review; no blanket grant revocation was applied.
+
+## Telegram private image history and v15 deployment — 2026-12-17
+
+- `/last` now reads image-aware history from a service-role-only RPC. It returns canonical image paths for previews while excluding E2E and secret conversations and rows with encryption markers. Non-image attachments and stickers receive explicit placeholders.
+- The private Telegram bot supports bounded image relay in both directions (JPG, PNG, WEBP, GIF up to 5 MiB). Permanent validation failures are acknowledged without webhook retry loops; transient errors remain retryable. Successfully persisted files are retained if the Telegram acknowledgement fails.
+- Supabase Edge Function v15 is ACTIVE; deployed bundle SHA-256 `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`, source commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Telegram OIDC remains v12.
+- Production migration parity is 194/194. CI: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 Chromium smoke tests, PostgreSQL private-image/history integration, platform hardening, Cloudflare build and Pages deployment passed. Live linked-user acceptance remains outstanding.

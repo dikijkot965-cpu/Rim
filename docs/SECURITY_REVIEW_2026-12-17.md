@@ -8,16 +8,16 @@ This review queried the connected production PostgreSQL catalog and Supabase adv
 
 | Check | Production result |
 |---|---:|
-| Public SECURITY DEFINER functions | 185 |
+| Public SECURITY DEFINER functions | 188 |
 | SECURITY DEFINER functions executable by authenticated | 103 |
 | SECURITY DEFINER functions executable by anon | 0 |
 | SECURITY DEFINER functions without an explicit pinned search_path | 0 |
 | RLS-enabled tables without policies (advisor) | 89 |
 | Those no-policy tables with anon/authenticated table privileges | 0 |
 | Multiple permissive policy warnings | 0 (after migration 20261217122905) |
-| Production migrations applied | 190 |
-| Repository migration sources | 190 |
-| Exact migration-version matches | 190 |
+| Production migrations applied | 194 |
+| Repository migration sources | 194 |
+| Exact migration-version matches | 194 |
 
 The 103 authenticated-executable SECURITY DEFINER functions are a review inventory, not 103 confirmed vulnerabilities. They require function-specific authorization review. The zero-anon and pinned-search-path results are separate controls and do not replace that review.
 
@@ -30,7 +30,7 @@ The only multiple-permissive-policy warning was on `public.rim_e2e_diagnostics`:
 - `rim_e2e_diagnostics_read_self`: authenticated users can read rows where `user_id = auth.uid()`.
 - `rim_e2e_diagnostics_read_superadmin`: authenticated superadmins can read diagnostics.
 
-Migration `20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql` replaces these two permissive SELECT policies with one equivalent policy using the same self-read OR superadmin predicate. It does not change INSERT policy behavior, table grants, RLS enablement, data, or function privileges.
+Migrations `20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql`, `20261217124904_rim_telegram_bot_read_history_media.sql` and `20261217125005_rim_telegram_bot_read_history_attachment_semantics.sql` are applied. The first replaces these two permissive SELECT policies with one equivalent policy using the same self-read OR superadmin predicate. It does not change INSERT policy behavior, table grants, RLS enablement, data, or function privileges.
 
 ## Remaining security work
 
@@ -42,4 +42,8 @@ Migration `20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql` rep
 
 ## Validation
 
-The migration has a static contract test. The migration was applied to production as version `20261217122905`; the live catalog shows exactly one SELECT policy preserving self-read OR superadmin access, and the Supabase performance advisor now reports zero multiple-permissive-policy warnings. CI rerun is still required after the repository filename was reconciled to the production version.
+All three migrations have PostgreSQL integration coverage. Production catalog reports 188 SECURITY DEFINER functions, 103 authenticated-executable, zero anon-executable and zero without a pinned search_path. The live catalog shows one SELECT policy preserving self-read OR superadmin access; the Supabase performance advisor reports zero multiple-permissive-policy warnings. Production migration ledger and repository sources are aligned at 194/194.
+
+## Telegram service-role RPC additions — 2026-12-17
+
+Three Telegram service-role-only SECURITY DEFINER RPCs support private photo persistence, notification claiming with media, and image-aware message history. The live catalog count is now 188 total public SECURITY DEFINER functions; the authenticated-executable count remains 103, anon-executable remains zero, and all 188 have pinned search_path values. The new Telegram RPCs are not executable by `anon` or `authenticated`.
