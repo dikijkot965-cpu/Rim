@@ -21,7 +21,10 @@ export class MusicProviderRegistry {
     const failures = [];
     for (const result of settled) {
       if (result.status === 'fulfilled') tracks.push(...result.value);
-      else failures.push(result.reason);
+      else {
+        failures.push(result.reason);
+        this.logger?.warn?.('music.provider.search.failed', { message: result.reason?.message || String(result.reason) });
+      }
     }
     if (!tracks.length && failures.length) {
       const error = failures[0] instanceof Error ? failures[0] : new Error('Музыкальные каталоги недоступны.');
