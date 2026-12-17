@@ -239,7 +239,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       is_active: true, last_seen_at: new Date().toISOString()
     }, { onConflict: "telegram_user_id" });
     if (linkError) throw new Error("telegram_bot_link_failed");
-    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\n/chats — список бесед\n/use 1 — выбрать беседу\n/last [N] — последние сообщения выбранной беседы\n/notify_on — включить уведомления\n/notify_off — выключить уведомления\n/stop — отключить бота\n\nПосле выбора беседы отправляйте текст — он появится в RIM от вашего имени. E2E и секретные чаты недоступны через Telegram.");
+    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\n/chats — список бесед\n/use 1 — выбрать беседу\n/last [N] — последние сообщения выбранной беседы\n/notify_on — включить уведомления\n/notify_off — выключить уведомления\n/stop — отключить бота\n\nПосле выбора беседы отправляйте текст или изображения JPG, PNG, WEBP и GIF размером до 5 МБ — они появятся в RIM от вашего имени. E2E и секретные чаты недоступны через Telegram.");
     return json({ ok: true });
   }
 
@@ -296,7 +296,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       p_telegram_user_id: telegramUserId, p_conversation_id: selected.conversation_id
     });
     if (error || changed !== true) throw new Error("telegram_bot_select_chat_failed");
-    await replyToTelegram(chatId, "Выбрана беседа: " + String(selected.title || "RIM").slice(0, 120) + ". Теперь отправляйте сообщения обычным текстом.");
+    await replyToTelegram(chatId, "Выбрана беседа: " + String(selected.title || "RIM").slice(0, 120) + ". Теперь отправляйте текст или изображения JPG, PNG, WEBP и GIF до 5 МБ.");
     return json({ ok: true });
   }
 
