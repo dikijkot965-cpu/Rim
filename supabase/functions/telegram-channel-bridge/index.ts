@@ -212,7 +212,12 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
   }
   const text = String(message?.text ?? message?.caption ?? "").trim();
   const privateImage = collectPrivateTelegramImage(message);
-  const command = privateImage ? "" : text.split(/\s+/, 1)[0].toLowerCase().split("@")[0];
+  const hasAnyMedia = Boolean(
+    message?.photo?.length || message?.video || message?.animation || message?.sticker ||
+    message?.video_note || message?.voice || message?.audio || message?.document ||
+    message?.live_photo || message?.paid_media
+  );
+  const command = hasAnyMedia ? "" : text.split(/\s+/, 1)[0].toLowerCase().split("@")[0];
   if (command === "/start" || command === "/help") {
     const { data: identity, error: identityError } = await db.from("rim_auth_identities")
       .select("user_id,status").eq("provider", "telegram")
@@ -349,6 +354,11 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
     await replyToTelegram(chatId, "Неизвестная команда. Доступно: /chats, /use, /last, /notify_on, /notify_off, /stop, /help.");
     return json({ ok: true });
   }
+  if (hasAnyMedia && !privateImage) {
+    await replyToTelegram(chatId, "Бот принимает фотографии и изображения-документы JPG, PNG, WEBP или GIF размером до 5 МБ. Видео, аудио, стикеры и остальные файлы пока не пересылаются.");
+    return json({ ok: true, ignored_media: true });
+  }
+
   if (!Number.isSafeInteger(updateId) || updateId <= 0) throw new Error("telegram_update_id_invalid");
   if (privateImage) {
     const conversationId = String(link.selected_conversation_id || "");
