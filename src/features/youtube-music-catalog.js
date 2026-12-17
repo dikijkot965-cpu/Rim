@@ -17,6 +17,17 @@ const safeHttpsUrl = value => {
   }
 };
 
+const safeYouTubePage = (value, videoId) => {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || !['music.youtube.com', 'www.youtube.com'].includes(url.hostname)) return '';
+    if (url.pathname !== '/watch' || url.searchParams.get('v') !== videoId) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+};
+
 export class YouTubeMusicCatalog {
   constructor({ fetchImpl = null, endpoint = null, logger = null } = {}) {
     const selectedFetch = fetchImpl || globalThis.fetch;
@@ -66,7 +77,7 @@ export class YouTubeMusicCatalog {
       ? row.artists.map(item => cleanText(typeof item === 'string' ? item : item?.name, 80)).filter(Boolean)
       : [];
     const artist = cleanText(row.artist || artists.join(', ') || 'Неизвестный исполнитель', 120);
-    const permalink = safeHttpsUrl(row.url) || 'https://music.youtube.com/watch?v=' + encodeURIComponent(videoId);
+    const permalink = safeYouTubePage(row.url, videoId) || 'https://music.youtube.com/watch?v=' + encodeURIComponent(videoId);
     const thumbnails = Array.isArray(row.thumbnails) ? row.thumbnails : [];
     const artworkUrl = safeHttpsUrl(row.artworkUrl || row.thumbnail || thumbnails.at(-1)?.url);
     return Object.freeze({
