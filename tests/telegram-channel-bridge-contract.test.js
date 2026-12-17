@@ -154,6 +154,8 @@ test('Private Telegram /last returns image paths and preserves safe attachment p
   assert.match(edge, /rim_telegram_bot_read_messages_with_media/);
   assert.match(edge, /createSignedUrl\(String\(row\.image_path\), 120\)/);
   assert.match(edge, /sendAnimation/);
+  assert.match(edge, /\[Изображение недоступно\]/);
+  assert.match(edge, /\[Не удалось загрузить изображение\]/);
   assert.match(historyMediaMigration, /public\.rim_telegram_bot_read_messages_with_media/i);
   assert.match(historyMediaMigration, /m\.encryption_version is null/);
   assert.match(historyMediaMigration, /m\.encrypted_payload is null/);
