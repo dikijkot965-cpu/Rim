@@ -63,11 +63,11 @@ import {
 } from './device-link-approval-vault.js';
 
 /**
- * OpenE2EE Signal Protocol SDK adapter for the browser runtime.
+ * Provider-neutral browser E2E runtime.
  *
- * Direct chats, private groups and private channels use pairwise Signal SDK
- * fan-out and a device-local encrypted timeline. A scope is ready only after
- * a real production challenge/ack exchange has been verified for its members.
+ * The selected provider implements cryptographic sessions and encrypted
+ * envelopes. RIM owns scope authorization, local history, relay policy,
+ * delivery state, and the separation between send readiness and identity trust.
  */
 /** Backward-compatible export; the implementation now belongs to the provider boundary. */
 export const inspectSignalRelayContract = inspectE2EProtocolRelayAdapter;
