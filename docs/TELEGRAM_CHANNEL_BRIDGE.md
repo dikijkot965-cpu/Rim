@@ -26,7 +26,7 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 
 ## Delivery behavior and limits
 - New channel posts and edited channel posts are received by webhook.
-- A delivery ledger deduplicates Telegram message IDs per mapping.
+- A delivery ledger deduplicates Telegram message IDs per mapping; the database publication RPC inserts/edits the RIM post and commits the delivery record in one transaction.
 - Text, captions and photo media are mirrored. Photos are copied into the existing private `chat-files` bucket and referenced by `channel_posts.image_path`.
 - Videos, documents, audio, voice notes and animations currently retain source text/link with an explicit unsupported-media note; they are not silently represented as copied media.
 - Protected Telegram content cannot be copied through Telegram's Bot API.
