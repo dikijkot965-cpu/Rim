@@ -85,3 +85,14 @@ test('current music sidecar exposes the complete catalog and conversion route su
   assert.match(source, /app\.post\("\/v1\/convert"\)/);
   assert.match(source, /ENABLE_CONVERSION = .*false/);
 });
+
+test('runtime diagnostics version stays aligned with the package release', async () => {
+  const pkg = JSON.parse(await read('package.json'));
+  const app = await read('src/app.js');
+  const loggerVersion = app.match(/new Logger\(\{\s*version:\s*['"]([^'"]+)['"]\s*\}\)/)?.[1];
+  const publicVersion = app.match(/window\.RIM\s*=\s*Object\.freeze\(\{\s*version:\s*['"]([^'"]+)['"]/)?.[1];
+  const readyVersion = app.match(/new CustomEvent\(['"]rim:ready['"],\s*\{\s*detail:\s*\{\s*version:\s*['"]([^'"]+)['"]/)?.[1];
+  assert.equal(loggerVersion, pkg.version);
+  assert.equal(publicVersion, pkg.version);
+  assert.equal(readyVersion, pkg.version);
+});
