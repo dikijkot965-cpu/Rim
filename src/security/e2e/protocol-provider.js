@@ -105,10 +105,11 @@ export function createOpenE2EEProtocolProvider({
         throw new Error('The selected Signal provider cannot create a protocol client.');
       }
       const { protocolProfile: _protocolProfile, ...rimConfig } = config;
-      return modules.sdk.createSignalProtocolClient({
+      const client = await modules.sdk.createSignalProtocolClient({
         ...rimConfig,
         protocol: { postQuantum: 'required', braid: 'required' }
       });
+      return assertE2EProtocolClient(client);
     },
 
     bindLifecycle(modules, client, appState) {
