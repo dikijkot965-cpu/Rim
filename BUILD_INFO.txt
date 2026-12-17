@@ -8,7 +8,7 @@ RIM 4.1.8 — Iteration 243 (client source); local music folder and Android Medi
 - Preserved authenticated Supabase Storage playback; linked folders and MediaStore entries are never uploaded automatically.
 
 Deployment boundary:
-- Source commit is on main; CI and Pages deployment are pending.
+- Source changes are committed to main. Build and verification run 50127813640 passed on commit 8a428c9f994162605a7b7c418a154d72444bbbc9; platform hardening run 50127718236 passed on commit 8cd984c9cca34572c2b468c3693a74c8d6a6672d.
 - No Android/Gradle/Capacitor host project exists in this repository. Kotlin bridge source is not compiled, registered in an APK, or device-tested.
-- Physical Android content:// playback and permission acceptance remain required.
+- Pages deployment run 50127810338 succeeded. Full Android host registration, content:// playback and physical-device permission acceptance remain required.
 - No production database migration, Supabase policy, secret or user data was changed.

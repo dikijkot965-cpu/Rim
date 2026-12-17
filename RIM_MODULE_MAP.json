@@ -257,7 +257,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1673,
+    "node_tests": 1773,
     "browser_e2e": "Latest main code verification run 50057156602 passed 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests and 3/3 Chromium smoke tests; Telegram image/history PostgreSQL integration, platform hardening and Pages deployment passed.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-17: 194 applied versions; repository contains 194 executable migration sources; all 194 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -480,7 +480,7 @@
     "sdk": "Restored exact SDK 14.7.0 from verified offline bootstrap artifact; npm dependencies restored; root lockfile unchanged.",
     "e2e": "Signal Protocol and E2E SQL unchanged; relay integration tests pass."
   },
-  "node_tests": 1661,
+  "node_tests": 1773,
   "iteration_178": {
     "zladen": "Configurable link and administrator-defined word/phrase filters with server-side pre-insert enforcement, metadata-only audit and E2E scope exclusion.",
     "feed": "Public channel posts can be cross-posted into the home feed manually or during publish; source IDs are unique and server-validated. Home feed text/topics autosave per account.",
@@ -1224,6 +1224,17 @@
     "local_web": "User-selected directories and file handles are persisted in IndexedDB; metadata is indexed locally and audio is read from the original file at playback time. Standard file picker remains the copy-to-IndexedDB fallback.",
     "android": "Kotlin MediaStore bridge source returns metadata and content:// URIs behind READ_MEDIA_AUDIO. Android host project is absent from this repository; registration, compilation and device acceptance are pending.",
     "cloud_boundary": "Local folder and MediaStore entries are not uploaded automatically. Existing authenticated Supabase Storage playback and fail-closed shared-track access remain unchanged.",
-    "validation": "Source and regression contracts committed; GitHub Actions verification pending."
+    "validation": "Passed: build/verification run 50127813640; 1,773/1,773 unit/regression tests, 6/6 required E2E tests, project/syntax checks and Cloudflare bundle build. Platform hardening run 50127718236 passed; Pages deployment 50127810338 succeeded. Android host compilation and physical-device acceptance remain pending."
+  },
+  "iteration_243_ci": {
+    "source_commit": "8a428c9f994162605a7b7c418a154d72444bbbc9",
+    "build_verification_run": 50127813640,
+    "platform_hardening_run": 50127718236,
+    "unit_regression_tests": 1773,
+    "required_e2e_tests": 6,
+    "result": "success",
+    "pages_deploy_run": 50127810338,
+    "pages_deploy_result": "success",
+    "android_apk": "not integrated; Android host project absent"
   }
 }

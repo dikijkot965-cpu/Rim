@@ -16,5 +16,7 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 ## Validation
 
 - Regression contracts added to the existing local music test file.
-- GitHub Actions, browser/PWA runtime acceptance, Android compilation and physical-device acceptance are pending.
+- GitHub Actions build/verification run 50127813640 passed: 1,773/1,773 unit/regression tests and 6/6 required E2E tests. Project/syntax checks and Cloudflare bundle build passed.
+- Platform hardening run 50127718236 passed. Pages deployment run 50127810338 succeeded.
+- Browser-specific folder-picker acceptance, Android host compilation and physical-device acceptance remain outstanding.
 - No production SQL migration, Supabase policy, Edge Function, secret or user data was changed.
