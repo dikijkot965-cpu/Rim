@@ -10,7 +10,8 @@
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 
-- Production migration ledger: 196 applied production migrations; 196 local SQL sources; 196 exact version matches; db push blocked (`db_push_allowed=false`). Latest applied version: `20261217192427`.
+- Production migration ledger: 196 applied production migrations; 196 local SQL sources; 196 exact version matches; db push blocked.
+- Latest applied production migration: `20261217192427`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
 - Current CI snapshot on `main` 14fb983: platform-hardening verification passed; Music API container build/FFmpeg/API smoke passed; full build's browser smoke and architecture/syntax checks passed and unit/regression tests are running. Android APK assembly passed; Android 15 emulator launch remains in progress.
 - Music API container verification is not a content-rights approval. Only official playback and provider-authorized downloads may ship; unauthorized extraction or copying of protected catalog audio is not accepted for production.
