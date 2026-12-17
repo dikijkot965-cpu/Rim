@@ -39,6 +39,20 @@ export class ZladenBotService {
     return this.invoke('public_profile');
   }
 
+  async getAvatarPreviewUrl(path) {
+    if (!path || !this.client?.storage) return null;
+    try {
+      const storage = this.client.storage.from('avatars');
+      const signed = await storage.createSignedUrl(path, 3600);
+      if (!signed.error && signed.data?.signedUrl) return signed.data.signedUrl;
+      const fallback = storage.getPublicUrl?.(path);
+      return fallback?.data?.publicUrl || null;
+    } catch (error) {
+      this.logger?.warn?.('zladen.avatar.preview_failed', { message: error?.message });
+      return null;
+    }
+  }
+
   async updateOwnerProfile({ display_name, username, avatar_path, avatarFile } = {}) {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
