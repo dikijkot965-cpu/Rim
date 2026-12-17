@@ -55,7 +55,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     ? new FinancialRecipientResolver({ profileRepository: new ProfileRepository(client) })
     : null;
   let overlay = null, busy = false, marketsCache = [], activeMarketId = null;
-  let securityMarketsCache = [], securityChannelsCache = [], activeSecurityMarketId = null, securityQuoteUnsubscribe = null;
+  let securityMarketsCache = [], securityChannelsCache = [], activeSecurityMarketId = null, securityQuoteUnsubscribe = null, securitySubscribedMarketId = null;
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
   let depositProductsCache = [], loanProductsCache = [];
 
@@ -267,6 +267,108 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     quantity.placeholder = 'Количество ' + displayCurrencyCode(market.base_currency_code);
     overlay.querySelector('[data-exchange-submit]').disabled = market.market_status !== 'active';
   }
+  function renderSecurityWorkspace(market,snapshot,positions,orders) {
+    const quote=overlay?.querySelector('[data-security-quote]');
+    const last=overlay?.querySelector('[data-security-last-price]');
+    const quoteTime=overlay?.querySelector('[data-security-quote-time]');
+    if(last)last.textContent=money(snapshot.last_price_minor_units,market.currency_fraction_digits,market.currency_symbol);
+    if(quoteTime)quoteTime.textContent=snapshot.last_trade_at
+      ? 'Последняя сделка · '+new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(new Date(snapshot.last_trade_at))
+      : 'Начальная цена выпуска · сделок пока нет';
+    const count=value=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(BigInt(String(value??'0')));
+    const book=overlay?.querySelector('[data-security-book]');
+    if(book){
+      const renderLevels=(items,descending)=>Array.isArray(items)&&items.length
+        ?items.map(item=>'<div class="rim-exchange-level"><span>'+escapeHTML(money(item.price_minor_units,market.currency_fraction_digits,market.currency_symbol))+
+          '</span><b>'+escapeHTML(count(item.quantity_units))+'</b><small>'+escapeHTML(item.order_count)+' заяв.</small></div>').join('')
+        :'<div class="rim-finance-empty">Заявок на этой стороне пока нет.</div>';
+      book.innerHTML='<div class="rim-exchange-book-grid"><section><h4>Продажа</h4>'+renderLevels(snapshot.asks,false)+
+        '</section><section><h4>Покупка</h4>'+renderLevels(snapshot.bids,true)+'</section></div>';
+    }
+    const trades=overlay?.querySelector('[data-security-trades]');
+    if(trades)trades.innerHTML=Array.isArray(snapshot.recent_trades)&&snapshot.recent_trades.length
+      ?snapshot.recent_trades.slice(0,12).map(item=>'<div class="rim-exchange-level"><span>'+
+        escapeHTML(money(item.price_minor_units,market.currency_fraction_digits,market.currency_symbol))+'</span><b>'+
+        escapeHTML(count(item.quantity_units))+'</b><small>'+escapeHTML(new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'}).format(new Date(item.created_at)))+
+        '</small></div>').join('')
+      :'<div class="rim-finance-empty">Сделок пока нет.</div>';
+    const positionsTarget=overlay?.querySelector('[data-security-positions]');
+    if(positionsTarget)positionsTarget.innerHTML=Array.isArray(positions)&&positions.length
+      ?positions.slice(0,15).map(item=>'<article class="rim-security-position"><strong>'+escapeHTML(item.symbol+' · '+item.instrument_name)+
+        '</strong><b>'+escapeHTML(count(item.quantity_units))+' шт.</b><small>'+escapeHTML(item.channel_title)+
+        ' · доступно '+escapeHTML(count(item.available_units))+' · в резерве '+escapeHTML(count(item.reserved_units))+'</small></article>').join('')
+      :'<div class="rim-finance-empty">Портфель пока пуст. Выпущенные или купленные бумаги появятся здесь.</div>';
+    const ordersTarget=overlay?.querySelector('[data-security-orders]');
+    if(ordersTarget)ordersTarget.innerHTML=Array.isArray(orders)&&orders.length
+      ?orders.filter(item=>['open','partial'].includes(item.order_status)).slice(0,15).map(item=>
+        '<article class="rim-security-order"><strong>'+escapeHTML(item.symbol+' · '+(item.side==='buy'?'Покупка':'Продажа'))+
+        '</strong><b>'+escapeHTML(count(item.remaining_quantity_units))+' шт.</b><small>Цена '+
+        escapeHTML(money(item.limit_price_minor_units,market.currency_fraction_digits,market.currency_symbol))+
+        ' · исполнено '+escapeHTML(count(item.filled_quantity_units))+'</small><button type="button" data-security-cancel="'+
+        escapeHTML(item.order_id)+'">Снять</button></article>').join('')
+      :'<div class="rim-finance-empty">Активных заявок нет.</div>';
+    const price=overlay?.querySelector('[data-security-price]');
+    if(price)price.placeholder='Цена в '+displayCurrencyCode(market.currency_code)+' за 1 '+market.symbol;
+  }
+
+  async function refreshSecurities({subscribe=true}={}) {
+    if(!overlay)return;
+    const bookTarget=overlay.querySelector('[data-security-book]');
+    if(!securitiesService){
+      if(bookTarget)bookTarget.innerHTML='<div class="rim-finance-empty">Сервер ценных бумаг недоступен. Торговля отключена.</div>';
+      return;
+    }
+    const [marketsResult,channelsResult,positionsResult,ordersResult]=await Promise.all([
+      securitiesService.getMarkets(),securitiesService.getMyChannels(),
+      securitiesService.getMyPositions({limit:100}),securitiesService.getMyOrders({limit:100})
+    ]);
+    if(!marketsResult.ok){setStatus('Не удалось загрузить рынки ценных бумаг: '+(marketsResult.error?.message||'RPC error'),true);return;}
+    if(!channelsResult.ok){setStatus('Не удалось загрузить ваши каналы: '+(channelsResult.error?.message||'RPC error'),true);return;}
+    if(!positionsResult.ok){setStatus('Не удалось загрузить портфель: '+(positionsResult.error?.message||'RPC error'),true);return;}
+    if(!ordersResult.ok){setStatus('Не удалось загрузить заявки: '+(ordersResult.error?.message||'RPC error'),true);return;}
+    securityMarketsCache=marketsResult.value||[];
+    securityChannelsCache=channelsResult.value||[];
+    const marketSelect=overlay.querySelector('[data-security-market]');
+    const preferred=activeSecurityMarketId||marketSelect.value;
+    marketSelect.innerHTML=securityMarketsCache.map(item=>'<option value="'+escapeHTML(item.market_id)+'">'+
+      escapeHTML(item.symbol+' · '+item.channel_title+' · '+item.currency_code)+'</option>').join('');
+    const channelSelect=overlay.querySelector('[data-security-channel]');
+    const previousChannel=channelSelect.value;
+    channelSelect.innerHTML=securityChannelsCache.map(item=>'<option value="'+escapeHTML(item.channel_id)+'">'+
+      escapeHTML(item.channel_title)+'</option>').join('');
+    if(securityChannelsCache.some(item=>item.channel_id===previousChannel))channelSelect.value=previousChannel;
+    if(!securityChannelsCache.length)channelSelect.innerHTML='<option value="">Нет каналов, которыми вы владеете</option>';
+    const issueButton=overlay.querySelector('[data-security-issue-submit]');
+    if(issueButton)issueButton.disabled=!securityChannelsCache.length;
+    if(!securityMarketsCache.length){
+      activeSecurityMarketId=null;
+      if(bookTarget)bookTarget.innerHTML='<div class="rim-finance-empty">Пока нет выпусков ценных бумаг. Владелец канала может создать первый выпуск ниже.</div>';
+      overlay.querySelector('[data-security-trades]').innerHTML='<div class="rim-finance-empty">Сделок пока нет.</div>';
+      overlay.querySelector('[data-security-positions]').innerHTML=positionsResult.value?.length
+        ?'<div class="rim-finance-empty">Позиции загружены, но активные рынки отсутствуют.</div>'
+        :'<div class="rim-finance-empty">Портфель пока пуст.</div>';
+      overlay.querySelector('[data-security-orders]').innerHTML='<div class="rim-finance-empty">Активных заявок нет.</div>';
+      overlay.querySelector('[data-security-last-price]').textContent='—';
+      securityQuoteUnsubscribe?.();securityQuoteUnsubscribe=null;securitySubscribedMarketId=null;
+      return;
+    }
+    activeSecurityMarketId=securityMarketsCache.some(item=>item.market_id===preferred)?preferred:securityMarketsCache[0].market_id;
+    marketSelect.value=activeSecurityMarketId;
+    const market=securityMarketsCache.find(item=>item.market_id===activeSecurityMarketId);
+    const snapshotResult=await securitiesService.getMarketSnapshot(activeSecurityMarketId,{depth:20});
+    if(!snapshotResult.ok){setStatus('Не удалось загрузить стакан ценных бумаг: '+(snapshotResult.error?.message||'RPC error'),true);return;}
+    renderSecurityWorkspace(market,snapshotResult.value||{},positionsResult.value||[],ordersResult.value||[]);
+    if(subscribe&&securitySubscribedMarketId!==activeSecurityMarketId){
+      securityQuoteUnsubscribe?.();securityQuoteUnsubscribe=null;securitySubscribedMarketId=null;
+      try{
+        securityQuoteUnsubscribe=securitiesService.subscribeToQuotes(activeSecurityMarketId,()=>{
+          if(activeExchangeView==='securities')void refreshSecurities({subscribe:false});
+        });
+        securitySubscribedMarketId=activeSecurityMarketId;
+      }catch(error){setStatus('Realtime-котировки недоступны: '+(error?.message||String(error)),true);}
+    }
+  }
+
   function renderBanks() {
     const target = overlay?.querySelector('[data-finance-bank-list]');
     const select = overlay?.querySelector('[data-finance-bank-select]');
@@ -602,6 +704,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   function close() {
     securityQuoteUnsubscribe?.();
     securityQuoteUnsubscribe = null;
+    securitySubscribedMarketId = null;
     overlay?.remove(); overlay = null;
     documentRef.body.classList.remove('rim-finance-open');
   }
@@ -759,7 +862,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         else button.removeAttribute('aria-current');
       });
       if (selected === 'securities') void refreshSecurities();
-      else { securityQuoteUnsubscribe?.(); securityQuoteUnsubscribe = null; }
+      else { securityQuoteUnsubscribe?.(); securityQuoteUnsubscribe = null; securitySubscribedMarketId = null; }
     };
     overlay.querySelectorAll('[data-exchange-view-button]').forEach(button => {
       button.addEventListener('click', () => selectExchangeView(button.getAttribute('data-exchange-view-button')));
@@ -801,8 +904,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
           channelId:data.channelId,instrumentType:type,symbol:data.symbol,name:data.name,
           description:data.description,currencyCode:data.currencyCode,
           totalUnits:BigInt(data.totalUnits),
-          initialPriceMinorUnits:parseFinancialAmount(data.initialPrice,currency.fraction_digits),
-          parValueMinorUnits:bond?parseFinancialAmount(data.parValue,currency.fraction_digits):null,
+          initialPriceMinorUnits:BigInt(parseFinancialAmount(data.initialPrice,currency.fraction_digits)),
+          parValueMinorUnits:bond?BigInt(parseFinancialAmount(data.parValue,currency.fraction_digits)):null,
           couponRateBps:bond?parseFinancialRateBasisPoints(data.couponRate):null,
           couponPeriodDays:bond?Number(data.couponPeriodDays):null,
           maturityAt:bond?new Date(data.maturityAt+'T23:59:59Z').toISOString():null,
