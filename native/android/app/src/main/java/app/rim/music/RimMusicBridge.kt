@@ -3,9 +3,12 @@ package app.rim.music
 import android.Manifest
 import android.app.Activity
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.util.Base64
 import android.provider.MediaStore
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
@@ -21,6 +24,7 @@ class RimMusicBridge(private val activity: Activity) : AutoCloseable {
     companion object {
         private const val REQUEST_AUDIO_PERMISSION = 7412
         private const val MAX_TRACKS = 50_000
+        private const val MAX_SAVED_AUDIO_BYTES = 20 * 1024 * 1024
     }
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -83,7 +87,67 @@ class RimMusicBridge(private val activity: Activity) : AutoCloseable {
                 }
                 respond(replyProxy, id, result)
             }
+            "saveAudio" -> worker.execute {
+                try {
+                    val result = saveAudio(
+                        request.optString("fileName"),
+                        request.optString("mimeType"),
+                        request.optString("base64")
+                    )
+                    respond(replyProxy, id, result)
+                } catch (error: Exception) {
+                    respondError(replyProxy, id, error.message ?: "audio_save_failed")
+                }
+            }
             else -> respondError(replyProxy, id, "unsupported_method")
+        }
+    }
+
+
+    private fun saveAudio(fileName: String, mimeType: String, encoded: String): JSONObject {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { "android_scoped_storage_requires_api_29" }
+        val safeMime = mimeType.trim().lowercase()
+        require(safeMime.startsWith("audio/")) { "unsupported_audio_mime_type" }
+        require(encoded.isNotBlank() && encoded.length <= ((MAX_SAVED_AUDIO_BYTES + 2) / 3) * 4 + 8) {
+            "audio_payload_too_large"
+        }
+        val bytes = try { Base64.decode(encoded, Base64.DEFAULT) } catch (_: IllegalArgumentException) {
+            throw IllegalArgumentException("invalid_audio_base64")
+        }
+        require(bytes.isNotEmpty() && bytes.size <= MAX_SAVED_AUDIO_BYTES) { "audio_payload_too_large" }
+        val cleanName = fileName.substringAfterLast('/').substringAfterLast('\\')
+            .replace(Regex("[\\u0000-\\u001f\\u007f\\\\/:*?\\\"<>|]+"), "_")
+            .trim().take(150).ifBlank { "RIM audio" }
+        val extension = when (safeMime) {
+            "audio/mpeg" -> ".mp3"
+            "audio/mp4", "audio/x-m4a" -> ".m4a"
+            "audio/ogg", "audio/opus" -> ".ogg"
+            "audio/wav", "audio/x-wav" -> ".wav"
+            "audio/aac" -> ".aac"
+            "audio/webm" -> ".webm"
+            else -> ".audio"
+        }
+        val displayName = if (cleanName.contains('.')) cleanName else cleanName + extension
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Audio.Media.MIME_TYPE, safeMime)
+            put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/RIM")
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val resolver = activity.contentResolver
+        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("media_store_insert_failed")
+        try {
+            resolver.openOutputStream(uri, "w")?.use { output -> output.write(bytes) }
+                ?: throw IllegalStateException("media_store_open_failed")
+            val published = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+            resolver.update(uri, published, null, null)
+            return JSONObject().put("saved", true).put("uri", uri.toString()).put("displayName", displayName)
+        } catch (error: Exception) {
+            resolver.delete(uri, null, null)
+            throw error
+        } finally {
+            bytes.fill(0)
         }
     }
 
