@@ -347,16 +347,28 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
           chunk = "";
         }
         const { data: signed, error: signedError } = await db.storage.from("chat-files").createSignedUrl(String(row.image_path), 120);
-        if (signedError || !signed?.signedUrl) throw new Error("telegram_history_media_sign_failed");
+        if (signedError || !signed?.signedUrl) {
+          const unavailable = heading + "\n[Изображение недоступно]\n\n";
+          if (chunk.length + unavailable.length > 3800) {
+            await replyToTelegram(chatId, chunk.trim());
+            chunk = "";
+          }
+          chunk += unavailable;
+          continue;
+        }
         const mediaText = heading + (body ? "\n" + body : "");
         const isGif = String(row.image_path).toLowerCase().endsWith(".gif");
-        await telegram(isGif ? "sendAnimation" : "sendPhoto", {
-          chat_id: chatId,
-          [isGif ? "animation" : "photo"]: signed.signedUrl,
-          caption: mediaText.slice(0, 1024)
-        });
-        if (mediaText.length > 1024) {
-          await replyToTelegram(chatId, mediaText.slice(1024, 4096));
+        try {
+          await telegram(isGif ? "sendAnimation" : "sendPhoto", {
+            chat_id: chatId,
+            [isGif ? "animation" : "photo"]: signed.signedUrl,
+            caption: mediaText.slice(0, 1024)
+          });
+          if (mediaText.length > 1024) {
+            await replyToTelegram(chatId, mediaText.slice(1024, 4096));
+          }
+        } catch {
+          await replyToTelegram(chatId, heading + "\n[Не удалось загрузить изображение]");
         }
         continue;
       }
