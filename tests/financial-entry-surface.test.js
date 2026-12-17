@@ -123,13 +123,14 @@ test('finance navigation has exactly three destinations and exchange owns curren
   assert.match(financeSurface, /data-exchange-view="currencies"/);
   assert.match(financeSurface, /data-exchange-view="trading"/);
   assert.match(financeSurface, /data-exchange-view="issuance"/);
+  assert.match(financeSurface, /data-exchange-view="securities"/);
   assert.doesNotMatch(financeSurface, /data-finance-pane-button="currencies"/);
   assert.doesNotMatch(financeSurface, /data-finance-pane-button="issuance"/);
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
   assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks'\]/);
-  assert.match(financeSurface, /activePane = \['currencies','issuance'\]\.includes\(pane\) \? 'exchange'/);
+  assert.match(financeSurface, /activePane = \['currencies','issuance','securities'\]\.includes\(pane\) \? 'exchange'/);
   assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks'\]\)/);
 });
 
@@ -170,6 +171,7 @@ test('currency creation and exchange listing use a single currency workflow', ()
 
 test('currency issuance is an exchange subview, not a top-level finance destination', () => {
   assert.match(financeSurface, /data-exchange-view-button="issuance"/);
+  assert.match(financeSurface, /data-exchange-view-button="securities"/);
   assert.match(financeSurface, /data-exchange-view="issuance"/);
   assert.doesNotMatch(financeSurface, /data-finance-pane="issuance"/);
   assert.match(financeSurface, /data-finance-issue/);

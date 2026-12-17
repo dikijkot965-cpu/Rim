@@ -5,6 +5,11 @@ on:
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
+      - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
+      - 'tests/sql/channel-securities-market.integration.sql'
+      - 'tests/channel-securities-migration.test.js'
+      - 'tests/channel-securities-service.test.js'
+      - 'tests/channel-securities-workspace-ui.test.js'
       - 'supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
@@ -27,6 +32,11 @@ on:
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
+      - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
+      - 'tests/sql/channel-securities-market.integration.sql'
+      - 'tests/channel-securities-migration.test.js'
+      - 'tests/channel-securities-service.test.js'
+      - 'tests/channel-securities-workspace-ui.test.js'
       - 'supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
@@ -90,6 +100,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/user-owned-currencies.integration.sql
+
+      - name: Exercise channel securities issuance, atomic settlement, reservations and Realtime contract on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/channel-securities-market.integration.sql
 
       - name: Exercise staged bank deposit lifecycle on isolated PostgreSQL 17
         env:
