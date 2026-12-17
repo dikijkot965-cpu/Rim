@@ -18,7 +18,7 @@ from yt_dlp import YoutubeDL
 
 APP_NAME = "RIM Music API"
 MAX_QUERY = 160
-MAX_RESULTS = 20
+MAX_RESULTS = 50
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_CONVERTED_BYTES = 64 * 1024 * 1024
 RATE_WINDOW_SECONDS = 60
@@ -118,22 +118,24 @@ def safe_track(row: dict) -> dict | None:
     if not video_id or len(video_id) > 32 or not title:
         return None
     artists = [
-        {"name": str(item.get("name") or "")[:100]}
+        {"name": str(item.get("name") if isinstance(item, dict) else item)[:100]}
         for item in (row.get("artists") or [])
-        if isinstance(item, dict) and item.get("name")
+        if (item.get("name") if isinstance(item, dict) else item)
     ]
     thumbnails = [
         {"url": str(item.get("url") or "")}
         for item in (row.get("thumbnails") or [])
         if isinstance(item, dict) and str(item.get("url", "")).startswith("https://")
     ]
+    try:
+        duration = max(0, min(86400, int(row.get("duration_seconds") or row.get("duration") or 0)))
+    except (TypeError, ValueError):
+        duration = 0
+    result_type = str(row.get("resultType") or row.get("kind") or "song").lower()
     return {
-        "videoId": video_id,
-        "title": title[:180],
-        "artists": artists,
-        "durationSeconds": max(0, int(row.get("duration_seconds") or 0)),
-        "thumbnails": thumbnails[-3:],
-        "url": f"https://music.youtube.com/watch?v={video_id}",
+        "videoId": video_id, "title": title[:180], "artists": artists,
+        "durationSeconds": duration, "kind": "video" if result_type == "video" else "song",
+        "thumbnails": thumbnails[-3:], "url": f"https://music.youtube.com/watch?v={video_id}",
     }
 
 
@@ -163,17 +165,33 @@ async def search_youtube_music(
     normalized = " ".join(query.split())
     if not normalized:
         return {"tracks": []}
+    ytm = get_ytmusic()
     try:
-        rows = await asyncio.to_thread(
-            get_ytmusic().search,
-            normalized,
-            filter="songs",
-            limit=limit,
-        )
+        song_rows = await asyncio.to_thread(ytm.search, normalized, filter="songs", limit=limit)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="YouTube Music search failed.") from exc
-    tracks = [track for row in rows if isinstance(row, dict) and (track := safe_track(row))]
-    return {"tracks": tracks[:limit]}
+        song_rows, song_error = [], exc
+    else:
+        song_error = None
+    try:
+        video_rows = await asyncio.to_thread(ytm.search, normalized, filter="videos", limit=limit)
+    except Exception as exc:
+        video_rows, video_error = [], exc
+    else:
+        video_error = None
+    if song_error and video_error:
+        raise HTTPException(status_code=502, detail="YouTube Music search failed.") from song_error
+    tracks, seen = [], set()
+    for row, kind in [(item, "song") for item in (song_rows or [])] + [(item, "video") for item in (video_rows or [])]:
+        if not isinstance(row, dict):
+            continue
+        track = safe_track({**row, "kind": kind})
+        if not track or track["videoId"] in seen:
+            continue
+        seen.add(track["videoId"])
+        tracks.append(track)
+        if len(tracks) >= limit:
+            break
+    return {"tracks": tracks}
 
 
 @app.get("/v1/metadata")
