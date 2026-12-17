@@ -76,9 +76,13 @@ export function assertRinProductEligible(product,{userAge=null,ageVerified=false
   if(!product||typeof product!=='object')throw new TypeError('A verified product is required.');
   const minimumAge=Number(product.ageRestriction??0);
   if(!Number.isInteger(minimumAge)||minimumAge<0||minimumAge>21)throw new Error('Product age metadata is invalid.');
+  if(product.status!=='active')throw new Error('Only moderated active products are available to RIN.');
   const requiresAgeVerification=product.requiresAgeVerification===true||minimumAge>0;
-  if(requiresAgeVerification&&(userAge==null||Number(userAge)<minimumAge||ageVerified!==true)) {
-    throw new Error('This product requires verified age eligibility and is unavailable to minors.');
+  if(requiresAgeVerification) {
+    const age=Number(userAge);
+    if(userAge==null||!Number.isInteger(age)||age<0||age>120||age<minimumAge||ageVerified!==true) {
+      throw new Error('This product requires verified age eligibility and is unavailable to minors.');
+    }
   }
   return true;
 }
