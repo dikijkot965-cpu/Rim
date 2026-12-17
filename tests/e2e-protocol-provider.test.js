@@ -76,6 +76,7 @@ test('runtime rejects incomplete or incompatible provider adapters', () => {
   assert.throws(() => assertE2EProtocolProvider({}), /incomplete/);
   assert.throws(() => assertE2EProtocolProvider({
     contractVersion: 999,
-    load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {}, bindLifecycle() {}
+    load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
+    createGroupStateStore() {}, bindLifecycle() {}
   }), /contract version/);
 });
