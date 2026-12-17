@@ -57,7 +57,7 @@ test('music catalog ignores stale asynchronous search responses', async () => {
   assert.match(source, /if \(sequence !== this\.catalogSearchSequence\) return \[\]/);
 });
 
-test('external catalog offers a download action for every result and paginates', async () => {
+test('external catalog exposes provider-supported download actions and paginates Audius results', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
@@ -68,14 +68,14 @@ test('external catalog offers a download action for every result and paginates',
   assert.match(source, /data-catalog-more/);
   assert.ok(source.includes('async loadMoreCatalog()'));
   assert.ok(source.includes('offset: this.catalogOffset'));
-  assert.ok(source.includes('this.catalogHasMore = rows.length === this.catalogPageSize'));
+  assert.ok(source.includes('this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === this.catalogPageSize'));
 });
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   assert.match(source, /Запрос загрузки отправлен источнику/);
   assert.match(source, /Фактическую выдачу файла определяет ответ источника/);
-  assert.ok(source.includes("this.catalogStatus === 'В Audius совпадений не найдено.'"));
+  assert.ok(source.includes("this.catalogStatus.includes('Совпадений')"));
   assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
 });
 
@@ -96,4 +96,13 @@ test('music workspace combines Audius and optional YouTube Music metadata provid
   assert.match(source, /Открыть в YouTube Music/);
   assert.match(registry, /Promise\.allSettled/);
   assert.match(registry, /providerFailures/);
+});
+
+test('YouTube Music results expose on-demand MusicBrainz matching without auto-enriching every search', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const registry = await readFile(new URL('../src/features/music-provider-registry.js', import.meta.url), 'utf8');
+  assert.match(source, /data-catalog-metadata/);
+  assert.match(source, /this\.providers\.lookupMetadata\(track/);
+  assert.match(source, /this\.catalogMetadata\.set/);
+  assert.match(registry, /async lookupMetadata\(track/);
 });
