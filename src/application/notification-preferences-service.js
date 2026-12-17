@@ -55,6 +55,7 @@ export class NotificationPreferencesService {
     this.document = documentRef;
     this.window = windowRef;
     this.logger = logger;
+    this.pushSubscribePromise = null;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-notification-action]');
       if (!button) return;
@@ -107,6 +108,14 @@ export class NotificationPreferencesService {
     }
   }
   async subscribePush() {
+    if (this.pushSubscribePromise) return this.pushSubscribePromise;
+    const task = this.#subscribePushInternal();
+    this.pushSubscribePromise = task;
+    try { return await task; }
+    finally { if (this.pushSubscribePromise === task) this.pushSubscribePromise = null; }
+  }
+
+  async #subscribePushInternal() {
     try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется войти в РИМ.'));
