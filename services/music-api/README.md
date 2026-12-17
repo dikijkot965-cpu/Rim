@@ -33,9 +33,11 @@ globalThis.RIM_MUSIC_CONFIG = {
 };
 ```
 
-The browser calls `GET /v1/search?query=...`. The response shape is `{ "tracks": [{ "videoId", "title", "artists", "durationSeconds", "thumbnails", "url" }] }`. The YouTube Music results are metadata cards with an external open link; they are not falsely presented as playable/downloadable streams.
+The browser calls `GET /v1/search?query=...`. The response shape is `{ "tracks": [{ "videoId", "title", "artists", "durationSeconds", "kind", "thumbnails", "url" }] }`. Results include song matches and video versions, then play through YouTube's official embedded player. RIM stores the catalogue reference and playback statistics, not a copied YouTube audio file.
 
-The sidecar is not deployed by the current RIM Cloudflare Pages workflow. A production rollout needs a separately hosted container, HTTPS, an explicit origin allowlist, monitoring, and a reverse-proxy/API-auth decision. Do not put provider credentials or service secrets in browser JavaScript.
+To activate the provider, set `globalThis.RIM_MUSIC_CONFIG.youtubeMusicApiBase` to the HTTPS origin of this service in the app's runtime configuration. The client deliberately leaves the provider disabled when this value is absent and shows a setup status instead of pretending that YouTube Music search is available.
+
+The sidecar is not deployed by the current RIM Cloudflare Pages workflow. A production rollout needs a separately hosted container, HTTPS, an explicit origin allowlist, monitoring, and a reverse-proxy/API-auth decision. Do not put provider credentials or service secrets in browser JavaScript. Until that deployment and runtime setting exist, only Audius is searched directly from the browser.
 
 ## Updates and operations
 

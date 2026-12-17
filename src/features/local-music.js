@@ -37,6 +37,7 @@ const sourceTransaction = async (mode, action) => {
 const requestValue = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
 const isAudioFile = file => !!file && (String(file.type || '').startsWith('audio/') || /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|aiff|aif|alac|wma|webm)$/i.test(String(file.name || '')));
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
+const musicDateKey = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 
 // Catalog playback and download flows are wired to IndexedDB, account sync and native MediaStore.
 // Provider downloads are streamed under the storage cap before being persisted.
@@ -310,6 +311,9 @@ export class LocalMusicLibrary {
       const req = store.get(id);
       req.onsuccess = () => { if (req.result) { localRecord = { ...req.result, ...patch }; store.put(localRecord); } };
     });
+    if (!localRecord && this.activeTrackRecord && String(this.activeTrackRecord.id) === String(id) && this.activeTrackRecord.sourceType === 'catalog-link') {
+      localRecord = { ...this.activeTrackRecord, ...patch };
+    }
     const user = this.getUser?.();
     if (localRecord?.sourceType === 'catalog-link' && user?.id && this.client?.from) {
       const row = { user_id: user.id, provider: localRecord.provider, provider_track_id: localRecord.providerId, title: localRecord.title, artist: localRecord.artist, artwork_url: localRecord.artworkUrl || '', permalink: localRecord.permalink || (localRecord.provider === 'youtube-music' ? 'https://music.youtube.com/watch?v=' + localRecord.providerId : 'https://audius.co'), duration_seconds: Number(localRecord.duration) || 0, play_count: localRecord.plays || 0, completed_plays: localRecord.completedPlays || 0, listened_seconds: localRecord.listenedSeconds || 0, daily_plays: localRecord.dailyPlays || {}, is_favorite: !!localRecord.favorite, last_played_at: localRecord.lastPlayedAt || null };
@@ -343,6 +347,9 @@ export class LocalMusicLibrary {
       }
     }
     await transaction('readwrite', store => store.delete(id));
+    if (record?.sourceType === 'catalog-link' && record.provider && record.providerId) {
+      this.catalogSavedIds.delete('catalog:' + record.provider + ':' + record.providerId);
+    }
     const url = this.objectUrls.get(id); if (url) URL.revokeObjectURL(url); this.objectUrls.delete(id);
     await this.render();
   }
@@ -476,7 +483,7 @@ export class LocalMusicLibrary {
       this.lastTickAt = 0;
       throw error;
     }
-    const day = new Date().toISOString().slice(0, 10);
+    const day = musicDateKey();
     const dailyPlays = { ...(track.dailyPlays || {}), [day]: ((track.dailyPlays || {})[day] || 0) + 1 };
     const updatedTrack = { ...track, plays: (track.plays || 0) + 1, dailyPlays, lastPlayedAt: new Date().toISOString() };
     await this.update(id, { plays: updatedTrack.plays, dailyPlays, lastPlayedAt: updatedTrack.lastPlayedAt });
@@ -575,7 +582,12 @@ export class LocalMusicLibrary {
       this.catalogOffset = rows.filter(track => track.provider === 'audius').length;
       this.catalogHasMore = this.catalogOffset === 30;
       const sources = [...new Set(rows.map(track => track.source))].join(' + ');
-      this.catalogStatus = rows.length ? 'Найдено: ' + rows.length + '. Источники: ' + sources + '.' : 'Совпадений в подключённых каталогах не найдено.';
+      const youtubeStatus = this.providers.youtubeMusic?.enabled
+        ? 'YouTube Music подключён.'
+        : 'YouTube Music пока не подключён: требуется развернуть Music API и задать RIM_MUSIC_CONFIG.youtubeMusicApiBase.';
+      this.catalogStatus = rows.length
+        ? 'Найдено: ' + rows.length + '. Источники: ' + sources + '. ' + youtubeStatus
+        : (this.providers.youtubeMusic?.enabled ? 'Совпадений в подключённых каталогах не найдено.' : 'Сейчас доступен Audius. ' + youtubeStatus);
       return rows;
     } catch (error) {
       if (sequence !== this.catalogSearchSequence) return [];
@@ -640,6 +652,7 @@ export class LocalMusicLibrary {
     };
     await transaction('readwrite', store => store.put(record));
     this.catalogSavedIds.add(id);
+    this.catalogTracks.set(String(track.id), track);
     const user = this.getUser?.();
     if (user?.id && this.client?.from) {
       const row = {
@@ -679,7 +692,15 @@ export class LocalMusicLibrary {
     host.innerHTML = '<div id="rim-youtube-player"></div><p class="rim-youtube-player-hint">Официальный проигрыватель YouTube. Если не началось автоматически, нажмите ▶ внутри плеера.</p>';
     const saved = record || await this.saveCatalogTrack(track, { quiet: true, render: false });
     this.activeCatalogTrack = track;
-    const YT = await loadYouTubeIframeApi();
+    let YT;
+    try {
+      YT = await loadYouTubeIframeApi();
+    } catch (error) {
+      host.hidden = true;
+      if (audio) audio.hidden = false;
+      this.activeCatalogTrack = null;
+      throw error;
+    }
     if (!this.root?.contains?.(host)) return;
     this.youtubePlayer = new YT.Player('rim-youtube-player', {
       width: '100%', height: '270', videoId: track.providerId,
@@ -703,7 +724,7 @@ export class LocalMusicLibrary {
       }
       if (!this.youtubeSessionStarted) {
         this.youtubeSessionStarted = true;
-        const day = new Date().toISOString().slice(0, 10);
+        const day = musicDateKey();
         const dailyPlays = { ...(record.dailyPlays || {}), [day]: ((record.dailyPlays || {})[day] || 0) + 1 };
         const updated = { ...record, plays: (record.plays || 0) + 1, dailyPlays, lastPlayedAt: new Date().toISOString() };
         await this.update(record.id, { plays: updated.plays, dailyPlays, lastPlayedAt: updated.lastPlayedAt });
@@ -929,7 +950,12 @@ export class LocalMusicLibrary {
 
   renderTracks(all, sequence) {
     if (!this.root || sequence !== this.renderSequence) return;
-const q = this.query.trim().toLocaleLowerCase('ru');
+    for (const track of all) {
+      if (track?.sourceType === 'catalog-link' && ['youtube-music', 'audius'].includes(track.provider) && track.providerId) {
+        this.catalogSavedIds.add('catalog:' + track.provider + ':' + track.providerId);
+      }
+    }
+    const q = this.query.trim().toLocaleLowerCase('ru');
     const tracks = all.filter(t => (this.filter === 'all' || (this.filter === 'favorites' && t.favorite) || (this.filter === 'top' && (t.plays || 0) > 0)) && (!q || `${t.title} ${t.artist} ${t.fileName}`.toLocaleLowerCase('ru').includes(q)));
     const stats = summarizeMusic(all); const { starts: plays, completed, today: todayPlays, week: weekPlays } = stats;
     const favorites = stats.favoriteCount; const durationLabel = formatListeningTime(stats.listenedSeconds);
@@ -964,10 +990,11 @@ const q = this.query.trim().toLocaleLowerCase('ru');
       if (moreButton) void this.loadMoreCatalog();
       if (playButton) {
         const track = this.catalogTracks.get(String(playButton.dataset.catalogPlay));
+        playButton.disabled = true;
         void this.playCatalogTrack(track).catch(error => {
           this.catalogStatus = error?.message || 'Не удалось запустить воспроизведение.';
           this.updateCatalogPanel();
-        });
+        }).finally(() => { if (playButton.isConnected) playButton.disabled = false; });
       }
       if (metadataButton) {
         const track = this.catalogTracks.get(String(metadataButton.dataset.catalogMetadata));
@@ -987,7 +1014,7 @@ const q = this.query.trim().toLocaleLowerCase('ru');
       }
       if (saveButton) {
         const track = this.catalogTracks.get(String(saveButton.dataset.catalogSave)); saveButton.disabled = true;
-        void this.saveCatalogTrack(track).then(() => { this.catalogStatus = 'Композиция сохранена в библиотеке RIM.'; this.updateCatalogPanel(); }).catch(error => { this.catalogStatus = error?.message || 'Не удалось сохранить композицию.'; this.updateCatalogPanel(); });
+        void this.saveCatalogTrack(track).then(() => { this.catalogStatus = 'Композиция сохранена в библиотеке RIM.'; this.updateCatalogPanel(); }).catch(error => { this.catalogStatus = error?.message || 'Не удалось сохранить композицию.'; this.updateCatalogPanel(); }).finally(() => { if (saveButton.isConnected) saveButton.disabled = false; });
       }
       if (downloadButton) {
         const track = this.catalogTracks.get(String(downloadButton.dataset.catalogDownload)); downloadButton.disabled = true;

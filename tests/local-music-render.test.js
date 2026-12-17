@@ -226,3 +226,26 @@ test('active YouTube playback survives unrelated workspace rerenders and is rele
   assert.match(source, /this\.youtubePlayer\?\.destroy\?\.\(\)/);
   assert.match(source, /await this\.render\(\)/);
 });
+
+
+test('saved catalog links hydrate the saved marker and cloud-only playback statistics update the catalog table', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /this\.catalogSavedIds\.add\('catalog:' \+ track\.provider \+ ':' \+ track\.providerId\)/);
+  assert.match(source, /if \(!localRecord && this\.activeTrackRecord/);
+  assert.match(source, /localRecord\.sourceType === 'catalog-link'/);
+});
+
+test('YouTube iframe API failure restores native audio and clears active catalog playback', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const start = source.indexOf('  async playYouTubeMusicTrack');
+  const end = source.indexOf('  async handleYouTubeStateChange', start);
+  const method = source.slice(start, end);
+  assert.match(method, /catch \(error\) \{\s*host\.hidden = true;\s*if \(audio\) audio\.hidden = false;\s*this\.activeCatalogTrack = null;\s*throw error;/);
+});
+
+test('catalog result buttons cannot launch duplicate playback or overlapping saves', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /playButton\.disabled = true/);
+  assert.match(source, /saveButton\.disabled = true/);
+  assert.match(source, /if \(saveButton\.isConnected\) saveButton\.disabled = false/);
+});

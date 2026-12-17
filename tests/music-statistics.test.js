@@ -28,3 +28,17 @@ test('listening time formatting is safe for missing and negative values', () => 
   assert.equal(formatListeningTime(-3), '0 ч 0 мин');
   assert.equal(formatListeningTime(undefined), '0 ч 0 мин');
 });
+
+
+test('music statistics use local calendar dates rather than UTC date boundaries', () => {
+  const localNow = new Date(2026, 11, 18, 0, 30, 0);
+  const today = [
+    localNow.getFullYear(),
+    String(localNow.getMonth() + 1).padStart(2, '0'),
+    String(localNow.getDate()).padStart(2, '0')
+  ].join('-');
+  const stats = summarizeMusic([{ plays: 1, dailyPlays: { [today]: 1 } }], localNow);
+  assert.equal(stats.today, 1);
+  assert.equal(stats.dailyLast7.at(-1).date, today);
+  assert.equal(stats.dailyLast7.reduce((sum, day) => sum + day.plays, 0), 1);
+});

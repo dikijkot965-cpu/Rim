@@ -1,9 +1,15 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+const localDateKey = date => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0')
+].join('-');
 
 export function summarizeMusic(tracks, now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
-  const weekStart = new Date(now.getTime() - 6 * DAY_MS);
-  const weekKey = weekStart.toISOString().slice(0, 10);
+  const today = localDateKey(now);
+  const weekStart = new Date(now);
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - 6);
+  const weekKey = localDateKey(weekStart);
   const daily = new Map();
   const artists = new Map();
   const totals = tracks.reduce((acc, track) => {
@@ -28,8 +34,9 @@ export function summarizeMusic(tracks, now = new Date()) {
   }, { starts: 0, completed: 0, listenedSeconds: 0, totalBytes: 0, today: 0, week: 0 });
 
   const dailyLast7 = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(weekStart.getTime() + index * DAY_MS);
-    const key = date.toISOString().slice(0, 10);
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + index);
+    const key = localDateKey(date);
     return Object.freeze({ date: key, label: new Intl.DateTimeFormat('ru-RU', { weekday: 'short' }).format(date), plays: daily.get(key) || 0 });
   });
   const topTracks = [...tracks].sort((a, b) => (Number(b.plays) || 0) - (Number(a.plays) || 0)).slice(0, 5);
