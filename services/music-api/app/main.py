@@ -46,6 +46,7 @@ app.add_middleware(
 _request_times: dict[str, deque[float]] = defaultdict(deque)
 _musicbrainz_lock = asyncio.Lock()
 _musicbrainz_last_request = 0.0
+_conversion_semaphore = asyncio.Semaphore(2)
 _ytmusic: YTMusic | None = None
 
 
@@ -187,7 +188,7 @@ async def inspect_youtube_url(url: str = Query(min_length=12, max_length=2048)):
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
     allowed_hosts = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"}
-    if parsed.scheme != "https" or host not in allowed_hosts:
+    if parsed.scheme != "https" or host not in allowed_hosts or parsed.username or parsed.password or parsed.port not in (None, 443):
         raise HTTPException(status_code=400, detail="Only HTTPS YouTube URLs are accepted.")
     options = {
         "quiet": True,
@@ -202,6 +203,8 @@ async def inspect_youtube_url(url: str = Query(min_length=12, max_length=2048)):
             info = await asyncio.to_thread(downloader.extract_info, url, download=False)
     except Exception as exc:
         raise HTTPException(status_code=502, detail="YouTube metadata inspection failed.") from exc
+    if not isinstance(info, dict):
+        raise HTTPException(status_code=404, detail="No YouTube metadata was returned.")
     # Deliberately return descriptive metadata only: no media formats, signed URLs,
     # cookies, headers, or download endpoints are exposed to the browser.
     return {
@@ -231,13 +234,14 @@ async def convert_user_supplied_audio(file: UploadFile = File(...)):
         "-fs", str(MAX_CONVERTED_BYTES), "-f", "mp3", "pipe:1",
     ]
     try:
-        process = await asyncio.create_subprocess_exec(
-            *command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        output, error = await asyncio.wait_for(process.communicate(data), timeout=60)
+        async with _conversion_semaphore:
+            process = await asyncio.create_subprocess_exec(
+                *command,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            output, error = await asyncio.wait_for(process.communicate(data), timeout=60)
     except asyncio.TimeoutError as exc:
         process.kill()
         await process.wait()
