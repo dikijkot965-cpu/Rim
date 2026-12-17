@@ -25,7 +25,7 @@ RATE_WINDOW_SECONDS = 60
 RATE_LIMIT_PER_IP = 30
 MUSICBRAINZ_USER_AGENT = os.getenv(
     "MUSICBRAINZ_USER_AGENT",
-    "RIM-Music/1.0 (metadata integration; configure a contact URL)",
+    "RIM-Music/1.0 (https://github.com/dikijkot965-cpu/Rim)",
 )
 ALLOWED_ORIGINS = [
     value.strip()
@@ -141,7 +141,6 @@ async def search_youtube_music(
 
 @app.get("/v1/metadata")
 async def musicbrainz_metadata(
-    request: Request,
     query: str = Query(min_length=1, max_length=MAX_QUERY),
     limit: int = Query(default=5, ge=1, le=10),
 ):
