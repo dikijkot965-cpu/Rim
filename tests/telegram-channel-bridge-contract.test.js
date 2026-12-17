@@ -19,7 +19,7 @@ test('Telegram bridge validates Telegram webhook secret and RIM channel ownershi
   assert.match(edge, /e2e_channels_cannot_be_mirrored/);
   assert.match(edge, /telegram_bot_must_be_channel_admin/);
   assert.match(edge, /rawChatId/);
-  assert.match(edge, /@\[A-Za-z0-9_\]/);
+  assert.match(edge, /validUsername = \/\^@/);
 });
 
 test('Telegram bridge supports update and edit events with duplicate protection', () => {
