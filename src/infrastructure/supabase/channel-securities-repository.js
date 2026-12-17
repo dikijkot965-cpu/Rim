@@ -27,6 +27,7 @@ export class ChannelSecuritiesRepository {
     });
   }
   async getMarkets(){const data=await this.#rpc(RPC.markets);return Array.isArray(data)?data:[];}
+  async getMyChannels(){const data=await this.#rpc('rim_security_my_channels');return Array.isArray(data)?data:[];}
   getMarketSnapshot(marketId,depth=20){return this.#rpc(RPC.snapshot,{p_market_id:marketId,p_depth:depth});}
   async getMyPositions(limit=50){const data=await this.#rpc(RPC.positions,{p_limit:limit});return Array.isArray(data)?data:[];}
   async getMyOrders(limit=50){const data=await this.#rpc(RPC.orders,{p_limit:limit});return Array.isArray(data)?data:[];}
