@@ -14,6 +14,7 @@ test('Exchanges exposes a dedicated channel securities workspace and owner issua
   assert.match(surface,/data-security-channel/);
   assert.match(surface,/data-security-bond-fields/);
   assert.match(surface,/data-security-order/);
+  assert.match(surface,/Биржа ценных бумаг ещё не активирована на сервере/);
 });
 
 test('securities workspace renders quotes, order book, trade tape, positions and user orders',()=>{
