@@ -3,6 +3,35 @@ import { Err, Ok } from '../../core/result.js';
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
 const DEFAULT_COMMENT_LIMIT = 100;
+const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
+
+async function signPostMedia(client, posts) {
+  const paths = [...new Set((posts || []).flatMap(post => [
+    post?.image_path,
+    ...(Array.isArray(post?.media_items) ? post.media_items.map(item => item?.path) : [])
+  ]).filter(path => typeof path === 'string' && path.length > 0)];
+  const signedByPath = new Map();
+  for (let offset = 0; offset < paths.length; offset += 100) {
+    try {
+      const result = await client.storage.from('chat-files').createSignedUrls(paths.slice(offset, offset + 100), SIGNED_MEDIA_URL_TTL_SECONDS);
+      for (const item of result?.data || []) {
+        if (item?.path && item?.signedUrl) signedByPath.set(item.path, item.signedUrl);
+      }
+    } catch { /* a media signing failure must not hide the post text */ }
+  }
+  for (const post of posts || []) {
+    post.image_url = post.image_path ? (signedByPath.get(post.image_path) || '') : '';
+    if (Array.isArray(post.media_items)) {
+      post.media_items = post.media_items.map(item => ({
+        ...item,
+        media_url: item?.path ? (signedByPath.get(item.path) || '') : ''
+      }));
+    } else {
+      post.media_items = [];
+    }
+  }
+  return signedByPath;
+}
 
 /**
  * Channel feed read model plus explicit server-authorized pin mutation.
@@ -44,7 +73,7 @@ export class ChannelFeedRepository {
         .maybeSingle(),
       this.client
         .from('channel_posts')
-        .select('id,channel_id,author_id,body,image_path,created_at,edited_at,is_pinned,pinned_at,pinned_by')
+        .select('id,channel_id,author_id,body,image_path,media_items,created_at,edited_at,is_pinned,pinned_at,pinned_by')
         .eq('channel_id', channelId)
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
@@ -57,7 +86,7 @@ export class ChannelFeedRepository {
         .limit(this.pollLimit),
       this.client
         .from('channel_posts')
-        .select('id,channel_id,author_id,body,image_path,created_at,edited_at,is_pinned,pinned_at,pinned_by')
+        .select('id,channel_id,author_id,body,image_path,media_items,created_at,edited_at,is_pinned,pinned_at,pinned_by')
         .eq('channel_id', channelId)
         .eq('is_pinned', true)
         .order('pinned_at', { ascending: false })
@@ -82,14 +111,7 @@ export class ChannelFeedRepository {
     const membership = membershipResult.data || null;
     const posts = Array.isArray(postsResult.data) ? postsResult.data : [];
     const polls = Array.isArray(pollsResult.data) ? pollsResult.data : [];
-    const mediaPaths = [...new Set(posts.map(post => post.image_path).filter(Boolean))];
-    if (mediaPaths.length) {
-      try {
-        const signedMedia = await this.client.storage.from('chat-files').createSignedUrls(mediaPaths, 1800);
-        const mediaMap = new Map((signedMedia.data || []).filter(item => item.path && item.signedUrl).map(item => [item.path, item.signedUrl]));
-        for (const post of posts) post.image_url = mediaMap.get(post.image_path) || '';
-      } catch { /* feed text remains available when media signing fails */ }
-    }
+    await signPostMedia(this.client, [...posts, ...(Array.isArray(pinnedResult.data) ? pinnedResult.data : [])]);
 
     return Ok({
       channel,
@@ -208,27 +230,25 @@ export class ChannelFeedRepository {
   async getChannelAssets(channelId, { limit = 60 } = {}) {
     if (!channelId) return Err(new Error('Channel assets require a channel id.'));
     const result = await this.client.from('channel_posts')
-      .select('id,body,image_path,created_at')
+      .select('id,body,image_path,media_items,created_at')
       .eq('channel_id', channelId)
       .order('created_at', { ascending: false })
       .limit(clamp(limit, 1, 100, 60));
     if (result.error) return Err(result.error);
     const rows = Array.isArray(result.data) ? result.data : [];
-    const paths = [...new Set(rows.map(row => row.image_path).filter(Boolean))];
-    let urls = new Map();
-    if (paths.length) {
-      try {
-        const signed = await this.client.storage.from('chat-files').createSignedUrls(paths, 1800);
-        urls = new Map((signed.data || []).filter(item => item.path && item.signedUrl).map(item => [item.path, item.signedUrl]));
-      } catch { /* media gallery remains usable with text links */ }
-    }
+    const urls = await signPostMedia(this.client, rows);
     const links = [];
     for (const row of rows) {
       const matches = String(row.body || '').match(/https?:\/\/[^\s<>"']+/g) || [];
       for (const url of matches) links.push({ url, postId: row.id, created_at: row.created_at });
     }
     return Ok({
-      media: rows.filter(row => row.image_path).map(row => ({ ...row, media_url: urls.get(row.image_path) || '' })),
+      media: rows.flatMap(row => {
+        const items = Array.isArray(row.media_items) && row.media_items.length
+          ? row.media_items
+          : row.image_path ? [{ kind: 'photo', path: row.image_path, media_url: urls.get(row.image_path) || '' }] : [];
+        return items.map(item => ({ ...item, post_id: row.id, created_at: row.created_at, media_url: item.media_url || urls.get(item.path) || '' }));
+      }),
       links: links.slice(0, 100)
     });
   }
@@ -269,22 +289,7 @@ export class ChannelFeedRepository {
       .limit(clamp(limit, 1, 100, this.postLimit));
     if (response.error) return Err(response.error);
     const posts = Array.isArray(response.data) ? response.data : [];
-    const mediaPaths = [...new Set(posts.map(post => post.image_path).filter(Boolean))];
-    if (mediaPaths.length) {
-      try {
-        const signedMedia = await this.client.storage.from('chat-files').createSignedUrls(mediaPaths, 1800);
-        if (!signedMedia?.error) {
-          const mediaMap = new Map((signedMedia?.data || [])
-            .filter(item => item?.path && item?.signedUrl)
-            .map(item => [item.path, item.signedUrl]));
-          for (const post of posts) post.image_url = mediaMap.get(post.image_path) || '';
-        } else {
-          for (const post of posts) post.image_url = '';
-        }
-      } catch {
-        for (const post of posts) post.image_url = '';
-      }
-    }
+    await signPostMedia(this.client, posts);
     return Ok(posts);
   }
 
