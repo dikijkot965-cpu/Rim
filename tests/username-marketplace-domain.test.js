@@ -32,6 +32,7 @@ test('owner issuance never overrides occupied or policy-reserved handles', () =>
   assert.equal(assertUsernameCanBeIssued('@RIM_New',{platformAdmin:true,occupied:false}),'rim_new');
   assert.throws(()=>assertUsernameCanBeIssued('@USA',{platformAdmin:true,occupied:true}),/occupied/i);
   assert.throws(()=>assertUsernameCanBeIssued('@RIM_New',{platformAdmin:false,occupied:false}),/administrator/i);
+  assert.throws(()=>assertUsernameCanBeIssued('@RIM_New',{platformAdmin:true}),/availability must be verified/i);
 });
 
 test('purchase transfers only the handle assignment and blocks seller self-purchase', () => {
@@ -43,4 +44,8 @@ test('purchase transfers only the handle assignment and blocks seller self-purch
     {status:'active',username:'rim_channel',sellerUserId:'seller-1'},
     {buyerUserId:'seller-1',occupied:false}
   ),/own listing/i);
+  assert.throws(()=>assertUsernamePurchaseAllowed(
+    {status:'active',username:'rim_channel',sellerUserId:'seller-1'},
+    {buyerUserId:'buyer-1'}
+  ),/occupancy is unknown/i);
 });
