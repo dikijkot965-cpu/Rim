@@ -38,6 +38,9 @@ export class SettingsShellController {
     const showOnline = privacy.showOnline !== false;
     const allowForward = privacy.allowForward !== false;
     const showRead = privacy.showRead !== false;
+    const zladenSettingsEntry = this.window?.isImperator?.() === true
+      ? '<button class="rim-settings-link" type="button" data-rim-settings-action="zladen-profile"><span><b>Профиль Злыди</b><small>Имя, username и фотография системного бота</small></span><span class="rim-settings-chevron">›</span></button>'
+      : '';
 
     const themeOptions = [
       ['imperial', 'Имперская'],
@@ -76,7 +79,8 @@ export class SettingsShellController {
           <button class="rim-settings-link" type="button" data-rim-settings-action="telegram-bot"><span><b>Telegram</b><small>Привязка аккаунта, бот и уведомления</small></span><span class="rim-settings-chevron">›</span></button>
           <button class="rim-settings-link" type="button" data-rim-settings-action="mcp"><span><b>MCP-подключения</b><small>Внешние AI-клиенты и разрешения доступа</small></span><span class="rim-settings-chevron">›</span></button>
           <button class="rim-settings-link" type="button" data-rim-settings-action="notifications"><span><b>Уведомления</b><small>Настройка способов оповещения</small></span><span class="rim-settings-chevron">›</span></button>
-          <button class="rim-settings-link" type="button" data-rim-settings-action="blocks"><span><b>Заблокированные пользователи</b><small>Просмотр и управление блокировками</small></span><span class="rim-settings-chevron">›</span></button></section>
+          <button class="rim-settings-link" type="button" data-rim-settings-action="blocks"><span><b>Заблокированные пользователи</b><small>Просмотр и управление блокировками</small></span><span class="rim-settings-chevron">›</span></button>
+          ${zladenSettingsEntry}</section>
         <footer class="rim-settings-footer"><button class="primary-btn" type="button" data-rim-settings-action="done">Готово</button></footer>
       </div>
     `;
@@ -122,6 +126,7 @@ export class SettingsShellController {
         else if (action === 'telegram-bot') this.window?.rimOpenTelegramBotSettings?.();
         else if (action === 'mcp') this.window?.rimOpenMCPSettings?.();
         else if (action === 'seed-only') this.window?.rimOpenSeedOnlySettings?.();
+        else if (action === 'zladen-profile') { this.window?.closeModal?.(); this.window?.rimOpenZladenSettings?.(); }
         event.preventDefault?.();
       });
     });
