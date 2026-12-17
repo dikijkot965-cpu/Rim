@@ -18,7 +18,7 @@ Supabase Realtime remains responsible for live updates while RIM is open. Web Pu
 
 ## Required Supabase secrets
 
-The updated `rim-push` Edge Function is deployed to the production RIM Supabase project (version 9). Delivery still requires a valid VAPID key pair to be present in Supabase; the available integration cannot read or verify secret values, and no secret values were changed.
+The updated `rim-push` Edge Function is deployed to the production RIM Supabase project (version 10). Delivery still requires a valid VAPID key pair to be present in Supabase; the available integration cannot read or verify secret values, and no secret values were changed.
 
 Generate one VAPID key pair using a trusted local environment:
 
@@ -39,13 +39,13 @@ supabase secrets set \
 
 The public key is returned by the `public_key` action and is safe to expose to browsers; the private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI. The Edge Function validates the public key (65-byte uncompressed P-256 point), private key (32-byte scalar), and VAPID subject before exposing the public key or attempting delivery. The client independently validates the public key before creating a subscription. If the browser exposes a different existing application-server key, RIM removes the old endpoint from the server before creating a replacement subscription.
 
-Deploy the function to the intended Supabase project:
+Deploy the function to the intended Supabase project when its source code changes:
 
 ```sh
 supabase functions deploy rim-push
 ```
 
-The function also relies on the standard Supabase Edge Function environment values `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never add the service-role key to client-side code.
+The function also relies on the standard Supabase Edge Function environment values `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never add the service-role key to client-side code. **Important:** adding or changing Edge Function secrets in the Dashboard or with `supabase secrets set` takes effect immediately; Supabase does not require another function deployment just because a secret changed. A deployment is required when the function source changes.
 
 ## Client setup and acceptance test
 
