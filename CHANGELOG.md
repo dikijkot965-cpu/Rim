@@ -1,3 +1,11 @@
+## Unreleased — local music library across web, PWA and Android
+
+- Add File System Access API folder linking with persisted handles, permission revalidation, bounded rescans and playback from original files without copying audio bytes.
+- Add Android MediaStore bridge source and JavaScript integration for metadata/content-URI discovery behind READ_MEDIA_AUDIO.
+- Keep the ordinary file picker and copy-to-IndexedDB fallback for browsers without folder-handle support.
+- Keep local source references on-device and preserve authenticated cloud playback.
+- Android host registration and physical APK acceptance remain pending because this repository does not contain an Android host project.
+
 ## Unreleased — release provenance and production-readiness hardening
 
 - Harden GitHub Release publishing so an existing release or Git tag cannot be overwritten or retargeted.

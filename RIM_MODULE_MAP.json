@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.242",
+  "version": "4.1.8-iteration.243",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1218,5 +1218,12 @@
     "cross_namespace_collision_groups": 2,
     "blocker": "Global namespace collisions and profile-alias transfer semantics must be resolved before listing or purchase RPCs are enabled.",
     "document": "docs/USERNAME_EXCHANGE_AUDIT.md"
+  },
+  "iteration_243": {
+    "scope": "Local music library: File System Access API folder handles, explicit refresh and Android MediaStore bridge source",
+    "local_web": "User-selected directories and file handles are persisted in IndexedDB; metadata is indexed locally and audio is read from the original file at playback time. Standard file picker remains the copy-to-IndexedDB fallback.",
+    "android": "Kotlin MediaStore bridge source returns metadata and content:// URIs behind READ_MEDIA_AUDIO. Android host project is absent from this repository; registration, compilation and device acceptance are pending.",
+    "cloud_boundary": "Local folder and MediaStore entries are not uploaded automatically. Existing authenticated Supabase Storage playback and fail-closed shared-track access remain unchanged.",
+    "validation": "Source and regression contracts committed; GitHub Actions verification pending."
   }
 }

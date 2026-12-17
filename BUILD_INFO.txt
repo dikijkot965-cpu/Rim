@@ -1,20 +1,14 @@
-RIM 4.1.8 — Iteration 242 (client source); Web Push delivery hardening
+RIM 4.1.8 — Iteration 243 (client source); local music folder and Android MediaStore access
 
-Scope: Web Push/VAPID completion; Finance modules are excluded.
-
-- Routed accepted E2E messages through the push dispatcher using opaque message/scope references only.
-- Added server-side active E2E scope and conversation-membership checks for generic protected-message notifications.
-- Protected-chat notifications never include decrypted previews, ciphertext, sender profile details or remote avatar URLs.
-- Added per-sender/per-conversation abuse rate limiting for opaque E2E notification requests.
-- Fixed per-device unsubscribe so removing one browser does not disable other account devices.
-- Added regression coverage and VAPID deployment/Android acceptance documentation.
-- Bumped the visible application and package version to Iteration 242.
-- Deployed the updated `rim-push` Edge Function to the production RIM Supabase project as version 10.
+- Added user-selected File System Access API folder linking with persisted handles in IndexedDB.
+- Added explicit folder refresh, permission revalidation, bounded recursive enumeration and playback from original files without copying audio bytes.
+- Added Android MediaStore bridge source for metadata and content-URI discovery behind READ_MEDIA_AUDIO.
+- Added native bridge detection and a unified local catalog/player path.
+- Kept the standard file picker and copy-to-IndexedDB fallback.
+- Preserved authenticated Supabase Storage playback; linked folders and MediaStore entries are never uploaded automatically.
 
 Deployment boundary:
-- Source changes are committed to main.
-- Production `rim-push` is ACTIVE at version 10 with `verify_jwt=true`; deployed source exactly matches `main`.
-- Added strict VAPID public/private key and subject validation, browser-side key validation, stale-key rotation cleanup, and concurrent subscribe deduplication.
-- VAPID secret values were not read or changed; physical Android delivery remains unverified.
-- Physical Android background-delivery acceptance has not yet been run.
-- No production database migration was created or applied for Web Push.
+- Source commit is on main; CI and Pages deployment are pending.
+- No Android/Gradle/Capacitor host project exists in this repository. Kotlin bridge source is not compiled, registered in an APK, or device-tested.
+- Physical Android content:// playback and permission acceptance remain required.
+- No production database migration, Supabase policy, secret or user data was changed.

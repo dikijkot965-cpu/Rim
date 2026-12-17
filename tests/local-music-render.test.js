@@ -114,3 +114,46 @@ test('local MP3 conversion is opt-in and preserves the original file', async () 
   assert.match(source, /async convertLocalTrack\(id\)/);
   assert.match(source, /Исходный файл не изменён и не отправлен в облако/);
 });
+
+
+test('directory linking persists file handles and metadata without copying audio bytes', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /const DB_VERSION = 3/);
+  assert.match(source, /createObjectStore\(SOURCES, \{ keyPath: 'id' \}\)/);
+  assert.match(source, /showDirectoryPicker/);
+  assert.match(source, /fileHandle: entry/);
+  assert.match(source, /blob: null/);
+  assert.match(source, /sourceType: 'file-system-access'/);
+  assert.match(source, /queryPermission\(\{ mode: 'read' \}\)/);
+  assert.match(source, /requestPermission\(\{ mode: 'read' \}\)/);
+});
+
+test('linked directory refresh is explicit and bounded, and file-handle playback rechecks permission', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /async refreshLinkedDirectories\(\)/);
+  assert.match(source, /const maxEntries = 15000/);
+  assert.match(source, /depth > 16/);
+  assert.match(source, /await track\.fileHandle\.getFile\(\)/);
+  assert.match(source, /Доступ к исходному файлу отозван/);
+});
+
+test('Android MediaStore discovery is isolated behind an explicit native bridge and keeps content URIs', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const native = await readFile(new URL('../native/android/RimMusicBridge.kt', import.meta.url), 'utf8');
+  assert.match(source, /globalThis\.RIMNativeMusic \|\| globalThis\.Capacitor\?\.Plugins\?\.RimMusic/);
+  assert.match(source, /async importNativeLibrary\(\)/);
+  assert.match(source, /sourceType: 'android-media-store'/);
+  assert.match(source, /sourceUri: String\(row\.uri \|\| row\.contentUri\)/);
+  assert.match(source, /url = track\.sourceUri/);
+  assert.match(native, /MediaStore\.Audio\.Media\.EXTERNAL_CONTENT_URI/);
+  assert.match(native, /READ_MEDIA_AUDIO/);
+  assert.match(native, /READ_EXTERNAL_STORAGE/);
+  assert.match(native, /@JavascriptInterface/);
+});
+
+test('external local sources never upload file handles or mutate another cloud track', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /!\['file-system-access', 'android-media-store'\]\.includes\(localRecord\?\.sourceType\)/);
+  assert.match(source, /исходные файлы не копировались/);
+  assert.match(source, /Файлы не копировались/);
+});

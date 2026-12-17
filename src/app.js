@@ -42,7 +42,7 @@ import { createLegacyBridge } from './compatibility/legacy-bridge.js';
 import { ChatInfoController } from './application/chat-info-controller.js';
 import { bindFinancialSurface } from './composition/financial-surface.js';
 
-// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; runtime release version follows package.json.
+// Compatibility baseline retained for static regression contracts: 4.1.8-iteration.243; runtime release version follows package.json.
 const context = window.__RIM_LEGACY_CONTEXT;
 if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
 const legacy = createLegacyBridge(context);
