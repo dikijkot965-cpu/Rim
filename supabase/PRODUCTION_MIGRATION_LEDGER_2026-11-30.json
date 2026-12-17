@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-17T04:16:00Z",
+  "captured_at": "2026-12-17T04:20:00Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 178,
-  "repository_migration_file_count": 178,
-  "exact_version_matches": 178,
+  "production_applied_migration_count": 179,
+  "repository_migration_file_count": 179,
+  "exact_version_matches": 179,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1077,6 +1077,12 @@
       "version": "20261217041526",
       "name": "rim_rin_shared_context_retention",
       "source_path": "supabase/migrations/20261217041526_rim_rin_shared_context_retention.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217041949",
+      "name": "rim_rin_background_read_audit_events",
+      "source_path": "supabase/migrations/20261217041949_rim_rin_background_read_audit_events.sql",
       "source_status": "present"
     }
   ],
