@@ -1,6 +1,6 @@
 import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coordinator.js';
 import { RimSignalGroupStateStore } from './signal-group-state-store.js';
-import { assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
+import { assertE2EProtocolClient, assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
 
 function createDocumentAppState(environment) {
   const document = environment?.document;
@@ -471,7 +471,7 @@ export class RimSignalProtocolRuntime {
       const adapters = { storage };
       if (relay) adapters.relay = relay;
       this.#assertActiveAccount(userId, 'создание криптографического клиента', generation);
-      client = await this.protocolProvider.createClient(providerModules, {
+      client = assertE2EProtocolClient(await this.protocolProvider.createClient(providerModules, {
         // This is the stable RIM provider contract. Vendor-specific options are
         // translated inside the selected provider adapter, not in this runtime.
         protocolProfile: RIM_E2E_PROTOCOL_PROFILE,
@@ -488,7 +488,7 @@ export class RimSignalProtocolRuntime {
             await this.onDecryptedMessage?.(message, { userId });
           }
         }
-      });
+      }));
       this.#assertActiveAccount(userId, 'завершение создания криптографического клиента', generation);
       if (this.requirePrimaryDeviceLinkProof && deviceId === 1) {
         await this.#ensurePrimaryDeviceLinkApprovalKey(userId, storage, generation, approvalVault, approvalRecord);
