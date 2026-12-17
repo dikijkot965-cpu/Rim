@@ -36,9 +36,9 @@ test('Telegram bridge mirrors photo bytes through the existing private chat-file
 
 
 test('Telegram bridge publication is atomic and service-role-only', () => {
-  assert.match(atomicMigration, /create or replace function public\\.rim_telegram_bridge_publish_post/i);
+  assert.match(atomicMigration, /create or replace function public\.rim_telegram_bridge_publish_post/i);
   assert.match(atomicMigration, /security invoker/i);
   assert.match(atomicMigration, /for update/i);
-  assert.match(atomicMigration, /revoke all on function public\\.rim_telegram_bridge_publish_post[\\s\\S]*from public, anon, authenticated/i);
-  assert.match(atomicMigration, /grant execute on function public\\.rim_telegram_bridge_publish_post[\\s\\S]*to service_role/i);
+  assert.match(atomicMigration, /revoke all on function public\.rim_telegram_bridge_publish_post[\s\S]*from public, anon, authenticated/i);
+  assert.match(atomicMigration, /grant execute on function public\.rim_telegram_bridge_publish_post[\s\S]*to service_role/i);
 });
