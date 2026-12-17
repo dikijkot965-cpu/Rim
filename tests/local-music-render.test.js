@@ -68,7 +68,7 @@ test('external catalog exposes provider-supported download actions and paginates
   assert.match(source, /data-catalog-more/);
   assert.ok(source.includes('async loadMoreCatalog()'));
   assert.ok(source.includes('offset: this.catalogOffset'));
-  assert.ok(source.includes('this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === this.catalogPageSize'));
+  assert.ok(source.includes("this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === this.catalogPageSize"));
 });
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
