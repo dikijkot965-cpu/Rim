@@ -3,7 +3,7 @@
   "captured_at": "2026-12-17",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 191,
-  "repository_migration_file_count": 191,
+  "repository_migration_file_count": 192,
   "exact_version_matches": 191,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1172,5 +1172,9 @@
     "recovered_migration_count": 54,
     "rollback_arrays_available": 0,
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
-  }
+  },
+  "unregistered_local_versions": 1,
+  "unregistered_local_migration_versions": [
+    "20261217130000"
+  ]
 }
