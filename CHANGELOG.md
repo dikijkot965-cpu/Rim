@@ -1,4 +1,11 @@
-## 4.1.8-iteration.247 — 2026-12-17
+## 4.1.8-iteration.243 — 2026-12-17
+
+- Added immutable GitHub Release publishing: an existing release/tag is never overwritten, and a newly created tag is verified against the exact commit that passed CI.
+- Added pull-request release-version preflight and regression coverage for package, lockfile, runtime, visible build marker, module map, and release tag consistency.
+- Added a production-readiness tracker and reproducible, read-only Supabase SECURITY DEFINER inventory query.
+- This iteration does not claim general-availability readiness. Live E2E multi-device, physical Android, Telegram linked-account, backup-restore, load, and remaining Auth/Edge Function acceptance gates remain open.
+
+## Unreleased — securities-market workstream (Iteration 247; staged in PR #95, not part of package v4.1.8-iteration.242)
 
 - Added the channel securities market backend: channel-owner/admin equity and bond issuance, exact integer-unit position journal, limit-order matching and per-market price-time priority.
 - Coupled each trade fill to the existing cash Ledger in one PostgreSQL transaction; buy cash and sell security units are reserved, and cancellation/expiry release the unfilled reservation.
