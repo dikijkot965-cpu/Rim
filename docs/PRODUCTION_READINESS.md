@@ -139,3 +139,14 @@ The live production Edge Function remains ACTIVE v16. The source change in GitHu
 - No production secret, Auth setting, or user data was changed.
 - The only database actions were read-only catalog/advisor/migration inventory queries.
 - This document does not certify E2E, physical Android, 10,000-user capacity, backup recovery or GA readiness.
+
+
+## CI verification snapshot — 2026-12-17
+
+- RIM build and verification: run `50127813640`, commit `8a428c9` — **success**. Browser smoke tests, architecture/syntax checks, full unit/regression suite, Signal relay integration tests, source archive validation and trusted artifact staging all passed.
+- RIM platform hardening: run `50127718236`, commit `8cd984c` — **success**. The complete suite reported 1,773 tests passed and 0 failed, including the unanimous RIN consent tests and explicit release opt-in test.
+- Music API dependency/container check: run `50127527410`, commit `d1254d1` — **success**. The service container built, FFmpeg was found inside the container, and its health endpoint passed.
+- The RIM build's `publish-main` job was **skipped** as intended. No v243 GitHub Release was published; the v243 release/tag lookup returned 404.
+- Release markers are aligned at `4.1.8-iteration.243`: package, lockfile, module map, build info, visible HTML marker, runtime logger, `window.RIM` and `rim:ready`.
+- The RIN production Edge Function remains ACTIVE v16; its source fix is not deployed. This remains a production privacy gate.
+
