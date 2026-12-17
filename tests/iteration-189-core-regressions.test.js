@@ -61,7 +61,7 @@ test('group and channel RPC changes preserve the previous app version contract',
 test('chat information distinguishes encrypted delivery from optional identity verification', () => {
   const info = read('src/application/chat-info-controller.js');
   assert.match(info, /E2E-шифрование обязательно/);
-  assert.match(info, /Проверка личности ключей — отдельная дополнительная процедура/);
-  assert.match(info, /Проверить личность собеседника/);
-  assert.match(info, /Проверить личности участников/);
+  assert.match(info, /Дополнительная проверка связи устройств не требуется для отправки первого сообщения/);
+  assert.match(info, /Проверить защищённую связь/);
+  assert.match(info, /Проверить защищённую связь участников/);
 });

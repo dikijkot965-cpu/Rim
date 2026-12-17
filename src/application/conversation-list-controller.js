@@ -438,13 +438,13 @@ export class ConversationListController {
      <div class="chat-item-name">Избранное</div>
      <div class="chat-item-preview">Личные заметки и документы</div>
     </div>`;
-    row.addEventListener('click', event => {
+    row.addEventListener?.('click', event => {
       event.preventDefault();
       event.stopPropagation();
       if (typeof this.window?.openFavorites === 'function') this.window.openFavorites();
       else this.window?.RIM?.features?.favorites?.mount?.();
     });
-    row.addEventListener('keydown', event => {
+    row.addEventListener?.('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       if (typeof this.window?.openFavorites === 'function') this.window.openFavorites();
