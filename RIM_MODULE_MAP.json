@@ -34,7 +34,10 @@
       "src/domain/outbox.js",
       "src/domain/recovery-phrase.js",
       "src/domain/send-policy.js",
-      "src/domain/username.js"
+      "src/domain/username.js",
+      "src/domain/channel-securities.js",
+      "src/domain/username-marketplace.js",
+      "src/domain/marketplace-product.js"
     ],
     "application": [
       "src/application/admin-command-service.js",
@@ -115,7 +118,8 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/composition/feed-surface.js"
+      "src/composition/feed-surface.js",
+      "src/application/channel-securities-service.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
@@ -129,7 +133,8 @@
       "src/infrastructure/supabase/financial-ledger-repository.js",
       "src/infrastructure/supabase/group-repository.js",
       "src/infrastructure/supabase/message-repository.js",
-      "src/infrastructure/supabase/profile-repository.js"
+      "src/infrastructure/supabase/profile-repository.js",
+      "src/infrastructure/supabase/channel-securities-repository.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -199,7 +204,14 @@
       "tests/rim-mcp-oauth-bridge.test.js",
       "tests/typing-presence-transport-recovery.test.js",
       "tests/e2e-diagnostics-policy-migration.test.js",
-      "tests/e2e-protocol-provider.test.js"
+      "tests/e2e-protocol-provider.test.js",
+      "tests/channel-securities-domain.test.js",
+      "tests/username-marketplace-domain.test.js",
+      "tests/marketplace-product-domain.test.js",
+      "tests/channel-securities-service.test.js",
+      "tests/channel-securities-migration.test.js",
+      "tests/channel-securities-workspace-ui.test.js",
+      "tests/sql/channel-securities-market.integration.sql"
     ],
     "database": [
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
@@ -212,7 +224,8 @@
       "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
       "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
       "supabase/staged/central-bank-policy-v1.sql",
-      "supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql"
+      "supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql",
+      "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -223,7 +236,15 @@
   "tests": [
     "tests/*.test.js",
     "tests/bank-reserve-readiness-audit.test.js",
-    "tests/e2e-diagnostics-policy-migration.test.js"
+    "tests/e2e-diagnostics-policy-migration.test.js",
+    "tests/channel-securities-domain.test.js",
+    "tests/username-marketplace-domain.test.js",
+    "tests/marketplace-product-domain.test.js",
+    "tests/channel-securities-service.test.js",
+    "tests/channel-securities-migration.test.js",
+    "tests/channel-securities-workspace-ui.test.js",
+    "tests/financial-entry-surface.test.js",
+    "tests/sql/channel-securities-market.integration.sql"
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
@@ -797,7 +818,7 @@
     ],
     "status": "Production migration 20261209043314 applied and catalog-verified. Three private RLS-protected tables; six authenticated-only RPCs; zero anon EXECUTE; no seeded markets/orders/trades."
   },
-  "finance_domain_foundation": "Production financial ledger v1 with exact minor-unit arithmetic, double-entry journal, private RLS schema, authenticated-only RPCs, issuance caps, transfers and holds. Exchange v1 adds server-side limit-order matching and atomic double-entry settlement. PostgreSQL 17 integration workflow passed; no market liquidity or trades are seeded.",
+  "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry cash journals, holds and FX quote calculations remain the existing RIM financial foundation. Iteration 247 adds an isolated append-only securities-unit journal and atomic cash+securities settlement RPCs; the new migration is staged and not applied to production.",
   "mcp_core": {
     "migration": "supabase/migrations/20261209045346_rim_mcp_v1.sql",
     "endpoint": "https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp",
@@ -1068,5 +1089,125 @@
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
     "latest_version": "20261217125005"
+  },
+  "channel_assets_marketplace": {
+    "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
+    "domain": [
+      "src/domain/channel-securities.js",
+      "src/domain/username-marketplace.js",
+      "src/domain/marketplace-product.js"
+    ],
+    "application": [
+      "src/application/channel-securities-service.js"
+    ],
+    "infrastructure": [
+      "src/infrastructure/supabase/channel-securities-repository.js"
+    ],
+    "database_migration": "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
+    "tests": [
+      "tests/channel-securities-domain.test.js",
+      "tests/username-marketplace-domain.test.js",
+      "tests/marketplace-product-domain.test.js",
+      "tests/channel-securities-service.test.js",
+      "tests/channel-securities-migration.test.js",
+      "tests/channel-securities-workspace-ui.test.js",
+      "tests/sql/channel-securities-market.integration.sql"
+    ],
+    "documentation": [
+      "docs/FINANCE_EXCHANGE_MARKETPLACE_ITERATION_246.md",
+      "docs/CHANNEL_SECURITIES_MARKET_V1.md",
+      "docs/adr/ADR-0006-channel-securities-market.md",
+      "docs/USERNAME_EXCHANGE_AUDIT.md"
+    ],
+    "status": "Draft PR #95. Channel securities backend, client services and Exchanges UI are implemented; PostgreSQL 17 financial integration passed on commit 5c32ecc. Latest bond metadata, domain arithmetic and RIN age-gate refinements require fresh CI. Coupon payouts, username-transfer persistence and marketplace checkout/UI remain unimplemented. Securities migration is staged under supabase/archive/unapplied and is not applied to production."
+  },
+  "channel_securities_market": {
+    "status": "staged_in_draft_pr_95_not_applied_to_production",
+    "scope": [
+      "channel equity and bond issuance",
+      "integer-unit securities journal",
+      "price-time limit order book",
+      "cash and security holds",
+      "atomic cash and securities settlement per fill",
+      "positions and order history",
+      "public-safe realtime quote ticks",
+      "mobile Exchanges workspace"
+    ],
+    "constraints": [
+      "closed-loop RIM virtual currencies only",
+      "whole security units",
+      "limit orders only",
+      "no margin or short selling",
+      "no guaranteed liquidity",
+      "coupon payments and maturity redemption are not implemented",
+      "no external brokerage, custody or real-money settlement"
+    ],
+    "migration": "20261217150000_rim_channel_securities_market_v1.sql",
+    "postgres17_test": "tests/sql/channel-securities-market.integration.sql",
+    "api": [
+      "rim_security_my_channels",
+      "rim_security_issue_instrument",
+      "rim_security_list_markets",
+      "rim_security_market_snapshot",
+      "rim_security_place_limit_order",
+      "rim_security_cancel_order",
+      "rim_security_my_positions",
+      "rim_security_my_orders"
+    ],
+    "realtime_table": "public.rim_security_quote_ticks",
+    "rollout": "Requires passing isolated PostgreSQL 17 CI and a reviewed live schema/RLS/function diff before production application."
+  },
+  "iteration_247": {
+    "title": "Channel securities market v1",
+    "status": "staged_not_production_applied",
+    "migration": "20261217150000_rim_channel_securities_market_v1.sql",
+    "workflow": ".github/workflows/financial-ledger-integration.yml",
+    "integration_test": "tests/sql/channel-securities-market.integration.sql",
+    "ui": "src/composition/financial-surface.js",
+    "capabilities": [
+      "channel-owned equity and bond issuance",
+      "atomic cash and security journal settlement",
+      "limit order matching",
+      "cash and security reservations",
+      "positions and personal orders",
+      "public-safe realtime quote ticks",
+      "responsive Exchanges workspace"
+    ],
+    "explicit_gaps": [
+      "coupon payment distribution",
+      "bond maturity redemption",
+      "dividends and voting",
+      "fractional shares",
+      "external brokerage and custody",
+      "production deployment pending isolated CI and schema review"
+    ]
+  },
+  "rin_market_policy": {
+    "catalogue": "Only allowlisted product categories are available to RIN.",
+    "age_gate": "Age-restricted products require verified age eligibility and are unavailable to minors.",
+    "checkout": "RIN may search, compare, recommend, summarize reviews and prepare a cart; it cannot submit orders or bypass moderation.",
+    "explicit_confirmation": true,
+    "implementation": "src/domain/marketplace-product.js",
+    "moderation_gate": "Only active, moderated products may be surfaced to RIN; draft and unmoderated listings are rejected."
+  },
+  "username_exchange_audit": {
+    "status": "audit_only_no_production_mutation",
+    "schema_sources": [
+      "public.profiles.username",
+      "public.channels.username",
+      "public.rim_bots.username",
+      "public.rim_rin_bot_registry.username",
+      "public.rim_system_bot_registry.username"
+    ],
+    "aggregate_counts": {
+      "profiles": 7,
+      "channels": 3,
+      "rim_bots": 1,
+      "rin_bot_registry": 1,
+      "system_bot_registry": 1
+    },
+    "cross_namespace_collision_groups": 2,
+    "blocker": "Global namespace collisions and profile-alias transfer semantics must be resolved before listing or purchase RPCs are enabled.",
+    "document": "docs/USERNAME_EXCHANGE_AUDIT.md"
   }
 }
