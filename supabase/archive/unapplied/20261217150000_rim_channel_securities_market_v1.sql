@@ -655,12 +655,12 @@ create or replace function public.rim_security_my_channels()
 returns table(channel_id uuid,channel_title text,created_at timestamptz)
 language sql stable security definer
 set search_path=pg_catalog,public,auth
-as $
+as $$
   select c.id,c.title,c.created_at
   from public.channels c
   where c.owner_id=auth.uid()
   order by c.created_at desc,c.id
-$;
+$$;
 
 create or replace function public.rim_security_list_markets()
 returns table(market_id uuid,instrument_id uuid,channel_id uuid,channel_title text,instrument_type text,
