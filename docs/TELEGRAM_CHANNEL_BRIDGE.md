@@ -52,7 +52,7 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 
 ## Production verification — 2026-12-17
 
-- **Active Edge Function:** `telegram-channel-bridge` v9. `telegram-auth` remains v12. The deployed bridge source hash was verified against main commit `b5d11334d7092f69d6405d5d2f5f19879719b820`.
+- **Active Edge Function:** `telegram-channel-bridge` v10. `telegram-auth` remains v12. The deployed bridge source hash was verified against main commit `0c7026b71bc667b5d6c706c528241b872dd3f77e` (bundle SHA-256 `e32445d42f3b5fefe135d5c3c9a4fe87025ab21a26a2802a608c3a59ea184574`).
 - **Migration parity:** 189 production migrations / 189 repository SQL sources / 189 exact version matches. Broad `supabase db push` remains disabled; migrations are applied individually after review.
 - **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with sent=0 and failed=0.
 - **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Telegram Bot API downloads remain limited to 20 MB per file. TGS is downloadable but not animated inline; albums are separate posts.
