@@ -27,7 +27,7 @@ create table public.rim_rin_message_versions (
   constraint rim_rin_message_versions_message_version_key unique (message_id, version_no)
 );
 
-\ir ../../supabase/archive/unapplied/20261217090000_rim_rin_message_versions_atomic_rpc.sql
+\ir ../../supabase/migrations/20261217040059_rim_rin_message_versions_atomic_rpc.sql
 
 insert into auth.users(id) values ('00000000-0000-0000-0000-000000000001');
 insert into public.rim_rin_messages(id, user_id, role, content)
