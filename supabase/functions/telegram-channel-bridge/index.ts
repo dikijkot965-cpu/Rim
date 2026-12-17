@@ -67,7 +67,7 @@ async function requireUser(req: Request) {
 
 async function configureWebhook() {
   const me = await telegram("getMe");
-  const url = SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/telegram-channel-bridge/webhook";
+  const url = SUPABASE_URL.replace(/\/+$/, "")
   const current = await telegram("getWebhookInfo");
   const alreadyConfigured = String(current?.url ?? "") === url;
   let configured = alreadyConfigured;
@@ -708,7 +708,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "telegram_bot_must_be_channel_admin",
         detail: "Telegram не разрешил проверить права бота. Добавьте бота администратором канала и повторите подключение." }, 409);
     }
-    const rateLimit = message.match(/^telegram_rate_limited:([A-Za-z]+):(\\d+)$/);
+    const rateLimit = message.match(/^telegram_rate_limited:([A-Za-z]+):(\d+)$/);
     if (rateLimit) return json({
       error: rateLimit[1] === "setWebhook" ? "telegram_webhook_rate_limited" : "telegram_api_rate_limited",
       retry_after: Number(rateLimit[2])
