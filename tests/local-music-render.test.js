@@ -63,12 +63,12 @@ test('external catalog offers a download action for every result and paginates',
   assert.match(source, /data-catalog-download/);
   assert.match(source, /const download = '<button/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
-  assert.match(catalog, /downloadUrl\\(track\\)/);
-  assert.doesNotMatch(catalog, /downloadUrl\\(track\\)[\\s\\S]{0,300}isDownloadable/);
+  assert.ok(catalog.includes('downloadUrl(track)'));
+  assert.doesNotMatch(catalog.slice(catalog.indexOf('downloadUrl(track)')), /isDownloadable/);
   assert.match(source, /data-catalog-more/);
-  assert.match(source, /async loadMoreCatalog\\(\\)/);
-  assert.match(source, /offset: this\\.catalogOffset/);
-  assert.match(source, /this\\.catalogHasMore = rows\\.length === this\\.catalogPageSize/);
+  assert.ok(source.includes('async loadMoreCatalog()'));
+  assert.ok(source.includes('offset: this.catalogOffset'));
+  assert.ok(source.includes('this.catalogHasMore = rows.length === this.catalogPageSize'));
 });
 
 test('catalog pagination ignores results from a superseded search', async () => {
