@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const edgePath = new URL("../supabase/functions/rim-rin/index.ts", import.meta.url);
 const migrationPath = new URL("../supabase/migrations/20261216200822_rim_rin_message_versions.sql", import.meta.url);
-const stagedRpcPath = new URL("../supabase/archive/unapplied/20261217090000_rim_rin_message_versions_atomic_rpc.sql", import.meta.url);
+const stagedRpcPath = new URL("../supabase/migrations/20261217040059_rim_rin_message_versions_atomic_rpc.sql", import.meta.url);
 
 test("RIN message revisions are owner-scoped and preserve immutable snapshots", async () => {
   const edge = await readFile(edgePath, "utf8");
@@ -23,7 +23,7 @@ test("RIN message revisions are owner-scoped and preserve immutable snapshots", 
   assert.match(sql, /grant select, insert, update, delete on table public\.rim_rin_message_versions to service_role/i);
 });
 
-test("RIN revision writes prefer a single transactional RPC and retain compatibility until deployment", async () => {
+test("RIN revision writes use a deployed single transactional RPC", async () => {
   const edge = await readFile(edgePath, "utf8");
   const sql = await readFile(stagedRpcPath, "utf8");
   assert.equal((edge.match(/db\.rpc\("rim_rin_mutate_message_version"/g) || []).length, 2);
