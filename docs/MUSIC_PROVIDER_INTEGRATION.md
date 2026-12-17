@@ -2,7 +2,7 @@
 
 ## Current catalog
 
-The web music catalog uses the Audius public catalog API through `src/features/audius-catalog.js`. Playback and downloads are direct provider requests. The download control is shown for every catalog result. RIM does not perform a separate per-track approval or rights-review step. A click requests the provider's public track download endpoint directly; whether a file is actually returned is determined by the provider's response. RIM does not bypass DRM, authentication, payment gates, or provider-side technical restrictions.
+The web music catalog searches Audius and YouTube Music. YouTube Music returns song and video variants (up to 50 merged results) and plays through the official YouTube IFrame Player API. Catalog entries can be saved as account-synced links. These links are not offline audio files. Audius playback uses its public stream endpoint, and the download control attempts the provider's public download endpoint for every returned track.
 
 ## ViMusic and InnerTune
 
@@ -44,3 +44,12 @@ The weekly `music-api-check` workflow installs the newest compatible `yt-dlp` an
 
 
 The player exposes an explicit `⇄ MP3` action for local files only when `mediaConversionEnabled: true` and a conversion API base are configured. Pressing it sends that one selected file to the sidecar, receives an MP3, and stores the converted copy in IndexedDB. The original remains unchanged; the converted copy is not automatically uploaded to cloud storage. The server must separately have `RIM_MUSIC_ENABLE_CONVERSION=true`.
+
+
+## Playback, downloads and statistics
+
+- YouTube Music playback is embedded through the official player. RIM records starts, listening time and completion events; it does not extract YouTube audio or create offline YouTube files.
+- Audius playback uses the shared local audio session lifecycle so its starts, listening time and completions appear in statistics.
+- Audius downloads are fetched as bounded audio blobs, stored in IndexedDB and passed to the browser download manager. Signed-in users also upload the file to the private `music-library` storage bucket (20 MiB per object).
+- `music_catalog_saves` stores provider links and listening statistics under owner-only row-level security. It supports `youtube-music` and `audius` catalog entries. The database migrations are `20261217192200_rim_music_catalog_saves.sql` and `20261217192427_rim_music_catalog_provider_expansion.sql`.
+- YouTube Music search is intentionally metadata-first: it searches both songs and videos and merges duplicates by video ID. The official embedded player remains subject to YouTube availability, region and embedding settings.
