@@ -1,8 +1,16 @@
 # RIM 2.1 — architecture and operating model
 
+## Current runtime status — 2026-12-17
+
+- `assets/js/legacy/` contains 24 historical scripts retained for regression tests and migration archaeology. `index.html` has no script tags referencing this directory.
+- `scripts/build-cloudflare.mjs` removes the historical directory from both Cloudflare and Pages outputs and fails if it leaks into a public artifact.
+- Active classic entrypoints include `assets/js/rim-runtime-bootstrap.js`, `assets/js/core/rim-primitives.js` and `assets/js/core/rim-core-release.js`. The bootstrap was extracted from legacy script 02 and still owns the Supabase client, lexical state, auth/session bootstrap and module-readiness barrier.
+- `src/compatibility/legacy-bridge.js` and `src/application/legacy-entrypoint-registry.js` remain active integration boundaries. `index.html` still contains shell/auth/feed markup and some inline behavior.
+- Do not delete the bootstrap, bridge, registry or inline shell/feed code solely because the old legacy directory is no longer loaded. Move each remaining responsibility behind tested module contracts and browser smoke coverage first.
+
 ## Honest status
 
-This release introduces a clean, dependency-injected application core and moves new functionality into explicit modules. The historic messenger remains behind `assets/js/legacy/` as a compatibility boundary. It has not yet been fully rewritten: the legacy scripts still contain global functions and historical function replacement. Do not mistake the new folder structure for a completed strangler migration.
+RIM has a modular, dependency-injected application core. The historical `assets/js/legacy/` tree is retained in the source repository for regression fixtures and migration archaeology, but is not loaded by the current `index.html` runtime and is removed from Cloudflare/Pages build outputs. This does **not** mean all compatibility work is complete: the active classic bootstrap, compatibility adapter, entrypoint registry and portions of the inline shell/feed remain.
 
 ## Layers
 
@@ -11,8 +19,8 @@ This release introduces a clean, dependency-injected application core and moves 
 - `src/application/`: use cases orchestrating domain and repositories.
 - `src/infrastructure/supabase/`: database adapters. RLS remains the authorization boundary.
 - `src/features/`: feature-level UI modules (Favorites and local music).
-- `src/compatibility/`: the only intended bridge to the old global application.
-- `assets/js/legacy/`: frozen compatibility surface to be migrated incrementally. New features must not be added here.
+- `src/compatibility/`: the active adapter boundary for the remaining global application state.
+- `assets/js/legacy/`: historical source/test material only; not a current runtime entrypoint. New features must not be added here.
 
 ## Dependency direction
 
@@ -65,6 +73,10 @@ Before claiming a capacity number, test at least these independent workloads: au
 - Rollback artifact is available.
 
 
+## Historical modernization snapshots
+
+The following dated increments describe the state at the time each change landed. They are not a replacement for the current runtime status at the top of this document.
+
 ## Runtime modernization increment 3.1
 
 - `src/application/conversation-list-controller.js` owns the projection of resolved peer identity into the existing legacy chat-list DOM. Profile resolution is batched; avatar work is concurrent and stale renders are discarded.
@@ -72,7 +84,7 @@ Before claiming a capacity number, test at least these independent workloads: au
 - `src/core/disposable-scope.js` owns observers and event listeners and provides deterministic teardown through `window.RIM.dispose()`.
 - `src/features/lite-writer.js` serializes autosaves while resolving a server-generated document ID at execution time, preventing duplicate inserts from rapid queued autosaves.
 
-The classic feature implementations are still loaded for compatibility. The migration process must continue by vertical feature slices with browser characterization tests; this increment is not the final removal of the legacy runtime.
+Historical snapshot for this iteration: classic feature implementations were still loaded. Current runtime status is recorded at the top of this document; the historical `assets/js/legacy/` tree is now source-only, while the bootstrap and explicit compatibility boundary remain.
 
 ## Runtime modernization increment 4.0.0 — iteration 8
 
@@ -85,7 +97,7 @@ The classic feature implementations are still loaded for compatibility. The migr
 
 The architecture inventory is maintained in `RIM_MODULE_MAP.json` and is checked against the actual `src/` tree by `npm run check`. Every source module must be assigned to exactly one layer. The project checker also enforces selected dependency-direction rules and checks local assets referenced by `index.html`.
 
-Current modular responsibilities include conversation list/state, message commands/timeline, read receipts, channel directory/feed/settings, group settings, favorites, Lite Writer and local music. The 24 classic scripts remain a compatibility runtime; their continued presence is intentional until their individual responsibilities have been migrated and tested.
+Current modular responsibilities include conversation list/state, message commands/timeline, read receipts, channel directory/feed/settings, group settings, favorites, Lite Writer and local music. The 24 historical classic scripts remain in the repository but are not loaded as the current runtime. The active compatibility surface is the classic bootstrap plus the explicit bridge/registry and remaining inline shell/feed code.
 
 The checker is an architectural guardrail, not a substitute for code review, browser tests, Supabase RLS review or load testing.
 

@@ -1,9 +1,32 @@
-# Legacy inventory
+# Legacy inventory — current state (2026-12-17)
 
-The current release still carries 24 ordered classic scripts under `assets/js/legacy/`. They are retained to avoid silently dropping mature messenger features during a high-risk rewrite. This is an explicit compatibility zone, not a claim that all old code is already clean.
+## Historical source tree
 
-New feature work belongs under `src/`. The migration proceeds feature-by-feature. Iteration 6 moved conversation-list projection responsibilities out of legacy `03`, `16` and `25`. Iteration 7 moved outgoing read-receipt state/ticks out of legacy `25` and `06`; both files remain because they still contain unrelated product functionality.
+The repository retains 24 ordered classic scripts under `assets/js/legacy/`. They are **not loaded by the current `index.html` runtime**. The Cloudflare build removes this directory from both `dist/` and `cloudflare-pages/`, and fails if it appears in either public output.
 
-Do not add another wrapper to the legacy chain. Remove a legacy implementation only after its modular replacement and integration coverage exist. Delete a legacy file only when no required live functions remain.
+The source files remain available for regression tests, historical comparison and migration archaeology. Their presence in Git must not be interpreted as runtime execution. Do not mass-delete them until their test-fixture and historical dependencies have been inventoried.
 
-Iteration 8 moved the channel directory read model and `all` / `subscribed` filter from legacy `17` into `src/application/channel-directory-controller.js` and `src/infrastructure/supabase/channel-repository.js`. Legacy `17` still owns channel join/leave RPC commands, channel moderation/settings and admin utilities; it remains loaded. The modular directory preserves existing list classes and delegates actions to the retained commands.
+## Active compatibility surface
+
+The current application still has compatibility work, but it is narrower and separate from the historical directory:
+
+- `assets/js/rim-runtime-bootstrap.js` — active classic bootstrap extracted from legacy script 02. It provides the Supabase client, lexical application state, auth/session initialization and the module-readiness barrier.
+- `assets/js/core/rim-primitives.js` and `assets/js/core/rim-core-release.js` — active classic core entrypoints.
+- `src/compatibility/legacy-bridge.js` — explicit adapter for the remaining global state and compatibility ports consumed by modular application surfaces.
+- `src/application/legacy-entrypoint-registry.js` — registry for the remaining compatibility wrappers.
+- `index.html` — still owns shell/auth markup, parts of Feed and some inline event/bootstrap behavior. Separate bridge scripts also remain explicit entrypoints.
+
+## Migration rules
+
+1. New application behavior belongs under `src/`; do not add new runtime features to `assets/js/legacy/`.
+2. Keep the old source tree out of public build artifacts.
+3. Move one bounded responsibility at a time behind an injected port or application service.
+4. Add unit/contract tests and browser characterization coverage before retiring a live bootstrap or compatibility port.
+5. Do not delete the bootstrap, bridge, registry or inline shell/feed code until all consumers have moved and login, open/send, channels, groups, media and mobile keyboard smoke tests pass.
+
+## Verification
+
+- Inspect `index.html` for direct references to `assets/js/legacy/`.
+- Run `npm run build:cloudflare` and verify the build guard confirms the directory is absent from both public outputs.
+- Run `npm run check`, syntax checks, the full unit suite and required browser smoke tests.
+- Treat physical Android and authenticated two-account acceptance as separate gates; a green Node suite does not replace them.

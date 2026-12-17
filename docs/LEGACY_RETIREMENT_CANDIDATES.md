@@ -1,5 +1,7 @@
 # Legacy retirement — прямой ответ
 
+> Historical planning snapshot from 2026-11-16. For the current runtime state, see `docs/LEGACY_INVENTORY.md` and the current-status section in `docs/ARCHITECTURE.md`. The old `assets/js/legacy/` script tree is now source-only and excluded from public builds; the active bootstrap/compatibility boundary remains.
+
 **Version:** 4.0.0-iteration.66  
 **Date:** 2026-11-16
 

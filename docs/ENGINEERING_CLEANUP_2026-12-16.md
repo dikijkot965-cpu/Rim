@@ -27,11 +27,13 @@ Each had only a `workflow_dispatch` trigger and packaged an obsolete fixed itera
 
 Historical release notes and GitHub workflow run history are intentionally retained; they are records, not executable runtime code.
 
-## Legacy runtime — deliberately not mass-deleted
+## Legacy runtime and compatibility boundary
 
-The repository still contains the ordered classic-script compatibility layer under `assets/js/legacy/`. The checked-in legacy inventory documents that these scripts still own runtime globals, auth/bootstrap, chat navigation and fallback behavior. `src/compatibility/legacy-bridge.js` and `src/application/legacy-entrypoint-registry.js` remain active integration boundaries. In particular, legacy script 02 still provides the lexical Supabase client, application state and auth bootstrap consumed by modular code.
+The 24 scripts under `assets/js/legacy/` remain in the source repository for regression fixtures and migration archaeology, but they are not loaded by the current `index.html` runtime. The Cloudflare build removes the directory from both public deployment outputs and fails if it leaks into either artifact.
 
-The current retirement document places the migration in Stage A (modular ownership/dual binding). Removing the remaining script tags or files before extracting bootstrap state and passing browser smoke tests risks breaking login, conversation open/send, channels and groups. No active legacy script was deleted in this cleanup.
+The active compatibility surface is now separate: `assets/js/rim-runtime-bootstrap.js` (extracted from legacy script 02) still provides the Supabase client, lexical state and auth/session bootstrap; `src/compatibility/legacy-bridge.js` and `src/application/legacy-entrypoint-registry.js` remain active integration boundaries. `index.html` still owns shell/auth markup, parts of Feed and some inline behavior.
+
+Do not delete the active bootstrap, bridge, registry or inline shell/feed code until their consumers are migrated behind tested module contracts and browser smoke coverage. No historical legacy source files were mass-deleted in this cleanup.
 
 ## Script inventory
 
@@ -39,7 +41,7 @@ The nine files under `scripts/` remain referenced by package scripts, the Cloudf
 
 ## Follow-up candidates (not changed)
 
-1. Complete the documented legacy Stage A → B → C migration with per-entrypoint ownership tests and browser smoke coverage before retiring script tags.
+1. Finish migration of the active bootstrap, compatibility bridge/registry and inline shell/feed behavior with per-entrypoint ownership tests and browser smoke coverage; the historical legacy directory is already excluded from runtime and public builds.
 2. Reconcile tracked historical `dist/` and `cloudflare-pages/` snapshots with the existing ignore rules and deployment configuration before removing any tracked generated output.
 3. Re-run the current mainline verification pipeline after the cleanup commit; this tool session cannot execute the GitHub Actions workflow itself.
 
