@@ -2,11 +2,11 @@
   "schema_version": 1,
   "captured_at": "2026-12-17",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 190,
-  "repository_migration_file_count": 190,
-  "exact_version_matches": 190,
+  "production_applied_migration_count": 191,
+  "repository_migration_file_count": 191,
+  "exact_version_matches": 191,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": 0,
+  "duplicate_local_versions": [],
   "db_push_allowed": false,
   "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
   "migrations": [
@@ -1148,6 +1148,12 @@
       "version": "20261217101500",
       "name": "telegram_bot_exclude_encrypted_history",
       "source_path": "supabase/migrations/20261217101500_telegram_bot_exclude_encrypted_history.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261217122905",
+      "name": "rim_e2e_diagnostics_read_policy_consolidation",
+      "source_path": "supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql",
       "source_status": "present"
     }
   ],
