@@ -3471,18 +3471,24 @@ body:not(.rim-app-ready) #app{display:none!important}
   background: linear-gradient(100deg, rgba(38, 132, 110, .18), var(--panel) 62%);
   border-bottom-color: rgba(73, 185, 154, .42);
 }
-.chat-window.rim-secret-chat-open .chat-head::before {
+.chat-window.rim-secret-chat-open .chat-head-name::before {
   content: "🔒";
   display: inline-flex;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
+  width: 25px;
+  height: 25px;
+  margin-right: 7px;
   align-items: center;
   justify-content: center;
+  vertical-align: middle;
   border: 1px solid rgba(73, 185, 154, .45);
   border-radius: 50%;
   background: rgba(39, 133, 111, .18);
-  font-size: 13px;
+  color: #62c9aa;
+  font-size: 12px;
+}
+.chat-window.rim-secret-chat-open #chatHeadAvatar {
+  border-color: rgba(73, 185, 154, .72);
+  box-shadow: 0 0 0 2px rgba(73, 185, 154, .14);
 }
 .chat-window.rim-secret-chat-open .chat-head-status {
   color: #62c9aa;
