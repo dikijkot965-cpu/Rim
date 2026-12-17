@@ -376,6 +376,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     activeSecurityMarketId=securityMarketsCache.some(item=>item.market_id===preferred)?preferred:securityMarketsCache[0].market_id;
     marketSelect.value=activeSecurityMarketId;
     const market=securityMarketsCache.find(item=>item.market_id===activeSecurityMarketId);
+    const orderSubmit=overlay.querySelector('[data-security-order-submit]');
+    if(orderSubmit)orderSubmit.disabled=market?.market_status!=='active';
     const snapshotResult=await securitiesService.getMarketSnapshot(activeSecurityMarketId,{depth:20});
     if(!snapshotResult.ok){disableSecurityActions();setStatus(securityRpcMessage(snapshotResult.error),true);return;}
     renderSecurityWorkspace(market,snapshotResult.value||{},positionsResult.value||[],ordersResult.value||[]);
