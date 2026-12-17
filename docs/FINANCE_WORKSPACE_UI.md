@@ -46,3 +46,14 @@ An owner can create an exchange pair only with their own currency as the base as
 The Exchanges currency view contains separate workflows for creating an owned currency, reviewing owned currencies, issuing to an @username/UUID recipient, and listing a currency pair. These owner workflows are wired in the client but remain visibly gated until the staged server migration is reviewed and applied. The existing administrative system-currency form remains separately gated. Owner issuance is an internal ledger allocation, not real-money issuance or a redemption promise.
 
 Validation is wired to the disposable PostgreSQL 17 financial-ledger integration workflow and Node.js service/UI contract tests. Production database application and live multi-account runtime behaviour must still be confirmed by deployment and environment-backed tests; a passing CI run alone does not apply the migration to Supabase.
+
+
+## Channel equity and bonds (Iteration 247)
+
+The Exchanges workspace now contains an **Акции каналов** view. It is wired to the channel-securities application service and the authenticated Supabase RPC adapter. Owners can select one of their channels and prepare equity or bond issuance; users can inspect a market, place limit orders, cancel open orders, inspect their positions and follow realtime trade ticks.
+
+The server migration adds a separate append-only quantity journal for securities and reuses the existing cash Ledger for quote-currency settlement. Every fill posts both journals inside the same database transaction. Buy orders reserve cash; sell orders reserve security units. Quotes are emitted to a SELECT-only Realtime table without buyer/seller IDs or account/order IDs.
+
+**Deployment gate:** the migration is staged in PR #95 and has not been applied to production. Until the isolated PostgreSQL 17 suite passes and the live schema/function/RLS diff is reviewed, the production UI cannot successfully call these new RPCs. The app code must not be interpreted as proof that production trading is enabled.
+
+Bond coupon rate, interval and maturity are stored as issue terms. Coupon accrual, record-date entitlement, distribution and maturity redemption are not implemented in this iteration. Instruments are internal RIM virtual assets only; no real-world securities, external custody, deposits, withdrawals or fiat settlement are involved.
