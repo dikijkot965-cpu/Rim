@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const sql=await readFile(new URL('../supabase/migrations/20261217150000_rim_channel_securities_market_v1.sql',import.meta.url),'utf8');
+const sql=await readFile(new URL('../supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql',import.meta.url),'utf8');
 
 test('migration has an explicit fail-closed prerequisite gate',()=>{
   assert.match(sql,/rim_channel_securities_prerequisite_missing/);
