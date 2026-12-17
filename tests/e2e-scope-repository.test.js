@@ -296,7 +296,7 @@ test('active participant devices plus connected Signal mailbox permit transport 
   assert.equal(result.ok, true);
   assert.equal(result.value.readiness.ready, true);
   assert.equal(result.value.readiness.transportReady, true);
-  assert.equal(result.value.readiness.identityVerified, false);
+  assert.equal(result.value.readiness.peerExchangeVerified, false);
   assert.deepEqual(result.value.readiness.missingUserIds, []);
 });
 
@@ -348,7 +348,7 @@ test('secret direct scope readiness is independent of peer acceptance', async ()
   assert.equal(result.value.peerUserId, 'user-b');
   assert.equal(result.value.readiness.ready, true);
   assert.equal(result.value.readiness.transportReady, true);
-  assert.equal(result.value.readiness.identityVerified, false);
+  assert.equal(result.value.readiness.peerExchangeVerified, false);
   assert.equal('invitationStatus' in result.value, false);
   assert.deepEqual(calls.map(call => call.name), ['rim_e2e_get_scope_device_readiness']);
 });
@@ -485,6 +485,6 @@ test('secret direct chat is send-ready with registered devices and connected rel
   assert.equal(result.ok, true);
   assert.equal(result.value.readiness.ready, true);
   assert.equal(result.value.readiness.transportReady, true);
-  assert.equal(result.value.readiness.identityVerified, false);
+  assert.equal(result.value.readiness.peerExchangeVerified, false);
   assert.equal(result.value.readiness.reason, null);
 });
