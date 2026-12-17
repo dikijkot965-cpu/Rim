@@ -32,22 +32,59 @@ export function normalizeE2EScope(input = {}) {
   return Object.freeze({ type, id, eligible: false, reason: 'Этот тип переписки не поддерживает E2E.' });
 }
 
-export function evaluateE2EReadiness({ scope, members = [], devices = [], protocolReady = false } = {}) {
+export function evaluateE2EReadiness({
+  scope,
+  members = [],
+  devices = [],
+  protocolReady = false,
+  transportReady = protocolReady
+} = {}) {
   const normalized = normalizeE2EScope(scope);
-  if (!normalized.eligible) return Object.freeze({ ready: false, reason: normalized.reason, scope: normalized });
+  if (!normalized.eligible) {
+    return Object.freeze({ ready: false, transportReady: false, identityVerified: protocolReady === true, reason: normalized.reason, scope: normalized });
+  }
   const memberIds = [...new Set(members.map(row => String(row?.user_id ?? row?.userId ?? '')).filter(Boolean))];
-  if (!memberIds.length) return Object.freeze({ ready: false, reason: 'Список участников пуст.', scope: normalized });
-  const activeByUser = new Set(devices.filter(row => row?.status === 'active' && (row?.protocol_profile ?? row?.algorithm_suite) === E2E_PROTOCOL_PROFILE).map(row => String(row.user_id ?? row.userId ?? '')));
+  if (!memberIds.length) {
+    return Object.freeze({ ready: false, transportReady: false, identityVerified: protocolReady === true, reason: 'Список участников пуст.', scope: normalized });
+  }
+  const activeByUser = new Set(devices
+    .filter(row => row?.status === 'active' && (row?.protocol_profile ?? row?.algorithm_suite) === E2E_PROTOCOL_PROFILE)
+    .map(row => String(row.user_id ?? row.userId ?? '')));
   const missing = memberIds.filter(id => !activeByUser.has(id));
-  if (missing.length) return Object.freeze({ ready: false, reason: 'Не все участники зарегистрировали совместимые E2E-устройства.', missingUserIds: missing, scope: normalized });
-  if (!protocolReady) return Object.freeze({ ready: false, reason: 'Криптографический протокол ещё не подключён к отправке и получению сообщений.', missingUserIds: [], scope: normalized });
-  return Object.freeze({ ready: true, reason: null, missingUserIds: [], scope: normalized });
+  if (missing.length) {
+    return Object.freeze({
+      ready: false,
+      transportReady: false,
+      identityVerified: protocolReady === true,
+      reason: 'Не все участники зарегистрировали совместимые E2E-устройства.',
+      missingUserIds: missing,
+      scope: normalized
+    });
+  }
+  if (transportReady !== true) {
+    return Object.freeze({
+      ready: false,
+      transportReady: false,
+      identityVerified: protocolReady === true,
+      reason: 'Зашифрованный транспорт Signal Relay ещё не подключён.',
+      missingUserIds: [],
+      scope: normalized
+    });
+  }
+  return Object.freeze({
+    ready: true,
+    transportReady: true,
+    identityVerified: protocolReady === true,
+    reason: null,
+    missingUserIds: [],
+    scope: normalized
+  });
 }
 
-export function assertEncryptedMessageEnvelope(message, { scope, protocolReady = false } = {}) {
+export function assertEncryptedMessageEnvelope(message, { scope, protocolReady = false, transportReady = protocolReady } = {}) {
   const normalized = normalizeE2EScope(scope);
   if (!normalized.eligible) throw new Error(normalized.reason || 'E2E недоступно для этой переписки.');
-  if (!protocolReady) throw new Error('Отправка заблокирована: E2E-протокол не готов.');
+  if (!transportReady) throw new Error('Отправка заблокирована: защищённый E2E-транспорт не готов.');
   if (!message || message.encryption_version !== 1 || !message.encrypted_payload || typeof message.encrypted_payload !== 'object') {
     throw new Error('Отправка заблокирована: отсутствует корректный зашифрованный конверт.');
   }
