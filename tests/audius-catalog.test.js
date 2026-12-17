@@ -69,7 +69,7 @@ test('Audius catalog binds the native global fetch receiver', async () => {
     const catalog = new AudiusCatalog();
     await catalog.search('receiver check');
     assert.equal(calls.length, 1);
-    assert.match(calls[0].url, /tracks\\/search/);
+    assert.match(calls[0].url, /tracks\/search/);
   } finally {
     globalThis.fetch = originalFetch;
   }
