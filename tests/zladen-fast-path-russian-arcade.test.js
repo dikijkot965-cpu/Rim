@@ -32,11 +32,11 @@ test('arcade games persist scores and enforce the daily Mini-RKN cooldown', () =
   for (const table of ['rim_zladen_arcade_state','rim_zladen_arcade_scores','rim_zladen_arcade_duels','rim_zladen_arcade_cooldowns','rim_zladen_rail_events']) {
     assert.match(arcade, new RegExp('create table if not exists public\\.' + table));
   }
-  for (const phrase of ['найди груз','квест начать','мини-ркн','принять дуэль','бочка %','решение %']) assert.ok(arcade.includes(phrase));
+  for (const phrase of ['найди груз','найди бочки с марихуаной','квест начать','мини-ркн','принять дуэль','бочка %','решение %']) assert.ok(arcade.includes(phrase));
   assert.match(arcade, /now\(\)\+interval '24 hours'/);
   assert.match(arcade, /jsonb_array_length\(options\)=6/);
-  assert.match(arcade, /alternative civilian infrastructure-management scenario/i);
-  assert.doesNotMatch(arcade, /марихуан|каннабис|наркотик/i);
+  assert.match(arcade, /ВСМ Донецк—Луганск/);
+  assert.match(arcade, /найди бочки с марихуаной/);
 });
 
 test('rail quest includes a shuffled ten-event run and six choices per event', () => {
