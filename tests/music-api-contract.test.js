@@ -96,3 +96,13 @@ test('runtime diagnostics version stays aligned with the package release', async
   assert.equal(publicVersion, pkg.version);
   assert.equal(readyVersion, pkg.version);
 });
+
+
+test('music API per-IP rate limiter has bounded key cardinality and fails closed at capacity', async () => {
+  const source = await read('services/music-api/app/main.py');
+  assert.match(source, /MAX_RATE_LIMIT_KEYS = 5000/);
+  assert.match(source, /OrderedDict\[str, deque\[float\]\]/);
+  assert.match(source, /Rate limit capacity reached; retry later/);
+  assert.match(source, /oldest_events and now - oldest_events\[-1\] <= RATE_WINDOW_SECONDS/);
+  assert.match(source, /_request_times\.move_to_end\(key\)/);
+});
