@@ -69,6 +69,19 @@ def enforce_rate_limit(request: Request) -> None:
     events.append(now)
 
 
+def is_allowed_youtube_url(value: str) -> bool:
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").lower()
+    allowed_hosts = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"}
+    return (
+        parsed.scheme == "https"
+        and host in allowed_hosts
+        and not parsed.username
+        and not parsed.password
+        and parsed.port in (None, 443)
+    )
+
+
 def get_ytmusic() -> YTMusic:
     global _ytmusic
     if _ytmusic is None:
@@ -185,10 +198,7 @@ async def musicbrainz_metadata(
 
 @app.get("/v1/inspect")
 async def inspect_youtube_url(url: str = Query(min_length=12, max_length=2048)):
-    parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
-    allowed_hosts = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"}
-    if parsed.scheme != "https" or host not in allowed_hosts or parsed.username or parsed.password or parsed.port not in (None, 443):
+    if not is_allowed_youtube_url(url):
         raise HTTPException(status_code=400, detail="Only HTTPS YouTube URLs are accepted.")
     options = {
         "quiet": True,
