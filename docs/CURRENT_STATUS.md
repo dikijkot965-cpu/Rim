@@ -663,9 +663,9 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 - Main includes account-scoped conversation projections, generation-guarded Realtime lifecycle, account-aware read receipts, stale-navigation cancellation, mobile composer focus restoration, channel E2E epoch checks, Favorites lifecycle guards, and safer RIN forwarding.
 - RIN automatic triggers are restricted to the installed personal direct conversation. The trigger claim is acquired before source-message content is read. Edge requests are capped at 1 MiB and oversized requests return HTTP 413.
-- Live RIM Supabase project xxvcsaomkyknudoaixbs reports 175 migration versions; the repository contains 175 migration files and the production ledger records 175 exact matches. The separate Studio project is not the RIM database.
+- Live RIM Supabase project xxvcsaomkyknudoaixbs reports 177 migration versions; the repository contains 177 migration files and the production ledger records 177 exact matches. The separate Studio project is not the RIM database.
 - rim_rin_message_versions has RLS enabled and grants only to service_role and the database owner; no anon or authenticated table grants were observed.
 - Security lint reports 101 authenticated-executable SECURITY DEFINER functions; the inspected functions deny anon execution and use authenticated identity checks. Admin RPCs inspected explicitly require superadmin. Do not revoke grants wholesale because some functions are used by RLS policies and application RPC contracts.
 - Remaining live warnings: leaked-password protection is disabled; rim_e2e_diagnostics has two permissive SELECT policies that can be consolidated in a reviewed migration.
-- Production db push remains blocked pending full live-schema diff, migration replay and function/RLS/policy equivalence checks. No production migration was applied during this maintenance session.
+- Production db push remains blocked pending full live-schema diff, migration replay and function/RLS/policy equivalence checks. Two additive RIN migrations were applied and reconciled; no broad db push was run.
 - Financial code, financial migrations and banking behavior were excluded from this maintenance work.
