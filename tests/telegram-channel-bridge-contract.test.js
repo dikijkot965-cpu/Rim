@@ -165,6 +165,11 @@ test('Private Telegram /last returns image paths and preserves safe attachment p
   assert.match(historyMediaMigration, /m\.sticker_id is not null/);
 });
 
+test('Telegram bridge configures the exact Supabase Edge Function webhook endpoint', () => {
+  assert.ok(edge.includes('const url = SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/telegram-channel-bridge/webhook";'));
+  assert.ok(edge.includes('String(current?.url ?? "") === url'));
+});
+
 test('Telegram bridge avoids redundant setWebhook calls and handles Telegram retry_after', () => {
   assert.match(edge, /getWebhookInfo/);
   assert.match(edge, /alreadyConfigured/);
