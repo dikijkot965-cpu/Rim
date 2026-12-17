@@ -5,8 +5,13 @@ import { NotificationPreferencesService } from '../src/application/notification-
 test('notification settings expose delegated save, close, subscribe and unsubscribe actions', async () => {
   let html = '';
   let clickHandler = null;
+  let addCount = 0;
+  let removeCount = 0;
   let saved = 0, closed = 0, subscribed = 0, unsubscribed = 0;
-  const root = { addEventListener(type, handler) { if (type === 'click') clickHandler = handler; } };
+  const root = {
+    addEventListener(type, handler) { if (type === 'click') { clickHandler = handler; addCount += 1; } },
+    removeEventListener(type, handler) { if (type === 'click' && clickHandler === handler) { clickHandler = null; removeCount += 1; } }
+  };
   const document = { getElementById: id => id === 'modalRoot' ? root : null };
   const service = new NotificationPreferencesService({
     client: { from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) }; } },
@@ -20,6 +25,9 @@ test('notification settings expose delegated save, close, subscribe and unsubscr
   service.subscribePush = async () => { subscribed += 1; return { ok: true }; };
   service.unsubscribePush = async () => { unsubscribed += 1; return { ok: true }; };
   await service.open();
+  await service.open();
+  assert.equal(addCount, 2);
+  assert.equal(removeCount, 1);
   assert.doesNotMatch(html, /\\sonclick\\s*=/i);
   assert.match(html, /data-rim-notification-action="save"/);
   assert.equal(typeof clickHandler, 'function');
@@ -92,4 +100,72 @@ test('unsubscribing a device without a local subscription does not write account
   assert.equal(result.ok, true);
   assert.equal(result.value, false);
   assert.equal(writes, 0);
+});
+
+
+test('push subscribe rejects malformed VAPID public keys before registering a worker', async () => {
+  let registered = 0;
+  const service = new NotificationPreferencesService({
+    client: { functions: { invoke: async () => ({ data: { public_key: 'not-a-valid-key' }, error: null }) } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef: {
+      isSecureContext: true,
+      atob: value => globalThis.atob(value),
+      navigator: { serviceWorker: {
+        register: async () => { registered += 1; return {}; },
+        ready: Promise.resolve({ pushManager: {} })
+      } },
+      PushManager: class {},
+      Notification: { requestPermission: async () => 'granted' }
+    }
+  });
+  const result = await service.subscribePush();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /VAPID public key/);
+  assert.equal(registered, 0);
+});
+
+test('VAPID key rotation removes the old endpoint before subscribing with the new key', async () => {
+  const oldKey = new Uint8Array(65); oldKey[0] = 4; oldKey[1] = 1;
+  const newKey = new Uint8Array(65); newKey[0] = 4; newKey[1] = 2;
+  const encode = bytes => globalThis.btoa(String.fromCharCode(...bytes)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  const calls = [];
+  let oldUnsubscribed = false;
+  const replacement = {
+    endpoint: 'https://push.example/new',
+    toJSON: () => ({ endpoint: 'https://push.example/new', keys: { p256dh: 'p256dh', auth: 'auth' } })
+  };
+  const oldSubscription = {
+    endpoint: 'https://push.example/old',
+    options: { applicationServerKey: oldKey.buffer },
+    unsubscribe: async () => { oldUnsubscribed = true; return true; }
+  };
+  const pushManager = {
+    getSubscription: async () => oldSubscription,
+    subscribe: async options => { calls.push(['subscribe', options.applicationServerKey]); return replacement; }
+  };
+  const service = new NotificationPreferencesService({
+    client: { functions: { invoke: async (_name, { body }) => {
+      calls.push([body.action, body.endpoint || null]);
+      if (body.action === 'public_key') return { data: { public_key: encode(newKey) }, error: null };
+      return { data: { unsubscribed: true }, error: null };
+    } } },
+    getUser: () => ({ id: 'u1' }),
+    notify() {},
+    windowRef: {
+      isSecureContext: true,
+      atob: value => globalThis.atob(value),
+      navigator: { serviceWorker: {
+        register: async () => ({ scope: 'https://rim.example/' }),
+        ready: Promise.resolve({ pushManager })
+      } },
+      PushManager: class {},
+      Notification: { requestPermission: async () => 'granted' }
+    }
+  });
+  const result = await service.subscribePush();
+  assert.equal(result.ok, true);
+  assert.equal(oldUnsubscribed, true);
+  assert.deepEqual(calls.map(call => call[0]), ['public_key', 'unsubscribe', 'subscribe']);
+  assert.equal(calls[1][1], 'https://push.example/old');
 });
