@@ -102,8 +102,8 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       const devices = await runtime.relay?.getDevices?.(currentUserId) || [];
       const inventory = await runtime.relay?.getPreKeyInventory?.(currentUserId, 1) || null;
       const transportReady = runtime.isTransportReady?.() === true;
-      status.textContent = `Состояние: ${result.state}; transportReady=${transportReady}; identityVerified=${result.protocolReady === true}.`;
-      log(`Протокольный клиент запущен. Состояние=${result.state}; transportReady=${transportReady}; identityVerified=${result.protocolReady === true}.`);
+      status.textContent = `Состояние: ${result.state}; transportReady=${transportReady}; peerExchangeVerified=${result.protocolReady === true}.`;
+      log(`Протокольный клиент запущен. Состояние=${result.state}; transportReady=${transportReady}; peerExchangeVerified=${result.protocolReady === true}.`);
       log(`Зарегистрированных устройств: ${devices.length}.`);
       if (inventory) log(`Prekeys: EC=${inventory.ecOneTimePreKeyCount}, KEM=${inventory.kemOneTimePreKeyCount}; signed=${Boolean(inventory.ecSignedPreKey)}, last-resort=${Boolean(inventory.kemLastResortPreKey)}.`);
       log('Устройство инициализировано по явному нажатию Start. Приватные ключи остаются в локальном хранилище; на Relay публикуются только необходимые публичные prekeys.');
