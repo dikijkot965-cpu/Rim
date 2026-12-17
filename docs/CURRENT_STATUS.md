@@ -1,6 +1,6 @@
 ## Current production state — 2026-12-17
 
-- Production migration parity: 183 applied / 183 repository SQL sources / 183 exact matches; `db_push_allowed=false`.
+- Production migration parity: 188 applied / 188 repository SQL sources / 188 exact matches; `db_push_allowed=false`.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -173,7 +173,7 @@
 - Live security catalog after E2E invitation retirement: 163 SECURITY DEFINER functions; 93 executable by authenticated; zero executable by anon; all 163 have pinned search_path. The 12 bank RPCs are authenticated-only, and all five bank tables have RLS.
 - Broad `supabase db push` remains blocked. Migration-history parity is not a substitute for a full schema/function/RLS equivalence review.
 
-- Production migration ledger: 187 applied production migrations; 187 local SQL sources; 187 exact version matches; db push blocked.
+- Production migration ledger: 188 applied production migrations; 188 local SQL sources; 188 exact version matches; db push blocked.
 
 ## Banking directory v1 — production deployment — 2026-12-09
 
