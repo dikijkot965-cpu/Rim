@@ -16,7 +16,7 @@ export class MusicBrainzMetadataCatalog {
     const selectedFetch = fetchImpl || globalThis.fetch;
     if (typeof selectedFetch !== 'function') throw new TypeError('Fetch API is unavailable.');
     this.fetchImpl = selectedFetch === globalThis.fetch ? selectedFetch.bind(globalThis) : selectedFetch;
-    const configured = endpoint || globalThis.RIM_MUSIC_CONFIG?.musicBrainzApiBase || null;
+    const configured = endpoint || globalThis.RIM_MUSIC_CONFIG?.musicBrainzApiBase || globalThis.RIM_MUSIC_CONFIG?.youtubeMusicApiBase || null;
     this.enabled = Boolean(configured);
     const base = new URL(String(configured || '/api/music'), globalThis.location?.origin || 'https://rim.invalid');
     if (base.protocol !== 'https:' && base.hostname !== 'localhost' && base.hostname !== '127.0.0.1') {
