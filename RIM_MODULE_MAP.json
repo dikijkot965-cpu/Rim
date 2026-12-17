@@ -222,7 +222,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1657,
+    "node_tests": 1660,
     "browser_e2e": "Latest full verification run 49089286381 passed 1,526/1,526 unit/regression tests, 3/3 Chromium smoke tests and 6/6 Signal Relay integration tests; platform-hardening run 49089286344 passed. E2E workflow 49089286402 passed 350/350. Publisher correctly refused stale assets after main advanced to b28820d; Pages deployment 49089303055 for current main passed. A fresh main-branch release run is required.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-10: 172 applied versions; repository contains 172 executable migration sources; all 172 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -428,7 +428,7 @@
     "sdk": "Restored exact SDK 14.7.0 from verified offline bootstrap artifact; npm dependencies restored; root lockfile unchanged.",
     "e2e": "Signal Protocol and E2E SQL unchanged; relay integration tests pass."
   },
-  "node_tests": 777,
+  "node_tests": 1660,
   "iteration_178": {
     "zladen": "Configurable link and administrator-defined word/phrase filters with server-side pre-insert enforcement, metadata-only audit and E2E scope exclusion.",
     "feed": "Public channel posts can be cross-posted into the home feed manually or during publish; source IDs are unique and server-validated. Home feed text/topics autosave per account.",
@@ -562,27 +562,27 @@
     ]
   },
   "latest_ci": {
-    "source_commit": "b5d11334d7092f69d6405d5d2f5f19879719b820",
-    "generated_assets_commit": "efadd08ce4808f1c73b99041787a9b1dc5638a1e",
-    "main_commit": "efadd08ce4808f1c73b99041787a9b1dc5638a1e",
-    "verification_run": 50022195903,
-    "build_run": 50022195903,
-    "unit_regression_tests": 1657,
+    "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
+    "generated_assets_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
+    "main_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
+    "verification_run": 50026162896,
+    "build_run": 50026162896,
+    "unit_regression_tests": 1660,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3,
     "result": "success",
-    "security_sql_run": 50021896190,
-    "security_sql_result": "success; prior-commit SQL security fixture",
-    "platform_hardening_run": 50021896182,
-    "platform_hardening_result": "failed on earlier commit because CURRENT_STATUS migration summary was stale; corrected afterward, no rerun",
-    "pages_deploy_run": 50022724734,
+    "platform_hardening_run": 50026162945,
+    "platform_hardening_result": "success",
+    "pages_deploy_run": 50026160149,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.242",
     "release_asset_name": "RIM_4.1.8_ITERATION_242.zip",
-    "release_asset_size_bytes": 9852617,
+    "release_asset_size_bytes": 9856911,
     "release_sha256_sidecar": true,
     "release_archive_current_commit": true,
-    "release_archive_includes_latest_commit": true
+    "release_archive_includes_latest_commit": true,
+    "telegram_edge_function_version": 11,
+    "telegram_edge_function_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -882,7 +882,7 @@
     ]
   },
   "telegram_channel_bridge": {
-    "status": "deployed_v8_unified_webhook_pending_owner_mapping_and_live_media_smoke_test",
+    "status": "deployed_v11_unified_webhook_pending_owner_mapping_and_live_media_smoke_test",
     "supabase_function": "telegram-channel-bridge",
     "migrations": [
       "20261217042858",
@@ -926,23 +926,28 @@
       "bounded_20mb_media_downloads",
       "private_message_webhook",
       "unified_channel_and_private_webhook",
-      "bot_info_and_webhook_setup_from_settings"
+      "bot_info_and_webhook_setup_from_settings",
+      "explicit_media_mime_allowlist",
+      "8_second_telegram_file_download_timeout"
     ],
     "limitations": [
       "Telegram Bot API getFile cloud downloads are limited to 20 MB per file; larger media currently fails delivery and triggers Telegram webhook retry.",
       "Animated TGS stickers are stored and linked as downloadable files but are not animated inline because the current RIM client has no TGS/Lottie renderer.",
       "Telegram albums are mirrored as separate RIM posts; media-group IDs are retained for future grouping.",
-      "Protected Telegram content cannot be copied, and E2E-enabled RIM destination channels are not eligible for server-side mirroring."
+      "Protected Telegram content cannot be copied, and E2E-enabled RIM destination channels are not eligible for server-side mirroring.",
+      "Private DM bot remains text-only; private-chat media, edit and delete synchronization are not implemented."
     ],
-    "production_edge_function_version": 8,
+    "production_edge_function_version": 11,
     "live_mappings": 0,
     "live_deliveries": 0,
-    "production_migration_count": 188
+    "production_migration_count": 189,
+    "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
+    "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v8_and_auth_v12_pending_user_link_and_live_smoke_test",
+    "status": "deployed_v11_pending_user_link_and_live_smoke_test",
     "edge_function": "telegram-channel-bridge",
-    "edge_function_version": 8,
+    "edge_function_version": 11,
     "auth_function": "telegram-auth",
     "auth_function_version": 12,
     "migrations": [
@@ -950,7 +955,8 @@
       "20261217091554",
       "20261217091750",
       "20261217092152",
-      "20261217093124"
+      "20261217093124",
+      "20261217094233"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -958,9 +964,11 @@
       "private_bot_start_and_stop",
       "list_non_E2E_non_secret_conversations",
       "select_conversation_by_short_index",
+      "read_recent_selected_conversation_history_with_last_command",
       "send_text_from_Telegram_into_canonical_RIM_chat_messages",
       "idempotent_Telegram_update_to_RIM_message_mapping",
       "opt_in_RIM_to_Telegram_message_notifications",
+      "notification_toggle_commands",
       "private_notification_outbox_with_retry",
       "pg_cron_pg_net_dispatch_every_minute",
       "dispatch_secret_in_Supabase_Vault"
@@ -969,7 +977,7 @@
       "E2E conversations are excluded",
       "secret conversations are excluded",
       "private-chat bot relay currently supports text only",
-      "media, edit and delete synchronization are not implemented",
+      "private-chat media, edit and delete synchronization are not implemented",
       "Telegram identity already linked to another RIM account cannot be silently transferred",
       "existing duplicate accounts are not automatically merged",
       "Notification claim query independently rechecks secret-chat exclusion"
@@ -979,14 +987,14 @@
     "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "188 production versions; repository migration files aligned 188/188",
-      "edge_function": "v8 deployed; deployed source hash verified against main",
+      "database_migrations": "189 production versions; repository migration files aligned 189/189 exact matches",
+      "edge_function": "v11 deployed; index.ts and telegram-media.js byte-identical to main source commit; bundle SHA-256 9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
       "pending_notifications": 0,
       "live_bot_delivery": "not yet tested; requires user account linking and /start"
     },
-    "source_commit": "b5d11334d7092f69d6405d5d2f5f19879719b820"
+    "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1"
   }
 }

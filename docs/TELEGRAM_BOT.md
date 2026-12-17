@@ -1,51 +1,62 @@
 # Telegram private bot
 
-## Current production state
+## Production state — 2026-12-17
 
-- Private bot is part of the unified `telegram-channel-bridge` Edge Function, deployed as v8.
-- Telegram authentication remains Edge Function v12.
-- Production database migration ledger: 188/188 exact source matches.
-- There are currently no linked bot users and no queued notifications. Cron dispatch is active and the latest five empty-queue requests returned HTTP 200.
+- Unified Supabase Edge Function: `telegram-channel-bridge`, version **11**.
+- Telegram OIDC Edge Function: `telegram-auth`, version **12**.
+- Deployed v11 `index.ts` and `telegram-media.js` match the source at main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte.
+- Production migration ledger and repository inventory: **189/189 exact version matches**. Broad `supabase db push` remains disabled.
+- The private bot currently relays text only. Media upload/forwarding, edit synchronization and delete synchronization in private chats are not implemented.
+- The separate Telegram channel-post bridge supports media mirroring; it is not the same feature path as private-chat relay.
 
 ## Account linking
 
-The bot links only to an existing RIM account whose Telegram identity is already authenticated through Telegram OIDC. It does not create a new RIM account automatically, merge duplicate accounts, or silently transfer an identity from another RIM account.
+The bot links only to an existing RIM account. The user must sign into the intended RIM account, open **Настройки → Telegram**, and link the Telegram identity through Telegram OIDC before using `/start`.
 
-The user signs into the existing RIM account with the matching Telegram identity, then starts the bot with `/start`.
+The bot checks that the Telegram identity is already attached to the RIM account. It does not create a second RIM account, silently transfer an identity from another account, or automatically merge duplicate accounts.
 
-## Private-chat commands
+## Commands
 
-- `/start` — link or reactivate the bot connection.
-- `/help` — show supported commands.
-- `/chats` — list conversations eligible for bot relay.
+- `/start` — activate the private bot link after identity linking.
+- `/help` — show instructions.
+- `/chats` — list eligible conversations.
 - `/use N` — select a conversation from that list.
-- `/stop` — disable the link and clear pending notification deliveries.
+- `/last` or `/last 15` — retrieve the latest 1–20 messages from the selected conversation.
+- `/notify_on` — enable RIM-to-Telegram message notifications.
+- `/notify_off` — disable notifications; Telegram-to-RIM text relay remains enabled.
+- `/stop` — disable the bot link and clear pending notification deliveries.
 
-Only conversations that are neither E2E-enabled nor marked secret are eligible for server-side bot relay.
+E2E-enabled and secret conversations are excluded from listing, selection, history retrieval, message relay and notification delivery.
 
-## Message support
+## Message and notification behavior
 
-The private DM bot currently sends and receives **text only**. Media, edit and delete synchronization in private bot chats are not implemented.
+- Ordinary Telegram text is inserted into the canonical RIM `chat_messages` table as the linked user.
+- Telegram update IDs are used for idempotent retries.
+- RIM notifications are opt-in and default off.
+- The notification outbox stores message/user references and delivery state, not message bodies. The dispatcher reads the canonical RIM message when sending.
+- Telegram necessarily retains its own copy of messages delivered to the Telegram chat under Telegram's service and retention rules.
+- `/last` represents attachments with placeholders; it does not download or forward their bytes.
+- Private-chat media, edit and delete synchronization are not implemented.
 
-The separate channel-post bridge supports photos, video, GIF animation, stickers, documents, audio, voice notes, video notes, live photos, polls, locations, venues and contacts. Telegram's Bot API file-download limit is 20 MB per file. TGS stickers are preserved as downloadable files but are not animated inline, and albums are mirrored as separate posts.
+## Delivery reliability
 
-## Notifications and delivery reliability
-
-- RIM-to-Telegram notifications are opt-in and default off.
-- E2E and secret conversations are excluded.
-- The outbox stores message/user references, status, attempts and a claim timestamp; it does not store message bodies.
+- Dispatch cron is active once per minute.
+- Each claim batch is capped at 10 jobs.
+- A two-minute claim lease recovers jobs abandoned by timed-out workers.
+- Telegram API calls have an 8-second timeout; pg_net uses a 25-second HTTP timeout.
 - Disabling notifications or unlinking clears pending/processing deliveries.
-- Dispatch runs once per minute, claims at most 10 eligible messages, uses an 8-second Telegram API timeout and a 25-second pg_net request timeout.
-- A two-minute lease recovers jobs abandoned by a timed-out worker. Failed sends use bounded retries; work that is no longer eligible is retired instead of remaining stuck.
+- The latest five cron requests returned HTTP 200 with `sent=0` and `failed=0`.
 
-## Security
+## Security boundaries
 
-- The webhook validates Telegram's configured secret token.
-- The dispatch endpoint validates a separate secret held in Supabase Vault.
-- Bot-only database RPCs are executable by `service_role`; notification settings RPCs scope access through `auth.uid()`.
-- Telegram link and outbox tables are not directly readable by `anon` or `authenticated` roles.
-- E2E and secret chat contents are never forwarded to Telegram.
+- Webhook updates are authenticated with Telegram's configured secret token.
+- The dispatch endpoint checks a separate secret held in Supabase Vault.
+- Bot-only database RPCs are restricted to `service_role`; settings RPCs scope access through `auth.uid()`.
+- Telegram link and outbox tables are not directly readable by `anon` or `authenticated`.
+- E2E ciphertext, E2E plaintext and secret conversations are never forwarded to Telegram.
 
-## Outstanding acceptance
+## Live acceptance still required
 
-A real account-linked test is still required: link a test RIM account, start the bot, select a non-secret conversation, send a text message in both directions, disable notifications, and verify pending work is cleared. Private-bot media relay remains a separate implementation task.
+Production currently has **zero active Telegram user links**, zero pending notification rows, zero active channel mappings and zero channel delivery rows. Empty-queue dispatch is working, but an account-linked round-trip has not yet been demonstrated.
+
+Acceptance requires linking a test RIM account, sending `/start`, selecting a non-secret conversation, sending text in both directions, toggling notifications and verifying cleanup after `/stop`. Private-bot media relay remains outstanding.

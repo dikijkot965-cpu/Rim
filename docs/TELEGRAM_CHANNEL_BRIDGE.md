@@ -50,28 +50,12 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - Regression tests cover Telegram media deduplication, photo-size selection, TGS/video stickers, exact and exceeded byte limits, empty payloads and private-channel source links.
 - Both webhook updates (1 MiB) and authenticated management requests (16 KiB) are now bounded while streaming the request body; oversized bodies are rejected before the full payload is buffered.
 
-## Production verification — 2026-12-17
+## Production verification — 2026-12-17 (updated)
 
-- **Active Edge Function:** `telegram-channel-bridge` v10. `telegram-auth` remains v12. The deployed bridge source hash was verified against main commit `0c7026b71bc667b5d6c706c528241b872dd3f77e` (bundle SHA-256 `e32445d42f3b5fefe135d5c3c9a4fe87025ab21a26a2802a608c3a59ea184574`).
+- **Active Edge Function:** `telegram-channel-bridge` v11. `telegram-auth` remains v12. The deployed v11 `index.ts` and `telegram-media.js` match main commit `9e643fbd0167e82cfb208373c3895be0d975aff1` byte-for-byte. Deployed bundle SHA-256: `9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1`.
 - **Migration parity:** 189 production migrations / 189 repository SQL sources / 189 exact version matches. Broad `supabase db push` remains disabled; migrations are applied individually after review.
-- **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with sent=0 and failed=0.
-- **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Telegram Bot API downloads remain limited to 20 MB per file. TGS is downloadable but not animated inline; albums are separate posts.
-- **Private bot distinction:** the private DM bot currently relays text only. Its media/edit/delete path is not yet implemented. This does not limit the separate channel-post media bridge.
+- **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with `sent=0` and `failed=0`.
+- **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Downloads are streamed with a hard 20 MB limit and an 8-second network timeout. MIME types are now checked through an explicit allowlist; unsupported values are downgraded to `application/octet-stream` rather than reaching an undefined runtime variable.
+- **Private bot distinction:** the private DM bot still relays text only. Its media/edit/delete path is not yet implemented. This does not limit the separate channel-post media bridge.
 - **Production smoke limitation:** zero bot links, channel mappings and delivery rows exist. HTTP dispatch and empty-queue handling are verified, but a real account-linked message/media round-trip is not yet verified.
-
-
-## Private bot mode
-
-The same Telegram bot also has a private chat interface linked to the user's existing RIM identity. It does not create a second RIM account.
-
-Commands:
-- `/start` — activate the private bot link after Telegram identity linking in RIM settings.
-- `/chats` — list eligible conversations; E2E and secret chats are hidden.
-- `/use 1` — choose the conversation used for outgoing Telegram text.
-- `/last` or `/last 15` — retrieve recent messages from the selected eligible conversation.
-- `/notify_on` and `/notify_off` — enable or disable incoming RIM message notifications.
-- `/stop` — disable the bot link and clear queued notifications without deleting the RIM account or message history.\n\nThe same setup call registers these commands with Telegram, so they appear in the client's native bot-command menu.
-
-Private bot messages are inserted into the canonical `chat_messages` table with an idempotency key derived from Telegram's update ID. Incoming RIM notifications use an outbox containing only a message ID and recipient ID; the text is read from the canonical RIM row when dispatching. No second RIM message copy is stored. Telegram necessarily stores the messages it sends to the user's Telegram chat, under Telegram's own service and retention rules.
-
-The private bot currently accepts and sends text only. `/last` represents attachments with a short placeholder rather than duplicating their bytes. Media upload from Telegram into a RIM chat, and media forwarding from RIM notifications into Telegram, remain separate work items. E2E and secret conversations are excluded in both directions.
+- **CI:** main verification run `50026162896` passed 1,660/1,660 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build and release packaging. Platform-hardening run `50026162945` and Pages deployment run `50026160149` also passed.

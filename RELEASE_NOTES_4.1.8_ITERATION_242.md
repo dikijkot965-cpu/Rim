@@ -37,3 +37,12 @@ No production database migration or production secret mutation was performed in 
 - The private Telegram DM bot currently relays text only. Private-bot media, edit and delete synchronization are not implemented.
 - Production has zero linked bot users, zero channel mappings and zero queued notifications. The latest five cron dispatch calls returned HTTP 200 with sent=0/failed=0; a real linked-account and media round-trip test is still outstanding.
 - Main verification: 1,657/1,657 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 Chromium smoke tests, project/syntax checks, Cloudflare build and Pages deployment passed. The separate platform-hardening workflow's earlier failure was on a prior commit with stale migration-summary documentation; it was not rerun.
+
+
+## Telegram media runtime correction and production deployment — 2026-12-17
+
+- Fixed the channel media downloader's undefined MIME allowlist reference. The helper now exports an explicit MIME policy; unknown or unsupported content types are downgraded to `application/octet-stream`. Added allowlist regression tests and an 8-second timeout to Telegram file downloads.
+- Deployed Supabase Edge Function `telegram-channel-bridge` v11 from main commit `9e643fbd0167e82cfb208373c3895be0d975aff1`. Deployed entrypoint and helper were checked byte-for-byte against the repository. Telegram OIDC remains v12; `verify_jwt=false` remains unchanged because the webhook and management routes perform their own authentication.
+- Production migration ledger is 189/189. The notification dispatcher is active; the latest five cron calls returned HTTP 200 with `sent=0` and `failed=0`. There are no active bot links or channel mappings yet, so live user delivery has not been tested.
+- CI run `50026162896`: 1,660/1,660 unit/regression tests, 6/6 Signal Relay tests, required browser smoke tests, architecture/syntax checks, Cloudflare build and release packaging passed. Platform-hardening run `50026162945` and Pages deployment run `50026160149` passed.
+- Private Telegram DM bot remains text-only. Private-chat media, edit and delete synchronization are still outstanding; the separate channel-post bridge has its own media pipeline and 20 MB Telegram Bot API download limit.

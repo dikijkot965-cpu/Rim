@@ -13,11 +13,12 @@
 
 ## Telegram Channel Bridge and private bot — 2026-12-17
 
-- Unified Telegram webhook is deployed as Supabase Edge Function v8; Telegram OIDC remains v12. Channel posts support text, photos, video, GIF animation, stickers, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Protected content is not copied; E2E/secret RIM destinations are excluded.
-- Private bot linking requires an existing authenticated RIM account and the same Telegram identity. It supports conversation listing/selection and text relay; private-bot media, edit and delete synchronization remain unimplemented.
+- Unified Telegram webhook is deployed as Supabase Edge Function v11; Telegram OIDC remains v12. Channel posts support text, photos, video, GIF animation, stickers, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Protected content is not copied; E2E/secret RIM destinations are excluded.
+- Fixed a real media-path runtime defect: the Edge Function previously referenced an undeclared MIME allowlist. The allowlist now lives in the pure media helper module, is imported explicitly, and is covered by positive/negative MIME tests. Telegram file downloads also have an 8-second timeout in addition to the streamed 20 MB byte cap.
+- Private bot linking requires an existing authenticated RIM account and the same Telegram identity. It supports `/chats`, `/use N`, `/last [N]`, `/notify_on`, `/notify_off`, and `/stop`; private-bot media, edit and delete synchronization remain unimplemented.
 - RIM-to-Telegram notifications are opt-in and default off. The outbox stores message references and delivery state only, excludes E2E/secret chats, clears pending work on disable/unlink, and uses a two-minute lease with stale-worker recovery. Dispatch is capped at 10 concurrent jobs, each Telegram API call times out after 8 seconds, and pg_net uses a 25-second request timeout.
-- Production migration parity is 188/188. Cron's latest five dispatch requests returned HTTP 200 with zero sends and zero failures; there are currently no linked bot users, channel mappings or delivery rows, so live user/media acceptance remains outstanding.
-- Main verification passed 1,657/1,657 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 Chromium smoke tests, project/syntax checks, Cloudflare build, and Pages deployment. The separate platform-hardening workflow's earlier failure was caused by a stale migration summary on an older commit; the summary was corrected, but that workflow was not rerun.
+- Production migration parity is 189/189. Cron is active; its latest five dispatch requests returned HTTP 200 with zero sends and zero failures. There are currently no linked bot users, channel mappings or delivery rows, so live user/media acceptance remains outstanding.
+- Main verification run `50026162896` passed 1,660/1,660 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke tests, architecture/syntax checks, Cloudflare build and release packaging. Platform-hardening run `50026162945` and Pages deployment run `50026160149` passed.
 
 ## E2E/Signal hardening — 2026-12-13
 

@@ -1,6 +1,6 @@
 ## Current production state — 2026-12-17
 
-- Telegram private bot: Edge Function `telegram-channel-bridge` v10 active. Added `/last [N]`, `/notify_on`, and `/notify_off`; history reads are limited to the selected non-E2E, non-secret conversation. Text-only bot transport remains in place; Telegram media upload/forwarding for private chats is not yet implemented.
+- Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat relay remains text-only; media/edit/delete synchronization is not implemented. Migration parity is 189/189; the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 - Production migration parity: 189 applied / 189 repository SQL sources / 189 exact matches; `db_push_allowed=false`.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
