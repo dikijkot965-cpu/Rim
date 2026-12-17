@@ -81,9 +81,9 @@ test('Telegram unlink clears pending notification deliveries', () => {
 
 test('Telegram bot can read recent safe chat history and control opt-in notifications', () => {
   assert.match(botCommandsMigration, /rim_telegram_bot_read_messages/);
-  assert.match(botCommandsMigration, /c\\.e2e_mode = 'off'/);
-  assert.match(botCommandsMigration, /c\\.is_secret = false/);
-  assert.match(botCommandsMigration, /grant execute on function public\\.rim_telegram_bot_read_messages[\\s\\S]*to service_role/i);
+  assert.ok(botCommandsMigration.includes("c.e2e_mode = 'off'"));
+  assert.ok(botCommandsMigration.includes("c.is_secret = false"));
+  assert.match(botCommandsMigration, /grant execute on function public\.rim_telegram_bot_read_messages[\s\S]*to service_role/i);
   assert.match(botCommandsMigration, /rim_telegram_bot_set_notifications/);
   assert.ok(bridge.includes('command === "/last"'));
   assert.ok(bridge.includes('command === "/notify_on" || command === "/notify_off"'));
