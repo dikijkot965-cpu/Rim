@@ -49,7 +49,7 @@ jobs:
           for attempt in $(seq 1 20); do
             if curl --fail --silent http://127.0.0.1:8080/v1/health > /tmp/rim-music-health.json; then
               cat /tmp/rim-music-health.json
-              python -c "import json; d=json.load(open('/tmp/rim-music-health.json')); assert d['status'] == 'ok'; assert d['ytDlp'] == 'metadata-inspection-only'; assert d['ffmpeg'] is True"
+              python -c "import json; d=json.load(open('/tmp/rim-music-health.json')); assert d['status'] == 'ok'; assert d['ytDlp'] == 'metadata-inspection-only'; assert d['ffmpeg'] is True; assert d['conversionEnabled'] is False"
               exit 0
             fi
             sleep 1
