@@ -85,8 +85,8 @@ test('Telegram bot can read recent safe chat history and control opt-in notifica
   assert.match(botCommandsMigration, /c\\.is_secret = false/);
   assert.match(botCommandsMigration, /grant execute on function public\\.rim_telegram_bot_read_messages[\\s\\S]*to service_role/i);
   assert.match(botCommandsMigration, /rim_telegram_bot_set_notifications/);
-  assert.match(bridge, /command === "\\/last"/);
-  assert.match(bridge, /command === "\\/notify_on" \\|\\| command === "\\/notify_off"/);
+  assert.ok(bridge.includes('command === "/last"'));
+  assert.ok(bridge.includes('command === "/notify_on" || command === "/notify_off"'));
   assert.match(bridge, /rim_telegram_bot_read_messages/);
   assert.match(bridge, /rim_telegram_bot_set_notifications/);
 });
