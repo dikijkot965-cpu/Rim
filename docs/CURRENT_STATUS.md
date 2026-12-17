@@ -7,10 +7,10 @@
 
 ## Current production state — 2026-12-17
 
-- Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat relay remains text-only; media/edit/delete synchronization is not implemented. Migration parity is 191/191; the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
+- Telegram private bot: Supabase Edge Function `telegram-channel-bridge` v11 active; `telegram-auth` v12. The deployed media MIME guard fixes a runtime undefined-reference defect in channel-post downloads and bounds Telegram file fetches to 8 seconds. Private-chat source now supports photos and image documents (JPG/PNG/WEBP/GIF, max 5 MiB) in both directions; migration 20261217130000 is committed but not yet applied or deployed. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. Production migration baseline is 191 applied versions; repository now has 192 sources with one pending. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
-- Production migration parity: 191 applied / 191 repository SQL sources / 191 exact matches; `db_push_allowed=false`. Migration `20261217101500` makes Telegram `/last` reject message-level E2E markers independently of conversation metadata.
-- Production migration ledger: 191 applied production migrations; 191 local SQL sources; 191 exact version matches; db push blocked.
+- Production migration parity at the start of this change: 191 applied / 191 repository SQL sources / 191 exact matches; `db_push_allowed=false`. The new private-image migration is pending, so current source count is 192 while production remains at 191.
+- Production migration ledger: 191 applied production migrations; 192 local SQL sources; 191 exact version matches; one pending local migration; db push blocked.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -712,3 +712,10 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - RIM-to-Telegram notifications are opt-in and default off. The outbox stores message/user references and delivery state, not message bodies. E2E and secret conversations are excluded.
 - Production migration 20261217093124 adds a two-minute claim lease, stale-worker recovery, eligibility checks before claiming, cleanup when notifications are disabled, and a 25-second pg_net dispatch timeout. Migration 20261217101500 adds message-level encrypted-history exclusion for `/last`. Production migration parity is 190/190; db push remains blocked.
 - Source commit 9e643fbd includes the MIME allowlist runtime fix and bounded Telegram file downloads. Production Edge Function v11 is deployed and its source hash is verified. There are currently zero linked bot users and zero queued notifications; live user delivery has not been tested.
+
+## Telegram private image transport — 2026-12-17
+
+- Source implementation adds inbound Telegram photo/image-document relay (JPEG/PNG/WEBP/GIF, 5 MiB maximum), bounded downloads, image magic-byte validation and per-user/per-conversation storage paths.
+- A service-role-only RPC checks the active Telegram link, selected conversation membership, non-secret/non-E2E scope, update-specific storage path and uploaded object before inserting a canonical RIM image message. The Telegram update ID is used as the idempotency key.
+- RIM-to-Telegram notifications now use a separate media-aware claim RPC and short-lived signed URLs; GIFs are delivered as animations. The outbox remains metadata-only.
+- Migration 20261217130000 is committed to `main` but has not yet been applied to production. Edge Function deployment and CI verification are pending. A real linked-user round trip remains unverified until the Android smoke test is performed.
