@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "create") {
       const rawChatId = String(body.telegram_chat_id ?? "").trim();
-      const numericChatId = /^-?\\d+$/.test(rawChatId) ? Number(rawChatId) : null;
+      const numericChatId = /^-?[0-9]+$/.test(rawChatId) ? Number(rawChatId) : null;
       const chatLookup: number | string = numericChatId ?? rawChatId;
       const channelId = String(body.rim_channel_id ?? "");
       const validNumericId = numericChatId !== null && Number.isSafeInteger(numericChatId) && numericChatId !== 0;
