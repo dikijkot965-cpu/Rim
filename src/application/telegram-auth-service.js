@@ -83,7 +83,12 @@ export class TelegramAuthService {
     return storage;
   }
 
-  async start() {
+  async start({ mode = 'login' } = {}) {
+    const intent = mode === 'link' ? 'link' : 'login';
+    if (intent === 'link') {
+      const { data, error } = await this.client?.auth?.getSession?.() || {};
+      if (error || !data?.session?.access_token) throw new Error('Сначала войдите в существующий аккаунт RIM, затем привяжите Telegram в настройках.');
+    }
     if (!this.client?.auth || !this.fetch) throw new Error('Сервис авторизации не готов.');
     const cryptoRef = this.window?.crypto || globalThis.crypto;
     if (!cryptoRef?.subtle || !cryptoRef?.getRandomValues) throw new Error('Браузер не поддерживает безопасную криптографию. Откройте RIM по HTTPS.');
@@ -93,7 +98,7 @@ export class TelegramAuthService {
     const verifier = randomToken(cryptoRef, 48);
     const challenge = await sha256Base64Url(verifier, cryptoRef);
     const redirectUri = this.#redirectUri();
-    this.#storage().setItem(STORAGE_KEY, JSON.stringify({ state, nonce, verifier, redirectUri, createdAt: Date.now() }));
+    this.#storage().setItem(STORAGE_KEY, JSON.stringify({ state, nonce, verifier, redirectUri, createdAt: Date.now(), mode: intent }));
 
     const url = new URL(AUTHORIZATION_ENDPOINT);
     url.search = new URLSearchParams({
@@ -152,20 +157,36 @@ export class TelegramAuthService {
       const publishableKey = this.client.rest?.headers?.apikey || this.client.headers?.apikey || this.window.RIM_SUPABASE_PUBLISHABLE_KEY;
       if (!supabaseUrl || !publishableKey) throw new Error('Не найдена конфигурация Supabase для Telegram Auth.');
 
+      const requestHeaders = { 'Content-Type': 'application/json', apikey: publishableKey };
+      let existingSession = null;
+      if (pending.mode === 'link') {
+        const sessionResult = await this.client.auth.getSession();
+        existingSession = sessionResult?.data?.session || null;
+        if (sessionResult?.error || !existingSession?.access_token || !existingSession?.user) {
+          throw new Error('Сессия RIM не найдена. Войдите в нужный аккаунт и повторите привязку.');
+        }
+        requestHeaders.authorization = `Bearer ${existingSession.access_token}`;
+      }
       const response = await this.fetch(`${supabaseUrl}/functions/v1/${EDGE_FUNCTION}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: publishableKey },
+        headers: requestHeaders,
         body: JSON.stringify({
           code,
           code_verifier: pending.verifier,
           nonce: pending.nonce,
-          redirect_uri: pending.redirectUri
+          redirect_uri: pending.redirectUri,
+          mode: pending.mode === 'link' ? 'link' : 'login'
         })
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.token_hash) {
+      if (!response.ok) {
         throw new Error(payload.message || payload.error_description || 'Не удалось подтвердить аккаунт Telegram.');
       }
+      if (pending.mode === 'link') {
+        if (payload.linked !== true || !existingSession?.user) throw new Error('Сервер не подтвердил привязку Telegram.');
+        return { handled: true, ok: true, linked: true, user: existingSession.user };
+      }
+      if (!payload.token_hash) throw new Error('Не удалось получить сессию Telegram.');
 
       const { data, error } = await this.client.auth.verifyOtp({ token_hash: payload.token_hash, type: 'magiclink' });
       if (error) throw error;
