@@ -232,7 +232,7 @@ test('saved catalog links hydrate the saved marker and cloud-only playback stati
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   assert.match(source, /this\.catalogSavedIds\.add\('catalog:' \+ track\.provider \+ ':' \+ track\.providerId\)/);
   assert.match(source, /if \(!localRecord && this\.activeTrackRecord/);
-  assert.match(source, /localRecord\.sourceType === 'catalog-link'/);
+  assert.match(source, /localRecord?.sourceType === 'catalog-link'/);
 });
 
 test('YouTube iframe API failure restores native audio and clears active catalog playback', async () => {
