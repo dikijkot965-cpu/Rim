@@ -611,6 +611,14 @@ async function handleAction(actor: Actor, body: any) {
     if (!conversation || conversation.is_secret === true || conversation.e2e_mode !== "off") {
       throw new Error("secret_or_e2e_conversation_excluded");
     }
+    if (enabled) {
+      const { data: enabledRows, error: enabledError } = await db.from("rim_rin_chat_consents")
+        .select("conversation_id").eq("user_id", actor.id).eq("background_read_enabled", true);
+      if (enabledError) throw enabledError;
+      if ((enabledRows || []).length >= 20 && !(enabledRows || []).some((row: any) => row.conversation_id === id)) {
+        throw new Error("background_read_limit_reached");
+      }
+    }
     const write = enabled
       ? await db.from("rim_rin_chat_consents").upsert({
           conversation_id: id, user_id: actor.id, read_enabled: true,
@@ -621,6 +629,11 @@ async function handleAction(actor: Actor, body: any) {
           background_read_enabled: false, updated_at: new Date().toISOString()
         }).eq("conversation_id", id).eq("user_id", actor.id);
     if (write.error) throw write.error;
+    if (!enabled) {
+      const { error: purgeError } = await db.from("rim_rin_shared_context").delete()
+        .eq("user_id", actor.id).eq("conversation_id", id);
+      if (purgeError) throw purgeError;
+    }
     await db.from("rim_rin_chat_audit").insert({
       conversation_id: id, actor_user_id: actor.id,
       event_type: enabled ? "background_read_enabled" : "background_read_disabled"
@@ -646,6 +659,11 @@ async function handleAction(actor: Actor, body: any) {
         }, { onConflict: "conversation_id,user_id" })
       : await db.from("rim_rin_chat_consents").delete().eq("conversation_id", id).eq("user_id", actor.id);
     if (error) throw error;
+    if (!enabled) {
+      const { error: purgeError } = await db.from("rim_rin_shared_context").delete()
+        .eq("user_id", actor.id).eq("conversation_id", id);
+      if (purgeError) throw purgeError;
+    }
     await db.from("rim_rin_chat_audit").insert({
       conversation_id: id, actor_user_id: actor.id,
       event_type: enabled ? "consent_granted" : "consent_revoked"
@@ -828,9 +846,9 @@ Deno.serve(async (req: Request) => {
     const forbidden = new Set([
       "owner_only", "not_a_conversation_member", "protected_conversation",
       "rin_direct_chat_is_not_a_shared_conversation", "secret_or_e2e_conversation_excluded",
-      "enable_rin_read_access_for_this_chat_first"
+      "enable_rin_read_access_for_this_chat_first", "background_read_limit_reached"
     ]);
-    const status = message === "request_too_large" ? 413 : forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
+    const status = message === "request_too_large" ? 413 : message === "background_read_limit_reached" ? 409 : forbidden.has(message) ? 403 : message === "chat_not_found" ? 404 :
       message.includes("required") || message.startsWith("invalid") ? 400 : 500;
     console.error("rim-rin", message);
     return json({ error: message.slice(0, 160) }, status);
