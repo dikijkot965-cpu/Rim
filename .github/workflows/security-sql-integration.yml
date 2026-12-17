@@ -7,6 +7,7 @@ on:
       - 'supabase/archive/unapplied/20261206235000_*.sql'
       - 'supabase/archive/unapplied/20261207*.sql'
       - 'supabase/archive/unapplied/20261208*.sql'
+      - 'supabase/archive/unapplied/20261217*.sql'
       - 'supabase/staged/financial-core-v1.sql'
       - 'supabase/migrations/**'
       - 'supabase/diagnostics/rim_supabase_admin_default_acl_remediation.sql'
@@ -149,3 +150,12 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_rin_feedback_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/rin-feedback-migration.integration.sql
+
+      - name: Verify atomic RIN message revisions on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_rin_message_versions_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_rin_message_versions_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/rin-message-versions-atomic.integration.sql
