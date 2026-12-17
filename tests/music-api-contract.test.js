@@ -39,6 +39,7 @@ test('MusicBrainz requests are serialized and rate-limited', async () => {
   assert.match(source, /await asyncio\.sleep\(delay\)/);
   assert.match(source, /1\.05/);
   assert.match(source, /MUSICBRAINZ_USER_AGENT/);
+  assert.match(source, /\"score\": row.get\(\"score\", 0\)/);
 });
 
 test('music API container keeps the Python sidecar outside the static browser asset build', async () => {
