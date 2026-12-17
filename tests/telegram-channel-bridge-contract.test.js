@@ -91,10 +91,10 @@ test('Telegram Edge Function declares the body formatter only once', () => {
 
 
 test('Telegram channel bridge accepts private messages and preserves channel post updates', () => {
-  assert.match(source, /allowed_updates: \["message", "channel_post", "edited_channel_post"\]/);
-  assert.match(source, /update\\.message\\?\\.chat\\?\\.type === "private"/);
-  assert.match(source, /handlePrivateBotMessage\\(update\\.message, Number\\(update\\.update_id\\)\\)/);
-  assert.match(source, /rim_telegram_bot_send_message/);
-  assert.match(source, /rim_telegram_claim_notifications/);
-  assert.match(source, /url\\.pathname\\.endsWith\\("\\/dispatch"\\)/);
+  assert.match(edge, /allowed_updates: \["message", "channel_post", "edited_channel_post"\]/);
+  assert.match(edge, /update\.message\?\.chat\?\.type === "private"/);
+  assert.match(edge, /handlePrivateBotMessage\(update\.message, Number\(update\.update_id\)\)/);
+  assert.match(edge, /rim_telegram_bot_send_message/);
+  assert.match(edge, /rim_telegram_claim_notifications/);
+  assert.match(edge, /url\.pathname\.endsWith\("\/dispatch"\)/);
 });
