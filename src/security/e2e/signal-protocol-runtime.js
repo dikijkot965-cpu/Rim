@@ -392,16 +392,8 @@ export class RimSignalProtocolRuntime {
           throw error;
         }
         try {
-          const webStore = await this.importWebStore();
-          this.#assertActiveAccount(userId, 'загрузка IndexedDB-хранилища', generation);
-          if (typeof webStore.IndexedDbSignalProtocolStore !== 'function') {
-            throw new Error('IndexedDB fallback is unavailable in the installed Signal Protocol SDK.');
-          }
-          storage = new webStore.IndexedDbSignalProtocolStore();
-          storage.dbName = storageName;
-          storage.storeIdentity = storageName;
-          await storage.initialize();
-          this.#assertActiveAccount(userId, 'открытие IndexedDB-хранилища', generation);
+          storage = await this.protocolProvider.openFallbackStorage(providerModules, { name: storageName });
+          this.#assertActiveAccount(userId, 'открытие резервного E2E-хранилища', generation);
           storageBackend = this.protocolProvider.fallbackStorageBackend || 'encrypted-fallback';
         } catch (fallbackError) {
           try { await storage?.close?.(); } catch { /* preserve the initialization error */ }
