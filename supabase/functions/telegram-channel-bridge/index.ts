@@ -266,7 +266,7 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
   }
 
   if (command === "/last") {
-    const match = text.match(/^\\/last(?:\\s+(\\d{1,2}))?$/i);
+    const match = text.match(/^\/last(?:\s+(\d{1,2}))?$/i);
     if (!match) {
       await replyToTelegram(chatId, "Формат: /last или /last 15 (от 1 до 20 сообщений).");
       return json({ ok: true });
@@ -282,12 +282,12 @@ async function handlePrivateBotMessage(message: any, updateId: number) {
       return json({ ok: true });
     }
     const ordered = rows.slice().reverse();
-    let chunk = "Последние сообщения RIM (E2E и секретные чаты исключены):\\n\\n";
+    let chunk = "Последние сообщения RIM (E2E и секретные чаты исключены):\n\n";
     for (const row of ordered) {
       const sender = String(row.sender_name || "Пользователь RIM").slice(0, 80);
       const body = String(row.body || (row.has_attachment ? "[Вложение]" : "[Пустое сообщение]")).slice(0, 1200);
       const when = row.created_at ? new Date(row.created_at).toLocaleString("ru-RU") : "";
-      const block = sender + (when ? " · " + when : "") + "\\n" + body + "\\n\\n";
+      const block = sender + (when ? " · " + when : "") + "\n" + body + "\n\n";
       if (chunk.length + block.length > 3800) {
         await replyToTelegram(chatId, chunk.trim());
         chunk = "";
