@@ -361,6 +361,28 @@ if (!fs.existsSync(migrationLedgerPath)) {
   }
 }
 
+// Telegram Edge Function helpers are split into a pure module so the
+// MIME fallback remains testable and cannot silently reference a private map.
+const telegramBridgePath = path.join(root, 'supabase', 'functions', 'telegram-channel-bridge', 'index.ts');
+const telegramMediaPath = path.join(root, 'supabase', 'functions', 'telegram-channel-bridge', 'telegram-media.js');
+if (fs.existsSync(telegramBridgePath) && fs.existsSync(telegramMediaPath)) {
+  const telegramBridge = fs.readFileSync(telegramBridgePath, 'utf8');
+  const telegramMedia = fs.readFileSync(telegramMediaPath, 'utf8');
+  if (telegramBridge.includes('MIME_BY_EXTENSION[extension]')) {
+    report('Telegram Edge Function must use the exported MIME helper, not a private MIME map');
+  }
+  if (telegramBridge.includes('mimeTypeForExtension(extension)') &&
+      !telegramMedia.includes('export function mimeTypeForExtension')) {
+    report('Telegram media helper does not export mimeTypeForExtension');
+  }
+  if (!telegramBridge.includes('AbortSignal.timeout(8000)')) {
+    report('Telegram Bot API requests must have an explicit timeout');
+  }
+  if (!telegramBridge.includes('p_limit: 10') || !telegramBridge.includes('Promise.all((jobs ?? []).map')) {
+    report('Telegram notification dispatch must use bounded concurrent batches');
+  }
+}
+
 for (const file of sourceFiles) {
   const source = fs.readFileSync(file, 'utf8');
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(source)) {
