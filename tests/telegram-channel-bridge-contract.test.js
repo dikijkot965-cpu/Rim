@@ -8,6 +8,7 @@ const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/2026
 const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const mediaHelpers = await readFile(new URL('../supabase/functions/telegram-channel-bridge/telegram-media.js', import.meta.url), 'utf8');
+const privateMediaMigration = await readFile(new URL('../supabase/migrations/20261217130000_rim_telegram_private_image_bridge.sql', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
   assert.match(migration, /enable row level security/i);
@@ -115,4 +116,17 @@ test('Private Telegram bot supports bounded image uploads and media-aware notifi
   assert.match(edge, /sendAnimation/);
   assert.match(edge, /telegram_private_image_too_large/);
   assert.match(edge, /telegram_private_image_type_mismatch/);
+});
+
+
+test('Private Telegram image RPCs are service-role-only and enforce user/chat/path scope', () => {
+  assert.match(privateMediaMigration, /create or replace function public\.rim_telegram_bot_send_photo/i);
+  assert.match(privateMediaMigration, /conversation_members/i);
+  assert.match(privateMediaMigration, /e2e_mode = 'off' and is_secret = false/i);
+  assert.match(privateMediaMigration, /p_image_path !~[\s\S]*telegram/i);
+  assert.match(privateMediaMigration, /storage\.objects/i);
+  assert.match(privateMediaMigration, /on conflict \(sender_id, client_message_id\) do nothing/i);
+  assert.match(privateMediaMigration, /revoke all on function public\.rim_telegram_bot_send_photo[\s\S]*from public, anon, authenticated/i);
+  assert.match(privateMediaMigration, /grant execute on function public\.rim_telegram_bot_send_photo[\s\S]*to service_role/i);
+  assert.match(privateMediaMigration, /rim_telegram_claim_notifications_with_media/i);
 });
