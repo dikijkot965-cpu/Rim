@@ -223,7 +223,10 @@ export class RimSignalProtocolRuntime {
       try {
         groupStore = this.groupStoreFactory
           ? await this.groupStoreFactory({ userId, storage, protocolProvider: this.protocolProvider, providerModules })
-          : await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
+          : null;
+        if (!groupStore) {
+          groupStore = await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
+        }
       } catch (error) {
         try { await storage?.close?.(); } catch { /* preserve the group-store error */ }
         throw error;
@@ -411,9 +414,12 @@ export class RimSignalProtocolRuntime {
     let relay = null;
     let client = null;
     try {
-      groupStore ||= this.groupStoreFactory
-        ? await this.groupStoreFactory({ userId, storage, protocolProvider: this.protocolProvider, providerModules })
-        : await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
+      if (!groupStore && this.groupStoreFactory) {
+        groupStore = await this.groupStoreFactory({ userId, storage, protocolProvider: this.protocolProvider, providerModules });
+      }
+      if (!groupStore) {
+        groupStore = await this.protocolProvider.createGroupStateStore(providerModules, { userId, storage });
+      }
       let deviceId = requestedDeviceId;
       if (this.relayFactory) {
         relay = await this.relayFactory({ userId, storage, deviceId, protocolProvider: this.protocolProvider });
