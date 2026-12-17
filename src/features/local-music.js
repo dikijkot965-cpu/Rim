@@ -14,7 +14,7 @@ const transaction = async (mode, action) => { const db = await openDb(); return 
 const requestValue = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
 export class LocalMusicLibrary {
-  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.catalogTracks = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
+  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.catalogTracks = new Map(); this.catalogMetadata = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogOffset = 0; this.catalogPageSize = 20; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; }
   async all() { const db = await openDb(); try { return await requestValue(db.transaction(STORE).objectStore(STORE).getAll()); } finally { db.close(); } }
   playlistStorageKey() { return 'rim.music.playlists.v1:' + (this.getUser?.()?.id || 'local'); }
   readPlaylists() { try { const rows = JSON.parse(globalThis.localStorage?.getItem(this.playlistStorageKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.trackIds)) : []; } catch { return []; } }
@@ -274,10 +274,17 @@ export class LocalMusicLibrary {
         ? '<button class="action-btn" type="button" data-catalog-download="' + this.escape(track.id) + '">↓ Скачать</button>'
         : '<span class="caption">Загрузка недоступна у источника</span>';
       const providerLabel = track.source === 'YouTube Music' ? 'YouTube Music' : 'Audius';
+      const metadata = this.catalogMetadata.get(String(track.id));
+      const metadataLine = metadata
+        ? '<small class="rim-music-metadata-match">MusicBrainz: ' + this.escape(metadata.artist || 'Исполнитель не указан') + (metadata.firstReleaseDate ? ' · ' + this.escape(metadata.firstReleaseDate) : '') + '</small>'
+        : '';
+      const metadataAction = track.provider === 'youtube-music'
+        ? '<button class="action-btn" type="button" data-catalog-metadata="' + this.escape(track.id) + '">Сверить метаданные</button>'
+        : '';
       const link = track.permalink
         ? '<a href="' + this.escape(track.permalink) + '" target="_blank" rel="noopener noreferrer">' + providerLabel + '</a>'
         : '<span>' + providerLabel + '</span>';
-      return '<article class="rim-local-track"><div class="rim-local-track-top">' + artwork + '<div class="rim-local-track-title"><b>' + this.escape(track.title) + '</b><small>' + this.escape(track.artist) + (duration ? ' · ' + duration : '') + '</small></div></div><div class="rim-music-playback-actions">' + play + download + link + '</div></article>';
+      return '<article class="rim-local-track"><div class="rim-local-track-top">' + artwork + '<div class="rim-local-track-title"><b>' + this.escape(track.title) + '</b><small>' + this.escape(track.artist) + (duration ? ' · ' + duration : '') + '</small></div></div><div class="rim-music-playback-actions">' + play + download + metadataAction + link + metadataLine + '</div></article>';
     }).join('');
     const empty = !rows && this.catalogStatus.includes('Совпадений') ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
     const more = this.catalogHasMore
@@ -319,6 +326,7 @@ export class LocalMusicLibrary {
       this.catalogLoading = false;
       this.catalogStatus = 'Введите название композиции или исполнителя.';
       this.catalogTracks.clear();
+      this.catalogMetadata.clear();
       this.updateCatalogPanel();
       return [];
     }
@@ -333,6 +341,7 @@ export class LocalMusicLibrary {
     this.catalogLoading = true;
     this.catalogStatus = '';
     this.catalogTracks.clear();
+    this.catalogMetadata.clear();
     this.updateCatalogPanel();
     try {
       const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
@@ -484,11 +493,28 @@ const q = this.query.trim().toLocaleLowerCase('ru');
       const moreButton = event.target.closest?.('[data-catalog-more]');
       const playButton = event.target.closest?.('[data-catalog-play]');
       const downloadButton = event.target.closest?.('[data-catalog-download]');
+      const metadataButton = event.target.closest?.('[data-catalog-metadata]');
       if (moreButton) void this.loadMoreCatalog();
       if (playButton) {
         const track = this.catalogTracks.get(String(playButton.dataset.catalogPlay));
         void this.playCatalogTrack(track).catch(error => {
           this.catalogStatus = error?.message || 'Не удалось запустить воспроизведение.';
+          this.updateCatalogPanel();
+        });
+      }
+      if (metadataButton) {
+        const track = this.catalogTracks.get(String(metadataButton.dataset.catalogMetadata));
+        metadataButton.disabled = true;
+        void this.providers.lookupMetadata(track, { signal: this.catalogAbortController?.signal }).then(match => {
+          if (match) {
+            this.catalogMetadata.set(String(track.id), match);
+            this.catalogStatus = 'Метаданные MusicBrainz сопоставлены с композицией.';
+          } else {
+            this.catalogStatus = 'MusicBrainz не нашёл достаточно точного совпадения.';
+          }
+          this.updateCatalogPanel();
+        }).catch(error => {
+          this.catalogStatus = error?.message || 'Не удалось сверить метаданные.';
           this.updateCatalogPanel();
         });
       }
