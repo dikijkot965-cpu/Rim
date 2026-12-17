@@ -10,7 +10,7 @@
 - Telegram private bot: `telegram-channel-bridge` v12 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v12 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 - Production migration parity after private-image migration: 192 applied / 192 repository SQL sources / 192 exact matches; `db_push_allowed=false`.
-- Production migration ledger: 192 applied production migrations; 192 local SQL sources; 192 exact version matches; db push blocked.
+- Production migration ledger: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
 - RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - `rim-rin` Edge Function is ACTIVE v12; deployed `index.ts` matches the current `main` source and uses the atomic RPC for edits/restores.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
@@ -240,7 +240,7 @@
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
-- Production migration ledger: 192 applied production migrations; 192 local SQL sources; 192 exact version matches; db push blocked.
+- Production migration ledger: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
@@ -726,3 +726,9 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Production migration `20261217123559` is applied; migration ledger and repository are aligned at 192/192.
 - Verification on main commit `642981a6669aa6ec78507874e9ceff99d4382115`: 1,672/1,672 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 browser smoke tests, PostgreSQL Telegram private-image integration, platform hardening and Pages deployment all passed.
 - Production currently has zero active bot links and zero pending notifications. Deployment is verified, but a real Telegram-to-RIM and RIM-to-Telegram user round trip still requires an account to be linked and `/start` to be completed.
+
+## Telegram `/last` image history — 2026-12-17
+
+- Production migrations `20261217124904` and `20261217125005` add a service-role-only history RPC that returns image paths while retaining attachment/sticker placeholders.
+- The private bot source now uses signed URLs to render image/GIF messages directly in `/last`, preserving chronological order and filtering message-level E2E and secret conversations.
+- Edge Function v12 remains active with two-way image sending; the `/last` image-history change is committed but awaits v13 deployment and final CI.
