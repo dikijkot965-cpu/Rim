@@ -281,6 +281,8 @@ export class ChannelSettingsController {
       rim_channel_not_owned: 'Подключать Telegram-источник может только владелец канала RIM.',
       telegram_bot_token_missing: 'В Supabase не настроен токен Telegram-бота.',
       telegram_webhook_rate_limited: 'Telegram временно ограничил настройку webhook. Подождите несколько секунд и повторите попытку.',
+      telegram_api_timeout: 'Telegram не ответил вовремя. Проверьте соединение и повторите попытку.',
+      telegram_api_unavailable: 'Сервер RIM не смог связаться с Telegram. Проверьте доступность Telegram и повторите попытку.',
       telegram_api_rate_limited: 'Telegram временно ограничил запросы бота. Повторите попытку чуть позже.',
       invalid_telegram_chat_or_rim_channel: 'Проверьте username Telegram-канала и выбранный канал RIM.'
     };
