@@ -49,3 +49,25 @@ test('RIM ID refresh tokens rotate once and revocation covers both token familie
   assert.match(source, /rim_id_access_tokens/);
   assert.match(source, /rim_id_refresh_tokens/);
 });
+
+const connections = await readFile(new URL('../supabase/functions/rim-id-connections/index.ts', import.meta.url), 'utf8');
+const autoLab = await readFile(new URL('../supabase/functions/rim-auto-lab/index.ts', import.meta.url), 'utf8');
+
+test('RIM ID connection management is user-scoped and revokes both token families', () => {
+  assert.match(connections, /admin\.auth\.getUser\(token\)/);
+  assert.match(connections, /\.eq\("user_id",user\.id\)/);
+  assert.match(connections, /rim_id_access_tokens/);
+  assert.match(connections, /rim_id_refresh_tokens/);
+  assert.match(connections, /\.eq\("client_id",clientId\)/);
+  assert.match(connections, /\.is\("revoked_at",null\)/);
+});
+
+test('RIM Auto Lab is owner-only and read-only except for its diagnostics run record', () => {
+  assert.match(autoLab, /admin\.auth\.getUser\(jwt\)/);
+  assert.match(autoLab, /auth\.user\.id !== ownerId/);
+  assert.match(autoLab, /body\.action !== "run"/);
+  assert.match(autoLab, /count: "exact", head: true/);
+  assert.match(autoLab, /scope: "read-only; E2E excluded"/);
+  assert.match(autoLab, /rim_system_diagnostics_runs/);
+  assert.match(autoLab, /request_too_large/);
+});
