@@ -75,3 +75,13 @@ test('music API dependency verification runs weekly and installs latest compatib
   assert.match(workflow, /docker build -t rim-music-api:ci services\/music-api/);
   assert.match(workflow, /workflow_dispatch/);
 });
+
+test('current music sidecar exposes the complete catalog and conversion route surface', async () => {
+  const source = await read('services/music-api/app/main.py');
+  assert.match(source, /app\.get\("\/v1\/health"\)/);
+  assert.match(source, /app\.get\("\/v1\/search"\)/);
+  assert.match(source, /app\.get\("\/v1\/metadata"\)/);
+  assert.match(source, /app\.get\("\/v1\/inspect"\)/);
+  assert.match(source, /app\.post\("\/v1\/convert"\)/);
+  assert.match(source, /ENABLE_CONVERSION = .*false/);
+});
