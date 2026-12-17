@@ -14,13 +14,11 @@ The original `edit_message` and `restore_message_version` Edge Function paths pe
 
 ## Deployment boundary
 
-The SQL candidate is intentionally stored at:
+The SQL migration is now tracked at:
 
-`supabase/archive/unapplied/20261217090000_rim_rin_message_versions_atomic_rpc.sql`
+`supabase/migrations/20261217040059_rim_rin_message_versions_atomic_rpc.sql`
 
-It is **not applied to production** and is not part of the production migration ledger. Until it is promoted through the normal migration review/deployment process, the Edge Function uses the compatibility path. Once the RPC is installed, the same Edge Function source automatically takes the transactional path.
-
-No production database migration or Edge Function deployment was performed as part of this source change.
+The production migration inventory includes version `20261217040059`. Live catalog verification confirmed the function is installed as `SECURITY DEFINER`, uses pinned `search_path = pg_catalog, public`, denies EXECUTE to `anon` and `authenticated`, and grants EXECUTE only to `service_role`. The repository Edge Function source calls the RPC and retains a missing-function compatibility fallback. The deployed Edge Function version still requires a separate source deployment before the transactional path is active in live requests.
 
 ## Verification
 
