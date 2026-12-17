@@ -548,3 +548,25 @@ test('channel feed renders Telegram videos and animated sticker downloads safely
   assert.match(html, /✨/);
   controller.dispose();
 });
+
+
+test('channel shell keeps mirrored media visible when enrichment fails', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ posts: [{
+    id: 'p-fallback-media', author_id: 'owner-1', body: 'Fallback media',
+    created_at: '2026-01-06T00:00:00Z',
+    media_items: [{ kind: 'video', mime_type: 'video/mp4', media_url: 'https://cdn.example.com/fallback.mp4', file_name: 'fallback.mp4' }]
+  }] });
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: async () => Ok(shell),
+      getEnrichment: async () => Err(new Error('enrichment unavailable'))
+    },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.match(html, /fallback\.mp4/);
+  assert.match(html, /<video/);
+  controller.dispose();
+});
