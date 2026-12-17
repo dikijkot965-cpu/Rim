@@ -301,9 +301,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 179,
-      "repository_sources": 179,
-      "exact_matches": 179,
+      "applied": 181,
+      "repository_sources": 181,
+      "exact_matches": 181,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -495,9 +495,9 @@
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
   },
   "production_migration_ledger": {
-    "applied": 179,
-    "repository_sources": 179,
-    "exact_matches": 179,
+    "applied": 181,
+    "repository_sources": 181,
+    "exact_matches": 181,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
@@ -889,6 +889,29 @@
       "tests/e2e-timeline-adapter.test.js",
       "tests/message-command-service.test.js",
       "tests/e2e-signal-protocol-runtime.test.js"
+    ]
+  },
+  "telegram_channel_bridge": {
+    "status": "deployed_backend_pending_channel_mapping",
+    "supabase_function": "telegram-channel-bridge",
+    "migrations": [
+      "20261217042858",
+      "20261217043002"
+    ],
+    "webhook_token_secret_configured": true,
+    "supports": [
+      "channel_post",
+      "edited_channel_post",
+      "text",
+      "photo",
+      "source_link",
+      "idempotent_delivery"
+    ],
+    "limitations": [
+      "video/document/audio/voice/animation are not mirrored as media",
+      "Telegram albums are mirrored as separate RIM posts",
+      "protected Telegram content cannot be copied",
+      "RIM destination channel must have E2E disabled"
     ]
   }
 }
