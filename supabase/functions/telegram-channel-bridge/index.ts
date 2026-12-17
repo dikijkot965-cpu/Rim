@@ -67,7 +67,7 @@ async function requireUser(req: Request) {
 
 async function configureWebhook() {
   const me = await telegram("getMe");
-  const url = SUPABASE_URL.replace(/\/+$/, "")
+  const url = SUPABASE_URL.replace(/\/+$/, "");
   const current = await telegram("getWebhookInfo");
   const alreadyConfigured = String(current?.url ?? "") === url;
   let configured = alreadyConfigured;
