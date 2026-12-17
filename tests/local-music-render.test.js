@@ -40,3 +40,19 @@ test('cloud music upload reports uploaded and failed item counts', async () => {
   assert.match(source, /cloud\.uploaded/);
   assert.match(source, /cloud\.failed/);
 });
+
+
+test('music workspace exposes Audius catalog search and provider-direct actions', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /data-catalog-search-form/);
+  assert.match(source, /async searchCatalog\(query\)/);
+  assert.match(source, /this\.catalog\.streamUrl\(track\)/);
+  assert.match(source, /this\.catalog\.downloadUrl\(track\)/);
+  assert.match(source, /this\.renderCatalogResults\(\)/);
+});
+
+test('music catalog ignores stale asynchronous search responses', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /const sequence = \+\+this\.catalogSearchSequence/);
+  assert.match(source, /if \(sequence !== this\.catalogSearchSequence\) return \[\]/);
+});
