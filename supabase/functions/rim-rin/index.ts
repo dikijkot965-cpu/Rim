@@ -349,7 +349,7 @@ async function handleAction(actor: Actor, body: any) {
       .eq("id", id).eq("user_id", actor.id).maybeSingle();
     if (ownerError || !owner) throw new Error("chat_not_found");
     const { data, error } = await db.from("rim_rin_messages").select("id,role,content,model,created_at")
-      .eq("conversation_id", id).eq("user_id", actor.id).order("created_at", { ascending: true }).limit(100);
+      .eq("conversation_id", id).eq("user_id", actor.id).order("created_at", { ascending: true }).limit(500);
     if (error) throw error;
     return { messages: data || [] };
   }
