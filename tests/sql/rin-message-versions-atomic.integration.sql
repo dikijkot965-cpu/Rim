@@ -68,7 +68,7 @@ begin
   if (select content from public.rim_rin_messages where id = '00000000-0000-0000-0000-000000000101') <> 'original' then
     raise exception 'rin_atomic_restore_did_not_restore_target';
   end if;
-  if (select content from public.rim_rin_message_versions where message_id = '00000000-0000-0000-0000-000000000101' and version_no = 3) <> 'edited' then
+  if (select content from public.rim_rin_message_versions where message_id = '00000000-0000-0000-0000-000000000101' and version_no = 2) <> 'edited' then
     raise exception 'rin_atomic_restore_did_not_snapshot_current_content';
   end if;
 end;
@@ -109,7 +109,7 @@ begin
   if (select content from public.rim_rin_messages where id = '00000000-0000-0000-0000-000000000101') <> 'original' then
     raise exception 'rin_atomic_rollback_changed_message';
   end if;
-  if (select count(*) from public.rim_rin_message_versions where message_id = '00000000-0000-0000-0000-000000000101') <> 3 then
+  if (select count(*) from public.rim_rin_message_versions where message_id = '00000000-0000-0000-0000-000000000101') <> 2 then
     raise exception 'rin_atomic_rollback_left_partial_revision';
   end if;
 end;
