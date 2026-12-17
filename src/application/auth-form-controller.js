@@ -349,6 +349,12 @@ export class AuthFormController {
       return Err(result.error || new Error('Telegram sign-in failed'));
     }
     this.#setCurrentUser(result.user);
+    if (result.linked) {
+      this.#setStatus('Telegram привязан к текущему аккаунту RIM.');
+      try { this.window.dispatchEvent?.(new this.window.Event('rim:telegram-account-linked')); } catch { /* optional UI event */ }
+      this.window.showToast?.('Telegram привязан к существующему аккаунту RIM.');
+      return Ok(result.user);
+    }
     this.#setStatus('Вход через Telegram выполнен. Загружаем RIM…');
     try {
       await this.onSignedIn(result.user);
@@ -425,6 +431,7 @@ export class AuthFormController {
     win.signUp = () => this.signUp();
     win.signInWithGoogle = () => this.signInWithGoogle();
     win.signInWithTelegram = () => this.signInWithTelegram();
+    win.rimLinkTelegramAccount = () => this.telegramAuth.start({ mode: 'link' });
     win.__RIM_AUTH_FORM_SIGN_IN_WITH_TELEGRAM = win.signInWithTelegram;
     win.signInWithGithub = () => this.signInWithGithub();
     win.signInWithVk = () => this.signInWithVk();
