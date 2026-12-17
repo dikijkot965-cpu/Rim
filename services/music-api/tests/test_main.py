@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from unittest.mock import patch
 import time
 from collections import deque
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from app.main import (
     enforce_rate_limit,
     health,
     inspect_youtube_url,
+    search_youtube_music,
     is_allowed_youtube_url,
     safe_track,
 )
@@ -79,6 +81,27 @@ class MusicApiContractTests(unittest.TestCase):
         self.assertEqual(track["kind"], "video")
         self.assertEqual(track["artists"][0]["name"], "Example Artist")
         self.assertEqual(track["durationSeconds"], 205)
+
+
+    def test_youtube_music_search_merges_song_and_video_variants(self):
+        calls = []
+
+        class FakeYTMusic:
+            def search(self, query, filter, limit):
+                calls.append((query, filter, limit))
+                if filter == "songs":
+                    return [{"videoId": "abcdefghijk", "title": "Studio", "artists": [{"name": "Artist"}]}]
+                if filter == "videos":
+                    return [{"videoId": "lmnopqrstuv", "title": "Live", "artists": ["Artist"]}]
+                raise AssertionError("Unexpected filter")
+
+        with patch("app.main.get_ytmusic", return_value=FakeYTMusic()):
+            result = asyncio.run(search_youtube_music("  Example   Track ", 50))
+
+        self.assertEqual([row["kind"] for row in result["tracks"]], ["song", "video"])
+        self.assertEqual([row["videoId"] for row in result["tracks"]], ["abcdefghijk", "lmnopqrstuv"])
+        self.assertEqual([row[1] for row in calls], ["songs", "videos"])
+        self.assertTrue(all(row[0] == "Example Track" and row[2] == 50 for row in calls))
 
     def test_invalid_youtube_rows_are_dropped(self):
         self.assertIsNone(safe_track({"title": "No video id"}))
