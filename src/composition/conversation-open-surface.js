@@ -132,6 +132,10 @@ export function bindConversationOpenSurface({
         documentRef?.getElementById?.('chatWindow')?.classList.add('open', 'mobile-active');
       } catch { /* ignore */ }
       const activeAfterOpen = getActiveConversation?.();
+      const chatWindow = documentRef?.getElementById?.('chatWindow');
+      const isSecretConversation = activeAfterOpen?.is_secret === true || activeAfterOpen?.e2e_mode === 'required';
+      chatWindow?.classList?.toggle('rim-secret-chat-open', Boolean(isSecretConversation));
+      if (chatWindow?.dataset) chatWindow.dataset.rimE2E = isSecretConversation ? 'required' : 'off';
       if (activeAfterOpen) {
         conversationShell?.applyAfterSelection?.(activeAfterOpen, { isCurrent });
       }
