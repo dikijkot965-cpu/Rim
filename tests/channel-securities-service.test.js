@@ -63,6 +63,17 @@ test('bond issuance requires explicit coupon, face value and future maturity',as
   assert.equal((await service.issueInstrument({...base,parValueMinorUnits:10000n,couponRateBps:500,couponPeriodDays:180,maturityAt:'2099-01-01'})).ok,true);
 });
 
+test('minor-unit string inputs are not rescaled as decimal currency amounts',async()=>{
+  const {repository,calls}=fakeRepository();
+  const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'trader'})});
+  const result=await service.placeLimitOrder({
+    marketId:'market-1',side:'buy',limitPriceMinorUnits:'12500',quantityUnits:'2',
+    idempotencyKey:'order-key-0001'
+  });
+  assert.equal(result.ok,true);
+  assert.equal(calls[0].args[0].limitPriceMinorUnits,'12500');
+});
+
 test('orders validate integer units, exact price and idempotency before RPC',async()=>{
   const {repository,calls}=fakeRepository();
   const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'trader'})});
