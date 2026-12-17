@@ -17,6 +17,8 @@ test('securities positions use a separate append-only balanced journal',()=>{
 });
 test('cash and securities settlement are coupled inside one server transaction',()=>{
   assert.match(sql,/create or replace function public\.rim_security_place_limit_order/i);
+  assert.match(sql,/create or replace function public\.rim_security_my_channels/i);
+  assert.match(sql,/currency_fraction_digits smallint/i);
   assert.match(sql,/rim_private\.financial_transactions/);
   assert.match(sql,/rim_private\.financial_entries/);
   assert.match(sql,/rim_private\.security_entries/);
