@@ -1,0 +1,21 @@
+/* RIM Music workspace — compact mobile-first player/radio navigation. */
+.rim-music-bottom-nav{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:30;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:7px;border:1px solid var(--border-color,rgba(180,150,100,.22));border-radius:18px;background:var(--panel-bg,rgba(24,22,19,.94));backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.rim-music-bottom-nav button{min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:13px;background:transparent;color:var(--text-secondary,#aaa);font:inherit;font-weight:650;cursor:pointer}
+.rim-music-bottom-nav button span{font-size:20px;line-height:1}
+.rim-music-bottom-nav button.active{background:var(--accent-soft,rgba(181,145,82,.18));color:var(--accent,#d6b36f)}
+.rim-music-insights{margin:12px 0;border:1px solid var(--border-color,rgba(180,150,100,.18));border-radius:14px;background:var(--panel-bg,rgba(255,255,255,.025));overflow:hidden}
+.rim-music-insights>summary{padding:13px 15px;cursor:pointer;font-weight:650;list-style-position:inside}
+.rim-music-insights[open]>summary{border-bottom:1px solid var(--border-color,rgba(180,150,100,.18))}
+.rim-music-insights .rim-local-music-stats{padding:12px}
+.rim-music-catalog{margin:12px 0 16px;padding:14px;border:1px solid var(--border-color,rgba(180,150,100,.2));border-radius:16px;background:var(--panel-bg,rgba(255,255,255,.025))}
+.rim-music-catalog>p{font-size:.88rem;opacity:.76;line-height:1.45}
+.rim-music-catalog form{display:flex;gap:8px;align-items:center}
+.rim-music-catalog form .field{min-width:0;flex:1}
+.rim-music-catalog [data-catalog-status]{min-height:1.4em;margin:8px 0;font-size:.82rem;opacity:.78}
+.rim-music-catalog [data-catalog-results]{display:grid;gap:9px}
+.rim-music-catalog .rim-local-track{padding:10px;border:1px solid var(--border-color,rgba(180,150,100,.15));border-radius:12px}
+.rim-music-catalog .rim-music-playback-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rim-radio-card{margin:0 0 12px}
+.rim-music-bottom-nav button:focus-visible{outline:2px solid var(--accent,#d6b36f);outline-offset:2px}
+@media(min-width:720px){.rim-music-bottom-nav{max-width:520px;margin:16px auto}.rim-music-catalog{padding:18px}}
+@media(prefers-reduced-motion:no-preference){.rim-music-bottom-nav button{transition:background .16s ease,color .16s ease}}
