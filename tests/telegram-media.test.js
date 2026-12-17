@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectTelegramMedia,
+  collectPrivateTelegramImage,
+  privateImageExtension,
+  sniffPrivateImageMime,
   isAllowedMediaMimeType,
   mimeTypeForExtension,
   readBoundedRequest,
@@ -112,4 +115,29 @@ test('Telegram bridge MIME allowlist accepts supported media and downgrades unkn
   assert.equal(isAllowedMediaMimeType('application/x-msdownload'), false);
   assert.equal(isAllowedMediaMimeType(''), false);
   assert.equal(isAllowedMediaMimeType(null), false);
+});
+
+
+test('private Telegram image parser accepts photos and allowlisted image documents only', () => {
+  assert.equal(collectPrivateTelegramImage({ photo: [
+    { file_id: 'small', file_size: 100 },
+    { file_id: 'large', file_size: 200 }
+  ] }).file_id, 'large');
+  assert.equal(collectPrivateTelegramImage({ document: {
+    file_id: 'doc-1', mime_type: 'image/png', file_name: 'proof.png'
+  } }).mime_type, 'image/png');
+  assert.equal(collectPrivateTelegramImage({ document: {
+    file_id: 'doc-2', mime_type: 'application/pdf', file_name: 'report.pdf'
+  } }), null);
+  assert.equal(collectPrivateTelegramImage({ voice: { file_id: 'voice-1' } }), null);
+});
+
+test('private Telegram image signature validation rejects mismatched or arbitrary content', () => {
+  assert.equal(sniffPrivateImageMime(new Uint8Array([0xff,0xd8,0xff,0,0,0,0,0,0,0,0,0])), 'image/jpeg');
+  assert.equal(sniffPrivateImageMime(new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0])), 'image/png');
+  assert.equal(sniffPrivateImageMime(new TextEncoder().encode('GIF89a123456')), 'image/gif');
+  assert.equal(sniffPrivateImageMime(new TextEncoder().encode('RIFFxxxxWEBP')), 'image/webp');
+  assert.equal(sniffPrivateImageMime(new TextEncoder().encode('not an image')), null);
+  assert.equal(privateImageExtension('image/gif'), 'gif');
+  assert.equal(privateImageExtension('image/svg+xml'), null);
 });
