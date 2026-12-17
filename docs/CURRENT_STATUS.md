@@ -1,12 +1,13 @@
 ## Current production state — 2026-12-17
 
-- RIN message revisions now use a production transaction RPC that serializes edits/restores by locking the owning message row.
+- Production migration parity: 177 applied / 177 repository SQL sources / 177 exact matches; `db_push_allowed=false`.
+- RIN message revisions use production transaction RPC `rim_rin_mutate_message_version`, which serializes edits/restores by locking the owning message row; its EXECUTE grant is restricted to `service_role`.
 - RIN shared-chat background context capture is opt-in per requester and chat, stores only plaintext messages for 30 days, and does not invoke model analysis or post replies. Separate participant consent is not required; secret and E2E conversations remain excluded. Realtime capture requires the authenticated RIM client to remain connected.
 
 ## Current financial production state — 2026-12-13
 
 - Production target: `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11.
-- Migration parity: 173 applied / 173 repository versions / 173 exact matches; `db_push_allowed=false`.
+- Migration parity: 177 applied / 177 repository SQL sources / 177 exact matches; `db_push_allowed=false`.
 - Financial domain: 28 guarded finance/bank/exchange RPCs; private ledger and banking schema are deployed.
 - Live usage remains minimal: 2 currencies, 2 accounts, 0 posted transactions, 0 journal entries, 0 holds, 1 bank, 1 deposit product, no loan products or exchange orders/trades.
 - Finance workspaces in Tools are split into Wallet, Currencies, Emission, Banks and Exchanges. A manual deposit/withdrawal request queue is now deployed; it does not process payments automatically. RCB and financial analytics remain explicitly unavailable.
