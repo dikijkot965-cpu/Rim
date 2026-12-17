@@ -9,7 +9,10 @@ test('Python music sidecar uses ytmusicapi for metadata search and yt-dlp in ski
   const requirements = await read('services/music-api/requirements.txt');
   assert.match(requirements, /ytmusicapi/);
   assert.match(requirements, /yt-dlp/);
-  assert.match(source, /get_ytmusic\(\)\.search/);
+  assert.match(source, /ytm\.search/);
+  assert.match(source, /filter="songs"/);
+  assert.match(source, /filter="videos"/);
+  assert.match(source, /MAX_RESULTS = 50/);
   assert.match(source, /"skip_download": True/);
   assert.match(source, /"extract_flat": False/);
   assert.match(source, /metadata[- ]inspection[- ]only/i);
