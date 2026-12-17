@@ -18,7 +18,7 @@ This is an evidence ledger, not a declaration that RIM is production-ready. A st
 | Main build | RIM build and verification run 50122157828 passed on source commit d5873e2f7d0e8d14c0180a75c07032fa40f53472; publisher completed. Main subsequently advanced to 174bd5de811b95d7349a650bbddaddf9bced3c40 | Verified for this snapshot |
 | Platform hardening | Workflow 50122157882 passed on d5873e2f7d0e8d14c0180a75c07032fa40f53472 | Verified for this snapshot |
 | E2E CI | Latest successful E2E run in the inspected history is on 117a2c92b3e70d272587c20ce48f716ed632bbf4, not the current main HEAD | Re-run required |
-| Production migration parity | 194 live migrations; repository security report records 194/194 exact matches | Verified snapshot; recheck candidate |
+| Production migration parity | 196 live migrations; repository migration ledger records 196/196 exact matches | Verified snapshot; recheck candidate |
 | Supabase Auth leaked-password protection | Advisor reports disabled | Open security gate |
 | SECURITY DEFINER inventory | 103 public functions executable by authenticated; 0 executable by anon; 101 reference auth.uid(); 2 are read-only public catalog functions; 0 dynamic SQL markers; all have an explicit search_path setting | Inventory complete; semantic review remains |
 | Supabase advisors | Security warnings: leaked-password protection, authenticated SECURITY DEFINER exposure inventory, pg_net extension in public; performance and health warning queries returned no findings | Open |
@@ -32,7 +32,7 @@ This is an evidence ledger, not a declaration that RIM is production-ready. A st
 
 ## Supabase project identity and scope
 
-Two Supabase projects are connected. The RIM Messenger database used by the current application migrations and production security report is xxvcsaomkyknudoaixbs (194 migrations, 15 active Edge Functions). The separate rmfjdzlybnuxywnqhcaj project contains RIM Studio rendering/MCP tables (17 migrations and 9 listed public tables) and was not modified. No database or project setting was changed during this audit.
+Two Supabase projects are connected. The RIM Messenger database used by the current application migrations and production security report is xxvcsaomkyknudoaixbs (196 migrations, 15 active Edge Functions). The separate rmfjdzlybnuxywnqhcaj project contains RIM Studio rendering/MCP tables (17 migrations and 9 listed public tables) and was not modified. No database or project setting was changed during this audit.
 
 ## Security function inventory
 
@@ -76,7 +76,7 @@ The production `rim-rin` Edge Function was inspected live at ACTIVE version 16. 
 
 ### Production boundary
 
-The live production Edge Function remains ACTIVE v16. The source change in GitHub does **not** deploy an Edge Function. Therefore this finding remains a production P0 until the new function is deployed and verified with at least two separate user accounts. The live schema already contains the per-user `read_enabled` and `background_read_enabled` columns; no SQL migration was needed or applied. No user messages were read during this audit.
+The live production Edge Function is ACTIVE v17, and its 59,606-byte entrypoint was verified byte-for-byte identical to `supabase/functions/rim-rin/index.ts` on `main`. The live version enforces unanimous per-participant read consent, separately enforces unanimous background-read consent, rechecks after reads/capture, and purges shared context after revocation. This resolves the earlier source-not-deployed finding; two-account and revocation acceptance tests remain required before release sign-off. The live schema already contains the per-user consent columns; no SQL migration was needed or applied. No user messages were read during this audit.
 
 ## RLS and advisor-warning interpretation
 
@@ -101,7 +101,7 @@ The live production Edge Function remains ACTIVE v16. The source change in GitHu
 2. Complete semantic review of all 103 authenticated-executable SECURITY DEFINER functions; add targeted tests for ownership, membership, superadmin and cross-account denial paths.
 3. Enable Supabase Auth leaked-password protection through supported project Auth settings and verify the advisor clears. The connected tools do not expose this setting for modification.
 4. Review the seven verify_jwt=false Edge Functions and document the route-level authentication mechanism for every public route. Keep webhook/OIDC routes custom-authenticated only where that behavior is deliberate.
-5. Deploy and two-account-test the RIN unanimous shared-chat consent fix. Until production `rim-rin` is updated, do not treat shared group analysis/background capture as privacy-safe.
+5. Complete two-account and revocation acceptance for the already deployed RIN v17 unanimous-consent implementation; verify that revoked consent purges shared context.
 6. Complete two-account and multi-device E2E acceptance, including device revocation, stale prekeys, offline delivery, replay/idempotency and media boundaries.
 6. Fix GitHub repository governance in settings: protect main, require PRs and successful build/E2E/security checks, and disallow force-push/deletion.
 7. Publish only a new immutable release tag whose commit and artifacts match the tested candidate.
@@ -148,5 +148,15 @@ The live production Edge Function remains ACTIVE v16. The source change in GitHu
 - Music API dependency/container check: run `50127527410`, commit `d1254d1` — **success**. The service container built, FFmpeg was found inside the container, and its health endpoint passed.
 - The RIM build's `publish-main` job was **skipped** as intended. No v243 GitHub Release was published; the v243 release/tag lookup returned 404.
 - Release markers are aligned at `4.1.8-iteration.243`: package, lockfile, module map, build info, visible HTML marker, runtime logger, `window.RIM` and `rim:ready`.
-- The RIN production Edge Function remains ACTIVE v16; its source fix is not deployed. This remains a production privacy gate.
+- RIN production Edge Function is ACTIVE v17 and its deployed entrypoint matches `main`; unanimous shared-chat consent gates are live. Two-account acceptance remains open.
 
+
+## Live deployment parity revalidation — 2026-12-18
+
+- Supabase now reports 196 applied migrations; the repository contains 196 matching migration sources. The architecture map was updated to 196/196. Broad `supabase db push` remains disabled.
+- RIN is ACTIVE v17. Its deployed entrypoint matches `main` byte-for-byte and the unanimous shared-chat consent/revocation controls are live. Two-account acceptance remains a release gate.
+- Telegram Channel Bridge is ACTIVE v15. Its media helper matches `main`, but the live entrypoint is older: it lacks the current `getWebhookInfo` idempotency check and structured `retry_after` handling. The newer entrypoint remains source-only pending CI and controlled deployment.
+- RIM ID is ACTIVE v13. Its previously untracked deployed source has been restored to `supabase/functions/rim-id/index.ts` on `main`; the repository copy now enforces a 32 KiB streaming request-body limit. The live v13 function has not yet received that change.
+- A seven-function custom-auth review is recorded in `docs/security/EDGE_FUNCTION_AUTH_REVIEW_2026-12-18.md`. `verify_jwt=false` is intentional for these protocol-specific endpoints only while their application-level authentication remains enforced.
+- The Music API per-IP limiter now bounds in-process source-key cardinality at 5,000 and fails closed at capacity. This does not replace distributed edge rate limiting or an authentication/proxy policy; the sidecar remains undeployed and conversion remains disabled.
+- The current main build and platform checks have been retriggered after migration-map reconciliation and RIM ID source restoration. Do not mark the candidate green until the latest runs complete successfully.
