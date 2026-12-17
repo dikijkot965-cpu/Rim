@@ -25,6 +25,7 @@ test('Telegram bridge supports update and edit events with duplicate protection'
   assert.match(edge, /rim_telegram_bridge_deliveries/);
   assert.match(edge, /onConflict: "telegram_chat_id,rim_channel_id"/);
   assert.match(edge, /telegram_media_group_id/);
+  assert.match(edge, /rim_telegram_bridge_publish_post/);
 });
 
 test('Telegram bridge mirrors photo bytes through the existing private chat-files bucket', () => {
