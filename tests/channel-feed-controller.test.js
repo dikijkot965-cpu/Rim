@@ -524,7 +524,7 @@ test('subscribers do not receive the channel publishing composer', async () => {
 
 
 test('channel feed renders Telegram videos and animated sticker downloads safely', async () => {
-  const documentRef = createDocument();
+  const documentRef = createDocument({ persistentQueries: true });
   const shell = createShell({ posts: [{
     id: 'p-media', author_id: 'owner-1', body: 'Видео и стикер',
     created_at: '2026-01-05T00:00:00Z',
@@ -541,7 +541,7 @@ test('channel feed renders Telegram videos and animated sticker downloads safely
     getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
   });
   await controller.open('ch1');
-  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
   assert.match(html, /<video/);
   assert.match(html, /clip\.mp4/);
   assert.match(html, /sticker\.tgs/);
