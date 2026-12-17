@@ -11,6 +11,8 @@ export function privateImageRejectionMessage(error) {
     "telegram_private_image_type_mismatch",
     "telegram_private_image_type_unsupported",
     "telegram_file_path_invalid",
+    "telegram_photo_path_invalid",
+    "conversation_membership_required",
     "telegram_media_size_invalid",
     "telegram_media_empty"
   ].includes(code)) {
