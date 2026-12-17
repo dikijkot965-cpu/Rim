@@ -5,8 +5,6 @@
  * package paths or initialization options. A replacement provider must map
  * its implementation to the same RIM client/storage contracts.
  */
-import { RimSignalGroupStateStore } from './signal-group-state-store.js';
-
 export const RIM_E2E_PROTOCOL_CONTRACT_VERSION = 1;
 export const RIM_E2E_PROTOCOL_PROFILE = 'rim-pq-v1';
 
@@ -148,7 +146,11 @@ export function createOpenE2EEProtocolProvider({
       return storage;
     },
 
-    createGroupStateStore(_modules, { storage } = {}) {
+    async createGroupStateStore(_modules, { storage } = {}) {
+      if (!storage || typeof storage.getMetadata !== 'function'
+        || typeof storage.setMetadata !== 'function'
+        || typeof storage.deleteMetadata !== 'function') return null;
+      const { RimSignalGroupStateStore } = await import('./signal-group-state-store.js');
       return new RimSignalGroupStateStore(storage);
     },
 
