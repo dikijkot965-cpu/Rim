@@ -1116,7 +1116,8 @@
     "documentation": [
       "docs/FINANCE_EXCHANGE_MARKETPLACE_ITERATION_246.md",
       "docs/CHANNEL_SECURITIES_MARKET_V1.md",
-      "docs/adr/ADR-0006-channel-securities-market.md"
+      "docs/adr/ADR-0006-channel-securities-market.md",
+      "docs/USERNAME_EXCHANGE_AUDIT.md"
     ],
     "status": "Draft PR #95. Channel securities backend, client services and Exchanges UI are implemented; PostgreSQL 17 financial integration passed on commit 5c32ecc. Latest bond metadata, domain arithmetic and RIN age-gate refinements require fresh CI. Coupon payouts, username-transfer persistence and marketplace checkout/UI remain unimplemented. Securities migration is staged under supabase/archive/unapplied and is not applied to production."
   },
@@ -1187,5 +1188,25 @@
     "checkout": "RIN may search, compare, recommend, summarize reviews and prepare a cart; it cannot submit orders or bypass moderation.",
     "explicit_confirmation": true,
     "implementation": "src/domain/marketplace-product.js"
+  },
+  "username_exchange_audit": {
+    "status": "audit_only_no_production_mutation",
+    "schema_sources": [
+      "public.profiles.username",
+      "public.channels.username",
+      "public.rim_bots.username",
+      "public.rim_rin_bot_registry.username",
+      "public.rim_system_bot_registry.username"
+    ],
+    "aggregate_counts": {
+      "profiles": 7,
+      "channels": 3,
+      "rim_bots": 1,
+      "rin_bot_registry": 1,
+      "system_bot_registry": 1
+    },
+    "cross_namespace_collision_groups": 2,
+    "blocker": "Global namespace collisions and profile-alias transfer semantics must be resolved before listing or purchase RPCs are enabled.",
+    "document": "docs/USERNAME_EXCHANGE_AUDIT.md"
   }
 }
