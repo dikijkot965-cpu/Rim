@@ -39,6 +39,7 @@ const isAudioFile = file => !!file && (String(file.type || '').startsWith('audio
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
 
 // Catalog playback and download flows are wired to IndexedDB, account sync and native MediaStore.
+// Provider downloads are streamed under the storage cap before being persisted.
 let youtubeIframeApiPromise = null;
 function loadYouTubeIframeApi() {
   if (globalThis.YT?.Player) return Promise.resolve(globalThis.YT);
