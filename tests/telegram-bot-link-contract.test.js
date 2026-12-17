@@ -7,6 +7,7 @@ const hardeningMigration = await readFile(new URL('../supabase/migrations/202612
 const claimHardeningMigration = await readFile(new URL('../supabase/migrations/20261217092152_harden_telegram_claim_secret_scope.sql', import.meta.url), 'utf8');
 const dispatchLeaseMigration = await readFile(new URL('../supabase/migrations/20261217093124_telegram_notification_dispatch_lease_and_timeout.sql', import.meta.url), 'utf8');
 const botCommandsMigration = await readFile(new URL('../supabase/migrations/20261217094233_rim_telegram_bot_history_and_notification_commands.sql', import.meta.url), 'utf8');
+const encryptedHistoryMigration = await readFile(new URL('../supabase/migrations/20261217101500_telegram_bot_exclude_encrypted_history.sql', import.meta.url), 'utf8');
 const pgNetMigration = await readFile(new URL('../supabase/migrations/20261217091554_20261217111500_enable_pg_net_telegram_dispatch.sql', import.meta.url), 'utf8');
 const bridge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../supabase/functions/telegram-auth/index.ts', import.meta.url), 'utf8');
@@ -89,4 +90,15 @@ test('Telegram bot can read recent safe chat history and control opt-in notifica
   assert.ok(bridge.includes('command === "/notify_on" || command === "/notify_off"'));
   assert.match(bridge, /rim_telegram_bot_read_messages/);
   assert.match(bridge, /rim_telegram_bot_set_notifications/);
+});
+
+
+test('Telegram /last excludes message-level encrypted rows even if conversation metadata is stale', () => {
+  assert.ok(encryptedHistoryMigration.includes("c.e2e_mode = 'off'"));
+  assert.ok(encryptedHistoryMigration.includes("c.is_secret = false"));
+  assert.ok(encryptedHistoryMigration.includes("m.encryption_version is null"));
+  assert.ok(encryptedHistoryMigration.includes("m.encrypted_payload is null"));
+  assert.ok(encryptedHistoryMigration.includes("set search_path = pg_catalog, public"));
+  assert.ok(encryptedHistoryMigration.includes("revoke all on function public.rim_telegram_bot_read_messages"));
+  assert.ok(encryptedHistoryMigration.includes("grant execute on function public.rim_telegram_bot_read_messages"));
 });
