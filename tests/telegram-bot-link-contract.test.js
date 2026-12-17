@@ -102,7 +102,7 @@ test('Telegram /last excludes message-level encrypted rows even if conversation 
   );
   assert.ok(whereClause.includes("and m.encryption_version is null"));
   assert.ok(whereClause.includes("and m.encrypted_payload is null"));
-  assert.ok(whereClause.includes("order by m.created_at desc, m.id desc"));
+  assert.ok(encryptedHistoryMigration.includes("order by m.created_at desc, m.id desc"));
   assert.ok(encryptedHistoryMigration.includes("limit least(greatest(coalesce(p_limit, 10), 1), 20)"));
   assert.ok(encryptedHistoryMigration.includes("set search_path = pg_catalog, public"));
   assert.ok(encryptedHistoryMigration.includes("revoke all on function public.rim_telegram_bot_read_messages"));
