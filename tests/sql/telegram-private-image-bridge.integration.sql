@@ -23,6 +23,7 @@ create table public.chat_messages (
   encryption_version integer, encrypted_payload text, created_at timestamptz not null default now(),
   unique(sender_id,client_message_id)
 );
+create table public.chat_message_attachments (message_id uuid primary key);
 create table public.rim_telegram_notification_outbox (
   id uuid primary key, user_id uuid not null, message_id uuid not null, status text not null default 'pending',
   attempts integer not null default 0, claimed_at timestamptz, last_error text,
@@ -43,6 +44,8 @@ insert into public.rim_telegram_user_links(telegram_user_id,telegram_chat_id,use
 values (123456,123456,'11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',true,true);
 
 \ir ../../supabase/migrations/20261217123559_rim_telegram_private_image_bridge.sql
+\ir ../../supabase/migrations/20261217124904_rim_telegram_bot_read_history_media.sql
+\ir ../../supabase/migrations/20261217125005_rim_telegram_bot_read_history_attachment_semantics.sql
 
 do $$
 begin
@@ -52,6 +55,13 @@ begin
   end if;
   if not has_function_privilege('service_role','public.rim_telegram_bot_send_photo(bigint,bigint,text,text)','EXECUTE') then
     raise exception 'service_role must be able to execute private photo RPC';
+  end if;
+  if has_function_privilege('anon','public.rim_telegram_bot_read_messages_with_media(bigint,integer)','EXECUTE')
+     or has_function_privilege('authenticated','public.rim_telegram_bot_read_messages_with_media(bigint,integer)','EXECUTE') then
+    raise exception 'private history RPC must not be executable by client roles';
+  end if;
+  if not has_function_privilege('service_role','public.rim_telegram_bot_read_messages_with_media(bigint,integer)','EXECUTE') then
+    raise exception 'service_role must be able to execute private history RPC';
   end if;
 end
 $$;
@@ -104,7 +114,9 @@ where telegram_user_id=123456;
 insert into public.chat_messages(id,conversation_id,sender_id,body,image_path,client_message_id,encryption_version,encrypted_payload) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','caption','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg','plain-photo',null,null),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','encrypted',null,'encrypted-row',1,'ciphertext'),
- ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','33333333-3333-4333-8333-333333333333','11111111-1111-4111-8111-111111111111','secret',null,'secret-row',null,null);
+ ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','33333333-3333-4333-8333-333333333333','11111111-1111-4111-8111-111111111111','secret',null,'secret-row',null,null),
+ ('12121212-1212-4121-8121-121212121212','22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','',null,'attachment-row',null,null);
+insert into public.chat_message_attachments(message_id) values ('12121212-1212-4121-8121-121212121212');
 insert into public.rim_telegram_notification_outbox(id,user_id,message_id,status,attempts,next_attempt_at,created_at) values
  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending',0,now(),now()),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','pending',0,now(),now()),
@@ -117,6 +129,23 @@ begin
   select count(*),max(image_path) into claimed_count,claimed_path from public.rim_telegram_claim_notifications_with_media(10);
   if claimed_count <> 1 then raise exception 'notification worker claimed encrypted/secret or lost eligible media rows: %',claimed_count; end if;
   if claimed_path is distinct from '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg' then raise exception 'notification worker did not preserve canonical image path'; end if;
+end
+$$;
+reset role;
+
+set role service_role;
+do $$
+declare history_count integer; image_count integer; attachment_count integer;
+begin
+  select count(*),
+         count(*) filter (where image_path is not null),
+         count(*) filter (where body = '[Вложение]' and has_attachment)
+    into history_count, image_count, attachment_count
+  from public.rim_telegram_bot_read_messages_with_media(123456, 20);
+  if history_count <> 3 or image_count <> 2 or attachment_count <> 1 then
+    raise exception 'history media filter or attachment placeholder mismatch: total %, images %, attachments %',
+      history_count, image_count, attachment_count;
+  end if;
 end
 $$;
 reset role;
