@@ -35,7 +35,7 @@ test('arcade games persist scores and enforce the daily Mini-RKN cooldown', () =
   for (const phrase of ['найди груз','квест начать','мини-ркн','принять дуэль','бочка %','решение %']) assert.ok(arcade.includes(phrase));
   assert.match(arcade, /now\(\)\+interval '24 hours'/);
   assert.match(arcade, /jsonb_array_length\(options\)=6/);
-  assert.match(arcade, /alternative civilian infrastructure management event catalogue/i);
+  assert.match(arcade, /alternative civilian infrastructure-management scenario/i);
   assert.doesNotMatch(arcade, /марихуан|каннабис|наркотик/i);
 });
 
