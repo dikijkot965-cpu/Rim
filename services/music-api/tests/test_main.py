@@ -1,6 +1,7 @@
 import asyncio
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi import HTTPException
 
@@ -37,6 +38,24 @@ class MusicApiContractTests(unittest.TestCase):
                 enforce_rate_limit(new_client)
             self.assertEqual(raised.exception.status_code, 429)
             self.assertEqual(len(_request_times), MAX_RATE_LIMIT_KEYS)
+        finally:
+            _request_times.clear()
+
+
+    def test_rate_limiter_reclaims_expired_source_keys_at_capacity(self):
+        _request_times.clear()
+        try:
+            with patch("app.main.time.monotonic", return_value=100.0):
+                for index in range(MAX_RATE_LIMIT_KEYS):
+                    request = SimpleNamespace(client=SimpleNamespace(host=f"2001:db8::{index:x}"))
+                    enforce_rate_limit(request)
+
+            with patch("app.main.time.monotonic", return_value=161.0):
+                new_client = SimpleNamespace(client=SimpleNamespace(host="2001:db8::ffff"))
+                enforce_rate_limit(new_client)
+
+            self.assertEqual(len(_request_times), 1)
+            self.assertIn("2001:db8::ffff", _request_times)
         finally:
             _request_times.clear()
 
