@@ -191,8 +191,7 @@ export class LocalMusicLibrary {
     for (const source of sources) {
       const handle = source.handle;
       if (!handle) { denied += 1; continue; }
-      let permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({ mode: 'read' }) : 'prompt';
-      if (permission !== 'granted' && typeof handle.requestPermission === 'function') permission = await handle.requestPermission({ mode: 'read' });
+      const permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({ mode: 'read' }) : 'prompt';
       if (permission !== 'granted') { denied += 1; continue; }
       imported += await this.scanDirectorySource(source, handle, { render: false });
     }
@@ -367,7 +366,7 @@ export class LocalMusicLibrary {
     const previousTrack = this.activeTrackRecord;
     if (this.activeTrack && String(this.activeTrack) !== String(id)) {
       await this.finishSession(false);
-      if (previousTrack?.remotePath) {
+      if (previousTrack?.remotePath || previousTrack?.fileHandle) {
         const previousUrl = this.objectUrls.get(String(previousTrack.id));
         if (previousUrl) URL.revokeObjectURL(previousUrl);
         this.objectUrls.delete(String(previousTrack.id));
@@ -380,8 +379,7 @@ export class LocalMusicLibrary {
       url = track.sourceUri;
     } else if (track.fileHandle) {
       const permission = typeof track.fileHandle.queryPermission === 'function' ? await track.fileHandle.queryPermission({ mode: 'read' }) : 'granted';
-      const granted = permission === 'granted' ? permission : await track.fileHandle.requestPermission?.({ mode: 'read' });
-      if (granted !== 'granted') throw new Error('Доступ к исходному файлу отозван. Повторно подключите музыкальную папку.');
+      if (permission !== 'granted') throw new Error('Доступ к исходному файлу отозван. Повторно подключите музыкальную папку, чтобы выдать разрешение.');
       const file = await track.fileHandle.getFile();
       const cached = this.objectUrls.get(String(id));
       if (cached) URL.revokeObjectURL(cached);

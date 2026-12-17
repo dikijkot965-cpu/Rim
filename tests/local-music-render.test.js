@@ -157,3 +157,19 @@ test('external local sources never upload file handles or mutate another cloud t
   assert.match(source, /исходные файлы не копировались/);
   assert.match(source, /Файлы не копировались/);
 });
+
+
+test('file-handle object URLs are released when playback switches tracks', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /previousTrack\?\.remotePath \|\| previousTrack\?\.fileHandle/);
+  assert.match(source, /URL\.revokeObjectURL\(previousUrl\)/);
+});
+
+test('playback does not trigger a late permission prompt outside the user gesture', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  const start = source.indexOf('  async play(id, audio, { preserveQueue = false } = {})');
+  const end = source.indexOf('  renderCatalogResults()', start);
+  const play = source.slice(start, end);
+  assert.match(play, /permission !== 'granted'/);
+  assert.doesNotMatch(play, /fileHandle\.requestPermission/);
+});
