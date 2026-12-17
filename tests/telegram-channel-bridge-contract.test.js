@@ -85,5 +85,5 @@ test('Telegram multi-media migration adds validated JSON attachments and a chann
 
 
 test('Telegram Edge Function declares the body formatter only once', () => {
-  assert.equal((edge.match(/function telegramBody\\(/g) || []).length, 1);
+  assert.equal((edge.match(/function telegramBody\(/g) || []).length, 1);
 });
