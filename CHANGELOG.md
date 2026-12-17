@@ -10,6 +10,16 @@
 - Deployed the updated `rim-push` Edge Function to the production RIM Supabase project (version 10); no secrets were changed.
 - No production database migration or production secret mutation was performed. `rim-push` version 10 is deployed; push delivery still requires valid VAPID secrets to be present. Secret changes take effect immediately and do not require redeployment.
 
+
+## Telegram Channel Bridge — 2026-12-17
+
+- Added the owner-scoped Telegram-to-RIM channel bridge with delivery idempotency, atomic post publication and channel-member-scoped media reads.
+- The deployed Edge Function is version 5. It mirrors text, captions, photos, videos, animations, static/video stickers, video notes, audio, voice notes, documents and supported paid media. Animated TGS stickers remain downloadable but are not rendered inline; Telegram albums remain separate posts.
+- Production migration parity is 183/183. Production currently has zero bridge mappings and zero deliveries; real channel-to-channel media smoke testing remains outstanding until a mapping is configured.
+- Follow-up main-source hardening extracts pure media helpers for direct unit testing, prevents generic binary documents from being mislabeled as TGS stickers, and bounds webhook/management request bodies while streaming (1 MiB / 16 KiB).
+- The follow-up hardening is committed to main and passed the full build/regression, platform-hardening and Pages workflows. It has NOT been redeployed to the production Edge Function; production remains on deployed version 5 until a separate deployment is authorized.
+
+
 ## 4.1.8-iteration.241 — 2026-12-16
 
 - Fixed conversation activity hydration referencing an undefined `eligibleRows`, which could abort outgoing-message activity refresh and unread projection updates.

@@ -19,3 +19,11 @@
 - Complete a physical Android test with RIM closed.
 
 No production database migration or production secret mutation was performed in this iteration.
+
+## Telegram Channel Bridge
+
+- Added the owner-scoped Telegram-to-RIM channel bridge with atomic publication, an idempotent delivery ledger and member-scoped Storage reads.
+- The deployed Edge Function v5 supports text, captions, photos, videos, GIF/MP4 animations, static and video stickers, video notes, audio, voice notes, documents and supported paid media. TGS stickers are downloadable but not animated inline; albums are mirrored as separate posts.
+- Production migration parity is 183/183. No bridge mappings or deliveries exist yet, so a real media smoke test remains outstanding until a source channel is connected.
+- Main-source hardening (not yet deployed to the Edge Function) extracts testable media helpers, fixes ambiguous generic-binary extension selection and enforces streaming request-body limits for webhook and management endpoints.
+- The main-source hardening passed GitHub Actions build/regression, platform-hardening and Pages deployment workflows. Production Edge Function remains v5; no production secret or database change was made by this hardening.
