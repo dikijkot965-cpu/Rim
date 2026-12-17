@@ -27,3 +27,14 @@ test('Telegram OAuth request hardening preserves provider and PKCE verification'
   assert.match(source, /audiences\.includes\(TELEGRAM_CLIENT_ID\)/);
   assert.match(source, /redirectUri !== TELEGRAM_REDIRECT_URI/);
 });
+
+
+test('Telegram login never provisions a second RIM account for an unlinked identity', () => {
+  assert.match(source, /async function getLinkedUser/);
+  assert.match(source, /telegram_identity_not_linked/);
+  assert.match(source, /getLinkedUser\\(claims\\)/);
+  assert.doesNotMatch(source, /admin\\.auth\\.admin\\.createUser/);
+  assert.match(source, /mode === "link"/);
+  assert.match(source, /admin\\.auth\\.getUser\\(accessToken\\)/);
+  assert.match(source, /existing\\.user_id !== currentAuth\\.user\\.id/);
+});
