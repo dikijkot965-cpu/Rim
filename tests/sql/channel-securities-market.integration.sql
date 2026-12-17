@@ -58,12 +58,12 @@ begin
     raise exception 'quote currency metadata/precision is incorrect';
   end if;
 
-  -- Seller (channel owner) rests 20 whole shares at 1.00 TST per share.
+  -- Seller (channel owner) rests 20 whole shares at 1.00 USR2 per share.
   sell_order:=public.rim_security_place_limit_order(market,'sell',100,20,'security-sell-0001',null);
   if sell_order->>'status'<>'open' then raise exception 'sell order did not rest: %',sell_order; end if;
 
-  -- Buyer has 50.00 TST. The 24.00 TST limit reserve covers 20 shares at 1.20;
-  -- execution must occur at the resting ask price of 1.00 TST.
+  -- Buyer has 50.00 USR2. The 24.00 USR2 limit reserve covers 20 shares at 1.20;
+  -- execution must occur at the resting ask price of 1.00 USR2.
   perform set_config('request.jwt.claim.sub',u3::text,false);
   buy_order:=public.rim_security_place_limit_order(market,'buy',120,20,'security-buy-0001',null);
   if buy_order->>'status'<>'filled' or (buy_order->>'filled_quantity_units')::bigint<>20 then
@@ -96,7 +96,16 @@ begin
   perform set_config('request.jwt.claim.sub',u3::text,false);
   buy_order:=public.rim_security_place_limit_order(market,'buy',120,10,'security-buy-0002',null);
   if buy_order->>'status'<>'filled' then raise exception 'partial-fill buyer order did not complete'; end if;
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  select * into positions from public.rim_finance_my_accounts() where currency_code='USR2';
+  if positions.balance_minor_units<>36900 then
+    raise exception 'partial-fill buyer cash settlement incorrect; expected 36900 minor units, got %',positions.balance_minor_units;
+  end if;
   perform set_config('request.jwt.claim.sub',u2::text,false);
+  select * into positions from public.rim_finance_my_accounts() where currency_code='USR2';
+  if positions.balance_minor_units<>13100 then
+    raise exception 'partial-fill seller cash settlement incorrect; expected 13100 minor units, got %',positions.balance_minor_units;
+  end if;
   select * into positions from public.rim_security_my_orders(100) where order_id=(partial_sell->>'order_id')::uuid;
   if positions.order_status<>'partial' or positions.remaining_quantity_units<>5 then
     raise exception 'resting seller order partial state incorrect: %, %',positions.order_status,positions.remaining_quantity_units;
