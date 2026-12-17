@@ -63,6 +63,16 @@ export function evaluateE2EReadiness({
       scope: normalized
     });
   }
+  if (normalized.type !== 'direct' && peerExchangeVerified !== true) {
+    return Object.freeze({
+      ready: false,
+      transportReady: true,
+      peerExchangeVerified: false,
+      reason: 'Для приватных групп и каналов требуется проверка обмена участниками.',
+      missingUserIds: [],
+      scope: normalized
+    });
+  }
   if (transportReady !== true) {
     return Object.freeze({
       ready: false,
