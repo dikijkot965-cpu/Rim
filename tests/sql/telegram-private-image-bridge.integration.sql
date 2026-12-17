@@ -19,7 +19,7 @@ create table public.conversation_members (conversation_id uuid not null, user_id
 create table public.profiles (id uuid primary key, display_name text);
 create table public.chat_messages (
   id uuid primary key default gen_random_uuid(), conversation_id uuid not null, sender_id uuid not null,
-  body text not null default '', image_path text, client_message_id text,
+  body text not null default '', image_path text, client_message_id text, sticker_id text,
   encryption_version integer, encrypted_payload text, created_at timestamptz not null default now(),
   unique(sender_id,client_message_id)
 );
