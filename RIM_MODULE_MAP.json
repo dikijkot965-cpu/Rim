@@ -301,9 +301,9 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 183,
-      "repository_sources": 183,
-      "exact_matches": 183,
+      "applied": 187,
+      "repository_sources": 187,
+      "exact_matches": 187,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
@@ -493,19 +493,6 @@
     "conversation_reads": "ConversationRepository and reviewed legacy chat hydration paths use explicit column lists that omit invite_code. Authenticated has column-level SELECT on 14 required columns only.",
     "tests": "985 regression tests passed on verification run 1273. Two additional static migration-contract tests were added; latest full CI rerun is pending.",
     "remaining": "Complete real two-account invite retrieval/join acceptance; manually review 68 callable SECURITY DEFINER functions; coordinate three remaining supabase_admin default-ACL records through the supported platform path. Keep db push disabled."
-  },
-  "production_migration_ledger": {
-    "applied": 183,
-    "repository_sources": 183,
-    "exact_matches": 183,
-    "missing_sources": 0,
-    "duplicate_local_versions": 0,
-    "unregistered_local_versions": 0,
-    "db_push_allowed": false,
-    "production_applied_migration_count": 187,
-    "repository_migration_file_count": 187,
-    "exact_version_matches": 187,
-    "applied_migrations_missing_local_source": 0
   },
   "production_security_snapshot": {
     "public_table_count": 188,
