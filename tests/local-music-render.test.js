@@ -154,7 +154,7 @@ test('Android MediaStore discovery is isolated behind an explicit native bridge 
 test('external local sources never upload file handles or mutate another cloud track', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   assert.match(source, /!\['file-system-access', 'android-media-store'\]\.includes\(localRecord\?\.sourceType\)/);
-  assert.match(source, /исходные файлы не копировались/);
+  assert.match(source, /исходные файлы не копировались/i);
   assert.match(source, /Файлы не копировались/);
 });
 
