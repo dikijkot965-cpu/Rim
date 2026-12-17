@@ -59,7 +59,7 @@ async function configureWebhook() {
   const result = await telegram("setWebhook", {
     url,
     secret_token: await webhookSecret(),
-    allowed_updates: ["channel_post", "edited_channel_post"],
+    allowed_updates: ["message", "channel_post", "edited_channel_post"],
     drop_pending_updates: false,
     max_connections: 20
   });
@@ -145,6 +145,157 @@ async function publishMessage(bridge: any, message: any, edited: boolean) {
   return { duplicate: false, post_id: postId, media_count: mediaItems.length };
 }
 
+
+async function replyToTelegram(chatId: number, text: string) {
+  await telegram("sendMessage", { chat_id: chatId, text: text.slice(0, 4096), disable_web_page_preview: true });
+}
+
+async function handlePrivateBotMessage(message: any, updateId: number) {
+  const chatId = Number(message?.chat?.id);
+  const telegramUserId = Number(message?.from?.id);
+  if (!Number.isSafeInteger(chatId) || !Number.isSafeInteger(telegramUserId) ||
+      message?.from?.is_bot === true || chatId !== telegramUserId) {
+    return json({ ok: true, ignored: true });
+  }
+  const text = String(message?.text ?? "").trim();
+  if (!text) {
+    await replyToTelegram(chatId, "Пока бот принимает текстовые сообщения. Отправка файлов и голосовых сообщений появится отдельным этапом.");
+    return json({ ok: true });
+  }
+
+  const command = text.split(/\\s+/, 1)[0].toLowerCase().split("@")[0];
+  if (command === "/start" || command === "/help") {
+    const { data: identity, error: identityError } = await db.from("rim_auth_identities")
+      .select("user_id,status").eq("provider", "telegram")
+      .eq("provider_subject", String(telegramUserId)).maybeSingle();
+    if (identityError) throw new Error("telegram_identity_lookup_failed");
+    if (identity?.status !== "active" || !identity.user_id) {
+      await replyToTelegram(chatId, "Чтобы подключить бота, войдите в существующий аккаунт RIM, откройте Настройки → Telegram и привяжите этот Telegram-аккаунт. Затем вернитесь сюда и отправьте /start.");
+      return json({ ok: true });
+    }
+    const { data: existing, error: existingError } = await db.from("rim_telegram_user_links")
+      .select("user_id").eq("telegram_user_id", telegramUserId).maybeSingle();
+    if (existingError) throw new Error("telegram_link_lookup_failed");
+    if (existing?.user_id && existing.user_id !== identity.user_id) {
+      await replyToTelegram(chatId, "Этот Telegram уже связан с другим профилем RIM. Автоматически менять привязку нельзя.");
+      return json({ ok: true });
+    }
+    const { error: linkError } = await db.from("rim_telegram_user_links").upsert({
+      telegram_user_id: telegramUserId, telegram_chat_id: chatId, user_id: identity.user_id,
+      is_active: true, last_seen_at: new Date().toISOString()
+    }, { onConflict: "telegram_user_id" });
+    if (linkError) throw new Error("telegram_bot_link_failed");
+    await replyToTelegram(chatId, "Telegram подключён к RIM. Команды:\\n/chats — список ваших бесед\\n/use 1 — выбрать беседу\\n/stop — отключить бота\\n\\nПосле выбора беседы просто отправляйте текст — он появится в RIM от вашего имени. E2E-беседы через бота недоступны.");
+    return json({ ok: true });
+  }
+
+  const { data: link, error: linkError } = await db.from("rim_telegram_user_links")
+    .select("user_id,is_active").eq("telegram_user_id", telegramUserId).maybeSingle();
+  if (linkError) throw new Error("telegram_bot_link_lookup_failed");
+  if (!link?.is_active) {
+    await replyToTelegram(chatId, "Бот ещё не подключён. Выполните /start и следуйте инструкции.");
+    return json({ ok: true });
+  }
+  await db.from("rim_telegram_user_links").update({ last_seen_at: new Date().toISOString() })
+    .eq("telegram_user_id", telegramUserId);
+
+  if (command === "/stop") {
+    const { error } = await db.from("rim_telegram_user_links").update({
+      is_active: false, notifications_enabled: false, selected_conversation_id: null
+    }).eq("telegram_user_id", telegramUserId);
+    if (error) throw new Error("telegram_bot_unlink_failed");
+    await replyToTelegram(chatId, "Бот отключён. В RIM ваш аккаунт и история сообщений не удаляются. Для повторного подключения отправьте /start.");
+    return json({ ok: true });
+  }
+
+  if (command === "/chats") {
+    const { data: chats, error } = await db.rpc("rim_telegram_bot_list_chats", { p_telegram_user_id: telegramUserId });
+    if (error) throw new Error("telegram_bot_chats_failed");
+    if (!Array.isArray(chats) || chats.length === 0) {
+      await replyToTelegram(chatId, "Не найдено доступных бесед. Создайте беседу в RIM или проверьте, что она не использует E2E.");
+      return json({ ok: true });
+    }
+    const lines = chats.map((item: any, index: number) =>
+      `/use ${index + 1} — ${String(item.title || "Беседа").slice(0, 100)}${item.is_selected ? " ✓" : ""}`
+    );
+    await replyToTelegram(chatId, "Ваши беседы RIM (E2E-чаты скрыты):\\n" + lines.join("\\n"));
+    return json({ ok: true });
+  }
+
+  if (command === "/use") {
+    const match = text.match(/^\\/use\\s+(\\d{1,2})$/i);
+    if (!match) {
+      await replyToTelegram(chatId, "Формат: /use 1. Сначала получите список командой /chats.");
+      return json({ ok: true });
+    }
+    const { data: chats, error: listError } = await db.rpc("rim_telegram_bot_list_chats", { p_telegram_user_id: telegramUserId });
+    if (listError) throw new Error("telegram_bot_chats_failed");
+    const selected = chats?.[Number(match[1]) - 1];
+    if (!selected?.conversation_id) {
+      await replyToTelegram(chatId, "Такого номера нет. Обновите список командой /chats.");
+      return json({ ok: true });
+    }
+    const { data: changed, error } = await db.rpc("rim_telegram_bot_select_chat", {
+      p_telegram_user_id: telegramUserId, p_conversation_id: selected.conversation_id
+    });
+    if (error || changed !== true) throw new Error("telegram_bot_select_chat_failed");
+    await replyToTelegram(chatId, "Выбрана беседа: " + String(selected.title || "RIM").slice(0, 120) + ". Теперь отправляйте сообщения обычным текстом.");
+    return json({ ok: true });
+  }
+
+  if (text.startsWith("/")) {
+    await replyToTelegram(chatId, "Неизвестная команда. Доступно: /chats, /use, /stop, /help.");
+    return json({ ok: true });
+  }
+  if (!Number.isSafeInteger(updateId) || updateId <= 0) throw new Error("telegram_update_id_invalid");
+  const { data: messageId, error } = await db.rpc("rim_telegram_bot_send_message", {
+    p_telegram_user_id: telegramUserId, p_update_id: updateId, p_text: text
+  });
+  if (error || !messageId) {
+    const reason = String(error?.message || "");
+    if (reason.includes("no_selected_conversation")) {
+      await replyToTelegram(chatId, "Сначала выберите беседу: отправьте /chats, затем /use 1.");
+      return json({ ok: true });
+    }
+    if (reason.includes("e2e_conversation_not_supported")) {
+      await replyToTelegram(chatId, "Эта беседа защищена E2E и недоступна через Telegram-бота. Откройте её непосредственно в RIM.");
+      return json({ ok: true });
+    }
+    throw new Error("telegram_message_forward_failed");
+  }
+  await replyToTelegram(chatId, "Отправлено в RIM ✓");
+  return json({ ok: true, message_id: messageId });
+}
+
+async function handleDispatch(req: Request) {
+  const supplied = req.headers.get("x-rim-telegram-dispatch-secret") ?? "";
+  if (supplied.length < 32) return json({ ok: false }, 401);
+  const authorized = await db.rpc("rim_telegram_dispatch_authorized", { p_secret: supplied });
+  if (authorized.error || authorized.data !== true) return json({ ok: false }, 401);
+  const { data: jobs, error } = await db.rpc("rim_telegram_claim_notifications", { p_limit: 40 });
+  if (error) throw new Error("telegram_notification_claim_failed");
+  let sent = 0, failed = 0;
+  for (const job of jobs ?? []) {
+    try {
+      const sender = String(job.sender_name || "Пользователь RIM").slice(0, 80);
+      const conversation = String(job.conversation_title || "RIM").slice(0, 80);
+      const body = String(job.body || "").slice(0, 3200);
+      const notification = `RIM · ${conversation}\\n${sender}: ${body}`;
+      await telegram("sendMessage", { chat_id: Number(job.telegram_chat_id), text: notification, disable_web_page_preview: true });
+      const result = await db.rpc("rim_telegram_finish_notification", { p_id: job.id, p_success: true, p_error: null });
+      if (result.error) throw new Error("notification_ack_failed");
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      await db.rpc("rim_telegram_finish_notification", {
+        p_id: job.id, p_success: false,
+        p_error: (error instanceof Error ? error.message : "delivery_failed").slice(0, 400)
+      });
+    }
+  }
+  return json({ ok: true, sent, failed });
+}
+
 async function handleWebhook(req: Request) {
   if (!TELEGRAM_BOT_TOKEN) return json({ ok: false, error: "telegram_bot_token_missing" }, 503);
   const supplied = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
@@ -159,6 +310,9 @@ async function handleWebhook(req: Request) {
   let update: any;
   try { update = JSON.parse(raw); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
 
+  if (update.message?.chat?.type === "private") {
+    return handlePrivateBotMessage(update.message, Number(update.update_id));
+  }
   const message = update.channel_post ?? update.edited_channel_post;
   if (!message?.chat?.id || !message?.message_id) return json({ ok: true, ignored: true });
   const chatId = Number(message.chat.id);
@@ -209,6 +363,7 @@ Deno.serve(async (req: Request) => {
     });
   }
   if (req.method === "POST" && url.pathname.endsWith("/webhook")) return handleWebhook(req);
+  if (req.method === "POST" && url.pathname.endsWith("/dispatch")) return handleDispatch(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const user = await requireUser(req);
@@ -225,6 +380,10 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "");
 
   try {
+    if (action === "bot-info") {
+      const me = await telegram("getMe");
+      return json({ bot: { id: me.id, username: me.username ?? null, first_name: me.first_name ?? null } });
+    }
     if (action === "list") {
       const { data, error } = await db.from("rim_telegram_channel_bridges")
         .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link,created_at")
