@@ -2,6 +2,17 @@ import { RimE2EDeviceLinkTransferCoordinator } from './device-link-transfer-coor
 import { RimSignalGroupStateStore } from './signal-group-state-store.js';
 import { assertE2EProtocolProvider, createOpenE2EEProtocolProvider, RIM_E2E_PROTOCOL_PROFILE } from './protocol-provider.js';
 
+function safeRuntimeErrorMetadata(error, phase) {
+  const name = typeof error?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
+    ? error.name
+    : 'Error';
+  const rawCode = error?.code ?? error?.cause?.code ?? error?.originalError?.code;
+  const code = typeof rawCode === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(rawCode)
+    ? rawCode
+    : null;
+  return { phase: String(phase || 'unknown'), errorName: name, ...(code ? { errorCode: code } : {}) };
+}
+
 function createDocumentAppState(environment) {
   const document = environment?.document;
   if (!document || typeof document.addEventListener !== 'function') return null;
@@ -258,7 +269,7 @@ export class RimSignalProtocolRuntime {
       void this.diagnostics?.record?.('runtime_start', { status: 'success', deviceId: this.deviceId, metadata: { state: this.state } });
       return result;
     } catch (error) {
-      void this.diagnostics?.record?.('runtime_error', { status: 'error', code: 'initialize_failed', deviceId: this.deviceId, metadata: { phase: 'initialize' } });
+      void this.diagnostics?.record?.('runtime_error', { status: 'error', code: 'initialize_failed', deviceId: this.deviceId, metadata: safeRuntimeErrorMetadata(error, 'initialize') });
       throw error;
     } finally { if (this.initializing === task) this.initializing = null; }
   }
@@ -543,7 +554,7 @@ export class RimSignalProtocolRuntime {
     // in-flight promise synchronously so parallel auth/startup events join it.
     if (this.incomingStarting) return this.incomingStarting;
     const task = this.#startIncoming().catch(error => {
-      void this.diagnostics?.record?.('runtime_error', { status: 'error', code: 'incoming_start_failed', deviceId: this.deviceId, metadata: { phase: 'incoming_start' } });
+      void this.diagnostics?.record?.('runtime_error', { status: 'error', code: 'incoming_start_failed', deviceId: this.deviceId, metadata: safeRuntimeErrorMetadata(error, 'incoming_start') });
       throw error;
     });
     this.incomingStarting = task;
