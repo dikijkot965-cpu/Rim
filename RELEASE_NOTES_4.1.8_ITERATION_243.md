@@ -26,5 +26,7 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 
 - Added an Android Gradle application (`app.rim.android`) and an origin-scoped MediaStore WebMessage bridge.
 - Added an APK workflow that publishes an unsigned debug APK artifact.
-- First APK build exposed a Kotlin DSL import issue, which was fixed. The next attempt reached dependency resolution but Maven Central returned HTTP 429; a Google-hosted Maven Central mirror is now configured for retry.
-- The full web build/verification on commit `ea33dd54dc0f1cf4ce1b21b53740736a14ae136f` passed. APK compilation remains pending.
+- The first APK attempt exposed a Kotlin DSL import issue; the next attempt hit Maven Central HTTP 429. Both issues were addressed with an explicit URI import and Google-hosted Maven Central mirror.
+- APK build run 50130840107 succeeded and published `rim-android-debug-apk` (1,224,533 bytes).
+- Web verification run 50130840157, platform hardening run 50130840327 and Pages deployment run 50130838141 succeeded on commit `8f1be2c7e962894f3614e9016d49833d67706aa9`.
+- Android 15 emulator install/launch smoke validation has been added to the next APK workflow. Physical-device playback and release signing remain pending.

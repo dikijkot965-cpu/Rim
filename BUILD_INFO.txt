@@ -5,5 +5,7 @@ RIM 4.1.8 — Iteration 243 (client source); Android host 4.1.8-android.2
 - AndroidX WebMessageListener exposes MediaStore operations only to the configured first-party HTTPS origin and main frame.
 - READ_MEDIA_AUDIO (Android 13+) and READ_EXTERNAL_STORAGE through Android 12 are requested only when the user explicitly scans the Android library.
 - WebView blocks cleartext traffic, mixed content, file URL access and SSL-error bypasses.
-- GitHub Actions assembles a debug APK and publishes it as rim-android-debug-apk.
+- APK build run 50130840107 succeeded on commit 8f1be2c7e962894f3614e9016d49833d67706aa9; artifact rim-android-debug-apk (1,224,533 bytes) was published.
+- Web build/verification run 50130840157, platform hardening run 50130840327 and Pages deployment run 50130838141 succeeded.
+- The next APK workflow adds Android 15 emulator install/launch smoke validation.
 - APK is an unsigned debug build for testing; release signing, OAuth callback validation and physical-device acceptance remain separate release gates.

@@ -1247,7 +1247,7 @@
     "bridge": "AndroidX WebMessageListener restricted to configured HTTPS origin and main frame",
     "media_access": "MediaStore.Audio.Media.EXTERNAL_CONTENT_URI with READ_MEDIA_AUDIO on Android 13+ and READ_EXTERNAL_STORAGE through Android 12",
     "apk_ci": ".github/workflows/rim-android-apk.yml",
-    "status": "Gradle project and CI source added; first APK attempt reached dependency resolution but Maven Central returned HTTP 429; retry uses Google-hosted Maven Central mirror. APK build and physical-device acceptance pending.",
+    "status": "Gradle debug APK successfully built and artifact published by run 50130840107. Android 15 emulator install/launch smoke has been added to the next CI run. Physical-device acceptance, OAuth callback validation and release signing remain pending.",
     "release_gates": [
       "debug APK CI success",
       "OAuth callback and auth-session validation",
@@ -1255,6 +1255,19 @@
       "content:// audio playback and seeking",
       "release signing and artifact provenance"
     ],
-    "security": "Trusted-origin WebMessageListener; external HTTPS navigation leaves the app WebView; cleartext and mixed content disabled."
+    "security": "Trusted-origin WebMessageListener; external HTTPS navigation leaves the app WebView; cleartext and mixed content disabled.",
+    "last_successful_build": {
+      "run_id": 50130840107,
+      "commit": "8f1be2c7e962894f3614e9016d49833d67706aa9",
+      "artifact": "rim-android-debug-apk",
+      "artifact_size_bytes": 1224533,
+      "workflow": "https://github.com/dikijkot965-cpu/Rim/actions/runs/50130840107"
+    },
+    "web_verification": {
+      "build_run": 50130840157,
+      "platform_hardening_run": 50130840327,
+      "pages_deploy_run": 50130838141,
+      "result": "success"
+    }
   }
 }

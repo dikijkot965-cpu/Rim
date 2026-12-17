@@ -33,7 +33,7 @@ Optionally override the hosted RIM URL:
 gradle --no-daemon :app:assembleDebug -PRIM_BASE_URL=https://your-trusted-rim-host.example/
 ```
 
-GitHub Actions workflow `.github/workflows/rim-android-apk.yml` builds `app-debug.apk` and publishes artifact `rim-android-debug-apk` for 14 days. This is an unsigned debug APK, not a Play Store release. Release signing, auth/OAuth callback validation and physical-device acceptance are still required.
+GitHub Actions workflow `.github/workflows/rim-android-apk.yml` builds `app-debug.apk`, installs and launches it on an Android 15 emulator, checks for a fatal runtime exception, and publishes artifact `rim-android-debug-apk` for 14 days. The current successful APK build is run [50130840107](https://github.com/dikijkot965-cpu/Rim/actions/runs/50130840107). This is an unsigned debug APK, not a Play Store release. Release signing, auth/OAuth callback validation and physical-device acceptance are still required.
 
 ## Privacy and acceptance
 
