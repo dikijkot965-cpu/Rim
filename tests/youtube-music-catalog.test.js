@@ -79,3 +79,22 @@ test('provider registry never returns download or stream URLs for YouTube Music 
   assert.equal(registry.streamUrl(track), null);
   assert.equal(registry.downloadUrl(track), null);
 });
+
+test('YouTube Music links are constrained to the expected provider host and video id', () => {
+  const catalog = new YouTubeMusicCatalog({
+    endpoint: 'https://music-api.example.test',
+    fetchImpl: async () => response([])
+  });
+  const malicious = catalog.normalizeTrack({
+    videoId: 'abcdefghijk',
+    title: 'Song',
+    url: 'https://attacker.example/watch?v=abcdefghijk'
+  });
+  assert.equal(malicious.permalink, 'https://music.youtube.com/watch?v=abcdefghijk');
+  const valid = catalog.normalizeTrack({
+    videoId: 'abcdefghijk',
+    title: 'Song',
+    url: 'https://music.youtube.com/watch?v=abcdefghijk'
+  });
+  assert.equal(valid.permalink, 'https://music.youtube.com/watch?v=abcdefghijk');
+});
