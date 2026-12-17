@@ -958,9 +958,9 @@
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
   "telegram_user_bot": {
-    "status": "deployed_v14_private_image_bridge_and_image_aware_last_pending_live_user_roundtrip",
+    "status": "deployed_v15_private_image_bridge_and_image_aware_last_pending_live_user_roundtrip",
     "edge_function": "telegram-channel-bridge",
-    "edge_function_version": 14,
+    "edge_function_version": 15,
     "auth_function": "telegram-auth",
     "auth_function_version": 12,
     "migrations": [
@@ -1010,7 +1010,7 @@
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
       "database_migrations": "194 applied production versions; 194 repository SQL sources; 194 exact version matches",
-      "edge_function": "v14 ACTIVE; deployed source SHA-256 3c4ea46b845f51c803b3e36c354cf857fd5da2c32f259a8ba7e68d86fd456c5d; main source commit 5b98abec99ca3cab8ba6b93e5cc535ad0780f238",
+      "edge_function": "v15 ACTIVE; deployed index.ts and telegram-media.js byte-match current main source; bundle SHA-256 43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
       "live_user_links": 0,
@@ -1027,7 +1027,7 @@
       "security_sql_integration_run": 50057145118,
       "pages_deployment_run": 50057155203
     },
-    "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
+    "source_commit": "0cdf853c91befed8c0a16bd332599a2ef55096de"
   },
   "production_migration_ledger": {
     "applied": 194,
