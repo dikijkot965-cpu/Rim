@@ -143,4 +143,7 @@ test('Private Telegram image handling acknowledges unsupported media and preserv
   assert.match(edge, /ignored_media: true/);
   assert.match(edge, /messagePersisted = true/);
   assert.match(edge, /imagePath && !messagePersisted/);
+  assert.match(edge, /telegram_photo_path_invalid/);
+  assert.match(edge, /conversation_membership_required/);
+  assert.match(edge, /telegram_bot_not_linked/);
 });
