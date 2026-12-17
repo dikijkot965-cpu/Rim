@@ -587,7 +587,7 @@ test('E2E-required direct chat uses Signal prekey transport when peer device is 
         state.lookups += 1;
         return Ok({
           enabled: true, peerUserId: 'user-b', memberUserIds: ['user-a', 'user-b'],
-          readiness: { ready: false, transportReady: state.starts > 0, identityVerified: false, missingUserIds: [], reason: 'peer identity not yet verified' }
+          readiness: { ready: state.starts > 0, transportReady: state.starts > 0, identityVerified: false, missingUserIds: [], reason: state.starts > 0 ? null : 'Signal Relay is not connected yet' }
         });
       }
     },

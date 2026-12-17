@@ -206,8 +206,9 @@ export class E2EScopeRepository {
   }
 
   isProtocolReady(scope) {
-    if (typeof this.isScopeVerified === 'function') return this.isScopeVerified(scope) === true;
-    return typeof this.protocolReady === 'function' ? this.protocolReady(scope) === true : this.peerExchangeVerified === true;
+    if (typeof this.isPeerExchangeVerified === 'function') return this.isPeerExchangeVerified(scope) === true;
+    if (typeof this.protocolReady === 'function') return this.protocolReady(scope) === true;
+    return this.protocolReady === true;
   }
 
   async requestPending(scopeInput) {

@@ -22,7 +22,9 @@ test('Iteration 160 protects both prekey fetch and ciphertext mailbox inserts wi
 
 test('Iteration 160 live lab is opt-in and never marks protocolReady or auto-enrolls on app startup', () => {
   assert.match(lab, /URLSearchParams\(windowRef\.location\.search\)\.has\('rim-e2e-lab'\)/);
-  assert.match(lab, /windowRef\.confirm\(/);
+  assert.doesNotMatch(lab, /windowRef\.confirm\(/, 'the lab uses explicit action buttons rather than blocking confirmation dialogs');
+  assert.match(lab, /start\.addEventListener\('click'/);
+  assert.match(lab, /send\.addEventListener\('click'/);
   assert.match(lab, /runtime\.startIncoming\(\)/);
   assert.match(lab, /runtime\.sendDirect\(/);
   assert.match(lab, /selectedScope === 'direct' && \(memberIds\.length !== 2/);
