@@ -63,3 +63,13 @@ test('MusicBrainz client is disabled until a server endpoint is configured', asy
   assert.deepEqual(await catalog.search('song'), []);
   assert.equal(calls, 0);
 });
+
+test('MusicBrainz refuses same-title matches with a different artist when an artist is known', () => {
+  const catalog = new MusicBrainzMetadataCatalog({
+    endpoint: 'https://music-api.example.test',
+    fetchImpl: async () => response([])
+  });
+  assert.equal(catalog.bestMatch({ title: 'Same Song', artist: 'Original Artist' }, [
+    { title: 'Same Song', artist: 'Different Artist', score: 100 }
+  ]), null);
+});
