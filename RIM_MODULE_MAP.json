@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.242",
+  "version": "4.1.8-iteration.243",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -304,13 +304,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 190,
-      "repository_sources": 190,
-      "exact_matches": 190,
+      "applied": 191,
+      "repository_sources": 192,
+      "exact_matches": 191,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 0,
-      "db_push_allowed": false
+      "unregistered_local_versions": 1,
+      "db_push_allowed": false,
+      "latest_version": "20261217122905"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -966,7 +967,8 @@
       "20261217092152",
       "20261217093124",
       "20261217094233",
-      "20261217101500"
+      "20261217101500",
+      "20261217130000"
     ],
     "capabilities": [
       "authenticated_Telegram_OIDC_link_to_existing_RIM_user",
@@ -997,7 +999,7 @@
     "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "191 production versions; repository migration files aligned 191/191 exact matches",
+      "database_migrations": "191 applied production versions; 192 repository SQL sources; 191 exact matches; migration 20261217130000 pending",
       "edge_function": "v11 deployed; index.ts and telegram-media.js byte-identical to main source commit; bundle SHA-256 9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
@@ -1010,11 +1012,11 @@
   },
   "production_migration_ledger": {
     "applied": 191,
-    "repository_sources": 191,
+    "repository_sources": 192,
     "exact_matches": 191,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 0,
+    "unregistered_local_versions": 1,
     "db_push_allowed": false,
     "latest_version": "20261217122905"
   }
