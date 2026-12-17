@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(
-  new URL('../supabase/migrations/20261217123000_rim_e2e_diagnostics_read_policy_consolidation.sql', import.meta.url),
+  new URL('../supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql', import.meta.url),
   'utf8'
 );
 const normalized = migration.replace(/--.*$/gm, '').replace(/\s+/g, ' ').toLowerCase();

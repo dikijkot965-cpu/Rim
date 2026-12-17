@@ -210,7 +210,7 @@
       "supabase/migrations/20261210135537_rim_non_e2e_definer_search_path_hardening.sql",
       "supabase/migrations/20261210135542_rim_non_e2e_fk_index_coverage.sql",
       "supabase/staged/central-bank-policy-v1.sql",
-      "supabase/migrations/20261217123000_rim_e2e_diagnostics_read_policy_consolidation.sql"
+      "supabase/migrations/20261217122905_rim_e2e_diagnostics_read_policy_consolidation.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -296,7 +296,7 @@
     "zladen_social_games": "Iteration 177: safe group mini-games and neutral social actions; no wagering or E2E execution.",
     "imperial_controls": "Iteration 177: superadmin-only searchable channel/group directory, server-enforced media controls, and configurable welcome notifications.",
     "feed_personalization": "Iteration 177: topic preferences, muted topics/authors, personalized ranking and feed event telemetry.",
-    "security_definer_review": "Live production catalog and advisor audit 2026-12-17: 185 public SECURITY DEFINER functions; 103 authenticated-executable; zero anon-executable; zero missing pinned search_path. The 103 authenticated-executable functions are review items, not confirmed vulnerabilities. 89 RLS-enabled/no-policy tables have zero anon/authenticated table privileges. One duplicate permissive SELECT policy on rim_e2e_diagnostics is consolidated by migration 20261217123000; production application awaits CI.",
+    "security_definer_review": "Live production catalog and advisor audit 2026-12-17: 185 public SECURITY DEFINER functions; 103 authenticated-executable; zero anon-executable; zero missing pinned search_path. 89 RLS-enabled/no-policy tables have zero anon/authenticated table privileges. The single duplicate permissive SELECT warning on rim_e2e_diagnostics was removed by migration 20261217122905; advisor now reports zero such warnings.",
     "multiple_permissive_policies": 0,
     "profile_presence_privacy": "Iteration 193 trigger enforces last_seen_at=NULL whenever show_online=false.",
     "profile_column_privileges": "Iteration 194 revokes broad table grants and permits only explicit user-editable profile columns.",
@@ -551,11 +551,11 @@
     "supabase_admin_owner_api_role_default_acl_records_remaining": 3,
     "rls_enabled_no_policy_tables": 89,
     "client_roles_with_table_privileges_on_no_policy_tables": 0,
-    "multiple_permissive_policy_warnings": 1,
+    "multiple_permissive_policy_warnings": 0,
     "security_definer_functions_missing_pinned_search_path": 0,
     "auth_leaked_password_protection": "disabled",
     "extensions_in_public": 1,
-    "note": "The one multiple-permissive-policy warning is being removed by migration 20261217123000; re-query production after application."
+    "note": "The duplicate permissive SELECT policies on rim_e2e_diagnostics were consolidated and verified in production; Supabase performance advisor now reports zero multiple_permissive_policies warnings."
   },
   "iteration_218": {
     "security": "Two production migrations remove TRUNCATE, TRIGGER, REFERENCES, and PostgreSQL 17 MAINTAIN from anon/authenticated on all existing public tables, and revoke sequence UPDATE (setval) while preserving sequence USAGE for nextval inserts. service_role privileges remain intact.",
@@ -568,7 +568,7 @@
   "latest_ci": {
     "source_commit": "ae8dd32d498e820dcb344474190a93a435de24bf",
     "generated_assets_commit": "ae8dd32d498e820dcb344474190a93a435de24bf",
-    "main_commit": "b8bbc150acc500fe72610c132b6d54daad622f17",
+    "main_commit": "7e21173ab26bdced02c29d64e77f14a1b8f9341b",
     "verification_run": 50028434355,
     "build_run": 50028434355,
     "unit_regression_tests": 1661,
@@ -589,7 +589,9 @@
     "telegram_edge_function_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
     "verified_commit": "ae8dd32d498e820dcb344474190a93a435de24bf",
     "docs_only_followup_commit": "b8bbc150acc500fe72610c132b6d54daad622f17",
-    "release_archive_includes_latest_code_commit": true
+    "release_archive_includes_latest_code_commit": true,
+    "security_policy_migration": "20261217122905 applied; production policy query verified; performance advisor multiple_permissive_policies=0",
+    "ci_status": "rerun pending after migration filename reconciliation"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -947,7 +949,7 @@
     "production_edge_function_version": 11,
     "live_mappings": 0,
     "live_deliveries": 0,
-    "production_migration_count": 190,
+    "production_migration_count": 191,
     "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1",
     "deployed_bundle_sha256": "9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1"
   },
@@ -995,7 +997,7 @@
     "notification_schedule": "once_per_minute; 10-message batch; 25s HTTP timeout; 2m claim lease",
     "notification_outbox_stores": "message_id,user_id,status,attempts,claimed_at only; no message body",
     "verification": {
-      "database_migrations": "190 production versions; repository migration files aligned 190/190 exact matches",
+      "database_migrations": "191 production versions; repository migration files aligned 191/191 exact matches",
       "edge_function": "v11 deployed; index.ts and telegram-media.js byte-identical to main source commit; bundle SHA-256 9ca1f6c1c2b8aecfc1ab013f0b3e3ef7a6e53a9e73e185d93aa955ccf38bfe1",
       "pg_net": "enabled",
       "cron": "active; latest 5 dispatch requests HTTP 200; sent=0 failed=0",
@@ -1007,12 +1009,13 @@
     "source_commit": "9e643fbd0167e82cfb208373c3895be0d975aff1"
   },
   "production_migration_ledger": {
-    "applied": 190,
-    "repository_sources": 190,
-    "exact_matches": 190,
+    "applied": 191,
+    "repository_sources": 191,
+    "exact_matches": 191,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
-    "db_push_allowed": false
+    "db_push_allowed": false,
+    "latest_version": "20261217122905"
   }
 }
