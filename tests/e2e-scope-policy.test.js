@@ -26,7 +26,7 @@ test('E2E send readiness requires compatible active devices and transport, not o
   });
   assert.equal(unverifiedButConnected.ready, true);
   assert.equal(unverifiedButConnected.transportReady, true);
-  assert.equal(unverifiedButConnected.identityVerified, false);
+  assert.equal(unverifiedButConnected.peerExchangeVerified, false);
   assert.equal(evaluateE2EReadiness({ scope, members, devices, protocolReady: false, transportReady: false }).ready, false);
   assert.equal(evaluateE2EReadiness({ scope, members, devices, protocolReady: true }).ready, true);
   assert.deepEqual(evaluateE2EReadiness({ scope, members, devices: devices.slice(0, 1), protocolReady: true }).missingUserIds, ['b']);
