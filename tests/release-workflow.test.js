@@ -53,9 +53,14 @@ test('release workflow runs when release manifests or generated deployment roots
   }
 });
 
-test('existing release tags are advanced to the exact commit packaged by the workflow', () => {
+test('published release tags are immutable and verified against the intended commit', () => {
   const releaseStep = workflow.split('      - name: Publish downloadable GitHub release')[1] ?? '';
-  assert.match(releaseStep, /gh release edit "\$TAG" --notes-file "\$NOTES" --target "\$\(git rev-parse HEAD\)"/);
+  assert.match(releaseStep, /gh release create "\$TAG"/);
+  assert.match(releaseStep, /git ls-remote --exit-code origin "refs\/tags\/\$TAG"/);
+  assert.match(releaseStep, /git fetch origin "refs\/tags\/\$TAG:refs\/tags\/\$TAG"/);
+  assert.match(releaseStep, /TAG_COMMIT="\$\(git rev-parse "\$TAG\^\{commit\}"\)"/);
+  assert.match(releaseStep, /if \[\[ "\$TAG_COMMIT" != "\$SOURCE_COMMIT" \]\]/);
+  assert.doesNotMatch(releaseStep, /gh release edit|gh release upload|--clobber/);
 });
 
 
