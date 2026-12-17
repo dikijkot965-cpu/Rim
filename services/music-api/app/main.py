@@ -177,6 +177,7 @@ async def musicbrainz_metadata(
             "artist": ", ".join(filter(None, artists))[:160],
             "lengthMs": row.get("length"),
             "firstReleaseDate": row.get("first-release-date"),
+            "score": row.get("score", 0),
         })
     return {"recordings": recordings}
 
