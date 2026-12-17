@@ -12,8 +12,9 @@ Append `?rim-e2e-lab=1` to the existing RIM URL. If the URL already has query pa
 2. Open the lab and press **Проверить устройства**. This is read-only and uses the active Supabase session.
 3. Press **Запустить SDK и подключить Relay** and accept the confirmation. This can register device 1 if no E2E device exists and will create the local Signal identity and upload public prekeys. Never clear browser site data after enrollment.
 4. Open RIM as account B in a separate browser profile/device. Open the same direct chat and repeat steps 2–3.
-5. On A, verify the peer UUID and direct conversation UUID, then press **Отправить E2E-тест**. On B, the panel should report that the synthetic test message was received and decrypted.
+5. On A, verify the peer UUID and direct conversation UUID, then press **Отправить E2E-тест**. The lab sends through the Signal prekey/session path without first requiring challenge/ACK. On B, the panel should report that the synthetic test message was received and decrypted.
 6. Reverse direction from B to A. This verifies both directions across independent authenticated sessions.
+7. Identity challenge/ACK is a separate optional safety-verification operation. It is not a prerequisite for creating a secret chat or sending its first encrypted message.
 7. Press **Остановить локальную сессию** on each side when finished. This stops the SDK and Realtime subscription only; it does not revoke server device registrations.
 
 ## Important safety boundaries
@@ -21,9 +22,10 @@ Append `?rim-e2e-lab=1` to the existing RIM URL. If the URL already has query pa
 - Do not use the test button with a conversation that is not a real direct chat containing exactly the two selected accounts.
 - If the account already has a registered primary E2E device but this browser has no matching local identity, startup deliberately fails. Do not attempt to remove/re-register it; secure device linking/key transfer is a separate unfinished workflow.
 - The test payload is sent through the encrypted SDK and relay, but it is not inserted into the ordinary RIM message timeline. This avoids confusing a transport test with production message integration.
+- The lab deliberately does not call `verifyScopeExchange` before sending. A recipient can be offline if a compatible device is already registered and has published valid prekeys; a user without a registered device cannot receive an encrypted first message yet.
 - `protocolReady` remains false and E2E is not activated for normal conversations.
 - Never paste a password, access token, refresh token, or private key into the lab or into ChatGPT.
 
 ## What the result proves
 
-A successful round trip proves that the two browser clients authenticated, registered/loaded their local Signal state, exchanged prekeys through the deployed Edge Function, sent an SDK ciphertext envelope, received it through Realtime or mailbox recovery, and decrypted the payload on the peer device. It does not yet prove restart recovery, multi-device linking, full RIM timeline integration, attachments, calls, group sender-key operation, or a production-ready recovery flow.
+A successful round trip proves that the two browser clients authenticated, registered/loaded their local Signal state, exchanged prekeys through the deployed Edge Function, sent an SDK ciphertext envelope without a prior peer challenge/ACK, received it through Realtime or mailbox recovery, and decrypted the payload on the peer device. It does not yet prove restart recovery, multi-device linking, full RIM timeline integration, attachments, calls, group sender-key operation, or a production-ready recovery flow.
