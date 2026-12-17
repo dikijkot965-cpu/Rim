@@ -41,3 +41,10 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - Add the Telegram bot as an administrator of the source channel before connecting it. The mapping flow verifies this and configures the webhook automatically.
 - Publish text, photo, video, GIF, static sticker, video sticker, voice and document examples, then verify the RIM rendering and `rim_telegram_bridge_deliveries` ledger.
 - Files over 20 MB cannot be downloaded through Telegram's hosted Bot API `getFile` endpoint; the webhook returns a retryable failure rather than silently publishing a media-less post.
+
+
+## Media pipeline testability
+- Pure Telegram media parsing, extension selection, source-link formatting and bounded response reads live in `supabase/functions/telegram-channel-bridge/telegram-media.js`.
+- These helpers are imported by the Edge Function and tested directly by Node's built-in test runner; no network or Supabase credentials are required.
+- Generic `application/octet-stream` documents default to `.bin`; only sticker descriptors use `.tgs` when Telegram provides no more specific file extension.
+- Regression tests cover Telegram media deduplication, photo-size selection, TGS/video stickers, exact and exceeded byte limits, empty payloads and private-channel source links.

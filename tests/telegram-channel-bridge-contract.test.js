@@ -7,6 +7,7 @@ const atomicMigration = await readFile(new URL('../supabase/migrations/202612170
 const mediaPolicyMigration = await readFile(new URL('../supabase/migrations/20261217043542_telegram_channel_bridge_channel_media_read_v1.sql', import.meta.url), 'utf8');
 const multiMediaMigration = await readFile(new URL('../supabase/migrations/20261217084745_telegram_channel_bridge_multi_media_v1.sql', import.meta.url), 'utf8');
 const edge = await readFile(new URL('../supabase/functions/telegram-channel-bridge/index.ts', import.meta.url), 'utf8');
+const mediaHelpers = await readFile(new URL('../supabase/functions/telegram-channel-bridge/telegram-media.js', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
   assert.match(migration, /enable row level security/i);
@@ -35,7 +36,7 @@ test('Telegram bridge supports update and edit events with duplicate protection'
 
 test('Telegram bridge mirrors photo bytes through the existing private chat-files bucket', () => {
   assert.match(edge, /storage\.from\("chat-files"\)\.upload/);
-  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(mediaHelpers, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
 });
 
 
@@ -66,10 +67,10 @@ test('Telegram channel media is readable only through visible channel posts', ()
 
 test('Telegram bridge downloads all common Bot API media types with bounded file reads', () => {
   for (const field of ['photo', 'video', 'animation', 'sticker', 'video_note', 'voice', 'audio', 'document', 'live_photo', 'paid_media']) {
-    assert.match(edge, new RegExp('message\\?\\.' + field));
+    assert.match(mediaHelpers, new RegExp('message\\?\\.' + field));
   }
-  assert.match(edge, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
-  assert.match(edge, /readBoundedResponse/);
+  assert.match(mediaHelpers, /MAX_TELEGRAM_FILE_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(mediaHelpers, /readBoundedResponse/);
   assert.match(edge, /p_media_items: mediaItems/);
   assert.doesNotMatch(edge, /downloadTelegramPhoto/);
 });
@@ -85,5 +86,5 @@ test('Telegram multi-media migration adds validated JSON attachments and a chann
 
 
 test('Telegram Edge Function declares the body formatter only once', () => {
-  assert.equal((edge.match(/function telegramBody\(/g) || []).length, 1);
+  assert.equal((mediaHelpers.match(/function telegramBody\(/g) || []).length, 1);
 });
