@@ -45,10 +45,12 @@ test('only the buyer of a completed order may review its product', () => {
 test('RIN enforces age eligibility and preserves exact minor-unit product prices',()=>{
   const item=draft();
   assert.equal(item.priceMinorUnits,59900n);
-  assert.throws(()=>assertRinProductEligible({ageRestriction:18},{userAge:16,ageVerified:false}),/unavailable to minors/i);
-  assert.throws(()=>assertRinProductEligible({ageRestriction:18},{userAge:18,ageVerified:false}),/verified age/i);
-  assert.equal(assertRinProductEligible({ageRestriction:18},{userAge:18,ageVerified:true}),true);
-  assert.equal(assertRinProductEligible({ageRestriction:0},{userAge:16,ageVerified:false}),true);
+  assert.throws(()=>assertRinProductEligible({status:'active',ageRestriction:18},{userAge:16,ageVerified:false}),/unavailable to minors/i);
+  assert.throws(()=>assertRinProductEligible({status:'active',ageRestriction:18},{userAge:18,ageVerified:false}),/verified age/i);
+  assert.throws(()=>assertRinProductEligible({status:'active',ageRestriction:18},{userAge:'unknown',ageVerified:true}),/verified age/i);
+  assert.equal(assertRinProductEligible({status:'active',ageRestriction:18},{userAge:18,ageVerified:true}),true);
+  assert.equal(assertRinProductEligible({status:'active',ageRestriction:0},{userAge:16,ageVerified:false}),true);
+  assert.throws(()=>assertRinProductEligible({status:'draft',ageRestriction:0},{userAge:16}),/moderated active/i);
 });
 
 test('RIN can discover and recommend products but cannot silently submit orders', () => {
