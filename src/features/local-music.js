@@ -3,6 +3,7 @@ import { RadioPlayer } from './radio-player.js';
 import { AudiusCatalog } from './audius-catalog.js';
 import { MusicProviderRegistry } from './music-provider-registry.js';
 import { MusicMediaConverter } from './music-media-converter.js';
+import { getAndroidMusicBridge } from './android-music-bridge.js';
 const DB_NAME = 'rim-local-media';
 const DB_VERSION = 3;
 const STORE = 'tracks';
@@ -200,7 +201,7 @@ export class LocalMusicLibrary {
   }
 
   async importNativeLibrary() {
-    const bridge = globalThis.RIMNativeMusic || globalThis.Capacitor?.Plugins?.RimMusic;
+    const bridge = getAndroidMusicBridge();
     if (!bridge || typeof bridge.listAudio !== 'function') throw new Error('Нативный доступ к MediaStore не подключён в этой сборке APK.');
     if (typeof bridge.hasAudioPermission === 'function' && !(await bridge.hasAudioPermission())) {
       await bridge.requestAudioPermission?.();
@@ -212,7 +213,9 @@ export class LocalMusicLibrary {
       await bridge.requestAudioPermission?.();
       throw new Error('Разрешите RIM доступ к аудиофайлам Android, затем повторите сканирование.');
     }
+    if (payload?.error) throw new Error('Android не смог прочитать музыкальную библиотеку.');
     const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.tracks) ? payload.tracks : [];
+    this.nativeLibraryTruncated = !!payload?.truncated;
     const existing = new Map((await this.all()).map(track => [String(track.id), track]));
     const records = rows.filter(row => row && (row.uri || row.contentUri)).map(row => {
       const id = 'android-media:' + String(row.id ?? row.uri ?? row.contentUri);
@@ -742,12 +745,12 @@ const q = this.query.trim().toLocaleLowerCase('ru');
       } catch (error) { this.setUploadStatus(error?.message || 'Не удалось обновить подключённые папки.', false); }
     });
     const nativeScanButton = this.root.querySelector('[data-native-scan]');
-    const nativeBridge = globalThis.RIMNativeMusic || globalThis.Capacitor?.Plugins?.RimMusic;
+    const nativeBridge = getAndroidMusicBridge();
     if (!nativeBridge?.listAudio && nativeScanButton) nativeScanButton.hidden = true;
     nativeScanButton?.addEventListener('click', async () => {
       try {
         const count = await this.importNativeLibrary();
-        this.setUploadStatus(`Android MediaStore: обнаружено ${count} аудиофайлов. Файлы не копировались.`, false);
+        this.setUploadStatus(`Android MediaStore: обнаружено ${count} аудиофайлов${this.nativeLibraryTruncated ? ' (первые 50 000; библиотека очень большая)' : ''}. Файлы не копировались.`, false);
       } catch (error) {
         this.setUploadStatus(error?.message || 'Не удалось прочитать Android MediaStore.', false);
         this.logger?.warn?.('music.native.scan.failed', { message: error?.message || String(error) });

@@ -1,14 +1,9 @@
-RIM 4.1.8 — Iteration 243 (client source); local music folder and Android MediaStore access
+RIM Android host — 4.1.8-android.1
 
-- Added user-selected File System Access API folder linking with persisted handles in IndexedDB.
-- Added explicit folder refresh, permission revalidation, bounded recursive enumeration and playback from original files without copying audio bytes.
-- Added Android MediaStore bridge source for metadata and content-URI discovery behind READ_MEDIA_AUDIO.
-- Added native bridge detection and a unified local catalog/player path.
-- Kept the standard file picker and copy-to-IndexedDB fallback.
-- Preserved authenticated Supabase Storage playback; linked folders and MediaStore entries are never uploaded automatically.
-
-Deployment boundary:
-- Source changes are committed to main. Build and verification run 50127813640 passed on commit 8a428c9f994162605a7b7c418a154d72444bbbc9; platform hardening run 50127718236 passed on commit 8cd984c9cca34572c2b468c3693a74c8d6a6672d.
-- No Android/Gradle/Capacitor host project exists in this repository. Kotlin bridge source is not compiled, registered in an APK, or device-tested.
-- Pages deployment run 50127810338 succeeded. Full Android host registration, content:// playback and physical-device permission acceptance remain required.
-- No production database migration, Supabase policy, secret or user data was changed.
+- Added a standalone Android Gradle application under native/android/app.
+- WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL.
+- AndroidX WebMessageListener exposes MediaStore operations only to the configured first-party HTTPS origin and main frame.
+- READ_MEDIA_AUDIO (Android 13+) and READ_EXTERNAL_STORAGE through Android 12 are requested only when the user explicitly scans the Android library.
+- WebView blocks cleartext traffic, mixed content, file URL access and SSL-error bypasses.
+- GitHub Actions assembles a debug APK and publishes it as rim-android-debug-apk.
+- APK is an unsigned debug build for testing; release signing, OAuth callback validation and physical-device acceptance remain separate release gates.

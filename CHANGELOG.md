@@ -1,3 +1,11 @@
+## Unreleased — native Android host and origin-scoped MediaStore bridge
+
+- Add a standalone Android Gradle application wrapping the HTTPS RIM deployment.
+- Replace the broad JavaScript interface with AndroidX WebMessageListener, restricted to the configured HTTPS origin and main frame.
+- Add an asynchronous request/response adapter for MediaStore permission and catalog calls.
+- Add Android runtime audio permission declarations, WebView navigation/SSL/mixed-content hardening and debug APK CI artifact publication.
+- Keep content URIs on-device; local Android tracks are never uploaded automatically.
+
 ## Unreleased — local music library across web, PWA and Android
 
 - Add File System Access API folder linking with persisted handles, permission revalidation, bounded rescans and playback from original files without copying audio bytes.

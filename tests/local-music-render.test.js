@@ -139,8 +139,8 @@ test('linked directory refresh is explicit and bounded, and file-handle playback
 
 test('Android MediaStore discovery is isolated behind an explicit native bridge and keeps content URIs', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
-  const native = await readFile(new URL('../native/android/RimMusicBridge.kt', import.meta.url), 'utf8');
-  assert.match(source, /globalThis\.RIMNativeMusic \|\| globalThis\.Capacitor\?\.Plugins\?\.RimMusic/);
+  const native = await readFile(new URL('../native/android/app/src/main/java/app/rim/music/RimMusicBridge.kt', import.meta.url), 'utf8');
+  assert.match(source, /getAndroidMusicBridge\(\)/);
   assert.match(source, /async importNativeLibrary\(\)/);
   assert.match(source, /sourceType: 'android-media-store'/);
   assert.match(source, /sourceUri: String\(row\.uri \|\| row\.contentUri\)/);
@@ -148,7 +148,10 @@ test('Android MediaStore discovery is isolated behind an explicit native bridge 
   assert.match(native, /MediaStore\.Audio\.Media\.EXTERNAL_CONTENT_URI/);
   assert.match(native, /READ_MEDIA_AUDIO/);
   assert.match(native, /READ_EXTERNAL_STORAGE/);
-  assert.match(native, /@JavascriptInterface/);
+  assert.match(native, /WebViewCompat\.addWebMessageListener/);
+  assert.match(native, /setOf\(originRule\)/);
+  assert.match(native, /if \(!isMainFrame \|\| !sameOrigin/);
+  assert.doesNotMatch(native, /@JavascriptInterface/);
 });
 
 test('external local sources never upload file handles or mutate another cloud track', async () => {

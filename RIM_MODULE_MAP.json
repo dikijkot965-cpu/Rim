@@ -1236,5 +1236,22 @@
     "pages_deploy_run": 50127810338,
     "pages_deploy_result": "success",
     "android_apk": "not integrated; Android host project absent"
+  },
+  "android_host": {
+    "version": "4.1.8-android.1",
+    "project": "native/android",
+    "application_id": "app.rim.android",
+    "base_url_default": "https://dikijkot965-cpu.github.io/Rim/",
+    "bridge": "AndroidX WebMessageListener restricted to configured HTTPS origin and main frame",
+    "media_access": "MediaStore.Audio.Media.EXTERNAL_CONTENT_URI with READ_MEDIA_AUDIO on Android 13+ and READ_EXTERNAL_STORAGE through Android 12",
+    "apk_ci": ".github/workflows/rim-android-apk.yml",
+    "status": "Gradle host and CI source added; CI build and physical-device acceptance pending",
+    "release_gates": [
+      "debug APK CI success",
+      "OAuth callback and auth-session validation",
+      "MediaStore permission grant/revocation on API 26, 32, 33 and 35",
+      "content:// audio playback and seeking",
+      "release signing and artifact provenance"
+    ]
   }
 }
