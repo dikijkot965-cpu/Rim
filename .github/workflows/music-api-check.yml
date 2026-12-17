@@ -8,6 +8,7 @@ on:
     paths:
       - "services/music-api/**"
       - ".github/workflows/music-api-check.yml"
+      - "tests/music-api-contract.test.js"
 
 permissions:
   contents: read
