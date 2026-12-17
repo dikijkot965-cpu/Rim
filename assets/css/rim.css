@@ -3434,3 +3434,73 @@ body:not(.rim-app-ready) #app{display:none!important}
   font-size: 11px;
   white-space: nowrap;
 }
+
+
+/* Secret conversations have a persistent visual identity without relying on text labels. */
+.chat-item.rim-secret-chat {
+  position: relative;
+  background: linear-gradient(105deg, rgba(42, 132, 112, .105), rgba(42, 132, 112, .025) 72%, transparent);
+  border-left: 3px solid rgba(67, 177, 148, .72);
+  padding-left: 10px;
+}
+.chat-item.rim-secret-chat.active {
+  background: linear-gradient(105deg, rgba(42, 150, 124, .22), rgba(42, 132, 112, .07));
+  border-left-color: #49b99a;
+}
+.chat-item.rim-secret-chat .avatar {
+  border-color: rgba(73, 185, 154, .7);
+  box-shadow: 0 0 0 2px rgba(73, 185, 154, .10);
+}
+.rim-secret-chat-indicator {
+  display: inline-flex;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(73, 185, 154, .42);
+  border-radius: 50%;
+  background: rgba(39, 133, 111, .17);
+  color: #62c9aa;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+}
+.rim-secret-chat-indicator[hidden] { display: none !important; }
+.chat-window.rim-secret-chat-open .chat-head {
+  background: linear-gradient(100deg, rgba(38, 132, 110, .18), var(--panel) 62%);
+  border-bottom-color: rgba(73, 185, 154, .42);
+}
+.chat-window.rim-secret-chat-open .chat-head::before {
+  content: "🔒";
+  display: inline-flex;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(73, 185, 154, .45);
+  border-radius: 50%;
+  background: rgba(39, 133, 111, .18);
+  font-size: 13px;
+}
+.chat-window.rim-secret-chat-open .chat-head-status {
+  color: #62c9aa;
+}
+.chat-window.rim-secret-chat-open .messages {
+  background: linear-gradient(180deg, rgba(38, 132, 110, .055), transparent 38%);
+}
+.chat-window.rim-secret-chat-open .message {
+  border-color: rgba(73, 185, 154, .22);
+}
+.chat-window.rim-secret-chat-open .composer-area {
+  border-top-color: rgba(73, 185, 154, .42);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-item.rim-secret-chat .rim-secret-chat-indicator {
+    transition: background-color .18s ease, border-color .18s ease;
+  }
+  .chat-item.rim-secret-chat:active .rim-secret-chat-indicator {
+    background: rgba(39, 133, 111, .28);
+  }
+}
