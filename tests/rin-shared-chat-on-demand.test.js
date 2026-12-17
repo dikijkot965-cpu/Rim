@@ -27,6 +27,10 @@ test("shared RIM conversations are read-only and analyzed only on explicit reque
   assert.match(edge, /background_read_enabled: ownConsent\?\.background_read_enabled === true/);
   assert.match(edge, /automatic_analysis: false/);
   assert.match(edge, /retention_days: 30/);
+  assert.match(edge, /background_read_limit_reached/);
+  assert.match(edge, /length >= 20/);
+  assert.match(edge, /purgeError/);
+  assert.match(edge, /\.limit\(500\)/);
   assert.match(edge, /rim_rin_shared_context/);
   assert.match(edge, /action === "set_background_read"/);
   assert.doesNotMatch(bridge, /c\.consent\?\.trigger_enabled/);
