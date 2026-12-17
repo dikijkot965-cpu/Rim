@@ -22,8 +22,9 @@ export class YouTubeMusicCatalog {
     const selectedFetch = fetchImpl || globalThis.fetch;
     if (typeof selectedFetch !== 'function') throw new TypeError('Fetch API is unavailable.');
     this.fetchImpl = selectedFetch === globalThis.fetch ? selectedFetch.bind(globalThis) : selectedFetch;
-    const configured = endpoint || globalThis.RIM_MUSIC_CONFIG?.youtubeMusicApiBase || DEFAULT_ENDPOINT;
-    const base = new URL(String(configured), globalThis.location?.origin || 'https://rim.invalid');
+    const configured = endpoint || globalThis.RIM_MUSIC_CONFIG?.youtubeMusicApiBase || null;
+    this.enabled = Boolean(configured);
+    const base = new URL(String(configured || DEFAULT_ENDPOINT), globalThis.location?.origin || 'https://rim.invalid');
     if (base.protocol !== 'https:' && base.hostname !== 'localhost' && base.hostname !== '127.0.0.1') {
       throw new TypeError('Music API endpoint must use HTTPS.');
     }
@@ -33,7 +34,7 @@ export class YouTubeMusicCatalog {
 
   async search(query, { limit = 20, offset = 0, signal } = {}) {
     const normalized = cleanText(query, MAX_QUERY_LENGTH);
-    if (!normalized || Number(offset) > 0) return [];
+    if (!this.enabled || !normalized || Number(offset) > 0) return [];
     const safeLimit = Math.max(1, Math.min(MAX_RESULTS, Math.trunc(Number(limit) || 20)));
     const url = new URL(this.endpoint + '/v1/search');
     url.searchParams.set('query', normalized);
