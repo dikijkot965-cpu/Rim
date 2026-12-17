@@ -60,27 +60,46 @@ insert into storage.objects(bucket_id,name) values (
  'chat-files','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg'
 );
 set role service_role;
-do $$
+do $
 declare first_id uuid; duplicate_id uuid;
 begin
   first_id := public.rim_telegram_bot_send_photo(123456,456,'caption','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg');
   duplicate_id := public.rim_telegram_bot_send_photo(123456,456,'caption','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg');
   if first_id is null or duplicate_id is distinct from first_id then raise exception 'telegram photo retry was not idempotent'; end if;
-  if (select count(*) from public.chat_messages where sender_id='11111111-1111-4111-8111-111111111111' and client_message_id='telegram:123456:456') <> 1 then raise exception 'telegram photo retry created duplicate canonical messages'; end if;
   begin
     perform public.rim_telegram_bot_send_photo(123456,457,'bad extension','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/457.svg');
     raise exception 'expected invalid photo path rejection';
   exception when sqlstate '22023' then if sqlerrm <> 'telegram_photo_path_invalid' then raise; end if;
   end;
-  update public.rim_telegram_user_links set selected_conversation_id='44444444-4444-4444-8444-444444444444' where telegram_user_id=123456;
+end
+$;
+reset role;
+
+do $
+begin
+  if (select count(*) from public.chat_messages where sender_id='11111111-1111-4111-8111-111111111111' and client_message_id='telegram:123456:456') <> 1 then
+    raise exception 'telegram photo retry created duplicate canonical messages';
+  end if;
+end
+$;
+
+update public.rim_telegram_user_links
+set selected_conversation_id='44444444-4444-4444-8444-444444444444'
+where telegram_user_id=123456;
+set role service_role;
+do $
+begin
   begin
     perform public.rim_telegram_bot_send_photo(123456,458,'encrypted target','11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444/telegram/458.jpg');
     raise exception 'expected E2E conversation rejection';
   exception when sqlstate '42501' then if sqlerrm <> 'e2e_conversation_not_supported' then raise; end if;
   end;
 end
-$$;
+$;
 reset role;
+update public.rim_telegram_user_links
+set selected_conversation_id='22222222-2222-4222-8222-222222222222'
+where telegram_user_id=123456;
 
 insert into public.chat_messages(id,conversation_id,sender_id,body,image_path,client_message_id,encryption_version,encrypted_payload) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','caption','11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/telegram/456.jpg','plain-photo',null,null),
