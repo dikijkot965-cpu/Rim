@@ -11,92 +11,13 @@
 - No production database migration or production secret mutation was performed. `rim-push` version 10 is deployed; push delivery still requires valid VAPID secrets to be present. Secret changes take effect immediately and do not require redeployment.
 
 
-## Telegram Channel Bridge — 2026-12-17
+## Telegram Channel Bridge and private bot — 2026-12-17
 
-- Added the owner-scoped Telegram-to-RIM channel bridge with delivery idempotency, atomic post publication and channel-member-scoped media reads.
-- The deployed Edge Function is version 5. It mirrors text, captions, photos, videos, animations, static/video stickers, video notes, audio, voice notes, documents and supported paid media. Animated TGS stickers remain downloadable but are not rendered inline; Telegram albums remain separate posts.
-- Production migration parity is 183/183. Production currently has zero bridge mappings and zero deliveries; real channel-to-channel media smoke testing remains outstanding until a mapping is configured.
-- Follow-up main-source hardening extracts pure media helpers for direct unit testing, prevents generic binary documents from being mislabeled as TGS stickers, and bounds webhook/management request bodies while streaming (1 MiB / 16 KiB).
-- The follow-up hardening is committed to main and passed the full build/regression, platform-hardening and Pages workflows. It has NOT been redeployed to the production Edge Function; production remains on deployed version 5 until a separate deployment is authorized.
-
-
-## 4.1.8-iteration.241 — 2026-12-16
-
-- Fixed conversation activity hydration referencing an undefined `eligibleRows`, which could abort outgoing-message activity refresh and unread projection updates.
-- Excluded channel entities from the direct/group conversation activity query while preserving their independent channel feed lifecycle.
-- Added regression coverage for mixed ID sets, channel exclusion, activity/unread concurrency and stable assertions independent of activity sort order.
-- Separated activity hydration and unread refresh generation tokens so independent refreshes cannot cancel each other; logout invalidates both.
-- Isolated outgoing-message projection refresh steps and log failures instead of silently skipping later unread updates.
-- Verified the actual runtime Supabase endpoint and RPC signatures against the active messenger project; no endpoint change or database migration was made.
-- No Finance/Exchange/Bank source, SQL migration, production data or E2E cryptographic policy was changed.
-
-## 4.1.8-iteration.240 — 2026-12-16
-
-- Retired four superseded manual-only CI build workflows (Iterations 175–178); Iteration 180 remains the authoritative build, browser-smoke, regression, relay and release pipeline.
-- Made the modular legacy bridge fail fast when required conversation/message state ports are missing, replacing silent no-op state setters.
-- Added regression coverage for required bridge ports and updated the browser smoke fixture to provide the complete bootstrap contract.
-- Kept the active 24-script compatibility chain intact; retirement still requires the staged modular migration and browser characterization.
-- No Finance/Exchange/Bank code, Supabase migration, production database write or E2E cryptographic policy was changed.
-
-## 2026-12-16 — non-financial architecture cleanup
-
-- Removed four superseded, manual-only iteration build workflows (175–178); the current iteration-180 pipeline remains the authoritative verification and release workflow.
-- Hardened the legacy compatibility bridge: modular conversation surfaces now fail at startup when required state getters/setters are absent instead of silently accepting no-op state writes.
-- Added regression coverage for all required bridge ports and their state-forwarding behavior.
-- Preserved the active legacy bootstrap and ordered classic scripts; retirement remains gated on the documented modular migration and browser smoke checks.
-
-## 2026-12-16 — Telegram-style channel settings
-
-- Rebuilt the channel settings surface as a mobile-first Telegram-like sheet with distinct profile, channel identity, public/private access, linked discussion group, invite creation, role assignment, subscriber moderation and privacy sections.
-- Replaced the visibility dropdown with accessible public/private radio choices and updated the composition binding to persist the selected option.
-- Kept mutations on existing authenticated application commands and Supabase RPCs; no new fake controls, schema changes or production database writes.
-- Added regression coverage for the settings controls and refreshed the stylesheet cache key.
-
-# Changelog
-
-## 2026-12-16 — Chat delivery and mobile composer performance
-
-- Run send-permission and mandatory E2E scope checks concurrently, preserving fail-closed encryption behavior.
-- Paint timeline text before profile enrichment, cache sender profiles, and append new messages without replacing existing DOM.
-- Show optimistic outgoing bubbles immediately and reconcile them safely with server/Realtime rows.
-- Preserve pending profile and media hydration across incremental timeline renders.
-- Coalesce textarea resize and Android visualViewport updates to animation frames; align composer limits at 40–120 px.
-- Remove the duplicate inline textarea input handler and add regression coverage for rendering, send preflight and mobile viewport behavior.
-- No Supabase migration, production database write or E2E policy relaxation.
-
-## 2026-12-16 — Owner-issued virtual currencies
-
-- Added a staged, not-yet-applied Supabase migration for authenticated owner-created closed-loop currencies, issuer-scoped listing, bounded issuance and authenticated-only RPC grants.
-- Added issuer asset accounts and balanced immutable ledger entries for owner issuance, with numeric supply-cap overflow checks and idempotent replay.
-- Allowed a currency issuer to list only their own base currency against an already trade-enabled quote asset; retained admin market creation, enabled the platform-issued LUN quote unit, and prohibited RUB/RUB-RIM exchange pairs.
-- Added owner currency creation, owned-currency catalogue and @username/UUID issuance workflows inside Exchanges.
-- Added PostgreSQL 17 lifecycle integration coverage and application/repository/UI contract tests.
-
-
-## 2026-12-16 — Finance workspace consolidation
-
-- Reduced the Tools finance catalogue to Finance, Exchanges and Banks; restored the RIN entry as a separate tool.
-- Split the wallet into overview, transfers, cash requests, history and reserves views.
-- Consolidated currency catalogue, exchange listing, order book and issuance into the Exchanges workspace.
-- Split Banks into catalogue, deposit/loan products and management views.
-- Moved financial administration into the existing Imperial panel.
-- Added responsive sub-navigation and documented the current admin-only currency creation/issuance backend boundary.
-- Added regression coverage for the new navigation and workspace structure.
-
-
-## Post-Iteration 239 maintenance — 2026-12-13
-
-### Reliability and security
-- Make the message Outbox auth-state subscription idempotent; unsubscribe stale auth clients before rebinding and make disposal/rebinding safe.
-- Validate RIM Studio MCP OAuth authorization redirects against the original redirect origin and path, preserve original query parameters, and require the exact OAuth state before browser navigation.
-- Keep RIM Auth startup resilient when restricted browser storage throws from both reads and cleanup attempts.
-- Release partially created Realtime typing channels when channel setup throws; clear the reconnecting indicator only when the failed bind still owns the active conversation.
-- Contain synchronous and asynchronous typing-broadcast transport failures so they cannot interrupt message composition.
-
-### Tests and verification
-- Add Outbox auth-subscription lifecycle regressions, OAuth redirect/storage failure regressions, and Realtime channel setup/broadcast failure regressions.
-- Main-branch verification passed 1,480/1,480 unit/regression tests, 6/6 Signal relay integration tests, 3/3 required Chromium smoke tests, architecture and syntax checks, Cloudflare build, protected-output checks, platform hardening, and Pages deployment.
-- No financial code, E2E/Signal runtime, RIN runtime, production SQL migration, or Supabase Edge Function was changed by this maintenance batch.
+- Unified Telegram webhook is deployed as Supabase Edge Function v8; Telegram OIDC remains v12. Channel posts support text, photos, video, GIF animation, stickers, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Protected content is not copied; E2E/secret RIM destinations are excluded.
+- Private bot linking requires an existing authenticated RIM account and the same Telegram identity. It supports conversation listing/selection and text relay; private-bot media, edit and delete synchronization remain unimplemented.
+- RIM-to-Telegram notifications are opt-in and default off. The outbox stores message references and delivery state only, excludes E2E/secret chats, clears pending work on disable/unlink, and uses a two-minute lease with stale-worker recovery. Dispatch is capped at 10 concurrent jobs, each Telegram API call times out after 8 seconds, and pg_net uses a 25-second request timeout.
+- Production migration parity is 188/188. Cron's latest five dispatch requests returned HTTP 200 with zero sends and zero failures; there are currently no linked bot users, channel mappings or delivery rows, so live user/media acceptance remains outstanding.
+- Main verification passed 1,657/1,657 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 Chromium smoke tests, project/syntax checks, Cloudflare build, and Pages deployment. The separate platform-hardening workflow's earlier failure was caused by a stale migration summary on an older commit; the summary was corrected, but that workflow was not rerun.
 
 ## E2E/Signal hardening — 2026-12-13
 

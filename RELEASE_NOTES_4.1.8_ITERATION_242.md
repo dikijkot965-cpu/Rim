@@ -27,3 +27,13 @@ No production database migration or production secret mutation was performed in 
 - Production migration parity is 183/183. No bridge mappings or deliveries exist yet, so a real media smoke test remains outstanding until a source channel is connected.
 - Main-source hardening (not yet deployed to the Edge Function) extracts testable media helpers, fixes ambiguous generic-binary extension selection and enforces streaming request-body limits for webhook and management endpoints.
 - The main-source hardening passed GitHub Actions build/regression, platform-hardening and Pages deployment workflows. Production Edge Function remains v5; no production secret or database change was made by this hardening.
+
+## Telegram bot and notification reliability — 2026-12-17
+
+- Production Telegram webhook Edge Function is v8; Telegram OIDC Edge Function is v12. The deployed v8 source hash was checked against the main-branch source.
+- Production migration ledger is 188/188. The notification dispatcher now uses a two-minute claim lease, stale-worker recovery, eligibility checks before claim, cleanup on notification disable/unlink, 10-job batches, 8-second Telegram API timeouts and a 25-second pg_net request timeout.
+- Notifications remain opt-in and default off. E2E and secret conversations are excluded. The outbox stores message/user references and delivery state only, not plaintext message bodies.
+- Channel bridge media support includes photos, video, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Telegram's Bot API file-download limit remains 20 MB; TGS stickers are downloadable but not animated inline; albums are separate posts.
+- The private Telegram DM bot currently relays text only. Private-bot media, edit and delete synchronization are not implemented.
+- Production has zero linked bot users, zero channel mappings and zero queued notifications. The latest five cron dispatch calls returned HTTP 200 with sent=0/failed=0; a real linked-account and media round-trip test is still outstanding.
+- Main verification: 1,657/1,657 unit/regression tests, 6/6 Signal Relay integration tests, 3/3 Chromium smoke tests, project/syntax checks, Cloudflare build and Pages deployment passed. The separate platform-hardening workflow's earlier failure was on a prior commit with stale migration-summary documentation; it was not rerun.

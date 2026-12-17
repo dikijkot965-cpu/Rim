@@ -49,3 +49,12 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 - Generic `application/octet-stream` documents default to `.bin`; only sticker descriptors use `.tgs` when Telegram provides no more specific file extension.
 - Regression tests cover Telegram media deduplication, photo-size selection, TGS/video stickers, exact and exceeded byte limits, empty payloads and private-channel source links.
 - Both webhook updates (1 MiB) and authenticated management requests (16 KiB) are now bounded while streaming the request body; oversized bodies are rejected before the full payload is buffered.
+
+## Production verification — 2026-12-17
+
+- **Active Edge Function:** `telegram-channel-bridge` v8. `telegram-auth` remains v12. The deployed bridge source hash was verified against main commit `b5d11334d7092f69d6405d5d2f5f19879719b820`.
+- **Migration parity:** 188 production migrations / 188 repository SQL sources / 188 exact version matches. Broad `supabase db push` remains disabled; migrations are applied individually after review.
+- **Notification dispatch:** cron runs every minute; pg_net timeout is 25 seconds; claim leases expire after two minutes; stale work is recovered; batches are capped at 10 and Telegram API requests time out after 8 seconds. The latest five dispatch requests returned HTTP 200 with sent=0 and failed=0.
+- **Media handling:** channel-post bridge supports photos, videos, GIF animation, static/video stickers, TGS file preservation, video notes, audio, voice notes, documents, live photos, polls, locations, venues and contacts. Telegram Bot API downloads remain limited to 20 MB per file. TGS is downloadable but not animated inline; albums are separate posts.
+- **Private bot distinction:** the private DM bot currently relays text only. Its media/edit/delete path is not yet implemented. This does not limit the separate channel-post media bridge.
+- **Production smoke limitation:** zero bot links, channel mappings and delivery rows exist. HTTP dispatch and empty-queue handling are verified, but a real account-linked message/media round-trip is not yet verified.
