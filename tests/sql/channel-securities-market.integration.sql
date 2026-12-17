@@ -30,22 +30,22 @@ begin
 
   equity_id:=public.rim_security_issue_instrument(
     '00000000-0000-4000-8000-000000000101','equity','RIMX','RIM Channel Equity',
-    'Integration-test equity','TST',1000,100,null,null,null,null,'issue-rimx-test-01'
+    'Integration-test equity','USR2',1000,100,null,null,null,null,'issue-rimx-test-01'
   );
   if public.rim_security_issue_instrument(
     '00000000-0000-4000-8000-000000000101','equity','RIMX','RIM Channel Equity',
-    'Integration-test equity','TST',1000,100,null,null,null,null,'issue-rimx-test-01'
+    'Integration-test equity','USR2',1000,100,null,null,null,null,'issue-rimx-test-01'
   ) is distinct from equity_id then raise exception 'issuance idempotency did not return the same instrument'; end if;
 
   bond_id:=public.rim_security_issue_instrument(
     '00000000-0000-4000-8000-000000000101','bond','RIMB1','RIM Channel Bond',
-    'Integration-test bond','TST',100,10000,10000,500,180,now()+interval '3 years','issue-rimb-test-01'
+    'Integration-test bond','USR2',100,10000,10000,500,180,now()+interval '3 years','issue-rimb-test-01'
   );
   perform set_config('request.jwt.claim.sub',u3::text,false);
   begin
     perform public.rim_security_issue_instrument(
       '00000000-0000-4000-8000-000000000101','equity','NOPE','Unauthorized Issue',
-      'Not allowed','TST',10,100,null,null,null,null,'issue-forbidden-01'
+      'Not allowed','USR2',10,100,null,null,null,null,'issue-forbidden-01'
     );
     raise exception 'non-owner issued securities for another channel';
   exception when insufficient_privilege then null; end;
@@ -54,7 +54,7 @@ begin
   select market_id into market from public.rim_security_list_markets() where instrument_id=equity_id;
   if market is null then raise exception 'issued equity market missing'; end if;
   select * into market_row from public.rim_security_list_markets() where market_id=market;
-  if market_row.currency_code<>'TST' or market_row.currency_fraction_digits<>2 then
+  if market_row.currency_code<>'USR2' or market_row.currency_fraction_digits<>2 then
     raise exception 'quote currency metadata/precision is incorrect';
   end if;
 
@@ -80,15 +80,15 @@ begin
   if positions.quantity_units<>20 or positions.available_units<>20 or positions.reserved_units<>0 then
     raise exception 'buyer security position incorrect: %, %, %',positions.quantity_units,positions.available_units,positions.reserved_units;
   end if;
-  select * into positions from public.rim_finance_my_accounts() where currency_code='TST';
-  if positions.balance_minor_units<>3000 then
-    raise exception 'buyer cash settlement incorrect; expected 3000 minor units, got %',positions.balance_minor_units;
+  select * into positions from public.rim_finance_my_accounts() where currency_code='USR2';
+  if positions.balance_minor_units<>38000 then
+    raise exception 'buyer cash settlement incorrect; expected 38000 minor units, got %',positions.balance_minor_units;
   end if;
 
   perform set_config('request.jwt.claim.sub',u2::text,false);
-  select * into positions from public.rim_finance_my_accounts() where currency_code='TST';
-  if positions.balance_minor_units<>7000 then
-    raise exception 'seller cash settlement incorrect; expected 7000 minor units, got %',positions.balance_minor_units;
+  select * into positions from public.rim_finance_my_accounts() where currency_code='USR2';
+  if positions.balance_minor_units<>12000 then
+    raise exception 'seller cash settlement incorrect; expected 12000 minor units, got %',positions.balance_minor_units;
   end if;
 
   -- Partial fill updates both the buyer cash hold and seller security hold.
