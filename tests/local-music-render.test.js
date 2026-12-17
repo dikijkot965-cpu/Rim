@@ -218,3 +218,11 @@ test('music analytics dashboard separates offline files from saved catalog links
   assert.match(stats, /catalogTrackCount/);
   assert.match(stats, /downloadedTrackCount/);
 });
+
+
+test('active YouTube playback survives unrelated workspace rerenders and is released on track switch', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(this\.youtubePlayer && this\.youtubeSessionStarted\) return/);
+  assert.match(source, /this\.youtubePlayer\?\.destroy\?\.\(\)/);
+  assert.match(source, /await this\.render\(\)/);
+});
