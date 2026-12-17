@@ -28,7 +28,10 @@ export function createAndroidMusicBridge(bridge) {
     catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
   });
   const client = Object.freeze({
-    hasAudioPermission: () => call('hasAudioPermission'),
+    hasAudioPermission: async () => {
+      const result = await call('hasAudioPermission');
+      return typeof result === 'object' && result !== null ? !!result.granted : !!result;
+    },
     requestAudioPermission: () => call('requestAudioPermission'),
     listAudio: () => call('listAudio')
   });
