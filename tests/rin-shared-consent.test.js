@@ -81,3 +81,21 @@ test('shared-chat UI status reflects all participants rather than only the reque
   assert.match(listing, /other_participant_consent_required: !analysisAvailable/);
   assert.doesNotMatch(listing, /analysis_available: ownConsent\?\.read_enabled/);
 });
+
+
+test('RIN fails closed when membership or consent query results are incomplete', async () => {
+  const edge = await readFile(edgePath, 'utf8');
+  const helperStart = edge.indexOf('async function getSharedConversationConsentStatus');
+  const helperEnd = edge.indexOf('async function listSharedChats', helperStart);
+  const helper = edge.slice(helperStart, helperEnd);
+  assert.match(helper, /memberCount === \(members \|\| \[\]\)\.length/);
+  assert.match(helper, /if \(!memberSetComplete \|\| participantIds\.length === 0\)/);
+  assert.match(helper, /consentCount !== \(consents \|\| \[\]\)\.length/);
+
+  const listingStart = edge.indexOf('async function listSharedChats');
+  const listingEnd = edge.indexOf('async function handleAction', listingStart);
+  const listing = edge.slice(listingStart, listingEnd);
+  assert.match(listing, /memberCount === \(members \|\| \[\]\)\.length && consentCount === \(consents \|\| \[\]\)\.length/);
+  assert.match(listing, /analysisAvailable = dataComplete && participantIds\.length > 0 && readConsentedCount === participantIds\.length/);
+  assert.match(listing, /backgroundReadAvailable = analysisAvailable && backgroundReadConsentedCount === participantIds\.length/);
+});
