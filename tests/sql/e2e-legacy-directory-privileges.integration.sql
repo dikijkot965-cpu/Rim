@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then execute 'create role authenticated'; end if;
@@ -15,7 +15,7 @@ grant select, insert, update, delete on public.rim_e2e_devices,
   public.rim_e2e_signed_prekeys, public.rim_e2e_one_time_prekeys,
   public.rim_e2e_key_change_events to authenticated, anon, service_role;
 
-\\ir ../../supabase/migrations/20261217200146_rim_e2e_legacy_device_directory_dml_revoke.sql
+\ir ../../supabase/migrations/20261217200146_rim_e2e_legacy_device_directory_dml_revoke.sql
 
 do $$
 declare
@@ -49,4 +49,4 @@ begin
 end
 $$;
 
-\\echo 'E2E legacy device directory privilege integration test passed'
+\echo 'E2E legacy device directory privilege integration test passed'
