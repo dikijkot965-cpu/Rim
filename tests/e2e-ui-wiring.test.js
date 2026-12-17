@@ -45,7 +45,8 @@ test('E2E diagnostics are wired to the protected conversation lifecycle and admi
 test('E2E Live Lab supports secret direct, private group and private channel round-trip checks', () => {
   const lab = read('src/security/e2e/e2e-live-lab.js');
   assert.match(lab, /private_channel/);
-  assert.match(lab, /verifyScopeExchange\(\{ type: selectedScope, id: conversationId \}, memberIds\)/);
+  assert.doesNotMatch(lab, /verifyScopeExchange\(/);
+  assert.match(lab, /без предварительного challenge\/ACK/);
   assert.match(lab, /sendDirect\(targetId, testText/);
   assert.match(lab, /sendGroup\(memberIds, testText, \{ conversationId, scopeType: selectedScope/);
   assert.match(lab, /e2e_mode !== 'required'/);
@@ -70,4 +71,16 @@ test('chat actions menu exposes wallpaper, scoped search, secret direct creation
   assert.doesNotMatch(creation, /🔒 Создать секретный чат/);
   assert.match(social, /directChat\.findByUsername\(username\)/);
   assert.match(creation, /data-rim-community-secret-direct/);
+});
+
+test('secret direct conversations are visually distinct in the chat list and open chat chrome', () => {
+  const list = read('src/application/conversation-list-controller.js');
+  const open = read('src/composition/conversation-open-surface.js');
+  const css = read('assets/css/rim.css');
+  assert.match(list, /rim-secret-chat-indicator/);
+  assert.match(list, /data-rim-e2e=.*required/);
+  assert.match(list, /chat\.is_secret === true \|\| chat\.e2e_mode === 'required'/);
+  assert.match(open, /rim-secret-chat-open/);
+  assert.match(css, /\.chat-item\.rim-secret-chat/);
+  assert.match(css, /\.chat-window\.rim-secret-chat-open \.chat-head::before/);
 });
