@@ -12,13 +12,14 @@ test('YouTube Music catalog normalizes metadata without exposing a stream or dow
       const parsed = new URL(url);
       assert.equal(parsed.pathname, '/v1/search');
       assert.equal(parsed.searchParams.get('query'), 'Example Song');
-      return response([{ videoId: 'abcdefghijk', title: 'Example Song', artists: [{ name: 'Artist' }], durationSeconds: 185 }]);
+      return response([{ videoId: 'abcdefghijk', title: 'Example Song', artists: [{ name: 'Artist' }], durationSeconds: 185, kind: 'video' }]);
     }
   });
   const [track] = await catalog.search(' Example Song ');
   assert.equal(track.id, 'ytm:abcdefghijk');
   assert.equal(track.artist, 'Artist');
   assert.equal(track.duration, 185);
+  assert.equal(track.kind, 'video');
   assert.equal(track.source, 'YouTube Music');
   assert.equal(track.isStreamable, false);
   assert.equal(track.isDownloadable, false);
