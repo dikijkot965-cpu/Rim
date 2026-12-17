@@ -39,7 +39,7 @@ supabase secrets set \
 
 The public key is returned by the `public_key` action and is safe to expose to browsers; the private key is used only inside `supabase/functions/rim-push`. The subject must be a valid `mailto:` or HTTPS contact URI. The Edge Function validates the public key (65-byte uncompressed P-256 point), private key (32-byte scalar), and VAPID subject before exposing the public key or attempting delivery. The client independently validates the public key before creating a subscription. If the browser exposes a different existing application-server key, RIM removes the old endpoint from the server before creating a replacement subscription.
 
-Deploy the function to the intended Supabase project when its source code changes:
+The production function is already deployed as version 10. Deploy the function to the intended Supabase project only after changing its source code:
 
 ```sh
 supabase functions deploy rim-push
@@ -50,7 +50,7 @@ The function also relies on the standard Supabase Edge Function environment valu
 ## Client setup and acceptance test
 
 1. Deploy the static RIM build to HTTPS.
-2. Deploy `rim-push` and configure the three VAPID secrets above.
+2. Confirm `rim-push` is deployed (production version 10) and configure the three VAPID secrets above. Setting secrets does not require redeploying the function.
 3. Sign in to RIM on an Android browser that supports Web Push.
 4. Open **Настройки → Настройки уведомлений** and select **Подключить push на этом устройстве**.
 5. Accept the browser permission prompt.
@@ -75,7 +75,8 @@ A browser may delay delivery because of its own push service, network availabili
 
 ## Troubleshooting
 
-- **“VAPID public key” / push not configured:** verify all three `RIM_VAPID_*` secrets and redeploy `rim-push`. A malformed public key is rejected before the browser creates a subscription.\n- **VAPID keys were rotated:** reconnect push on each device. If the browser exposes its original application-server key, RIM removes the stale endpoint and creates a replacement; browsers that do not expose that key may require manually disabling and reconnecting push.
+- **“VAPID public key” / push not configured:** verify all three `RIM_VAPID_*` secrets in Edge Functions → Secrets. Secret changes take effect immediately; redeploy `rim-push` only if its source code changed. A malformed public key is rejected before the browser creates a subscription.
+- **VAPID keys were rotated:** reconnect push on each device. If the browser exposes its original application-server key, RIM removes the stale endpoint and creates a replacement; browsers that do not expose that key may require manually disabling and reconnecting push.
 - **Permission denied:** enable notifications for the browser/site in Android settings; RIM cannot override a browser-level denial.
 - **Subscription saved but no notification:** inspect Edge Function logs, confirm the sender's push action succeeds, verify the recipient has `push_enabled = true`, and check that at least one endpoint remains in `push_subscriptions`.
 - **Works with RIM open but not closed:** verify the registered service worker controls the site and the browser has not been force-stopped or background-restricted.

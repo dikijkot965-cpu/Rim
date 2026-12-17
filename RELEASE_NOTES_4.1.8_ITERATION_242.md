@@ -11,9 +11,10 @@
 
 ## Deployment requirements
 
-- Configure `RIM_VAPID_PUBLIC_KEY`, `RIM_VAPID_PRIVATE_KEY` and `RIM_VAPID_SUBJECT` as Supabase Edge Function secrets.
-- The updated `rim-push` Edge Function is deployed to production as version 9.
+- Configure `RIM_VAPID_PUBLIC_KEY`, `RIM_VAPID_PRIVATE_KEY` and `RIM_VAPID_SUBJECT` as Supabase Edge Function secrets. Secret updates take effect immediately; redeployment is only needed after source changes.
+- The updated `rim-push` Edge Function is deployed to production as version 10.
 - Verify that the three VAPID secrets are present in Supabase; secret values were not read or changed.
+- The Edge Function validates both key encodings and the contact URI before enabling subscriptions or delivery.
 - Rebuild and deploy the public RIM assets through the verified main-branch workflow.
 - Complete a physical Android test with RIM closed.
 
