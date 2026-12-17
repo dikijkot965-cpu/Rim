@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 const migration = await read('supabase/migrations/20261217200146_rim_e2e_legacy_device_directory_dml_revoke.sql');
-const normalized = migration.replace(/--.*$/gm, '').replace(/\\s+/g, ' ').toLowerCase();
+const normalized = migration.replace(/--.*$/gm, '').replaceAll('\n', ' ').toLowerCase();
 
 test('legacy E2E device directory tables are read-only to API roles', () => {
   for (const table of [
