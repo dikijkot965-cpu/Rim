@@ -17,14 +17,14 @@ export function createAndroidMusicBridge(bridge) {
     if (message.ok === false || message.error) entry.reject(new Error(String(message.error || 'Android music bridge request failed.')));
     else entry.resolve(message.result);
   });
-  const call = (method, timeoutMs = method === 'listAudio' ? 60000 : 15000) => new Promise((resolve, reject) => {
+  const call = (method, timeoutMs = method === 'listAudio' || method === 'saveAudio' ? 60000 : 15000, payload = {}) => new Promise((resolve, reject) => {
     const id = 'rim-music-' + (++sequence);
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(new Error('Android не ответил на запрос музыкальной библиотеки.'));
     }, timeoutMs);
     pending.set(id, { resolve, reject, timer });
-    try { bridge.postMessage(JSON.stringify({ id, method })); }
+    try { bridge.postMessage(JSON.stringify({ ...payload, id, method })); }
     catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
   });
   const client = Object.freeze({
@@ -33,7 +33,8 @@ export function createAndroidMusicBridge(bridge) {
       return typeof result === 'object' && result !== null ? !!result.granted : !!result;
     },
     requestAudioPermission: () => call('requestAudioPermission'),
-    listAudio: () => call('listAudio')
+    listAudio: () => call('listAudio'),
+    saveAudio: ({ fileName, mimeType, base64 }) => call('saveAudio', 60000, { fileName, mimeType, base64 })
   });
   pendingByBridge.set(bridge, client);
   return client;
