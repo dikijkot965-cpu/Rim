@@ -47,6 +47,10 @@ async function telegram(method: string, payload?: Record<string, unknown>) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok) {
+    const retryAfter = Number(result?.parameters?.retry_after ?? 0);
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      throw new Error("telegram_rate_limited:" + method + ":" + Math.min(retryAfter, 3600));
+    }
     const description = String(result?.description ?? "telegram_api_error").slice(0, 300);
     throw new Error("telegram_" + method + "_failed:" + description);
   }
@@ -63,27 +67,33 @@ async function requireUser(req: Request) {
 
 async function configureWebhook() {
   const me = await telegram("getMe");
-  const url = SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/telegram-channel-bridge/webhook";
-  const result = await telegram("setWebhook", {
-    url,
-    secret_token: await webhookSecret(),
-    allowed_updates: ["message", "channel_post", "edited_channel_post"],
-    drop_pending_updates: false,
-    max_connections: 20
-  });
-  await telegram("setMyCommands", {
-    commands: [
-      { command: "start", description: "Подключить Telegram к RIM" },
-      { command: "help", description: "Показать справку" },
-      { command: "chats", description: "Список доступных бесед" },
-      { command: "use", description: "Выбрать беседу по номеру" },
-      { command: "last", description: "Последние сообщения выбранной беседы" },
-      { command: "notify_on", description: "Включить уведомления RIM" },
-      { command: "notify_off", description: "Выключить уведомления RIM" },
-      { command: "stop", description: "Отключить Telegram-бота" }
-    ]
-  });
-  return { configured: result === true, bot_username: me.username ?? null, webhook_url: url };
+  const url = SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/telegram-channel-bridge/webhook";
+  const current = await telegram("getWebhookInfo");
+  const alreadyConfigured = String(current?.url ?? "") === url;
+  let configured = alreadyConfigured;
+  if (!alreadyConfigured) {
+    const result = await telegram("setWebhook", {
+      url,
+      secret_token: await webhookSecret(),
+      allowed_updates: ["message", "channel_post", "edited_channel_post"],
+      drop_pending_updates: false,
+      max_connections: 20
+    });
+    configured = result === true;
+    await telegram("setMyCommands", {
+      commands: [
+        { command: "start", description: "Подключить Telegram к RIM" },
+        { command: "help", description: "Показать справку" },
+        { command: "chats", description: "Список доступных бесед" },
+        { command: "use", description: "Выбрать беседу по номеру" },
+        { command: "last", description: "Последние сообщения выбранной беседы" },
+        { command: "notify_on", description: "Включить уведомления RIM" },
+        { command: "notify_off", description: "Выключить уведомления RIM" },
+        { command: "stop", description: "Отключить Telegram-бота" }
+      ]
+    });
+  }
+  return { configured, already_configured: alreadyConfigured, bot_username: me.username ?? null, webhook_url: url };
 }
 
 async function downloadTelegramMedia(descriptor: any, channelId: string, message: any, index: number) {
@@ -646,6 +656,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "telegram_bot_must_be_channel_admin" }, 409);
       }
 
+      const webhook = await configureWebhook();
       const { data: inserted, error: insertError } = await db.from("rim_telegram_channel_bridges").upsert({
         owner_id: user.id,
         telegram_chat_id: chatId,
@@ -660,7 +671,6 @@ Deno.serve(async (req: Request) => {
         .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link")
         .single();
       if (insertError || !inserted) throw new Error("bridge_mapping_save_failed");
-      const webhook = await configureWebhook();
       return json({ bridge: inserted, webhook }, 201);
     }
 
@@ -693,6 +703,16 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "bridge_operation_failed";
     console.error("telegram_channel_bridge_admin", message.slice(0, 300));
+    if (/telegram_getChatMember_failed:.*member list is inaccessible/i.test(message) ||
+        /telegram_getChat_failed:.*chat not found/i.test(message)) {
+      return json({ error: "telegram_bot_must_be_channel_admin",
+        detail: "Telegram не разрешил проверить права бота. Добавьте бота администратором канала и повторите подключение." }, 409);
+    }
+    const rateLimit = message.match(/^telegram_rate_limited:([A-Za-z]+):(\\d+)$/);
+    if (rateLimit) return json({
+      error: rateLimit[1] === "setWebhook" ? "telegram_webhook_rate_limited" : "telegram_api_rate_limited",
+      retry_after: Number(rateLimit[2])
+    }, 429);
     return json({ error: message.slice(0, 300) }, 500);
   }
 });
