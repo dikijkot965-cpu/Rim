@@ -5,7 +5,6 @@ import {
   collectPrivateTelegramImage,
   privateImageRejectionMessage,
   privateImageExtension,
-  privateImageRejectionMessage,
   sniffPrivateImageMime,
   isAllowedMediaMimeType,
   mimeTypeForExtension,
@@ -152,6 +151,8 @@ test('private image permanent validation failures are acknowledged without webho
     'telegram_private_image_type_mismatch',
     'telegram_private_image_type_unsupported',
     'telegram_file_path_invalid',
+    'telegram_photo_path_invalid',
+    'conversation_membership_required',
     'telegram_media_size_invalid',
     'telegram_media_empty'
   ]) {
@@ -160,10 +161,3 @@ test('private image permanent validation failures are acknowledged without webho
   assert.equal(privateImageRejectionMessage(new Error('telegram_file_download_failed')), null);
 });
 
-
-test('private Telegram image rejection helper returns safe user-facing messages', () => {
-  assert.match(privateImageRejectionMessage(new Error('telegram_private_image_too_large')), /5 МБ/);
-  assert.match(privateImageRejectionMessage(new Error('telegram_private_image_type_mismatch')), /формат изображения/);
-  assert.match(privateImageRejectionMessage(new Error('telegram_photo_path_invalid')), /формат изображения/);
-  assert.equal(privateImageRejectionMessage(new Error('network_timeout')), null);
-});
