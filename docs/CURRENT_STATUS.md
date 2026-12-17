@@ -739,3 +739,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - v14 includes private photo/image-document relay in both directions and image/GIF previews in `/last`. Signed URLs expire after 120 seconds; other attachment types remain placeholders in history.
 - Migrations `20261217123559`, `20261217124904`, and `20261217125005` are applied. Production/repository migration parity is 194/194.
 - SQL integration verifies photo idempotency, history filtering, attachment placeholders and service-role-only grants. Production has zero active bot links; linked-user delivery remains unverified.
+
+- Latest v14 source verification on main `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, browser smoke tests passed, PostgreSQL Telegram private-image integration passed, platform hardening passed and Pages deployment passed.
