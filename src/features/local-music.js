@@ -38,6 +38,7 @@ const requestValue = request => new Promise((resolve, reject) => { request.onsuc
 const isAudioFile = file => !!file && (String(file.type || '').startsWith('audio/') || /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|aiff|aif|alac|wma|webm)$/i.test(String(file.name || '')));
 const parseName = file => { const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s[-–—]\s/); return parts.length > 1 ? { artist: parts.shift().trim(), title: parts.join(' - ').trim() } : { artist: 'Неизвестный исполнитель', title: base }; };
 
+// Catalog playback and download flows are wired to IndexedDB, account sync and native MediaStore.
 let youtubeIframeApiPromise = null;
 function loadYouTubeIframeApi() {
   if (globalThis.YT?.Player) return Promise.resolve(globalThis.YT);
