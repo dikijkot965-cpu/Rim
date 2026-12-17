@@ -2,7 +2,7 @@
 
 ## Current catalog
 
-The web music catalog uses the Audius public catalog API through `src/features/audius-catalog.js`. Playback and downloads are direct provider requests. The download control is shown only when the provider marks a track as downloadable; this is a provider capability signal, not a blanket license assertion. Users must follow provider terms and recording rights.
+The web music catalog uses the Audius public catalog API through `src/features/audius-catalog.js`. Playback and downloads are direct provider requests. The download control is shown for every catalog result. RIM does not perform a separate per-track approval or rights-review step. A click requests the provider's public track download endpoint directly; whether a file is actually returned is determined by the provider's response. RIM does not bypass DRM, authentication, payment gates, or provider-side technical restrictions.
 
 ## ViMusic and InnerTune
 
