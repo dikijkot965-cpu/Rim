@@ -1118,7 +1118,7 @@
       "docs/CHANNEL_SECURITIES_MARKET_V1.md",
       "docs/adr/ADR-0006-channel-securities-market.md"
     ],
-    "status": "Draft PR #95. Channel securities backend, client services and Exchanges UI are committed. Isolated PostgreSQL 17 CI is configured and pending. Coupon distribution, username-transfer persistence and marketplace checkout are not implemented. New securities migration is not applied to production."
+    "status": "Draft PR #95. Channel securities backend, client services and Exchanges UI are implemented; PostgreSQL 17 financial integration passed on commit 5c32ecc. Latest bond metadata, domain arithmetic and RIN age-gate refinements require fresh CI. Coupon payouts, username-transfer persistence and marketplace checkout/UI remain unimplemented. Securities migration is staged under supabase/archive/unapplied and is not applied to production."
   },
   "channel_securities_market": {
     "status": "staged_in_draft_pr_95_not_applied_to_production",
@@ -1180,5 +1180,12 @@
       "external brokerage and custody",
       "production deployment pending isolated CI and schema review"
     ]
+  },
+  "rin_market_policy": {
+    "catalogue": "Only allowlisted product categories are available to RIN.",
+    "age_gate": "Age-restricted products require verified age eligibility and are unavailable to minors.",
+    "checkout": "RIN may search, compare, recommend, summarize reviews and prepare a cart; it cannot submit orders or bypass moderation.",
+    "explicit_confirmation": true,
+    "implementation": "src/domain/marketplace-product.js"
   }
 }
