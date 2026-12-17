@@ -70,15 +70,19 @@ def enforce_rate_limit(request: Request) -> None:
 
 
 def is_allowed_youtube_url(value: str) -> bool:
-    parsed = urlparse(value)
-    host = (parsed.hostname or "").lower()
+    try:
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return False
     allowed_hosts = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"}
     return (
         parsed.scheme == "https"
         and host in allowed_hosts
         and not parsed.username
         and not parsed.password
-        and parsed.port in (None, 443)
+        and port in (None, 443)
     )
 
 
