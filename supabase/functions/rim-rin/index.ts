@@ -352,10 +352,15 @@ async function handleAction(actor: Actor, body: any) {
     const { data: owner, error: ownerError } = await db.from("rim_rin_conversations").select("id")
       .eq("id", id).eq("user_id", actor.id).maybeSingle();
     if (ownerError || !owner) throw new Error("chat_not_found");
-    const { data, error } = await db.from("rim_rin_messages").select("id,role,content,model,created_at")
-      .eq("conversation_id", id).eq("user_id", actor.id).order("created_at", { ascending: true }).limit(500);
+    const before = typeof body.before === "string" && !Number.isNaN(Date.parse(body.before))
+      ? body.before : null;
+    let query = db.from("rim_rin_messages").select("id,role,content,model,created_at")
+      .eq("conversation_id", id).eq("user_id", actor.id);
+    if (before) query = query.lt("created_at", before);
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(101);
     if (error) throw error;
-    return { messages: data || [] };
+    const page = data || [];
+    return { messages: page.slice(0, 100).reverse(), has_more: page.length > 100 };
   }
   if (action === "edit_message") {
     const id = String(body.message_id || "");
