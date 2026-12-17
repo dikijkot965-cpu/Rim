@@ -10,14 +10,14 @@ The bridge mirrors new Telegram channel publications into an owner-controlled RI
 - Telegram webhook authentication uses a SHA-256-derived Telegram `secret_token`; no additional secret is stored in source control.
 
 ## Configure a mapping
-Call the function with the current RIM user's access token:
+The owner can also configure a mapping in the RIM channel settings under **Автопубликация из Telegram**. Enter a public channel username (for example `@channelname`) or a numeric Telegram channel ID. The same authenticated Edge Function API can be called directly with the current RIM user's access token:
 
 ```http
 POST /functions/v1/telegram-channel-bridge
 Authorization: Bearer <RIM_ACCESS_TOKEN>
 Content-Type: application/json
 
-{"action":"create","telegram_chat_id":-1001234567890,"rim_channel_id":"00000000-0000-0000-0000-000000000000"}
+{"action":"create","telegram_chat_id":"@channelname","rim_channel_id":"00000000-0000-0000-0000-000000000000"}
 ```
 
 The Telegram bot must be an administrator of the source channel. The RIM user must own the destination channel. E2E-enabled RIM channels are rejected because a server-side integration cannot publish plaintext into an encrypted channel.
@@ -36,5 +36,6 @@ Other actions: `list`, `set_active`, `delete`, `setup_webhook`, and `get_bot`.
 
 ## Verification
 - Check `GET /functions/v1/telegram-channel-bridge/health` for service and token configuration (only booleans are returned).
-- Configure the mapping after adding the bot as a Telegram channel administrator.
+- In RIM, open the destination channel → Settings → Автопубликация из Telegram, then enter the source channel username or numeric ID.
+- Add the Telegram bot as an administrator of the source channel before connecting it. The mapping flow verifies this and configures the webhook automatically.
 - Publish a text post and a photo post, then verify the matching RIM posts and delivery ledger.
