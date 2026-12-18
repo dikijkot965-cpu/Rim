@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
+import { assertUpdatePayloadSize, createOperationTracker, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -73,4 +73,21 @@ test('runtime readiness requires a recent successful database poll', () => {
   assert.equal(isRuntimeReady(0, 1000, 60_000), false);
   assert.equal(isRuntimeReady(Number.NaN, 1000, 60_000), false);
   assert.equal(isRuntimeReady(2000, 1000, 60_000), false);
+});
+
+test('runtime waits for fire-and-forget bridge operations before acknowledging an update', async () => {
+  const tracker = createOperationTracker();
+  const events = [];
+  tracker.track(async () => {
+    await Promise.resolve();
+    events.push('first');
+    tracker.track(async () => { events.push('nested'); });
+  });
+  tracker.track(async () => { events.push('second'); });
+  await tracker.drain();
+  assert.deepEqual(events.sort(), ['first', 'nested', 'second']);
+
+  const failed = createOperationTracker();
+  failed.track(async () => { throw new Error('bridge failed'); });
+  await assert.rejects(failed.drain(), /bridge failed/);
 });
