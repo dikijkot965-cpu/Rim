@@ -3588,3 +3588,12 @@ body:not(.rim-app-ready) #app{display:none!important}
 }
 body[data-theme="new-year"] .rim-msg-sheet-panel,body[data-theme="new-year"] .rim-public-profile-hero{border-color:rgba(243,220,162,.38);box-shadow:0 12px 36px rgba(0,0,0,.28)}
 body[data-theme="new-year"] .rim-message-reaction.is-own{border-color:#e8cf97;background:rgba(216,183,110,.2);color:#f3dca2}
+
+
+/* Seasonal sticker shelf: hidden outside the New Year theme. */
+.rim-seasonal-sticker{display:none!important}
+body[data-theme="new-year"] .rim-seasonal-sticker{display:grid!important}
+body[data-theme="new-year"] .sticker-panel{position:relative;overflow:hidden;border:1px solid rgba(243,220,162,.35);background:linear-gradient(145deg,#172b43,#213d56);box-shadow:0 10px 28px rgba(0,0,0,.24)}
+body[data-theme="new-year"] .sticker-panel::before{content:"✦  🎄  ❄  🎁  ✨  🎄  ✦";display:block;grid-column:1/-1;padding:3px 4px 8px;text-align:center;color:#f3dca2;font-size:12px;letter-spacing:2px}
+body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker{border:1px solid rgba(243,220,162,.25);border-radius:14px;background:linear-gradient(145deg,rgba(243,220,162,.14),rgba(83,132,174,.16));box-shadow:inset 0 1px rgba(255,255,255,.08);font-size:27px}
+body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transform:scale(.92);background:rgba(243,220,162,.25)}
