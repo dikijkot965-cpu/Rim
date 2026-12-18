@@ -1,66 +1,48 @@
 import { escapeHtml } from '../core/html.js';
 
 const QUICK_COMMANDS = [
-  ['Справка','/help'],['Обзор','/menu'],['Статистика','/stats'],['Правила','/rules'],['Администраторы','/admins'],
-  ['Предупреждения','/warnings'],['Команды','/commands'],['Триггеры','/trigger list'],['Правила: изменить','/setrules'],['Приветствие: изменить','/setwelcome'],
-  ['Фильтры: состояние','/filter status'],['Запретить ссылки','/filter links on'],['Разрешить ссылки','/filter links off'],['Список фильтров','/filter words'],
-  ['Баланс','/balance'],['Ежедневная награда','/daily'],['Викторина','/quiz'],
-  ['Магазин','/shop'],['Инвентарь','/inventory'],['Рынок','/market'],['Топ экономики','/economy_top'],
-  ['Кланы','/clan'],['Напоминания','/remind'],['Опрос','/poll'],['Голосование','/vote'],['Результаты опроса','/pollresults'],['Жалобы','/reports'],['Ранг','/rank'],['Передать жетоны','/pay'],['Начислить жетоны','/grant'],['Репутация','/rep'],['Топ','/top'],['Награды','/awards']
+  ['Меню', 'меню', 'Команды, доступные в этой группе.'],
+  ['Помощь', 'помощь', 'Краткая справка по Злыде.'],
+  ['Статистика', 'статистика', 'Сводка по участникам и модерации.'],
+  ['Правила', 'правила', 'Показывает правила группы.'],
+  ['Администраторы', 'админы', 'Владелец и администраторы группы.'],
+  ['Предупреждения', 'предупреждения', 'Активные предупреждения.'],
+  ['Команды', 'команды', 'Список доступных команд.'],
+  ['Баланс', 'баланс', 'Ваши внутренние игровые жетоны.'],
+  ['Проверка связи', 'пинг', 'Проверяет, отвечает ли Злыдя.'],
+  ['Информация', 'инфо', 'Название группы и число участников.']
 ];
 
-const COMMAND_DESCRIPTIONS = {
-  '/menu': 'Показывает меню с командами, доступными в этой группе.',
-  '/stats': 'Сводная статистика активности участников.',
-  '/rules': 'Показывает правила группы.',
-  '/admins': 'Список владельца и администраторов.',
-  '/warnings': 'Просмотр предупреждений участников.',
-  '/commands': 'Список доступных команд.',
-  '/trigger list': 'Список автоматических триггеров.',
-  '/setrules': 'Изменить правила группы (администратор).',
-  '/setwelcome': 'Настроить приветствие новых участников.',
-  '/filter status': 'Текущее состояние фильтров.',
-  '/filter links on': 'Запретить ссылки в группе.',
-  '/filter links off': 'Разрешить ссылки в группе.',
-  '/filter words': 'Показать фильтры запрещённых слов.',
-  '/balance': 'Ваш баланс внутренних жетонов.',
-  '/daily': 'Получить ежедневную награду.',
-  '/quiz': 'Запустить викторину.',
-  '/shop': 'Каталог предметов за внутренние жетоны.',
-  '/inventory': 'Ваши предметы и покупки.',
-  '/market': 'Объявления внутреннего рынка.',
-  '/economy_top': 'Рейтинг по балансу жетонов.',
-  '/clan': 'Информация и управление кланом.',
-  '/remind': 'Создать напоминание для чата.',
-  '/poll': 'Создать опрос.',
-  '/vote': 'Проголосовать в опросе.',
-  '/pollresults': 'Показать результаты опроса.',
-  '/reports': 'Очередь жалоб для модераторов.',
-  '/rank': 'Назначить ранг участнику (администратор).',
-  '/pay': 'Перевести жетоны участнику.',
-  '/grant': 'Начислить жетоны участнику (администратор).',
-  '/rep': 'Посмотреть репутацию участника.',
-  '/top': 'Рейтинг участников по репутации.',
-  '/awards': 'Список полученных наград.'
-};
+const COMMAND_DESCRIPTIONS = Object.fromEntries(QUICK_COMMANDS.map(([label, command, description]) => [command, description]));
 
 const field = (value, max, label) => {
   const text = String(value ?? '').trim();
-  if (!text || text.length > max || /[\r\n|]/.test(text)) throw new Error(label + ': заполните поле (до ' + max + ' символов), без переносов строк и символа |.');
+  if (!text || text.length > max || /[\r\n|]/.test(text)) {
+    throw new Error(label + ': заполните поле (до ' + max + ' символов), без переносов строк и символа |.');
+  }
   return text;
 };
+
+/** Russian words are first-class commands; slash-prefixed legacy commands remain accepted. */
+export function isZladenCommandText(value) {
+  const text = String(value ?? '').trim();
+  if (!text || text.length > 1000 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text)) return false;
+  return /^(?:[/!.][^\s]+|[а-яё][а-яё0-9_-]*)(?:\s|$)/i.test(text);
+}
 
 export function buildZladenTriggerCommand({ name, matchType, matchValue, actionType, actionValue }) {
   const triggerName = field(name, 80, 'Название триггера');
   const value = field(matchValue, 160, 'Фраза-триггер');
   if (value.length < 2) throw new Error('Фраза-триггер должна содержать минимум два символа.');
-  if (!['contains','starts_with','equals'].includes(matchType)) throw new Error('Неизвестный тип совпадения.');
+  if (!['contains', 'starts_with', 'equals'].includes(matchType)) throw new Error('Неизвестный тип совпадения.');
   let action;
   if (actionType === 'reply') action = 'reply:' + field(actionValue, 1000, 'Ответ триггера');
   else if (actionType === 'grant') {
     const rawPoints = String(actionValue ?? '').trim();
     const points = Number(rawPoints);
-    if (!/^\d+$/.test(rawPoints) || !Number.isInteger(points) || points < 1 || points > 1000) throw new Error('Награда должна быть от 1 до 1000 жетонов.');
+    if (!/^\d+$/.test(rawPoints) || !Number.isInteger(points) || points < 1 || points > 1000) {
+      throw new Error('Награда должна быть от 1 до 1000 жетонов.');
+    }
     action = 'grant:' + points;
   } else throw new Error('Неизвестное действие триггера.');
   return '/trigger add ' + triggerName + ' | ' + matchType + ':' + value + ' | ' + action;
@@ -72,36 +54,49 @@ export function buildZladenJoinTriggerCommand({ name, text }) {
 
 export class ZladenGroupConsoleController {
   constructor({ client, getUser, zladenService = null, notify = () => {}, documentRef = globalThis.document, windowRef = globalThis.window, logger = null } = {}) {
-    this.client = client; this.getUser = getUser; this.zladenService = zladenService;
-    this.notify = notify; this.document = documentRef; this.window = windowRef; this.logger = logger;
-    this.group = null; this.root = null;
+    this.client = client;
+    this.getUser = getUser;
+    this.zladenService = zladenService;
+    this.notify = notify;
+    this.document = documentRef;
+    this.window = windowRef;
+    this.logger = logger;
+    this.group = null;
+    this.root = null;
+    this.connecting = false;
     this.onClick = event => { void this.#click(event); };
     this.onSubmit = event => { void this.#submit(event); };
   }
 
   async open(conversationId) {
+    this.dispose();
     const user = this.getUser?.();
     if (!user?.id) return this.#say('Для управления Злыдей войдите в РИМ.');
-    const result = await this.client.from('conversations').select('id,type,title,created_by,e2e_mode').eq('id', conversationId).maybeSingle();
+
+    const result = await this.client.from('conversations')
+      .select('id,type,title,created_by,e2e_mode')
+      .eq('id', conversationId)
+      .maybeSingle();
     const group = result.data;
     if (result.error || !group || group.type !== 'group') return this.#say('Группа не найдена.');
-    if (['required','pending'].includes(group.e2e_mode)) return this.#say('Злыдя отключён в защищённых беседах E2E. Панель недоступна.');
-    const member = await this.client.from('conversation_members').select('role').eq('conversation_id', conversationId).eq('user_id', user.id).maybeSingle();
-    if (member.error || (!member.data && String(group.created_by) !== String(user.id))) return this.#say('Вы не состоите в этой группе.');
-    if (String(group.created_by) !== String(user.id) && !['owner','admin'].includes(member.data?.role)) return this.#say('Центр управления доступен владельцу и администраторам группы.');
+    if (['required', 'pending'].includes(group.e2e_mode)) {
+      return this.#say('Злыдя отключён в защищённых беседах E2E. Добавление и команды недоступны.');
+    }
+
+    const member = await this.client.from('conversation_members')
+      .select('role')
+      .eq('conversation_id', conversationId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (member.error || (!member.data && String(group.created_by) !== String(user.id))) {
+      return this.#say('Вы не состоите в этой группе.');
+    }
+    if (String(group.created_by) !== String(user.id) && !['owner', 'admin'].includes(member.data?.role)) {
+      return this.#say('Подключать бота и управлять им могут владелец и администраторы группы.');
+    }
+
     this.group = group;
-    let botJoined = false;
-    try {
-      const profile = await this.zladenService?.getPublicProfile?.();
-      const username = profile?.value?.username;
-      if (profile?.ok && username) {
-        const bot = await this.client.from('profiles').select('id').eq('username', username).maybeSingle();
-        if (bot.data?.id) {
-          const membership = await this.client.from('conversation_members').select('user_id').eq('conversation_id', conversationId).eq('user_id', bot.data.id).maybeSingle();
-          botJoined = !!membership.data;
-        }
-      }
-    } catch (error) { this.logger?.warn?.('zladen.console.bot_check_failed', { message: error?.message }); }
+    const botJoined = await this.#isBotMember(conversationId);
     this.window?.showModal?.(this.#html(group, botJoined));
     this.root = this.document?.querySelector?.('[data-rim-zladen-console]');
     this.root?.addEventListener?.('click', this.onClick);
@@ -109,26 +104,98 @@ export class ZladenGroupConsoleController {
     return true;
   }
 
+  async #isBotMember(conversationId) {
+    try {
+      const profile = await this.zladenService?.getPublicProfile?.();
+      const username = profile?.value?.username;
+      if (!profile?.ok || !username) return false;
+      const bot = await this.client.from('profiles').select('id').eq('username', username).maybeSingle();
+      if (bot.error || !bot.data?.id) return false;
+      const membership = await this.client.from('conversation_members')
+        .select('user_id')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', bot.data.id)
+        .maybeSingle();
+      return !!membership.data;
+    } catch (error) {
+      this.logger?.warn?.('zladen.console.bot_check_failed', { message: error?.message });
+      return false;
+    }
+  }
+
   #html(group, botJoined) {
-    const disabled = botJoined ? '' : ' disabled';
-    const buttons = QUICK_COMMANDS.map(([label, command]) => '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '"><b>' + escapeHtml(label) + '</b><code>' + escapeHtml(command) + '</code><span class="rim-zc-muted">' + escapeHtml(COMMAND_DESCRIPTIONS[command] || 'Отправляет соответствующую команду Злыде.') + '</span></button>').join('');
-    return '<section class="rim-zladen-console" data-rim-zladen-console>' +
-      '<style>.rim-zladen-console{max-height:82vh;overflow:auto;color:var(--text)}.rim-zc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rim-zc-card{padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--panel)}.rim-zc-grid button{display:grid;text-align:left;gap:4px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:inherit}.rim-zc-grid code,.rim-zc-muted{font-size:12px;color:var(--muted)}.rim-zc-form{display:grid;gap:8px}.rim-zc-form input,.rim-zc-form select,.rim-zc-form textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:inherit}.rim-zc-form textarea{min-height:70px}.rim-zc-form button{padding:10px;border:0;border-radius:10px;background:var(--gold);color:#17130d;font-weight:700}@media(max-width:420px){.rim-zc-grid{grid-template-columns:1fr}}</style>' +
-      '<header><div class="rim-zc-muted">RIM · СИСТЕМНЫЙ ПОМОЩНИК</div><h2>Центр управления Злыдей</h2><p>' + escapeHtml(group.title || 'Группа') + '</p><button type="button" data-zc="close">Закрыть</button></header>' +
-      '<div class="rim-zc-card">' + (botJoined ? 'Злыдя подключён. Права команд проверяет сервер.' : 'Злыдя не подключён к группе. <button type="button" data-zc="connect">Подключить Злыдю</button>') + '</div>' +
-      '<section class="rim-zc-card"><h3>Быстрые команды</h3><div class="rim-zc-grid">' + buttons + '</div><p class="rim-zc-muted">Ответы появятся в переписке группы. В беседах с обязательным E2E команды отключены.</p></section>' +
-      '<section class="rim-zc-card"><h3>Создать текстовый триггер</h3><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить жетоны раз в день</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Ответ или число жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
-      '<section class="rim-zc-card"><h3>Приветствие новых участников</h3><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
-      '<section class="rim-zc-card"><h3>Удалить триггер</h3><form class="rim-zc-form" data-zcf="delete"><input name="id" required minlength="8" maxlength="32" pattern="[0-9a-fA-F]{8,32}" placeholder="Первые 8–32 символа ID"><button type="submit">Удалить</button></form><p class="rim-zc-muted">Сначала выполните /trigger list.</p></section>' +
-      '<section class="rim-zc-card"><h3>Своя команда</h3><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="/warn UUID причина или /rank UUID 1 помощник"><button type="submit">Отправить</button></form><p class="rim-zc-muted">Жетоны — внутренние очки без денежной стоимости.</p></section></section>';
+    const title = escapeHtml(group.title || 'Группа');
+    const status = botJoined
+      ? '<div class="rim-zc-status is-ready"><span class="rim-zc-status-dot"></span><div><b>Злыдя подключён</b><small>Команды и права проверяются сервером.</small></div></div>'
+      : '<div class="rim-zc-status is-pending"><span class="rim-zc-status-dot"></span><div><b>Злыдя пока не в группе</b><small>Подключение займёт один шаг. Права модератора автоматически не выдаются.</small></div></div>';
+    const connect = botJoined ? '' : '<section class="rim-zc-onboarding"><div class="rim-zc-step"><span>1</span><div><b>Добавьте Злыдю</b><small>Системный бот появится в списке участников группы.</small></div></div><div class="rim-zc-step"><span>2</span><div><b>Проверьте приветствие</b><small>Злыдя отправит отдельное сообщение о подключении.</small></div></div><div class="rim-zc-step"><span>3</span><div><b>Отправьте «меню»</b><small>Бот покажет доступные команды.</small></div></div><button class="rim-zc-primary" type="button" data-zc="connect">Подключить Злыдю к группе</button></section>';
+    const buttons = QUICK_COMMANDS.map(([label, command, description]) =>
+      '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '">' +
+      '<span class="rim-zc-command-icon" aria-hidden="true">›</span><span class="rim-zc-command-copy"><b>' + escapeHtml(label) +
+      '</b><small>' + escapeHtml(description) + '</small></span><code>' + escapeHtml(command) + '</code></button>'
+    ).join('');
+
+    return '<section class="rim-zladen-console" data-rim-zladen-console role="dialog" aria-modal="true" aria-labelledby="rim-zc-title">' +
+      '<style>' +
+      '.rim-zladen-console{max-height:min(88dvh,900px);overflow:auto;padding:clamp(14px,3vw,24px);color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:20px;box-sizing:border-box}' +
+      '.rim-zc-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}.rim-zc-brand{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#21190c;font-size:26px;font-weight:900}' +
+      '.rim-zc-head-copy{flex:1;min-width:0}.rim-zc-kicker{font-size:10px;letter-spacing:.16em;color:var(--gold);font-weight:800}.rim-zc-head h2{margin:4px 0;font-size:clamp(20px,4vw,27px)}.rim-zc-head p{margin:0;color:var(--muted);overflow-wrap:anywhere}' +
+      '.rim-zc-close{border:1px solid var(--border);border-radius:11px;background:var(--panel2);color:inherit;padding:9px 12px}' +
+      '.rim-zc-status{display:flex;gap:11px;align-items:center;padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);margin:14px 0}.rim-zc-status b,.rim-zc-status small{display:block}.rim-zc-status small{margin-top:3px;color:var(--muted);line-height:1.4}.rim-zc-status-dot{width:10px;height:10px;border-radius:50%;background:#c58a36;flex:none}.rim-zc-status.is-ready .rim-zc-status-dot{background:#399b70}' +
+      '.rim-zc-onboarding,.rim-zc-card{padding:16px;margin:12px 0;border:1px solid var(--border);border-radius:16px;background:var(--panel2)}.rim-zc-step{display:flex;gap:11px;align-items:flex-start;margin:5px 0 15px}.rim-zc-step>span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:9px;background:var(--surface);color:var(--gold);font-weight:800}.rim-zc-step b,.rim-zc-step small{display:block}.rim-zc-step small{color:var(--muted);margin-top:3px;line-height:1.4}' +
+      '.rim-zc-primary,.rim-zc-form button{width:100%;padding:12px 15px;border:0;border-radius:12px;background:var(--gold);color:#21190c;font-weight:800}.rim-zc-primary:disabled{opacity:.55}' +
+      '.rim-zc-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.rim-zc-section-head h3{margin:0;font-size:16px}.rim-zc-section-head small{color:var(--muted)}' +
+      '.rim-zc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rim-zc-grid button{display:flex;align-items:center;gap:9px;min-width:0;text-align:left;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:inherit}.rim-zc-grid button:disabled{opacity:.5}.rim-zc-command-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:9px;background:var(--surface);color:var(--gold);font-size:20px}.rim-zc-command-copy{flex:1;min-width:0}.rim-zc-command-copy b,.rim-zc-command-copy small{display:block}.rim-zc-command-copy small{margin-top:3px;color:var(--muted);font-size:11px;line-height:1.3}.rim-zc-grid code{font-size:11px;color:var(--gold);white-space:nowrap}' +
+      '.rim-zc-form{display:grid;gap:9px}.rim-zc-form input,.rim-zc-form select,.rim-zc-form textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:inherit}.rim-zc-form textarea{min-height:76px;resize:vertical}.rim-zc-note{font-size:12px;color:var(--muted);line-height:1.5;margin:9px 0 0}.rim-zc-command-help{padding:12px;border-radius:12px;background:var(--panel);font-size:13px;line-height:1.65;overflow-wrap:anywhere}.rim-zc-command-help code{color:var(--gold)}' +
+      '@media(max-width:520px){.rim-zc-grid{grid-template-columns:1fr}.rim-zc-grid button{padding:12px}.rim-zc-grid code{margin-left:auto}.rim-zladen-console{border-radius:16px}}' +
+      '</style>' +
+      '<header class="rim-zc-head"><div class="rim-zc-brand" aria-hidden="true">З</div><div class="rim-zc-head-copy"><div class="rim-zc-kicker">RIM · СИСТЕМНЫЙ ПОМОЩНИК</div><h2 id="rim-zc-title">Злыдя в группе</h2><p>' + title + '</p></div><button class="rim-zc-close" type="button" data-zc="close" aria-label="Закрыть">✕</button></header>' +
+      status + connect +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Быстрые команды</h3><small>Русский ввод</small></div><div class="rim-zc-grid">' + buttons + '</div><p class="rim-zc-note">Ответы Злыди отправляются отдельными сообщениями и привязываются к исходной команде. В E2E-защищённых беседах бот не работает.</p></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Модерация</h3><small>Только для администраторов</small></div><div class="rim-zc-command-help"><code>бан @username причина</code><br><code>разбан @username</code><br><code>мут @username 10 причина</code><br><code>размут @username</code><br><code>кик @username</code><br><code>варн @username причина</code><br><code>предупреждения @username</code></div><p class="rim-zc-note">Команды не дают Злыде дополнительных прав: он использует только полномочия, проверенные на сервере.</p></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Автоматизация</h3><small>Для администраторов</small></div><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название триггера"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза-триггер"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить внутренние жетоны</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Текст ответа или количество жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или /trigger list"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
   }
 
   async #click(event) {
     const button = event.target?.closest?.('[data-zc]');
     if (!button || !this.root?.contains?.(button)) return;
-    if (button.dataset.zc === 'close') { this.window?.closeModal?.(); return; }
-    if (button.dataset.zc === 'connect') { await this.window?.rimGroupAddZladen?.(this.group?.id); return; }
-    if (button.dataset.zc === 'preset') await this.sendCommand(button.dataset.command || '');
+    if (button.dataset.zc === 'close') {
+      this.window?.closeModal?.();
+      this.dispose();
+      return;
+    }
+    if (button.dataset.zc === 'connect') {
+      if (this.connecting) return;
+      this.connecting = true;
+      button.disabled = true;
+      button.textContent = 'Подключаем Злыдю…';
+      try {
+        const result = await this.window?.rimGroupAddZladen?.(this.group?.id);
+        if (result?.ok) {
+          const id = this.group?.id;
+          await this.open(id);
+        } else {
+          button.disabled = false;
+          button.textContent = 'Повторить подключение';
+        }
+      } catch (error) {
+        this.logger?.warn?.('zladen.console.connect_failed', { message: error?.message });
+        button.disabled = false;
+        button.textContent = 'Повторить подключение';
+        this.#say('Не удалось подключить Злыдю. Проверьте связь и повторите попытку.');
+      } finally {
+        this.connecting = false;
+      }
+      return;
+    }
+    if (button.dataset.zc === 'preset') {
+      if (button.disabled) return;
+      button.disabled = true;
+      try { await this.sendCommand(button.dataset.command || ''); }
+      finally { if (this.root?.contains?.(button)) button.disabled = false; }
+    }
   }
 
   async #submit(event) {
@@ -138,38 +205,49 @@ export class ZladenGroupConsoleController {
     const data = new FormData(form);
     try {
       let command = '';
-      if (form.dataset.zcf === 'trigger') command = buildZladenTriggerCommand({
-        name: data.get('name'), matchType: data.get('matchType'), matchValue: data.get('matchValue'),
-        actionType: data.get('actionType'), actionValue: data.get('actionValue')
-      });
-      else if (form.dataset.zcf === 'join') command = buildZladenJoinTriggerCommand({ name: data.get('name'), text: data.get('text') });
-      else if (form.dataset.zcf === 'delete') {
-        const id = field(data.get('id'), 32, 'ID');
-        if (!/^[0-9a-fA-F]{8,32}$/.test(id)) throw new Error('Некорректный ID триггера.');
-        command = '/trigger del ' + id;
+      if (form.dataset.zcf === 'trigger') {
+        command = buildZladenTriggerCommand({
+          name: data.get('name'), matchType: data.get('matchType'), matchValue: data.get('matchValue'),
+          actionType: data.get('actionType'), actionValue: data.get('actionValue')
+        });
+      } else if (form.dataset.zcf === 'join') {
+        command = buildZladenJoinTriggerCommand({ name: data.get('name'), text: data.get('text') });
       } else if (form.dataset.zcf === 'command') {
-        command = field(data.get('command'), 1000, 'Команда');
-        if (!/^[/!.]/.test(command)) throw new Error('Команда должна начинаться с /, ! или .');
+        command = String(data.get('command') ?? '').trim();
+        if (!isZladenCommandText(command)) throw new Error('Введите русскую команду или команду старого формата.');
       }
       if (command && await this.sendCommand(command)) form.reset();
-    } catch (error) { this.#say(error?.message || 'Не удалось подготовить команду.'); }
+    } catch (error) {
+      this.#say(error?.message || 'Не удалось подготовить команду.');
+    }
   }
 
   async sendCommand(command) {
     const user = this.getUser?.();
     const text = String(command || '').trim();
-    if (!this.group?.id || !user?.id || !/^[/!.][^\r\n]{1,999}$/.test(text)) return this.#say('Некорректная команда.');
-    const group = await this.client.from('conversations').select('id,type,e2e_mode').eq('id', this.group.id).maybeSingle();
-    if (group.error || !group.data || group.data.type !== 'group' || ['required','pending'].includes(group.data.e2e_mode)) return this.#say('Команда не отправлена: группа недоступна или защищена E2E.');
-    const id = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
+    if (!this.group?.id || !user?.id || !isZladenCommandText(text)) return this.#say('Некорректная команда.');
+    const group = await this.client.from('conversations')
+      .select('id,type,e2e_mode')
+      .eq('id', this.group.id)
+      .maybeSingle();
+    if (group.error || !group.data || group.data.type !== 'group' || ['required', 'pending'].includes(group.data.e2e_mode)) {
+      return this.#say('Команда не отправлена: группа недоступна или защищена E2E.');
+    }
+
+    const randomId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
     const result = await this.client.from('chat_messages').insert({
-      conversation_id: this.group.id, sender_id: user.id, body: text, client_message_id: 'zladen-ui:' + id
+      conversation_id: this.group.id,
+      sender_id: user.id,
+      body: text,
+      client_message_id: 'zladen-ui:' + randomId
     }).select('id').maybeSingle();
+
     if (result.error) {
-      this.logger?.warn?.('zladen.console.command_failed', { command: text.split(' ')[0], message: result.error.message });
+      this.logger?.warn?.('zladen.console.command_failed', { command: text.split(/\s+/)[0], message: result.error.message });
       this.#say(result.error.message || 'Не удалось отправить команду.');
       return false;
     }
+
     this.window?.closeModal?.();
     try {
       await this.window?.openConversation?.(this.group.id);
@@ -177,16 +255,20 @@ export class ZladenGroupConsoleController {
     } catch (error) {
       this.logger?.warn?.('zladen.console.open_chat_after_command.failed', { message: error?.message });
     }
-    this.#say('Команда отправлена. Ответ Злыди появится в переписке.');
+    this.#say('Команда отправлена. Ответ Злыди появится в переписке группы.');
     return true;
   }
 
-  #say(message) { this.notify(String(message || 'Неизвестная ошибка')); return false; }
+  #say(message) {
+    this.notify(String(message || 'Неизвестная ошибка'));
+    return false;
+  }
 
   dispose() {
     this.root?.removeEventListener?.('click', this.onClick);
     this.root?.removeEventListener?.('submit', this.onSubmit);
     this.root = null;
     this.group = null;
+    this.connecting = false;
   }
 }
