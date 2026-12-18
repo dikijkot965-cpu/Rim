@@ -3,27 +3,14 @@ import assert from 'node:assert/strict';
 import { GroupDirectoryRepository } from '../src/infrastructure/supabase/group-directory-repository.js';
 import { GroupDirectoryController, renderPublicGroupDirectory } from '../src/application/group-directory-controller.js';
 
-function queryClient({ groups = [], memberships = [], signed = [], fail = null } = {}) {
+function queryClient({ groups = [], signed = [], failRpc = false } = {}) {
   const calls = [];
   return {
     calls,
-    from(table) {
-      const state = { table, filters: [], inFilters: [], notFilters: [], orders: [], limit: null };
-      const query = {
-        select(columns) { state.columns = columns; return this; },
-        eq(column, value) { state.filters.push([column, value]); return this; },
-        in(column, values) { state.inFilters.push([column, values]); return this; },
-        not(column, operator, value) { state.notFilters.push([column, operator, value]); return this; },
-        order(column, options) { state.orders.push([column, options]); return this; },
-        limit(value) { state.limit = value; return this; },
-        then(resolve, reject) {
-          calls.push(state);
-          if (fail === table) return Promise.resolve({ data: null, error: new Error(table + ' failed') }).then(resolve, reject);
-          const data = table === 'conversations' ? groups : table === 'conversation_members' ? memberships : [];
-          return Promise.resolve({ data, error: null }).then(resolve, reject);
-        }
-      };
-      return query;
+    async rpc(name, args) {
+      calls.push({ name, args });
+      if (failRpc) return { data: null, error: new Error('RPC failed') };
+      return { data: groups, error: null };
     },
     storage: {
       from(bucket) {
@@ -50,15 +37,14 @@ function fakeRoot() {
   };
 }
 
-test('group directory repository asks RLS for public non-secret groups and filters protected rows defensively', async () => {
+test('group directory repository uses the least-privilege RPC and filters unsafe projections defensively', async () => {
   const client = queryClient({
     groups: [
-      { id: 'g1', title: 'Открытая', type: 'group', is_private: false, is_secret: false, e2e_mode: 'off', avatar_path: 'g1.png' },
-      { id: 'g2', title: 'Секретная', type: 'group', is_private: false, is_secret: true, e2e_mode: 'off' },
-      { id: 'g3', title: 'E2E', type: 'group', is_private: false, is_secret: false, e2e_mode: 'required' },
-      { id: 'g4', title: 'Личная', type: 'group', is_private: true, is_secret: false, e2e_mode: 'off' }
+      { id: 'g1', title: 'Открытая', description: 'Клуб', avatar_path: 'g1.png', is_member: true },
+      { id: 'g2', title: 'Секретная', is_secret: true, is_member: false },
+      { id: 'g3', title: 'E2E', e2e_mode: 'required', is_member: false },
+      { id: 'g4', title: 'Личная', is_private: true, is_member: false }
     ],
-    memberships: [{ conversation_id: 'g1' }],
     signed: [{ path: 'g1.png', signedUrl: 'https://storage.example/g1.png' }]
   });
   const result = await new GroupDirectoryRepository(client).getDirectory('u1');
@@ -66,26 +52,19 @@ test('group directory repository asks RLS for public non-secret groups and filte
   assert.deepEqual(result.value.groups.map(group => group.id), ['g1']);
   assert.deepEqual(result.value.joinedGroupIds, ['g1']);
   assert.equal(result.value.groups[0].avatar_url, 'https://storage.example/g1.png');
-  const groupQuery = client.calls.find(call => call.table === 'conversations');
-  assert.deepEqual(groupQuery.filters, [['type', 'group'], ['is_private', false], ['is_secret', false]]);
-  assert.deepEqual(groupQuery.notFilters, [['e2e_mode', 'in', '(pending,required)']]);
-  assert.equal(groupQuery.limit, 100);
-  const memberQuery = client.calls.find(call => call.table === 'conversation_members');
-  assert.deepEqual(memberQuery.filters, [['user_id', 'u1']]);
-  assert.deepEqual(memberQuery.inFilters, [['conversation_id', ['g1']]]);
+  assert.deepEqual(client.calls, [{
+    name: 'rim_group_directory_list',
+    args: { p_search: '', p_limit: 100, p_offset: 0 }
+  }]);
 });
 
-test('group directory repository rejects missing users and propagates membership failures', async () => {
+test('group directory repository rejects missing users and propagates RPC failures', async () => {
   const missing = await new GroupDirectoryRepository(queryClient()).getDirectory('');
   assert.equal(missing.ok, false);
   assert.match(missing.error.message, /вход в РИМ/);
-  const client = queryClient({
-    groups: [{ id: 'g1', title: 'Открытая', type: 'group', is_private: false, is_secret: false, e2e_mode: 'off' }],
-    fail: 'conversation_members'
-  });
-  const failed = await new GroupDirectoryRepository(client).getDirectory('u1');
+  const failed = await new GroupDirectoryRepository(queryClient({ failRpc: true })).getDirectory('u1');
   assert.equal(failed.ok, false);
-  assert.match(failed.error.message, /conversation_members failed/);
+  assert.match(failed.error.message, /RPC failed/);
 });
 
 test('public group cards escape untrusted text and expose only data actions', () => {
