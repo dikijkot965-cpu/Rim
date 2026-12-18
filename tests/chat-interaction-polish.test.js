@@ -26,8 +26,11 @@ test('profile, message reactions and header gesture contracts remain present', a
   const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
   const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
   const decorations = await readFile(new URL('../src/application/message-decorations-controller.js', import.meta.url), 'utf8');
-  assert.match(css, /\.rim-public-profile-hero\{flex-direction:column/);
-  assert.match(css, /\.rim-public-profile-actions\{grid-template-columns:minmax\(0,1fr\)/);
+  const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('rim.css') < html.indexOf('rim-seasonal-ui.css'), 'the final profile overrides must be loaded last');
+  assert.match(seasonalCss, /\.rim-public-profile-hero\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(seasonalCss, /\.rim-public-profile-actions\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /\.rim-msg-sheet-panel\{position:fixed!important/);
   assert.match(decorations, /from\('message_reactions'\)/);
   assert.match(decorations, /data-rim-reaction/);
@@ -46,6 +49,10 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   assert.match(renderer, /viewportWidth <= 600/);
   assert.match(html, /rim-seasonal-sticker/);
   assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
+  assert.match(seasonalCss, /\.rim-public-profile\{[\s\S]*?overflow-x:hidden/);
+  const profile = await readFile(new URL('../src/application/profile-controller.js', import.meta.url), 'utf8');
+  assert.match(profile, /bindPublicProfileGestures/);
+  assert.match(profile, /rimSearchInConversation/);
 });
 
 
