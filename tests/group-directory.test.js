@@ -61,6 +61,20 @@ test('group directory repository uses the least-privilege RPC and filters unsafe
   assert.equal(searchClient.calls[0].args.p_search, 'книги');
 });
 
+test('group directory repository returns a bounded next-page cursor', async () => {
+  const client = queryClient({
+    groups: [
+      { id: 'g1', title: 'Группа 1', is_member: false },
+      { id: 'g2', title: 'Группа 2', is_member: true }
+    ]
+  });
+  const result = await new GroupDirectoryRepository(client, { limit: 2 }).getDirectory('u1', { offset: 4 });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.hasMore, true);
+  assert.equal(result.value.nextOffset, 6);
+  assert.equal(client.calls[0].args.p_offset, 4);
+});
+
 test('group directory repository rejects missing users and propagates RPC failures', async () => {
   const missing = await new GroupDirectoryRepository(queryClient()).getDirectory('');
   assert.equal(missing.ok, false);
@@ -78,6 +92,28 @@ test('public group cards escape untrusted text and expose only data actions', ()
   assert.match(html, /&quot; onmouseover=&quot;bad/);
   assert.match(html, /data-rgd-action="join"/);
   assert.doesNotMatch(html, /\sonclick=/);
+});
+
+test('public group directory appends pages without duplicating cards', async () => {
+  const root = fakeRoot();
+  const controller = new GroupDirectoryController({
+    repository: { async getDirectory(_userId, { offset }) {
+      return offset === 0
+        ? { ok: true, value: { groups: [{ id: 'g1', title: 'Первая группа' }], joinedGroupIds: [], hasMore: true, nextOffset: 1 } }
+        : { ok: true, value: { groups: [{ id: 'g1', title: 'Первая группа обновлена' }, { id: 'g2', title: 'Вторая группа' }], joinedGroupIds: ['g2'], hasMore: false, nextOffset: 3 } };
+    } },
+    groupCommands: {}, getUser: () => ({ id: 'u1' }),
+    documentRef: { querySelector: () => root }, windowRef: { showModal: () => true }
+  });
+  controller.root = root;
+  await controller.load();
+  assert.match(root.list.innerHTML, /Показать ещё/);
+  await controller.handleClick({ target: { closest: () => ({ dataset: { rgdAction: 'more' } }) } });
+  assert.match(root.list.innerHTML, /Первая группа обновлена/);
+  assert.match(root.list.innerHTML, /Вторая группа/);
+  assert.doesNotMatch(root.list.innerHTML, /Показать ещё/);
+  assert.equal((root.list.innerHTML.match(/data-group-id="g1"/g) || []).length, 1);
+  controller.dispose();
 });
 
 test('public group directory sends search terms to the RPC and ignores stale search responses', async () => {
