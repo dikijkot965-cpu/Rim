@@ -4,11 +4,14 @@ This service is the separate execution plane for user-authored bot JavaScript. I
 
 ## What it does
 
-- Polls `rim_bots`, `rim_bot_runtime_state`, `rim_bot_projects`, `rim_bot_project_files`, and `rim_bot_updates` using a server-side Supabase service key.
+- Polls `rim_bots`, `rim_bot_runtime_state`, `rim_bot_projects`, `rim_bot_project_files`, and the leased `rim_bot_updates` queue using a server-side Supabase service key.
+- Rotates through active bots in bounded pages so bots beyond the first batch are not starved.
+- Claims each running bot through an atomic heartbeat lease; a second runtime instance cannot process the same bot while its lease is fresh.
 - Runs each bot's `entry_file` in a persistent `isolated-vm` isolate.
 - Exposes only the `RIM` facade to untrusted code: `RIM.onMessage(handler)`, `RIM.sendMessage(chatId,text)`, `RIM.setMyCommands(commands)`, and `RIM.log(...values)`.
 - Does not expose Node.js globals, `require`, `process`, environment variables, the Supabase key, unrestricted `fetch`, or filesystem access to bot code.
-- Enforces per-isolate memory and synchronous execution time limits. The Docker container is read-only, non-root, drops Linux capabilities, and has an overall memory/CPU/PID budget.
+- Enforces per-isolate memory, source-size, payload-size and execution-time limits. Failed updates use bounded exponential retries and move to a dead-letter state after five attempts. The Docker container is read-only, non-root, drops Linux capabilities, and has an overall memory/CPU/PID budget.
+- Rejects bot sends to E2E-required, pending, or secret conversations; message capture also excludes those scopes.
 
 ## Deployment
 
@@ -38,8 +41,9 @@ RIM.onMessage(async update => {
 
 ## Operational limits
 
-- One runtime instance currently claims up to 8 active bots. Horizontal multi-instance leases are not implemented yet.
-- If the process crashes after handling an update but before marking it consumed, the update may be delivered again (at-least-once). A handler error is logged and that update is marked consumed rather than retried. Handler side effects should be idempotent.
+- One runtime instance processes up to 8 active bots per poll by default; the cursor rotates fairly. Increase `RIM_RUNTIME_BOTS_PER_TICK` only after measuring database and CPU capacity.
+- Bot update delivery is at-least-once. A claimed update has a 90-second lease; expired claims can be recovered by another runtime instance. Handler failures retry with exponential backoff and are dead-lettered after five attempts. Successful handler side effects can be repeated if the worker crashes before acknowledgement, so handlers must be idempotent.
+- Runtime leases coordinate multiple instances, but a production deployment still needs monitoring, capacity testing, backups and a tested recovery procedure.
 - Persistent JavaScript heap state survives between updates while the runtime process remains alive; it is lost on restart. Bots should store durable state in their own future bot storage API, not rely on in-memory variables.
 - This is a first operational runner, not a complete Telegram-compatible bot platform. Webhooks, inline keyboards, callback queries, file APIs, bot web apps, package dependencies, secret vault, per-bot database, and billing/quotas remain future work.
-- Review and test the container on a dedicated host before exposing it to public users. `isolated-vm` is a security boundary component, but no sandbox should be treated as immune to native runtime vulnerabilities.
+- The runtime host is **not deployed by this repository change**. Provision a dedicated host and test the container before exposing it to public users. `isolated-vm` is a security boundary component, but no sandbox should be treated as immune to native runtime vulnerabilities.

@@ -90,3 +90,13 @@ Iteration 140 не является полным Iris clone. Некоторые 
 - Group picker ожидает результат добавления, показывает ограничения владельца/администратора и E2E, не выдаёт боту права администратора и открывает панель после успешного подключения.
 - Групповая аналитика загружается в панель через authenticated owner/admin RPC. Отказ для обычного участника и E2E-ограничение проверяются на сервере.
 - Непроверенные игровые миграции остаются в архиве и не являются функциями production.
+
+
+## User-authored bot runtime — delivery hardening (2026-12-18)
+
+- Custom user bots run in the separate `bot-runtime/` process; this is not the Zlydia system-account command pipeline.
+- The worker rotates active bot IDs in bounded keyset pages and claims a bot only when its runtime-state lease is free, expired, or already owned by the current random instance ID.
+- Updates are claimed with `FOR UPDATE SKIP LOCKED`, a 90-second lease and a durable attempt counter. Successful handlers acknowledge; failures use exponential backoff and are dead-lettered after five attempts.
+- The worker enforces a 256 KiB serialized update limit and a 256 KiB entry-file limit, validates bot command metadata, and disposes isolates when a bot is stopped, revoked or leased by another instance.
+- Bot message capture and sends are explicitly blocked for pending/required E2E scopes and secret conversations. The runtime cannot downgrade these conversations to plaintext.
+- The runtime host is not provisioned or deployed by the source change. Container hardening is not a substitute for production isolation review, observability and capacity testing.

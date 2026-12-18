@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { assertUpdatePayloadSize, mergeBotPages, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('custom bot command lists are normalized, bounded and reject duplicates', () => {
+  assert.deepEqual(normalizeBotCommands([{ command: 'Help', description: ' Help ' }]), [
+    { command: 'help', description: 'Help' }
+  ]);
+  assert.equal(normalizeBotCommands([{ command: 'help', description: 'A' }, { command: 'help', description: 'B' }]), null);
+  assert.equal(normalizeBotCommands([{ command: 'не-валидно', description: 'A' }]), null);
+  assert.equal(normalizeBotCommands(new Array(101).fill({ command: 'help', description: 'A' })), null);
+});
+
+test('bot update payloads are bounded before crossing into an isolate', () => {
+  assert.ok(assertUpdatePayloadSize({ message: { text: 'hello' } }) > 0);
+  assert.throws(() => assertUpdatePayloadSize({ text: 'x'.repeat(1024) }, 100), /payload limit/);
+  const circular = {};
+  circular.self = circular;
+  assert.throws(() => assertUpdatePayloadSize(circular), /serializable/);
+});
+
+test('active bot pages rotate without duplicates at the page boundary', () => {
+  const primary = [{ id: 'b8' }, { id: 'b9' }];
+  const wrapped = [{ id: 'b1' }, { id: 'b2' }, { id: 'b8' }];
+  assert.deepEqual(mergeBotPages(primary, wrapped, 4).map(bot => bot.id), ['b8', 'b9', 'b1', 'b2']);
+});
+
+test('runtime uses leased queue claims, bounded retries and graceful shutdown', () => {
+  const runtime = read('../bot-runtime/server.mjs');
+  const migration = read('../supabase/migrations/20261218112500_rim_bot_runtime_delivery_hardening.sql');
+  assert.match(runtime, /rim_bot_claim_updates/);
+  assert.match(runtime, /rim_bot_finish_update/);
+  assert.match(runtime, /claimRuntimeLease/);
+  assert.match(runtime, /lastBotCursor/);
+  assert.match(runtime, /cleanupRuntimeInstances/);
+  assert.match(runtime, /process\.once\('SIGTERM'/);
+  assert.doesNotMatch(runtime, /consumed_at/);
+  assert.match(migration, /FOR UPDATE SKIP LOCKED/i);
+  assert.match(migration, /dead_lettered_at/);
+  assert.match(migration, /bot_e2e_scope_forbidden/);
+  assert.ok(migration.includes('coalesce(c.is_secret, false) is false'));
+});
+
+test('runtime documentation does not claim that a host is already deployed', () => {
+  const readme = read('../bot-runtime/README.md');
+  assert.match(readme, /No hosting provider has been purchased or provisioned/i);
+  assert.match(readme, /at-least-once/i);
+});

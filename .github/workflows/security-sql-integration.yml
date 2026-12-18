@@ -169,6 +169,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/zladen-group-analytics-rpc.integration.sql
 
+      - name: Verify custom bot runtime queue leases, retries and E2E isolation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_bot_runtime_delivery_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_bot_runtime_delivery_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/bot-runtime-delivery-hardening.integration.sql
+
       - name: Verify E2E activation context is private and definer-only
         env:
           PGPASSWORD: postgres

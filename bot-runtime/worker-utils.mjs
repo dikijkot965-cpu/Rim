@@ -1,0 +1,41 @@
+export function normalizeBotCommands(commands) {
+  if (!Array.isArray(commands) || commands.length > 100) return null;
+  const seen = new Set();
+  const normalized = [];
+  for (const item of commands) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    if (typeof item.command !== 'string' || typeof item.description !== 'string') return null;
+    const command = item.command.trim().toLowerCase();
+    const description = item.description.trim();
+    if (!/^[a-z0-9_]{1,32}$/.test(command) || description.length > 256) return null;
+    if (seen.has(command)) return null;
+    seen.add(command);
+    normalized.push({ command, description });
+  }
+  return normalized;
+}
+
+export function assertUpdatePayloadSize(update, maxBytes = 256 * 1024) {
+  let serialized;
+  try {
+    serialized = JSON.stringify(update);
+  } catch {
+    throw new TypeError('Bot update is not serializable');
+  }
+  if (typeof serialized !== 'string') throw new TypeError('Bot update is not serializable');
+  const byteLength = new TextEncoder().encode(serialized).byteLength;
+  if (byteLength > maxBytes) throw new RangeError('Bot update exceeds the runtime payload limit');
+  return byteLength;
+}
+
+export function mergeBotPages(primary, wrapped, limit) {
+  const seen = new Set();
+  const merged = [];
+  for (const bot of [...(primary || []), ...(wrapped || [])]) {
+    if (!bot?.id || seen.has(bot.id)) continue;
+    seen.add(bot.id);
+    merged.push(bot);
+    if (merged.length >= limit) break;
+  }
+  return merged;
+}

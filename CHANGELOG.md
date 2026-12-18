@@ -1,3 +1,10 @@
+## Unreleased — custom bot runtime delivery hardening — 2026-12-18
+
+- Add leased bot update claims, durable retry/backoff and dead-lettering after five failures.
+- Rotate active bot workers fairly and claim runtime ownership with per-instance heartbeat leases.
+- Block user-bot message capture and sends in E2E/secret conversations; bound isolate input and validate command metadata.
+- Add PostgreSQL integration coverage for queue leases, retries, ACLs and privacy boundaries. Runtime host provisioning remains separate.
+
 ## Unreleased — production verification — 2026-12-18
 
 - Reconcile the current production migration ledger and architecture map at 207/207; keep broad `db push` disabled.

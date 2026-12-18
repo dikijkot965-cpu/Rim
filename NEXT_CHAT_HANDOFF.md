@@ -284,3 +284,13 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - If local npm access fails with EAI_AGAIN, use the existing GitHub Actions SDK bootstrap artifact; do not retry registry downloads indefinitely.
 - Do not claim local IndexedDB survives deliberate browser data deletion or app removal.
 - A service worker cannot guarantee continuous audio after the browser process is terminated.
+
+
+## Iteration — 2026-12-18: custom bot runtime delivery hardening
+
+- Added `20261218112500_rim_bot_runtime_delivery_hardening.sql`: durable update attempts, availability time, lease owner/expiry, bounded error text and dead-letter timestamp.
+- Added service-role-only `rim_bot_claim_updates` and `rim_bot_finish_update` RPCs. Claiming uses `FOR UPDATE SKIP LOCKED`; retries use exponential backoff and dead-letter after five failures.
+- Hardened `rim_bot_send_message` and `private.rim_capture_bot_message` so bots cannot send into or receive captured message payloads from E2E pending/required or secret conversations.
+- Reworked `bot-runtime/server.mjs`: fair keyset rotation, unique instance identity, per-bot runtime lease, queue claim/ack, payload and source size limits, command validation, per-bot error isolation, stale-isolate cleanup and graceful shutdown.
+- Added `bot-runtime/worker-utils.mjs`, `bot-runtime/.env.example`, unit tests and PostgreSQL integration tests.
+- The custom runtime host remains undeployed. Do not claim user-authored bots are running in production until a dedicated host is provisioned and health/queue recovery are verified.
