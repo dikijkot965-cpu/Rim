@@ -63,3 +63,22 @@ test('Zlydia analytics refuses secret and E2E scopes before reading group statis
   assert.match(block, /select type,created_by,e2e_mode,is_secret/);
   assert.match(block, /private\.rim_zladen_scope_is_excluded\(v_e2e, v_is_secret\)/);
 });
+
+test('Zlydia scope hardening is reconciled with the production migration ledger and architecture map', () => {
+  const ledger = JSON.parse(fs.readFileSync(new URL('../supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json', import.meta.url), 'utf8'));
+  const moduleMap = JSON.parse(fs.readFileSync(new URL('../RIM_MODULE_MAP.json', import.meta.url), 'utf8'));
+  const migrationVersion = '20261218153228';
+  const migrationName = '20261218153228_rim_zladen_e2e_scope_hardening.sql';
+  const entry = ledger.migrations.find(item => item.version === migrationVersion);
+
+  assert.ok(entry, 'the production ledger must include the Zlydia privacy migration');
+  assert.equal(entry.source_status, 'present');
+  assert.equal(entry.source_path, `supabase/migrations/${migrationName}`);
+  assert.equal(ledger.production_applied_migration_count, ledger.migrations.length);
+  assert.equal(ledger.repository_migration_file_count, 209);
+  assert.equal(ledger.exact_version_matches, 209);
+  assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
+  assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
+  assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
+  assert.equal(moduleMap.production_migration_ledger.latest_version, migrationVersion);
+});
