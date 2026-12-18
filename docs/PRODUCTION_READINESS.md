@@ -1,3 +1,9 @@
+## Group discovery continuation — 2026-12-18
+
+- First public group catalogue slice is now in the RIM client: title/description search, membership-aware cards, optional signed avatars, open/join actions and entry from the community-creation modal.
+- Join mutations continue through the existing authenticated RPC; the new directory repository is read-only. Production RLS and the hardened join RPC exclude secret and pending/required E2E groups.
+- Tests are added for repository privacy filtering, membership lookup, avatar signing, escaped rendering, search and asynchronous action behavior. Categories, geography and cross-group networks are not yet implemented.
+
 ## Security continuation — public group discovery privacy — 2026-12-18
 
 - Applied production migration `20261218193024_rim_public_group_secret_scope_guard`. Public discovery now excludes secret and pending/required E2E groups in the active `conversations_read_access` policy; member and creator access remains unchanged.
