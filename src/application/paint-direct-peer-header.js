@@ -60,8 +60,11 @@ export async function paintDirectPeerHeader({
   });
 
   if (!isCurrent()) return null;
+  const resolvedTitle = ['Личная переписка', 'Личные сообщения', 'Переписка'].includes(String(resolved.title || '').trim())
+    ? (cachedTitle || '\u00a0')
+    : (resolved.title || cachedTitle || '\u00a0');
   if (titleNode) {
-    titleNode.textContent = resolved.title;
+    titleNode.textContent = resolvedTitle;
     const username = resolved.peer?.username;
     const openProfile = () => {
       if (resolved.peer?.id && typeof windowRef?.showUserProfile === 'function') return windowRef.showUserProfile(resolved.peer);
@@ -98,7 +101,7 @@ export async function paintDirectPeerHeader({
     }
   }
 
-  paintStatus(resolved.peer);
+  paintStatus(resolved.peer || cachedPeer);
 
   if (applyPeerAvatar) {
     await Promise.all([
