@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, mergeBotPages, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
+import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -22,19 +22,11 @@ test('bot update payloads are bounded before crossing into an isolate', () => {
   assert.throws(() => assertUpdatePayloadSize(circular), /serializable/);
 });
 
-test('active bot pages rotate without duplicates at the page boundary', () => {
-  const primary = [{ id: 'b8' }, { id: 'b9' }];
-  const wrapped = [{ id: 'b1' }, { id: 'b2' }, { id: 'b8' }];
-  assert.deepEqual(mergeBotPages(primary, wrapped, 4).map(bot => bot.id), ['b8', 'b9', 'b1', 'b2']);
-});
-
-test('bot pagination keeps its cursor at the primary page boundary after wraparound', () => {
-  const primary = [{ id: 'b9' }, { id: 'b10' }];
-  const merged = mergeBotPages(primary, [{ id: 'b1' }, { id: 'b2' }, { id: 'b9' }], 4);
-  assert.deepEqual(merged.map(bot => bot.id), ['b9', 'b10', 'b1', 'b2']);
-  assert.equal(getNextBotCursor(primary, merged), 'b10');
-  assert.equal(getNextBotCursor([], [{ id: 'b1' }, { id: 'b2' }]), 'b2');
-  assert.equal(getNextBotCursor([], []), null);
+test('bot pagination resets after a short final page without mixing wrapped rows', () => {
+  assert.equal(getNextBotCursor([{ id: 'b1' }, { id: 'b2' }], 8), null);
+  assert.equal(getNextBotCursor(Array.from({ length: 8 }, (_, index) => ({ id: 'b' + (index + 1) })), 8), 'b8');
+  assert.equal(getNextBotCursor([], 8), null);
+  assert.equal(getNextBotCursor([{ id: 'b1' }], 0), null);
 });
 
 test('runtime uses leased queue claims, bounded retries and graceful shutdown', () => {
@@ -44,6 +36,8 @@ test('runtime uses leased queue claims, bounded retries and graceful shutdown', 
   assert.match(runtime, /rim_bot_finish_update/);
   assert.match(runtime, /claimRuntimeLease/);
   assert.match(runtime, /lastBotCursor/);
+  assert.match(runtime, /getNextBotCursor\(bots, maxBotsPerTick\)/);
+  assert.doesNotMatch(runtime, /mergeBotPages/);
   assert.match(runtime, /cleanupRuntimeInstances/);
   assert.match(runtime, /process\.once\('SIGTERM'/);
   assert.match(runtime, /let activeTickPromise = null/);
