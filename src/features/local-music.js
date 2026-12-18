@@ -68,7 +68,7 @@ function loadYouTubeIframeApi() {
 }
 
 export class LocalMusicLibrary {
-  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.mediaConverter = new MusicMediaConverter({ logger }); this.catalogTracks = new Map(); this.catalogMetadata = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogPageSize = 50; this.activeCatalogTrack = null; this.activeSection = 'player'; this.youtubePlayer = null; this.youtubeStatsTimer = null; this.youtubeSessionStarted = false; this.catalogSavedIds = new Set(); }
+  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.mediaConverter = new MusicMediaConverter({ logger }); this.catalogTracks = new Map(); this.catalogMetadata = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogOffset = 0; this.catalogPageSize = 50; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; this.youtubePlayer = null; this.youtubeStatsTimer = null; this.youtubeSessionStarted = false; this.catalogSavedIds = new Set(); }
   async all() { const db = await openDb(); try { return await requestValue(db.transaction(STORE).objectStore(STORE).getAll()); } finally { db.close(); } }
   playlistStorageKey() { return 'rim.music.playlists.v1:' + (this.getUser?.()?.id || 'local'); }
   readPlaylists() { try { const rows = JSON.parse(globalThis.localStorage?.getItem(this.playlistStorageKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.trackIds)) : []; } catch { return []; } }
@@ -521,7 +521,10 @@ export class LocalMusicLibrary {
     const empty = !rows && this.catalogStatus.includes('не активирован')
       ? '<p class="empty-state">Поиск YouTube Music пока не подключён к серверу RIM. <a href="https://music.youtube.com/search?q=' + encodeURIComponent(this.catalogQuery) + '" target="_blank" rel="noopener noreferrer">Открыть поиск в YouTube Music</a></p>'
       : (!rows && this.catalogStatus.includes('не найдено') ? '<p class="empty-state">Совпадений не найдено.</p>' : '');
-    return rows || empty;
+    const more = this.catalogHasMore
+      ? '<div class="rim-music-catalog-more"><button class="action-btn" type="button" data-catalog-more' + (this.catalogLoadingMore ? ' disabled' : '') + '>' + (this.catalogLoadingMore ? 'Загружаем…' : 'Показать ещё') + '</button></div>'
+      : '';
+    return rows || empty ? rows + more : more;
   }
 
   setActiveSection(section) {
@@ -539,7 +542,7 @@ export class LocalMusicLibrary {
 
   updateCatalogPanel() {
     const status = this.root?.querySelector?.('[data-catalog-status]');
-    if (status) status.textContent = this.catalogLoading ? 'Ищем в YouTube Music…' : this.catalogStatus;
+    if (status) status.textContent = this.catalogLoading ? 'Ищем в YouTube Music…' : this.catalogLoadingMore ? 'Загружаем ещё результаты YouTube Music…' : this.catalogStatus;
     const results = this.root?.querySelector?.('[data-catalog-results]');
     if (results) results.innerHTML = this.renderCatalogResults();
   }
@@ -551,6 +554,9 @@ export class LocalMusicLibrary {
       this.catalogAbortController?.abort();
       this.catalogAbortController = null;
       this.catalogQuery = '';
+      this.catalogOffset = 0;
+      this.catalogHasMore = false;
+      this.catalogLoadingMore = false;
       this.catalogLoading = false;
       this.catalogStatus = 'Введите название композиции или исполнителя.';
       this.catalogTracks.clear();
@@ -559,6 +565,9 @@ export class LocalMusicLibrary {
       return [];
     }
     this.catalogQuery = normalized;
+    this.catalogOffset = 0;
+    this.catalogHasMore = false;
+    this.catalogLoadingMore = false;
     this.catalogAbortController?.abort();
     this.catalogAbortController = new AbortController();
     const signal = this.catalogAbortController.signal;
@@ -569,9 +578,11 @@ export class LocalMusicLibrary {
     this.catalogMetadata.clear();
     this.updateCatalogPanel();
     try {
-      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, signal });
+      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
+      this.catalogOffset = 0;
+      this.catalogHasMore = false;
       const sources = 'YouTube Music';
       const youtubeStatus = this.providers.youtubeMusic?.enabled
         ? 'YouTube Music подключён.'
@@ -591,6 +602,196 @@ export class LocalMusicLibrary {
         this.updateCatalogPanel();
       }
     }
+  }
+
+  async playYouTubeMusicTrack(track, { record = null } = {}) {
+    if (!track?.providerId || track.provider !== 'youtube-music') throw new Error('Некорректная запись YouTube Music.');
+    if (this.activeTrack) await this.finishSession(false);
+    if (this.youtubeStatsTimer) clearInterval(this.youtubeStatsTimer);
+    this.youtubeStatsTimer = null; this.youtubeSessionStarted = false;
+    try { this.youtubePlayer?.destroy?.(); } catch { /* detached player */ }
+    this.youtubePlayer = null;
+    const audio = this.root?.querySelector?.('[data-player]');
+    if (audio) { audio.pause(); audio.hidden = true; }
+    const wrap = this.root?.querySelector?.('[data-player-wrap]');
+    const title = this.root?.querySelector?.('[data-player-title]');
+    const host = this.root?.querySelector?.('[data-youtube-player]');
+    if (!host) throw new Error('Контейнер YouTube-плеера не найден.');
+    if (wrap) wrap.hidden = false;
+    if (title) title.textContent = track.artist + ' — ' + track.title;
+    host.hidden = false;
+    host.innerHTML = '<div id="rim-youtube-player"></div><p class="rim-youtube-player-hint">Официальный проигрыватель YouTube. Если не началось автоматически, нажмите ▶ внутри плеера.</p>';
+    const saved = record || await this.saveCatalogTrack(track, { quiet: true, render: false });
+    this.activeCatalogTrack = track;
+    let YT;
+    try {
+      YT = await loadYouTubeIframeApi();
+    } catch (error) {
+      host.hidden = true;
+      if (audio) audio.hidden = false;
+      this.activeCatalogTrack = null;
+      throw error;
+    }
+    if (!this.root?.contains?.(host)) return;
+    this.youtubePlayer = new YT.Player('rim-youtube-player', {
+      width: '100%', height: '270', videoId: track.providerId,
+      playerVars: { playsinline: 1, rel: 0, origin: globalThis.location?.origin || '' },
+      events: {
+        onReady: event => { try { event.target.playVideo(); } catch { /* user can press play */ } },
+        onStateChange: event => { void this.handleYouTubeStateChange(event, saved, track); },
+        onError: event => { this.catalogStatus = 'YouTube не разрешил эту версию (код ' + Number(event?.data || 0) + '). Попробуйте другой результат.'; this.updateCatalogPanel(); }
+      }
+    });
+    this.bindYouTubeMediaSession(track);
+  }
+
+  async handleYouTubeStateChange(event, record, track) {
+    const state = Number(event?.data);
+    if (state === 1) {
+      if (this.activeTrack && String(this.activeTrack) !== String(record.id)) await this.finishSession(false);
+      if (this.activeTrack !== record.id) {
+        this.activeTrack = record.id; this.activeTrackRecord = record; this.sessionSeconds = 0;
+        this.lastTickAt = Date.now(); this.lastPersistAt = Date.now(); this.completedForSession = false;
+      }
+      if (!this.youtubeSessionStarted) {
+        this.youtubeSessionStarted = true;
+        const day = musicDateKey();
+        const dailyPlays = { ...(record.dailyPlays || {}), [day]: ((record.dailyPlays || {})[day] || 0) + 1 };
+        const updated = { ...record, plays: (record.plays || 0) + 1, dailyPlays, lastPlayedAt: new Date().toISOString() };
+        await this.update(record.id, { plays: updated.plays, dailyPlays, lastPlayedAt: updated.lastPlayedAt });
+        this.activeTrackRecord = updated;
+      }
+      if (!this.youtubeStatsTimer) this.youtubeStatsTimer = setInterval(() => { void this.recordYouTubePlaybackTick(); }, 1000);
+      this.catalogStatus = 'Сейчас играет: ' + track.title; this.updateCatalogPanel();
+    } else if (state === 2) {
+      if (this.youtubeStatsTimer) clearInterval(this.youtubeStatsTimer);
+      this.youtubeStatsTimer = null; this.lastTickAt = 0; await this.persistSession(true);
+    } else if (state === 0) {
+      if (this.youtubeStatsTimer) clearInterval(this.youtubeStatsTimer);
+      this.youtubeStatsTimer = null; await this.finishSession(true);
+      this.youtubeSessionStarted = false; this.activeCatalogTrack = null;
+      try { this.youtubePlayer?.destroy?.(); } catch { /* detached player */ }
+      this.youtubePlayer = null;
+      const host = this.root?.querySelector?.('[data-youtube-player]'); if (host) host.hidden = true;
+      this.catalogStatus = 'Композиция завершена.'; this.updateCatalogPanel();
+      await this.render();
+    }
+  }
+
+  async recordYouTubePlaybackTick() {
+    if (!this.activeTrack || !this.youtubePlayer || !this.youtubeSessionStarted) return;
+    const now = Date.now();
+    if (this.lastTickAt) this.sessionSeconds += Math.min(2, Math.max(0, (now - this.lastTickAt) / 1000));
+    this.lastTickAt = now;
+    const duration = Number(this.youtubePlayer.getDuration?.());
+    const current = Number(this.youtubePlayer.getCurrentTime?.());
+    if (!this.completedForSession && duration > 0 && current / duration >= 0.9) {
+      const track = this.activeTrackRecord;
+      if (track) {
+        const completedPlays = (track.completedPlays || 0) + 1;
+        await this.update(track.id, { completedPlays });
+        this.activeTrackRecord = { ...track, completedPlays };
+      }
+      this.completedForSession = true;
+    }
+    await this.persistSession(false);
+  }
+
+  bindYouTubeMediaSession(track) {
+    const session = globalThis.navigator?.mediaSession;
+    if (!session) return;
+    try {
+      if (typeof globalThis.MediaMetadata === 'function') session.metadata = new globalThis.MediaMetadata({ title: track.title, artist: track.artist, album: 'YouTube Music · RIM' });
+      session.setActionHandler('play', () => this.youtubePlayer?.playVideo?.());
+      session.setActionHandler('pause', () => this.youtubePlayer?.pauseVideo?.());
+      session.setActionHandler('nexttrack', () => this.nextTrack());
+      session.setActionHandler('previoustrack', () => this.previousTrack());
+    } catch { /* Media Session is optional */ }
+  }
+
+  async downloadCatalogTrack(track) {
+    const url = this.providers.downloadUrl(track);
+    if (!url) throw new Error('У этого источника нет публичного endpoint загрузки.');
+    const response = await this.catalog.fetchImpl(url, { method: 'GET', credentials: 'omit', redirect: 'follow' });
+    if (!response?.ok) throw new Error('Источник не выдал файл (HTTP ' + Number(response?.status || 0) + ').');
+    const maxBytes = 20 * 1024 * 1024;
+    const declared = Number(response.headers?.get?.('content-length')) || 0;
+    if (declared > maxBytes) throw new Error('Файл превышает лимит хранилища RIM — 20 МБ.');
+    const declaredMime = String(response.headers?.get?.('content-type') || '').split(';')[0].trim().toLowerCase();
+    let blob;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value?.byteLength || 0;
+          if (received > maxBytes) {
+            await reader.cancel();
+            throw new Error('Файл превышает лимит 20 МБ.');
+          }
+          if (value?.byteLength) chunks.push(value);
+        }
+      } finally {
+        try { reader.releaseLock(); } catch { /* reader may already be released */ }
+      }
+      blob = new Blob(chunks, { type: declaredMime || 'audio/mpeg' });
+    } else {
+      blob = await response.blob();
+    }
+    if (!blob?.size || blob.size > maxBytes) throw new Error('Файл пустой или превышает лимит 20 МБ.');
+    let mimeType = String(blob.type || declaredMime || 'audio/mpeg').split(';')[0].trim().toLowerCase();
+    if (mimeType === 'application/octet-stream') mimeType = 'audio/mpeg';
+    if (mimeType === 'audio/opus') mimeType = 'audio/ogg';
+    if (mimeType === 'audio/x-wav') mimeType = 'audio/wav';
+    if (mimeType === 'audio/x-m4a') mimeType = 'audio/mp4';
+    if (!mimeType.startsWith('audio/')) throw new Error('Источник вернул не аудиофайл.');
+    if (blob.type !== mimeType) blob = new Blob([blob], { type: mimeType });
+    const safeBase = [track.artist, track.title].filter(Boolean).join(' - ').replace(/[\\u0000-\\u001f\\u007f\\\\/:*?"<>|]+/g, '_').slice(0, 150) || 'RIM track';
+    const extension = mimeType.includes('ogg') ? '.ogg' : mimeType.includes('mp4') ? '.m4a' : mimeType.includes('webm') ? '.webm' : mimeType.includes('wav') ? '.wav' : '.mp3';
+    const record = { id: crypto.randomUUID(), title: track.title, artist: track.artist, fileName: safeBase + extension, mimeType, size: blob.size, blob, sourceType: 'downloaded-catalog', provider: track.provider, providerId: track.providerId || track.id, addedAt: new Date().toISOString(), plays: 0, completedPlays: 0, listenedSeconds: 0, dailyPlays: {}, favorite: false, lastPlayedAt: null };
+    await this.requestPersistentStorage();
+    await transaction('readwrite', store => store.put(record));
+    let cloud = { uploaded: 0, failed: 0, skipped: 0 };
+    try { cloud = await this.uploadToCloud([record]); } catch (error) { cloud.failed = 1; this.logger?.warn?.('music.catalog.download.cloud.failed', { message: error?.message || String(error) }); }
+    const phoneMessage = await this.exportDownloadedTrack(record);
+    await this.render();
+    const cloudMessage = cloud.uploaded ? 'Файл сохранён в облачную библиотеку RIM.' : 'Локальная копия сохранена; облачная синхронизация не выполнена' + (cloud.skipped ? ' (нужен вход в аккаунт).' : '.');
+    this.setUploadStatus('Готово: ' + record.fileName + '. ' + phoneMessage + ' ' + cloudMessage, false);
+    return record;
+  }
+
+  async exportDownloadedTrack(record) {
+    const bridge = getAndroidMusicBridge();
+    if (typeof bridge?.saveAudio === 'function') {
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(reader.error || new Error('Не удалось подготовить аудиофайл для Android.'));
+          reader.onload = () => {
+            const value = String(reader.result || ''), comma = value.indexOf(',');
+            if (comma < 0) reject(new Error('Не удалось прочитать аудиофайл.'));
+            else resolve(value.slice(comma + 1));
+          };
+          reader.readAsDataURL(record.blob);
+        });
+        await bridge.saveAudio({ fileName: record.fileName, mimeType: record.mimeType === 'application/octet-stream' ? 'audio/mpeg' : record.mimeType, base64 });
+        return 'Файл сохранён в папку Музыка/RIM на телефоне.';
+      } catch (error) {
+        this.logger?.warn?.('music.android.save.failed', { message: error?.message || String(error) });
+      }
+    }
+    const url = URL.createObjectURL(record.blob);
+    this.objectUrls.set('download:' + record.id, url);
+    const anchor = (this.root?.ownerDocument || globalThis.document)?.createElement?.('a');
+    if (!anchor) throw new Error('Браузер не поддерживает сохранение файла на устройство.');
+    anchor.href = url; anchor.download = record.fileName; anchor.rel = 'noopener'; anchor.style.display = 'none';
+    (this.root?.ownerDocument?.body || globalThis.document?.body)?.append(anchor);
+    anchor.click(); anchor.remove();
+    setTimeout(() => { URL.revokeObjectURL(url); this.objectUrls.delete('download:' + record.id); }, 60000);
+    return 'Файл передан браузеру для сохранения в загрузки телефона.';
   }
 
   async playCatalogTrack(track) {
@@ -712,10 +913,12 @@ export class LocalMusicLibrary {
       void this.searchCatalog(query);
     });
     this.root.querySelector('[data-catalog-results]')?.addEventListener('click', event => {
+      const moreButton = event.target.closest?.('[data-catalog-more]');
       const playButton = event.target.closest?.('[data-catalog-play]');
       const downloadButton = event.target.closest?.('[data-catalog-download]');
       const saveButton = event.target.closest?.('[data-catalog-save]');
       const metadataButton = event.target.closest?.('[data-catalog-metadata]');
+      if (moreButton) void this.loadMoreCatalog();
       if (playButton) {
         const track = this.catalogTracks.get(String(playButton.dataset.catalogPlay));
         playButton.disabled = true;
