@@ -140,9 +140,9 @@ begin
 
     if r.proname='rim_zladen_handle_menu_message' then
       v_definition:=replace(v_definition,
-        '  insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)',
-        '  v_reply:=v_reply||E''\n\n''||''Команды вводятся обычными русскими словами, без слеша. Старый формат со слешем тоже поддерживается.'';'||E'\n'||
-        '  insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)');
+        $old$insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)$old$,
+        $new$v_reply:=v_reply||E'\n\n'||'Команды вводятся обычными русскими словами, без слеша. Старый формат со слешем тоже поддерживается.';
+insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)$new$);
     end if;
 
     if v_definition<>v_original then execute v_definition; end if;
