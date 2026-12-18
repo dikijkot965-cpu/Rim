@@ -53,7 +53,7 @@ test('onboarding, help and menu copy are Russian-first while slash aliases remai
 });
 
 test('remaining purchase usage copy is Russian-first', () => {
-  const purchase = readFileSync(new URL('../supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql', import.meta.url), 'utf8');
+  const purchase = readFileSync(new URL('../supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql', import.meta.url), 'utf8');
   assert.match(purchase, /Формат: купить ключ \[количество\]/);
   assert.match(purchase, /Список предметов: магазин/);
 });
