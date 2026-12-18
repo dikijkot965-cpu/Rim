@@ -1510,7 +1510,7 @@ begin
     raise exception using errcode='22023', message='A group conversation is required';
   end if;
   if private.rim_zladen_scope_is_excluded(v_e2e, v_is_secret) then
-    raise exception using errcode='42501', message='Analytics are unavailable for E2E-protected groups';
+    raise exception using errcode='42501', message='Analytics are unavailable for private conversations';
   end if;
 
   select role into v_role
