@@ -8,18 +8,21 @@ const ALLOWED_THEMES = Object.freeze([
   'dark',
   'light',
   'halloween',
-  'halloween-imperial'
+  'halloween-imperial',
+  'new-year'
 ]);
 const THEME_COLORS = Object.freeze({
   imperial: '#17130e',
   dark: '#101216',
   light: '#f1f2f5',
   halloween: '#160e20',
-  'halloween-imperial': '#100d19'
+  'halloween-imperial': '#100d19',
+  'new-year': '#101b2a'
 });
 // DB CHECK historically allows halloween but not halloween-imperial.
 const DB_THEME_ALIAS = Object.freeze({
-  'halloween-imperial': 'halloween'
+  'halloween-imperial': 'halloween',
+  'new-year': 'imperial'
 });
 
 /**
@@ -182,9 +185,9 @@ export class AppearancePreferencesService {
       }
       if (data) {
         let theme = data.theme || 'imperial';
-        if (theme === 'halloween' && this.storage?.getItem?.(THEME_KEY) === 'halloween-imperial') {
-          theme = 'halloween-imperial';
-        }
+        const localTheme = this.storage?.getItem?.(THEME_KEY);
+        if (localTheme && DB_THEME_ALIAS[localTheme] === theme) theme = localTheme;
+        if (theme === 'halloween' && localTheme === 'halloween-imperial') theme = 'halloween-imperial';
         if (!ALLOWED_THEMES.includes(theme)) theme = 'imperial';
         let language = data.language || 'ru';
         if (language === 'uk' || language === 'kk') language = 'ru';
