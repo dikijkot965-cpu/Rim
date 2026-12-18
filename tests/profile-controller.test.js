@@ -166,3 +166,15 @@ test('disposed profile controller rejects future open and save operations', asyn
   assert.equal(saved.ok, false);
   assert.equal(databaseCalls, 0);
 });
+
+test('own profile uses the structured RIM profile editor and preserves editable field contracts', async () => {
+  let html = '';
+  const modal = { addEventListener() {}, removeEventListener() {} };
+  const root = { querySelector: () => modal };
+  const doc = { getElementById: id => id === 'modalRoot' ? root : null, querySelector: () => null };
+  const client = { from(table) { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: table === 'profiles' ? { id:'u1', username:'captain', display_name:'Captain', bio:'Hello' } : null, error:null }) }; } };
+  const controller = new ProfileController({ client, getUser:()=>({id:'u1'}), documentRef:doc, showModal:value=>{html=value;} });
+  await controller.open();
+  for (const token of ['rim-profile-editor','rim-profile-hero','rim-profile-section','editDisplayName','editUsername','editBio','editBirthDate','editBirthDateVisibility','editNameColor','avatarFile','data-rim-profile-action="save"']) assert.ok(html.includes(token), 'missing profile UI contract: '+token);
+  assert.doesNotMatch(html, /onclick=/i);
+});
