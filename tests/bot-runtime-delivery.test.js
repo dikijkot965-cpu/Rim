@@ -37,6 +37,13 @@ test('runtime uses leased queue claims, bounded retries and graceful shutdown', 
   assert.match(runtime, /lastBotCursor/);
   assert.match(runtime, /cleanupRuntimeInstances/);
   assert.match(runtime, /process\.once\('SIGTERM'/);
+  assert.match(runtime, /let activeTickPromise = null/);
+  assert.match(runtime, /let shuttingDown = false/);
+  assert.match(runtime, /await closeHttpServer\(\)/);
+  assert.match(runtime, /Promise\.race\(/);
+  assert.match(runtime, /server\.closeIdleConnections/);
+  assert.match(runtime, /server\.closeAllConnections/);
+  assert.match(runtime, /runtime-shutdown-tick-timeout/);
   assert.doesNotMatch(runtime, /consumed_at/);
   assert.match(migration, /FOR UPDATE SKIP LOCKED/i);
   assert.match(migration, /dead_lettered_at/);
