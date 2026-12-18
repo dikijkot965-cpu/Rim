@@ -43,7 +43,8 @@ export class ChatInfoController {
       const button = event.target?.closest?.('[data-rim-info-action]');
       if (!button) return;
       const action = button.dataset?.rimInfoAction;
-      if (action === 'add-member') { void this.addGroupMember(); }
+      if (action === 'profile') { this.window?.closeModal?.(); void this.window?.openUserProfile?.(button.dataset?.userId || ''); }
+      else if (action === 'add-member') { void this.addGroupMember(); }
       else if (action === 'enable-group-e2e') {
         this.window?.closeModal?.();
         this.window?.rimEnableE2EScope?.('group', button.dataset.conversationId || '');
