@@ -70,3 +70,26 @@ test('ZladenBotService rejects malformed payloads without calling the Edge Funct
   assert.equal(result.ok, false);
   assert.equal(client.calls.length, 0);
 });
+
+
+test('ZladenBotService rejects malformed successful response envelopes', async () => {
+  for (const data of [null, 'unexpected', 42, [], { result: null }, { result: 'unexpected' }, { result: [] }]) {
+    const service = new ZladenBotService({
+      client: { functions: { invoke: async () => ({ data, error: null }) } },
+      getUser: () => ({ id: 'u1' })
+    });
+    const result = await service.getPublicProfile();
+    assert.equal(result.ok, false, JSON.stringify(data));
+    assert.match(result.error.message, /некорректн/);
+  }
+});
+
+test('ZladenBotService accepts only object results from successful envelopes', async () => {
+  const service = new ZladenBotService({
+    client: { functions: { invoke: async () => ({ data: { ok: true, result: { username: 'zladen_bot' } }, error: null }) } },
+    getUser: () => ({ id: 'u1' })
+  });
+  const result = await service.getPublicProfile();
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { username: 'zladen_bot' });
+});
