@@ -76,6 +76,23 @@ INSERT INTO public.conversation_members(conversation_id, user_id) VALUES
   ('90000000-0000-4000-8000-000000000013', '90000000-0000-4000-8000-000000000001'),
   ('90000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000001');
 
+-- Simulate legacy counters written before the installation/privacy boundary.
+INSERT INTO public.rim_zladen_chat_member_stats(conversation_id,user_id,message_count) VALUES
+  ('90000000-0000-4000-8000-000000000010', '90000000-0000-4000-8000-000000000001', 99),
+  ('90000000-0000-4000-8000-000000000011', '92000000-0000-4000-8000-000000000001', 5),
+  ('90000000-0000-4000-8000-000000000012', '92000000-0000-4000-8000-000000000001', 5),
+  ('90000000-0000-4000-8000-000000000013', '92000000-0000-4000-8000-000000000001', 5),
+  ('90000000-0000-4000-8000-000000000014', '92000000-0000-4000-8000-000000000001', 5),
+  ('90000000-0000-4000-8000-000000000015', '92000000-0000-4000-8000-000000000001', 5);
+
+\\echo 'Apply staged Zlydia message-statistics privacy fix'
+\\i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
+
+-- Recreate the real production trigger binding from Iteration 138.
+CREATE TRIGGER rim_zladen_track_message_stats
+AFTER INSERT ON public.chat_messages
+FOR EACH ROW EXECUTE FUNCTION private.rim_zladen_track_message_stats();
+
 -- Ordinary installed group: count metadata, but never store message content.
 INSERT INTO public.chat_messages(id, conversation_id, sender_id, body, created_at) VALUES
   ('91000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000010',
