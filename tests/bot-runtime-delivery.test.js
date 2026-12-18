@@ -34,6 +34,9 @@ test('runtime uses leased queue claims, bounded retries and graceful shutdown', 
   const migration = read('../supabase/migrations/20261218113046_rim_bot_runtime_delivery_hardening.sql');
   assert.match(runtime, /rim_bot_claim_updates/);
   assert.match(runtime, /rim_bot_finish_update/);
+  assert.match(runtime, /createOperationTracker/);
+  assert.match(runtime, /await operationTracker\.drain\(\)/);
+  assert.match(runtime, /executionAndBridgeOperations/);
   assert.match(runtime, /claimRuntimeLease/);
   assert.match(runtime, /lastBotCursor/);
   assert.match(runtime, /getNextBotCursor\(bots, maxBotsPerTick\)/);
