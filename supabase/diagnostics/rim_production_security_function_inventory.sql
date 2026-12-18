@@ -33,6 +33,8 @@ WITH inventory AS (
 SELECT count(*) AS total_authenticated_executable_security_definers,
   count(*) FILTER (WHERE anon_executable) AS anon_executable,
   count(*) FILTER (WHERE references_auth_uid) AS references_auth_uid,
+  count(*) FILTER (WHERE NOT references_auth_uid) AS auth_without_uid_review,
   count(*) FILTER (WHERE contains_dynamic_execute_marker) AS dynamic_execute_marker,
-  count(*) FILTER (WHERE has_explicit_search_path) AS explicit_search_path
+  count(*) FILTER (WHERE has_explicit_search_path) AS explicit_search_path,
+  count(*) FILTER (WHERE NOT has_explicit_search_path) AS missing_search_path
 FROM inventory;
