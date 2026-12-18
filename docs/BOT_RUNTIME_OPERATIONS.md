@@ -9,6 +9,7 @@ The host must be treated as an execution boundary. Keep the Supabase service-rol
 ## Queue semantics
 
 - A worker claims a running bot using a compare-and-set heartbeat lease.
+- `/health` reports process liveness only; `/ready` reports whether a successful database polling cycle completed within the readiness window. Container health is tied to `/ready`, not merely to an open TCP port.
 - Active bot IDs are traversed in bounded, rotating keyset pages; the first batch does not monopolize every poll.
 - Updates are claimed transactionally with `FOR UPDATE SKIP LOCKED` and a 90-second lease.
 - A successful handler is acknowledged. A failed handler is retried with exponential backoff and moved to a dead-letter state after five attempts.
@@ -28,7 +29,7 @@ The host must be treated as an execution boundary. Keep the Supabase service-rol
 2. Copy this directory to the host and create `.env` from `.env.example`.
 3. Supply the project's service-role key and a new random runtime shared secret through the host's secret manager. Never place either value in GitHub or RIM client settings.
 4. Build and start with `docker compose up -d --build`.
-5. Confirm `GET /health` through the trusted local path.
+5. Confirm `GET /health` (process liveness) and `GET /ready` (recent successful database polling) through the trusted local path. `/ready` returns HTTP 503 until the first successful poll and if polling becomes stale; Compose uses it as the container healthcheck.
 6. In RIM Tools → Bots, create a bot project, save its entry file, and request Run.
 7. Verify `actual_state=running`, fresh `heartbeat_at`, queue acknowledgement and expected logs.
 8. Test restart recovery, expired leases, retry/dead-letter behavior and two-instance contention before allowing public use.
