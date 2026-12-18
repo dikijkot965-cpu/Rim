@@ -2,7 +2,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import ivm from 'isolated-vm';
 import { createClient } from '@supabase/supabase-js';
-import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from './worker-utils.mjs';
+import { assertUpdatePayloadSize, createOperationTracker, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from './worker-utils.mjs';
 
 const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RIM_RUNTIME_SHARED_SECRET'];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing ${key}`);
@@ -74,13 +74,20 @@ async function getBotRuntime(bot, project, files) {
   }
 
   const isolate = new ivm.Isolate({ memoryLimit: memoryMb });
+  let activeOperationTracker = null;
+  const trackBridgeOperation = operation => {
+    if (!activeOperationTracker) throw new Error('Bot bridge is unavailable outside an active update');
+    return activeOperationTracker.track(operation);
+  };
   try {
     const context = await isolate.createContext();
     const logRef = new ivm.Reference((...args) =>
       log(bot, 'info', 'bot_log', args.map(value => String(value).slice(0, 1000)).join(' '), {})
     );
-    const sendRef = new ivm.Reference((chatId, text) => sendMessage(bot.id, String(chatId), String(text)));
-    const commandRef = new ivm.Reference(async commands => {
+    const sendRef = new ivm.Reference((chatId, text) =>
+      trackBridgeOperation(() => sendMessage(bot.id, String(chatId), String(text)))
+    );
+    const commandRef = new ivm.Reference(commands => trackBridgeOperation(async () => {
       const normalized = normalizeBotCommands(commands);
       if (!normalized) throw new Error('Invalid bot command list');
       const { error } = await db.from('rim_bots')
@@ -88,7 +95,7 @@ async function getBotRuntime(bot, project, files) {
         .eq('id', bot.id);
       if (error) throw new Error('Could not save bot commands');
       return true;
-    });
+    }));
 
     await context.global.set('__sendMessage', sendRef);
     await context.global.set('__rimLog', logRef);
@@ -100,7 +107,13 @@ async function getBotRuntime(bot, project, files) {
       log: (...args) => __rimLog.applyIgnored(undefined, args, { arguments: { copy: true } })
     });`, { timeout: timeoutMs });
     await context.eval(source, { timeout: timeoutMs, filename: entry });
-    const runtime = { isolate, context, digest, projectVersion: project.runtime_version || 0 };
+    const runtime = {
+      isolate,
+      context,
+      digest,
+      projectVersion: project.runtime_version || 0,
+      setOperationTracker: tracker => { activeOperationTracker = tracker; }
+    };
     runtimes.set(bot.id, runtime);
     return runtime;
   } catch (error) {
@@ -113,6 +126,8 @@ async function executeBot(bot, project, files, update) {
   assertUpdatePayloadSize(update);
   const runtime = await getBotRuntime(bot, project, files);
   await runtime.context.global.set('__rimEvent', new ivm.ExternalCopy(update).copyInto());
+  const operationTracker = createOperationTracker();
+  runtime.setOperationTracker(operationTracker);
   let timer;
   try {
     const execution = runtime.context.eval(
@@ -123,8 +138,25 @@ async function executeBot(bot, project, files, update) {
       })()`,
       { timeout: timeoutMs, promise: true }
     );
+    const executionAndBridgeOperations = (async () => {
+      let handlerError = null;
+      try {
+        await execution;
+      } catch (error) {
+        handlerError = error;
+      }
+      let bridgeError = null;
+      try {
+        await operationTracker.drain();
+      } catch (error) {
+        bridgeError = error;
+      }
+      if (handlerError) throw handlerError;
+      if (bridgeError) throw bridgeError;
+      return true;
+    })();
     return await Promise.race([
-      execution,
+      executionAndBridgeOperations,
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Bot execution timed out')), timeoutMs);
       })
@@ -135,6 +167,7 @@ async function executeBot(bot, project, files, update) {
     throw error;
   } finally {
     clearTimeout(timer);
+    runtime.setOperationTracker(null);
   }
 }
 
