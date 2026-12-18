@@ -178,3 +178,18 @@ test('own profile uses the structured RIM profile editor and preserves editable 
   for (const token of ['rim-profile-editor','rim-profile-hero','rim-profile-section','editDisplayName','editUsername','editBio','editBirthDate','editBirthDateVisibility','editNameColor','avatarFile','data-rim-profile-action="save"']) assert.ok(html.includes(token), 'missing profile UI contract: '+token);
   assert.doesNotMatch(html, /onclick=/i);
 });
+
+test('public profile view reads public fields only and never queries private birthday details', async () => {
+  let selected=''; let html='';
+  const modal={addEventListener(){},removeEventListener(){}};
+  const doc={getElementById:id=>id==='modalRoot'?{querySelector:()=>modal}:null,querySelector:()=>null};
+  const client={from(table){assert.equal(table,'profiles');return {select(columns){selected=columns;return this;},eq(){return this;},maybeSingle:async()=>({data:{id:'u2',username:'reader',display_name:'Reader',bio:'Public bio',member_number:12},error:null})};}};
+  const controller=new ProfileController({client,getUser:()=>({id:'u1'}),documentRef:doc,windowRef:{document:doc},showModal:value=>{html=value;}});
+  const result=await controller.openPublicProfile('u2');
+  assert.equal(result.ok,true);
+  assert.match(selected,/bio/);
+  assert.doesNotMatch(selected,/birth_date|profile_private_details/);
+  assert.match(html,/Public bio/);
+  assert.match(html,/@reader/);
+  assert.match(html,/rim-public-profile/);
+});
