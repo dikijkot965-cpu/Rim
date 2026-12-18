@@ -242,7 +242,8 @@
       "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
       "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
-      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql"
+      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
+      "supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1099,14 +1100,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 203,
-    "repository_sources": 203,
-    "exact_matches": 203,
+    "applied": 204,
+    "repository_sources": 204,
+    "exact_matches": 204,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261218085334"
+    "latest_version": "20261218090000"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
@@ -1303,7 +1304,8 @@
       "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
       "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
-      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql"
+      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
+      "supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql"
     ],
     "source_files": [
       "src/application/zladen-group-console-controller.js",
@@ -1323,7 +1325,8 @@
       "central BEFORE INSERT reply-parent attachment for Zlydya command responses",
       "transactional integration checks for Russian menu, filter, trigger, alias and permission command routing",
       "admin-only analytics RPC with E2E exclusion and group console dashboard",
-      "group onboarding picker awaits the add operation, handles failure and opens the management console"
+      "group onboarding picker awaits the add operation, handles failure and opens the management console",
+      "remaining purchase command usage copy localized to Russian"
     ],
     "deferred": [
       "unreviewed game-content migrations remain archived and are not production-applied",
