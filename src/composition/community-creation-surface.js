@@ -47,6 +47,7 @@ export function bindCommunityCreationSurface({
     const shown = win.showModal(
       '<section class="rim-community-create" aria-labelledby="rimCommunityHeading">' +
       '<div class="rim-community-create-kicker">СОЗДАНИЕ СООБЩЕСТВА</div>' +
+      '<button class="action-btn rim-community-directory-open" type="button" data-rim-community-directory>Найти публичную группу</button>' +
       '<h2 class="modal-title" id="rimCommunityHeading">' + (initialKind === 'group' ? 'Новая группа' : 'Новый канал') + '</h2>' +
       '<button class="action-btn" type="button" style="width:100%;margin-bottom:12px" data-rim-community-secret-direct>Создать секретный чат с пользователем</button>' +
       '<p class="feature-small">Секретный личный чат создаётся сразу у обоих участников, без подтверждения собеседника.</p>' +
@@ -125,6 +126,14 @@ export function bindCommunityCreationSurface({
     });
   };
   const onClick = event => {
+    const directory = event.target?.closest?.('[data-rim-community-directory]');
+    if (directory && modalRoot?.contains?.(directory)) {
+      event.preventDefault();
+      win.closeModal?.();
+      if (typeof win.rimOpenGroupDirectory === 'function') void win.rimOpenGroupDirectory();
+      else safeNotify('Каталог групп временно недоступен.');
+      return;
+    }
     const secretDirect = event.target?.closest?.('[data-rim-community-secret-direct]');
     if (secretDirect && modalRoot?.contains?.(secretDirect)) {
       event.preventDefault();
