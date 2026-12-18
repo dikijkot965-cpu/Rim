@@ -20,40 +20,23 @@ export class GroupDirectoryRepository {
     if (!userId) return Err(new Error('Для каталога групп требуется вход в РИМ.'));
 
     try {
-      const groupResult = await this.client
-        .from('conversations')
-        .select('id,title,description,type,is_private,is_secret,e2e_mode,avatar_path,created_at')
-        .eq('type', 'group')
-        .eq('is_private', false)
-        .eq('is_secret', false)
-        .not('e2e_mode', 'in', '(pending,required)')
-        .order('created_at', { ascending: false })
-        .limit(this.limit);
+      const result = await this.client.rpc('rim_group_directory_list', {
+        p_search: '',
+        p_limit: this.limit,
+        p_offset: 0
+      });
+      if (result.error) return Err(result.error);
 
-      if (groupResult.error) return Err(groupResult.error);
-
-      const groups = (Array.isArray(groupResult.data) ? groupResult.data : [])
+      const groups = (Array.isArray(result.data) ? result.data : [])
         .filter(group =>
-          group?.type === 'group' &&
-          group.is_private === false &&
-          group.is_secret === false &&
+          group?.id &&
+          group.is_private !== true &&
+          group.is_secret !== true &&
           !['pending', 'required'].includes(String(group.e2e_mode || 'off'))
         );
-      const ids = [...new Set(groups.map(group => String(group.id)).filter(Boolean))];
-
-      let joinedGroupIds = [];
-      if (ids.length) {
-        const membershipResult = await this.client
-          .from('conversation_members')
-          .select('conversation_id')
-          .eq('user_id', userId)
-          .in('conversation_id', ids);
-        if (membershipResult.error) return Err(membershipResult.error);
-        joinedGroupIds = [...new Set((membershipResult.data || [])
-          .map(row => row?.conversation_id)
-          .filter(Boolean)
-          .map(String))];
-      }
+      const joinedGroupIds = [...new Set(groups
+        .filter(group => group.is_member === true)
+        .map(group => String(group.id)))];
 
       const avatarPaths = [...new Set(groups.map(group => group.avatar_path).filter(Boolean))];
       let avatarMap = new Map();
