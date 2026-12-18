@@ -2,10 +2,11 @@
 
 - Align the RIM group-console allowlist with the complete server-side Russian command aliases; add a regression test that compares the SQL aliases with the client parser.
 - Reject malformed successful Edge Function response envelopes instead of returning null, primitive or array values as successful Zlydya service results.
-- Add a shared server-side privacy guard for pending E2E, required E2E and secret conversations; apply it to command, moderation-content, welcome, clan, game, automation and metadata-statistics dispatchers.
+- Add a shared server-side privacy guard for pending E2E, required E2E and secret conversations; apply it to command, moderation-content, welcome, clan, game and automation dispatchers. A later trigger-binding audit found that the actual activity-statistics trigger still called the older Iteration 138 function, so the first guard did not close that path.
+- Stage `20261218170000_rim_zladen_message_stats_install_scope.sql` to replace the exact AFTER INSERT trigger target, restrict counters to ordinary groups where Zlydia is installed, and purge historical counters from E2E, secret, direct and non-installed scopes. This follow-up is not yet applied to production.
 - Extend the group analytics RPC privacy check to reject secret conversations before reading group statistics.
 - Add Node contract coverage and a PostgreSQL 17 integration check for the shared privacy predicate.
-- The 1,596-line privacy migration was fully replayed on PostgreSQL 17 and applied to production as `20261218153228_rim_zladen_e2e_scope_hardening`. The exact source is reconciled under `supabase/migrations/`; the production ledger is now 209/209. The migration excludes all Zlydia command/content/automation dispatchers, analytics and activity statistics from pending/required E2E and secret conversations.
+- The 1,596-line privacy migration was fully replayed on PostgreSQL 17 and applied to production as `20261218153228_rim_zladen_e2e_scope_hardening`. The exact source is reconciled under `supabase/migrations/`; the production ledger is 209/209. It excludes Zlydia command/content/automation dispatchers and analytics from pending/required E2E and secret conversations. Activity-statistics trigger scope remains an open production fix until the staged follow-up above is applied.
 
 ## Unreleased — live Supabase security/performance inventory — 2026-12-18
 
