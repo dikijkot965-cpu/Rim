@@ -5,7 +5,7 @@
 - Add a shared server-side privacy guard for pending E2E, required E2E and secret conversations; apply it to command, moderation-content, welcome, clan, game, automation and metadata-statistics dispatchers.
 - Extend the group analytics RPC privacy check to reject secret conversations before reading group statistics.
 - Add Node contract coverage and a PostgreSQL 17 integration check for the shared privacy predicate.
-- The 1,596-line migration `20261218152000_rim_zladen_e2e_scope_hardening.sql` is staged under `supabase/archive/unapplied/`, not the production migration ledger. Review found missing PL/pgSQL/function-statement terminators; these were corrected and a regression assertion was added. It remains unapplied pending full PostgreSQL replay and dispatcher-semantic review.
+- The 1,596-line privacy migration was fully replayed on PostgreSQL 17 and applied to production as `20261218153228_rim_zladen_e2e_scope_hardening`. The exact source is reconciled under `supabase/migrations/`; the production ledger is now 209/209. The migration excludes all Zlydia command/content/automation dispatchers, analytics and activity statistics from pending/required E2E and secret conversations.
 
 ## Unreleased — live Supabase security/performance inventory — 2026-12-18
 
