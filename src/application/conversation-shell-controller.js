@@ -1,7 +1,7 @@
 /**
  * Owns chat window shell chrome after a conversation is selected:
  * mobile layout classes, provisional header text, group settings button,
- * pinned-messages shortcut, optional group avatar image.
+ * and optional group avatar image.
  * Does not own message loading or peer profile resolution.
  */
 export class ConversationShellController {
