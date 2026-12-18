@@ -53,6 +53,10 @@ export class GroupDirectoryController {
     this.groups = [];
     this.joinedIds = new Set();
     this.query = '';
+    this.offset = 0;
+    this.hasMore = false;
+    this.loading = false;
+    this.errorMessage = '';
     this.sequence = 0;
     this.root = null;
     this.onInput = event => {
@@ -60,6 +64,7 @@ export class GroupDirectoryController {
         this.query = event.target.value || '';
         return this.load();
       }
+      return undefined;
     };
     this.onClick = event => {
       void this.handleClick(event).catch(error => {
@@ -100,32 +105,65 @@ export class GroupDirectoryController {
     return true;
   }
 
-  async load() {
+  async load({ append = false } = {}) {
+    if (append && (!this.hasMore || this.loading)) return [];
     const sequence = ++this.sequence;
     const list = this.root?.querySelector?.('[data-rgd-list]');
     if (!list) return [];
-    list.innerHTML = '<div class="feature-small">Загрузка групп…</div>';
+    if (!append) {
+      this.offset = 0;
+      this.hasMore = false;
+      this.groups = [];
+      this.joinedIds = new Set();
+    }
+    this.loading = true;
+    this.errorMessage = '';
+    if (append) this.render();
+    else list.innerHTML = '<div class="feature-small">Загрузка групп…</div>';
+    const requestOffset = append ? this.offset : 0;
     try {
       const user = this.getUser?.();
       if (!user?.id) throw new Error('Сессия РИМ завершена. Войдите снова.');
-      const result = await this.repository.getDirectory(user.id, { search: this.query });
+      const result = await this.repository.getDirectory(user.id, { search: this.query, offset: requestOffset });
       if (sequence !== this.sequence || !this.root) return [];
       if (!result?.ok) throw result?.error || new Error('Не удалось загрузить группы.');
-      this.groups = Array.isArray(result.value?.groups) ? result.value.groups : [];
-      this.joinedIds = new Set((result.value?.joinedGroupIds || []).map(String));
+      const pageGroups = Array.isArray(result.value?.groups) ? result.value.groups : [];
+      if (append) {
+        const byId = new Map(this.groups.map(group => [String(group.id), group]));
+        for (const group of pageGroups) byId.set(String(group.id), group);
+        this.groups = [...byId.values()];
+      } else {
+        this.groups = pageGroups;
+      }
+      this.joinedIds = new Set([
+        ...this.joinedIds,
+        ...(result.value?.joinedGroupIds || []).map(String)
+      ]);
+      this.offset = Number.isFinite(result.value?.nextOffset)
+        ? result.value.nextOffset
+        : requestOffset + pageGroups.length;
+      this.hasMore = result.value?.hasMore === true;
       this.render();
-      return this.groups;
+      return pageGroups;
     } catch (error) {
       if (sequence !== this.sequence || !this.root) return [];
       this.logger?.warn?.('groups.directory.load_failed', { message: error?.message || String(error) });
-      list.innerHTML = '<div class="rim-group-directory-empty">' + escapeHtml(error?.message || 'Каталог временно недоступен.') + '</div>';
+      this.errorMessage = error?.message || 'Каталог временно недоступен.';
+      if (append) this.render();
+      else list.innerHTML = '<div class="rim-group-directory-empty">' + escapeHtml(this.errorMessage) + '</div>';
       return [];
+    } finally {
+      if (sequence === this.sequence) this.loading = false;
     }
   }
 
   render() {
     const list = this.root?.querySelector?.('[data-rgd-list]');
-    if (list) list.innerHTML = renderPublicGroupDirectory(this.groups, this.joinedIds, this.query);
+    if (list) {
+      list.innerHTML = renderPublicGroupDirectory(this.groups, this.joinedIds, this.query) +
+        (this.errorMessage ? '<div class="rim-group-directory-empty">' + escapeHtml(this.errorMessage) + '</div>' : '') +
+        (this.hasMore ? '<button type="button" class="action-btn rim-group-directory-more" data-rgd-action="more"' + (this.loading ? ' disabled aria-busy="true"' : '') + '>Показать ещё</button>' : '');
+    }
   }
 
   async handleClick(event) {
@@ -138,6 +176,7 @@ export class GroupDirectoryController {
       return true;
     }
     if (action === 'refresh') return this.load();
+    if (action === 'more') return this.load({ append: true });
     const id = button.dataset.groupId;
     if (!id) return false;
     if (action === 'open') {
@@ -183,5 +222,9 @@ export class GroupDirectoryController {
     this.groups = [];
     this.joinedIds = new Set();
     this.query = '';
+    this.offset = 0;
+    this.hasMore = false;
+    this.loading = false;
+    this.errorMessage = '';
   }
 }
