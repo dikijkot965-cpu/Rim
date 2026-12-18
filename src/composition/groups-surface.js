@@ -6,6 +6,7 @@
 import { GroupSettingsController } from '../application/group-settings-controller.js';
 import { GroupCommandService } from '../application/group-command-service.js';
 import { ZladenGroupConsoleController } from '../application/zladen-group-console-controller.js';
+import { GroupDirectoryController } from '../application/group-directory-controller.js';
 
 function reportGroupCommand(result, { notify, logger } = {}) {
   if (!result) return result;
@@ -77,6 +78,22 @@ export function bindGroupsSurface({
   });
   container.value('groupCommands', groupCommands);
   win.__RIM_GROUP_COMMANDS_OWNED = true;
+
+  const groupDirectory = new GroupDirectoryController({
+    repository: container.get('groupDirectoryRepository'),
+    groupCommands,
+    getUser,
+    notify,
+    documentRef: doc,
+    windowRef: win,
+    logger
+  });
+  container.value('groupDirectory', groupDirectory);
+  win.rimOpenGroupDirectory = () => groupDirectory.open();
+  lifecycle?.add?.(() => {
+    if (win.rimOpenGroupDirectory) delete win.rimOpenGroupDirectory;
+    groupDirectory.dispose();
+  });
 
   const report = result => reportGroupCommand(result, { notify, logger });
   win.rimJoinPublicGroup = async id => {
@@ -171,5 +188,5 @@ export function bindGroupsSurface({
   lifecycle?.add?.(() => { win.__RIM_GROUP_COMMANDS_OWNED = false; });
   logger?.info?.('composition.groupsSurface.bound', {});
 
-  return { groupSettings, groupCommands };
+  return { groupSettings, groupCommands, groupDirectory };
 }
