@@ -569,7 +569,7 @@ export class LocalMusicLibrary {
     this.catalogMetadata.clear();
     this.updateCatalogPanel();
     try {
-      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
+      const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, signal });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
       const sources = 'YouTube Music';
