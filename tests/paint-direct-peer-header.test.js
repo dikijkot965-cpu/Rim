@@ -40,3 +40,27 @@ test('paintDirectPeerHeader paints title and online status', async () => {
   nodes.chatHeadAvatar.onclick();
   assert.equal(openedProfiles[0].id, 'p1');
 });
+
+test('cached peer title and presence paint before async presence refresh completes', async () => {
+  let finish;
+  const nodes = {
+    chatHeadName: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} },
+    chatHeadStatus: { textContent: '', hidden: false, setAttribute() {} },
+    chatHeadAvatar: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} }
+  };
+  const pending = paintDirectPeerHeader({
+    conversation: { id: 'c2', type: 'direct', title: 'Личная переписка', other_profile: {
+      id: 'p2', display_name: 'Екатерина', username: 'kat', show_online: true, last_seen_at: new Date().toISOString()
+    } },
+    user: { id: 'u1' }, repository: {},
+    resolveChatHeader: () => new Promise(resolve => { finish = resolve; }),
+    applyPeerAvatar: async () => null,
+    documentRef: { getElementById: id => nodes[id] || null },
+    windowRef: {}, isCurrent: () => true
+  });
+  assert.equal(nodes.chatHeadName.textContent, 'Екатерина');
+  assert.equal(nodes.chatHeadStatus.textContent, 'В сети');
+  assert.equal(nodes.chatHeadStatus.hidden, false);
+  finish({ title: 'Екатерина', peer: { id: 'p2', display_name: 'Екатерина', show_online: true, last_seen_at: new Date().toISOString() } });
+  await pending;
+});
