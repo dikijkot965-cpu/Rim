@@ -169,6 +169,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/zladen-group-analytics-rpc.integration.sql
 
+      - name: Verify Zlydia excludes pending/required E2E and secret conversations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_zladen_e2e_scope_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_zladen_e2e_scope_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/zladen-e2e-scope-guard.integration.sql
+
       - name: Verify custom bot runtime queue leases, retries and E2E isolation
         env:
           PGPASSWORD: postgres
