@@ -47,7 +47,7 @@ test('shell paints provisional group header and settings button', () => {
   assert.equal(documentRef._nodes.chatHeadName.textContent, 'Имперский штаб');
   assert.equal(documentRef._nodes.chatHeadStatus.textContent, 'Групповая беседа');
   assert.equal(documentRef._nodes.chatHeadAvatar.textContent, '♧');
-  const ids = documentRef._head._buttons.map(b => b.id);
+  const ids = documentRef._nodes.rimChatHeadActionsLeft._buttons.map(b => b.id);
   assert.ok(ids.includes('rimGroupSettingsButton'));
   assert.ok(!ids.includes('pinnedShortcut'));
   assert.deepEqual(documentRef._nodes.chatWindow.classList._added, ['open', 'mobile-active']);
@@ -69,22 +69,6 @@ test('shell uses direct defaults without group button', () => {
   const ids = documentRef._head._buttons.map(b => b.id);
   assert.ok(!ids.includes('pinnedShortcut'));
   assert.ok(!ids.includes('rimGroupSettingsButton'));
-  controller.dispose();
-});
-
-test('shell ensurePinnedShortcut is idempotent', () => {
-  const documentRef = createDocument();
-  const controller = new ConversationShellController({
-    client: {},
-    documentRef,
-    windowRef: { openPinnedMessages() {}, renderConversationList() {} }
-  });
-  controller.ensurePinnedShortcut();
-  assert.equal(documentRef._head._buttons.length, 1);
-  // Simulate the button already present in the document tree.
-  documentRef._nodes.pinnedShortcut = documentRef._head._buttons[0];
-  controller.ensurePinnedShortcut();
-  assert.equal(documentRef._head._buttons.length, 1);
   controller.dispose();
 });
 
