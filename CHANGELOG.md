@@ -1,3 +1,12 @@
+## Unreleased — Zlydya async lifecycle hardening — 2026-12-18
+
+- Preserve the system-bot service Result contract when Supabase Edge Function calls reject or return malformed responses; the requested action cannot be overridden by payload fields.
+- Validate Zlydya avatar uploads (non-empty, at most 3 MiB, supported image MIME) and best-effort remove uploaded objects when profile updates fail.
+- Prevent stale group-console requests, delayed analytics and in-flight command submissions from crossing conversation boundaries after navigation.
+- Disable command-producing controls until Zlydya is confirmed as a member of the selected RIM group.
+- Catch rejected UI event-handler promises and show a controlled failure notification.
+- Add regression coverage for service failures, action precedence, group switching, stale analytics, membership gating and network failures. Final CI verification is pending.
+
 ## Unreleased — custom bot runtime delivery hardening — 2026-12-18
 
 - Add leased bot update claims, durable retry/backoff and dead-lettering after five failures.
