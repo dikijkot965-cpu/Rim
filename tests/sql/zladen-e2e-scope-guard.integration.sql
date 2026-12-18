@@ -220,3 +220,43 @@ END
 $acl$;
 
 SELECT 'Zlydia full E2E scope migration replay passed.' AS result;
+
+DO $dispatcher_contract$
+DECLARE
+  v_name text;
+  v_definition text;
+  v_dispatchers text[] := ARRAY[
+    'rim_zladen_before_message_controls',
+    'rim_zladen_filter_commands',
+    'rim_zladen_filter_content',
+    'rim_zladen_group_bot_arrival',
+    'rim_zladen_group_welcome',
+    'rim_zladen_handle_clan_commands',
+    'rim_zladen_handle_command_controls',
+    'rim_zladen_handle_extended_message',
+    'rim_zladen_handle_games_economy_triggers',
+    'rim_zladen_handle_member_join_triggers',
+    'rim_zladen_handle_menu_message',
+    'rim_zladen_handle_message',
+    'rim_zladen_handle_social_games',
+    'rim_zladen_track_member_message'
+  ];
+BEGIN
+  FOREACH v_name IN ARRAY v_dispatchers LOOP
+    SELECT pg_get_functiondef(p.oid) INTO v_definition
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='private' AND p.proname=v_name
+      AND p.prorettype='pg_catalog.trigger'::regtype;
+    IF v_definition IS NULL OR position('rim_zladen_scope_is_excluded' in v_definition)=0 THEN
+      RAISE EXCEPTION 'dispatcher % does not use the shared privacy guard', v_name;
+    END IF;
+  END LOOP;
+
+  SELECT pg_get_functiondef('public.rim_zladen_get_group_analytics(uuid)'::regprocedure)
+    INTO v_definition;
+  IF position('rim_zladen_scope_is_excluded' in v_definition)=0 THEN
+    RAISE EXCEPTION 'group analytics RPC does not use the shared privacy guard';
+  END IF;
+END
+$dispatcher_contract$;
