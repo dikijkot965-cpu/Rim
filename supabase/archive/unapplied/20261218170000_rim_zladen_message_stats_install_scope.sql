@@ -16,8 +16,10 @@ AS $function$
 DECLARE
   v_group public.conversations%rowtype;
   v_bot_id uuid;
-  v_message_at timestamptz := coalesce(new.created_at, now());
+  v_message_at timestamptz;
 BEGIN
+  v_message_at := coalesce(new.created_at, now());
+
   IF new.sender_id IS NULL THEN
     RETURN new;
   END IF;
