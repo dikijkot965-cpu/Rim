@@ -86,3 +86,31 @@ REVOKE ALL ON FUNCTION private.rim_zladen_track_message_stats() FROM public, ano
 
 COMMENT ON FUNCTION private.rim_zladen_track_message_stats() IS
   'Metadata-only activity counters for ordinary groups where the active RIM Zlydia bot is a member; excludes pending/required E2E, secret conversations, non-groups and uninstalled groups.';
+
+-- Remove metadata collected by the older unscoped trigger implementation.
+-- Keep historical counters only for ordinary groups where Zlydia is still
+-- installed; remove bot-authored rows because analytics excludes them.
+DELETE FROM public.rim_zladen_chat_member_stats AS stats
+USING public.conversations AS conversation
+WHERE conversation.id = stats.conversation_id
+  AND (
+    conversation.type <> 'group'
+    OR private.rim_zladen_scope_is_excluded(conversation.e2e_mode, conversation.is_secret)
+    OR NOT EXISTS (
+      SELECT 1
+        FROM public.rim_system_bot_registry AS bot
+        JOIN public.conversation_members AS membership
+          ON membership.conversation_id = conversation.id
+         AND membership.user_id = bot.bot_user_id
+       WHERE bot.bot_key = 'zladen'
+         AND bot.is_active = true
+         AND bot.bot_user_id IS NOT NULL
+    )
+    OR stats.user_id = (
+      SELECT bot_user_id
+        FROM public.rim_system_bot_registry
+       WHERE bot_key = 'zladen'
+         AND is_active = true
+       LIMIT 1
+    )
+  );
