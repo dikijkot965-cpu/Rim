@@ -1,3 +1,10 @@
+## Unreleased — live Supabase security/performance inventory — 2026-12-18
+
+- Re-run production advisors and catalog queries against PostgreSQL 17: 191 public SECURITY DEFINER functions, 104 authenticated-executable, zero anon-executable, all with explicit search_path; 102 authenticated-callable definitions reference auth.uid(), and the remaining two are read-only catalogue functions.
+- Reconcile 90 RLS-enabled/no-policy advisor findings to 73 public, 2 private and 15 rim_private relations; direct anon/authenticated table privileges are absent on those 90 relations.
+- Refresh advisor counts to 23 unindexed foreign keys and 259 unused-index observations. No blanket index drops or speculative FK indexes were applied because sampled affected tables have negligible row counts.
+- Keep the leaked-password protection and pg_net platform warnings open for administrator-level configuration review.
+
 ## Unreleased — production evidence reconciliation — 2026-12-18
 
 - Synchronize README and the production-readiness tracker with the verified 208/208 migration ledger and latest applied migration `20261218113046`.
