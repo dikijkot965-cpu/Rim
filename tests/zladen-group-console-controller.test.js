@@ -116,3 +116,40 @@ test('Zladen command console posts a command only to an ordinary group', async (
   assert.match(inserted[0].client_message_id, /^zladen-ui:/);
   assert.deepEqual(opened, ['g1']);
 });
+
+
+test('Russian natural-language commands are accepted without a slash', () => {
+  for (const command of ['меню', 'помощь', 'бан @user причина', 'мут @user 10 причина', 'разбан @user', 'правила']) {
+    assert.equal(isZladenCommandText(command), true, command);
+  }
+  for (const text of ['', 'просто обычное сообщение', '/menu\\nban @user', 'меню\\u0000']) {
+    assert.equal(isZladenCommandText(text), false, JSON.stringify(text));
+  }
+});
+
+test('Zladen console sends Russian commands unchanged to the group', async () => {
+  const inserted = [];
+  const client = {
+    from(table) {
+      if (table === 'conversations') return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: { id: 'g1', type: 'group', e2e_mode: 'off' }, error: null })
+      };
+      if (table === 'chat_messages') return {
+        insert(value) { inserted.push(value); return this; },
+        select() { return this; },
+        maybeSingle: async () => ({ data: { id: 'm2' }, error: null })
+      };
+      throw new Error('unexpected table ' + table);
+    }
+  };
+  const controller = new ZladenGroupConsoleController({
+    client, getUser: () => ({ id: 'u1' }), notify: () => {}, windowRef: {}
+  });
+  controller.group = { id: 'g1' };
+  assert.equal(await controller.sendCommand('меню'), true);
+  assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].body, 'меню');
+  assert.match(inserted[0].client_message_id, /^zladen-ui:/);
+});
