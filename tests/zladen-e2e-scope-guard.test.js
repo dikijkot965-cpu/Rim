@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql', import.meta.url), 'utf8');
 const helpGuard = fs.readFileSync(new URL('../supabase/migrations/20261128054228_rim_iteration_183_zladen_help_secret_scope_guard.sql', import.meta.url), 'utf8');
 const controller = fs.readFileSync(new URL('../src/application/zladen-group-console-controller.js', import.meta.url), 'utf8');
-const installScopedStatsFix = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218154500_rim_zladen_member_stats_install_scope.sql', import.meta.url), 'utf8');
+const installScopedStatsFix = fs.readFileSync(new URL('../supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql', import.meta.url), 'utf8');
 
 const dispatchers = [
   'rim_zladen_before_message_controls',
