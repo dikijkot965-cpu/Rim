@@ -13,15 +13,15 @@ begin
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='private' and p.proname='rim_zladen_command_rest' limit 1;
   v_definition:=replace(v_definition,
-    $old$  elsif v_command='/remind' then
-    v_sub:=case v_sub when 'список' then 'list' when 'отменить' then 'cancel' else v_sub end;
-    v_tail:=regexp_replace(v_tail,'^ежедневно([[:space:]]|$)','daily\\1');
-  elsif v_command='/antispam' then$old$,
+    $old$  elsif v_command='/antispam' then$old$,
     $new$  elsif v_command='/alias' then
     v_sub:=case v_sub when 'добавить' then 'add' when 'удалить' then 'del' when 'список' then 'list' else v_sub end;
   elsif v_command='/cmdperm' then
     v_sub:=case v_sub when 'список' then 'list' when 'установить' then 'set'
       when 'выключить' then 'off' when 'включить' then 'on' else v_sub end;
+  elsif v_command='/remind' then
+    v_sub:=case v_sub when 'список' then 'list' when 'отменить' then 'cancel' else v_sub end;
+    v_tail:=regexp_replace(v_tail,'^ежедневно([[:space:]]|$)','daily\1');
   elsif v_command='/antispam' then$new$);
   execute v_definition;
 end;
@@ -86,7 +86,7 @@ begin
 
     -- Alias and command-permission management.
     v_definition:=replace(v_definition,$old$Для /'||v_target||' установлен минимальный уровень $old$,$new$Для выбранной команды установлен минимальный уровень $new$);
-    v_definition:=replace(v_definition,$old$Псевдоним /'||lower(v_args[2])||' теперь вызывает /'||lower(v_args[3])||'.$old$,$new$Псевдоним «'||lower(v_args[2])||'» теперь вызывает «'||lower(v_args[3])||'». $new$);
+    v_definition:=replace(v_definition,$old$Псевдоним /'||lower(v_args[2])||' теперь вызывает /'||lower(v_args[3])||'.$old$,$new$Псевдоним «'||lower(v_args[2])||'» теперь вызывает «'||lower(v_args[3])||'».$new$);
     v_definition:=replace(v_definition,'Формат: /alias add псевдоним команда или /alias del псевдоним.','Формат: псевдоним добавить имя команда или псевдоним удалить имя.');
     v_definition:=replace(v_definition,$old$Команда /'||v_target||' теперь $old$,$new$Команда «'||v_target||'» теперь $new$);
     v_definition:=replace(v_definition,'Формат: /cmdperm list, /cmdperm set команда уровень, /cmdperm off команда, /cmdperm on команда.','Формат: правакоманд список; правакоманд установить команда уровень; правакоманд выключить команда; правакоманд включить команда.');
@@ -141,7 +141,7 @@ begin
     if r.proname='rim_zladen_handle_menu_message' then
       v_definition:=replace(v_definition,
         '  insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)',
-        '  v_reply:=v_reply||E''\\n\\n''||''Команды вводятся обычными русскими словами, без слеша. Старый формат со слешем тоже поддерживается.'';'||E'\\n'||
+        '  v_reply:=v_reply||E''\n\n''||''Команды вводятся обычными русскими словами, без слеша. Старый формат со слешем тоже поддерживается.'';'||E'\n'||
         '  insert into public.chat_messages(conversation_id,sender_id,body,client_message_id)');
     end if;
 
