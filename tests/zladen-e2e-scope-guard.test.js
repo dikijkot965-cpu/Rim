@@ -71,20 +71,27 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   const migrationVersion = '20261218153228';
   const migrationName = '20261218153228_rim_zladen_e2e_scope_hardening.sql';
   const entry = ledger.migrations.find(item => item.version === migrationVersion);
+  const statsMigrationVersion = '20261218154535';
+  const statsMigrationName = '20261218154535_rim_zladen_member_stats_install_scope.sql';
+  const statsEntry = ledger.migrations.find(item => item.version === statsMigrationVersion);
 
   assert.ok(entry, 'the production ledger must include the Zlydia privacy migration');
   assert.equal(entry.source_status, 'present');
   assert.equal(entry.source_path, `supabase/migrations/${migrationName}`);
   assert.equal(ledger.production_applied_migration_count, ledger.migrations.length);
-  assert.equal(ledger.repository_migration_file_count, 209);
-  assert.equal(ledger.exact_version_matches, 209);
+  assert.ok(statsEntry, 'the production ledger must include the installed-group statistics migration');
+  assert.equal(statsEntry.source_status, 'present');
+  assert.equal(statsEntry.source_path, `supabase/migrations/${statsMigrationName}`);
+  assert.equal(ledger.production_applied_migration_count, 210);
+  assert.equal(ledger.repository_migration_file_count, 210);
+  assert.equal(ledger.exact_version_matches, 210);
   assert.equal(moduleMap.verification.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.verification.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.verification.production_migration_ledger.exact_matches, ledger.exact_version_matches);
   assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
-  assert.equal(moduleMap.production_migration_ledger.latest_version, migrationVersion);
+  assert.equal(moduleMap.production_migration_ledger.latest_version, statsMigrationVersion);
 });
 
 
