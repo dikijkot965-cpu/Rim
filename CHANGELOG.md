@@ -1,3 +1,14 @@
+## Unreleased — direct-chat UI, profile gestures and seasonal polish — 2026-12-19
+
+- Rework the public user profile into a single-column, vertically scrolling surface with a centered identity header, larger avatar, stacked metadata and full-width actions; prevent horizontal overflow on Android-sized viewports.
+- Add a 520 ms long-press gesture on non-interactive profile space to open search in the active direct conversation. Ordinary taps on profile actions remain unchanged.
+- Make the profile override stylesheet load last and bump CSS cache keys so mobile clients do not keep the previous layout.
+- Remove information and pinned-shortcut controls from the direct-chat action rail; keep the call placeholder, conversation search and overflow menu in the requested order.
+- Restyle the message action sheet as a touch-friendly bottom sheet on narrow screens, with a compact reaction grid, clear action rows and safe-area spacing.
+- Keep the existing voice button under one click-handler owner and test the single-listener contract alongside profile long-press behavior.
+- Add regression coverage for reaction upsert conflict keys, profile/header contracts, action-sheet semantics, voice button ownership and profile gesture timing.
+- The source and CSS changes are on main. The generated browser bundle remains release-gated by the repository's explicit [release] workflow condition; a source commit alone must not be reported as a production bundle deployment.
+
 ## Unreleased — RIM Bot Runtime lifecycle and queue fairness — 2026-12-18\n\n- Drain the in-flight runtime tick during SIGINT/SIGTERM and authenticated `/admin/stop`: stop new polling, close HTTP intake, allow up to 5 seconds for HTTP connections and 10 seconds for the active tick, then dispose isolates. A timed-out claimed update is recovered after its lease expires.\n- Correct bot pagination at the end of the active-bot list: do not merge the tail and head into one poll. Process the short final page, reset the cursor, and start from the first page on the next tick to avoid duplicate work and unfair rotation.\n- Add unit coverage for pagination cursor boundaries and shutdown wiring; include `node --check bot-runtime/server.mjs` in the root `npm run verify` pipeline.\n- No bot runtime host was provisioned and no production data, migration, Edge Function or deployment was changed.\n\n## Unreleased — Zlydya command and privacy hardening — 2026-12-18
 
 - Align the RIM group-console allowlist with the complete server-side Russian command aliases; add a regression test that compares the SQL aliases with the client parser.
