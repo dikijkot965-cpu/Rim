@@ -46,14 +46,17 @@ export class ProfileController {
     this.boundModal = null;
     this.previewUrl = null;
     this.disposed = false;
+    this.profileGestureRoot = null;
+    this.profileLongPressTimer = null;
+    this.profileLongPressTriggered = false;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-profile-action]');
       if (!button) return;
       const action = button.dataset?.rimProfileAction;
-      if (action === 'close') this.closeModal?.();
-      else if (action === 'message') { this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
-      else if (action === 'secret-chat') { this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
-      else if (action === 'add-to-group') { this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
+      if (action === 'close') { this.unbindPublicProfileGestures(); this.closeModal?.(); }
+      else if (action === 'message') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'secret-chat') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'add-to-group') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
       else if (action === 'save') {
         void this.saveFromDom().then(result => {
           if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
@@ -61,6 +64,68 @@ export class ProfileController {
       } else if (action === 'member-card') this.window?.openMemberCard?.();
       else if (action === 'sign-out') this.window?.signOut?.();
     };
+  }
+
+  clearProfileLongPress() {
+    if (this.profileLongPressTimer != null) clearTimeout(this.profileLongPressTimer);
+    this.profileLongPressTimer = null;
+  }
+
+  bindPublicProfileGestures(root) {
+    this.unbindPublicProfileGestures();
+    if (!root?.addEventListener) return;
+    this.profileGestureRoot = root;
+    this.profilePointerDownHandler = event => {
+      if (event.button != null && event.button !== 0) return;
+      if (event.target?.closest?.('button,a,input,textarea,select')) return;
+      const conversation = this.window?.activeConversation
+        || this.window?.__RIM_LEGACY_CONTEXT?.getActiveConversation?.()
+        || null;
+      if (conversation?.type !== 'direct') return;
+      this.profileLongPressTriggered = false;
+      this.clearProfileLongPress();
+      this.profileLongPressTimer = setTimeout(() => {
+        this.profileLongPressTimer = null;
+        this.profileLongPressTriggered = true;
+        this.unbindPublicProfileGestures();
+        this.closeModal?.();
+        this.window?.rimSearchInConversation?.();
+      }, 520);
+    };
+    this.profilePointerEndHandler = () => this.clearProfileLongPress();
+    this.profilePointerCancelHandler = () => {
+      this.clearProfileLongPress();
+      this.profileLongPressTriggered = false;
+    };
+    this.profileClickHandler = event => {
+      if (!this.profileLongPressTriggered) return;
+      this.profileLongPressTriggered = false;
+      event.preventDefault?.();
+      event.stopPropagation?.();
+    };
+    this.profileContextMenuHandler = event => {
+      if (this.profileLongPressTriggered) event.preventDefault?.();
+    };
+    root.addEventListener('pointerdown', this.profilePointerDownHandler);
+    root.addEventListener('pointerup', this.profilePointerEndHandler);
+    root.addEventListener('pointerleave', this.profilePointerEndHandler);
+    root.addEventListener('pointercancel', this.profilePointerCancelHandler);
+    root.addEventListener('click', this.profileClickHandler);
+    root.addEventListener('contextmenu', this.profileContextMenuHandler);
+  }
+
+  unbindPublicProfileGestures() {
+    this.clearProfileLongPress();
+    const root = this.profileGestureRoot;
+    if (!root) return;
+    root.removeEventListener?.('pointerdown', this.profilePointerDownHandler);
+    root.removeEventListener?.('pointerup', this.profilePointerEndHandler);
+    root.removeEventListener?.('pointerleave', this.profilePointerEndHandler);
+    root.removeEventListener?.('pointercancel', this.profilePointerCancelHandler);
+    root.removeEventListener?.('click', this.profileClickHandler);
+    root.removeEventListener?.('contextmenu', this.profileContextMenuHandler);
+    this.profileGestureRoot = null;
+    this.profileLongPressTriggered = false;
   }
 
   async exclusive(key, operation) {
@@ -268,6 +333,7 @@ export class ProfileController {
         </article>`);
       const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
         || this.document?.querySelector?.('#modalRoot .modal');
+      this.bindPublicProfileGestures(modal?.querySelector?.('.rim-public-profile'));
       if (modal !== this.boundModal) {
         this.boundModal?.removeEventListener?.('click', this.handleModalAction);
         this.boundModal = modal || null;
@@ -282,6 +348,7 @@ export class ProfileController {
 
   dispose() {
     this.disposed = true;
+    this.unbindPublicProfileGestures();
     this.boundModal?.removeEventListener?.('click', this.handleModalAction);
     this.boundModal = null;
     if (this.previewUrl) {
