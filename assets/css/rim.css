@@ -3597,3 +3597,25 @@ body[data-theme="new-year"] .sticker-panel{position:relative;overflow:hidden;bor
 body[data-theme="new-year"] .sticker-panel::before{content:"✦  🎄  ❄  🎁  ✨  🎄  ✦";display:block;grid-column:1/-1;padding:3px 4px 8px;text-align:center;color:#f3dca2;font-size:12px;letter-spacing:2px}
 body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker{border:1px solid rgba(243,220,162,.25);border-radius:14px;background:linear-gradient(145deg,rgba(243,220,162,.14),rgba(83,132,174,.16));box-shadow:inset 0 1px rgba(255,255,255,.08);font-size:27px}
 body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transform:scale(.92);background:rgba(243,220,162,.25)}
+
+
+/* Public RIM group directory — responsive, privacy-aware discovery cards. */
+.rim-group-directory{display:flex;flex-direction:column;gap:12px;max-height:min(82dvh,780px);overflow-y:auto;padding:2px 1px 6px}
+.rim-group-directory-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rim-group-directory-kicker{font-size:10px;letter-spacing:.14em;color:var(--gold2);font-weight:800}
+.rim-group-directory-header h2{margin:4px 0;font-size:22px;color:var(--text)}
+.rim-group-directory-header p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.rim-group-directory-search{width:100%;margin:2px 0 0}
+.rim-group-directory-list{display:flex;flex-direction:column;gap:8px;min-height:80px}
+.rim-group-directory-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--panel);min-width:0}
+.rim-group-directory-avatar{width:48px;height:48px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--panel2);border:1px solid var(--border);color:var(--gold2);font-size:20px;font-weight:800}
+.rim-group-directory-avatar img{width:100%;height:100%;object-fit:cover}
+.rim-group-directory-copy{min-width:0}
+.rim-group-directory-title{font-size:14px;font-weight:750;color:var(--text);overflow-wrap:anywhere}
+.rim-group-directory-description{margin-top:3px;font-size:11px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rim-group-directory-meta{margin-top:5px;font-size:10px;color:var(--gold2)}
+.rim-group-directory-actions{display:flex;align-items:center;justify-content:flex-end}
+.rim-group-directory-actions .primary-btn,.rim-group-directory-actions .action-btn{white-space:nowrap;padding:8px 11px;border-radius:11px}
+.rim-group-directory-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--border);border-radius:13px}
+.rim-community-directory-open{width:100%;margin:2px 0 8px;border-color:color-mix(in srgb,var(--gold2) 45%,var(--border))}
+@media(max-width:420px){.rim-group-directory-card{grid-template-columns:42px minmax(0,1fr);gap:9px}.rim-group-directory-avatar{width:42px;height:42px}.rim-group-directory-actions{grid-column:2;justify-content:flex-start}.rim-group-directory-actions button{width:100%}}
