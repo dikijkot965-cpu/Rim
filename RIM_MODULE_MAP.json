@@ -269,7 +269,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1773,
     "browser_e2e": "Latest main code verification run 50057156602 passed 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests and 3/3 Chromium smoke tests; Telegram image/history PostgreSQL integration, platform hardening and Pages deployment passed.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-18: 201 applied versions; repository contains 201 executable migration sources; all 201 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-18: 204 applied versions; repository contains 204 executable migration sources; all 204 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -346,14 +346,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 203,
-      "repository_sources": 203,
-      "exact_matches": 203,
+      "applied": 204,
+      "repository_sources": 204,
+      "exact_matches": 204,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
       "db_push_allowed": false,
-      "latest_version": "20261218085334"
+      "latest_version": "20261218085853"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",

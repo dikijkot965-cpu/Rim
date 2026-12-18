@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-18",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 203,
-  "repository_migration_file_count": 203,
-  "exact_version_matches": 203,
+  "production_applied_migration_count": 204,
+  "repository_migration_file_count": 204,
+  "exact_version_matches": 204,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1226,6 +1226,12 @@
       "version": "20261218085334",
       "name": "rim_zladen_group_analytics_rpc",
       "source_path": "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261218085853",
+      "name": "rim_zladen_localize_buy_usage",
+      "source_path": "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql",
       "source_status": "present"
     }
   ],
