@@ -71,9 +71,10 @@ export class ProfileController {
     this.profileLongPressTimer = null;
   }
 
-  bindPublicProfileGestures(root) {
+  bindPublicProfileGestures(root, profileId = null) {
     this.unbindPublicProfileGestures();
     if (!root?.addEventListener) return;
+    this.publicProfileUserId = String(profileId || '');
     this.profileGestureRoot = root;
     this.profilePointerDownHandler = event => {
       if (event.button != null && event.button !== 0) return;
@@ -81,7 +82,10 @@ export class ProfileController {
       const conversation = this.window?.activeConversation
         || this.window?.__RIM_LEGACY_CONTEXT?.getActiveConversation?.()
         || null;
-      if (conversation?.type !== 'direct') return;
+      if (conversation?.type !== 'direct' || !this.publicProfileUserId) return;
+      const peer = conversation.other_profile || conversation.peer_profile || conversation.other_user || null;
+      const peerId = peer?.id || conversation.peer_user_id || conversation.other_user_id;
+      if (!peerId || String(peerId) !== this.publicProfileUserId) return;
       this.profileLongPressTriggered = false;
       this.clearProfileLongPress();
       this.profileLongPressTimer = setTimeout(() => {
@@ -125,6 +129,7 @@ export class ProfileController {
     root.removeEventListener?.('click', this.profileClickHandler);
     root.removeEventListener?.('contextmenu', this.profileContextMenuHandler);
     this.profileGestureRoot = null;
+    this.publicProfileUserId = '';
     this.profileLongPressTriggered = false;
   }
 
@@ -333,7 +338,7 @@ export class ProfileController {
         </article>`);
       const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
         || this.document?.querySelector?.('#modalRoot .modal');
-      this.bindPublicProfileGestures(modal?.querySelector?.('.rim-public-profile'));
+      this.bindPublicProfileGestures(modal?.querySelector?.('.rim-public-profile'), id);
       if (modal !== this.boundModal) {
         this.boundModal?.removeEventListener?.('click', this.handleModalAction);
         this.boundModal = modal || null;
