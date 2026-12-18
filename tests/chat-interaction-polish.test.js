@@ -47,3 +47,10 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   assert.match(html, /rim-seasonal-sticker/);
   assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
 });
+
+
+test('direct chat exposes the right-side overflow action', async () => {
+  const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  assert.match(shell, /getEl\('rimChatMoreBtn'\)/);
+  assert.match(shell, /more\.hidden = false/);
+});
