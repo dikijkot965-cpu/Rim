@@ -17,6 +17,63 @@ export class ConversationShellController {
     this.logger = logger;
     this.avatarSequence = 0;
     this.disposed = false;
+    this.activeConversation = null;
+    this.longPressTimer = null;
+    this.longPressTriggered = false;
+    this.header = this.document?.querySelector?.('#chatWindow .chat-head') || null;
+    this.headerPointerDownHandler = event => {
+      if (event.button != null && event.button !== 0) return;
+      if (event.target?.closest?.('button,a,input,textarea,select')) return;
+      this.longPressTriggered = false;
+      this.clearLongPress();
+      this.longPressTimer = setTimeout(() => {
+        this.longPressTimer = null;
+        this.longPressTriggered = true;
+        this.window?.rimSearchInConversation?.();
+      }, 520);
+    };
+    this.headerPointerEndHandler = () => this.clearLongPress();
+    this.headerPointerCancelHandler = () => {
+      this.clearLongPress();
+      this.longPressTriggered = false;
+    };
+    this.headerClickHandler = event => {
+      if (this.longPressTriggered) {
+        this.longPressTriggered = false;
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        return;
+      }
+      const target = event.target?.closest?.('#chatHeadAvatar, #chatHeadName')
+        || (['chatHeadAvatar', 'chatHeadName'].includes(event.target?.id) ? event.target : null);
+      if (!target || this.activeConversation?.type !== 'direct') return;
+      const peer = this.activeConversation.other_profile || this.activeConversation.peer_profile || this.activeConversation.other_user || null;
+      const userId = peer?.id || this.activeConversation.peer_user_id || this.activeConversation.other_user_id;
+      if (userId) this.window?.openUserProfile?.(String(userId));
+    };
+    this.headerKeydownHandler = event => {
+      if (!['Enter', ' '].includes(event.key)) return;
+      const target = event.target?.closest?.('#chatHeadAvatar, #chatHeadName')
+        || (['chatHeadAvatar', 'chatHeadName'].includes(event.target?.id) ? event.target : null);
+      if (!target || this.activeConversation?.type !== 'direct') return;
+      event.preventDefault?.();
+      this.headerClickHandler(event);
+    };
+    this.headerContextMenuHandler = event => {
+      if (this.longPressTriggered) event.preventDefault?.();
+    };
+    this.header?.addEventListener?.('pointerdown', this.headerPointerDownHandler);
+    this.header?.addEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.addEventListener?.('pointerleave', this.headerPointerEndHandler);
+    this.header?.addEventListener?.('pointercancel', this.headerPointerCancelHandler);
+    this.header?.addEventListener?.('click', this.headerClickHandler);
+    this.header?.addEventListener?.('keydown', this.headerKeydownHandler);
+    this.header?.addEventListener?.('contextmenu', this.headerContextMenuHandler);
+  }
+
+  clearLongPress() {
+    if (this.longPressTimer != null) clearTimeout(this.longPressTimer);
+    this.longPressTimer = null;
   }
 
   getEl(id) {
@@ -25,6 +82,7 @@ export class ConversationShellController {
 
   paintProvisionalHeader(conversation) {
     if (this.disposed || !conversation) return;
+    this.activeConversation = conversation;
     const title = this.getEl('chatHeadName');
     const status = this.getEl('chatHeadStatus');
     const avatar = this.getEl('chatHeadAvatar');
@@ -32,9 +90,9 @@ export class ConversationShellController {
 
     if (title) {
       title.onclick = null;
-      if (title.style) title.style.cursor = '';
-      title.setAttribute?.('role', 'heading');
-      title.setAttribute?.('tabindex', '-1');
+      if (title.style) title.style.cursor = conversation.type === 'direct' ? 'pointer' : '';
+      title.setAttribute?.('role', conversation.type === 'direct' ? 'button' : 'heading');
+      title.setAttribute?.('tabindex', conversation.type === 'direct' ? '0' : '-1');
       const peer = conversation.other_profile || conversation.peer_profile || conversation.other_user || null;
       const cachedName = peer?.display_name?.trim() || peer?.username?.trim() || '';
       const fallbackTitle = String(conversation.title || '').trim();
@@ -52,11 +110,39 @@ export class ConversationShellController {
     // before the next conversation starts its asynchronous avatar lookup.
     this.avatarSequence += 1;
     if (avatar) {
+      if (avatar.style) avatar.style.cursor = conversation.type === 'direct' ? 'pointer' : '';
+      avatar.setAttribute?.('role', conversation.type === 'direct' ? 'button' : 'img');
+      avatar.setAttribute?.('tabindex', conversation.type === 'direct' ? '0' : '-1');
+      avatar.setAttribute?.('aria-label', conversation.type === 'direct' ? 'Открыть профиль собеседника' : 'Аватар переписки');
       avatar.replaceChildren?.();
       avatar.textContent = isGroup ? '♧' : '♙';
       if (avatar.dataset) {
         delete avatar.dataset.rimAvatarSignature;
         delete avatar.dataset.rimAvatarReady;
+      }
+    }
+  }
+
+  ensureDirectHeaderActions() {
+    if (this.activeConversation?.type !== 'direct') return;
+    const rail = this.getEl('rimChatHeadActionsLeft');
+    if (!rail) return;
+    rail.querySelector?.('button[onclick="openChatInfo()"]')?.remove?.();
+    const search = rail.querySelector?.('button[onclick="rimSearchInConversation()"]');
+    if (!rail.querySelector?.('.rim-chat-call-placeholder')) {
+      const call = this.document?.createElement?.('button');
+      if (call) {
+        call.type = 'button';
+        call.className = 'icon-btn rim-chat-call-placeholder';
+        call.title = 'Звонки скоро появятся';
+        call.setAttribute?.('aria-label', 'Позвонить собеседнику');
+        call.textContent = '☎';
+        call.addEventListener?.('click', event => {
+          event.preventDefault?.();
+          this.window?.rimCalls?.();
+        });
+        if (search && typeof rail.insertBefore === 'function') rail.insertBefore(call, search);
+        else rail.append?.(call);
       }
     }
   }
@@ -125,6 +211,7 @@ export class ConversationShellController {
   applyAfterSelection(conversation, { isCurrent = () => true } = {}) {
     if (this.disposed || !conversation) return null;
     this.paintProvisionalHeader(conversation);
+    this.ensureDirectHeaderActions();
     this.openMobileShell();
     this.ensureGroupSettingsButton(conversation);
     // Pinned messages are already available from the chat info/menu; keep the header uncluttered.
@@ -140,6 +227,14 @@ export class ConversationShellController {
   dispose() {
     this.disposed = true;
     this.avatarSequence += 1;
+    this.clearLongPress();
+    this.header?.removeEventListener?.('pointerdown', this.headerPointerDownHandler);
+    this.header?.removeEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.removeEventListener?.('pointerleave', this.headerPointerEndHandler);
+    this.header?.removeEventListener?.('pointercancel', this.headerPointerCancelHandler);
+    this.header?.removeEventListener?.('click', this.headerClickHandler);
+    this.header?.removeEventListener?.('keydown', this.headerKeydownHandler);
+    this.header?.removeEventListener?.('contextmenu', this.headerContextMenuHandler);
     this.getEl('rimGroupSettingsButton')?.remove?.();
   }
 }
