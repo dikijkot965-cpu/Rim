@@ -98,7 +98,7 @@ CREATE TABLE public.rim_zladen_quiz_questions (
 );
 
 \ir ../../supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql
-\ir ../../supabase/migrations/20261218154500_rim_zladen_member_stats_install_scope.sql
+\ir ../../supabase/archive/unapplied/20261218154500_rim_zladen_member_stats_install_scope.sql
 
 CREATE TRIGGER z01_zladen_before_controls
 BEFORE INSERT ON public.chat_messages FOR EACH ROW
