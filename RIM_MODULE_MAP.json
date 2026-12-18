@@ -1099,9 +1099,9 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 202,
-    "repository_sources": 202,
-    "exact_matches": 202,
+    "applied": 203,
+    "repository_sources": 203,
+    "exact_matches": 203,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
