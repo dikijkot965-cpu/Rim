@@ -88,3 +88,66 @@ body[data-theme="new-year"] #app::after{content:"✦";position:fixed;top:calc(68
 @keyframes rimSnowDrift{from{background-position:0 -210px}to{background-position:48px 210px}}
 @keyframes rimWinterTwinkle{0%,100%{opacity:.35;transform:rotate(0) scale(.8)}50%{opacity:.95;transform:rotate(25deg) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){body[data-theme="new-year"] #app::before,body[data-theme="new-year"] #app::after{animation:none!important}}
+
+
+/* Chat header action rail: stable left cluster + isolated right overflow. */
+.chat-head{gap:8px;min-width:0}
+.chat-head-info{flex:1 1 auto;min-width:0;overflow:hidden}
+.chat-head-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.chat-head-status{min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-head-status[hidden]{display:none!important}
+.chat-head-actions{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-width:0}
+.chat-head-actions .icon-btn{width:38px;height:38px;display:grid;place-items:center;line-height:1}
+.chat-head-actions-left{margin-left:auto}
+.chat-head-actions-right{margin-left:0;padding-left:7px;border-left:1px solid var(--border)}
+.chat-head-actions-right #rimChatMoreBtn{font-size:23px;font-weight:800}
+#rimGroupSettingsButton{width:38px;height:38px;padding:0;display:grid;place-items:center}
+#rimChatMoreBtn[hidden]{display:none!important}
+.rim-info-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rim-info-actions .rim-info-btn{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.rim-info-actions [data-rim-info-action="close"]{grid-column:1/-1}
+@media(max-width:420px){
+  .chat-head{gap:6px;padding-inline:7px}
+  .chat-head .back-btn{width:34px;height:36px}
+  .chat-head-actions{gap:4px}
+  .chat-head-actions .icon-btn,#rimGroupSettingsButton{width:34px;height:36px;border-radius:10px}
+  .chat-head-actions-right{padding-left:5px}
+  .chat-head-info{max-width:38vw}
+}
+
+/* New Year: visible holiday identity across the whole messenger. */
+body[data-theme="new-year"] .topbar{position:relative;overflow:hidden;isolation:isolate}
+body[data-theme="new-year"] .topbar::before{
+  content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:12px;pointer-events:none;
+  background:
+    radial-gradient(circle at 5% 7px,#f3dca2 0 2px,transparent 3px),
+    radial-gradient(circle at 16% 7px,#d8f1ff 0 2px,transparent 3px),
+    radial-gradient(circle at 27% 7px,#d98d83 0 2px,transparent 3px),
+    radial-gradient(circle at 38% 7px,#f3dca2 0 2px,transparent 3px),
+    radial-gradient(circle at 49% 7px,#d8f1ff 0 2px,transparent 3px),
+    radial-gradient(circle at 60% 7px,#d98d83 0 2px,transparent 3px),
+    radial-gradient(circle at 71% 7px,#f3dca2 0 2px,transparent 3px),
+    radial-gradient(circle at 82% 7px,#d8f1ff 0 2px,transparent 3px),
+    radial-gradient(circle at 93% 7px,#d98d83 0 2px,transparent 3px),
+    linear-gradient(174deg,transparent 0 4px,rgba(232,211,155,.7) 4px 5px,transparent 6px);
+  filter:drop-shadow(0 1px 5px rgba(243,220,162,.45));
+}
+body[data-theme="new-year"] .topbar>*{position:relative;z-index:1}
+body[data-theme="new-year"] .brand-title::before{content:"🎄 ";font-size:17px}
+body[data-theme="new-year"] .brand-title::after{content:"  ❄ ✨";font-size:14px}
+body[data-theme="new-year"] .chat-head{background:linear-gradient(100deg,#13263b,#203b55 60%,#172b42);border-bottom:1px solid rgba(243,220,162,.42);box-shadow:0 3px 18px rgba(0,0,0,.15)}
+body[data-theme="new-year"] .chat-head-avatar{box-shadow:0 0 0 2px rgba(243,220,162,.55)}
+body[data-theme="new-year"] .chat-item.active{border-left:3px solid #e8cf97}
+body[data-theme="new-year"] .composer-area{border-top:1px solid rgba(243,220,162,.35)}
+body[data-theme="new-year"] .composer{box-shadow:0 0 0 1px rgba(216,183,110,.16)}
+body[data-theme="new-year"] .primary-btn,body[data-theme="new-year"] .rim-create-fab{background:linear-gradient(135deg,#d9bd7a,#f3e1b4);color:#1b2b3c;border-color:#e9d39d}
+body[data-theme="new-year"] #app::before{opacity:.62;background-image:
+  radial-gradient(2.5px 2.5px at 18px 26px,#fff 98%,transparent),
+  radial-gradient(2px 2px at 86px 114px,#fff 98%,transparent),
+  radial-gradient(2.5px 2.5px at 158px 62px,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 224px 164px,#fff 98%,transparent),
+  radial-gradient(2px 2px at 286px 42px,#fff 98%,transparent),
+  radial-gradient(2px 2px at 44px 178px,#d8f1ff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 198px 12px,#f3dca2 98%,transparent)}
+body[data-theme="new-year"] #app::after{content:"❄  ✦  ❄";top:calc(68px + env(safe-area-inset-top));right:14px;color:#f3dca2;letter-spacing:7px;font-size:15px;text-shadow:0 0 12px rgba(243,220,162,.8)}
+@media(prefers-reduced-motion:reduce){body[data-theme="new-year"] .topbar::before{filter:none}}
