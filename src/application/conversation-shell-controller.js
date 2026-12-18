@@ -94,31 +94,6 @@ export class ConversationShellController {
   }
 
 
-  /**
-   * Ensures the pinned-messages icon button exists in the chat head.
-   * Idempotent: does not create a second button if one is already present.
-   */
-  ensurePinnedShortcut() {
-    if (this.disposed) return;
-    if (this.getEl('pinnedShortcut')) return;
-    const head = this.document?.getElementById?.('rimChatHeadActionsLeft')
-      || this.document?.querySelector?.('#chatWindow .chat-head')
-      || this.document?.querySelector?.('.chat-head');
-    if (!head) return;
-    const button = this.document.createElement('button');
-    button.id = 'pinnedShortcut';
-    button.type = 'button';
-    button.className = 'icon-btn';
-    button.textContent = '📌';
-    button.title = 'Закреплённые';
-    button.addEventListener('click', event => {
-      event.preventDefault();
-      const fn = this.window?.openPinnedMessages;
-      if (typeof fn === 'function') fn();
-    });
-    head.append(button);
-  }
-
   async applyGroupAvatar(conversation, { isCurrent = () => true } = {}) {
     const sequence = ++this.avatarSequence;
     const avatar = this.getEl('chatHeadAvatar');
@@ -166,7 +141,6 @@ export class ConversationShellController {
     this.disposed = true;
     this.avatarSequence += 1;
     this.getEl('rimGroupSettingsButton')?.remove?.();
-    this.getEl('pinnedShortcut')?.remove?.();
   }
 }
 
