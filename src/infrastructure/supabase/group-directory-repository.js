@@ -12,7 +12,7 @@ export class GroupDirectoryRepository {
     this.client = client;
     const parsed = Number(limit);
     this.limit = Number.isFinite(parsed)
-      ? Math.min(200, Math.max(1, Math.trunc(parsed)))
+      ? Math.min(100, Math.max(1, Math.trunc(parsed)))
       : DEFAULT_GROUP_DIRECTORY_LIMIT;
   }
 
