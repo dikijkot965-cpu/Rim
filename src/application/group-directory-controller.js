@@ -82,7 +82,7 @@ export class GroupDirectoryController {
         '<h2 id="rimGroupDirectoryTitle">Каталог групп</h2><p>Открытые сообщества, в которые можно вступить.</p></div>' +
         '<button type="button" class="action-btn" data-rgd-action="close" aria-label="Закрыть каталог">×</button></div>' +
         '<input class="field rim-group-directory-search" type="search" data-rgd-search maxlength="120" placeholder="Поиск по названию и описанию" autocomplete="off">' +
-        '<div class="rim-group-directory-list" data-rgd-list><div class="feature-small">Загрузка групп…</div></div>' +
+        '<div class="rim-group-directory-list" data-rgd-list aria-live="polite"><div class="feature-small">Загрузка групп…</div></div>' +
       '</section>'
     );
     if (shown === false || shown == null) {
@@ -149,7 +149,13 @@ export class GroupDirectoryController {
     if (action === 'join') {
       if (button.disabled) return false;
       button.disabled = true;
-      const result = await this.groupCommands?.joinPublic?.(id);
+      let result;
+      try {
+        result = await this.groupCommands?.joinPublic?.(id);
+      } catch (error) {
+        button.disabled = false;
+        throw error;
+      }
       if (!result?.ok) {
         button.disabled = false;
         this.notify(result?.error?.message || 'Не удалось вступить в группу.');
