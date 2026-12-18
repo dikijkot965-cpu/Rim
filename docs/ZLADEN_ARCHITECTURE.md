@@ -126,8 +126,9 @@ The staged follow-up
 replaces the exact trigger target. It counts only ordinary, non-secret groups
 where the active Zlydia system account is a current member; it excludes
 pending/required E2E scopes, direct conversations, uninstalled groups and
-bot-authored replies. It stores counters and timestamps only, not message
-content. Timestamp updates are monotonic under out-of-order inserts.
+bot-authored replies. It also deletes legacy counters from those out-of-scope
+records. It stores counters and timestamps only, not message content. Timestamp
+updates are monotonic under out-of-order inserts.
 
 The isolated PostgreSQL 17 integration scenario is
 `tests/sql/zladen-message-stats-privacy.integration.sql`. The migration is
