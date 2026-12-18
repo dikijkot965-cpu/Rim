@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const runtime = readFileSync(new URL('../supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql', import.meta.url), 'utf8');
-const plural = readFileSync(new URL('../supabase/migrations/20261218085000_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
+const plural = readFileSync(new URL('../supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
 
 test('Russian command runtime normalizes aliases without rewriting the user message', () => {
   assert.match(runtime, /create or replace function private\.rim_zladen_command_token/);
