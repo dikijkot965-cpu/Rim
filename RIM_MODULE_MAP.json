@@ -647,7 +647,7 @@
     "telegram_edge_function_version": 15,
     "telegram_edge_function_bundle_sha256": "43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40",
     "verified_commit": "3394fe3bd9586b90575318a6606d535038752692",
-    "docs_only_followup_commit": "e06f6ef405091a9b6b4ad921ee15f964701a1c73",
+    "docs_only_followup_commit": "3fa3cd5034dd1b11dafa4b1eabeae445cce77b1f",
     "release_archive_includes_latest_code_commit": true,
     "security_policy_migration": "20261217122905 applied; production policy query verified; performance advisor multiple_permissive_policies=0",
     "ci_status": "success",
