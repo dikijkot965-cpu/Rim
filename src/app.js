@@ -418,13 +418,27 @@ window.rimOpenZladenChat = async () => {
   return result;
 };
 const zladenGroupPickerRoot = document.getElementById('modalRoot');
-const zladenGroupPickerHandler = event => {
+const zladenGroupPickerHandler = async event => {
   const groupButton = event.target?.closest?.('[data-rim-add-zladen-group]');
   if (groupButton) {
     const groupId = groupButton.dataset?.rimAddZladenGroup;
-    if (!groupId) return;
+    if (!groupId || groupButton.disabled) return;
+    groupButton.disabled = true;
+    const label = groupButton.querySelector?.('[data-rim-zladen-add-label]');
+    if (label) label.textContent = 'Подключаем…';
     window.closeModal?.();
-    window.rimGroupAddZladen?.(groupId);
+    try {
+      const result = await window.rimGroupAddZladen?.(groupId);
+      if (result?.ok) {
+        await window.rimOpenZladenConsole?.(groupId);
+        return;
+      }
+      await window.rimOpenZladenGroupPicker?.();
+    } catch (error) {
+      logger.warn('zladen.group_picker.add_failed', { message: error?.message || String(error) });
+      legacy.notify?.('Не удалось подключить Злыдю. Проверьте права владельца или администратора и повторите попытку.');
+      await window.rimOpenZladenGroupPicker?.();
+    }
     return;
   }
   if (event.target?.closest?.('[data-rim-close-modal]')) window.closeModal?.();
@@ -442,9 +456,16 @@ window.rimOpenZladenGroupPicker = async () => {
   }
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const rows = groups.map(group =>
-    `<button type="button" class="rim-search-result-card" style="width:100%;color:var(--text)" data-rim-add-zladen-group="${esc(group.id)}"><span class="grow"><b>${esc(group.title || 'Группа')}</b><small class="rim-update-muted">Добавить @Zladen_bot</small></span><span>›</span></button>`
+    `<button type="button" class="rim-zp-group" data-rim-add-zladen-group="${esc(group.id)}" aria-label="Подключить Злыдю к группе ${esc(group.title || 'Группа')}"><span class="rim-zp-avatar" aria-hidden="true">З</span><span class="rim-zp-copy"><b>${esc(group.title || 'Группа')}</b><small>${Number.isFinite(Number(group.member_count)) ? esc(group.member_count + ' участников') : 'Обычная группа RIM'}</small></span><span class="rim-zp-add" data-rim-zladen-add-label>Подключить</span></button>`
   ).join('');
-  window.showModal?.('<h2 class="modal-title">Добавить Злыдю в группу</h2><p class="feature-small">Злыдя подключается к обычным группам. В группах с обязательным E2E бот не получает доступ к сообщениям и не устанавливается.</p>' + rows + '<button class="action-btn" type="button" style="width:100%;margin-top:10px" data-rim-close-modal="1">Отмена</button>');
+  window.showModal?.(
+    '<style>' +
+    '.rim-zp-wrap{padding:clamp(14px,3vw,24px);color:var(--text)}.rim-zp-head{display:flex;align-items:center;gap:13px;margin-bottom:14px}.rim-zp-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#21190c;font-size:25px;font-weight:900}.rim-zp-head h2{margin:0;font-size:22px}.rim-zp-head p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.45}.rim-zp-steps{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}.rim-zp-step{display:flex;gap:9px;align-items:center;font-size:13px}.rim-zp-step i{display:grid;place-items:center;width:22px;height:22px;border-radius:8px;background:var(--surface);color:var(--gold);font-style:normal;font-weight:800}.rim-zp-list{display:grid;gap:8px;max-height:42dvh;overflow:auto}.rim-zp-group{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);color:var(--text);text-align:left}.rim-zp-group:disabled{opacity:.55}.rim-zp-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--surface);color:var(--gold);font-weight:900}.rim-zp-copy{flex:1;min-width:0}.rim-zp-copy b,.rim-zp-copy small{display:block;overflow-wrap:anywhere}.rim-zp-copy small{margin-top:3px;color:var(--muted);font-size:11px}.rim-zp-add{font-size:12px;font-weight:800;color:var(--gold);white-space:nowrap}.rim-zp-cancel{width:100%;margin-top:12px;padding:11px;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit}' +
+    '</style><section class="rim-zp-wrap"><header class="rim-zp-head"><div class="rim-zp-mark" aria-hidden="true">З</div><div><h2>Подключить Злыдю</h2><p>Выберите обычную группу, в которой вы владелец или администратор.</p></div></header>' +
+    '<div class="rim-zp-steps"><div class="rim-zp-step"><i>1</i><span>Выберите группу RIM.</span></div><div class="rim-zp-step"><i>2</i><span>Злыдя подключится как обычный участник.</span></div><div class="rim-zp-step"><i>3</i><span>Откройте панель и настройте команды и фильтры.</span></div></div>' +
+    '<p class="feature-small">Злыдя не получает права администратора автоматически. Выдавайте ему только необходимые полномочия. В E2E-защищённых группах бот не устанавливается.</p>' +
+    '<div class="rim-zp-list">' + rows + '</div><button class="rim-zp-cancel" type="button" data-rim-close-modal="1">Отмена</button></section>'
+  );
   return groups.length;
 };
 if (legacy.getUser?.()?.id) void ensureZladenChat();
