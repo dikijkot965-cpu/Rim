@@ -2,7 +2,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import ivm from 'isolated-vm';
 import { createClient } from '@supabase/supabase-js';
-import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, mergeBotPages, normalizeBotCommands } from './worker-utils.mjs';
+import { assertUpdatePayloadSize, getNextBotCursor, isRuntimeReady, normalizeBotCommands } from './worker-utils.mjs';
 
 const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RIM_RUNTIME_SHARED_SECRET'];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing ${key}`);
@@ -150,18 +150,12 @@ async function loadActiveBots() {
   const { data, error } = await query;
   if (error) throw error;
 
-  let bots = data || [];
-  const primaryPage = bots;
-  if (lastBotCursor && bots.length < maxBotsPerTick) {
-    const wrapped = await select();
-    if (wrapped.error) throw wrapped.error;
-    bots = mergeBotPages(bots, wrapped.data || [], maxBotsPerTick);
-  }
+  const bots = data || [];
   if (!bots.length && lastBotCursor) {
     lastBotCursor = null;
     return loadActiveBots();
   }
-  if (bots.length) lastBotCursor = getNextBotCursor(primaryPage, bots);
+  lastBotCursor = getNextBotCursor(bots, maxBotsPerTick);
   return bots;
 }
 
