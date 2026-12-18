@@ -47,7 +47,8 @@ export class SettingsShellController {
       ['dark', 'Тёмная'],
       ['light', 'Светлая'],
       ['halloween', 'Хэллоуинская 🎃'],
-      ['halloween-imperial', '⚜ Хэллоуинская имперская']
+      ['halloween-imperial', '⚜ Хэллоуинская имперская'],
+      ['new-year', '🎄 Новогодняя']
     ].map(([value, label]) => (
       `<option value="${value}" ${this.#selected(theme, value)}>${label}</option>`
     )).join('');
