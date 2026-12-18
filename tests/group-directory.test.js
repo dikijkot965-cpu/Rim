@@ -142,6 +142,24 @@ test('public group directory opens joined groups and joins public groups through
   controller.dispose();
 });
 
+test('public group directory re-enables a join action when the command service rejects', async () => {
+  const root = fakeRoot();
+  const button = { disabled: false, dataset: { rgdAction: 'join', groupId: 'g1' } };
+  const controller = new GroupDirectoryController({
+    repository: { async getDirectory() { return { ok: true, value: { groups: [], joinedGroupIds: [] } }; } },
+    groupCommands: { async joinPublic() { throw new Error('network unavailable'); } },
+    getUser: () => ({ id: 'u1' }), documentRef: { querySelector: () => root },
+    windowRef: { closeModal() {} }, notify() {}
+  });
+  controller.root = root;
+  await assert.rejects(
+    controller.handleClick({ target: { closest: () => button } }),
+    /network unavailable/
+  );
+  assert.equal(button.disabled, false);
+  controller.dispose();
+});
+
 test('public group directory refuses actions after disposal and handles stale loads', async () => {
   let resolveFirst;
   const first = new Promise(resolve => { resolveFirst = resolve; });
