@@ -110,3 +110,27 @@ Iteration 140 не является полным Iris clone. Некоторые 
 - Quick commands, filters, triggers, greetings and custom command entry remain disabled until the system bot is actually a member of the selected group.
 - UI event boundaries observe rejected promises and surface a controlled error instead of leaking unhandled rejections.
 - No database schema, production migration, E2E behavior or Telegram integration is changed by this iteration.
+
+
+## Follow-up audit — message-statistics scope (staged, not deployed)
+
+A trigger-binding audit found that Iteration 138 attaches
+`private.rim_zladen_track_message_stats()` to `chat_messages`. The later
+E2E-hardening migration added a guarded function under a different name, so
+that change did not replace the function actually invoked by the trigger.
+The original target therefore continued to collect message counters outside
+the intended Zlydia installation boundary.
+
+The staged follow-up
+`supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql`
+replaces the exact trigger target. It counts only ordinary, non-secret groups
+where the active Zlydia system account is a current member; it excludes
+pending/required E2E scopes, direct conversations, uninstalled groups and
+bot-authored replies. It stores counters and timestamps only, not message
+content. Timestamp updates are monotonic under out-of-order inserts.
+
+The isolated PostgreSQL 17 integration scenario is
+`tests/sql/zladen-message-stats-privacy.integration.sql`. The migration is
+intentionally staged in `archive/unapplied`: it has not been applied to
+production and must not be described as deployed until the production
+migration ledger confirms it.
