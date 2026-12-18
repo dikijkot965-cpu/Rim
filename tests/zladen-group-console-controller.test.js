@@ -168,3 +168,74 @@ test('Russian command allowlist covers server-supported commands but rejects ord
     assert.equal(isZladenCommandText(text), false, JSON.stringify(text));
   }
 });
+
+
+test('opening two groups out of order cannot replace the newer group console', async () => {
+  const pending = new Map();
+  const shown = [];
+  const root = { addEventListener() {}, removeEventListener() {} };
+  const client = {
+    from(table) {
+      if (table === 'conversations') {
+        let id = '';
+        return {
+          select() { return this; },
+          eq(_column, value) { id = value; return this; },
+          maybeSingle() { return new Promise(resolve => pending.set(id, resolve)); }
+        };
+      }
+      if (table === 'conversation_members') return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: { role: 'owner' }, error: null })
+      };
+      throw new Error('unexpected table ' + table);
+    }
+  };
+  const controller = new ZladenGroupConsoleController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    zladenService: { getPublicProfile: async () => ({ ok: false }) },
+    documentRef: { querySelector: () => root },
+    windowRef: { showModal: html => shown.push(html) },
+    notify: () => {}
+  });
+  const first = controller.open('g1');
+  const second = controller.open('g2');
+  pending.get('g2')({ data: { id: 'g2', type: 'group', title: 'Вторая', created_by: 'u1', e2e_mode: 'off' }, error: null });
+  assert.equal(await second, true);
+  pending.get('g1')({ data: { id: 'g1', type: 'group', title: 'Первая', created_by: 'u1', e2e_mode: 'off' }, error: null });
+  assert.equal(await first, false);
+  assert.equal(shown.length, 1);
+  assert.match(shown[0], /Вторая/);
+  controller.dispose();
+});
+
+test('a command lookup finishing after the console switches groups cannot post into the new group', async () => {
+  let resolveLookup;
+  const inserted = [];
+  const client = {
+    from(table) {
+      if (table === 'conversations') return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: () => new Promise(resolve => { resolveLookup = resolve; })
+      };
+      if (table === 'chat_messages') return {
+        insert(value) { inserted.push(value); return this; },
+        select() { return this; },
+        maybeSingle: async () => ({ data: { id: 'm1' }, error: null })
+      };
+      throw new Error('unexpected table ' + table);
+    }
+  };
+  const controller = new ZladenGroupConsoleController({
+    client, getUser: () => ({ id: 'u1' }), notify: () => {}, windowRef: {}
+  });
+  controller.group = { id: 'g1' };
+  const sending = controller.sendCommand('меню');
+  controller.group = { id: 'g2' };
+  resolveLookup({ data: { id: 'g1', type: 'group', e2e_mode: 'off' }, error: null });
+  assert.equal(await sending, false);
+  assert.equal(inserted.length, 0);
+});
