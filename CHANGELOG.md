@@ -8,7 +8,7 @@
 ## Unreleased — production evidence reconciliation — 2026-12-18
 
 - Synchronize README and the production-readiness tracker with the verified 208/208 migration ledger and latest applied migration `20261218113046`.
-- Record the latest completed full CI evidence (1,838 unit/regression tests and 6 Signal Relay tests) separately from the newer main HEAD whose workflow is still running.
+- Record the latest completed full CI evidence (1,846 unit/regression tests and 6 Signal Relay tests) separately from the newer main HEAD whose workflow is still running.
 - Preserve the release NO-GO gates: two-account/device E2E acceptance, Android acceptance, Auth leaked-password protection, backup/restore rehearsal, and staging load tests.
 
 ## Unreleased — Zlydya async lifecycle hardening — 2026-12-18
@@ -18,7 +18,7 @@
 - Prevent stale group-console requests, delayed analytics and in-flight command submissions from crossing conversation boundaries after navigation.
 - Disable command-producing controls until Zlydya is confirmed as a member of the selected RIM group.
 - Catch rejected UI event-handler promises and show a controlled failure notification.
-- Add regression coverage for service failures, action precedence, group switching, stale analytics, membership gating and network failures. Final CI verification is pending.
+- Add regression coverage for service failures, action precedence, group switching, stale analytics, membership gating and network failures. Full verification run `50293610830` passed on `986eac390abf203edacdc7e7de6b711c64ffb03f`: 1,846/1,846 unit/regression tests, 6/6 Signal Relay tests, browser smoke, syntax and Cloudflare build passed.
 
 ## Unreleased — custom bot runtime delivery hardening — 2026-12-18
 
@@ -32,7 +32,7 @@
 - Reconcile the current production migration ledger and architecture map at 208/208; keep broad `db push` disabled pending the live-schema replay and equivalence gate.
 - Register the applied Zlydya command-runtime, Russian-copy and analytics migrations against their exact production ledger versions; preserve exact migration parity.
 - Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
-- Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
+- Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; full verification run `50293610830` passed on `986eac390abf203edacdc7e7de6b711c64ffb03f` with 1,846/1,846 unit/regression tests and 6/6 Signal Relay tests.
 - Serialize Android emulator CI, extend boot timeout, and retain the Android 15 emulator smoke as a release gate until it completes.
 - Record the Supabase Auth, pg_net, media-rights and financial-compliance limitations; do not mark the product production-ready solely from a successful container build.
 - Harden message-forward rollback: delete confirmation must return the exact inserted message ID before cloned Storage objects are removed; zero-row deletes preserve the files and emit a rollback diagnostic.
