@@ -103,11 +103,11 @@ export class LiteWriterWorkspace {
       <header class="rim-workspace-head">
         <button class="icon-btn" type="button" data-back title="Назад">‹</button>
         <div class="grow"><h2>Lite Writer</h2></div>
-        <button class="action-btn rim-writer-mobile-docs" type="button" data-docs>Документы</button>
+        <button class="action-btn rim-writer-mobile-docs" type="button" data-docs aria-expanded="false">Документы</button>
         <button class="action-btn" type="button" data-new-section>＋ Раздел</button>
         <button class="action-btn" type="button" data-new>＋ Глава</button>
         <button class="primary-btn" type="button" data-save>Сохранить</button>
-        <button class="icon-btn" type="button" data-tools title="Ещё">⋯</button>
+        <button class="icon-btn" type="button" data-tools aria-expanded="false" title="Показать форматирование">⋯</button>
       </header>
       <div class="rim-writer-shell" id="rimWriterShell">
         <aside class="rim-writer-docs" id="rimWriterDocs" aria-label="Документы"></aside>
