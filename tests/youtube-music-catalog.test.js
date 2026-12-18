@@ -58,16 +58,20 @@ test('YouTube Music catalog skips network calls for empty query and unsupported 
   assert.equal(calls, 0);
 });
 
-test('provider registry preserves Audius when optional YouTube Music backend is unavailable', async () => {
+test('YouTube Music is the exclusive search catalog and Audius is not used as a fallback', async () => {
+  let audiusSearches = 0;
   const registry = new MusicProviderRegistry({
-    audius: { search: async () => [{ id: '1', source: 'Audius' }], streamUrl: () => '/stream', downloadUrl: () => '/download' },
+    audius: {
+      search: async () => { audiusSearches += 1; return [{ id: '1', source: 'Audius' }]; },
+      streamUrl: () => '/stream',
+      downloadUrl: () => '/download'
+    },
     youtubeMusic: { search: async () => { throw new Error('offline'); } }
   });
-  const rows = await registry.search('song');
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].provider, 'audius');
-  assert.equal(registry.streamUrl(rows[0]), '/stream');
-  assert.equal(registry.downloadUrl(rows[0]), '/download');
+  await assert.rejects(() => registry.search('song'), /offline/);
+  assert.equal(audiusSearches, 0);
+  assert.equal(registry.streamUrl({ provider: 'audius' }), '/stream');
+  assert.equal(registry.downloadUrl({ provider: 'audius' }), '/download');
 });
 
 test('provider registry never returns download or stream URLs for YouTube Music results', async () => {
