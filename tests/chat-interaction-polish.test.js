@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MessageRepository } from '../src/infrastructure/supabase/message-repository.js';
 import { ComposerChromeController } from '../src/application/composer-chrome-controller.js';
+import { VoiceMessageController } from '../src/application/voice-message-controller.js';
+import { ProfileController } from '../src/application/profile-controller.js';
 
 test('reaction upsert targets the live composite unique index', async () => {
   let options;
@@ -73,4 +75,56 @@ test('direct header strips information and pinned shortcuts while preserving sea
   const css = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(css, /\.rim-msg-react-bar\{[\s\S]*?grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/);
   assert.match(css, /\.rim-msg-sheet-item\{[\s\S]*?min-height:46px/);
+});
+
+
+test('existing microphone has one click owner across voice and composer controllers', () => {
+  const listeners = [];
+  const voice = { dataset: {}, addEventListener(type, handler) { listeners.push([type, handler]); } };
+  const input = { dataset: {}, style: {}, scrollHeight: 40, addEventListener() {} };
+  const documentRef = {
+    getElementById(id) { return id === 'rimVoiceBtn' ? voice : id === 'messageInput' ? input : null; },
+    querySelector() { return null; }
+  };
+  const voiceController = new VoiceMessageController({ documentRef, windowRef: {} });
+  voiceController.ensureButton();
+  new ComposerChromeController({ documentRef, windowRef: { rimStartVoiceMessage() {} } }).installDomHooks();
+  assert.equal(listeners.filter(([type]) => type === 'click').length, 1);
+  voiceController.dispose();
+});
+
+test('public profile long press opens current direct-chat search; short tap does not', () => {
+  const handlers = {};
+  const root = {
+    addEventListener(type, handler) { handlers[type] = handler; },
+    removeEventListener(type) { delete handlers[type]; }
+  };
+  const calls = [];
+  const windowRef = {
+    activeConversation: { id: 'direct-1', type: 'direct' },
+    closeModal() { calls.push('close'); },
+    rimSearchInConversation() { calls.push('search'); }
+  };
+  const controller = new ProfileController({ client: {}, getUser: () => ({ id: 'u1' }), windowRef, documentRef: {} });
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  let fireTimer = null;
+  let delay = 0;
+  globalThis.setTimeout = (callback, ms) => { fireTimer = callback; delay = ms; return 42; };
+  globalThis.clearTimeout = () => {};
+  try {
+    controller.bindPublicProfileGestures(root);
+    const event = { button: 0, target: { closest: () => null }, preventDefault() {}, stopPropagation() {} };
+    handlers.pointerdown(event);
+    assert.equal(delay, 520);
+    handlers.pointerup();
+    assert.deepEqual(calls, [], 'a short tap must not launch conversation search');
+    handlers.pointerdown(event);
+    fireTimer();
+    assert.deepEqual(calls, ['close', 'search']);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+    globalThis.clearTimeout = realClearTimeout;
+    controller.dispose();
+  }
 });
