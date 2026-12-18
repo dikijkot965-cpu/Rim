@@ -2,7 +2,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import ivm from 'isolated-vm';
 import { createClient } from '@supabase/supabase-js';
-import { assertUpdatePayloadSize, mergeBotPages, normalizeBotCommands } from './worker-utils.mjs';
+import { assertUpdatePayloadSize, isRuntimeReady, mergeBotPages, normalizeBotCommands } from './worker-utils.mjs';
 
 const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RIM_RUNTIME_SHARED_SECRET'];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing ${key}`);
@@ -17,7 +17,9 @@ const maxBotsPerTick = Math.min(32, Math.max(1, Number(process.env.RIM_RUNTIME_B
 const leaseMs = Math.max(30000, Number(process.env.RIM_RUNTIME_LEASE_MS || 90000));
 const memoryMb = Math.min(128, Math.max(16, Number(process.env.RIM_BOT_MEMORY_MB || 64)));
 const timeoutMs = Math.min(5000, Math.max(250, Number(process.env.RIM_BOT_TIMEOUT_MS || 1500)));
+const readinessStaleMs = Math.max(60_000, pollMs * 10);
 let busy = false;
+let lastSuccessfulTickAt = 0;
 let lastBotCursor = null;
 const runtimes = new Map();
 
@@ -303,9 +305,11 @@ async function tick() {
   busy = true;
   try {
     const bots = await loadActiveBots();
+    lastSuccessfulTickAt = Date.now();
     for (const bot of bots) {
       try {
         await processBot(bot);
+        lastSuccessfulTickAt = Date.now();
       } catch (error) {
         const message = error?.message || 'Runtime processing failed';
         console.error('runtime-bot-failed', bot.id, message);
@@ -315,6 +319,7 @@ async function tick() {
       }
     }
     await cleanupRuntimeInstances();
+    lastSuccessfulTickAt = Date.now();
   } catch (error) {
     console.error('runtime-tick-failed', error?.message || error);
   } finally {
@@ -324,6 +329,10 @@ async function tick() {
 
 const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { ok: true, instance });
+  if (req.method === 'GET' && req.url === '/ready') {
+    const ready = isRuntimeReady(lastSuccessfulTickAt, Date.now(), readinessStaleMs);
+    return reply(res, ready ? 200 : 503, ready ? { ok: true } : { ok: false, reason: 'database_poll_stale' });
+  }
   if (req.method !== 'POST' || req.url !== '/admin/stop') return reply(res, 404, { error: 'not_found' });
   if (!safeEqual(req.headers.authorization?.replace(/^Bearer\s+/i, ''), process.env.RIM_RUNTIME_SHARED_SECRET)) {
     return reply(res, 401, { error: 'unauthorized' });
