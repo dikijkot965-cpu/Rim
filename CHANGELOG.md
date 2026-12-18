@@ -1,3 +1,9 @@
+## Unreleased — production evidence reconciliation — 2026-12-18
+
+- Synchronize README and the production-readiness tracker with the verified 208/208 migration ledger and latest applied migration `20261218113046`.
+- Record the latest completed full CI evidence (1,838 unit/regression tests and 6 Signal Relay tests) separately from the newer main HEAD whose workflow is still running.
+- Preserve the release NO-GO gates: two-account/device E2E acceptance, Android acceptance, Auth leaked-password protection, backup/restore rehearsal, and staging load tests.
+
 ## Unreleased — Zlydya async lifecycle hardening — 2026-12-18
 
 - Preserve the system-bot service Result contract when Supabase Edge Function calls reject or return malformed responses; the requested action cannot be overridden by payload fields.
@@ -16,7 +22,7 @@
 
 ## Unreleased — production verification — 2026-12-18
 
-- Reconcile the current production migration ledger and architecture map at 207/207; keep broad `db push` disabled.
+- Reconcile the current production migration ledger and architecture map at 208/208; keep broad `db push` disabled pending the live-schema replay and equivalence gate.
 - Register the applied Zlydya command-runtime, Russian-copy and analytics migrations against their exact production ledger versions; preserve exact migration parity.
 - Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
 - Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
