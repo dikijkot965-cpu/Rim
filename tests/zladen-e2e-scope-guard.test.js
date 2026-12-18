@@ -85,3 +85,15 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
   assert.equal(moduleMap.production_migration_ledger.latest_version, migrationVersion);
 });
+
+
+test('the actual Iteration 138 statistics trigger target is replaced with an install-scoped privacy guard', () => {
+  const platform = fs.readFileSync(new URL('../supabase/migrations/20261122122642_rim_iteration_138_zladen_platform_schema.sql', import.meta.url), 'utf8');
+  const stagedStatsFix = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql', import.meta.url), 'utf8');
+  assert.match(platform, /create trigger rim_zladen_track_message_stats after insert on public\\.chat_messages\\s+for each row execute function private\\.rim_zladen_track_message_stats\\(\\)/i);
+  assert.match(stagedStatsFix, /create or replace function private\\.rim_zladen_track_message_stats\\(\\)/i);
+  assert.match(stagedStatsFix, /private\\.rim_zladen_scope_is_excluded\\(v_group\\.e2e_mode, v_group\\.is_secret\\)/i);
+  assert.match(stagedStatsFix, /from public\\.conversation_members[\\s\\S]*user_id = v_bot_id/i);
+  assert.match(stagedStatsFix, /least\\([\\s\\S]*first_message_at/);
+  assert.match(stagedStatsFix, /greatest\\([\\s\\S]*last_message_at/);
+});
