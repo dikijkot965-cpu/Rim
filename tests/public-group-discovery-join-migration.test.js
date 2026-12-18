@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const originalSql = readFileSync(new URL('../supabase/migrations/20261128053725_rim_iteration_183_public_group_discovery_join.sql', import.meta.url), 'utf8');
 const hardeningSql = readFileSync(new URL('../supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql', import.meta.url), 'utf8');
+const privacyIntegration = readFileSync(new URL('./sql/public-group-discovery-privacy.integration.sql', import.meta.url), 'utf8');
 
 test('the original public join RPC is idempotent and rejects private, E2E and banned scopes', () => {
   assert.match(originalSql, /rim_group_join_public\(p_conversation_id uuid\)/i);
@@ -33,4 +34,13 @@ test('the public join RPC independently rejects secret and E2E scopes and retain
   assert.match(hardeningSql, /set search_path\s*=\s*''/i);
   assert.match(hardeningSql, /revoke all on function public\.rim_group_join_public\(uuid\) from public, anon/i);
   assert.match(hardeningSql, /grant execute on function public\.rim_group_join_public\(uuid\) to authenticated/i);
+});
+
+test('PostgreSQL integration covers public RLS visibility, creator/member exceptions and RPC join rejection', () => {
+  assert.match(privacyIntegration, /SET ROLE authenticated/i);
+  assert.match(privacyIntegration, /secret group must not be publicly discoverable/i);
+  assert.match(privacyIntegration, /existing member must retain access/i);
+  assert.match(privacyIntegration, /creator must retain access/i);
+  assert.match(privacyIntegration, /secret group join must be rejected/i);
+  assert.match(privacyIntegration, /pending E2E group join must be rejected/i);
 });
