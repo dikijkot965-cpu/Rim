@@ -1,3 +1,10 @@
+## Security continuation — public group discovery privacy — 2026-12-18
+
+- Applied production migration `20261218193024_rim_public_group_secret_scope_guard`. Public discovery now excludes secret and pending/required E2E groups in the active `conversations_read_access` policy; member and creator access remains unchanged.
+- `rim_group_join_public` independently rejects secret and pending/required E2E groups under row lock, preserves the group-ban check and remains idempotent. Production grants: anon EXECUTE=false; authenticated EXECUTE=true.
+- Live data check found zero public secret groups and zero public pending/required E2E groups. This is preventive hardening, not a report of existing exposure.
+- Production migration parity: 211 applied / 211 local SQL sources / 211 exact matches. Broad db push remains disabled pending full schema and policy equivalence checks.
+
 ## Engineering continuation — 2026-12-18
 
 - Custom bot runtime code now has bounded graceful shutdown and non-overlapping fair pagination. Root verification includes a dedicated Node syntax check for the isolated runtime. This is source-level readiness only; the dedicated host is still not provisioned and queued bot updates remain unprocessed.
