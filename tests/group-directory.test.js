@@ -75,6 +75,19 @@ test('group directory repository returns a bounded next-page cursor', async () =
   assert.equal(client.calls[0].args.p_offset, 4);
 });
 
+test('group directory repository stops pagination at the RPC offset ceiling', async () => {
+  const client = queryClient({
+    groups: [
+      { id: 'g1', title: 'Группа 1', is_member: false },
+      { id: 'g2', title: 'Группа 2', is_member: false }
+    ]
+  });
+  const result = await new GroupDirectoryRepository(client, { limit: 2 }).getDirectory('u1', { offset: 9999 });
+  assert.equal(client.calls[0].args.p_offset, 9999);
+  assert.equal(result.value.nextOffset, 10000);
+  assert.equal(result.value.hasMore, false);
+});
+
 test('group directory repository rejects missing users and propagates RPC failures', async () => {
   const missing = await new GroupDirectoryRepository(queryClient()).getDirectory('');
   assert.equal(missing.ok, false);
