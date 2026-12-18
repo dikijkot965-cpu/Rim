@@ -35,11 +35,18 @@ export class ConversationShellController {
       if (title.style) title.style.cursor = '';
       title.setAttribute?.('role', 'heading');
       title.setAttribute?.('tabindex', '-1');
-      title.textContent = conversation.title
-        || (conversation.type === 'direct' ? 'Личная переписка' : 'Групповая беседа');
+      const peer = conversation.other_profile || conversation.peer_profile || conversation.other_user || null;
+      const cachedName = peer?.display_name?.trim() || peer?.username?.trim() || '';
+      const fallbackTitle = String(conversation.title || '').trim();
+      const genericTitle = ['Личная переписка', 'Личные сообщения', 'Переписка'].includes(fallbackTitle);
+      title.textContent = isGroup ? (fallbackTitle || 'Групповая беседа') : (cachedName || (!genericTitle ? fallbackTitle : '') || '\u00a0');
+      title.setAttribute?.('aria-label', isGroup ? (fallbackTitle || 'Групповая беседа') : (cachedName || fallbackTitle || 'Личный чат'));
     }
     if (status) {
-      status.textContent = isGroup ? 'Групповая беседа' : 'Личная переписка';
+      // Never flash the legacy generic label while the peer profile is resolving.
+      status.textContent = isGroup ? 'Групповая беседа' : '';
+      status.hidden = !isGroup;
+      status.setAttribute?.('aria-hidden', isGroup ? 'false' : 'true');
     }
     // Invalidate prior signed-URL work and clear the previous peer/group image
     // before the next conversation starts its asynchronous avatar lookup.
@@ -68,7 +75,8 @@ export class ConversationShellController {
     existing?.remove?.();
     if (!conversation || conversation.type !== 'group') return;
 
-    const head = this.document?.querySelector?.('#chatWindow .chat-head');
+    const head = this.document?.getElementById?.('rimChatHeadActionsLeft')
+      || this.document?.querySelector?.('#chatWindow .chat-head');
     if (!head) return;
 
     const button = this.document.createElement('button');
@@ -93,7 +101,8 @@ export class ConversationShellController {
   ensurePinnedShortcut() {
     if (this.disposed) return;
     if (this.getEl('pinnedShortcut')) return;
-    const head = this.document?.querySelector?.('#chatWindow .chat-head')
+    const head = this.document?.getElementById?.('rimChatHeadActionsLeft')
+      || this.document?.querySelector?.('#chatWindow .chat-head')
       || this.document?.querySelector?.('.chat-head');
     if (!head) return;
     const button = this.document.createElement('button');
@@ -143,7 +152,7 @@ export class ConversationShellController {
     this.paintProvisionalHeader(conversation);
     this.openMobileShell();
     this.ensureGroupSettingsButton(conversation);
-    this.ensurePinnedShortcut();
+    // Pinned messages are already available from the chat info/menu; keep the header uncluttered.
     const avatarTask = this.applyGroupAvatar(conversation, { isCurrent });
     try {
       this.window?.renderConversationList?.();
