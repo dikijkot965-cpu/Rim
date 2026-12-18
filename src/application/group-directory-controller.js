@@ -96,6 +96,7 @@ export class GroupDirectoryController {
     }
     this.root = this.document?.querySelector?.('[data-rim-group-directory]') || null;
     if (!this.root) {
+      this.window?.closeModal?.();
       this.notify('Не удалось подготовить каталог групп.');
       return false;
     }
@@ -163,7 +164,10 @@ export class GroupDirectoryController {
   render() {
     const list = this.root?.querySelector?.('[data-rgd-list]');
     if (list) {
-      list.innerHTML = renderPublicGroupDirectory(this.groups, this.joinedIds, this.query) +
+      const cards = this.errorMessage && !this.groups.length
+        ? ''
+        : renderPublicGroupDirectory(this.groups, this.joinedIds, this.query);
+      list.innerHTML = cards +
         (this.errorMessage ? '<div class="rim-group-directory-empty">' + escapeHtml(this.errorMessage) + '</div>' : '') +
         (this.hasMore ? '<button type="button" class="action-btn rim-group-directory-more" data-rgd-action="more"' + (this.loading ? ' disabled aria-busy="true"' : '') + '>Показать ещё</button>' : '');
     }
