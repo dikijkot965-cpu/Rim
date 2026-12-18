@@ -32,6 +32,7 @@
 .rim-profile-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
 .rim-profile-footer{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);gap:9px;padding:12px 0 0;background:linear-gradient(180deg,transparent,var(--panel) 30%)}
 .rim-profile-footer button{min-height:47px;font-size:14px}
+.rim-public-profile .rim-profile-footer{grid-template-columns:minmax(0,1fr)}
 .rim-public-profile-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rim-public-profile-actions .rim-profile-tool{min-height:60px;flex-direction:column;gap:4px;padding:8px 5px;font-size:11px}
 .rim-public-profile-bio{margin:0;color:var(--text);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
