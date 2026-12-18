@@ -130,7 +130,8 @@ test('public group directory opens joined groups and joins public groups through
       showModal: () => true,
       closeModal: () => calls.push(['close']),
       async openConversation(id) { calls.push(['open', id]); }
-    }
+    },
+    notify: message => calls.push(['notify', message])
   });
   await controller.open();
   await controller.handleClick({ target: { closest: () => ({ dataset: { rgdAction: 'open', groupId: 'g1' } }) } });
@@ -138,13 +139,13 @@ test('public group directory opens joined groups and joins public groups through
 
   controller.root = root;
   await controller.handleClick({ target: { closest: () => ({ disabled: false, dataset: { rgdAction: 'join', groupId: 'g2' } }) } });
-  assert.deepEqual(calls.slice(2), [['join', 'g2'], ['close']]);
+  assert.deepEqual(calls.slice(2), [['join', 'g2'], ['notify', 'Вы вступили в группу.'], ['close']]);
   controller.dispose();
 });
 
 test('public group directory re-enables a join action when the command service rejects', async () => {
   const root = fakeRoot();
-  const button = { disabled: false, dataset: { rgdAction: 'join', groupId: 'g1' } };
+  const button = { disabled: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; }, dataset: { rgdAction: 'join', groupId: 'g1' } };
   const controller = new GroupDirectoryController({
     repository: { async getDirectory() { return { ok: true, value: { groups: [], joinedGroupIds: [] } }; } },
     groupCommands: { async joinPublic() { throw new Error('network unavailable'); } },
@@ -157,6 +158,7 @@ test('public group directory re-enables a join action when the command service r
     /network unavailable/
   );
   assert.equal(button.disabled, false);
+  assert.equal(button.attributes['aria-busy'], undefined);
   controller.dispose();
 });
 
