@@ -70,6 +70,14 @@ test('catalog actions respect provider capabilities and do not expose unsupporte
   assert.match(source, /limit: this\.catalogPageSize, signal/);
 });
 
+test('music catalog copy accurately identifies YouTube Music as the sole search source', async () => {
+  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
+  assert.match(source, /Поиск в YouTube Music/);
+  assert.match(source, /aria-label="Поиск музыки в YouTube Music"/);
+  assert.doesNotMatch(source, /aria-label="Поиск музыки в Audius и YouTube Music"/);
+  assert.match(source, /не извлекает и не скачивает защищённое YouTube-аудио/);
+});
+
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   assert.match(source, /async downloadCatalogTrack\(track\)/);
