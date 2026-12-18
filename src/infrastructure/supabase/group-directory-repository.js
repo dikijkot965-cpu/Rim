@@ -4,8 +4,8 @@ const DEFAULT_GROUP_DIRECTORY_LIMIT = 100;
 
 /**
  * Read-only public group catalogue.
- * RLS is the authorization boundary; the adapter additionally fails closed
- * when a returned row is marked private, secret, or pending/required E2E.
+ * The authenticated-only SECURITY DEFINER RPC is the authorization boundary;
+ * the adapter additionally fails closed when a returned row carries unsafe flags.
  */
 export class GroupDirectoryRepository {
   constructor(client, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT } = {}) {
