@@ -621,6 +621,7 @@ export class MessageCommandService {
         userId: context.value.user.id,
         emoji: value
       });
+      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
       return result;
     });
   }
