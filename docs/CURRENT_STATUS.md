@@ -1,7 +1,7 @@
 ## Security review — 2026-12-18
 
-- Live PostgreSQL catalog (2026-12-18): 188 public SECURITY DEFINER functions; 103 are executable by authenticated, zero by anon; all 188 have explicit search_path; 101 authenticated-executable functions reference auth.uid(); zero contain dynamic EXECUTE. The 103 authenticated-executable functions remain a semantic authorization review queue, not confirmed vulnerabilities.
-- Supabase advisor reports 89 RLS-enabled relations without policies. A direct live query over 73 public ordinary tables without policies confirms zero anon/authenticated SELECT, INSERT, UPDATE or DELETE grants; the remaining 16-relation scope difference is not yet reconciled.
+- Live PostgreSQL catalog (2026-12-18): 191 public SECURITY DEFINER functions; 104 are executable by authenticated, zero by anon; all 191 have explicit search_path; 102 authenticated-executable functions reference auth.uid(); two do not (read-only bank/market catalogue functions); zero contain dynamic EXECUTE. The 104 authenticated-executable functions remain a semantic authorization review queue, not confirmed vulnerabilities.
+- Supabase advisor reports 90 RLS-enabled relations without policies: 73 in public, 2 in private and 15 in rim_private. Direct privilege checks confirm zero anon/authenticated SELECT, INSERT, UPDATE or DELETE grants on those 90 relations; the earlier 16-relation discrepancy is reconciled. Internal storage-schema tables are a separate platform-managed scope and were not modified.
 
 - The duplicate permissive SELECT policies on `public.rim_e2e_diagnostics` have been consolidated in production migration `20261217122905`; live catalog now shows one self-or-superadmin SELECT policy, and the Supabase performance advisor reports zero multiple-permissive-policy warnings. Leaked-password protection remains disabled; one extension-in-public warning and three Supabase-admin default ACL ownership records remain for supported platform-level remediation.
 
