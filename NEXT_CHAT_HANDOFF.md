@@ -1,3 +1,48 @@
+# Iteration 248 handoff — 2026-12-18
+
+## Zlydya production work completed
+
+- Production migration ledger is 202/202 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
+- Applied migrations: 20261218083541 (Russian-first command runtime, fast paths and reply threading), 20261218084124 and 20261218084224 (plural trigger alias reconciliation), 20261218084848 and 20261218085319 (Russian onboarding/help/menu copy and subcommand aliases), 20261218085334 (admin-only group analytics RPC).
+- Russian words such as `меню`, `помощь`, `команды`, `бан`, `мут`, `разбан`, `фильтр`, `триггер`, `клан`, `псевдоним` and `правакоманд` route through a shared server normalizer. Legacy slash commands remain compatible.
+- Ordinary chat messages now exit command-only handlers before their command-specific table lookups. The moderation/anti-spam control path remains active for ordinary group traffic.
+- A central BEFORE INSERT trigger sets reply_to_message_id for supported Zlydya responses. Transactional integration checks passed for menu, filter, trigger, alias and command-permission routes; all test inserts were rolled back.
+- Group onboarding now has a dedicated picker, explains owner/admin and E2E restrictions, never grants admin rights automatically, awaits the add RPC result, reopens on failure and opens the management console after success.
+- The group console now uses Russian filter commands and includes an asynchronous analytics panel.
+- Analytics RPC is SECURITY DEFINER with a pinned search_path, requires auth.uid() to be the group creator/owner/admin, excludes E2E pending/required scopes, and returns member/message counts, 7-day activity, active warnings/mutes/bans, top participants and recent moderation actions. Transactional ACL test passed: owner allowed, ordinary member denied.
+
+## Current repository files
+
+- `src/application/zladen-group-console-controller.js`
+- `src/app.js`
+- `supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql`
+- `supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql`
+- `supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql`
+- `supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql`
+- `supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql`
+- `supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql`
+- `tests/zladen-group-picker.test.js`
+- `tests/zladen-russian-command-runtime.test.js`
+- `tests/zladen-group-analytics.test.js`
+- Updated `RIM_MODULE_MAP.json`, `CHANGELOG.md`, `docs/ZLADEN_ARCHITECTURE.md` and `docs/ZLADEN_FEATURE_MATRIX.md`.
+
+## Explicitly not complete
+
+- Group networks and a Zlydya-specific group catalog have no production data model yet.
+- VIP entitlement/benefit rules have not been defined; the existing award catalog contains merit awards, not a VIP subscription model.
+- Custom bot isolation code (isolated-vm/Docker) exists in the repository, but the runtime host is not deployed; do not claim user bots can run in production.
+- Unreviewed game-content migrations remain in `supabase/archive/unapplied/`; they are not production features and must not be promoted without a separate safety/product review.
+- Full production readiness of RIM is not implied by this Zlydya work.
+
+## Immediate next verification
+
+- Re-run the complete GitHub Actions build/regression workflow on the latest main commit; earlier runs failed while the migration ledger/map and file paths were being reconciled.
+- Confirm architecture/syntax checks, full Node tests, Playwright and Cloudflare build all pass after the final analytics and docs commits.
+- Reconcile `RIM_MODULE_MAP.json` latest_ci with the actual successful run only after the run finishes.
+- Do not use broad `db push`; production migrations were applied individually and mirrored by exact versioned source files.
+
+---
+
 # Iteration 238 handoff — 2026-12-10
 
 - Verified product/source commit: `d64bac980bb9d0d667428d39e9362ab02fb3f12d`; generated browser bundle commit: `fe03da95487870b1c190d09458a5787872a933d6`.
