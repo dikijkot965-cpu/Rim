@@ -1,6 +1,6 @@
 # Русский Императорский Мессенджер (RIM)
 
-**Версия клиентского приложения: `4.1.8-iteration.243`.** Production migration ledger проверен 2026-12-18: 209/209 применённых версий представлены локальными SQL-источниками с точным совпадением версий; последняя версия — `20261218153228` (`rim_zladen_e2e_scope_hardening`). `supabase db push` остаётся заблокирован до live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies. Основная ветка: `main`. Актуальный статус проверок текущей `main` следует сверять с GitHub Actions; production migration ledger сверяется с подключённой базой.
+**Версия клиентского приложения: `4.1.8-iteration.243`.** Production migration ledger проверен 2026-12-18: 210/210 применённых версий представлены локальными SQL-источниками с точным совпадением версий; последняя версия — `20261218154535` (`rim_zladen_member_stats_install_scope`). `supabase db push` остаётся заблокирован до live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies. Основная ветка: `main`. Актуальный статус проверок текущей `main` следует сверять с GitHub Actions; production migration ledger сверяется с подключённой базой.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
@@ -12,15 +12,16 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Секретные и E2E-переписки исключены. При отзыве согласия сервер повторно проверяет разрешения и очищает общий кэш контекста.
 - Реальное двухаккаунтное подтверждение выдачи/отзыва согласия остаётся обязательным acceptance-тестом. До него нельзя объявлять общий сценарий полностью принятым.
 
-## Актуальный инженерный статус — Iteration 248 (18.12.2026)
+## Актуальный инженерный статус — Iteration 251 (18.12.2026)
 
-- Production migration ledger: 209/209 применённых версий и локальных SQL-источников; последняя версия `20261218153228`.
-- Последний завершённый полный CI: 1 846/1 846 unit/regression, 6/6 Signal Relay, обязательный browser smoke, синтаксис (630 JS-файлов) и Cloudflare build — успешно на коммите `986eac390abf203edacdc7e7de6b711c64ffb03f`.
-- Текущая вершина `main`: `9216c7d07d48da0209fafb773c47b9c372679dbb`. После проверенного коммита `986eac39` изменялись только `NEXT_CHAT_HANDOFF.md` и `docs/PRODUCTION_READINESS.md`; прикладной код не менялся.
+- Production migration ledger: 210/210 применённых версий и локальных SQL-источников; последняя версия `20261218154535`.
+- Последний полный CI: 1 865/1 865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, архитектурные и синтаксические проверки, сборка и упаковка Cloudflare — успешно на проверенном application commit `86e77ca71a55aaacf75ea348c5f8159fc84b40e3` (run 3458).
+- Дополнительные проверки: platform hardening run 775 passed; PostgreSQL security SQL integration run 698 passed (28/28 steps); GitHub Pages deployment run 3029 succeeded. Release publishing was skipped because this was not a release-tag build.
 - E2E: серверные функции активны, но реальная проверка двух аккаунтов/устройств, восстановления Android WebView и распространения отзыва устройства не завершена.
 - Android: физическое устройство и завершённый emulator acceptance не подтверждены.
 - Цель 10 000 одновременных пользователей не подтверждена нагрузочным тестированием.
-- Пользовательский runtime ботов имеет durable queue и retry/dead-letter; выделенный runtime host ещё не provisioned, поэтому queued updates не исполняются.
+- Zlydia: 14 диспетчеров защищены E2E/secret scope guard; статистика активности собирается только в обычных группах с установленным ботом. Прямой вызов статистического trigger function ролями `anon` и `authenticated` закрыт.
+- Пользовательский runtime ботов имеет durable queue и retry/dead-letter; выделенный runtime host ещё не provisioned. Последний production snapshot: 1 active bot, 22 pending updates, 0 active claims, 0 running runtime rows.
 - Не выполнять общий `supabase db push`; использовать только reviewed, versioned migrations с отдельным live-schema diff.
 
 Подробные evidence и release gates: [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) и [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md).
