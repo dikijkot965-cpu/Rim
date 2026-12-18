@@ -22,7 +22,7 @@
 - Прямой доступ к новым таблицам закрыт RLS и revoke grants.
 - Внутренние жетоны не являются деньгами и не имеют cash-out или внешней ценности.
 - Пользовательский код не исполняется в SQL-триггерах. Триггеры описываются JSON и должны выполнять только allowlisted actions.
-- Злыдя полностью исключён из E2E-required scopes: серверный бот не может быть частью сквозного приватного потока, пока не появится отдельная осознанная модель ботов в E2E.
+- Злыдя полностью исключён из `e2e_mode='pending'`, `e2e_mode='required'` и `is_secret=true`: единый серверный guard применяется ко всем обработчикам команд, контента, приветствий и автоматизации. Metadata-only счётчики и reply-parent bookkeeping не читают тело сообщений.
 
 ## Схема модулей
 
@@ -44,7 +44,7 @@
 - Existing `rim_group_add_member` RPC adds the bot account; the UI does not write membership directly.
 - RPC добавления проверяет права на сервере; бот не получает права администратора автоматически. Групповой onboarding сообщает о подключении, а `меню`, `помощь` и `команды` открывают русскоязычный список; `/menu` остаётся совместимым.
 - Member welcome substitutions: `{user}`, `{user_id}`, `{count}`.
-- No onboarding, welcome or command trigger runs in `e2e_mode=required`.
+- No onboarding, welcome, moderation-content, command, game or automation dispatcher runs in `e2e_mode IN ('pending','required')` or `is_secret=true`.
 
 ## Command control (Iteration 140)
 
