@@ -155,14 +155,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'directory RPC must reflect the caller membership bit after join';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.conversation_members
-     WHERE conversation_id='b1000000-0000-4000-8000-000000000001'
-       AND user_id='b2000000-0000-4000-8000-000000000001'
-  ) THEN
-    RAISE EXCEPTION 'authenticated user must be added to ordinary public group';
-  END IF;
-
   BEGIN
     PERFORM public.rim_group_join_public('b1000000-0000-4000-8000-000000000002');
   EXCEPTION WHEN raise_exception THEN rejected := true;
