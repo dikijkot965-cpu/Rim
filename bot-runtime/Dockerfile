@@ -8,7 +8,7 @@ FROM node:22-bookworm-slim
 ENV NODE_ENV=production PORT=8787
 WORKDIR /srv/rim-bot-runtime
 COPY --from=build /srv/rim-bot-runtime/node_modules ./node_modules
-COPY package.json server.mjs ./
+COPY package.json server.mjs worker-utils.mjs ./
 USER node
 EXPOSE 8787
 CMD ["node","server.mjs"]
