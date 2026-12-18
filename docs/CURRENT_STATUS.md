@@ -12,8 +12,8 @@
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 
-- Production migration ledger: 198 applied production migrations; 198 local SQL sources; 198 exact version matches; db push blocked.
-- Zlydya Russian-first command runtime and reply-parent trigger: production migration `20261218083541` is applied; source filename matches the recorded production version.
+- Production migration ledger: 200 applied production migrations; 200 local SQL sources; 200 exact version matches; db push blocked.
+- Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; source filenames match the recorded production versions.
 - Latest applied production migration: `20261217200146_rim_e2e_legacy_device_directory_dml_revoke`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
 - Legacy E2E device-directory hardening: production migration `20261217200146` revoked direct INSERT/UPDATE/DELETE from `PUBLIC`, `anon` and `authenticated` on `rim_e2e_devices`, signed/one-time prekeys and key-change events. Authenticated SELECT and service-role DML remain; live privilege checks confirm the intended grants. The active runtime uses the authenticated `rim-e2e-relay` Edge Function and `rim_e2e_relay_*` tables; the legacy direct-write repository is not wired into `src/app.js`.
