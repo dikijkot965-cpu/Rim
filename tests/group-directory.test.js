@@ -159,6 +159,20 @@ test('public group directory sends search terms to the RPC and ignores stale sea
   controller.dispose();
 });
 
+test('public group directory shows a load error without falsely reporting an empty catalogue', async () => {
+  const root = fakeRoot();
+  const controller = new GroupDirectoryController({
+    repository: { async getDirectory() { return { ok: false, error: new Error('Каталог недоступен') }; } },
+    groupCommands: {}, getUser: () => ({ id: 'u1' }),
+    documentRef: { querySelector: () => root }, windowRef: { showModal: () => true }
+  });
+  controller.root = root;
+  await controller.load();
+  assert.match(root.list.innerHTML, /Каталог недоступен/);
+  assert.doesNotMatch(root.list.innerHTML, /Публичных групп пока нет/);
+  controller.dispose();
+});
+
 test('public group directory opens joined groups and joins public groups through the server command service', async () => {
   const root = fakeRoot();
   const calls = [];
