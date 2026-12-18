@@ -84,12 +84,14 @@ export class ZladenGroupConsoleController {
     this.group = null;
     this.root = null;
     this.connecting = false;
+    this.generation = 0;
     this.onClick = event => { void this.#click(event); };
     this.onSubmit = event => { void this.#submit(event); };
   }
 
   async open(conversationId) {
     this.dispose();
+    const generation = this.generation;
     const user = this.getUser?.();
     if (!user?.id) return this.#say('Для управления Злыдей войдите в РИМ.');
 
@@ -97,6 +99,7 @@ export class ZladenGroupConsoleController {
       .select('id,type,title,created_by,e2e_mode,is_secret')
       .eq('id', conversationId)
       .maybeSingle();
+    if (generation !== this.generation) return false;
     const group = result.data;
     if (result.error || !group || group.type !== 'group') return this.#say('Группа не найдена.');
     if (['required', 'pending'].includes(group.e2e_mode) || group.is_secret === true) {
@@ -108,6 +111,7 @@ export class ZladenGroupConsoleController {
       .eq('conversation_id', conversationId)
       .eq('user_id', user.id)
       .maybeSingle();
+    if (generation !== this.generation) return false;
     if (member.error || (!member.data && String(group.created_by) !== String(user.id))) {
       return this.#say('Вы не состоите в этой группе.');
     }
@@ -117,11 +121,12 @@ export class ZladenGroupConsoleController {
 
     this.group = group;
     const botJoined = await this.#isBotMember(conversationId);
+    if (generation !== this.generation) return false;
     this.window?.showModal?.(this.#html(group, botJoined));
     this.root = this.document?.querySelector?.('[data-rim-zladen-console]');
     this.root?.addEventListener?.('click', this.onClick);
     this.root?.addEventListener?.('submit', this.onSubmit);
-    void this.#refreshAnalytics(conversationId);
+    void this.#refreshAnalytics(conversationId, generation);
     return true;
   }
 
@@ -195,7 +200,7 @@ export class ZladenGroupConsoleController {
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или триггер список"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
   }
 
-  async #refreshAnalytics(conversationId) {
+  async #refreshAnalytics(conversationId, generation = this.generation) {
     const target = this.root?.querySelector?.('[data-zc-analytics]');
     if (!target || !this.client?.rpc) return;
     try {
@@ -203,7 +208,9 @@ export class ZladenGroupConsoleController {
         p_conversation_id: conversationId
       });
       if (result.error) throw result.error;
-      if (String(this.group?.id) !== String(conversationId)) return;
+      if (generation !== this.generation || String(this.group?.id) !== String(conversationId)) return;
+      const currentTarget = this.root?.querySelector?.('[data-zc-analytics]');
+      if (currentTarget !== target) return;
       const stats = result.data || {};
       const number = value => new Intl.NumberFormat('ru-RU').format(Number(value) || 0);
       const date = value => {
@@ -232,7 +239,7 @@ export class ZladenGroupConsoleController {
         ).join('')
         : '<p class="rim-zc-note">Недавних действий модерации нет.</p>';
       const current = this.root?.querySelector?.('[data-zc-analytics]');
-      if (!current) return;
+      if (!current || generation !== this.generation || current !== target) return;
       current.innerHTML =
         '<div class="rim-zc-section-head"><h3>Аналитика группы</h3><small>Обновлено: ' + escapeHtml(date(stats.generated_at)) + '</small></div>' +
         '<div class="rim-zc-analytics-grid">' +
@@ -250,7 +257,7 @@ export class ZladenGroupConsoleController {
     } catch (error) {
       this.logger?.warn?.('zladen.console.analytics_failed', { message: error?.message });
       const current = this.root?.querySelector?.('[data-zc-analytics]');
-      if (current && String(this.group?.id) === String(conversationId)) {
+      if (current && generation === this.generation && current === target && String(this.group?.id) === String(conversationId)) {
         current.innerHTML = '<div class="rim-zc-section-head"><h3>Аналитика группы</h3></div><p class="rim-zc-note">Аналитика временно недоступна. Остальные настройки Злыди продолжают работать.</p>';
       }
     }
@@ -266,23 +273,28 @@ export class ZladenGroupConsoleController {
     }
     if (button.dataset.zc === 'connect') {
       if (this.connecting) return;
+      const conversationId = this.group?.id;
+      const generation = this.generation;
+      if (!conversationId) return;
       this.connecting = true;
       button.disabled = true;
       button.textContent = 'Подключаем Злыдю…';
       try {
-        const result = await this.window?.rimGroupAddZladen?.(this.group?.id);
+        const result = await this.window?.rimGroupAddZladen?.(conversationId);
+        if (generation !== this.generation) return;
         if (result?.ok) {
-          const id = this.group?.id;
-          await this.open(id);
-        } else {
+          await this.open(conversationId);
+        } else if (this.root?.contains?.(button)) {
           button.disabled = false;
           button.textContent = 'Повторить подключение';
         }
       } catch (error) {
         this.logger?.warn?.('zladen.console.connect_failed', { message: error?.message });
-        button.disabled = false;
-        button.textContent = 'Повторить подключение';
-        this.#say('Не удалось подключить Злыдю. Проверьте связь и повторите попытку.');
+        if (generation === this.generation && this.root?.contains?.(button)) {
+          button.disabled = false;
+          button.textContent = 'Повторить подключение';
+          this.#say('Не удалось подключить Злыдю. Проверьте связь и повторите попытку.');
+        }
       } finally {
         this.connecting = false;
       }
@@ -328,20 +340,26 @@ export class ZladenGroupConsoleController {
 
   async sendCommand(command) {
     const user = this.getUser?.();
+    const conversationId = this.group?.id;
+    const generation = this.generation;
+    const userId = user?.id;
     const text = String(command || '').trim();
-    if (!this.group?.id || !user?.id || !isZladenCommandText(text)) return this.#say('Некорректная команда.');
+    if (!conversationId || !userId || !isZladenCommandText(text)) return this.#say('Некорректная команда.');
     const group = await this.client.from('conversations')
       .select('id,type,e2e_mode,is_secret')
-      .eq('id', this.group.id)
+      .eq('id', conversationId)
       .maybeSingle();
-    if (group.error || !group.data || group.data.type !== 'group' || ['required', 'pending'].includes(group.data.e2e_mode) || group.data.is_secret === true) {
+    if (generation !== this.generation || String(this.group?.id) !== String(conversationId) ||
+        String(this.getUser?.()?.id || '') !== String(userId)) return false;
+    if (group.error || !group.data || String(group.data.id) !== String(conversationId) ||
+        group.data.type !== 'group' || ['required', 'pending'].includes(group.data.e2e_mode) || group.data.is_secret === true) {
       return this.#say('Команда не отправлена: группа недоступна или защищена E2E.');
     }
 
     const randomId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
     const result = await this.client.from('chat_messages').insert({
-      conversation_id: this.group.id,
-      sender_id: user.id,
+      conversation_id: conversationId,
+      sender_id: userId,
       body: text,
       client_message_id: 'zladen-ui:' + randomId
     }).select('id').maybeSingle();
@@ -352,9 +370,10 @@ export class ZladenGroupConsoleController {
       return false;
     }
 
+    if (generation !== this.generation || String(this.group?.id) !== String(conversationId)) return true;
     this.window?.closeModal?.();
     try {
-      await this.window?.openConversation?.(this.group.id);
+      await this.window?.openConversation?.(conversationId);
       await this.window?.loadMessages?.();
     } catch (error) {
       this.logger?.warn?.('zladen.console.open_chat_after_command.failed', { message: error?.message });
@@ -369,6 +388,7 @@ export class ZladenGroupConsoleController {
   }
 
   dispose() {
+    this.generation += 1;
     this.root?.removeEventListener?.('click', this.onClick);
     this.root?.removeEventListener?.('submit', this.onSubmit);
     this.root = null;
