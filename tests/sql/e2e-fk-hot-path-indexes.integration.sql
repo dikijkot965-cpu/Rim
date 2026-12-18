@@ -42,7 +42,7 @@ CREATE UNIQUE INDEX rim_e2e_scope_key_packages_scope_type_scope_id_epoch_sender_
 CREATE INDEX rim_e2e_scope_packages_recipient_idx
   ON public.rim_e2e_scope_key_packages (recipient_device_id, scope_type, scope_id, epoch DESC);
 
-\ir ../../supabase/archive/unapplied/20261218101500_rim_e2e_fk_hot_path_indexes.sql
+\ir ../../supabase/migrations/20261218091145_rim_e2e_fk_hot_path_indexes.sql
 \ir ../../supabase/archive/unapplied/20261218101500_rim_e2e_fk_hot_path_indexes.sql
 
 DO $indexes$
