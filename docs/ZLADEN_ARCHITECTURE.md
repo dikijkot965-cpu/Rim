@@ -83,7 +83,7 @@ Iteration 140 не является полным Iris clone. Некоторые 
 
 ## Production runtime update — 2026-12-18 (supersedes earlier status notes)
 
-- Production migrations 20261218083541, 20261218084124, 20261218084224, 20261218084848, 20261218085319 и 20261218085334 и 20261218090000 применены и зеркалируются в supabase/migrations/.
+- Production migrations 20261218083541, 20261218084124, 20261218084224, 20261218084848, 20261218085319 и 20261218085334 и 20261218085853 применены и зеркалируются в supabase/migrations/.
 - private.rim_zladen_command_token нормализует поддерживаемые русские команды; private.rim_zladen_command_rest переводит русские подкоманды. Старые slash-команды остаются совместимыми.
 - Command-only обработчики немедленно выходят для обычных сообщений. Anti-spam/control trigger продолжает проверять обычный групповой трафик.
 - private.rim_zladen_attach_reply_parent заполняет reply_to_message_id для поддерживаемых ответов Злыди. Транзакционные интеграционные проверки подтвердили parent ID и маршруты меню/фильтра/триггера/псевдонима/прав.
