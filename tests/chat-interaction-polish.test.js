@@ -61,3 +61,15 @@ test('direct chat exposes the right-side overflow action', async () => {
   assert.match(shell, /getEl\('rimChatMoreBtn'\)/);
   assert.match(shell, /more\.hidden = false/);
 });
+
+
+test('direct header strips information and pinned shortcuts while preserving search/call/overflow', async () => {
+  const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  assert.match(shell, /Информация о переписке/);
+  assert.match(shell, /pinnedShortcut/);
+  assert.match(shell, /rim-chat-call-placeholder/);
+  assert.match(shell, /rimChatMoreBtn/);
+  const css = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rim-msg-react-bar\{[\s\S]*?grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.rim-msg-sheet-item\{[\s\S]*?min-height:46px/);
+});
