@@ -35,12 +35,13 @@
 - Unreviewed game-content migrations remain in `supabase/archive/unapplied/`; they are not production features and must not be promoted without a separate safety/product review.
 - Full production readiness of RIM is not implied by this Zlydya work.
 
-## Immediate next verification
+## Verification result and next work
 
-- Re-run the complete GitHub Actions build/regression workflow on the latest main commit; earlier runs failed while the migration ledger/map and file paths were being reconciled.
-- Confirm architecture/syntax checks, full Node tests, Playwright and Cloudflare build all pass after the final analytics and docs commits.
-- Reconcile `RIM_MODULE_MAP.json` latest_ci with the actual successful run only after the run finishes.
-- Do not use broad `db push`; production migrations were applied individually and mirrored by exact versioned source files.
+- GitHub Actions run 50262488276 passed on tested code commit 3394fe3bd9586b90575318a6606d535038752692: architecture/syntax, required browser smoke, 1,833/1,833 unit/regression tests, 6/6 Signal Relay tests and source package.
+- Platform hardening run 50262488293 passed; Pages build/deployment run 50262486941 passed.
+- RIM_MODULE_MAP latest_ci now records those results. Commit 3fa3cd5034dd1b11dafa4b1eabeae445cce77b1f is a metadata-only follow-up.
+- Production migration parity is 204/204; latest applied version 20261218085853. Do not use broad `db push`.
+- Remaining product work: group networks, a Zlydya group catalog, VIP entitlement rules and deployment of the isolated custom-bot runtime host. These require their own product/security design; they are not represented as completed.
 
 ---
 
