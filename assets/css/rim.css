@@ -3619,3 +3619,5 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 .rim-group-directory-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--border);border-radius:13px}
 .rim-community-directory-open{width:100%;margin:2px 0 8px;border-color:color-mix(in srgb,var(--gold2) 45%,var(--border))}
 @media(max-width:420px){.rim-group-directory-card{grid-template-columns:42px minmax(0,1fr);gap:9px}.rim-group-directory-avatar{width:42px;height:42px}.rim-group-directory-actions{grid-column:2;justify-content:flex-start}.rim-group-directory-actions button{width:100%}}
+
+.rim-group-directory-more{width:100%;padding:11px;margin-top:3px}
