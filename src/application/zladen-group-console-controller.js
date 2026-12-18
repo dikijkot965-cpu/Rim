@@ -54,11 +54,11 @@ export function buildZladenTriggerCommand({ name, matchType, matchValue, actionT
     }
     action = 'grant:' + points;
   } else throw new Error('Неизвестное действие триггера.');
-  return '/trigger add ' + triggerName + ' | ' + matchType + ':' + value + ' | ' + action;
+  return 'триггер добавить ' + triggerName + ' | ' + matchType + ':' + value + ' | ' + action;
 }
 
 export function buildZladenJoinTriggerCommand({ name, text }) {
-  return '/trigger join_add ' + field(name, 80, 'Название триггера') + ' | reply:' + field(text, 1000, 'Приветствие');
+  return 'триггер приветствие ' + field(name, 80, 'Название триггера') + ' | reply:' + field(text, 1000, 'Приветствие');
 }
 
 export class ZladenGroupConsoleController {
@@ -178,7 +178,7 @@ export class ZladenGroupConsoleController {
       '<p class="rim-zc-note">До 50 фраз. Фильтры работают на сервере, не применяются к E2E-беседам и не блокируют сообщения владельца и администраторов.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Автоматизация</h3><small>Для администраторов</small></div><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название триггера"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза-триггер"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить внутренние жетоны</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Текст ответа или количество жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
-      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или /trigger list"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или триггер список"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
   }
 
   async #click(event) {
