@@ -10,12 +10,27 @@ export class ZladenBotService {
   }
 
   async invoke(action, payload = {}) {
-    const user = this.getUser?.();
-    if (!user?.id) return Err(new Error('Для работы со Злыдей войдите в РИМ.'));
-    const response = await this.client.functions.invoke('rim-zladen', { body: { action, ...payload } });
-    if (response.error) return Err(response.error);
-    if (response.data?.error) return Err(new Error(String(response.data.error)));
-    return Ok(response.data?.result ?? response.data);
+    try {
+      const user = this.getUser?.();
+      if (!user?.id) return Err(new Error('Для работы со Злыдей войдите в РИМ.'));
+      if (typeof action !== 'string' || !action.trim()) return Err(new Error('Не указано действие Злыди.'));
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return Err(new Error('Некорректные параметры действия Злыди.'));
+      }
+      const response = await this.client?.functions?.invoke?.('rim-zladen', {
+        body: { ...payload, action }
+      });
+      if (!response) return Err(new Error('Сервис Злыди недоступен.'));
+      if (response.error) return Err(response.error);
+      if (response.data?.error) return Err(new Error(String(response.data.error)));
+      return Ok(response.data?.result ?? response.data);
+    } catch (error) {
+      this.logger?.warn?.('zladen.request.failed', {
+        action,
+        message: error?.message || String(error)
+      });
+      return Err(error instanceof Error ? error : new Error(String(error || 'Неизвестная ошибка')));
+    }
   }
 
   async install() {
@@ -54,21 +69,53 @@ export class ZladenBotService {
   }
 
   async updateOwnerProfile({ display_name, username, avatar_path, avatarFile } = {}) {
-    const user = this.getUser?.();
-    if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     let uploadedPath = avatar_path;
-    if (avatarFile) {
-      if (avatarFile.size > 3 * 1024 * 1024) return Err(new Error('Аватар Злыди не должен превышать 3 МБ.'));
-      if (!['image/jpeg','image/png','image/webp'].includes(avatarFile.type)) return Err(new Error('Поддерживаются JPG, PNG и WebP.'));
-      const ext = ({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp' })[avatarFile.type];
-      uploadedPath = `${user.id}/system-bots/zladen/${globalThis.crypto.randomUUID()}.${ext}`;
-      const upload = await this.client.storage.from('avatars').upload(uploadedPath, avatarFile, { contentType: avatarFile.type, upsert: false });
-      if (upload.error) return Err(upload.error);
+    let cleanupPath = null;
+    try {
+      const user = this.getUser?.();
+      if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
+      if (avatarFile) {
+        if (!Number.isFinite(avatarFile.size) || avatarFile.size <= 0 || avatarFile.size > 3 * 1024 * 1024) {
+          return Err(new Error('Аватар Злыди должен быть больше 0 и не превышать 3 МБ.'));
+        }
+        if (!['image/jpeg','image/png','image/webp'].includes(avatarFile.type)) {
+          return Err(new Error('Поддерживаются JPG, PNG и WebP.'));
+        }
+        const ext = ({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp' })[avatarFile.type];
+        if (typeof globalThis.crypto?.randomUUID !== 'function') {
+          return Err(new Error('Браузер не поддерживает безопасную генерацию имени файла.'));
+        }
+        uploadedPath = `${user.id}/system-bots/zladen/${globalThis.crypto.randomUUID()}.${ext}`;
+        cleanupPath = uploadedPath;
+        const storage = this.client?.storage?.from?.('avatars');
+        if (!storage?.upload) return Err(new Error('Хранилище аватаров недоступно.'));
+        const upload = await storage.upload(uploadedPath, avatarFile, {
+          contentType: avatarFile.type,
+          upsert: false
+        });
+        if (upload?.error) return Err(upload.error);
+      }
+      const result = await this.invoke('owner_update', {
+        display_name,
+        username,
+        avatar_path: uploadedPath
+      });
+      if (!result.ok && cleanupPath) {
+        try { await this.client.storage.from('avatars').remove([cleanupPath]); }
+        catch (error) {
+          this.logger?.warn?.('zladen.avatar.cleanup_failed', { message: error?.message || String(error) });
+        }
+      }
+      return result;
+    } catch (error) {
+      if (cleanupPath) {
+        try { await this.client?.storage?.from?.('avatars')?.remove?.([cleanupPath]); }
+        catch (cleanupError) {
+          this.logger?.warn?.('zladen.avatar.cleanup_failed', { message: cleanupError?.message || String(cleanupError) });
+        }
+      }
+      this.logger?.warn?.('zladen.profile.update_failed', { message: error?.message || String(error) });
+      return Err(error instanceof Error ? error : new Error(String(error || 'Неизвестная ошибка')));
     }
-    const result = await this.invoke('owner_update', { display_name, username, avatar_path: uploadedPath });
-    if (!result.ok && avatarFile && uploadedPath) {
-      try { await this.client.storage.from('avatars').remove([uploadedPath]); } catch { /* best-effort cleanup */ }
-    }
-    return result;
   }
 }
