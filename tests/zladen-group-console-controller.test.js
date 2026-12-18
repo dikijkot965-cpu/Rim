@@ -208,6 +208,8 @@ test('opening two groups out of order cannot replace the newer group console', a
   assert.equal(await first, false);
   assert.equal(shown.length, 1);
   assert.match(shown[0], /Вторая/);
+  assert.match(shown[0], /data-command="меню" disabled/);
+  assert.match(shown[0], /name="command"[^>]* disabled/);
   controller.dispose();
 });
 
@@ -297,4 +299,26 @@ test('late analytics responses from a previous group cannot overwrite the curren
   await new Promise(resolve => setImmediate(resolve));
   assert.match(secondTarget.innerHTML, /222/);
   controller.dispose();
+});
+
+
+test('sending a command converts a rejected Supabase request into a handled result', async () => {
+  const notices = [];
+  const controller = new ZladenGroupConsoleController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => { throw new Error('temporary network failure'); }
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    notify: message => notices.push(message),
+    windowRef: {}
+  });
+  controller.group = { id: 'g1' };
+  assert.equal(await controller.sendCommand('меню'), false);
+  assert.match(notices[0], /Проверьте соединение/);
 });
