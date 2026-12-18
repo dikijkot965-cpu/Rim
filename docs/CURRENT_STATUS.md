@@ -1,3 +1,10 @@
+## Group discovery continuation — 2026-12-18
+
+- Added `GroupDirectoryRepository` and `GroupDirectoryController` to RIM. The catalogue searches public groups by title/description, shows signed avatar previews, and distinguishes already-joined groups from joinable groups.
+- The creation modal now links to the catalogue. Joining calls the existing `GroupCommandService.joinPublic` → `rim_group_join_public` RPC; no client-side membership insert was added.
+- The repository filters private, secret and pending/required E2E rows defensively; production RLS remains authoritative. Tests cover filtering, membership lookup, avatar signing, HTML escaping, search, join/open actions and stale async responses.
+- This is the first catalogue slice, not the full community platform: categories, geography, recommendation ranking and cross-group networks remain open.
+
 ## Security continuation — public group discovery privacy — 2026-12-18
 
 - Applied production migration `20261218193024_rim_public_group_secret_scope_guard`. The active `conversations_read_access` policy now allows public discovery only for non-private, non-secret groups outside pending/required E2E; existing members and creators retain their access.
