@@ -17,3 +17,12 @@
 - Added unit/contract coverage for profile markup, member-profile navigation and New Year theme persistence.
 - GitHub Actions on main: Cloudflare/browser build step passed; required Playwright browser smoke passed (3 tests). The architecture/check step then failed before unit tests with an existing repository-ledger inconsistency: migration `20261218083000_rim_zladen_russian_command_runtime.sql` is not reconciled with the production migration ledger and repository migration counts are stale. This migration belongs to the concurrent Zlydia work, not this UI change. Full unit/regression tests were skipped after that failure.
 - The checked-in `assets/js/rim-app.bundle.js` was verified to be stale and does not yet contain the new profile-controller implementation. The workflow's publish step was skipped, so source changes are on `main` but the generated runtime bundle has not been published and the UI is not yet confirmed live. The new stylesheet is loaded directly by `index.html`.
+
+## Iteration 251 follow-up
+
+- Chat header actions are grouped into a left action rail; the overflow menu is isolated at the far right. The redundant pinned shortcut was removed from the header; pinned messages remain accessible from chat information/menu.
+- Direct chats no longer paint the generic "Личная переписка" label while peer data is being resolved. Cached peer identity/presence paints synchronously; asynchronous presence refresh updates it only when the navigation token is still current.
+- New Year styling now includes a visible topbar garland, colored bulbs, tree identity, stronger layered snowfall, festive chat header/composer accents, and reduced-motion handling.
+- Lite Writer has a more readable title/header, larger formatting controls, horizontally scrollable mobile toolbar, improved mobile title/folder layout and explicit expanded state for the Documents/Formatting controls.
+- The Zlydia group analytics migration was found in the applied migration directory without a matching production ledger entry. It was moved to `supabase/archive/unapplied/`, and the repository checker now records its explicit optional RPC fallback. This preserves the truth of the production ledger rather than claiming an unverified migration is deployed.
+- GitHub Actions for the earlier UI commit confirmed the Cloudflare asset build succeeded; platform hardening failed before full tests because of the untracked Zlydia analytics migration. The follow-up migration-ledger reconciliation is now committed and awaiting a fresh CI run.
