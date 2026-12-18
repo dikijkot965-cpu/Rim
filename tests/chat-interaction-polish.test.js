@@ -45,6 +45,7 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
   const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
+  const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(renderer, /aria-label="Действия с сообщением"/);
   assert.match(renderer, /rim-msg-sheet-grab/);
   assert.match(renderer, /viewportWidth <= 600/);
