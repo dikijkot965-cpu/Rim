@@ -281,10 +281,31 @@ ALTER TABLE public.conversation_members ENABLE TRIGGER z21_zladen_bot_arrival;
 ALTER TABLE public.conversation_members ENABLE TRIGGER z22_zladen_group_welcome;
 ALTER TABLE public.conversation_members ENABLE TRIGGER z23_zladen_member_join;
 
+-- Isolate the statistics trigger so this test does not execute unrelated bot commands.
+ALTER TABLE public.chat_messages DISABLE TRIGGER z01_zladen_before_controls;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z02_zladen_filter_commands;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z03_zladen_filter_content;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z11_zladen_clan_commands;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z12_zladen_command_controls;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z13_zladen_extended_message;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z14_zladen_games_economy;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z15_zladen_menu;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z16_zladen_message;
+ALTER TABLE public.chat_messages DISABLE TRIGGER z17_zladen_social_games;
 INSERT INTO public.chat_messages(conversation_id,sender_id,body,client_message_id)
 VALUES
  ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-installed-scope-positive-path'),
  ('00000000-0000-0000-0000-000000000105','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-uninstalled-scope-negative-path');
+ALTER TABLE public.chat_messages ENABLE TRIGGER z01_zladen_before_controls;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z02_zladen_filter_commands;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z03_zladen_filter_content;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z11_zladen_clan_commands;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z12_zladen_command_controls;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z13_zladen_extended_message;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z14_zladen_games_economy;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z15_zladen_menu;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z16_zladen_message;
+ALTER TABLE public.chat_messages ENABLE TRIGGER z17_zladen_social_games;
 
 DO $assert_ordinary_scope_installation$
 DECLARE
