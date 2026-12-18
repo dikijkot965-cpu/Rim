@@ -40,6 +40,12 @@ export function mergeBotPages(primary, wrapped, limit) {
   return merged;
 }
 
+export function getNextBotCursor(primary, merged) {
+  const primaryLastId = Array.isArray(primary) ? primary[primary.length - 1]?.id : null;
+  const mergedLastId = Array.isArray(merged) ? merged[merged.length - 1]?.id : null;
+  return primaryLastId ?? mergedLastId ?? null;
+}
+
 export function isRuntimeReady(lastSuccessfulTickAt, now = Date.now(), maxAgeMs = 60_000) {
   return Number.isFinite(lastSuccessfulTickAt)
     && lastSuccessfulTickAt > 0
