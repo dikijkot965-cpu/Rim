@@ -1,3 +1,49 @@
+# Iteration 249 handoff — 2026-12-18
+
+## Scope
+
+This work is for the native RIM system bot Zlydya and the first-party user-bot runtime inside RIM. It is not Telegram bot development.
+
+## Repository audit
+
+- Repository: `dikijkot965-cpu/Rim`, default branch `main`; write access confirmed.
+- 103 remote branches were enumerated across both pages of the branch search.
+- 96 pull requests were enumerated, including open and closed states. No open Zlydya-specific PR was found; the visible open PRs concern mobile navigation and finance.
+- The most relevant historical Zlydya work is already in main: Russian-first command runtime, onboarding, threaded replies and owner/admin group analytics.
+- Historical branch `feat/iteration-176-zladen-feed` is 62 commits ahead but 2,866 commits behind main and is heavily divergent; it is not safe to merge wholesale.
+- Group-network implementation in commits `4994dac`, `1458723` and `e1584f9` was reverted by `8dc8456`. The migration remains under `supabase/archive/unapplied/`; do not promote it without re-auditing the schema, command handler, RLS and production migration ledger.
+- The GitHub connector did not expose a supported tags/releases listing endpoint in this session. Do not claim tags/releases were audited.
+
+## Iteration 249 code changes committed to main
+
+- `1e67bfbe` — `src/application/zladen-bot-service.js`: catch rejected Edge Function requests, validate action/payload shape, make the requested action authoritative, validate avatar upload type/size and clean up new objects after failed profile updates.
+- `0c0d5e01` — `tests/zladen-bot-service.test.js`: service regression tests.
+- `2fc65f44` — `src/application/zladen-group-console-controller.js`: generation guards for group opens, analytics and command submission.
+- `3112b17b` — `tests/zladen-group-console-controller.test.js`: out-of-order open and switched-group command tests.
+- `03f1c4dc` — additional stale-analytics regression test.
+- `bf72aa49` — require actual bot membership before enabling command-producing controls; catch rejected UI event promises and convert command-send network failures to handled results.
+- `f61ea06f` — tests for membership gating and rejected Supabase requests.
+- No SQL migrations or production database changes were made.
+
+## Verification status
+
+- Earlier workflow runs for intermediate commits were cancelled when later commits superseded them.
+- The latest test-only commit `f61ea06f` did not return a workflow run in the connector at the time of this handoff.
+- A platform-hardening workflow observed on intermediate commit `3112b17b` was still running; it is not evidence that the final head passed.
+- Do not claim these changes passed CI until a workflow associated with the final main head completes successfully.
+- No deployment is claimed.
+
+## Next engineering tasks
+
+1. Confirm GitHub Actions for the final main head and repair any failures.
+2. Add a dedicated integration test for group-console analytics response ordering if the current UI test fixture needs adjustment.
+3. Audit the non-transactional owner profile update in `supabase/functions/rim-zladen/index.ts`: registry, profile and bot rows are currently updated sequentially. Design a transactional RPC only after checking production schema and migration parity.
+4. Revisit group networks/catalog from first principles; do not reuse the reverted migration blindly.
+5. Define VIP entitlement semantics separately from merit awards before schema or UI implementation.
+6. Continue the RIM custom-bot runtime deployment work; source-level isolation and queue tests do not mean a production runtime host exists.
+
+---
+
 # Iteration 248 handoff — 2026-12-18
 
 ## Zlydya production work completed
