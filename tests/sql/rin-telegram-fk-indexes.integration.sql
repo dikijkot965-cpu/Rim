@@ -54,8 +54,8 @@ CREATE TABLE public.rim_telegram_user_links (
   selected_conversation_id uuid REFERENCES public.conversations(id), is_active boolean
 );
 
-\ir ../../supabase/archive/unapplied/20261218103000_rim_rin_telegram_fk_indexes.sql
-\ir ../../supabase/archive/unapplied/20261218103000_rim_rin_telegram_fk_indexes.sql
+\ir ../../supabase/migrations/20261218091613_rim_rin_telegram_fk_indexes.sql
+\ir ../../supabase/migrations/20261218091613_rim_rin_telegram_fk_indexes.sql
 
 DO $indexes$
 DECLARE v_missing text[];

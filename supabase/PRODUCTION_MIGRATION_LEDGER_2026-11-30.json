@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-18",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 206,
-  "repository_migration_file_count": 206,
-  "exact_version_matches": 206,
+  "production_applied_migration_count": 207,
+  "repository_migration_file_count": 207,
+  "exact_version_matches": 207,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1244,6 +1244,12 @@
       "version": "20261218091145",
       "name": "rim_e2e_fk_hot_path_indexes",
       "source_path": "supabase/migrations/20261218091145_rim_e2e_fk_hot_path_indexes.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261218091613",
+      "name": "rim_rin_telegram_fk_indexes",
+      "source_path": "supabase/migrations/20261218091613_rim_rin_telegram_fk_indexes.sql",
       "source_status": "present"
     }
   ],

@@ -1,6 +1,6 @@
 ## Unreleased — production verification — 2026-12-18
 
-- Reconcile the current production migration ledger and architecture map at 206/206; keep broad `db push` disabled.
+- Reconcile the current production migration ledger and architecture map at 207/207; keep broad `db push` disabled.
 - Register the applied Zlydya command-runtime, Russian-copy and analytics migrations against their exact production ledger versions; preserve exact migration parity.
 - Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
 - Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
@@ -154,3 +154,5 @@
 - Enable RLS and revoke direct API-role access on the private E2E activation context; preserve trusted SECURITY DEFINER behavior with an isolated PostgreSQL regression test.
 
 - Add five E2E foreign-key hot-path indexes after isolated PostgreSQL regression coverage; preserve exact 206/206 production migration parity.
+
+- Add 13 RIN/Telegram foreign-key indexes after isolated PostgreSQL regression coverage; preserve exact 207/207 production migration parity.
