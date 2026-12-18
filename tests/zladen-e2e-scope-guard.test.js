@@ -19,7 +19,8 @@ const dispatchers = [
   'rim_zladen_handle_member_join_triggers',
   'rim_zladen_handle_menu_message',
   'rim_zladen_handle_message',
-  'rim_zladen_handle_social_games'
+  'rim_zladen_handle_social_games',
+  'rim_zladen_track_member_message'
 ];
 
 test('every Zlydia content and membership dispatcher uses the shared privacy guard', () => {
@@ -46,4 +47,13 @@ test('the existing detailed-help dispatcher retains its secret and pending-scope
 test('the RIM group console refuses commands in pending, required and secret scopes', () => {
   assert.match(controller, /\['required', 'pending'\]\.includes\(group\.data\.e2e_mode\)/);
   assert.match(controller, /group\.data\.is_secret === true/);
+});
+
+
+test('Zlydia analytics refuses secret and E2E scopes before reading group statistics', () => {
+  const start = migration.indexOf('CREATE OR REPLACE FUNCTION public.rim_zladen_get_group_analytics(');
+  assert.notEqual(start, -1);
+  const block = migration.slice(start);
+  assert.match(block, /select type,created_by,e2e_mode,is_secret/);
+  assert.match(block, /private\.rim_zladen_scope_is_excluded\(v_e2e, v_is_secret\)/);
 });
