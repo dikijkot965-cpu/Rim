@@ -162,7 +162,8 @@ test('chat-info actions use DOM data attributes for optional identity verificati
   });
   await ctrl.open();
   assert.match(modalHtml, /data-rim-info-action="verify-e2e"/);
-  assert.doesNotMatch(modalHtml, /create-secret-chat|data-peer-id|onclick=|onmouseover/);
+  assert.match(modalHtml, /data-user-id="u2&quot; onmouseover=&quot;alert\\(1\\)"/);
+  assert.doesNotMatch(modalHtml, /create-secret-chat|data-peer-id|onclick=|data-user-id="u2" onmouseover=/);
   assert.equal(typeof clickHandler, 'function');
   clickHandler({ target: { closest: () => ({ dataset: { rimInfoAction: 'verify-e2e' } }) } });
   assert.equal(verified, true);
