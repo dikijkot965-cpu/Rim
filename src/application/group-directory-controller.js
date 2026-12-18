@@ -153,7 +153,10 @@ export class GroupDirectoryController {
       else list.innerHTML = '<div class="rim-group-directory-empty">' + escapeHtml(this.errorMessage) + '</div>';
       return [];
     } finally {
-      if (sequence === this.sequence) this.loading = false;
+      if (sequence === this.sequence) {
+        this.loading = false;
+        this.render();
+      }
     }
   }
 
