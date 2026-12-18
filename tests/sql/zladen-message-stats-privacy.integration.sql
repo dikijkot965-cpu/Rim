@@ -85,8 +85,8 @@ INSERT INTO public.rim_zladen_chat_member_stats(conversation_id,user_id,message_
   ('90000000-0000-4000-8000-000000000014', '92000000-0000-4000-8000-000000000001', 5),
   ('90000000-0000-4000-8000-000000000015', '92000000-0000-4000-8000-000000000001', 5);
 
-\\echo 'Apply staged Zlydia message-statistics privacy fix'
-\\i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
+\echo 'Apply staged Zlydia message-statistics privacy fix'
+\i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
 
 -- Recreate the real production trigger binding from Iteration 138.
 CREATE TRIGGER rim_zladen_track_message_stats
