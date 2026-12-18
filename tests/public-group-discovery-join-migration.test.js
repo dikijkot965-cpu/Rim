@@ -2,14 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const sql = readFileSync(new URL('../supabase/migrations/20261128053725_rim_iteration_183_public_group_discovery_join.sql', import.meta.url), 'utf8');
+const originalSql = readFileSync(new URL('../supabase/migrations/20261128053725_rim_iteration_183_public_group_discovery_join.sql', import.meta.url), 'utf8');
+const hardeningSql = readFileSync(new URL('../supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql', import.meta.url), 'utf8');
 
-test('public group discovery exposes only public group rows and joins through a guarded RPC', () => {
-  assert.match(sql, /for select\s+to authenticated\s+using \(type='group' and is_private=false\)/i);
-  assert.match(sql, /rim_group_join_public\(p_conversation_id uuid\)/i);
-  assert.match(sql, /v_group\.is_private/i);
-  assert.match(sql, /v_group\.e2e_mode/i);
-  assert.match(sql, /rim_zladen_bans/i);
-  assert.match(sql, /on conflict\(conversation_id,user_id\) do nothing/i);
-  assert.match(sql, /grant execute on function public\.rim_group_join_public\(uuid\) to authenticated/i);
+test('the original public join RPC is idempotent and rejects private, E2E and banned scopes', () => {
+  assert.match(originalSql, /rim_group_join_public\(p_conversation_id uuid\)/i);
+  assert.match(originalSql, /v_group\.is_private/i);
+  assert.match(originalSql, /v_group\.e2e_mode/i);
+  assert.match(originalSql, /rim_zladen_bans/i);
+  assert.match(originalSql, /on conflict\(conversation_id,user_id\) do nothing/i);
+  assert.match(originalSql, /grant execute on function public\.rim_group_join_public\(uuid\) to authenticated/i);
+});
+
+test('the active conversations read policy excludes secret and pending/required E2E groups from public discovery', () => {
+  assert.match(hardeningSql, /drop policy if exists conversations_read_access on public\.conversations/i);
+  assert.match(hardeningSql, /create policy conversations_read_access[\s\S]*?for select to authenticated/i);
+  assert.match(hardeningSql, /public\.is_conversation_member\(id\)/i);
+  assert.match(hardeningSql, /is_private\s*=\s*false/i);
+  assert.match(hardeningSql, /is_secret\s+is\s+not\s+true/i);
+  assert.match(hardeningSql, /coalesce\(e2e_mode,\s*'off'\)\s+not in\s*\('pending',\s*'required'\)/i);
+  assert.match(hardeningSql, /created_by\s*=\s*\(select auth\.uid\(\)\)/i);
+});
+
+test('the public join RPC independently rejects secret and E2E scopes and retains group-ban checks', () => {
+  assert.match(hardeningSql, /if v_group\.is_secret is true then/i);
+  assert.match(hardeningSql, /coalesce\(v_group\.e2e_mode,\s*'off'\)\s+in\s*\('pending',\s*'required'\)/i);
+  assert.match(hardeningSql, /from public\.rim_zladen_bans/i);
+  assert.match(hardeningSql, /for update/i);
+  assert.match(hardeningSql, /on conflict\s*\(conversation_id,\s*user_id\) do nothing/i);
+  assert.match(hardeningSql, /set search_path\s*=\s*''/i);
+  assert.match(hardeningSql, /revoke all on function public\.rim_group_join_public\(uuid\) from public, anon/i);
+  assert.match(hardeningSql, /grant execute on function public\.rim_group_join_public\(uuid\) to authenticated/i);
 });
