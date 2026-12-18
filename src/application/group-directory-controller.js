@@ -58,7 +58,7 @@ export class GroupDirectoryController {
     this.onInput = event => {
       if (event.target?.matches?.('[data-rgd-search]')) {
         this.query = event.target.value || '';
-        this.render();
+        return this.load();
       }
     };
     this.onClick = event => {
@@ -108,7 +108,7 @@ export class GroupDirectoryController {
     try {
       const user = this.getUser?.();
       if (!user?.id) throw new Error('Сессия РИМ завершена. Войдите снова.');
-      const result = await this.repository.getDirectory(user.id);
+      const result = await this.repository.getDirectory(user.id, { search: this.query });
       if (sequence !== this.sequence || !this.root) return [];
       if (!result?.ok) throw result?.error || new Error('Не удалось загрузить группы.');
       this.groups = Array.isArray(result.value?.groups) ? result.value.groups : [];
