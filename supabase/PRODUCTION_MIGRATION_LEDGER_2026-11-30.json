@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-18",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 200,
-  "repository_migration_file_count": 200,
-  "exact_version_matches": 200,
+  "production_applied_migration_count": 201,
+  "repository_migration_file_count": 201,
+  "exact_version_matches": 201,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1208,6 +1208,12 @@
       "version": "20261218084224",
       "name": "rim_zladen_plural_trigger_alias",
       "source_path": "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261218084848",
+      "name": "rim_zladen_russian_onboarding_copy",
+      "source_path": "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
       "source_status": "present"
     }
   ],
