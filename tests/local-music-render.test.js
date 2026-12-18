@@ -65,7 +65,7 @@ test('catalog actions respect provider capabilities and do not expose unsupporte
   assert.match(source, /this\.providers\.downloadUrl\(track\)/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
   assert.ok(catalog.includes('downloadUrl(track)'));
-  assert.match(youtube, /offset !== 0/);
+  assert.match(youtube, /Number\(offset\) > 0/);
   assert.doesNotMatch(source, /data-catalog-more|loadMoreCatalog|catalogHasMore|catalogOffset/);
   assert.match(source, /limit: this\.catalogPageSize, signal/);
 });
