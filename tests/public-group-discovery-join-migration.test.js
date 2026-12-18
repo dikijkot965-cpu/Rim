@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const originalSql = readFileSync(new URL('../supabase/migrations/20261128053725_rim_iteration_183_public_group_discovery_join.sql', import.meta.url), 'utf8');
 const hardeningSql = readFileSync(new URL('../supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql', import.meta.url), 'utf8');
+const directoryRpcSql = readFileSync(new URL('../supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql', import.meta.url), 'utf8');
 const privacyIntegration = readFileSync(new URL('./sql/public-group-discovery-privacy.integration.sql', import.meta.url), 'utf8');
 
 test('the original public join RPC is idempotent and rejects private, E2E and banned scopes', () => {
@@ -43,4 +44,18 @@ test('PostgreSQL integration covers public RLS visibility, creator/member except
   assert.match(privacyIntegration, /creator must retain access/i);
   assert.match(privacyIntegration, /secret group join must be rejected/i);
   assert.match(privacyIntegration, /pending E2E group join must be rejected/i);
+});
+
+test('the public directory uses a minimal authenticated-only SECURITY DEFINER projection', () => {
+  assert.match(directoryRpcSql, /create or replace function public\.rim_group_directory_list/i);
+  assert.match(directoryRpcSql, /returns table\s*\([\s\S]*?is_member boolean/i);
+  assert.match(directoryRpcSql, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(directoryRpcSql, /v_user_id := auth\.uid\(\)/i);
+  assert.match(directoryRpcSql, /conversation\.is_private = false[\s\S]*?conversation\.is_secret = false/i);
+  assert.match(directoryRpcSql, /not in\s*\('pending',\s*'required'\)/i);
+  assert.match(directoryRpcSql, /least\(greatest\(coalesce\(p_limit, 100\), 1\), 100\)/i);
+  assert.match(directoryRpcSql, /revoke all on function public\.rim_group_directory_list\(text, integer, integer\) from public, anon/i);
+  assert.match(directoryRpcSql, /grant execute on function public\.rim_group_directory_list\(text, integer, integer\) to authenticated/i);
+  assert.match(privacyIntegration, /direct SELECT on conversations/i);
+  assert.match(privacyIntegration, /rim_group_directory_list\(NULL, 100, 0\)/i);
 });
