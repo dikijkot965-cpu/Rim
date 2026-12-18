@@ -6,6 +6,7 @@
 - Serialize Android emulator CI, extend boot timeout, and retain the Android 15 emulator smoke as a release gate until it completes.
 - Record the Supabase Auth, pg_net, media-rights and financial-compliance limitations; do not mark the product production-ready solely from a successful container build.
 - Harden message-forward rollback: delete confirmation must return the exact inserted message ID before cloned Storage objects are removed; zero-row deletes preserve the files and emit a rollback diagnostic.
+- Restore the Zlydya group-console filter controls and restrict Russian command entry to known command roots, preventing ordinary chat text from being treated as a bot command.
 
 ## Unreleased — native Android host and origin-scoped MediaStore bridge
 

@@ -24,10 +24,19 @@ const field = (value, max, label) => {
 };
 
 /** Russian words are first-class commands; slash-prefixed legacy commands remain accepted. */
+const RUSSIAN_COMMAND_ROOTS = new Set([
+  ...QUICK_COMMANDS.map(([, command]) => command),
+  'бан', 'разбан', 'мут', 'размут', 'кик', 'варн',
+  'фильтр', 'триггер', 'триггеры', 'дуэль', 'игра',
+  'викторина', 'магазин', 'инвентарь', 'клан', 'напоминание'
+]);
+
 export function isZladenCommandText(value) {
   const text = String(value ?? '').trim();
-  if (!text || text.length > 1000 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text)) return false;
-  return /^(?:[/!.][^\s]+|[а-яё][а-яё0-9_-]*)(?:\s|$)/i.test(text);
+  if (!text || text.length > 1000 || /[\\\r\n\u0000-\u001F]/.test(text)) return false;
+  if (/^[/!.][^\s]+(?:\s|$)/i.test(text)) return true;
+  const root = text.split(/\s+/, 1)[0].toLowerCase();
+  return RUSSIAN_COMMAND_ROOTS.has(root);
 }
 
 export function buildZladenTriggerCommand({ name, matchType, matchValue, actionType, actionValue }) {
@@ -134,6 +143,17 @@ export class ZladenGroupConsoleController {
       '<span class="rim-zc-command-icon" aria-hidden="true">›</span><span class="rim-zc-command-copy"><b>' + escapeHtml(label) +
       '</b><small>' + escapeHtml(description) + '</small></span><code>' + escapeHtml(command) + '</code></button>'
     ).join('');
+    const filterDisabled = botJoined ? '' : ' disabled';
+    const filterButtons = [
+      ['Фильтры: состояние', '/filter status'],
+      ['Запретить ссылки', '/filter links on'],
+      ['Разрешить ссылки', '/filter links off'],
+      ['Список фильтров', '/filter words']
+    ].map(([label, command]) =>
+      '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '"' + filterDisabled + '>' +
+      '<span class="rim-zc-command-icon" aria-hidden="true">›</span><span class="rim-zc-command-copy"><b>' +
+      escapeHtml(label) + '</b><small>Настройка серверного фильтра группы</small></span></button>'
+    ).join('');
 
     return '<section class="rim-zladen-console" data-rim-zladen-console role="dialog" aria-modal="true" aria-labelledby="rim-zc-title">' +
       '<style>' +
@@ -153,6 +173,9 @@ export class ZladenGroupConsoleController {
       status + connect +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Быстрые команды</h3><small>Русский ввод</small></div><div class="rim-zc-grid">' + buttons + '</div><p class="rim-zc-note">Ответы Злыди отправляются отдельными сообщениями и привязываются к исходной команде. В E2E-защищённых беседах бот не работает.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Модерация</h3><small>Только для администраторов</small></div><div class="rim-zc-command-help"><code>бан @username причина</code><br><code>разбан @username</code><br><code>мут @username 10 причина</code><br><code>размут @username</code><br><code>кик @username</code><br><code>варн @username причина</code><br><code>предупреждения @username</code></div><p class="rim-zc-note">Команды не дают Злыде дополнительных прав: он использует только полномочия, проверенные на сервере.</p></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Фильтры: состояние</h3><small>Настройки обычной группы</small></div><div class="rim-zc-grid">' + filterButtons + '</div>' +
+      '<form class="rim-zc-form" data-zcf="filter-word"><select name="action"' + filterDisabled + '><option value="add">Добавить запрещённую фразу</option><option value="del">Удалить фразу</option></select><input name="term" required minlength="2" maxlength="64" placeholder="Фраза, 2–64 символа"' + filterDisabled + '><button type="submit"' + filterDisabled + '>Сохранить фразу</button></form>' +
+      '<p class="rim-zc-note">До 50 фраз. Фильтры работают на сервере, не применяются к E2E-беседам и не блокируют сообщения владельца и администраторов.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Автоматизация</h3><small>Для администраторов</small></div><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название триггера"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза-триггер"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить внутренние жетоны</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Текст ответа или количество жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или /trigger list"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
@@ -212,6 +235,12 @@ export class ZladenGroupConsoleController {
         });
       } else if (form.dataset.zcf === 'join') {
         command = buildZladenJoinTriggerCommand({ name: data.get('name'), text: data.get('text') });
+      } else if (form.dataset.zcf === 'filter-word') {
+        const action = String(data.get('action') || 'add');
+        const term = field(data.get('term'), 64, 'Фраза фильтра').toLowerCase();
+        if (term.length < 2) throw new Error('Фраза фильтра должна содержать минимум два символа.');
+        if (!['add', 'del'].includes(action)) throw new Error('Неизвестное действие фильтра.');
+        command = '/filter word ' + action + ' ' + term;
       } else if (form.dataset.zcf === 'command') {
         command = String(data.get('command') ?? '').trim();
         if (!isZladenCommandText(command)) throw new Error('Введите русскую команду или команду старого формата.');

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildZladenTriggerCommand,
   buildZladenJoinTriggerCommand,
+  isZladenCommandText,
   ZladenGroupConsoleController
 } from '../src/application/zladen-group-console-controller.js';
 
