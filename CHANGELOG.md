@@ -1,13 +1,18 @@
 ## Unreleased — production verification — 2026-12-18
 
-- Reconcile the current production migration ledger and architecture map at 201/201; keep broad `db push` disabled.
-- Keep the unregistered Zlydya onboarding-copy SQL under `supabase/archive/unapplied/` until isolated validation and explicit deployment, preserving exact production migration parity.
+- Reconcile the current production migration ledger and architecture map at 202/202; keep broad `db push` disabled.
+- Register the applied Zlydya command-runtime, Russian-copy and analytics migrations against their exact production ledger versions; preserve exact migration parity.
 - Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
 - Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
 - Serialize Android emulator CI, extend boot timeout, and retain the Android 15 emulator smoke as a release gate until it completes.
 - Record the Supabase Auth, pg_net, media-rights and financial-compliance limitations; do not mark the product production-ready solely from a successful container build.
 - Harden message-forward rollback: delete confirmation must return the exact inserted message ID before cloned Storage objects are removed; zero-row deletes preserve the files and emit a rollback diagnostic.
 - Restore the Zlydya group-console filter controls and restrict Russian command entry to known command roots, preventing ordinary chat text from being treated as a bot command.
+- Add a Russian-first server command normalizer and shared subcommand parser for moderation, filters, clans, triggers, aliases, command permissions and supported utilities; retain legacy slash aliases.
+- Add a central BEFORE INSERT reply-parent hook so supported Zlydya command responses render as replies beneath the originating user message.
+- Redesign the group picker with an explicit onboarding sequence, E2E warning, no automatic admin grant, awaited add-result handling and direct opening of the management console.
+- Add an owner/admin-only group analytics RPC and console dashboard for membership, activity, moderation counts, top participants and recent actions.
+- Keep unreviewed game-content migrations archived and out of production.
 - Correct the chat-info XSS regression assertion to verify escaped malicious IDs cannot break out of the `data-user-id` attribute.
 
 ## Unreleased — native Android host and origin-scoped MediaStore bridge
