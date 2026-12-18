@@ -8,6 +8,7 @@
 ## Current production state — 2026-12-18
 
 - Zlydya engineering batch on `main`: owner profile editor is exposed from Settings with avatar preview; the Russian-first command runtime, moderation aliases and automatic reply-parent trigger are deployed under production migrations `20261218083541`, `20261218084124` and `20261218084224`. Separate profile/owner-navigation SQL remains under `supabase/archive/unapplied/` pending isolated validation and explicit deployment; the onboarding-copy migration is deployed as `20261218084848`.
+- Group analytics RPC `rim_zladen_get_group_analytics` is staged under `supabase/archive/unapplied/20261218085500...sql`; the group console degrades gracefully while the RPC is not deployed. It is intentionally excluded from the production migration ledger and `db push` remains blocked.
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
