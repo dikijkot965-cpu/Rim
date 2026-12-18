@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 
 CREATE SCHEMA IF NOT EXISTS private;
+
 DO $roles$
 BEGIN
   CREATE ROLE anon NOLOGIN;
@@ -62,14 +63,6 @@ AS $$
       OR coalesce(p_is_secret, false);
 $$;
 
-\echo 'Apply staged Zlydia message-statistics privacy fix'
-\i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
-
--- Recreate the real production trigger binding from Iteration 138.
-CREATE TRIGGER rim_zladen_track_message_stats
-AFTER INSERT ON public.chat_messages
-FOR EACH ROW EXECUTE FUNCTION private.rim_zladen_track_message_stats();
-
 INSERT INTO public.rim_system_bot_registry(bot_key, bot_user_id, is_active)
 VALUES ('zladen', '90000000-0000-4000-8000-000000000001', true);
 
@@ -101,7 +94,7 @@ INSERT INTO public.rim_zladen_chat_member_stats(conversation_id,user_id,message_
 \echo 'Apply staged Zlydia message-statistics privacy fix'
 \i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
 
--- Recreate the real production trigger binding from Iteration 138.
+-- Recreate the actual production AFTER INSERT trigger target from Iteration 138.
 CREATE TRIGGER rim_zladen_track_message_stats
 AFTER INSERT ON public.chat_messages
 FOR EACH ROW EXECUTE FUNCTION private.rim_zladen_track_message_stats();
