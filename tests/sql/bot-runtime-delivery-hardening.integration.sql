@@ -44,7 +44,7 @@ CREATE TABLE public.chat_messages (
 );
 GRANT ALL ON public.rim_bots, public.rim_bot_updates, public.conversations, public.conversation_members, public.chat_messages TO service_role;
 
-\ir ../../supabase/migrations/20261218112500_rim_bot_runtime_delivery_hardening.sql
+\ir ../../supabase/migrations/20261218113046_rim_bot_runtime_delivery_hardening.sql
 
 INSERT INTO public.rim_bots(id,bot_user_id,is_active) VALUES
   ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',true);

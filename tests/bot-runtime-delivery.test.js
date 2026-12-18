@@ -30,7 +30,7 @@ test('active bot pages rotate without duplicates at the page boundary', () => {
 
 test('runtime uses leased queue claims, bounded retries and graceful shutdown', () => {
   const runtime = read('../bot-runtime/server.mjs');
-  const migration = read('../supabase/migrations/20261218112500_rim_bot_runtime_delivery_hardening.sql');
+  const migration = read('../supabase/migrations/20261218113046_rim_bot_runtime_delivery_hardening.sql');
   assert.match(runtime, /rim_bot_claim_updates/);
   assert.match(runtime, /rim_bot_finish_update/);
   assert.match(runtime, /claimRuntimeLease/);

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-18",
+  "captured_at": "2026-12-18T11:30:46Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 207,
-  "repository_migration_file_count": 207,
-  "exact_version_matches": 207,
+  "production_applied_migration_count": 208,
+  "repository_migration_file_count": 208,
+  "exact_version_matches": 208,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": [],
+  "duplicate_local_versions": 0,
   "db_push_allowed": false,
   "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
   "migrations": [
@@ -1251,6 +1251,12 @@
       "name": "rim_rin_telegram_fk_indexes",
       "source_path": "supabase/migrations/20261218091613_rim_rin_telegram_fk_indexes.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20261218113046",
+      "name": "rim_bot_runtime_delivery_hardening",
+      "source_path": "supabase/migrations/20261218113046_rim_bot_runtime_delivery_hardening.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1269,8 +1275,6 @@
     "rollback_arrays_available": 0,
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
-  "unregistered_local_versions": [],
-  "unregistered_local_migration_versions": [
-    "20261217130000"
-  ]
+  "unregistered_local_versions": 0,
+  "unregistered_local_migration_versions": 0
 }

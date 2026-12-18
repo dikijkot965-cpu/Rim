@@ -8,12 +8,12 @@
 ## Current production state — 2026-12-18
 
 - Zlydya engineering batch on `main`: owner profile editor is exposed from Settings with avatar preview; the Russian-first command runtime, moderation aliases, automatic reply-parent trigger, onboarding copy and group-analytics RPC are deployed under production migrations `20261218083541`, `20261218084124`, `20261218084224`, `20261218085319` and `20261218085334`. The analytics RPC is owner/admin-only and rejects pending/required E2E groups. Separate profile/owner-navigation SQL remains under `supabase/archive/unapplied/` pending isolated validation and explicit deployment.
-- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 207 applied migrations / 207 local SQL sources / 207 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
+- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 208 applied migrations / 208 local SQL sources / 208 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 
-- Production migration ledger: 207 applied production migrations; 207 local SQL sources; 207 exact version matches; db push blocked.
+- Production migration ledger: 208 applied production migrations; 208 local SQL sources; 208 exact version matches; db push blocked.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; source filenames match the recorded production versions.
 - Latest applied production migration: `20261218091613_rim_rin_telegram_fk_indexes`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.

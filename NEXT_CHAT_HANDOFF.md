@@ -2,7 +2,7 @@
 
 ## Zlydya production work completed
 
-- Production migration ledger is 205/205 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
+- Production migration ledger is 208/208 with exact local SQL sources; latest applied version is 20261218113046. Broad `supabase db push` remains disabled.
 - Applied migrations: 20261218083541 (Russian-first command runtime, fast paths and reply threading), 20261218084124 and 20261218084224 (plural trigger alias reconciliation), 20261218084848 and 20261218085319 (Russian onboarding/help/menu copy and subcommand aliases), 20261218085334 (admin-only group analytics RPC), 20261218085853 (last Russian purchase-usage string).
 - Russian words such as `меню`, `помощь`, `команды`, `бан`, `мут`, `разбан`, `фильтр`, `триггер`, `клан`, `псевдоним` and `правакоманд` route through a shared server normalizer. Legacy slash commands remain compatible.
 - Ordinary chat messages now exit command-only handlers before their command-specific table lookups. The moderation/anti-spam control path remains active for ordinary group traffic.
@@ -40,7 +40,7 @@
 - GitHub Actions run 50262488276 passed on tested code commit 3394fe3bd9586b90575318a6606d535038752692: architecture/syntax, required browser smoke, 1,833/1,833 unit/regression tests, 6/6 Signal Relay tests and source package.
 - Platform hardening run 50262488293 passed; Pages build/deployment run 50262486941 passed.
 - RIM_MODULE_MAP latest_ci now records those results. Commit 3fa3cd5034dd1b11dafa4b1eabeae445cce77b1f is a metadata-only follow-up.
-- Global production migration parity is 205/205; latest global version is 20261218090742. The Zlydya-specific migrations end at 20261218085853. A separate E2E activation-context RLS migration was added afterward. Do not use broad `db push`.
+- Global production migration parity is 208/208; latest global version is 20261218113046. The Zlydya-specific migrations end at 20261218085853. A separate E2E activation-context RLS migration was added afterward. Do not use broad `db push`.
 - Remaining product work: group networks, a Zlydya group catalog, VIP entitlement rules and deployment of the isolated custom-bot runtime host. These require their own product/security design; they are not represented as completed.
 
 ---
@@ -288,7 +288,7 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 
 ## Iteration — 2026-12-18: custom bot runtime delivery hardening
 
-- Added `20261218112500_rim_bot_runtime_delivery_hardening.sql`: durable update attempts, availability time, lease owner/expiry, bounded error text and dead-letter timestamp.
+- Added `20261218113046_rim_bot_runtime_delivery_hardening.sql`: durable update attempts, availability time, lease owner/expiry, bounded error text and dead-letter timestamp.
 - Added service-role-only `rim_bot_claim_updates` and `rim_bot_finish_update` RPCs. Claiming uses `FOR UPDATE SKIP LOCKED`; retries use exponential backoff and dead-letter after five failures.
 - Hardened `rim_bot_send_message` and `private.rim_capture_bot_message` so bots cannot send into or receive captured message payloads from E2E pending/required or secret conversations.
 - Reworked `bot-runtime/server.mjs`: fair keyset rotation, unique instance identity, per-bot runtime lease, queue claim/ack, payload and source size limits, command validation, per-bot error isolation, stale-isolate cleanup and graceful shutdown.
