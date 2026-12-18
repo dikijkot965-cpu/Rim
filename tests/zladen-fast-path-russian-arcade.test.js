@@ -30,7 +30,7 @@ test('all Zlydia reply routes receive the source message as their reply parent',
   assert.match(performance, /zladen-social:'\|\|new\.id::text,new\.id/);
   assert.match(runtime, /create trigger rim_zladen_attach_reply_parent before insert on public\.chat_messages/);
   assert.match(runtime, /new\.reply_to_message_id:=v_source_id/);
-  assert.match(runtime, /client_message_id, ''\) !~ '\^zladen-/);
+  assert.ok(runtime.includes("coalesce(new.client_message_id,'') !~ '^zladen-"));
 });
 
 test('plural Russian trigger command maps to the existing trigger handler', () => {
