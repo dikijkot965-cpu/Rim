@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { assertUpdatePayloadSize, mergeBotPages, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
+import { assertUpdatePayloadSize, isRuntimeReady, mergeBotPages, normalizeBotCommands } from '../bot-runtime/worker-utils.mjs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -48,4 +48,13 @@ test('runtime documentation does not claim that a host is already deployed', () 
   const readme = read('../bot-runtime/README.md');
   assert.match(readme, /No hosting provider has been purchased or provisioned/i);
   assert.match(readme, /at-least-once/i);
+});
+
+test('runtime readiness requires a recent successful database poll', () => {
+  assert.equal(isRuntimeReady(1000, 1000, 60_000), true);
+  assert.equal(isRuntimeReady(1000, 61_000, 60_000), true);
+  assert.equal(isRuntimeReady(1000, 61_001, 60_000), false);
+  assert.equal(isRuntimeReady(0, 1000, 60_000), false);
+  assert.equal(isRuntimeReady(Number.NaN, 1000, 60_000), false);
+  assert.equal(isRuntimeReady(2000, 1000, 60_000), false);
 });
