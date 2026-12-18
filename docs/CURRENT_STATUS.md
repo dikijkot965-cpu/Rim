@@ -1,3 +1,4 @@
+- Custom bot runtime delivery reliability: the isolated runtime now tracks asynchronous `sendMessage` and `setMyCommands` bridge calls and waits for outstanding calls before acknowledging a queue update. Regression tests cover nested bridge calls and rejection propagation. This remains source-level only until the dedicated runtime host is provisioned; production currently has queued updates awaiting that host.
 ## Engineering continuation — 2026-12-18
 
 - RIM Bot Runtime source hardening on `main`: SIGINT/SIGTERM and authenticated `/admin/stop` now stop new polling, drain HTTP intake, wait up to 10 seconds for the active queue tick (after a 5-second HTTP drain), and dispose isolates. Timed-out updates remain recoverable by the 90-second lease.
