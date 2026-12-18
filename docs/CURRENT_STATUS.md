@@ -1,7 +1,7 @@
 ## Group directory least-privilege correction — 2026-12-18
 
 - Production migration `20261218194317_rim_public_group_directory_read_rpc` adds `rim_group_directory_list`, a SECURITY DEFINER projection that returns only public group ID, title, description, avatar path, creation time and the caller's membership bit.
-- The client repository now calls this RPC. It does not SELECT from `conversations` or `conversation_members`; no broad table grants were added. Live privilege checks confirmed anon EXECUTE=false and authenticated EXECUTE=true.
+- The client repository now calls this RPC and does not SELECT from either table. Authenticated has no SELECT on `conversations`; `conversation_members` retains its pre-existing authenticated SELECT grant under RLS policy `Members can view conversation members`, whose predicate is `is_conversation_member(conversation_id)`. That policy was not changed and the catalogue does not query the table directly. No new table grants were added. Live checks confirmed anon EXECUTE=false and authenticated EXECUTE=true.
 - The RPC filters private, secret and pending/required E2E groups, requires `auth.uid()`, bounds search length, page size and offset, and pins an empty search_path.
 - Production migration parity: 212 applied / 212 local SQL sources / 212 exact matches. `db_push_allowed=false`.
 
