@@ -1,5 +1,5 @@
 -- Staged follow-up: harden the actual AFTER INSERT statistics trigger target.
--- Iteration 210 introduced a guarded helper with a different name, while the
+-- The later E2E-hardening migration introduced a guarded helper with a different name, while the
 -- production trigger created in Iteration 138 still invokes
 -- private.rim_zladen_track_message_stats(). Replace that exact function.
 --
