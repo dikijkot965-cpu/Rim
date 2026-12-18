@@ -240,7 +240,9 @@
       "supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql",
       "supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql",
       "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
-      "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql"
+      "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1097,14 +1099,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 201,
-    "repository_sources": 201,
-    "exact_matches": 201,
+    "applied": 202,
+    "repository_sources": 202,
+    "exact_matches": 202,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261218084848"
+    "latest_version": "20261218085334"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
@@ -1293,12 +1295,15 @@
     "supabase/functions/telegram-channel-bridge/index.ts"
   ],
   "iteration_248": {
-    "title": "Zlydya Russian-first command runtime and group onboarding",
-    "status": "production_applied_and_integration_verified",
+    "title": "Zlydya Russian-first command runtime, threaded replies, onboarding and analytics",
+    "status": "production_applied_and_transactionally_verified",
     "migrations": [
       "supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql",
       "supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql",
-      "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql"
+      "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
+      "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql"
     ],
     "source_files": [
       "src/application/zladen-group-console-controller.js",
@@ -1308,17 +1313,21 @@
       "tests/zladen-group-console-controller.test.js",
       "tests/zladen-group-picker.test.js",
       "tests/zladen-russian-command-runtime.test.js",
+      "tests/zladen-group-analytics.test.js",
       "tests/zladen-fast-path-russian-arcade.test.js"
     ],
     "verified": [
-      "Russian natural-language aliases for supported commands",
-      "Russian subcommand normalization for filters, clans, triggers, privacy and antispam",
+      "Russian natural-language aliases for supported commands with legacy slash compatibility",
+      "Russian subcommand normalization for filters, clans, triggers, aliases, command permissions, reminders and antispam",
       "fast exits for ordinary messages in command-only triggers",
       "central BEFORE INSERT reply-parent attachment for Zlydya command responses",
-      "transactional integration check for Russian menu and filter command routing"
+      "transactional integration checks for Russian menu, filter, trigger, alias and permission command routing",
+      "admin-only analytics RPC with E2E exclusion and group console dashboard",
+      "group onboarding picker awaits the add operation, handles failure and opens the management console"
     ],
     "deferred": [
-      "unreviewed game-content migrations remain archived and are not production-applied"
+      "unreviewed game-content migrations remain archived and are not production-applied",
+      "group networks, group catalog and VIP entitlement rules require a defined product model before schema changes"
     ]
   }
 }
