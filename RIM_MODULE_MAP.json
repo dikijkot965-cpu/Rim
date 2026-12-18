@@ -243,7 +243,7 @@
       "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
-      "supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql"
+      "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1107,7 +1107,7 @@
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261218090000"
+    "latest_version": "20261218085853"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
@@ -1305,7 +1305,7 @@
       "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
       "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
-      "supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql"
+      "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql"
     ],
     "source_files": [
       "src/application/zladen-group-console-controller.js",
