@@ -294,3 +294,13 @@ Iteration 186 merge: `510a55a290106e53cd8c3ed47b8ba10316d7441c`
 - Reworked `bot-runtime/server.mjs`: fair keyset rotation, unique instance identity, per-bot runtime lease, queue claim/ack, payload and source size limits, command validation, per-bot error isolation, stale-isolate cleanup and graceful shutdown.
 - Added `bot-runtime/worker-utils.mjs`, `bot-runtime/.env.example`, unit tests and PostgreSQL integration tests.
 - The custom runtime host remains undeployed. Do not claim user-authored bots are running in production until a dedicated host is provisioned and health/queue recovery are verified.
+
+
+## Verification — 2026-12-18
+
+- Main commit: `8dc8456f8f80cb9254d649cc2c590df53afddb81`.
+- CI: 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax and Cloudflare build passed. Platform hardening, security SQL integration and Pages deployment passed on the same commit.
+- Production migration parity: 208/208; latest version `20261218113046`. Broad `db push` remains disabled.
+- Production reply-parent transaction smoke: eight safe command-response prefixes correctly attach to their source messages; test rows were rolled back.
+- Custom bot runtime production snapshot: one active bot, 19 pending updates, zero running runtime rows and zero dead-lettered updates. The dedicated runtime host is not deployed; the queue will not drain until it is provisioned.
+- Cross-group network automation was not retained in this cycle. Work remained focused on runtime reliability, privacy boundaries, reply threading and verification.

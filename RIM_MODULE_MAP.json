@@ -270,9 +270,9 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1833,
-    "browser_e2e": "CI run 50262488276 passed 1,833/1,833 unit/regression tests, 6/6 Signal Relay integration tests and required browser smoke checks. Platform hardening run 50262488293 and Pages deployment run 50262486941 passed.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-18: 208 applied versions; repository contains 208 executable migration sources; all 208 version identifiers match. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "node_tests": 1838,
+    "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-18: 208 applied versions; repository contains 208 executable migration sources; all 208 version identifiers match. Latest version 20261218113046. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -628,18 +628,18 @@
     ]
   },
   "latest_ci": {
-    "source_commit": "3394fe3bd9586b90575318a6606d535038752692",
+    "source_commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81",
     "generated_assets_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238",
-    "main_commit": "3394fe3bd9586b90575318a6606d535038752692",
-    "verification_run": 50262488276,
-    "build_run": 50262488276,
-    "unit_regression_tests": 1833,
+    "main_commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81",
+    "verification_run": 50287803439,
+    "build_run": 50287803439,
+    "unit_regression_tests": 1838,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3,
     "result": "success",
-    "platform_hardening_run": 50262488293,
+    "platform_hardening_run": 50287803505,
     "platform_hardening_result": "success",
-    "pages_deploy_run": 50262486941,
+    "pages_deploy_run": 50287801596,
     "pages_deploy_result": "success",
     "release_tag": "v4.1.8-iteration.242",
     "release_asset_name": "RIM_4.1.8_ITERATION_242.zip",
@@ -649,21 +649,21 @@
     "release_archive_includes_latest_commit": false,
     "telegram_edge_function_version": 15,
     "telegram_edge_function_bundle_sha256": "43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40",
-    "verified_commit": "3394fe3bd9586b90575318a6606d535038752692",
+    "verified_commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81",
     "docs_only_followup_commit": "3fa3cd5034dd1b11dafa4b1eabeae445cce77b1f",
     "release_archive_includes_latest_code_commit": true,
     "security_policy_migration": "20261217122905 applied; production policy query verified; performance advisor multiple_permissive_policies=0",
     "ci_status": "success",
     "verification_result": "success",
-    "security_sql_run": 50057145118,
+    "security_sql_run": 50287803449,
     "security_sql_result": "success",
-    "production_migrations": 204,
-    "migration_parity": "204/204",
+    "production_migrations": 208,
+    "migration_parity": "208/208",
     "telegram_history_migrations": [
       "20261217124904",
       "20261217125005"
     ],
-    "commit": "3394fe3bd9586b90575318a6606d535038752692"
+    "commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81"
   },
   "iteration_219": {
     "security": "Production RPC start_direct_chat now rejects creating a new direct conversation when either participant has blocked the other, matching the existing message-insert trigger. The check runs before conversation creation and uses a stable DIRECT_MESSAGE_BLOCKED error.",
@@ -1340,5 +1340,18 @@
     "unit_tests": 1833,
     "signal_relay_tests": 6,
     "browser_smoke_tests": 3
+  },
+  "iteration_249": {
+    "status": "verified",
+    "main_commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81",
+    "summary": "Custom bot runtime delivery hardening: per-bot leases, fair active-bot rotation, durable update claim/ack, exponential retry/dead-letter after five attempts, service-role-only RPCs and E2E/secret conversation isolation. Zlydia group console now explicitly rejects secret conversations. Production reply-parent smoke passed for eight safe command prefixes.",
+    "unit_tests": 1838,
+    "signal_relay_tests": 6,
+    "browser_smoke_tests": 3,
+    "production_migration": "20261218113046",
+    "custom_bot_runtime_host": "not_deployed",
+    "pending_custom_bot_updates": 19,
+    "running_runtime_rows": 0,
+    "dead_lettered_updates": 0
   }
 }
