@@ -21,7 +21,7 @@ Deno.serve(async req=>{
   }
   if(action==="create"){
    const username=String(body.username||"").trim().toLowerCase();const name=String(body.display_name||"").trim().slice(0,40);const description=String(body.description||"").trim().slice(0,512);
-   if(!/^[a-z][a-z0-9_]{2,18}bot$/.test(username))return json({error:"username_must_be_4_to_31_chars_and_end_in_bot"},400);
+   if(!/^[a-z][a-z0-9_]{2,18}bot$/.test(username))return json({error:"username_must_be_6_to_22_chars_and_end_in_bot"},400);
    if(name.length<2)return json({error:"display_name_too_short"},400);
    const {count:ownedCount,error:countError}=await db.from("rim_bots").select("id",{count:"exact",head:true}).eq("owner_id",ownerId);if(countError)throw new Error("bot_quota_check_failed");if((ownedCount||0)>=10)return json({error:"bot_limit_reached"},429);
    const {data:exists}=await db.from("rim_bots").select("id").eq("username",username).maybeSingle();if(exists)return json({error:"username_taken"},409);
