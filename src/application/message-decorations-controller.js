@@ -21,6 +21,14 @@ export class MessageDecorationsController {
     this.logger = logger;
     this.sequence = 0;
     this.disposed = false;
+    this.reactionRoot = null;
+    this.reactionClickHandler = event => {
+      const button = event.target?.closest?.('[data-rim-reaction]');
+      if (!button || !this.reactionRoot?.contains?.(button)) return;
+      const messageId = button.dataset?.messageId || '';
+      const emoji = button.dataset?.emoji || '';
+      if (messageId && emoji) void this.window?.reactToMessage?.(messageId, emoji);
+    };
   }
 
   invalidate() {
@@ -35,6 +43,7 @@ export class MessageDecorationsController {
 
     this.#decorateAdvancedActions(box);
     this.#decorateForwardLabels(box);
+    await this.#decorateReactions(box, sequence);
     await this.#decorateAttachments(box, sequence);
   }
 
@@ -112,6 +121,65 @@ export class MessageDecorationsController {
     }
   }
 
+  async #decorateReactions(box, sequence) {
+    const rows = (this.getMessages?.() || []).filter(message =>
+      message?.id && message._rimLocalOnly !== true && message._rimPending !== true
+    );
+    if (!rows.length || !this.client?.from) return;
+    if (this.reactionRoot !== box) {
+      this.reactionRoot?.removeEventListener?.('click', this.reactionClickHandler);
+      this.reactionRoot = box;
+      this.reactionRoot?.addEventListener?.('click', this.reactionClickHandler);
+    }
+    const ids = rows.map(message => String(message.id));
+    try {
+      const { data, error } = await this.client.from('message_reactions')
+        .select('message_id,user_id,emoji')
+        .in('message_id', ids);
+      if (sequence !== this.sequence) return;
+      if (error) throw error;
+      const grouped = new Map();
+      for (const reaction of data || []) {
+        const messageId = String(reaction.message_id || '');
+        const emoji = String(reaction.emoji || '');
+        if (!messageId || !emoji) continue;
+        if (!grouped.has(messageId)) grouped.set(messageId, new Map());
+        const bucket = grouped.get(messageId);
+        const item = bucket.get(emoji) || { count: 0, own: false };
+        item.count += 1;
+        if (String(reaction.user_id) === String(this.getUser?.()?.id || '')) item.own = true;
+        bucket.set(emoji, item);
+      }
+      for (const message of rows) {
+        if (sequence !== this.sequence) return;
+        const el = findElementByDataValue(box, '.message[data-id]', 'id', message.id);
+        if (!el) continue;
+        let host = el.querySelector?.('.rim-message-reactions');
+        const items = grouped.get(String(message.id));
+        if (!items?.size) {
+          host?.remove?.();
+          continue;
+        }
+        if (!host) {
+          host = this.document?.createElement?.('div');
+          if (!host) continue;
+          host.className = 'rim-message-reactions';
+          host.setAttribute?.('aria-label', 'Реакции на сообщение');
+          el.append?.(host);
+        }
+        host.innerHTML = [...items.entries()].map(([emoji, item]) =>
+          '<button type="button" class="rim-message-reaction' + (item.own ? ' is-own' : '') +
+          '" data-rim-reaction="1" data-message-id="' + escapeAttr(message.id) +
+          '" data-emoji="' + escapeAttr(emoji) + '" aria-label="' + escapeAttr(emoji) + ': ' +
+          item.count + '" aria-pressed="' + (item.own ? 'true' : 'false') +
+          '"><span>' + escapeHtml(emoji) + '</span><b>' + item.count + '</b></button>'
+        ).join('');
+      }
+    } catch (error) {
+      this.logger?.warn?.('messages.reactions.load.failed', { message: error?.message || String(error) });
+    }
+  }
+
   async #decorateAttachments(box, sequence) {
     const user = this.getUser?.();
     const rows = (this.getMessages?.() || []).filter(message => message?.attachment_path);
@@ -150,6 +218,8 @@ export class MessageDecorationsController {
   dispose() {
     this.disposed = true;
     this.invalidate();
+    this.reactionRoot?.removeEventListener?.('click', this.reactionClickHandler);
+    this.reactionRoot = null;
   }
 }
 
