@@ -9,7 +9,8 @@ function createDocument() {
     chatHeadAvatar: { textContent: '', querySelector() { return null; }, innerHTML: '' },
     chatWindow: { classList: { add(...args) { this._added = args; }, _added: [] } },
     sidebar: { classList: { add(...args) { this._added = args; }, _added: [] } },
-    rimGroupSettingsButton: null
+    rimGroupSettingsButton: null,
+    rimChatHeadActionsLeft: { append(node) { this._buttons.push(node); }, _buttons: [] }
   };
   const head = {
     append(node) { this._buttons.push(node); this._btn = node; },
@@ -23,6 +24,7 @@ function createDocument() {
     },
     querySelector(sel) {
       if (sel === '#chatWindow .chat-head') return head;
+      if (sel === '#chatWindow .chat-head .chat-head-actions-left') return nodes.rimChatHeadActionsLeft;
       return null;
     },
     createElement(tag) {
@@ -47,7 +49,7 @@ test('shell paints provisional group header and settings button', () => {
   assert.equal(documentRef._nodes.chatHeadAvatar.textContent, '♧');
   const ids = documentRef._head._buttons.map(b => b.id);
   assert.ok(ids.includes('rimGroupSettingsButton'));
-  assert.ok(ids.includes('pinnedShortcut'));
+  assert.ok(!ids.includes('pinnedShortcut'));
   assert.deepEqual(documentRef._nodes.chatWindow.classList._added, ['open', 'mobile-active']);
   controller.dispose();
 });
@@ -60,10 +62,12 @@ test('shell uses direct defaults without group button', () => {
     windowRef: { renderConversationList() {} }
   });
   controller.applyAfterSelection({ id: 'd1', type: 'direct' });
-  assert.equal(documentRef._nodes.chatHeadName.textContent, 'Личная переписка');
+  assert.equal(documentRef._nodes.chatHeadName.textContent, '\u00a0');
+  assert.equal(documentRef._nodes.chatHeadStatus.textContent, '');
+  assert.equal(documentRef._nodes.chatHeadStatus.hidden, true);
   assert.equal(documentRef._nodes.chatHeadAvatar.textContent, '♙');
   const ids = documentRef._head._buttons.map(b => b.id);
-  assert.ok(ids.includes('pinnedShortcut'));
+  assert.ok(!ids.includes('pinnedShortcut'));
   assert.ok(!ids.includes('rimGroupSettingsButton'));
   controller.dispose();
 });
@@ -81,5 +85,15 @@ test('shell ensurePinnedShortcut is idempotent', () => {
   documentRef._nodes.pinnedShortcut = documentRef._head._buttons[0];
   controller.ensurePinnedShortcut();
   assert.equal(documentRef._head._buttons.length, 1);
+  controller.dispose();
+});
+
+test('direct provisional header never paints the legacy generic conversation label', () => {
+  const documentRef = createDocument();
+  const controller = new ConversationShellController({ client: {}, documentRef, windowRef: {} });
+  controller.paintProvisionalHeader({ id: 'd2', type: 'direct', title: 'Личная переписка' });
+  assert.equal(documentRef._nodes.chatHeadName.textContent, '\u00a0');
+  assert.equal(documentRef._nodes.chatHeadStatus.textContent, '');
+  assert.equal(documentRef._nodes.chatHeadStatus.hidden, true);
   controller.dispose();
 });
