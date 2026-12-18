@@ -184,6 +184,26 @@ BEGIN
 END
 $unlink$;
 
+INSERT INTO public.chat_messages(conversation_id,sender_id,body,client_message_id) VALUES
+  ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','клан топ','u-russian-top'),
+  ('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002','/clan top','u-legacy-top');
+
+DO $top$
+DECLARE v_russian text; v_legacy text;
+BEGIN
+  SELECT body INTO v_russian FROM public.chat_messages
+  WHERE client_message_id='zladen-clan:'||(SELECT id::text FROM public.chat_messages WHERE client_message_id='u-russian-top');
+  SELECT body INTO v_legacy FROM public.chat_messages
+  WHERE client_message_id='zladen-clan:'||(SELECT id::text FROM public.chat_messages WHERE client_message_id='u-legacy-top');
+  IF v_russian IS NULL OR position('Открытое сообщество' in v_russian)=0 THEN
+    RAISE EXCEPTION 'Russian top command did not return the public community list: %',v_russian;
+  END IF;
+  IF v_legacy IS NULL OR position('Открытое сообщество' in v_legacy)=0 THEN
+    RAISE EXCEPTION 'Legacy slash command no longer works: %',v_legacy;
+  END IF;
+END
+$top$;
+
 DO $acl$
 BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.rim_zladen_clan_groups'::regclass) THEN
