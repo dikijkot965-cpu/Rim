@@ -16,18 +16,19 @@ export class GroupDirectoryRepository {
       : DEFAULT_GROUP_DIRECTORY_LIMIT;
   }
 
-  async getDirectory(userId, { search = '' } = {}) {
+  async getDirectory(userId, { search = '', offset = 0 } = {}) {
     if (!userId) return Err(new Error('Для каталога групп требуется вход в РИМ.'));
 
     try {
       const result = await this.client.rpc('rim_group_directory_list', {
         p_search: String(search || '').trim().slice(0, 120),
         p_limit: this.limit,
-        p_offset: 0
+        p_offset: Math.max(0, Math.trunc(Number(offset) || 0))
       });
       if (result.error) return Err(result.error);
 
-      const groups = (Array.isArray(result.data) ? result.data : [])
+      const rawGroups = Array.isArray(result.data) ? result.data : [];
+      const groups = rawGroups
         .filter(group =>
           group?.id &&
           group.is_private !== true &&
@@ -56,7 +57,9 @@ export class GroupDirectoryRepository {
           const avatarUrl = avatarMap.get(group.avatar_path);
           return avatarUrl ? { ...group, avatar_url: avatarUrl } : group;
         }),
-        joinedGroupIds
+        joinedGroupIds,
+        hasMore: rawGroups.length === this.limit,
+        nextOffset: Math.max(0, Math.trunc(Number(offset) || 0)) + rawGroups.length
       });
     } catch (error) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось загрузить каталог групп.')));
