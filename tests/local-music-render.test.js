@@ -57,18 +57,17 @@ test('music catalog ignores stale asynchronous search responses', async () => {
   assert.match(source, /if \(sequence !== this\.catalogSearchSequence\) return \[\]/);
 });
 
-test('external catalog exposes provider-supported download actions and paginates Audius results', async () => {
+test('catalog actions respect provider capabilities and do not expose unsupported pagination', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
   const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
+  const youtube = await readFile(new URL('../src/features/youtube-music-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
-  assert.match(source, /this\.providers\.downloadUrl\(track\)/);
+  assert.match(source, /this\\.providers\\.downloadUrl\\(track\\)/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
   assert.ok(catalog.includes('downloadUrl(track)'));
-  assert.doesNotMatch(catalog.slice(catalog.indexOf('downloadUrl(track)')), /isDownloadable/);
-  assert.match(source, /data-catalog-more/);
-  assert.ok(source.includes('async loadMoreCatalog()'));
-  assert.ok(source.includes('offset: this.catalogOffset'));
-  assert.ok(source.includes("this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === 30"));
+  assert.match(youtube, /offset !== 0/);
+  assert.doesNotMatch(source, /data-catalog-more|loadMoreCatalog|catalogHasMore|catalogOffset/);
+  assert.match(source, /limit: this\\.catalogPageSize, signal/);
 });
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
@@ -76,7 +75,7 @@ test('catalog download feedback does not claim provider success and errors are n
   assert.match(source, /async downloadCatalogTrack\(track\)/);
   assert.match(source, /this\.uploadToCloud\(\[record\]\)/);
   assert.match(source, /exportDownloadedTrack\(record\)/);
-  assert.ok(source.includes("this.catalogStatus.includes('Совпадений')"));
+  assert.ok(source.includes("this.catalogStatus.includes('не найдено')"));
   assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
 });
 
