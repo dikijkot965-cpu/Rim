@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-18T11:30:46Z",
+  "captured_at": "2026-12-18T15:32:28Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 208,
-  "repository_migration_file_count": 208,
-  "exact_version_matches": 208,
+  "production_applied_migration_count": 209,
+  "repository_migration_file_count": 209,
+  "exact_version_matches": 209,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
@@ -1256,6 +1256,12 @@
       "version": "20261218113046",
       "name": "rim_bot_runtime_delivery_hardening",
       "source_path": "supabase/migrations/20261218113046_rim_bot_runtime_delivery_hardening.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261218153228",
+      "name": "rim_zladen_e2e_scope_hardening",
+      "source_path": "supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql",
       "source_status": "present"
     }
   ],
