@@ -154,3 +154,16 @@ test('Zladen console sends Russian commands unchanged to the group', async () =>
   assert.equal(inserted[0].body, 'меню');
   assert.match(inserted[0].client_message_id, /^zladen-ui:/);
 });
+
+test('Russian command allowlist covers server-supported commands but rejects ordinary text', () => {
+  for (const command of [
+    'меню', 'помощь', 'статистика', 'правила', 'админы', 'предупреждения',
+    'команды', 'баланс', 'пинг', 'инфо', 'бан @user причина', 'разбан @user',
+    'мут @user 10 причина', 'размут @user', 'кик @user', 'варн @user причина',
+    'фильтр слово добавить фраза', 'триггеры список', 'клан создать slug',
+    'установитьправила текст', 'приветствие текст'
+  ]) assert.equal(isZladenCommandText(command), true, command);
+  for (const text of ['просто обычное сообщение', 'дуэль начать', 'игра начать', 'меню\\nбан @user']) {
+    assert.equal(isZladenCommandText(text), false, JSON.stringify(text));
+  }
+});
