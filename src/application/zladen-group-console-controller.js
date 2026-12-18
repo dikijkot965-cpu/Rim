@@ -324,8 +324,16 @@ export class ZladenGroupConsoleController {
     const form = event.target?.closest?.('[data-zcf]');
     if (!form || !this.root?.contains?.(form)) return;
     event.preventDefault();
-    const data = new FormData(form);
+    if (form.dataset?.submitting === 'true') return;
+
+    form.dataset.submitting = 'true';
+    const submitButtons = Array.from(form.querySelectorAll?.('button[type="submit"]') || []);
+    const previousDisabledStates = submitButtons.map(button => button.disabled);
+    for (const button of submitButtons) button.disabled = true;
+    form.setAttribute?.('aria-busy', 'true');
+
     try {
+      const data = new FormData(form);
       let command = '';
       if (form.dataset.zcf === 'trigger') {
         command = buildZladenTriggerCommand({
@@ -347,6 +355,12 @@ export class ZladenGroupConsoleController {
       if (command && await this.sendCommand(command)) form.reset();
     } catch (error) {
       this.#say(error?.message || 'Не удалось подготовить команду.');
+    } finally {
+      delete form.dataset.submitting;
+      form.removeAttribute?.('aria-busy');
+      submitButtons.forEach((button, index) => {
+        button.disabled = previousDisabledStates[index];
+      });
     }
   }
 
