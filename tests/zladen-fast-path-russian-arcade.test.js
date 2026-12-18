@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const moderation = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218003000_rim_zladen_fast_dispatch_russian_commands_replies.sql', import.meta.url), 'utf8');
 const performance = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218004000_rim_zladen_game_dispatch_fast_path.sql', import.meta.url), 'utf8');
 const runtime = fs.readFileSync(new URL('../supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql', import.meta.url), 'utf8');
-const plural = fs.readFileSync(new URL('../supabase/migrations/20261218085000_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
+const plural = fs.readFileSync(new URL('../supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
 
 test('ordinary chat bypasses command dispatch before expensive reads', () => {
   assert.match(moderation, /ordinary conversation must not pay the cost of the command dispatcher/);
