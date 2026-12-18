@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218152000_rim_zladen_e2e_scope_hardening.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql', import.meta.url), 'utf8');
 const helpGuard = fs.readFileSync(new URL('../supabase/migrations/20261128054228_rim_iteration_183_zladen_help_secret_scope_guard.sql', import.meta.url), 'utf8');
 const controller = fs.readFileSync(new URL('../src/application/zladen-group-console-controller.js', import.meta.url), 'utf8');
 
