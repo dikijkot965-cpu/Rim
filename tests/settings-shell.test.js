@@ -33,3 +33,11 @@ test('settings shell groups appearance, privacy, security and integrations witho
     assert.ok(source.includes('data-rim-settings-action="' + action + '"'), 'missing action: ' + action);
   }
 });
+
+test('settings expose the seasonal New Year theme option', () => {
+  const pages=[];
+  const controller=new SettingsShellController({getTheme:()=> 'new-year',showModal:html=>pages.push(html),documentRef:{querySelector(){return null;},getElementById(){return null;}},windowRef:{}});
+  controller.open();
+  assert.match(pages[0],/value="new-year" selected/);
+  assert.match(pages[0],/Новогодняя/);
+});
