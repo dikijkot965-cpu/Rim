@@ -4,7 +4,7 @@
 create table if not exists public.rim_zladen_clan_groups (
   clan_id uuid not null references public.rim_zladen_clans(id) on delete cascade,
   conversation_id uuid not null references public.conversations(id) on delete cascade,
-  linked_by uuid not null references auth.users(id) on delete restrict,
+  linked_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   primary key (clan_id, conversation_id)
 );
@@ -293,8 +293,7 @@ begin
   end if;
   return new;
 end;
-$function$
-
+$function$;
 
 revoke all on function private.rim_zladen_handle_clan_commands() from public, anon, authenticated;
 comment on function private.rim_zladen_handle_clan_commands() is
