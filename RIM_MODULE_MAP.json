@@ -223,6 +223,7 @@
       "tests/own-presence-controller.test.js",
       "tests/rim-mcp-oauth-bridge.test.js",
       "tests/sql/channel-securities-market.integration.sql",
+      "tests/sql/public-group-discovery-privacy.integration.sql",
       "tests/typing-presence-transport-recovery.test.js",
       "tests/username-marketplace-domain.test.js",
       "tests/youtube-music-catalog.test.js"
