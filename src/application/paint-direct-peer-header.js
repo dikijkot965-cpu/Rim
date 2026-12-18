@@ -17,17 +17,39 @@ export async function paintDirectPeerHeader({
   if (!conversation || conversation.type !== 'direct') return null;
   if (!isCurrent()) return null;
 
-  const cachedPeer = conversation.other_profile || conversation.peer_profile || null;
+  const cachedPeer = conversation.other_profile || conversation.peer_profile || conversation.other_user || null;
+  const rawFallback = String(conversation.title || '').trim();
+  const genericFallback = ['Личная переписка', 'Личные сообщения', 'Переписка'].includes(rawFallback);
   const cachedTitle = cachedPeer?.display_name?.trim()
     || cachedPeer?.username?.trim()
-    || conversation.title
-    || 'Личные сообщения';
+    || (!genericFallback ? rawFallback : '');
 
   const titleNode = documentRef.getElementById?.('chatHeadName');
-  if (titleNode) titleNode.textContent = cachedTitle;
+  if (titleNode) titleNode.textContent = cachedTitle || '\u00a0';
   const avatarNode = documentRef.getElementById?.('chatHeadAvatar');
+  const status = documentRef.getElementById?.('chatHeadStatus');
+  const paintStatus = peer => {
+    if (!status) return;
+    if (!peer) {
+      status.textContent = '';
+      status.hidden = true;
+      status.setAttribute?.('aria-hidden', 'true');
+      return;
+    }
+    const seenAt = peer.last_seen_at ? new Date(peer.last_seen_at) : null;
+    const visible = peer.showOnline === true || peer.show_online === true;
+    const validSeen = seenAt && Number.isFinite(seenAt.getTime()) && seenAt.getTime() <= Date.now();
+    const online = visible && validSeen && (Date.now() - seenAt.getTime() < 120000);
+    status.textContent = !visible
+      ? 'Статус скрыт'
+      : (online ? 'В сети' : (validSeen ? `Был(а) в сети ${seenAt.toLocaleString('ru-RU')}` : ''));
+    status.hidden = !status.textContent;
+    status.setAttribute?.('aria-hidden', status.hidden ? 'true' : 'false');
+  };
+  // Paint cached identity and presence before any network-backed presence refresh.
+  paintStatus(cachedPeer);
   const cachedAvatarTask = applyPeerAvatar
-    ? applyPeerAvatar(avatarNode, cachedPeer, cachedTitle, sequence)
+    ? applyPeerAvatar(avatarNode, cachedPeer, cachedTitle || 'П', sequence)
     : Promise.resolve(null);
 
   const resolved = await resolveChatHeader({
@@ -76,20 +98,7 @@ export async function paintDirectPeerHeader({
     }
   }
 
-  const status = documentRef.getElementById?.('chatHeadStatus');
-  const seenAt = resolved.peer?.last_seen_at ? new Date(resolved.peer.last_seen_at) : null;
-  const visible = resolved.peer?.showOnline === true || resolved.peer?.show_online === true;
-  const validSeen = seenAt && Number.isFinite(seenAt.getTime()) && seenAt.getTime() <= Date.now();
-  const online = visible && validSeen && (Date.now() - seenAt.getTime() < 120000);
-  if (status) {
-    status.textContent = !visible
-      ? 'Статус скрыт'
-      : (online
-        ? 'В сети'
-        : (validSeen
-          ? `Был(а) в сети ${seenAt.toLocaleString('ru-RU')}`
-          : 'Время посещения неизвестно'));
-  }
+  paintStatus(resolved.peer);
 
   if (applyPeerAvatar) {
     await Promise.all([
