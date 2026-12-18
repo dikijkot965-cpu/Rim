@@ -76,7 +76,8 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
   const id = escapeHtml(messageId);
   return `
     <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1"></div>
-    <div class="rim-msg-sheet-panel">
+    <div class="rim-msg-sheet-panel" role="dialog" aria-modal="true" aria-label="Действия с сообщением" tabindex="-1">
+      <div class="rim-msg-sheet-grab" aria-hidden="true"></div>
       <div class="rim-msg-react-bar">
         ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}">${emoji}</button>`).join('')}
       </div>
@@ -176,7 +177,15 @@ export class MessageListRenderer {
     const rect = anchor?.getBoundingClientRect?.();
     const viewportWidth = Number(this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
     const viewportHeight = Number(this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
-    if (panel && rect) {
+    if (panel && viewportWidth <= 600) {
+      panel.style.width = 'auto';
+      panel.style.left = '8px';
+      panel.style.right = '8px';
+      panel.style.top = 'auto';
+      panel.style.bottom = 'calc(8px + env(safe-area-inset-bottom))';
+      panel.style.maxHeight = 'min(76dvh, 640px)';
+      panel.style.overflowY = 'auto';
+    } else if (panel && rect) {
       const width = Math.min(340, Math.max(260, viewportWidth - 24));
       const left = Math.max(12, Math.min(rect.left, viewportWidth - width - 12));
       panel.style.width = width + 'px'; panel.style.left = left + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
@@ -184,6 +193,7 @@ export class MessageListRenderer {
       const panelHeight = panel.getBoundingClientRect?.().height || 360;
       if (rect.bottom + panelHeight + 20 > viewportHeight) { panel.style.top = 'auto'; panel.style.bottom = Math.max(12, viewportHeight - rect.top + 8) + 'px'; }
     }
+    try { panel?.focus?.({ preventScroll: true }); } catch { panel?.focus?.(); }
     sheet.addEventListener('click', (event) => {
       if (event.target?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
       const actionEl = event.target?.closest?.('[data-rim-msg-action]');
