@@ -56,6 +56,9 @@ test('group directory repository uses the least-privilege RPC and filters unsafe
     name: 'rim_group_directory_list',
     args: { p_search: '', p_limit: 100, p_offset: 0 }
   }]);
+  const searchClient = queryClient();
+  await new GroupDirectoryRepository(searchClient).getDirectory('u1', { search: '  книги  ' });
+  assert.equal(searchClient.calls[0].args.p_search, 'книги');
 });
 
 test('group directory repository rejects missing users and propagates RPC failures', async () => {
@@ -77,21 +80,30 @@ test('public group cards escape untrusted text and expose only data actions', ()
   assert.doesNotMatch(html, /\sonclick=/);
 });
 
-test('public group directory search filters the loaded read model', async () => {
+test('public group directory sends search terms to the RPC and ignores stale search responses', async () => {
   const root = fakeRoot();
+  const searches = [];
+  let resolveFirst;
+  const first = new Promise(resolve => { resolveFirst = resolve; });
   const controller = new GroupDirectoryController({
-    repository: { async getDirectory() { return { ok: true, value: { groups: [
-      { id: 'g1', title: 'Книжный клуб', description: 'Литература' },
-      { id: 'g2', title: 'Городские новости', description: 'События' }
-    ], joinedGroupIds: [] } }; } },
+    repository: { getDirectory(_userId, { search }) {
+      searches.push(search);
+      if (search === '') return first;
+      return Promise.resolve({ ok: true, value: { groups: [
+        { id: 'g2', title: 'Городские новости', description: 'События' }
+      ], joinedGroupIds: [] } });
+    } },
     groupCommands: {}, getUser: () => ({ id: 'u1' }),
     documentRef: { querySelector: () => root }, windowRef: { showModal: () => true }
   });
   controller.root = root;
-  await controller.load();
-  assert.match(root.list.innerHTML, /Книжный клуб/);
-  controller.query = 'новости';
-  controller.render();
+  const initialLoad = controller.load();
+  await controller.onInput({ target: { matches: () => true, value: 'новости' } });
+  resolveFirst({ ok: true, value: { groups: [
+    { id: 'g1', title: 'Книжный клуб', description: 'Литература' }
+  ], joinedGroupIds: [] } });
+  await initialLoad;
+  assert.deepEqual(searches, ['', 'новости']);
   assert.match(root.list.innerHTML, /Городские новости/);
   assert.doesNotMatch(root.list.innerHTML, /Книжный клуб/);
   controller.dispose();
