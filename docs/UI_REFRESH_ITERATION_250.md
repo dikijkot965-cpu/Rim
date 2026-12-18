@@ -15,4 +15,4 @@
 
 ## Validation
 - Added unit/contract coverage for profile markup, member-profile navigation and New Year theme persistence.
-- Repository test/build checks must run in CI after the main-branch commits. No local test result is claimed.
+- GitHub Actions on main: Cloudflare/browser build step passed; required Playwright browser smoke passed (3 tests). The architecture/check step then failed before unit tests with an existing repository-ledger inconsistency: migration `20261218083000_rim_zladen_russian_command_runtime.sql` is not reconciled with the production migration ledger and repository migration counts are stale. This migration belongs to the concurrent Zlydia work, not this UI change. Full unit/regression tests were skipped after that failure. No successful full verification or deployment is claimed.
