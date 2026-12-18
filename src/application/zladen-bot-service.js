@@ -22,8 +22,16 @@ export class ZladenBotService {
       });
       if (!response) return Err(new Error('Сервис Злыди недоступен.'));
       if (response.error) return Err(response.error);
-      if (response.data?.error) return Err(new Error(String(response.data.error)));
-      return Ok(response.data?.result ?? response.data);
+      const data = response.data;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return Err(new Error('Сервис Злыди вернул некорректный ответ.'));
+      }
+      if (data.error) return Err(new Error(String(data.error)));
+      const value = Object.prototype.hasOwnProperty.call(data, 'result') ? data.result : data;
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return Err(new Error('Сервис Злыди вернул некорректный результат.'));
+      }
+      return Ok(value);
     } catch (error) {
       this.logger?.warn?.('zladen.request.failed', {
         action,
