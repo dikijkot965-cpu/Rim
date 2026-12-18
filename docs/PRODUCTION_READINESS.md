@@ -1,3 +1,10 @@
+## Group directory least-privilege correction — 2026-12-18
+
+- Applied `20261218194317_rim_public_group_directory_read_rpc`. The client now reads the catalogue through an authenticated-only SECURITY DEFINER RPC returning a minimal public-group projection and caller membership state.
+- No direct SELECT grants were added to `conversations` or `conversation_members`. Live checks: anon EXECUTE=false; authenticated EXECUTE=true.
+- The RPC enforces non-private/non-secret and non-pending/non-required-E2E scope, requires a valid auth UID, clamps search/page parameters and uses an empty search_path.
+- Migration parity: 212/212/212. Broad db push remains disabled pending full schema and policy equivalence checks.
+
 ## Group discovery continuation — 2026-12-18
 
 - First public group catalogue slice is now in the RIM client: title/description search, membership-aware cards, optional signed avatars, open/join actions and entry from the community-creation modal.
