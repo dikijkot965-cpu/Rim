@@ -30,6 +30,7 @@ on:
       - 'scripts/**'
       - 'supabase/**'
       - 'tests/**'
+      - 'bot-runtime/**'
       - '.github/workflows/iteration-180-build.yml'
   pull_request:
     branches: [main]
@@ -75,6 +76,40 @@ jobs:
           npm run check:syntax
           npm run check:inline-scripts
           npm run audit:html
+      - name: Build and smoke-test isolated bot runtime image
+        run: |
+          docker build --tag rim-bot-runtime:ci ./bot-runtime
+          docker run --detach --name rim-bot-runtime-ci \
+            --publish 127.0.0.1:8787:8787 \
+            --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+            --cap-drop=ALL --security-opt=no-new-privileges:true \
+            --pids-limit=64 --memory=512m --cpus=1 \
+            --env SUPABASE_URL=https://example.supabase.co \
+            --env SUPABASE_SERVICE_ROLE_KEY=ci-placeholder \
+            --env RIM_RUNTIME_SHARED_SECRET=ci-placeholder \
+            --env RIM_RUNTIME_INSTANCE=ci \
+            rim-bot-runtime:ci
+          cleanup() { docker rm -f rim-bot-runtime-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          healthy=false
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8787/health >/dev/null; then
+              healthy=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$healthy" != true ]]; then
+            docker logs rim-bot-runtime-ci
+            exit 1
+          fi
+          test "$(docker exec rim-bot-runtime-ci id -un)" = "node"
+          unauthorized="$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://127.0.0.1:8787/admin/stop)"
+          test "$unauthorized" = "401"
+          accepted="$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST -H 'Authorization: Bearer ci-placeholder' http://127.0.0.1:8787/admin/stop)"
+          test "$accepted" = "202"
+          exit_code="$(docker wait rim-bot-runtime-ci)"
+          test "$exit_code" = "0"
       - name: Full unit and regression suite
         run: npm test
       - name: Signal relay integration tests
