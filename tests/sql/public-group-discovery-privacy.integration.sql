@@ -25,6 +25,7 @@ CREATE TABLE public.conversations (
   description text NOT NULL DEFAULT '',
   is_private boolean NOT NULL DEFAULT true,
   is_secret boolean NOT NULL DEFAULT false,
+  avatar_path text,
   e2e_mode text NOT NULL DEFAULT 'off',
   created_by uuid,
   created_at timestamptz NOT NULL DEFAULT now()
