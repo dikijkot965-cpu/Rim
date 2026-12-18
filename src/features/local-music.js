@@ -68,7 +68,7 @@ function loadYouTubeIframeApi() {
 }
 
 export class LocalMusicLibrary {
-  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.mediaConverter = new MusicMediaConverter({ logger }); this.catalogTracks = new Map(); this.catalogMetadata = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogOffset = 0; this.catalogPageSize = 50; this.catalogHasMore = false; this.catalogLoadingMore = false; this.activeCatalogTrack = null; this.activeSection = 'player'; this.youtubePlayer = null; this.youtubeStatsTimer = null; this.youtubeSessionStarted = false; this.catalogSavedIds = new Set(); }
+  constructor({ root, logger, client = null, getUser = () => null }) { this.root = root; this.logger = logger; this.client = client; this.getUser = getUser; this.objectUrls = new Map(); this.query = ''; this.filter = 'all'; this.expanded = new Set(); this.audio = null; this.activeTrack = null; this.activeTrackRecord = null; this.sessionSeconds = 0; this.lastTickAt = 0; this.lastPersistAt = 0; this.completedForSession = false; this.persistPromise = Promise.resolve(); this.playlists = this.readPlaylists(); this.playbackQueue = []; this.currentQueueIndex = -1; this.repeatMode = 'off'; this.radioPlayer = new RadioPlayer({ logger }); this.catalog = new AudiusCatalog({ logger }); this.providers = new MusicProviderRegistry({ audius: this.catalog, logger }); this.mediaConverter = new MusicMediaConverter({ logger }); this.catalogTracks = new Map(); this.catalogMetadata = new Map(); this.catalogStatus = ''; this.catalogLoading = false; this.catalogQuery = ''; this.catalogSearchSequence = 0; this.catalogAbortController = null; this.catalogPageSize = 50; this.activeCatalogTrack = null; this.activeSection = 'player'; this.youtubePlayer = null; this.youtubeStatsTimer = null; this.youtubeSessionStarted = false; this.catalogSavedIds = new Set(); }
   async all() { const db = await openDb(); try { return await requestValue(db.transaction(STORE).objectStore(STORE).getAll()); } finally { db.close(); } }
   playlistStorageKey() { return 'rim.music.playlists.v1:' + (this.getUser?.()?.id || 'local'); }
   readPlaylists() { try { const rows = JSON.parse(globalThis.localStorage?.getItem(this.playlistStorageKey()) || '[]'); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.trackIds)) : []; } catch { return []; } }
@@ -521,10 +521,7 @@ export class LocalMusicLibrary {
     const empty = !rows && this.catalogStatus.includes('не активирован')
       ? '<p class="empty-state">Поиск YouTube Music пока не подключён к серверу RIM. <a href="https://music.youtube.com/search?q=' + encodeURIComponent(this.catalogQuery) + '" target="_blank" rel="noopener noreferrer">Открыть поиск в YouTube Music</a></p>'
       : (!rows && this.catalogStatus.includes('не найдено') ? '<p class="empty-state">Совпадений не найдено.</p>' : '');
-    const more = this.catalogHasMore
-      ? '<div class="rim-music-catalog-more"><button class="action-btn" type="button" data-catalog-more' + (this.catalogLoadingMore ? ' disabled' : '') + '>' + (this.catalogLoadingMore ? 'Загружаем…' : 'Показать ещё') + '</button></div>'
-      : '';
-    return rows || empty ? rows + more : more;
+    return rows || empty;
   }
 
   setActiveSection(section) {
@@ -542,7 +539,7 @@ export class LocalMusicLibrary {
 
   updateCatalogPanel() {
     const status = this.root?.querySelector?.('[data-catalog-status]');
-    if (status) status.textContent = this.catalogLoading ? 'Ищем в YouTube Music…' : this.catalogLoadingMore ? 'Загружаем ещё результаты YouTube Music…' : this.catalogStatus;
+    if (status) status.textContent = this.catalogLoading ? 'Ищем в YouTube Music…' : this.catalogStatus;
     const results = this.root?.querySelector?.('[data-catalog-results]');
     if (results) results.innerHTML = this.renderCatalogResults();
   }
@@ -554,9 +551,6 @@ export class LocalMusicLibrary {
       this.catalogAbortController?.abort();
       this.catalogAbortController = null;
       this.catalogQuery = '';
-      this.catalogOffset = 0;
-      this.catalogHasMore = false;
-      this.catalogLoadingMore = false;
       this.catalogLoading = false;
       this.catalogStatus = 'Введите название композиции или исполнителя.';
       this.catalogTracks.clear();
@@ -565,9 +559,6 @@ export class LocalMusicLibrary {
       return [];
     }
     this.catalogQuery = normalized;
-    this.catalogOffset = 0;
-    this.catalogHasMore = false;
-    this.catalogLoadingMore = false;
     this.catalogAbortController?.abort();
     this.catalogAbortController = new AbortController();
     const signal = this.catalogAbortController.signal;
@@ -581,8 +572,6 @@ export class LocalMusicLibrary {
       const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
-      this.catalogOffset = 0;
-      this.catalogHasMore = false;
       const sources = 'YouTube Music';
       const youtubeStatus = this.providers.youtubeMusic?.enabled
         ? 'YouTube Music подключён.'
@@ -913,12 +902,10 @@ export class LocalMusicLibrary {
       void this.searchCatalog(query);
     });
     this.root.querySelector('[data-catalog-results]')?.addEventListener('click', event => {
-      const moreButton = event.target.closest?.('[data-catalog-more]');
       const playButton = event.target.closest?.('[data-catalog-play]');
       const downloadButton = event.target.closest?.('[data-catalog-download]');
       const saveButton = event.target.closest?.('[data-catalog-save]');
       const metadataButton = event.target.closest?.('[data-catalog-metadata]');
-      if (moreButton) void this.loadMoreCatalog();
       if (playButton) {
         const track = this.catalogTracks.get(String(playButton.dataset.catalogPlay));
         playButton.disabled = true;
