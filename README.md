@@ -15,8 +15,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 ## Актуальный инженерный статус — Iteration 251 (18.12.2026)
 
 - Production migration ledger: 210/210 применённых версий и локальных SQL-источников; последняя версия `20261218154535`.
-- Последний полный CI: 1 865/1 865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, архитектурные и синтаксические проверки, сборка и упаковка Cloudflare — успешно на проверенном application commit `86e77ca71a55aaacf75ea348c5f8159fc84b40e3` (run 3458).
-- Дополнительные проверки: platform hardening run 775 passed; PostgreSQL security SQL integration run 698 passed (28/28 steps); GitHub Pages deployment run 3029 succeeded. Release publishing was skipped because this was not a release-tag build.
+- Последний полный CI: run 3462 на application commit `36cc08514868a9b63e48ed4376c6ac30e2d6187b` прошёл полностью: 1 865/1 865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, архитектурные и синтаксические проверки, сборка/упаковка Cloudflare, Docker build и smoke-тест изолированного Bot Runtime.
+- Дополнительные проверки: platform hardening run 775 passed; PostgreSQL security SQL integration run 698 passed (28/28 steps); GitHub Pages deployment run 3033 succeeded. CI now rebuilds and smoke-tests the Bot Runtime container whenever `bot-runtime/**` changes. Release publishing was skipped because this was not a release-tag build.
 - E2E: серверные функции активны, но реальная проверка двух аккаунтов/устройств, восстановления Android WebView и распространения отзыва устройства не завершена.
 - Android: физическое устройство и завершённый emulator acceptance не подтверждены.
 - Цель 10 000 одновременных пользователей не подтверждена нагрузочным тестированием.
