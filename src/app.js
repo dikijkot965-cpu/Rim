@@ -36,6 +36,7 @@ import { bindFeaturesSurface } from './composition/features-surface.js';
 import { bindLegacyEntrypointSurface } from './composition/legacy-entrypoint-surface.js';
 import { ChannelRepository } from './infrastructure/supabase/channel-repository.js';
 import { GroupRepository } from './infrastructure/supabase/group-repository.js';
+import { GroupDirectoryRepository } from './infrastructure/supabase/group-directory-repository.js';
 import { ChannelFeedRepository } from './infrastructure/supabase/channel-feed-repository.js';
 import { ChannelSettingsRepository } from './infrastructure/supabase/channel-settings-repository.js';
 import { createLegacyBridge } from './compatibility/legacy-bridge.js';
@@ -241,6 +242,7 @@ lifecycle.add(() => {
 });
 container.factory('channelRepository', c => new ChannelRepository(c.get('db')));
 container.factory('groupRepository', c => new GroupRepository(c.get('db')));
+container.factory('groupDirectoryRepository', c => new GroupDirectoryRepository(c.get('db')));
 container.factory('channelFeedRepository', c => new ChannelFeedRepository(c.get('db')));
 container.factory('channelSettingsRepository', c => new ChannelSettingsRepository(c.get('db')));
 
