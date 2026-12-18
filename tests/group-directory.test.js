@@ -108,6 +108,7 @@ test('public group directory appends pages without duplicating cards', async () 
   controller.root = root;
   await controller.load();
   assert.match(root.list.innerHTML, /Показать ещё/);
+  assert.doesNotMatch(root.list.innerHTML, /disabled/);
   await controller.handleClick({ target: { closest: () => ({ dataset: { rgdAction: 'more' } }) } });
   assert.match(root.list.innerHTML, /Первая группа обновлена/);
   assert.match(root.list.innerHTML, /Вторая группа/);
