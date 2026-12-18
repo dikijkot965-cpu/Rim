@@ -45,3 +45,14 @@ test('saveSettings aliases halloween-imperial for database', async () => {
   assert.equal(result.ok, true);
   assert.equal(calls[0].theme, 'halloween');
 });
+
+test('new-year theme is allowed locally and maps to the existing database theme constraint', async () => {
+  const store={}; const body={dataset:{}}; const calls=[];
+  const service=new AppearancePreferencesService({client:{from(){return {upsert:async value=>{calls.push(value);return {error:null};}};}},getUser:()=>({id:'u1'}),documentRef:{body,querySelector:()=>null,getElementById:()=>null},windowRef:{},storage:{getItem:key=>store[key]||null,setItem:(key,value)=>{store[key]=value;}}});
+  assert.equal(service.applyTheme('new-year'),'new-year');
+  assert.equal(body.dataset.theme,'new-year');
+  assert.equal(store.rim_theme,'new-year');
+  const saved=await service.saveSettings();
+  assert.equal(saved.ok,true);
+  assert.equal(calls[0].theme,'imperial');
+});
