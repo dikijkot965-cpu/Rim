@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isZladenCommandText } from '../src/application/zladen-group-console-controller.js';
 
 const runtime = readFileSync(new URL('../supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql', import.meta.url), 'utf8');
 const pluralFirst = readFileSync(new URL('../supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
@@ -56,4 +57,15 @@ test('remaining purchase usage copy is Russian-first', () => {
   const purchase = readFileSync(new URL('../supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql', import.meta.url), 'utf8');
   assert.match(purchase, /Формат: купить ключ \[количество\]/);
   assert.match(purchase, /Список предметов: магазин/);
+});
+
+
+test('every server-side Russian command alias is accepted by the RIM group console', () => {
+  const sources = [runtime, pluralFirst, plural, onboarding];
+  const aliases = new Set(sources.flatMap(source =>
+    [...source.matchAll(/when '([^']+)' then '\\/[a-z_]+/g)].map(match => match[1])
+  ));
+  for (const alias of aliases) {
+    assert.equal(isZladenCommandText(alias), true, 'UI must accept server alias: ' + alias);
+  }
 });
