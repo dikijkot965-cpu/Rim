@@ -142,10 +142,14 @@ export class ComposerChromeController {
     this._bound = true;
     const doc = this.document;
     doc.getElementById?.('rimAttachBtn')?.addEventListener?.('click', () => this.openAttachSheet());
-    doc.getElementById?.('rimVoiceBtn')?.addEventListener?.('click', () => {
-      if (typeof this.window.rimStartVoiceMessage === 'function') this.window.rimStartVoiceMessage();
-      else this.notify?.('Запись голосовых скоро будет доступна.');
-    });
+    const voiceButton = doc.getElementById?.('rimVoiceBtn');
+    if (voiceButton && !voiceButton.dataset?.rimVoiceClickBound) {
+      if (voiceButton.dataset) voiceButton.dataset.rimVoiceClickBound = '1';
+      voiceButton.addEventListener?.('click', () => {
+        if (typeof this.window.rimStartVoiceMessage === 'function') this.window.rimStartVoiceMessage();
+        else this.notify?.('Запись голосовых скоро будет доступна.');
+      });
+    }
     const input = doc.getElementById?.('messageInput');
     const sendButton = doc.querySelector?.('.send-btn');
     if (input && sendButton && !sendButton.dataset?.rimFocusRestoreBound) {
