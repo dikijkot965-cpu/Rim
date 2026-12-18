@@ -110,3 +110,12 @@
 - Command-producing controls are disabled until Zlydya is confirmed as a member of the group.
 - Regression tests were added for action precedence, rejected network calls, malformed payloads, out-of-order group opens, stale analytics, switched-group command submission and membership gating.
 - CI for this final test commit has not yet been confirmed. These changes are committed to main, not yet declared release-verified.
+
+
+## Публичный каталог групп RIM — 2026-12-18
+
+- Реализован первый пользовательский вертикальный срез: поиск публичных групп по названию и описанию, карточки с аватаром/описанием, различие «Вступить» и «Открыть».
+- Каталог использует отдельный read-only `GroupDirectoryRepository`, ограничивает размер выборки, получает только собственные membership IDs и подписанные аватары. Доступность строк дополнительно контролируется production RLS.
+- `GroupDirectoryController` обрабатывает поиск, загрузку, устаревшие ответы и действия через существующий `GroupCommandService.joinPublic`; клиент не пишет участников напрямую.
+- Серверный каталог и RPC исключают закрытые, секретные и pending/required E2E группы. Секретные беседы не должны попадать в результаты даже при изменении клиентского фильтра.
+- Пока отсутствуют категории, география, рекомендации и управление сетью связанных групп. Это не заявляется как завершённая функция.
