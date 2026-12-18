@@ -39,3 +39,13 @@ export function mergeBotPages(primary, wrapped, limit) {
   }
   return merged;
 }
+
+export function isRuntimeReady(lastSuccessfulTickAt, now = Date.now(), maxAgeMs = 60_000) {
+  return Number.isFinite(lastSuccessfulTickAt)
+    && lastSuccessfulTickAt > 0
+    && Number.isFinite(now)
+    && Number.isFinite(maxAgeMs)
+    && maxAgeMs > 0
+    && now >= lastSuccessfulTickAt
+    && now - lastSuccessfulTickAt <= maxAgeMs;
+}
