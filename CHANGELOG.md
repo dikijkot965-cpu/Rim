@@ -8,6 +8,7 @@
 - Stage a cleanup-only migration to remove 8 legacy direct-conversation activity-statistics rows left by the older unscoped trigger. The cleanup is tested but not yet applied to production.
 - Extend the group analytics RPC privacy check to reject secret conversations before reading group statistics.
 - Harden the active `conversations_read_access` RLS policy and `rim_group_join_public` RPC so secret groups and pending/required E2E groups are neither publicly discoverable nor joinable; preserve member/creator access and group-ban enforcement.
+- Add the first RIM public group catalogue slice: dedicated read-only repository, searchable cards, signed avatars, membership-aware open/join actions and integration through the existing RPC-backed group command service. Secret and pending/required E2E rows are filtered server-side and client-side.
 - Add Node contract coverage and a PostgreSQL 17 integration check for the shared privacy predicate.
 - The 1,596-line privacy migration was fully replayed on PostgreSQL 17 and applied to production as `20261218153228_rim_zladen_e2e_scope_hardening`. The exact source is reconciled under `supabase/migrations/`; the production ledger is 210/210. It excludes Zlydia command/content/automation dispatchers and analytics from pending/required E2E and secret conversations. The activity-statistics trigger scope is now guarded in production; only legacy direct-conversation counters remain pending cleanup.
 
