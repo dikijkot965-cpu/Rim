@@ -113,26 +113,31 @@ Iteration 140 не является полным Iris clone. Некоторые 
 - No database schema, production migration, E2E behavior or Telegram integration is changed by this iteration.
 
 
-## Follow-up audit — message-statistics scope (staged, not deployed)
+## Production verification — Zlydia activity-statistics scope
 
-A trigger-binding audit found that Iteration 138 attaches
-`private.rim_zladen_track_message_stats()` to `chat_messages`. The later
-E2E-hardening migration added a guarded function under a different name, so
-that change did not replace the function actually invoked by the trigger.
-The original target therefore continued to collect message counters outside
-the intended Zlydia installation boundary.
+The production migration ledger records 210/210 exact migrations, with
+`20261218154535_rim_zladen_member_stats_install_scope` applied. A read-only
+catalog check on the healthy PostgreSQL 17 project confirms that the active
+`chat_messages` AFTER INSERT trigger invokes
+`private.rim_zladen_track_member_message()`.
 
-The staged follow-up
-`supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql`
-replaces the exact trigger target. It counts only ordinary, non-secret groups
-where the active Zlydia system account is a current member; it excludes
-pending/required E2E scopes, direct conversations, uninstalled groups and
-bot-authored replies. It also deletes legacy counters from those out-of-scope
-records. It stores counters and timestamps only, not message content. Timestamp
-updates are monotonic under out-of-order inserts.
+The applied function:
+- counts only ordinary groups;
+- uses the shared E2E/secret-scope exclusion predicate;
+- requires the active Zlydia system account to be a member of the group;
+- excludes bot-authored messages;
+- updates first/last timestamps monotonically under out-of-order inserts.
 
-The isolated PostgreSQL 17 integration scenario is
-`tests/sql/zladen-message-stats-privacy.integration.sql`. The migration is
-intentionally staged in `archive/unapplied`: it has not been applied to
-production and must not be described as deployed until the production
-migration ledger confirms it.
+The production statistics table currently contains 4 rows in ordinary groups
+where Zlydia is a member, plus 8 legacy rows in direct conversations from the
+older unscoped trigger (3 without Zlydia membership and 5 with it). No current
+E2E/secret-scope rows were found. The legacy direct-chat counters are not used
+by group analytics, but should be removed for data minimization.
+
+A cleanup-only migration is staged at
+`supabase/archive/unapplied/20261218170000_rim_zladen_activity_stats_legacy_cleanup.sql`.
+It removes rows outside ordinary installed groups and bot-authored rows; it
+does not replace the already-correct production trigger function. The
+PostgreSQL 17 integration scenario replays the applied function migration,
+seeds legacy rows, applies the staged cleanup, and verifies both cleanup and
+future-write scope. The cleanup has not been applied to production.
