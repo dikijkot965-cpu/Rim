@@ -83,9 +83,9 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.ok(statsEntry, 'the production ledger must include the installed-group statistics migration');
   assert.equal(statsEntry.source_status, 'present');
   assert.equal(statsEntry.source_path, `supabase/migrations/${statsMigrationName}`);
-  assert.equal(ledger.production_applied_migration_count, 211);
-  assert.equal(ledger.repository_migration_file_count, 211);
-  assert.equal(ledger.exact_version_matches, 211);
+  assert.equal(ledger.production_applied_migration_count, 212);
+  assert.equal(ledger.repository_migration_file_count, 212);
+  assert.equal(ledger.exact_version_matches, 212);
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.deepEqual(ledger.duplicate_local_versions, []);
   assert.deepEqual(ledger.unregistered_local_versions, []);
@@ -98,7 +98,10 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
-  assert.equal(moduleMap.production_migration_ledger.latest_version, statsMigrationVersion);
+  assert.equal(moduleMap.production_migration_ledger.latest_version, '20261218194317');
+  const directoryMigration = ledger.migrations.find(item => item.version === '20261218194317');
+  assert.ok(directoryMigration, 'the production ledger must include the public group directory RPC migration');
+  assert.equal(directoryMigration.source_status, 'present');
 });
 
 
