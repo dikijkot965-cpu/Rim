@@ -128,43 +128,58 @@ export class ProfileController {
       : `Регистрационный № ${p.member_number ?? '—'}`;
     const name = p.display_name || p.username || 'Пользователь';
     const html = `
-      <h2 class="modal-title">Мой профиль</h2>
-      <div class="profile-block">
-        <div class="avatar profile-avatar" id="rimProfileAvatarTap" style="position:relative;cursor:pointer" title="Нажмите, чтобы выбрать аватар">
-          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="">` : escapeHtml(initials(name))}
-          <span style="position:absolute;right:-1px;bottom:-1px;background:var(--gold);color:#21180d;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-size:12px">＋</span>
+      <div class="rim-profile-editor">
+        <header class="rim-profile-hero">
+          <button class="rim-profile-avatar" id="rimProfileAvatarTap" type="button" aria-label="Изменить фотографию профиля">
+            ${avatar ? `<img src="${escapeHtml(avatar)}" alt="">` : `<span>${escapeHtml(initials(name))}</span>`}
+            <span class="rim-profile-avatar-edit" aria-hidden="true">＋</span>
+          </button>
+          <div class="rim-profile-identity">
+            <span class="rim-profile-eyebrow">ВАШ ПРОФИЛЬ RIM</span>
+            <h2>${escapeHtml(name)}</h2>
+            <div class="rim-profile-username">@${escapeHtml(p.username || '')}</div>
+            <div class="rim-profile-badges">
+              <span class="rim-profile-badge">${escapeHtml(roleLine)}</span>
+              ${p.member_number != null ? `<span class="rim-profile-badge">№ ${escapeHtml(p.member_number)}</span>` : ''}
+            </div>
+          </div>
+        </header>
+        <div class="rim-profile-toolbar">
+          <button class="rim-profile-tool" type="button" data-rim-profile-action="member-card"><span aria-hidden="true">🪪</span><b>Удостоверение</b></button>
+          <button class="rim-profile-tool" type="button" data-rim-profile-action="sign-out"><span aria-hidden="true">↪</span><b>Выйти</b></button>
         </div>
-        <div>
-          <strong>${escapeHtml(name)}</strong>
-          <div class="muted">@${escapeHtml(p.username || '')}</div>
-          <div class="feature-small">${escapeHtml(roleLine)}</div>
-        </div>
+        <section class="rim-profile-section">
+          <div class="rim-profile-section-heading"><span class="rim-profile-section-icon" aria-hidden="true">✦</span><div><h3>Личные данные</h3><p>Как вас видят другие пользователи</p></div></div>
+          <label class="rim-profile-field-label" for="editDisplayName">Отображаемое имя</label>
+          <input class="field rim-profile-field" id="editDisplayName" maxlength="40" autocomplete="name" value="${escapeHtml(p.display_name || '')}">
+          <label class="rim-profile-field-label" for="editUsername">Имя пользователя</label>
+          <div class="rim-profile-username-field"><span>@</span><input class="field rim-profile-field" id="editUsername" maxlength="24" autocapitalize="none" spellcheck="false" value="${escapeHtml(p.username || '')}"></div>
+          <label class="rim-profile-field-label" for="editBio">О себе</label>
+          <textarea class="field rim-profile-field" id="editBio" rows="4" maxlength="500" placeholder="Расскажите немного о себе…">${escapeHtml(p.bio || '')}</textarea>
+          <div class="rim-profile-field-hint">До 500 символов. Не добавляйте сюда личные данные, которыми не хотите делиться.</div>
+        </section>
+        <section class="rim-profile-section">
+          <div class="rim-profile-section-heading"><span class="rim-profile-section-icon" aria-hidden="true">◉</span><div><h3>Дата рождения</h3><p>Управляйте видимостью отдельно от профиля</p></div></div>
+          <label class="rim-profile-field-label" for="editBirthDate">Дата рождения</label>
+          <input class="field rim-profile-field" id="editBirthDate" type="date" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${escapeHtml(this.privateDetails?.birth_date || '')}">
+          <label class="rim-profile-field-label" for="editBirthDateVisibility">Кому показывать дату рождения</label>
+          <select class="field rim-profile-field" id="editBirthDateVisibility">
+            <option value="private" ${this.privateDetails?.birth_date_visibility === 'private' || !this.privateDetails?.birth_date_visibility ? 'selected' : ''}>Только мне</option>
+            <option value="contacts" ${this.privateDetails?.birth_date_visibility === 'contacts' ? 'selected' : ''}>Моим собеседникам</option>
+            <option value="public" ${this.privateDetails?.birth_date_visibility === 'public' ? 'selected' : ''}>Всем пользователям RIM</option>
+          </select>
+          <div class="rim-profile-field-hint">По умолчанию дата рождения скрыта и хранится в отдельной таблице.</div>
+        </section>
+        <section class="rim-profile-section">
+          <div class="rim-profile-section-heading"><span class="rim-profile-section-icon" aria-hidden="true">◈</span><div><h3>Оформление имени</h3><p>Акцентный цвет вашего имени в RIM</p></div></div>
+          <label class="rim-profile-color-control" for="editNameColor"><span><b>Цвет имени</b><small>Отображается в поддерживаемых списках и сообщениях</small></span><input id="editNameColor" type="color" value="${escapeHtml(p.name_color || '#c9a45d')}"></label>
+        </section>
+        <input class="rim-profile-file-input" type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Выбрать фотографию профиля">
+        <footer class="rim-profile-footer">
+          <button class="action-btn" type="button" data-rim-profile-action="close">Отмена</button>
+          <button class="primary-btn" type="button" data-rim-profile-action="save">Сохранить изменения</button>
+        </footer>
       </div>
-      <label class="field-label">Отображаемое имя</label>
-      <input class="field" id="editDisplayName" value="${escapeHtml(p.display_name || '')}">
-      <label class="field-label">Username</label>
-      <input class="field" id="editUsername" value="${escapeHtml(p.username || '')}">
-      <label class="field-label">О себе</label>
-      <textarea class="field" id="editBio" rows="3">${escapeHtml(p.bio || '')}</textarea>
-      <label class="field-label">Дата рождения</label>
-      <input class="field" id="editBirthDate" type="date" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${escapeHtml(this.privateDetails?.birth_date || '')}">
-      <label class="field-label" for="editBirthDateVisibility">Кому показывать дату рождения</label>
-      <select class="field" id="editBirthDateVisibility">
-        <option value="private" ${this.privateDetails?.birth_date_visibility === 'private' || !this.privateDetails?.birth_date_visibility ? 'selected' : ''}>Только мне</option>
-        <option value="contacts" ${this.privateDetails?.birth_date_visibility === 'contacts' ? 'selected' : ''}>Моим собеседникам</option>
-        <option value="public" ${this.privateDetails?.birth_date_visibility === 'public' ? 'selected' : ''}>Всем пользователям РИМа</option>
-      </select>
-      <div class="feature-small">Дата хранится отдельно от публичного профиля. По умолчанию она скрыта.</div>
-      <label class="field-label">Цвет имени</label>
-      <input class="field" id="editNameColor" type="color" value="${escapeHtml(p.name_color || '#c9a45d')}">
-      <label class="field-label">Аватар</label>
-      <input class="field" type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif">
-      <div class="modal-actions">
-        <button class="action-btn" type="button" data-rim-profile-action="close">Закрыть</button>
-        <button class="primary-btn" type="button" data-rim-profile-action="save">Сохранить</button>
-      </div>
-      <button class="action-btn" type="button" style="width:100%;margin-top:8px" data-rim-profile-action="member-card">Открыть удостоверение</button>
-      <button class="action-btn danger-btn" type="button" style="width:100%;margin-top:8px" data-rim-profile-action="sign-out">Выйти из аккаунта</button>
     `;
     this.showModal(html);
     const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
@@ -195,6 +210,66 @@ export class ProfileController {
       });
     });
     return result;
+  }
+
+
+  async openPublicProfile(profileId) {
+    const id = String(profileId || '').trim();
+    if (!id) return Err(new Error('Не указан пользователь.'));
+    if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
+    try {
+      const { data, error } = await this.client.from('profiles')
+        .select('id,username,display_name,avatar_url,avatar_path,bio,member_number,created_at,name_color')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) return Err(error);
+      if (!data) return Err(new Error('Пользователь не найден.'));
+      let avatar = data.avatar_url || '';
+      if (data.avatar_path) {
+        try {
+          const { data: signed } = await this.client.storage.from('avatars').createSignedUrl(data.avatar_path, 3600);
+          if (signed?.signedUrl) avatar = signed.signedUrl;
+        } catch { /* public profile remains readable without avatar */ }
+      }
+      const name = data.display_name || data.username || 'Пользователь RIM';
+      const created = data.created_at ? new Date(data.created_at).toLocaleDateString('ru-RU', { year:'numeric', month:'long' }) : '';
+      const avatarMarkup = avatar
+        ? `<img src="${escapeHtml(avatar)}" alt="">`
+        : `<span>${escapeHtml(initials(name))}</span>`;
+      this.showModal(`
+        <article class="rim-public-profile">
+          <header class="rim-public-profile-hero">
+            <div class="rim-public-profile-avatar">${avatarMarkup}</div>
+            <div class="rim-public-profile-identity">
+              <span class="rim-profile-eyebrow">ПРОФИЛЬ RIM</span>
+              <h2>${escapeHtml(name)}</h2>
+              <p>@${escapeHtml(data.username || 'username не указан')}</p>
+              ${data.member_number != null ? `<span class="rim-profile-badge">Участник № ${escapeHtml(data.member_number)}</span>` : ''}
+            </div>
+          </header>
+          <section class="rim-profile-section">
+            <div class="rim-profile-section-heading"><span class="rim-profile-section-icon" aria-hidden="true">✦</span><div><h3>О пользователе</h3><p>Публичная информация</p></div></div>
+            <p class="rim-public-profile-bio">${escapeHtml(data.bio || 'Пользователь пока ничего не рассказал о себе.')}</p>
+          </section>
+          <section class="rim-profile-section rim-public-profile-meta">
+            <div><span>Имя пользователя</span><b>@${escapeHtml(data.username || '—')}</b></div>
+            <div><span>Регистрация в RIM</span><b>${escapeHtml(created || '—')}</b></div>
+            ${data.member_number != null ? `<div><span>Регистрационный номер</span><b>${escapeHtml(data.member_number)}</b></div>` : ''}
+          </section>
+          <footer class="rim-profile-footer"><button class="primary-btn" type="button" data-rim-profile-action="close">Закрыть профиль</button></footer>
+        </article>`);
+      const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
+        || this.document?.querySelector?.('#modalRoot .modal');
+      if (modal !== this.boundModal) {
+        this.boundModal?.removeEventListener?.('click', this.handleModalAction);
+        this.boundModal = modal || null;
+        this.boundModal?.addEventListener?.('click', this.handleModalAction);
+      }
+      return Ok(data);
+    } catch (error) {
+      this.notify(error?.message || 'Не удалось открыть профиль пользователя.');
+      return Err(error);
+    }
   }
 
   dispose() {
