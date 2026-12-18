@@ -99,3 +99,8 @@ Each missing feature must be implemented as a complete vertical slice: command p
 ### Remaining Iris parity from the user's saved feature list
 - Duels and duel lifecycle; weather command with a real weather provider; full marriage/relationship lifecycle; full common-pairing/social graph; cross-chat networks; community catalog/geography; VIP tiers; Telegram Business anti-spam parity; clone-bot provisioning; full command compatibility and up to 50 configurable RP actions.
 - Existing economy, moderation, rank/permission, triggers, polls, reminders, clans, bookmarks, rewards and custom-command subsystems remain the foundation; each remaining feature still needs a complete server/RLS/UI/test vertical slice.
+
+
+## RIM public group discovery update — 2026-12-18
+
+The public group catalogue now has a first UI slice in RIM: search by title/description, public-group cards, signed avatar previews, membership-aware actions and RPC-backed join. Secret and pending/required E2E scopes are excluded by the active RLS policy and server join RPC. Cross-group networks, geographic discovery, category taxonomy, recommendation ranking and a full community administration workspace remain unimplemented.
