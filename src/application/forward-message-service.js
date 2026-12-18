@@ -196,12 +196,17 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const { error: cleanupError } = await this.client
+            const { data: deletedMessage, error: cleanupError } = await this.client
               .from('chat_messages')
               .delete()
               .eq('id', insertedMessageId)
-              .eq('sender_id', user.id);
+              .eq('sender_id', user.id)
+              .select('id')
+              .maybeSingle();
             if (cleanupError) throw cleanupError;
+            if (String(deletedMessage?.id || '') !== String(insertedMessageId)) {
+              throw new Error('Не удалось подтвердить удаление частично созданного сообщения; копии вложений сохранены.');
+            }
             messageCleanupSucceeded = true;
           } catch (cleanupError) {
             this.logger?.error?.('message.forward.rollback.failed', {

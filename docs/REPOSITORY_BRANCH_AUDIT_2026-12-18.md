@@ -58,3 +58,18 @@ PR #94 (build/forwarding hardening) and PR #95 (finance/channel market foundatio
 3. Reconcile any remaining source/deployment drift across the other eight active Edge Functions with `verify_jwt=true`.
 4. Keep open PRs #88 and #93 out of main until individual changes are rebased/revalidated against current main and their tests pass.
 5. Keep release status NO-GO until the live acceptance gates in `docs/PRODUCTION_READINESS.md` are satisfied.
+
+
+## Supplemental ref comparison against main — 2026-12-18
+
+Baseline main HEAD: `4a301afa479188b738e8287643a13ea08564bf72`.
+
+- Re-ran GitHub compare for all 102 non-main branch refs (103 refs total including `main`). This is a complete ref-level ancestry/file-stat comparison, not a semantic line-by-line review of every file on every branch.
+- No branch was merged, rebased, force-pushed or deleted during this comparison. Direct-main development remains unchanged.
+- `release/production-readiness-20261217` is 12 commits ahead and 274 behind this main baseline; it is not safe to merge wholesale.
+- Open PR #93 / `fix/mobile-chat-navigation-20261216` is 54 commits ahead and 699 behind; it contains unrelated application and RIN changes and remains a targeted-review candidate only.
+- Open PR #88 / `finance/iteration-242-operational-banking` is 180 commits ahead and 1,119 behind; its staged finance work must not be merged as a unit.
+- E2E/security branches contain historical work ranging from small test/documentation deltas to 183 ahead, but are generally 1,600+ commits behind. The corresponding protections and device-link work must be checked against current main contracts before any cherry-pick.
+- Closed PR #96 is unmerged, but its material Telegram webhook idempotency, `retry_after`, and actionable channel-admin error handling are already present in current main's `supabase/functions/telegram-channel-bridge/index.ts` and `src/application/channel-settings-controller.js`; no PR cherry-pick is required.
+- PR #94's forwarding rollback work is present on main. A new review of that implementation found one remaining edge case: a Supabase DELETE can return no error while affecting zero rows. The forwarding service previously treated that as a successful rollback and could delete copied files while leaving the partial message. The current session adds explicit returned-row confirmation and regression coverage.
+- PR #95 remains merged; the old finance branch is not replayed. Its staged migration is not promoted to production by this audit.
