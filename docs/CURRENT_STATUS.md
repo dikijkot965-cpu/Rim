@@ -15,7 +15,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 208 applied production migrations; 208 local SQL sources; 208 exact version matches; db push blocked.
+- Production migration ledger: 209 applied production migrations; 209 local SQL sources; 209 exact version matches; db push blocked.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
 - Latest applied production migration: `20261218113046_rim_bot_runtime_delivery_hardening`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
