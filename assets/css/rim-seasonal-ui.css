@@ -1,0 +1,87 @@
+/* RIM profile, settings and seasonal visual system — Iteration 250 */
+.rim-profile-editor,.rim-public-profile{display:grid;gap:14px;max-height:min(84dvh,900px);overflow:auto;padding:2px 3px 12px;color:var(--text)}
+.rim-profile-hero,.rim-public-profile-hero{display:flex;align-items:center;gap:17px;padding:18px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(135deg,var(--panel2),var(--panel));}
+.rim-profile-avatar,.rim-public-profile-avatar{position:relative;display:grid;place-items:center;flex:0 0 104px;width:104px;height:104px;overflow:hidden;border:3px solid var(--gold);border-radius:50%;background:var(--surface);color:var(--gold2);font-family:"Playfair Display",serif;font-size:38px;font-weight:800;box-shadow:0 7px 22px #0003}
+.rim-profile-avatar img,.rim-public-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.rim-profile-avatar-edit{position:absolute;right:0;bottom:1px;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--panel);border-radius:50%;background:var(--gold);color:#21180d;font:700 19px/1 Roboto,Arial,sans-serif}
+.rim-profile-identity,.rim-public-profile-identity{display:grid;gap:5px;min-width:0}
+.rim-profile-eyebrow{font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--gold2)}
+.rim-profile-identity h2,.rim-public-profile-identity h2{margin:0;color:var(--text);font:800 clamp(21px,5vw,27px)/1.15 "Playfair Display",Georgia,serif;overflow-wrap:anywhere}
+.rim-profile-username,.rim-public-profile-identity p{margin:0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.rim-profile-badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}
+.rim-profile-badge{display:inline-flex;align-items:center;min-height:27px;padding:4px 9px;border:1px solid var(--border);border-radius:999px;background:rgba(201,164,93,.10);color:var(--gold2);font-size:11px;font-weight:700}
+.rim-profile-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rim-profile-tool{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);color:var(--text);font-size:13px}
+.rim-profile-tool span{font-size:18px;color:var(--gold2)}
+.rim-profile-section{padding:16px;border:1px solid var(--border);border-radius:17px;background:var(--panel)}
+.rim-profile-section-heading{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.rim-profile-section-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:12px;background:rgba(201,164,93,.13);color:var(--gold2);font-size:19px}
+.rim-profile-section-heading h3{margin:0 0 3px;color:var(--text);font-size:16px;font-weight:700}
+.rim-profile-section-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.rim-profile-field-label{display:block;margin:12px 0 6px;color:var(--text);font-size:13px;font-weight:600}
+.rim-profile-field{min-height:46px;padding:11px 13px!important;border-radius:12px!important;font-size:15px!important}
+.rim-profile-username-field{position:relative}
+.rim-profile-username-field>span{position:absolute;z-index:1;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px}
+.rim-profile-username-field input{padding-left:31px!important}
+.rim-profile-field-hint{margin-top:7px;color:var(--muted);font-size:11px;line-height:1.5}
+.rim-profile-color-control{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px}
+.rim-profile-color-control span{display:grid;gap:4px}
+.rim-profile-color-control b{font-size:13px}
+.rim-profile-color-control small{color:var(--muted);font-size:11px}
+.rim-profile-color-control input{width:48px;height:42px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)}
+.rim-profile-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.rim-profile-footer{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);gap:9px;padding:12px 0 0;background:linear-gradient(180deg,transparent,var(--panel) 30%)}
+.rim-profile-footer button{min-height:47px;font-size:14px}
+.rim-public-profile-bio{margin:0;color:var(--text);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.rim-public-profile-meta{display:grid;gap:0}
+.rim-public-profile-meta>div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rim-public-profile-meta>div:last-child{border-bottom:0}
+.rim-public-profile-meta span{color:var(--muted)}
+.rim-public-profile-meta b{text-align:right;overflow-wrap:anywhere}
+.rim-info-member-button{width:100%;border:0;text-align:left;color:inherit;cursor:pointer}
+.rim-info-member-button:focus-visible,.rim-profile-editor :focus-visible,.rim-public-profile :focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.rim-info-member-chevron{margin-left:auto;color:var(--muted);font-size:22px}
+.rim-settings-shell{gap:16px!important;padding:5px 3px 14px!important;max-height:min(84dvh,900px)!important}
+.rim-settings-header{padding:8px 4px 12px!important}
+.rim-settings-eyebrow{font-size:11px!important;letter-spacing:.14em}
+.rim-settings-header .modal-title{margin:7px 0 6px!important;font-size:29px!important;line-height:1.12}
+.rim-settings-header p{font-size:14px!important;line-height:1.55!important;max-width:440px}
+.rim-settings-emblem{width:54px!important;height:54px!important;flex-basis:54px!important;border-radius:17px!important;font-size:26px!important}
+.rim-settings-profile{min-height:76px;padding:16px!important;border-radius:17px!important}
+.rim-settings-profile-icon,.rim-settings-icon{width:43px!important;height:43px!important;flex-basis:43px!important;border-radius:13px!important;font-size:21px!important}
+.rim-settings-profile b,.rim-settings-card-title b,.rim-settings-link b{font-size:15px!important}
+.rim-settings-profile small,.rim-settings-card-title small,.rim-settings-link small{font-size:12px!important;line-height:1.5!important}
+.rim-settings-chevron{font-size:27px!important}
+.rim-settings-card{padding:17px!important;border-radius:18px!important}
+.rim-settings-card-title{gap:12px!important;margin-bottom:12px!important}
+.rim-settings-control{gap:8px!important;padding:12px 0!important}
+.rim-settings-control label{font-size:13px!important}
+.rim-settings-control select{min-height:48px!important;padding:11px 13px!important;font-size:15px!important;border-radius:12px!important}
+.rim-settings-toggle{min-height:66px;padding:14px 0!important;gap:14px!important}
+.rim-settings-toggle b{font-size:14px!important}
+.rim-settings-toggle small{font-size:12px!important;line-height:1.5!important;max-width:none!important}
+.rim-settings-actions{gap:9px!important;margin-top:13px!important}
+.rim-settings-actions button,.rim-settings-link{min-height:62px!important;padding:13px 14px!important;border-radius:13px!important}
+.rim-settings-actions button b{font-size:13px!important}
+.rim-settings-actions button small{font-size:11px!important;line-height:1.45!important}
+.rim-settings-link{margin-top:8px!important}
+.rim-settings-save{min-height:48px!important;font-size:14px!important}
+.rim-settings-footer{padding-top:13px!important}
+.rim-settings-footer .primary-btn{min-height:50px!important;font-size:15px!important}
+#modalRoot .modal:has(.rim-profile-editor),#modalRoot .modal:has(.rim-public-profile){width:min(620px,calc(100vw - 24px));max-width:620px;max-height:91dvh;padding:16px}
+#modalRoot .modal:has(.rim-settings-shell){width:min(650px,calc(100vw - 24px));max-width:650px;max-height:91dvh;padding:18px}
+@media(max-width:480px){.rim-profile-hero,.rim-public-profile-hero{gap:12px;padding:14px}.rim-profile-avatar,.rim-public-profile-avatar{width:82px;height:82px;flex-basis:82px;font-size:31px}.rim-profile-section{padding:13px}.rim-settings-shell{gap:13px!important;max-height:calc(91dvh - 8px)!important}.rim-settings-header .modal-title{font-size:26px!important}.rim-settings-card{padding:14px!important}#modalRoot .modal:has(.rim-profile-editor),#modalRoot .modal:has(.rim-public-profile),#modalRoot .modal:has(.rim-settings-shell){width:calc(100vw - 16px);padding:11px}}
+/* New Year theme: a real app-wide seasonal layer, not a settings-only skin. */
+body[data-theme="new-year"]{--bg:#0d1726;--panel:#142338;--panel2:#1b3049;--surface:#24415d;--text:#f2f7ff;--muted:#a9bdd3;--gold:#d8b76e;--gold2:#f3dca2;--border:rgba(210,226,245,.19);--mine:#24425d;--other:#192c42;--success:#86cba5;background:radial-gradient(ellipse at 50% -18%,rgba(75,126,171,.32),transparent 58%),var(--bg)}
+body[data-theme="new-year"] .topbar{background:linear-gradient(100deg,#15283e,#203b55 58%,#172b42);border-bottom-color:rgba(231,207,151,.32)}
+body[data-theme="new-year"] .brand-title::after{content:"  ❄ ✦";color:#e8d39b;font-family:Roboto,Arial,sans-serif;font-size:12px;vertical-align:middle;letter-spacing:2px}
+body[data-theme="new-year"] .rim-create-fab{background:linear-gradient(135deg,#d9bd7a,#f0dca9);color:#1b2b3c;box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 0 4px rgba(231,207,151,.12)}
+body[data-theme="new-year"] .rim-create-fab::after{content:"🎄";position:absolute;right:-5px;top:-11px;font-size:19px;filter:drop-shadow(0 2px 3px #0005)}
+body[data-theme="new-year"] .chat-item.active{background:linear-gradient(100deg,rgba(209,184,124,.18),rgba(83,132,174,.13))}
+body[data-theme="new-year"] .message{border-color:rgba(196,216,239,.16)}
+body[data-theme="new-year"] .rim-page-head{background:linear-gradient(100deg,#15283e,#1c344d)}
+body[data-theme="new-year"] #app::before{content:"";position:fixed;inset:0;z-index:30;pointer-events:none;opacity:.34;background-image:radial-gradient(2px 2px at 18px 26px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 86px 114px,#fff 98%,transparent),radial-gradient(2px 2px at 158px 62px,#fff 98%,transparent),radial-gradient(1px 1px at 224px 164px,#fff 98%,transparent),radial-gradient(2px 2px at 286px 42px,#fff 98%,transparent);background-size:320px 210px;animation:rimSnowDrift 17s linear infinite}
+body[data-theme="new-year"] #app::after{content:"✦";position:fixed;top:calc(68px + env(safe-area-inset-top));right:16px;z-index:31;pointer-events:none;color:rgba(243,220,162,.55);font-size:18px;animation:rimWinterTwinkle 3.8s ease-in-out infinite}
+@keyframes rimSnowDrift{from{background-position:0 -210px}to{background-position:48px 210px}}
+@keyframes rimWinterTwinkle{0%,100%{opacity:.35;transform:rotate(0) scale(.8)}50%{opacity:.95;transform:rotate(25deg) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){body[data-theme="new-year"] #app::before,body[data-theme="new-year"] #app::after{animation:none!important}}
