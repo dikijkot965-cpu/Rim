@@ -20,10 +20,11 @@ export class GroupDirectoryRepository {
     if (!userId) return Err(new Error('Для каталога групп требуется вход в РИМ.'));
 
     try {
+      const normalizedOffset = Math.min(10000, Math.max(0, Math.trunc(Number(offset) || 0)));
       const result = await this.client.rpc('rim_group_directory_list', {
         p_search: String(search || '').trim().slice(0, 120),
         p_limit: this.limit,
-        p_offset: Math.max(0, Math.trunc(Number(offset) || 0))
+        p_offset: normalizedOffset
       });
       if (result.error) return Err(result.error);
 
@@ -58,8 +59,8 @@ export class GroupDirectoryRepository {
           return avatarUrl ? { ...group, avatar_url: avatarUrl } : group;
         }),
         joinedGroupIds,
-        hasMore: rawGroups.length === this.limit,
-        nextOffset: Math.max(0, Math.trunc(Number(offset) || 0)) + rawGroups.length
+        hasMore: rawGroups.length === this.limit && normalizedOffset + rawGroups.length < 10000,
+        nextOffset: Math.min(10000, normalizedOffset + rawGroups.length)
       });
     } catch (error) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось загрузить каталог групп.')));
