@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-18T15:32:28Z",
+  "captured_at": "2026-12-18T15:46:32.596Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 209,
-  "repository_migration_file_count": 209,
-  "exact_version_matches": 209,
-  "applied_migrations_missing_local_source": 0,
+  "production_applied_migration_count": 210,
+  "repository_migration_file_count": 210,
+  "exact_version_matches": 210,
+  "applied_migrations_missing_local_source": [],
   "duplicate_local_versions": 0,
   "db_push_allowed": false,
   "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
@@ -1263,6 +1263,12 @@
       "name": "rim_zladen_e2e_scope_hardening",
       "source_path": "supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20261218154535",
+      "name": "rim_zladen_member_stats_install_scope",
+      "source_path": "supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1281,6 +1287,6 @@
     "rollback_arrays_available": 0,
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
-  "unregistered_local_versions": 0,
-  "unregistered_local_migration_versions": 0
+  "unregistered_local_versions": [],
+  "unregistered_local_migration_versions": []
 }
