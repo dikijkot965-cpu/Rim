@@ -98,7 +98,7 @@ CREATE TABLE public.rim_zladen_quiz_questions (
 );
 
 \ir ../../supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql
-\ir ../../supabase/archive/unapplied/20261218154500_rim_zladen_member_stats_install_scope.sql
+\ir ../../supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
 
 CREATE TRIGGER z01_zladen_before_controls
 BEFORE INSERT ON public.chat_messages FOR EACH ROW
@@ -133,7 +133,7 @@ AFTER INSERT ON public.chat_messages FOR EACH ROW
 EXECUTE FUNCTION private.rim_zladen_handle_social_games();
 CREATE TRIGGER z18_zladen_track_stats
 AFTER INSERT ON public.chat_messages FOR EACH ROW
-EXECUTE FUNCTION private.rim_zladen_track_member_message();
+EXECUTE FUNCTION private.rim_zladen_track_message_stats();
 
 CREATE TRIGGER z21_zladen_bot_arrival
 AFTER INSERT ON public.conversation_members FOR EACH ROW
