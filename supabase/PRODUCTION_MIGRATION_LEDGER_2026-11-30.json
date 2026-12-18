@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-18T15:46:32.596Z",
+  "captured_at": "2026-12-18T15:48:02.529Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 210,
   "repository_migration_file_count": 210,
   "exact_version_matches": 210,
-  "applied_migrations_missing_local_source": [],
-  "duplicate_local_versions": 0,
+  "applied_migrations_missing_local_source": 0,
+  "duplicate_local_versions": [],
   "db_push_allowed": false,
   "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
   "migrations": [
