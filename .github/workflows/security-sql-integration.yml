@@ -187,6 +187,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/e2e-fk-hot-path-indexes.integration.sql
 
+      - name: Verify RIN and Telegram foreign-key hot-path indexes
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_rin_telegram_fk_indexes_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_rin_telegram_fk_indexes_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/rin-telegram-fk-indexes.integration.sql
+
       - name: Exercise financial ledger invariants on isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
