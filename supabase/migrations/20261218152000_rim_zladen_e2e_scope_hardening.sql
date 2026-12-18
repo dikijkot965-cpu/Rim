@@ -77,7 +77,7 @@ begin
   end if;
  end if;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_filter_commands()
  RETURNS trigger
@@ -164,7 +164,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_filter_content()
  RETURNS trigger
@@ -208,7 +208,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_group_bot_arrival()
  RETURNS trigger
@@ -231,7 +231,7 @@ begin
  insert into public.rim_zladen_audit(conversation_id,actor_id,action,details)
  values(new.conversation_id,new.user_id,'zladen_added_to_group',jsonb_build_object('member_count',v_count));
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_group_welcome()
  RETURNS trigger
@@ -257,7 +257,7 @@ begin
  values(new.conversation_id,v_bot.bot_user_id,left(v_text,4000),'zladen-welcome-group:'||new.conversation_id::text||':'||new.user_id::text)
  on conflict(sender_id,client_message_id) do nothing;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_clan_commands()
  RETURNS trigger
@@ -398,7 +398,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_command_controls()
  RETURNS trigger
@@ -475,7 +475,7 @@ begin
   on conflict(sender_id,client_message_id) do nothing;
  end if;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_extended_message()
  RETURNS trigger
@@ -839,7 +839,7 @@ begin
     update public.conversations set last_message_at=now() where id=new.conversation_id;
   end if;
   return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_games_economy_triggers()
  RETURNS trigger
@@ -1087,7 +1087,7 @@ begin
   update public.conversations set last_message_at=now() where id=new.conversation_id;
  end if;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_member_join_triggers()
  RETURNS trigger
@@ -1115,7 +1115,7 @@ begin
   end if;
  end loop;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_menu_message()
  RETURNS trigger
@@ -1151,7 +1151,7 @@ begin
 v_reply:=v_reply||E'\n\n'||'Команды вводятся обычными русскими словами, без слеша. Старый формат со слешем тоже поддерживается.';
 insert into public.chat_messages(conversation_id,sender_id,body,client_message_id) values(new.conversation_id,v_bot.bot_user_id,v_reply,'zladen-menu:'||new.id::text) on conflict(sender_id,client_message_id) do nothing;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_message()
  RETURNS trigger
@@ -1291,7 +1291,7 @@ begin
   update public.conversations set last_message_at=now() where id=new.conversation_id;
  end if;
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_handle_social_games()
  RETURNS trigger
@@ -1462,7 +1462,7 @@ begin
     update public.conversations set last_message_at=now() where id=new.conversation_id;
   end if;
   return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.rim_zladen_track_member_message()
  RETURNS trigger
@@ -1480,7 +1480,7 @@ begin
  values(new.conversation_id,new.sender_id,1,now(),now())
  on conflict(conversation_id,user_id) do update set message_count=public.rim_zladen_chat_member_stats.message_count+1,last_message_at=now();
  return new;
-end $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.rim_zladen_get_group_analytics(p_conversation_id uuid)
  RETURNS jsonb
@@ -1593,4 +1593,4 @@ begin
     ),'[]'::jsonb)
   );
 end;
-$function$
+$function$;
