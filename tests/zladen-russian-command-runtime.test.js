@@ -63,7 +63,7 @@ test('remaining purchase usage copy is Russian-first', () => {
 test('every server-side Russian command alias is accepted by the RIM group console', () => {
   const sources = [runtime, pluralFirst, plural, onboarding];
   const aliases = new Set(sources.flatMap(source =>
-    [...source.matchAll(/when '([^']+)' then '\\/[a-z_]+/g)].map(match => match[1])
+    [...source.matchAll(/when '([^']+)' then '\/[a-z_]+/g)].map(match => match[1])
   ));
   for (const alias of aliases) {
     assert.equal(isZladenCommandText(alias), true, 'UI must accept server alias: ' + alias);
