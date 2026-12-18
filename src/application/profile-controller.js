@@ -51,6 +51,9 @@ export class ProfileController {
       if (!button) return;
       const action = button.dataset?.rimProfileAction;
       if (action === 'close') this.closeModal?.();
+      else if (action === 'message') { this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'secret-chat') { this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'add-to-group') { this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
       else if (action === 'save') {
         void this.saveFromDom().then(result => {
           if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
@@ -214,7 +217,7 @@ export class ProfileController {
 
 
   async openPublicProfile(profileId) {
-    const id = String(profileId || '').trim();
+    const id = String(profileId?.id || profileId || '').trim();
     if (!id) return Err(new Error('Не указан пользователь.'));
     if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     try {
@@ -256,6 +259,11 @@ export class ProfileController {
             <div><span>Регистрация в RIM</span><b>${escapeHtml(created || '—')}</b></div>
             ${data.member_number != null ? `<div><span>Регистрационный номер</span><b>${escapeHtml(data.member_number)}</b></div>` : ''}
           </section>
+          <div class="rim-profile-toolbar rim-public-profile-actions">
+            <button class="rim-profile-tool" type="button" data-rim-profile-action="message" data-user-id="${escapeHtml(data.id)}"><span aria-hidden="true">✉</span><b>Написать</b></button>
+            <button class="rim-profile-tool" type="button" data-rim-profile-action="secret-chat" data-user-id="${escapeHtml(data.id)}"><span aria-hidden="true">🔒</span><b>Секретный чат</b></button>
+            <button class="rim-profile-tool" type="button" data-rim-profile-action="add-to-group" data-user-id="${escapeHtml(data.id)}" data-username="${escapeHtml(data.username || '')}"><span aria-hidden="true">＋</span><b>Добавить в группу</b></button>
+          </div>
           <footer class="rim-profile-footer"><button class="primary-btn" type="button" data-rim-profile-action="close">Закрыть профиль</button></footer>
         </article>`);
       const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
