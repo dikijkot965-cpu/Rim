@@ -19,7 +19,7 @@ CREATE TABLE private.rim_e2e_activation_context (
 INSERT INTO private.rim_e2e_activation_context(transaction_id, scope_type, scope_id, user_id)
 VALUES (42, 'group', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
 
-\ir ../../supabase/archive/unapplied/20261218100000_rim_e2e_activation_context_enable_rls.sql
+\ir ../../supabase/migrations/20261218090742_rim_e2e_activation_context_enable_rls.sql
 
 DO $catalog$
 DECLARE v_rls boolean; v_force boolean; v_policies integer;
