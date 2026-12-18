@@ -10,7 +10,8 @@ const QUICK_COMMANDS = [
   ['Команды', 'команды', 'Список доступных команд.'],
   ['Баланс', 'баланс', 'Ваши внутренние игровые жетоны.'],
   ['Проверка связи', 'пинг', 'Проверяет, отвечает ли Злыдя.'],
-  ['Информация', 'инфо', 'Название группы и число участников.']
+  ['Информация', 'инфо', 'Название группы и число участников.'],
+  ['Каталог сообществ', 'клан каталог', 'Публичные сообщества и связанные группы.']
 ];
 
 const COMMAND_DESCRIPTIONS = Object.fromEntries(QUICK_COMMANDS.map(([label, command, description]) => [command, description]));
@@ -72,6 +73,16 @@ export function buildZladenJoinTriggerCommand({ name, text }) {
   return 'триггер приветствие ' + field(name, 80, 'Название триггера') + ' | reply:' + field(text, 1000, 'Приветствие');
 }
 
+export function buildZladenClanGroupCommand({ action, slug }) {
+  if (action === 'catalog') return 'клан каталог';
+  const value = field(slug, 32, 'Slug сообщества').toLowerCase();
+  if (!/^[a-z0-9_-]{3,32}$/.test(value)) throw new Error('Slug: 3–32 символа a-z, 0-9, _ или -.');
+  if (action === 'link') return 'клан группа связать ' + value;
+  if (action === 'unlink') return 'клан группа отвязать ' + value;
+  if (action === 'list') return 'клан группы ' + value;
+  throw new Error('Неизвестное действие сети сообществ.');
+}
+
 export class ZladenGroupConsoleController {
   constructor({ client, getUser, zladenService = null, notify = () => {}, documentRef = globalThis.document, windowRef = globalThis.window, logger = null } = {}) {
     this.client = client;
@@ -94,12 +105,12 @@ export class ZladenGroupConsoleController {
     if (!user?.id) return this.#say('Для управления Злыдей войдите в РИМ.');
 
     const result = await this.client.from('conversations')
-      .select('id,type,title,created_by,e2e_mode')
+      .select('id,type,title,created_by,e2e_mode,is_secret')
       .eq('id', conversationId)
       .maybeSingle();
     const group = result.data;
     if (result.error || !group || group.type !== 'group') return this.#say('Группа не найдена.');
-    if (['required', 'pending'].includes(group.e2e_mode)) {
+    if (['required', 'pending'].includes(group.e2e_mode) || group.is_secret === true) {
       return this.#say('Злыдя отключён в защищённых беседах E2E. Добавление и команды недоступны.');
     }
 
@@ -156,6 +167,7 @@ export class ZladenGroupConsoleController {
       '</b><small>' + escapeHtml(description) + '</small></span><code>' + escapeHtml(command) + '</code></button>'
     ).join('');
     const filterDisabled = botJoined ? '' : ' disabled';
+    const networkDisabled = botJoined ? '' : ' disabled';
     const filterButtons = [
       ['Фильтры: состояние', 'фильтр статус'],
       ['Запретить ссылки', 'фильтр ссылки вкл'],
@@ -185,6 +197,13 @@ export class ZladenGroupConsoleController {
       '<header class="rim-zc-head"><div class="rim-zc-brand" aria-hidden="true">З</div><div class="rim-zc-head-copy"><div class="rim-zc-kicker">RIM · СИСТЕМНЫЙ ПОМОЩНИК</div><h2 id="rim-zc-title">Злыдя в группе</h2><p>' + title + '</p></div><button class="rim-zc-close" type="button" data-zc="close" aria-label="Закрыть">✕</button></header>' +
       status + connect +
       '<section class="rim-zc-card" data-zc-analytics><div class="rim-zc-section-head"><h3>Аналитика группы</h3><small>За всё время</small></div><p class="rim-zc-note">Загружаем сводку…</p></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Сеть сообществ</h3><small>Связанные группы</small></div>' +
+      '<p class="rim-zc-note">Объединяйте группы в сообщество. Связь создаётся только если вы одновременно лидер сообщества и владелец или администратор этой группы. Участники автоматически никуда не добавляются.</p>' +
+      '<form class="rim-zc-form" data-zcf="clan-link"><input name="slug" required maxlength="32" pattern="[a-z0-9_-]{3,32}" placeholder="Slug сообщества"'+networkDisabled+'><button type="submit"'+networkDisabled+'>Связать эту группу</button></form>' +
+      '<form class="rim-zc-form" data-zcf="clan-unlink"><input name="slug" required maxlength="32" pattern="[a-z0-9_-]{3,32}" placeholder="Slug сообщества"'+networkDisabled+'><button type="submit"'+networkDisabled+'>Убрать связь</button></form>' +
+      '<form class="rim-zc-form" data-zcf="clan-groups"><input name="slug" required maxlength="32" pattern="[a-z0-9_-]{3,32}" placeholder="Slug сообщества"'+networkDisabled+'><button type="submit"'+networkDisabled+'>Показать группы сообщества</button></form>' +
+      '<button class="rim-zc-primary" type="button" data-zc="preset" data-command="клан каталог"'+networkDisabled+'>Открыть каталог сообществ</button>' +
+      '<p class="rim-zc-note">В публичном каталоге отображаются только открытые группы без E2E и секретного режима. Сетевые связи не переносят права модерации между группами.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Быстрые команды</h3><small>Русский ввод</small></div><div class="rim-zc-grid">' + buttons + '</div><p class="rim-zc-note">Ответы Злыди отправляются отдельными сообщениями и привязываются к исходной команде. В E2E-защищённых беседах бот не работает.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Модерация</h3><small>Только для администраторов</small></div><div class="rim-zc-command-help"><code>бан @username причина</code><br><code>разбан @username</code><br><code>мут @username 10 причина</code><br><code>размут @username</code><br><code>кик @username</code><br><code>варн @username причина</code><br><code>предупреждения @username</code></div><p class="rim-zc-note">Команды не дают Злыде дополнительных прав: он использует только полномочия, проверенные на сервере.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Фильтры: состояние</h3><small>Настройки обычной группы</small></div><div class="rim-zc-grid">' + filterButtons + '</div>' +
@@ -316,6 +335,12 @@ export class ZladenGroupConsoleController {
         if (term.length < 2) throw new Error('Фраза фильтра должна содержать минимум два символа.');
         if (!['add', 'del'].includes(action)) throw new Error('Неизвестное действие фильтра.');
         command = 'фильтр слово ' + (action === 'add' ? 'добавить' : 'удалить') + ' ' + term;
+      } else if (form.dataset.zcf === 'clan-link') {
+        command = buildZladenClanGroupCommand({ action: 'link', slug: data.get('slug') });
+      } else if (form.dataset.zcf === 'clan-unlink') {
+        command = buildZladenClanGroupCommand({ action: 'unlink', slug: data.get('slug') });
+      } else if (form.dataset.zcf === 'clan-groups') {
+        command = buildZladenClanGroupCommand({ action: 'list', slug: data.get('slug') });
       } else if (form.dataset.zcf === 'command') {
         command = String(data.get('command') ?? '').trim();
         if (!isZladenCommandText(command)) throw new Error('Введите русскую команду или команду старого формата.');
@@ -331,10 +356,10 @@ export class ZladenGroupConsoleController {
     const text = String(command || '').trim();
     if (!this.group?.id || !user?.id || !isZladenCommandText(text)) return this.#say('Некорректная команда.');
     const group = await this.client.from('conversations')
-      .select('id,type,e2e_mode')
+      .select('id,type,e2e_mode,is_secret')
       .eq('id', this.group.id)
       .maybeSingle();
-    if (group.error || !group.data || group.data.type !== 'group' || ['required', 'pending'].includes(group.data.e2e_mode)) {
+    if (group.error || !group.data || group.data.type !== 'group' || ['required', 'pending'].includes(group.data.e2e_mode) || group.data.is_secret === true) {
       return this.#say('Команда не отправлена: группа недоступна или защищена E2E.');
     }
 

@@ -178,6 +178,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/bot-runtime-delivery-hardening.integration.sql
 
+      - name: Verify Zlydia clan group networks and public catalog
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_zladen_clan_network_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_zladen_clan_network_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/zladen-clan-network.integration.sql
+
       - name: Verify E2E activation context is private and definer-only
         env:
           PGPASSWORD: postgres
