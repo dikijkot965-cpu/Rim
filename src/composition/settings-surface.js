@@ -376,6 +376,8 @@ export function bindSettingsSurface({
   container?.value?.('profile', profileController);
   win.__RIM_PROFILE_OWNED = true;
   win.openProfile = () => profileController.open();
+  win.openUserProfile = userId => profileController.openPublicProfile(userId);
+  win.openProfileById = win.openUserProfile;
   win.loadProfile = async () => {
     const result = await profileController.ensureProfile();
     if (!result.ok) {
