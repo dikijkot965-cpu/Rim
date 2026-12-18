@@ -101,7 +101,7 @@ test('public profile long press opens current direct-chat search; short tap does
   };
   const calls = [];
   const windowRef = {
-    activeConversation: { id: 'direct-1', type: 'direct' },
+    activeConversation: { id: 'direct-1', type: 'direct', other_user_id: 'u1' },
     closeModal() { calls.push('close'); },
     rimSearchInConversation() { calls.push('search'); }
   };
@@ -113,7 +113,7 @@ test('public profile long press opens current direct-chat search; short tap does
   globalThis.setTimeout = (callback, ms) => { fireTimer = callback; delay = ms; return 42; };
   globalThis.clearTimeout = () => {};
   try {
-    controller.bindPublicProfileGestures(root);
+    controller.bindPublicProfileGestures(root, 'u1');
     const event = { button: 0, target: { closest: () => null }, preventDefault() {}, stopPropagation() {} };
     handlers.pointerdown(event);
     assert.equal(delay, 520);
