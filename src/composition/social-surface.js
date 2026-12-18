@@ -50,6 +50,7 @@ export function bindSocialSurface({
   container?.value?.('directChat', directChat);
   win.__RIM_DIRECT_CHAT_OWNED = true;
   win.showUserProfile = async profile => {
+    if (typeof win.openUserProfile === 'function' && profile?.id) return win.openUserProfile(profile.id);
     const name = profile?.display_name || profile?.username || 'Пользователь';
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
