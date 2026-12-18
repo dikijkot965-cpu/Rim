@@ -14,6 +14,22 @@ This work is for the native RIM system bot Zlydya and the first-party user-bot r
 - Group-network implementation in commits `4994dac`, `1458723` and `e1584f9` was reverted by `8dc8456`. The migration remains under `supabase/archive/unapplied/`; do not promote it without re-auditing the schema, command handler, RLS and production migration ledger.
 - The GitHub connector did not expose a supported tags/releases listing endpoint in this session. Do not claim tags/releases were audited.
 
+## Production-readiness continuation — 2026-12-18
+
+- Enumerated all 103 remote branches and all 96 pull requests. Compared 12 recent/high-risk branches against current main; they are divergent and hundreds to thousands of commits behind. No whole-branch merge is justified. GitHub tags/releases listing was not available through the connected tool, so those remain unaudited.
+- PR #93 (`fix/mobile-chat-navigation-20261216`) is 54 commits / 35 files, 851 commits behind current main at the comparison point; its latest build and platform-hardening workflows failed. Do not merge wholesale. Re-audit individual race fixes against current main before any transplant.
+- PR #96 (`feat/telegram-settings-rin-access-ux-20261217`) is closed without merge, 22 commits / 9 files and 426 commits behind main at the comparison point. Its CI passed, but the current main already contains the substantive webhook idempotency, `retry_after`, Telegram permission error, `t.me` normalization and settings-shell work. No duplicate transplant was made.
+- PR #95 is merged; its channel securities migration remains staged under `supabase/archive/unapplied/` and must not be applied to production without its separate schema/RLS/function review.
+- Read-only production Supabase recheck (project `xxvcsaomkyknudoaixbs`, PostgreSQL 17.11): 208 applied migrations; latest `20261218113046_rim_bot_runtime_delivery_hardening`. No SQL, production data, Auth settings or Edge Function was mutated during this continuation.
+- Latest live security inventory: 191 public SECURITY DEFINER functions; 104 executable by `authenticated`, zero by `anon`; all 191 have explicit `search_path`; 102 of the authenticated-executable functions reference `auth.uid()`, while the remaining two are read-only catalogue functions (`rim_bank_list`, `rim_exchange_list_markets`); no dynamic SQL markers found.
+- Current Supabase security advisor: 90 RLS-enabled/no-policy findings (73 `public`, 2 `private`, 15 `rim_private`); direct `anon`/`authenticated` table privileges are absent on those 90 relations. `pg_net` in `public` and disabled leaked-password protection remain open platform warnings.
+- Current performance advisor: 23 unindexed foreign keys and 259 unused-index observations. Sampled affected finance/Zlydya tables are empty or tiny; no speculative indexes were added and no index was dropped.
+- Production readiness documentation synchronized in commits `de7d1389`, `98334f4c`, `087fb5d3`, `76ac7356` and `986eac39` (README, production tracker, changelog and current status). The README now reflects 208/208 migrations and the current RIN unanimous-consent contract.
+- Latest completed full CI evidence remains run `50287803439` on ancestor `8dc8456f8f80cb9254d649cc2c590df53afddb81`: 1,838/1,838 unit/regression, 6/6 Signal Relay, browser smoke and Cloudflare build passed. Latest main commit at this handoff is `986eac390abf203edacdc7e7de6b711c64ffb03f`; build/verification run `50293610830` is pending and must be checked before claiming the docs-updated HEAD is verified.
+- Release remains NO-GO: real two-account/device E2E and RIN revocation acceptance, Android emulator/physical-device acceptance, Auth leaked-password protection, backup/restore rehearsal and staging load tests remain incomplete. 10,000 concurrent users are not certified.
+- Custom user-bot runtime host is not provisioned; production currently has queued updates that are not being processed. Do not represent custom user bots as operational.
+- No production migration, deployment, release tag or application-code change was made during this continuation.
+
 ## Iteration 249 code changes committed to main
 
 - `1e67bfbe` — `src/application/zladen-bot-service.js`: catch rejected Edge Function requests, validate action/payload shape, make the requested action authoritative, validate avatar upload type/size and clean up new objects after failed profile updates.
