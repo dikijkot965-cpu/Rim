@@ -1,3 +1,11 @@
+-- Archived draft, not a production migration.
+-- This replaces private.rim_zladen_track_member_message(), but the trigger
+-- created by Iteration 138 invokes private.rim_zladen_track_message_stats().
+-- It therefore does not harden the active trigger target. The actual trigger
+-- fix and historical-counter cleanup are staged in
+-- 20261218170000_rim_zladen_message_stats_install_scope.sql.
+-- Preserved for audit/history; do not apply independently.
+
 -- Restrict Zlydia's activity metadata to groups where the system bot is installed.
 -- The preceding E2E scope migration blocked secret and pending/required E2E groups,
 -- but its active statistics trigger still counted ordinary groups without Zlydia.
