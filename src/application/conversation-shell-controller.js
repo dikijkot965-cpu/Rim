@@ -129,7 +129,8 @@ export class ConversationShellController {
     if (!rail) return;
     const more = this.getEl('rimChatMoreBtn');
     if (more) more.hidden = false;
-    rail.querySelector?.('button[onclick="openChatInfo()"]')?.remove?.();
+    rail.querySelector?.('button[onclick="openChatInfo()"], button[aria-label="Информация о переписке"], button[title="Информация о переписке"]')?.remove?.();
+    rail.querySelector?.('#pinnedShortcut, .rim-pinned-shortcut, [data-rim-pinned-shortcut]')?.remove?.();
     const search = rail.querySelector?.('button[onclick="rimSearchInConversation()"]');
     if (!rail.querySelector?.('.rim-chat-call-placeholder')) {
       const call = this.document?.createElement?.('button');
