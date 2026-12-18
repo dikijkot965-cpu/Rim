@@ -42,3 +42,31 @@ test('ZladenBotService exposes a minimal public bot profile for group invitation
   assert.equal(result.value.username, 'zladen_bot');
   assert.equal(client.calls[0][1].body.action, 'public_profile');
 });
+
+
+test('ZladenBotService keeps the requested action authoritative over payload fields', async () => {
+  const client = mockClient();
+  const service = new ZladenBotService({ client, getUser: () => ({ id: 'u1' }) });
+  const result = await service.invoke('profile', { action: 'provision', display_name: 'Злыдя' });
+  assert.equal(result.ok, true);
+  assert.equal(client.calls[0][1].body.action, 'profile');
+  assert.equal(client.calls[0][1].body.display_name, 'Злыдя');
+});
+
+test('ZladenBotService converts rejected network calls into Result errors', async () => {
+  const service = new ZladenBotService({
+    client: { functions: { invoke: async () => { throw new Error('network unavailable'); } } },
+    getUser: () => ({ id: 'u1' })
+  });
+  const result = await service.install();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /network unavailable/);
+});
+
+test('ZladenBotService rejects malformed payloads without calling the Edge Function', async () => {
+  const client = mockClient();
+  const service = new ZladenBotService({ client, getUser: () => ({ id: 'u1' }) });
+  const result = await service.invoke('profile', ['not', 'an', 'object']);
+  assert.equal(result.ok, false);
+  assert.equal(client.calls.length, 0);
+});
