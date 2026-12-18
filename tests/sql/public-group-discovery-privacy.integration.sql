@@ -76,6 +76,7 @@ VALUES ('b1000000-0000-4000-8000-000000000006','b2000000-0000-4000-8000-00000000
 
 \echo 'Apply production public group privacy migration'
 \i ../../supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql
+\i ../../supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql
 
 DO $grants$
 BEGIN
@@ -84,6 +85,12 @@ BEGIN
   END IF;
   IF NOT has_function_privilege('authenticated','public.rim_group_join_public(uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must execute public group join RPC';
+  END IF;
+  IF has_function_privilege('anon','public.rim_group_directory_list(text,integer,integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute public group directory RPC';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.rim_group_directory_list(text,integer,integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute public group directory RPC';
   END IF;
 END
 $grants$;
@@ -117,11 +124,37 @@ BEGIN
 END
 $visibility$;
 
+RESET ROLE;
+REVOKE SELECT ON public.conversations FROM authenticated;
+SET ROLE authenticated;
+
 DO $joins$
 DECLARE
   rejected boolean := false;
 BEGIN
+  IF has_table_privilege(current_user, 'public.conversations', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated must not receive direct SELECT on conversations for the catalogue';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.rim_group_directory_list(NULL, 100, 0)
+     WHERE id='b1000000-0000-4000-8000-000000000001' AND is_member=false
+  ) THEN
+    RAISE EXCEPTION 'least-privilege directory RPC must return the public group projection';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.rim_group_directory_list(NULL, 100, 0)
+     WHERE id IN ('b1000000-0000-4000-8000-000000000002','b1000000-0000-4000-8000-000000000003','b1000000-0000-4000-8000-000000000004')
+  ) THEN
+    RAISE EXCEPTION 'directory RPC must exclude secret and E2E-protected groups';
+  END IF;
+
   PERFORM public.rim_group_join_public('b1000000-0000-4000-8000-000000000001');
+  IF NOT EXISTS (
+    SELECT 1 FROM public.rim_group_directory_list(NULL, 100, 0)
+     WHERE id='b1000000-0000-4000-8000-000000000001' AND is_member=true
+  ) THEN
+    RAISE EXCEPTION 'directory RPC must reflect the caller membership bit after join';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.conversation_members
      WHERE conversation_id='b1000000-0000-4000-8000-000000000001'
