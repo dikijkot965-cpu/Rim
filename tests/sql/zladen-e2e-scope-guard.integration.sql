@@ -98,6 +98,7 @@ CREATE TABLE public.rim_zladen_quiz_questions (
 );
 
 \ir ../../supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql
+\ir ../../supabase/migrations/20261218154500_rim_zladen_member_stats_install_scope.sql
 
 CREATE TRIGGER z01_zladen_before_controls
 BEFORE INSERT ON public.chat_messages FOR EACH ROW
@@ -261,29 +262,51 @@ BEGIN
 END
 $dispatcher_contract$;
 
--- Positive-path regression: the shared guard must not disable normal, non-secret groups.
+-- Positive/negative installation-scope regression. Only groups that contain the
+-- active Zlydia system bot may accumulate its activity metadata.
 INSERT INTO public.conversations(id,type,created_by,description,is_private,e2e_mode,is_secret)
-VALUES ('00000000-0000-0000-0000-000000000104','group','00000000-0000-0000-0000-000000000003','ordinary group',false,'off',false);
+VALUES
+ ('00000000-0000-0000-0000-000000000104','group','00000000-0000-0000-0000-000000000003','ordinary group with Zlydia',false,'off',false),
+ ('00000000-0000-0000-0000-000000000105','group','00000000-0000-0000-0000-000000000003','ordinary group without Zlydia',false,'off',false);
 
+ALTER TABLE public.conversation_members DISABLE TRIGGER z21_zladen_bot_arrival;
+ALTER TABLE public.conversation_members DISABLE TRIGGER z22_zladen_group_welcome;
+ALTER TABLE public.conversation_members DISABLE TRIGGER z23_zladen_member_join;
 INSERT INTO public.conversation_members(conversation_id,user_id,role)
-VALUES ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','owner');
+VALUES
+ ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000002','member'),
+ ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','owner'),
+ ('00000000-0000-0000-0000-000000000105','00000000-0000-0000-0000-000000000003','owner');
+ALTER TABLE public.conversation_members ENABLE TRIGGER z21_zladen_bot_arrival;
+ALTER TABLE public.conversation_members ENABLE TRIGGER z22_zladen_group_welcome;
+ALTER TABLE public.conversation_members ENABLE TRIGGER z23_zladen_member_join;
 
 INSERT INTO public.chat_messages(conversation_id,sender_id,body,client_message_id)
-VALUES ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-scope-positive-path');
+VALUES
+ ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-installed-scope-positive-path'),
+ ('00000000-0000-0000-0000-000000000105','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-uninstalled-scope-negative-path');
 
-DO $assert_ordinary_scope_still_works$
+DO $assert_ordinary_scope_installation$
 DECLARE
-  v_count integer;
-  v_message_count bigint;
+  v_installed_count integer;
+  v_installed_messages bigint;
+  v_uninstalled_count integer;
 BEGIN
   SELECT count(*), coalesce(max(message_count),0)
-  INTO v_count, v_message_count
-  FROM public.rim_zladen_chat_member_stats
-  WHERE conversation_id='00000000-0000-0000-0000-000000000104'
-    AND user_id='00000000-0000-0000-0000-000000000003';
+    INTO v_installed_count, v_installed_messages
+    FROM public.rim_zladen_chat_member_stats
+   WHERE conversation_id='00000000-0000-0000-0000-000000000104'
+     AND user_id='00000000-0000-0000-0000-000000000003';
 
-  IF v_count <> 1 OR v_message_count <> 1 THEN
-    RAISE EXCEPTION 'ordinary non-secret group activity was unexpectedly blocked (rows=%, messages=%)', v_count, v_message_count;
+  SELECT count(*) INTO v_uninstalled_count
+    FROM public.rim_zladen_chat_member_stats
+   WHERE conversation_id='00000000-0000-0000-0000-000000000105';
+
+  IF v_installed_count <> 1 OR v_installed_messages <> 1 THEN
+    RAISE EXCEPTION 'installed ordinary group must retain activity counters (rows=%, messages=%)', v_installed_count, v_installed_messages;
+  END IF;
+  IF v_uninstalled_count <> 0 THEN
+    RAISE EXCEPTION 'uninstalled group must not accumulate Zlydia activity metadata (rows=%)', v_uninstalled_count;
   END IF;
 END
-$assert_ordinary_scope_still_works$;
+$assert_ordinary_scope_installation$;
