@@ -1,6 +1,6 @@
 # Русский Императорский Мессенджер (RIM)
 
-**Версия клиентского приложения: `4.1.8-iteration.243`.** Production migration ledger проверен 2026-12-18: 211/211 применённых версий представлены локальными SQL-источниками с точным совпадением версий; последняя версия — `20261218193024` (`rim_public_group_secret_scope_guard`). `supabase db push` остаётся заблокирован до live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies. Основная ветка: `main`. Актуальный статус проверок текущей `main` следует сверять с GitHub Actions; production migration ledger сверяется с подключённой базой.
+**Версия клиентского приложения: `4.1.8-iteration.243`.** Production migration ledger проверен 2026-12-18: 212/212 применённых версий представлены локальными SQL-источниками с точным совпадением версий; последняя версия — `20261218194317` (`rim_public_group_directory_read_rpc`). `supabase db push` остаётся заблокирован до live-schema diff, локального replay и проверки эквивалентности функций/RLS/policies. Основная ветка: `main`. Актуальный статус проверок текущей `main` следует сверять с GitHub Actions; production migration ledger сверяется с подключённой базой.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
@@ -14,7 +14,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 ## Актуальный инженерный статус — Iteration 251 (18.12.2026)
 
-- Production migration ledger: 211/211 применённых версий и локальных SQL-источников; последняя версия `20261218193024`.
+- Production migration ledger: 212/212 применённых версий и локальных SQL-источников; последняя версия `20261218194317`.
 - Последний полный CI: run 3462 на application commit `36cc08514868a9b63e48ed4376c6ac30e2d6187b` прошёл полностью: 1 865/1 865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, архитектурные и синтаксические проверки, сборка/упаковка Cloudflare, Docker build и smoke-тест изолированного Bot Runtime.
 - Дополнительные проверки: platform hardening run 775 passed; PostgreSQL security SQL integration run 698 passed (28/28 steps); GitHub Pages deployment run 3033 succeeded. CI now rebuilds and smoke-tests the Bot Runtime container whenever `bot-runtime/**` changes. Release publishing was skipped because this was not a release-tag build.
 - E2E: серверные функции активны, но реальная проверка двух аккаунтов/устройств, восстановления Android WebView и распространения отзыва устройства не завершена.
