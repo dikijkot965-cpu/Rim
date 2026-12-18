@@ -6,14 +6,17 @@ begin
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='private' and p.proname='rim_zladen_command_token' limit 1;
   v_definition:=replace(v_definition,$old$when 'команды' then '/commands'$old$,$new$when 'команды' then '/menu'$new$);
-  v_definition:=replace(v_definition,$old$when 'псевдонимы' then '/aliases'$old$,$new$when 'псевдонимы' then '/alias'$new$);
+  v_definition:=replace(v_definition,$old$when 'псевдонимы' then '/aliases'$old$,$new$when 'псевдонимы' then '/alias' when 'правакоманд' then '/cmdperm'$new$);
   execute v_definition;
 
   select pg_get_functiondef(p.oid) into v_definition
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='private' and p.proname='rim_zladen_command_rest' limit 1;
   v_definition:=replace(v_definition,
-    $old$  elsif v_command='/antispam' then$old$,
+    $old$  elsif v_command='/remind' then
+    v_sub:=case v_sub when 'список' then 'list' when 'отменить' then 'cancel' else v_sub end;
+    v_tail:=regexp_replace(v_tail,'^ежедневно([[:space:]]|$)','daily\\1');
+  elsif v_command='/antispam' then$old$,
     $new$  elsif v_command='/alias' then
     v_sub:=case v_sub when 'добавить' then 'add' when 'удалить' then 'del' when 'список' then 'list' else v_sub end;
   elsif v_command='/cmdperm' then
@@ -82,10 +85,10 @@ begin
     v_definition:=replace(v_definition,'Формат: /clan visibility public|private. Команда доступна владельцу.','Формат: клан доступ публичный|закрытый. Команда доступна владельцу.');
 
     -- Alias and command-permission management.
-    v_definition:=replace(v_definition,'Для /'||v_target||' установлен минимальный уровень ','Для выбранной команды установлен минимальный уровень ');
-    v_definition:=replace(v_definition,'Псевдоним /'||lower(v_args[2])||' теперь вызывает /'||lower(v_args[3])||'.','Псевдоним «'||lower(v_args[2])||'» теперь вызывает «'||lower(v_args[3])||'».');
+    v_definition:=replace(v_definition,$old$Для /'||v_target||' установлен минимальный уровень $old$,$new$Для выбранной команды установлен минимальный уровень $new$);
+    v_definition:=replace(v_definition,$old$Псевдоним /'||lower(v_args[2])||' теперь вызывает /'||lower(v_args[3])||'.$old$,$new$Псевдоним «'||lower(v_args[2])||'» теперь вызывает «'||lower(v_args[3])||'». $new$);
     v_definition:=replace(v_definition,'Формат: /alias add псевдоним команда или /alias del псевдоним.','Формат: псевдоним добавить имя команда или псевдоним удалить имя.');
-    v_definition:=replace(v_definition,'Команда /'||v_target||' теперь ','Команда «'||v_target||'» теперь ');
+    v_definition:=replace(v_definition,$old$Команда /'||v_target||' теперь $old$,$new$Команда «'||v_target||'» теперь $new$);
     v_definition:=replace(v_definition,'Формат: /cmdperm list, /cmdperm set команда уровень, /cmdperm off команда, /cmdperm on команда.','Формат: правакоманд список; правакоманд установить команда уровень; правакоманд выключить команда; правакоманд включить команда.');
 
     -- Extended profile, moderation, reminders, polls and economy help.
@@ -131,7 +134,7 @@ begin
     v_definition:=replace(v_definition,'Формат: /random [от 0] [до 1000000].','Формат: рандом [от 0] [до 1000000].');
     v_definition:=replace(v_definition,'Формат: /choose вариант 1 | вариант 2 (от 2 до 10 непустых вариантов).','Формат: выбери вариант 1 | вариант 2 (от 2 до 10 непустых вариантов).');
     v_definition:=replace(v_definition,'Формат: /say текст (1–1000 символов).','Формат: сказать текст (1–1000 символов).');
-    v_definition:=replace(v_definition,'Укажи участника группы: /'||v_command||' UUID или @username.','Укажи участника группы через @username.');
+    v_definition:=replace(v_definition,$old$Укажи участника группы: /'||v_command||' UUID или @username.$old$,$new$Укажи участника группы через @username.$new$);
     v_definition:=replace(v_definition,'Действия: /hug, /pat, /tea, /highfive, /handshake, /congrats, /praise, /apologize @username.','Действия: обними, погладь, чай, дайпять, рукопожатие, поздравь, похвали, извинись @username.');
     v_definition:=replace(v_definition,'Формат: /roll или /dice [число граней от 2 до 1000].','Формат: брось или кубик [число граней от 2 до 1000].');
 
