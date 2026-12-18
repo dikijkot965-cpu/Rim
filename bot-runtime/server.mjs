@@ -19,6 +19,9 @@ const memoryMb = Math.min(128, Math.max(16, Number(process.env.RIM_BOT_MEMORY_MB
 const timeoutMs = Math.min(5000, Math.max(250, Number(process.env.RIM_BOT_TIMEOUT_MS || 1500)));
 const readinessStaleMs = Math.max(60_000, pollMs * 10);
 let busy = false;
+let shuttingDown = false;
+let activeTickPromise = null;
+let shutdownPromise = null;
 let lastSuccessfulTickAt = 0;
 let lastBotCursor = null;
 const runtimes = new Map();
@@ -301,29 +304,37 @@ async function processBot(bot) {
 }
 
 async function tick() {
-  if (busy) return;
+  if (busy || shuttingDown) return;
   busy = true;
-  try {
-    const bots = await loadActiveBots();
-    lastSuccessfulTickAt = Date.now();
-    for (const bot of bots) {
-      try {
-        await processBot(bot);
-        lastSuccessfulTickAt = Date.now();
-      } catch (error) {
-        const message = error?.message || 'Runtime processing failed';
-        console.error('runtime-bot-failed', bot.id, message);
-        try { await setRuntimeError(bot, 'BOT_RUNTIME_ERROR', message); } catch (logError) {
-          console.error('runtime-bot-error-report-failed', logError?.message || logError);
+  const currentTick = (async () => {
+    try {
+      const bots = await loadActiveBots();
+      lastSuccessfulTickAt = Date.now();
+      for (const bot of bots) {
+        try {
+          await processBot(bot);
+          lastSuccessfulTickAt = Date.now();
+        } catch (error) {
+          const message = error?.message || 'Runtime processing failed';
+          console.error('runtime-bot-failed', bot.id, message);
+          try { await setRuntimeError(bot, 'BOT_RUNTIME_ERROR', message); } catch (logError) {
+            console.error('runtime-bot-error-report-failed', logError?.message || logError);
+          }
         }
       }
+      await cleanupRuntimeInstances();
+      lastSuccessfulTickAt = Date.now();
+    } catch (error) {
+      console.error('runtime-tick-failed', error?.message || error);
+    } finally {
+      busy = false;
     }
-    await cleanupRuntimeInstances();
-    lastSuccessfulTickAt = Date.now();
-  } catch (error) {
-    console.error('runtime-tick-failed', error?.message || error);
+  })();
+  activeTickPromise = currentTick;
+  try {
+    await currentTick;
   } finally {
-    busy = false;
+    if (activeTickPromise === currentTick) activeTickPromise = null;
   }
 }
 
@@ -337,11 +348,13 @@ const server = http.createServer((req, res) => {
   if (!safeEqual(req.headers.authorization?.replace(/^Bearer\s+/i, ''), process.env.RIM_RUNTIME_SHARED_SECRET)) {
     return reply(res, 401, { error: 'unauthorized' });
   }
-  server.close(() => {
-    for (const runtime of runtimes.values()) runtime.isolate.dispose();
-    runtimes.clear();
-    process.exit(0);
-  });
+  void stopRuntime().then(
+    () => process.exit(0),
+    error => {
+      console.error('runtime-shutdown-failed', error?.message || error);
+      process.exit(1);
+    }
+  );
   return reply(res, 202, { ok: true, stopping: true });
 });
 
@@ -349,13 +362,65 @@ server.listen(port, '0.0.0.0', () => console.log(`RIM bot runtime ${instance} li
 const poller = setInterval(() => { void tick(); }, pollMs);
 void tick();
 
-function shutdown() {
-  clearInterval(poller);
-  server.close(() => {
-    for (const runtime of runtimes.values()) runtime.isolate.dispose();
-    runtimes.clear();
-    process.exit(0);
+function closeHttpServer() {
+  if (!server.listening) return Promise.resolve();
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(forceCloseTimer);
+      resolve();
+    };
+    const forceCloseTimer = setTimeout(() => {
+      server.closeAllConnections?.();
+      finish();
+    }, 5000);
+    server.close(finish);
+    server.closeIdleConnections?.();
   });
+}
+
+function stopRuntime() {
+  if (shutdownPromise) return shutdownPromise;
+  shuttingDown = true;
+  clearInterval(poller);
+  shutdownPromise = (async () => {
+    await closeHttpServer();
+    const tick = activeTickPromise;
+    if (tick) {
+      let timedOut = false;
+      let timeout;
+      await Promise.race([
+        tick.catch(() => {}),
+        new Promise(resolve => {
+          timeout = setTimeout(() => {
+            timedOut = true;
+            resolve();
+          }, 10000);
+        })
+      ]);
+      clearTimeout(timeout);
+      if (timedOut) console.error('runtime-shutdown-tick-timeout', 'An in-flight tick did not finish within 10 seconds; claimed updates will be recovered after their lease expires.');
+    }
+    for (const runtime of runtimes.values()) {
+      try { runtime.isolate.dispose(); } catch (error) {
+        console.error('runtime-isolate-dispose-failed', error?.message || error);
+      }
+    }
+    runtimes.clear();
+  })();
+  return shutdownPromise;
+}
+
+function shutdown() {
+  void stopRuntime().then(
+    () => process.exit(0),
+    error => {
+      console.error('runtime-shutdown-failed', error?.message || error);
+      process.exit(1);
+    }
+  );
 }
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
