@@ -109,6 +109,7 @@ Iteration 140 не является полным Iris clone. Некоторые 
 - The group console uses a monotonically increasing view generation. An older asynchronous group lookup cannot replace a newer console; delayed analytics cannot render into another group's panel; and a command whose authorization lookup completes after navigation cannot be inserted into the newly selected group.
 - Quick commands, filters, triggers, greetings and custom command entry remain disabled until the system bot is actually a member of the selected group.
 - UI event boundaries observe rejected promises and surface a controlled error instead of leaking unhandled rejections.
+- Group-console forms lock during asynchronous submission, preventing duplicate moderation/configuration commands while preserving original disabled states.
 - No database schema, production migration, E2E behavior or Telegram integration is changed by this iteration.
 
 
