@@ -85,8 +85,18 @@ export class ZladenGroupConsoleController {
     this.root = null;
     this.connecting = false;
     this.generation = 0;
-    this.onClick = event => { void this.#click(event); };
-    this.onSubmit = event => { void this.#submit(event); };
+    this.onClick = event => {
+      void this.#click(event).catch(error => {
+        this.logger?.warn?.('zladen.console.click_failed', { message: error?.message || String(error) });
+        this.#say('Не удалось выполнить действие Злыди. Попробуйте ещё раз.');
+      });
+    };
+    this.onSubmit = event => {
+      void this.#submit(event).catch(error => {
+        this.logger?.warn?.('zladen.console.submit_failed', { message: error?.message || String(error) });
+        this.#say('Не удалось сохранить команду Злыди. Проверьте соединение и повторите попытку.');
+      });
+    };
   }
 
   async open(conversationId) {
@@ -155,8 +165,9 @@ export class ZladenGroupConsoleController {
       ? '<div class="rim-zc-status is-ready"><span class="rim-zc-status-dot"></span><div><b>Злыдя подключён</b><small>Команды и права проверяются сервером.</small></div></div>'
       : '<div class="rim-zc-status is-pending"><span class="rim-zc-status-dot"></span><div><b>Злыдя пока не в группе</b><small>Подключение займёт один шаг. Права модератора автоматически не выдаются.</small></div></div>';
     const connect = botJoined ? '' : '<section class="rim-zc-onboarding"><div class="rim-zc-step"><span>1</span><div><b>Добавьте Злыдю</b><small>Системный бот появится в списке участников группы.</small></div></div><div class="rim-zc-step"><span>2</span><div><b>Проверьте приветствие</b><small>Злыдя отправит отдельное сообщение о подключении.</small></div></div><div class="rim-zc-step"><span>3</span><div><b>Отправьте «меню»</b><small>Бот покажет доступные команды.</small></div></div><button class="rim-zc-primary" type="button" data-zc="connect">Подключить Злыдю к группе</button></section>';
+    const commandDisabled = botJoined ? '' : ' disabled';
     const buttons = QUICK_COMMANDS.map(([label, command, description]) =>
-      '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '">' +
+      '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '"' + commandDisabled + '>' +
       '<span class="rim-zc-command-icon" aria-hidden="true">›</span><span class="rim-zc-command-copy"><b>' + escapeHtml(label) +
       '</b><small>' + escapeHtml(description) + '</small></span><code>' + escapeHtml(command) + '</code></button>'
     ).join('');
@@ -196,8 +207,8 @@ export class ZladenGroupConsoleController {
       '<form class="rim-zc-form" data-zcf="filter-word"><select name="action"' + filterDisabled + '><option value="add">Добавить запрещённую фразу</option><option value="del">Удалить фразу</option></select><input name="term" required minlength="2" maxlength="64" placeholder="Фраза, 2–64 символа"' + filterDisabled + '><button type="submit"' + filterDisabled + '>Сохранить фразу</button></form>' +
       '<p class="rim-zc-note">До 50 фраз. Фильтры работают на сервере, не применяются к E2E-беседам и не блокируют сообщения владельца и администраторов.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Автоматизация</h3><small>Для администраторов</small></div><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название триггера"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза-триггер"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить внутренние жетоны</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Текст ответа или количество жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
-      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
-      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или триггер список"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"' + commandDisabled + '><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"' + commandDisabled + '></textarea><button type="submit"' + commandDisabled + '>Создать приветствие</button></form></section>' +
+      '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или триггер список"' + commandDisabled + '><button type="submit"' + commandDisabled + '>Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
   }
 
   async #refreshAnalytics(conversationId, generation = this.generation) {
@@ -345,10 +356,11 @@ export class ZladenGroupConsoleController {
     const userId = user?.id;
     const text = String(command || '').trim();
     if (!conversationId || !userId || !isZladenCommandText(text)) return this.#say('Некорректная команда.');
-    const group = await this.client.from('conversations')
-      .select('id,type,e2e_mode,is_secret')
-      .eq('id', conversationId)
-      .maybeSingle();
+    try {
+      const group = await this.client.from('conversations')
+        .select('id,type,e2e_mode,is_secret')
+        .eq('id', conversationId)
+        .maybeSingle();
     if (generation !== this.generation || String(this.group?.id) !== String(conversationId) ||
         String(this.getUser?.()?.id || '') !== String(userId)) return false;
     if (group.error || !group.data || String(group.data.id) !== String(conversationId) ||
@@ -378,8 +390,18 @@ export class ZladenGroupConsoleController {
     } catch (error) {
       this.logger?.warn?.('zladen.console.open_chat_after_command.failed', { message: error?.message });
     }
-    this.#say('Команда отправлена. Ответ Злыди появится в переписке группы.');
-    return true;
+      this.#say('Команда отправлена. Ответ Злыди появится в переписке группы.');
+      return true;
+    } catch (error) {
+      this.logger?.warn?.('zladen.console.command_failed', {
+        command: text.split(/\s+/)[0],
+        message: error?.message || String(error)
+      });
+      if (generation === this.generation && String(this.group?.id) === String(conversationId)) {
+        this.#say('Не удалось отправить команду. Проверьте соединение и повторите попытку.');
+      }
+      return false;
+    }
   }
 
   #say(message) {
