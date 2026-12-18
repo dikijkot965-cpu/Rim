@@ -42,3 +42,37 @@ export function isRuntimeReady(lastSuccessfulTickAt, now = Date.now(), maxAgeMs 
     && now >= lastSuccessfulTickAt
     && now - lastSuccessfulTickAt <= maxAgeMs;
 }
+
+export function createOperationTracker() {
+  const pending = new Set();
+  const failures = [];
+
+  return {
+    track(operation) {
+      if (typeof operation !== 'function') throw new TypeError('operation must be a function');
+      const task = Promise.resolve().then(operation);
+      pending.add(task);
+      task.then(
+        () => pending.delete(task),
+        error => {
+          failures.push(error);
+          pending.delete(task);
+        }
+      );
+      // The tracker owns rejection reporting; prevent fire-and-forget bridge calls
+      // from becoming unhandled rejections before drain() observes them.
+      task.catch(() => {});
+      return task;
+    },
+
+    async drain() {
+      while (pending.size) {
+        await Promise.allSettled([...pending]);
+        // Let promise continuations spawned by completed bridge operations enqueue
+        // their own bridge calls before deciding that this update is fully drained.
+        await Promise.resolve();
+      }
+      if (failures.length) throw failures.shift();
+    }
+  };
+}
