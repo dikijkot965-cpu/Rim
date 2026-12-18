@@ -16,7 +16,7 @@ test('the original public join RPC is idempotent and rejects private, E2E and ba
 
 test('the active conversations read policy excludes secret and pending/required E2E groups from public discovery', () => {
   assert.match(hardeningSql, /drop policy if exists conversations_read_access on public\.conversations/i);
-  assert.match(hardeningSql, /create policy conversations_read_access[\s\S]*?for select to authenticated/i);
+  assert.match(hardeningSql, /create policy conversations_read_access[\s\S]*?for select\s+to authenticated/i);
   assert.match(hardeningSql, /public\.is_conversation_member\(id\)/i);
   assert.match(hardeningSql, /is_private\s*=\s*false/i);
   assert.match(hardeningSql, /is_secret\s+is\s+not\s+true/i);
