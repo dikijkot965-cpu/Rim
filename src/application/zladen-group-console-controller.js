@@ -121,6 +121,7 @@ export class ZladenGroupConsoleController {
     this.root = this.document?.querySelector?.('[data-rim-zladen-console]');
     this.root?.addEventListener?.('click', this.onClick);
     this.root?.addEventListener?.('submit', this.onSubmit);
+    void this.#refreshAnalytics(conversationId);
     return true;
   }
 
@@ -156,10 +157,10 @@ export class ZladenGroupConsoleController {
     ).join('');
     const filterDisabled = botJoined ? '' : ' disabled';
     const filterButtons = [
-      ['Фильтры: состояние', '/filter status'],
-      ['Запретить ссылки', '/filter links on'],
-      ['Разрешить ссылки', '/filter links off'],
-      ['Список фильтров', '/filter words']
+      ['Фильтры: состояние', 'фильтр статус'],
+      ['Запретить ссылки', 'фильтр ссылки вкл'],
+      ['Разрешить ссылки', 'фильтр ссылки выкл'],
+      ['Список фильтров', 'фильтр слова']
     ].map(([label, command]) =>
       '<button type="button" data-zc="preset" data-command="' + escapeHtml(command) + '"' + filterDisabled + '>' +
       '<span class="rim-zc-command-icon" aria-hidden="true">›</span><span class="rim-zc-command-copy"><b>' +
@@ -178,10 +179,12 @@ export class ZladenGroupConsoleController {
       '.rim-zc-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.rim-zc-section-head h3{margin:0;font-size:16px}.rim-zc-section-head small{color:var(--muted)}' +
       '.rim-zc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rim-zc-grid button{display:flex;align-items:center;gap:9px;min-width:0;text-align:left;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:inherit}.rim-zc-grid button:disabled{opacity:.5}.rim-zc-command-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:9px;background:var(--surface);color:var(--gold);font-size:20px}.rim-zc-command-copy{flex:1;min-width:0}.rim-zc-command-copy b,.rim-zc-command-copy small{display:block}.rim-zc-command-copy small{margin-top:3px;color:var(--muted);font-size:11px;line-height:1.3}.rim-zc-grid code{font-size:11px;color:var(--gold);white-space:nowrap}' +
       '.rim-zc-form{display:grid;gap:9px}.rim-zc-form input,.rim-zc-form select,.rim-zc-form textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:inherit}.rim-zc-form textarea{min-height:76px;resize:vertical}.rim-zc-note{font-size:12px;color:var(--muted);line-height:1.5;margin:9px 0 0}.rim-zc-command-help{padding:12px;border-radius:12px;background:var(--panel);font-size:13px;line-height:1.65;overflow-wrap:anywhere}.rim-zc-command-help code{color:var(--gold)}' +
-      '@media(max-width:520px){.rim-zc-grid{grid-template-columns:1fr}.rim-zc-grid button{padding:12px}.rim-zc-grid code{margin-left:auto}.rim-zladen-console{border-radius:16px}}' +
+      '.rim-zc-analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rim-zc-analytics-stat{padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}.rim-zc-analytics-stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.rim-zc-analytics-stat small{display:block;margin-top:3px;color:var(--muted);font-size:11px}.rim-zc-analytics-list{display:grid;gap:7px;margin-top:12px}.rim-zc-analytics-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}.rim-zc-analytics-row:last-child{border-bottom:0}.rim-zc-analytics-row b{font-size:12px}.rim-zc-analytics-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}' +
+      '@media(max-width:520px){.rim-zc-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rim-zc-grid{grid-template-columns:1fr}.rim-zc-grid button{padding:12px}.rim-zc-grid code{margin-left:auto}.rim-zladen-console{border-radius:16px}}' +
       '</style>' +
       '<header class="rim-zc-head"><div class="rim-zc-brand" aria-hidden="true">З</div><div class="rim-zc-head-copy"><div class="rim-zc-kicker">RIM · СИСТЕМНЫЙ ПОМОЩНИК</div><h2 id="rim-zc-title">Злыдя в группе</h2><p>' + title + '</p></div><button class="rim-zc-close" type="button" data-zc="close" aria-label="Закрыть">✕</button></header>' +
       status + connect +
+      '<section class="rim-zc-card" data-zc-analytics><div class="rim-zc-section-head"><h3>Аналитика группы</h3><small>За всё время</small></div><p class="rim-zc-note">Загружаем сводку…</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Быстрые команды</h3><small>Русский ввод</small></div><div class="rim-zc-grid">' + buttons + '</div><p class="rim-zc-note">Ответы Злыди отправляются отдельными сообщениями и привязываются к исходной команде. В E2E-защищённых беседах бот не работает.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Модерация</h3><small>Только для администраторов</small></div><div class="rim-zc-command-help"><code>бан @username причина</code><br><code>разбан @username</code><br><code>мут @username 10 причина</code><br><code>размут @username</code><br><code>кик @username</code><br><code>варн @username причина</code><br><code>предупреждения @username</code></div><p class="rim-zc-note">Команды не дают Злыде дополнительных прав: он использует только полномочия, проверенные на сервере.</p></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Фильтры: состояние</h3><small>Настройки обычной группы</small></div><div class="rim-zc-grid">' + filterButtons + '</div>' +
@@ -190,6 +193,67 @@ export class ZladenGroupConsoleController {
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Автоматизация</h3><small>Для администраторов</small></div><form class="rim-zc-form" data-zcf="trigger"><input name="name" required maxlength="80" placeholder="Название триггера"><select name="matchType"><option value="contains">Содержит фразу</option><option value="starts_with">Начинается с</option><option value="equals">Полное совпадение</option></select><input name="matchValue" required maxlength="160" placeholder="Фраза-триггер"><select name="actionType"><option value="reply">Ответить текстом</option><option value="grant">Начислить внутренние жетоны</option></select><textarea name="actionValue" required maxlength="1000" placeholder="Текст ответа или количество жетонов 1–1000"></textarea><button type="submit">Создать триггер</button></form></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Приветствие участников</h3></div><form class="rim-zc-form" data-zcf="join"><input name="name" required maxlength="80" placeholder="Название приветствия"><textarea name="text" required maxlength="1000" placeholder="Текст приветствия"></textarea><button type="submit">Создать приветствие</button></form></section>' +
       '<section class="rim-zc-card"><div class="rim-zc-section-head"><h3>Своя команда</h3></div><form class="rim-zc-form" data-zcf="command"><input name="command" required maxlength="1000" placeholder="Например: меню или триггер список"><button type="submit">Отправить команду</button></form><p class="rim-zc-note">Поддерживаются русские команды и прежний формат со слешем. Жетоны — внутренняя игровая единица.</p></section></section>';
+  }
+
+  async #refreshAnalytics(conversationId) {
+    const target = this.root?.querySelector?.('[data-zc-analytics]');
+    if (!target || !this.client?.rpc) return;
+    try {
+      const result = await this.client.rpc('rim_zladen_get_group_analytics', {
+        p_conversation_id: conversationId
+      });
+      if (result.error) throw result.error;
+      if (String(this.group?.id) !== String(conversationId)) return;
+      const stats = result.data || {};
+      const number = value => new Intl.NumberFormat('ru-RU').format(Number(value) || 0);
+      const date = value => {
+        const timestamp = Date.parse(value || '');
+        return Number.isFinite(timestamp)
+          ? new Date(timestamp).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+          : '—';
+      };
+      const metric = (label, value) =>
+        '<div class="rim-zc-analytics-stat"><b>' + number(value) + '</b><small>' + label + '</small></div>';
+      const top = Array.isArray(stats.top_members) ? stats.top_members : [];
+      const actions = Array.isArray(stats.recent_actions) ? stats.recent_actions : [];
+      const topHtml = top.length
+        ? top.map((row, index) =>
+          '<div class="rim-zc-analytics-row"><span><b>' + (index + 1) + '. ' +
+          escapeHtml(row.display_name || row.username || 'Участник') + '</b><small>' +
+          escapeHtml(row.username ? '@' + row.username : 'Участник группы') + '</small></span><span><b>' +
+          number(row.message_count) + '</b><small>сообщений</small></span></div>'
+        ).join('')
+        : '<p class="rim-zc-note">Пока нет накопленной статистики активности.</p>';
+      const actionHtml = actions.length
+        ? actions.map(row =>
+          '<div class="rim-zc-analytics-row"><span><b>' +
+          escapeHtml(String(row.action || 'Действие').replace(/[_-]+/g, ' ')) +
+          '</b><small>Модерация группы</small></span><small>' + escapeHtml(date(row.created_at)) + '</small></div>'
+        ).join('')
+        : '<p class="rim-zc-note">Недавних действий модерации нет.</p>';
+      const current = this.root?.querySelector?.('[data-zc-analytics]');
+      if (!current) return;
+      current.innerHTML =
+        '<div class="rim-zc-section-head"><h3>Аналитика группы</h3><small>Обновлено: ' + escapeHtml(date(stats.generated_at)) + '</small></div>' +
+        '<div class="rim-zc-analytics-grid">' +
+          metric('Участники', stats.member_count) +
+          metric('Сообщения', stats.message_count) +
+          metric('Активны за 7 дней', stats.active_members_7d) +
+          metric('Предупреждения', stats.active_warnings) +
+          metric('Активные муты', stats.active_mutes) +
+          metric('Блокировки', stats.active_bans) +
+        '</div>' +
+        '<div class="rim-zc-analytics-list"><div class="rim-zc-section-head"><h3>Активные участники</h3><small>Топ-5 по сообщениям</small></div>' +
+        topHtml + '</div>' +
+        '<div class="rim-zc-analytics-list"><div class="rim-zc-section-head"><h3>Последние действия</h3><small>' + number(stats.moderation_actions) + ' всего</small></div>' +
+        actionHtml + '</div>';
+    } catch (error) {
+      this.logger?.warn?.('zladen.console.analytics_failed', { message: error?.message });
+      const current = this.root?.querySelector?.('[data-zc-analytics]');
+      if (current && String(this.group?.id) === String(conversationId)) {
+        current.innerHTML = '<div class="rim-zc-section-head"><h3>Аналитика группы</h3></div><p class="rim-zc-note">Аналитика временно недоступна. Остальные настройки Злыди продолжают работать.</p>';
+      }
+    }
   }
 
   async #click(event) {
