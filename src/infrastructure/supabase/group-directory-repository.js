@@ -16,12 +16,12 @@ export class GroupDirectoryRepository {
       : DEFAULT_GROUP_DIRECTORY_LIMIT;
   }
 
-  async getDirectory(userId) {
+  async getDirectory(userId, { search = '' } = {}) {
     if (!userId) return Err(new Error('Для каталога групп требуется вход в РИМ.'));
 
     try {
       const result = await this.client.rpc('rim_group_directory_list', {
-        p_search: '',
+        p_search: String(search || '').trim().slice(0, 120),
         p_limit: this.limit,
         p_offset: 0
       });
