@@ -348,16 +348,7 @@
     "first_login_bootstrap": "AppBootstrapController single-flights concurrent auth-state and explicit sign-in initialization; INITIAL_SESSION restores an existing session through the same startup path.",
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
-    "production_migration_ledger": {
-      "applied": 208,
-      "repository_sources": 208,
-      "exact_matches": 208,
-      "missing_sources": 0,
-      "duplicate_local_versions": 0,
-      "unregistered_local_versions": 0,
-      "db_push_allowed": false,
-      "latest_version": "20261218113046"
-    },
+    "production_migration_ledger": "Production migration ledger revalidated 2026-12-18: 209 applied versions; repository contains 209 executable migration sources; all 209 version identifiers match. Latest version 20261218153228. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
       "generated_assets_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238",
@@ -1353,5 +1344,12 @@
     "pending_custom_bot_updates": 19,
     "running_runtime_rows": 0,
     "dead_lettered_updates": 0
+  },
+  "iteration_250": {
+    "status": "production_migration_applied_ci_pending",
+    "production_migration": "20261218153228",
+    "summary": "Zlydia E2E scope hardening migration is present in the production migration ledger and local source. The migration replaces dispatcher functions with scope-aware privacy guards. Full PostgreSQL replay/semantic regression and CI acceptance are required before release sign-off.",
+    "source": "supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql",
+    "host_note": "This migration does not provision the custom bot runtime host."
   }
 }
