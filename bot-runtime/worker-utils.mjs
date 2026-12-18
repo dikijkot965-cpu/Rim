@@ -28,22 +28,9 @@ export function assertUpdatePayloadSize(update, maxBytes = 256 * 1024) {
   return byteLength;
 }
 
-export function mergeBotPages(primary, wrapped, limit) {
-  const seen = new Set();
-  const merged = [];
-  for (const bot of [...(primary || []), ...(wrapped || [])]) {
-    if (!bot?.id || seen.has(bot.id)) continue;
-    seen.add(bot.id);
-    merged.push(bot);
-    if (merged.length >= limit) break;
-  }
-  return merged;
-}
-
-export function getNextBotCursor(primary, merged) {
-  const primaryLastId = Array.isArray(primary) ? primary[primary.length - 1]?.id : null;
-  const mergedLastId = Array.isArray(merged) ? merged[merged.length - 1]?.id : null;
-  return primaryLastId ?? mergedLastId ?? null;
+export function getNextBotCursor(page, pageSize) {
+  if (!Array.isArray(page) || !Number.isInteger(pageSize) || pageSize < 1 || page.length < pageSize) return null;
+  return page[page.length - 1]?.id ?? null;
 }
 
 export function isRuntimeReady(lastSuccessfulTickAt, now = Date.now(), maxAgeMs = 60_000) {
