@@ -85,9 +85,15 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.equal(ledger.production_applied_migration_count, 210);
   assert.equal(ledger.repository_migration_file_count, 210);
   assert.equal(ledger.exact_version_matches, 210);
+  assert.equal(ledger.applied_migrations_missing_local_source, 0);
+  assert.deepEqual(ledger.duplicate_local_versions, []);
+  assert.deepEqual(ledger.unregistered_local_versions, []);
   assert.equal(moduleMap.verification.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.verification.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.verification.production_migration_ledger.exact_matches, ledger.exact_version_matches);
+  assert.equal(moduleMap.verification.production_migration_ledger.missing_sources, 0);
+  assert.equal(moduleMap.verification.production_migration_ledger.duplicate_local_versions, 0);
+  assert.equal(moduleMap.verification.production_migration_ledger.unregistered_local_versions, 0);
   assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
