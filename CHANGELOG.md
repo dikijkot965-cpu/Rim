@@ -150,3 +150,5 @@
 - The private Telegram bot supports bounded image relay in both directions (JPG, PNG, WEBP, GIF up to 5 MiB). Permanent validation failures are acknowledged without webhook retry loops; transient errors remain retryable. Successfully persisted files are retained if the Telegram acknowledgement fails.
 - Supabase Edge Function v15 is ACTIVE; deployed bundle SHA-256 `43204e0b0539d2949b4edfd21d0da4547082b27dd892a4c981604abf5aa06e40`, source commit `5b98abec99ca3cab8ba6b93e5cc535ad0780f238`. Telegram OIDC remains v12.
 - Production migration parity is 194/194. CI: 1,673/1,673 unit/regression tests, 6/6 Signal Relay tests, 3/3 Chromium smoke tests, PostgreSQL private-image/history integration, platform hardening, Cloudflare build and Pages deployment passed. Live linked-user acceptance remains outstanding.
+
+- Enable RLS and revoke direct API-role access on the private E2E activation context; preserve trusted SECURITY DEFINER behavior with an isolated PostgreSQL regression test.

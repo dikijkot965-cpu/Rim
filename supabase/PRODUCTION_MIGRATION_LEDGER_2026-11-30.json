@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-18",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 204,
-  "repository_migration_file_count": 204,
-  "exact_version_matches": 204,
+  "production_applied_migration_count": 205,
+  "repository_migration_file_count": 205,
+  "exact_version_matches": 205,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1232,6 +1232,12 @@
       "version": "20261218085853",
       "name": "rim_zladen_localize_buy_usage",
       "source_path": "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261218090742",
+      "name": "rim_e2e_activation_context_enable_rls",
+      "source_path": "supabase/migrations/20261218090742_rim_e2e_activation_context_enable_rls.sql",
       "source_status": "present"
     }
   ],
