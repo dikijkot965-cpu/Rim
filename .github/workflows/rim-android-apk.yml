@@ -61,12 +61,9 @@ jobs:
           script: |
             adb install -r native/android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n app.rim.android/.MainActivity
-            adb shell pidof app.rim.android
+            adb shell pidof app.rim.android >/dev/null
             adb logcat -d -s AndroidRuntime:E | tee /tmp/rim-android-runtime.log
-            if grep -q "FATAL EXCEPTION" /tmp/rim-android-runtime.log; then
-              cat /tmp/rim-android-runtime.log
-              exit 1
-            fi
+            grep -q "FATAL EXCEPTION" /tmp/rim-android-runtime.log && { cat /tmp/rim-android-runtime.log; exit 1; } || true
       - name: Verify APK exists and report metadata
         run: |
           test -s native/android/app/build/outputs/apk/debug/app-debug.apk
