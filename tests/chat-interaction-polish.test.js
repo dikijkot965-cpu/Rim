@@ -35,3 +35,15 @@ test('profile, message reactions and header gesture contracts remain present', a
   assert.match(shell, /520\)/);
   assert.match(shell, /rimSearchInConversation/);
 });
+
+
+test('message action sheet has accessible dialog semantics and seasonal sticker set is theme-gated', async () => {
+  const renderer = await readFile(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
+  assert.match(renderer, /aria-label="Действия с сообщением"/);
+  assert.match(renderer, /rim-msg-sheet-grab/);
+  assert.match(renderer, /viewportWidth <= 600/);
+  assert.match(html, /rim-seasonal-sticker/);
+  assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
+});
