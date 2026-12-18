@@ -7,7 +7,7 @@
 
 ## Current production state — 2026-12-18
 
-- Zlydya engineering batch on `main`: owner profile editor is now exposed from Settings with avatar preview; staged SQL adds command-dispatch fast paths, Russian moderation aliases, message reply threading and persistent arcade games. These SQL files are under `supabase/archive/unapplied/`; no production migration was applied. Full CI is the acceptance gate. The arcade games currently use chat commands and text/emoji output; animated wheel/barrel artwork is not yet implemented.
+- Zlydya engineering batch on `main`: owner profile editor is exposed from Settings with avatar preview; the Russian-first command runtime, moderation aliases and automatic reply-parent trigger are deployed under production migrations `20261218083541`, `20261218084124` and `20261218084224`. Separate profile/owner-navigation and onboarding-copy SQL remains under `supabase/archive/unapplied/` pending isolated validation and explicit deployment.
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 

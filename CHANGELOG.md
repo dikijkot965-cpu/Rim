@@ -1,6 +1,7 @@
 ## Unreleased — production verification — 2026-12-18
 
 - Reconcile the current production migration ledger and architecture map at 200/200; keep broad `db push` disabled.
+- Keep the unregistered Zlydya onboarding-copy SQL under `supabase/archive/unapplied/` until isolated validation and explicit deployment, preserving exact production migration parity.
 - Verify production RIN v17 and E2E device-link v3/relay v4 against mainline source; record the remaining two-account and device-recovery acceptance gates.
 - Fix two stale test contracts for the music API rate limiter and RIM Auto Lab JWT validation; current full regression rerun is in progress.
 - Serialize Android emulator CI, extend boot timeout, and retain the Android 15 emulator smoke as a release gate until it completes.
