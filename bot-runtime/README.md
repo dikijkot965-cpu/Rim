@@ -8,6 +8,7 @@ This service is the separate execution plane for user-authored bot JavaScript. I
 - Rotates through active bots in bounded pages so bots beyond the first batch are not starved.
 - Claims each running bot through an atomic heartbeat lease; a second runtime instance cannot process the same bot while its lease is fresh.
 - Runs each bot's `entry_file` in a persistent `isolated-vm` isolate.
+- Tracks asynchronous bridge calls (`sendMessage`, `setMyCommands`) and drains them before acknowledging an update, so a handler that starts a bridge operation without awaiting it cannot silently lose that side effect at acknowledgement.
 - Exposes only the `RIM` facade to untrusted code: `RIM.onMessage(handler)`, `RIM.sendMessage(chatId,text)`, `RIM.setMyCommands(commands)`, and `RIM.log(...values)`.
 - Does not expose Node.js globals, `require`, `process`, environment variables, the Supabase key, unrestricted `fetch`, or filesystem access to bot code.
 - Enforces per-isolate memory, source-size, payload-size and execution-time limits. Failed updates use bounded exponential retries and move to a dead-letter state after five attempts. The Docker container is read-only, non-root, drops Linux capabilities, and has an overall memory/CPU/PID budget.
