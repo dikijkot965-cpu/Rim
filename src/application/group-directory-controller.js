@@ -149,19 +149,23 @@ export class GroupDirectoryController {
     if (action === 'join') {
       if (button.disabled) return false;
       button.disabled = true;
+      button.setAttribute?.('aria-busy', 'true');
       let result;
       try {
         result = await this.groupCommands?.joinPublic?.(id);
       } catch (error) {
         button.disabled = false;
+        button.removeAttribute?.('aria-busy');
         throw error;
       }
       if (!result?.ok) {
         button.disabled = false;
+        button.removeAttribute?.('aria-busy');
         this.notify(result?.error?.message || 'Не удалось вступить в группу.');
         return false;
       }
       this.joinedIds.add(String(id));
+      this.notify('Вы вступили в группу.');
       this.window?.closeModal?.();
       this.dispose();
       return true;
