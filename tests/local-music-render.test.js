@@ -62,12 +62,12 @@ test('catalog actions respect provider capabilities and do not expose unsupporte
   const catalog = await readFile(new URL('../src/features/audius-catalog.js', import.meta.url), 'utf8');
   const youtube = await readFile(new URL('../src/features/youtube-music-catalog.js', import.meta.url), 'utf8');
   assert.match(source, /data-catalog-download/);
-  assert.match(source, /this\\.providers\\.downloadUrl\\(track\\)/);
+  assert.match(source, /this\.providers\.downloadUrl\(track\)/);
   assert.doesNotMatch(source, /Загрузка: недоступна/);
   assert.ok(catalog.includes('downloadUrl(track)'));
   assert.match(youtube, /offset !== 0/);
   assert.doesNotMatch(source, /data-catalog-more|loadMoreCatalog|catalogHasMore|catalogOffset/);
-  assert.match(source, /limit: this\\.catalogPageSize, signal/);
+  assert.match(source, /limit: this\.catalogPageSize, signal/);
 });
 
 test('catalog download feedback does not claim provider success and errors are not mislabeled as empty results', async () => {
@@ -79,14 +79,6 @@ test('catalog download feedback does not claim provider success and errors are n
   assert.doesNotMatch(source, /!rows && this.catalogStatus && !this.catalogLoading/);
 });
 
-test('catalog pagination ignores results from a superseded search', async () => {
-  const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
-  const start = source.indexOf('  async loadMoreCatalog()');
-  const end = source.indexOf('  async playCatalogTrack(track)', start);
-  const method = source.slice(start, end);
-  assert.match(method, /const sequence = this\.catalogSearchSequence/);
-  assert.match(method, /if \(sequence !== this\.catalogSearchSequence \|\| query !== this\.catalogQuery\) return \[\]/);
-});
 
 test('music workspace combines Audius and optional YouTube Music metadata providers', async () => {
   const source = await readFile(new URL('../src/features/local-music.js', import.meta.url), 'utf8');
