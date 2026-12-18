@@ -187,7 +187,7 @@ export class MessageRepository {
       message_id: messageId,
       user_id: userId,
       emoji: String(emoji).slice(0, 16)
-    });
+    }, { onConflict: 'message_id,user_id,emoji' });
     return response.error ? Err(response.error) : Ok(true);
   }
 }
