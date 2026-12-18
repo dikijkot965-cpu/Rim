@@ -113,13 +113,14 @@ export class ChatInfoController {
       const name = escapeHtml(p.display_name || p.username || 'Участник');
       const uname = escapeHtml(p.username || '—');
       const glyph = escapeHtml((p.display_name || p.username || '?').slice(0, 1).toUpperCase());
-      return `<div class="rim-info-member">
+      return `<button class="rim-info-member rim-info-member-button" type="button" data-rim-info-action="profile" data-user-id="${escapeHtml(m.user_id)}" aria-label="Открыть профиль ${name}">
         <div class="rim-info-avatar">${glyph}</div>
         <div class="rim-info-member-copy">
           <div class="rim-info-member-name">${name}</div>
           <div class="rim-info-member-user">@${uname}</div>
         </div>
-      </div>`;
+        <span class="rim-info-member-chevron" aria-hidden="true">›</span>
+      </button>`;
     }).join('') || '<div class="empty-state">Участники не найдены.</div>';
 
     const groupAction = conversation.type === 'group'
