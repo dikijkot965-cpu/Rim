@@ -518,7 +518,9 @@ export class LocalMusicLibrary {
         : '<span>' + providerLabel + '</span>';
       return '<article class="rim-local-track rim-music-catalog-result"><div class="rim-local-track-top">' + artwork + '<div class="rim-local-track-title"><b>' + this.escape(track.title) + '</b><small>' + this.escape(track.artist) + (duration ? ' · ' + duration : '') + ' · ' + kindLabel + '</small></div></div><div class="rim-music-playback-actions">' + play + download + metadataAction + link + metadataLine + '</div></article>';
     }).join('');
-    const empty = !rows && this.catalogStatus.includes('Совпадений') ? '<p class="empty-state">Совпадений не найдено.</p>' : '';
+    const empty = !rows && this.catalogStatus.includes('не активирован')
+      ? '<p class="empty-state">Поиск YouTube Music пока не подключён к серверу RIM. <a href="https://music.youtube.com/search?q=' + encodeURIComponent(this.catalogQuery) + '" target="_blank" rel="noopener noreferrer">Открыть поиск в YouTube Music</a></p>'
+      : (!rows && this.catalogStatus.includes('не найдено') ? '<p class="empty-state">Совпадений не найдено.</p>' : '');
     const more = this.catalogHasMore
       ? '<div class="rim-music-catalog-more"><button class="action-btn" type="button" data-catalog-more' + (this.catalogLoadingMore ? ' disabled' : '') + '>' + (this.catalogLoadingMore ? 'Загружаем…' : 'Показать ещё') + '</button></div>'
       : '';
@@ -540,7 +542,7 @@ export class LocalMusicLibrary {
 
   updateCatalogPanel() {
     const status = this.root?.querySelector?.('[data-catalog-status]');
-    if (status) status.textContent = this.catalogLoading ? 'Ищем в подключённых музыкальных каталогах…' : this.catalogLoadingMore ? 'Загружаем следующую страницу каталога Audius…' : this.catalogStatus;
+    if (status) status.textContent = this.catalogLoading ? 'Ищем в YouTube Music…' : this.catalogLoadingMore ? 'Загружаем ещё результаты YouTube Music…' : this.catalogStatus;
     const results = this.root?.querySelector?.('[data-catalog-results]');
     if (results) results.innerHTML = this.renderCatalogResults();
   }
@@ -579,15 +581,15 @@ export class LocalMusicLibrary {
       const rows = await this.providers.search(normalized, { limit: this.catalogPageSize, offset: 0, signal });
       if (sequence !== this.catalogSearchSequence) return [];
       this.catalogTracks = new Map(rows.map(track => [String(track.id), track]));
-      this.catalogOffset = rows.filter(track => track.provider === 'audius').length;
-      this.catalogHasMore = this.catalogOffset === 30;
-      const sources = [...new Set(rows.map(track => track.source))].join(' + ');
+      this.catalogOffset = 0;
+      this.catalogHasMore = false;
+      const sources = 'YouTube Music';
       const youtubeStatus = this.providers.youtubeMusic?.enabled
         ? 'YouTube Music подключён.'
         : 'YouTube Music пока не подключён: требуется развернуть Music API и задать RIM_MUSIC_CONFIG.youtubeMusicApiBase.';
       this.catalogStatus = rows.length
         ? 'Найдено: ' + rows.length + '. Источники: ' + sources + '. ' + youtubeStatus
-        : (this.providers.youtubeMusic?.enabled ? 'Совпадений в подключённых каталогах не найдено.' : 'Сейчас доступен Audius. ' + youtubeStatus);
+        : (this.providers.youtubeMusic?.enabled ? 'В YouTube Music совпадений не найдено.' : 'Поиск YouTube Music ещё не активирован на сервере RIM. ' + youtubeStatus);
       return rows;
     } catch (error) {
       if (sequence !== this.catalogSearchSequence) return [];
@@ -615,9 +617,9 @@ export class LocalMusicLibrary {
         const id = String(track.id);
         if (!this.catalogTracks.has(id)) this.catalogTracks.set(id, track);
       }
-      this.catalogOffset += rows.filter(track => track.provider === 'audius').length;
-      this.catalogHasMore = rows.filter(track => track.provider === 'audius').length === 30;
-      this.catalogStatus = 'Загружено треков: ' + this.catalogTracks.size + '. Источники: Audius + YouTube Music.';
+      this.catalogOffset = 0;
+      this.catalogHasMore = false;
+      this.catalogStatus = 'Загружено результатов YouTube Music: ' + this.catalogTracks.size + '.';
       return rows;
     } catch (error) {
       if (sequence === this.catalogSearchSequence) {
