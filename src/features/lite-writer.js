@@ -147,7 +147,7 @@ export class LiteWriterWorkspace {
   }
 
   installStyles() {
-    if (document.getElementById('rim-lite-writer-v30-css')) return;
+    if (document.getElementById('rim-lite-writer-v31-css')) return;
     const style = document.createElement('style');
     style.id = 'rim-lite-writer-v30-css';
     style.textContent = `
@@ -160,7 +160,32 @@ export class LiteWriterWorkspace {
       #rimWriterEditor a{color:#245b9a;text-decoration:underline}
       .rim-writer-docs{overflow:auto}.rim-writer-doc{width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid transparent}
       .rim-writer-doc.active{border-color:var(--gold)}.rim-writer-paper{background:#fff!important;color:#252525!important}
-      @media(max-width:700px){#rimWriterToolbar{max-height:110px;overflow:auto;padding:6px}.rim-writer-paper{min-height:100%;padding:20px 16px!important}#rimWriterEditor{min-height:68vh;font-size:16px}}
+      #rimWorkspaceOverlay .rim-workspace-head{position:relative;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);background:linear-gradient(110deg,var(--panel),var(--panel2));}
+      #rimWorkspaceOverlay .rim-workspace-head h2{font:700 20px/1.2 'Playfair Display',Georgia,serif;letter-spacing:.01em}
+      #rimWorkspaceOverlay .rim-workspace-head button{min-height:40px}
+      #rimWriterToolbar{position:sticky;top:0;z-index:4;align-items:center;gap:6px;padding:9px 12px;scrollbar-width:thin}
+      #rimWriterToolbar button{min-height:38px;min-width:38px;padding:7px 11px;border-radius:10px;font-size:13px;font-weight:650;transition:background .15s ease,border-color .15s ease}
+      #rimWriterToolbar button:focus-visible,#rimWorkspaceOverlay button:focus-visible,#rimWorkspaceOverlay input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+      #rimWriterTitle{font-size:20px!important;font-weight:750!important}
+      #rimWriterFolder{max-width:145px;min-width:80px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text)}
+      #rimWriterEditor{max-width:760px;margin:0 auto;padding:0 12px 35vh}
+      .rim-writer-paper{border-radius:12px;box-shadow:0 12px 36px #00000018}
+      .rim-writer-footer{position:relative;background:var(--panel);align-items:center}
+      @media(max-width:700px){
+        #rimWorkspaceOverlay{padding:7px}
+        #rimWorkspaceOverlay .rim-workspace-head{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:8px 5px}
+        #rimWorkspaceOverlay .rim-workspace-head .grow{flex:1 1 auto}
+        #rimWorkspaceOverlay .rim-workspace-head h2{font-size:17px;white-space:nowrap}
+        #rimWorkspaceOverlay .rim-workspace-head button{min-height:37px;padding:7px 9px;font-size:12px;white-space:nowrap}
+        #rimWriterToolbar{flex-wrap:nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;padding:7px;overscroll-behavior-x:contain}
+        #rimWriterToolbar button{flex:0 0 auto;min-height:39px}
+        .rim-writer-titlebar{flex-wrap:wrap;gap:7px;padding:10px}
+        #rimWriterTitle{flex:1 1 100%;font-size:18px!important}
+        #rimWriterFolder{flex:1 1 35%;max-width:none}
+        .rim-writer-paper{min-height:100%;padding:20px 16px!important}
+        #rimWriterEditor{min-height:68vh;font-size:16px;padding-bottom:24vh}
+        .rim-writer-footer{gap:6px;padding:9px 10px;font-size:10px}
+      }
     `;
     document.head.append(style);
   }
@@ -178,8 +203,15 @@ export class LiteWriterWorkspace {
       void this.newDocument();
     });
     root.querySelector('[data-save]').addEventListener('click', () => this.save());
-    root.querySelector('[data-docs]').addEventListener('click', () => document.getElementById('rimWriterShell')?.classList.toggle('docs-open'));
-    root.querySelector('[data-tools]').addEventListener('click', () => document.getElementById('rimWriterShell')?.classList.toggle('tools-open'));
+    root.querySelector('[data-docs]').addEventListener('click', event => {
+      const open = document.getElementById('rimWriterShell')?.classList.toggle('docs-open') || false;
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+    });
+    root.querySelector('[data-tools]').addEventListener('click', event => {
+      const open = document.getElementById('rimWriterShell')?.classList.toggle('tools-open') || false;
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+      event.currentTarget.title = open ? 'Скрыть форматирование' : 'Показать форматирование';
+    });
     root.querySelector('#rimWriterTitle').addEventListener('input', () => this.schedule());
     root.querySelector('#rimWriterEditor').addEventListener('input', () => { this.updateCount(); this.schedule(); });
     root.querySelector('#rimWriterToolbar').addEventListener('click', event => {
