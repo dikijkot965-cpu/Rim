@@ -75,8 +75,8 @@ INSERT INTO public.conversation_members(conversation_id,user_id,role)
 VALUES ('b1000000-0000-4000-8000-000000000006','b2000000-0000-4000-8000-000000000001','member');
 
 \echo 'Apply production public group privacy migration'
-\i ../../supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql
-\i ../../supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql
+\i supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql
+\i supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql
 
 DO $grants$
 BEGIN
