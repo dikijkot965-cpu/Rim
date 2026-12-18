@@ -178,6 +178,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/zladen-e2e-scope-guard.integration.sql
 
+      - name: Verify Zlydia message statistics are limited to installed ordinary groups
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_zladen_stats_privacy_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_zladen_stats_privacy_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/zladen-message-stats-privacy.integration.sql
+
       - name: Verify custom bot runtime queue leases, retries and E2E isolation
         env:
           PGPASSWORD: postgres
