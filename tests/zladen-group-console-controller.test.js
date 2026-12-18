@@ -161,9 +161,10 @@ test('Russian command allowlist covers server-supported commands but rejects ord
     'команды', 'баланс', 'пинг', 'инфо', 'бан @user причина', 'разбан @user',
     'мут @user 10 причина', 'размут @user', 'кик @user', 'варн @user причина',
     'фильтр слово добавить фраза', 'триггеры список', 'клан создать slug',
+    'псевдоним добавить test команда', 'правакоманд список',
     'установитьправила текст', 'приветствие текст'
   ]) assert.equal(isZladenCommandText(command), true, command);
-  for (const text of ['просто обычное сообщение', 'дуэль начать', 'игра начать', 'меню\\nбан @user']) {
+  for (const text of ['просто обычное сообщение', 'дуэль начать', 'игра начать', 'напоминание список', 'меню\\nбан @user']) {
     assert.equal(isZladenCommandText(text), false, JSON.stringify(text));
   }
 });
