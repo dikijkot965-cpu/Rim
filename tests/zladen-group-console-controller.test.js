@@ -16,7 +16,7 @@ test('Zladen trigger form builds a valid message-reply command', () => {
       actionType: 'reply',
       actionValue: 'Здравствуйте!'
     }),
-    '/trigger add greeting | contains:добрый день | reply:Здравствуйте!'
+    'триггер добавить greeting | contains:добрый день | reply:Здравствуйте!'
   );
 });
 
@@ -29,7 +29,7 @@ test('Zladen trigger form bounds daily point grants and rejects command injectio
       actionType: 'grant',
       actionValue: '25'
     }),
-    '/trigger add daily-welcome | starts_with:привет | grant:25'
+    'триггер добавить daily-welcome | starts_with:привет | grant:25'
   );
   assert.throws(() => buildZladenTriggerCommand({
     name: 'bad|name', matchType: 'contains', matchValue: 'привет',
@@ -48,7 +48,7 @@ test('Zladen trigger form bounds daily point grants and rejects command injectio
 test('Zladen join trigger form creates a safe greeting command', () => {
   assert.equal(
     buildZladenJoinTriggerCommand({ name: 'new-member', text: 'Добро пожаловать!' }),
-    '/trigger join_add new-member | reply:Добро пожаловать!'
+    'триггер приветствие new-member | reply:Добро пожаловать!'
   );
 });
 
@@ -123,7 +123,7 @@ test('Russian natural-language commands are accepted without a slash', () => {
   for (const command of ['меню', 'помощь', 'бан @user причина', 'мут @user 10 причина', 'разбан @user', 'правила']) {
     assert.equal(isZladenCommandText(command), true, command);
   }
-  for (const text of ['', 'просто обычное сообщение', '/menu\\nban @user', 'меню\\u0000']) {
+  for (const text of ['', 'просто обычное сообщение', '/menu\nban @user', 'меню\u0000']) {
     assert.equal(isZladenCommandText(text), false, JSON.stringify(text));
   }
 });
