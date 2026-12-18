@@ -92,12 +92,13 @@ INSERT INTO public.rim_zladen_chat_member_stats(conversation_id,user_id,message_
   ('90000000-0000-4000-8000-000000000015', '92000000-0000-4000-8000-000000000001', 5);
 
 \echo 'Apply staged Zlydia message-statistics privacy fix'
-\i supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql
+\i supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql
+\i supabase/archive/unapplied/20261218170000_rim_zladen_activity_stats_legacy_cleanup.sql
 
 -- Recreate the actual production AFTER INSERT trigger target from Iteration 138.
-CREATE TRIGGER rim_zladen_track_message_stats
+CREATE TRIGGER rim_zladen_track_member_message
 AFTER INSERT ON public.chat_messages
-FOR EACH ROW EXECUTE FUNCTION private.rim_zladen_track_message_stats();
+FOR EACH ROW EXECUTE FUNCTION private.rim_zladen_track_member_message();
 
 -- Ordinary installed group: count metadata, but never store message content.
 INSERT INTO public.chat_messages(id, conversation_id, sender_id, body, created_at) VALUES
