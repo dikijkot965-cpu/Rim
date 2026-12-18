@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const runtime = readFileSync(new URL('../supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql', import.meta.url), 'utf8');
 const pluralFirst = readFileSync(new URL('../supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
 const plural = readFileSync(new URL('../supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql', import.meta.url), 'utf8');
+const onboarding = readFileSync(new URL('../supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql', import.meta.url), 'utf8');
 
 test('Russian command runtime normalizes aliases without rewriting the user message', () => {
   assert.match(runtime, /create or replace function private\.rim_zladen_command_token/);
@@ -41,4 +42,12 @@ test('plural trigger alias migrations are safe to replay', () => {
   assert.ok(pluralFirst.includes("if position('when ''триггеры'' then ''/trigger''' in v_definition)=0 then"));
   assert.ok(plural.includes("if v_definition = v_original and position('when ''триггеры'' then ''/trigger''' in v_definition)=0 then"));
   assert.ok(plural.includes("Could not add plural trigger alias to command normalizer"));
+});
+
+test('onboarding, help and menu copy are Russian-first while slash aliases remain compatible', () => {
+  assert.match(onboarding, /when 'команды' then '\/menu'/);
+  assert.match(onboarding, /Напиши «меню»/);
+  assert.match(onboarding, /бан @username причина/);
+  assert.match(onboarding, /Команды вводятся обычными русскими словами, без слеша/);
+  assert.match(onboarding, /Фильтры Злыди: фильтр ссылки вкл/);
 });
