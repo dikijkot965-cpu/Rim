@@ -239,3 +239,62 @@ test('a command lookup finishing after the console switches groups cannot post i
   assert.equal(await sending, false);
   assert.equal(inserted.length, 0);
 });
+
+
+test('late analytics responses from a previous group cannot overwrite the current group panel', async () => {
+  const analytics = new Map();
+  let activeTarget = null;
+  const root = {
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector(selector) { return selector === '[data-zc-analytics]' ? activeTarget : null; }
+  };
+  const client = {
+    from(table) {
+      if (table === 'conversations') {
+        let id = '';
+        return {
+          select() { return this; },
+          eq(_column, value) { id = value; return this; },
+          maybeSingle: async () => ({
+            data: { id, type: 'group', title: id, created_by: 'u1', e2e_mode: 'off' },
+            error: null
+          })
+        };
+      }
+      if (table === 'conversation_members') return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: { role: 'owner' }, error: null })
+      };
+      throw new Error('unexpected table ' + table);
+    },
+    rpc(_name, args) {
+      return new Promise(resolve => analytics.set(args.p_conversation_id, resolve));
+    }
+  };
+  const controller = new ZladenGroupConsoleController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    zladenService: { getPublicProfile: async () => ({ ok: false }) },
+    documentRef: { querySelector: () => root },
+    windowRef: {
+      showModal(html) {
+        activeTarget = { innerHTML: html };
+      }
+    },
+    notify: () => {}
+  });
+  await controller.open('g1');
+  const firstTarget = activeTarget;
+  await controller.open('g2');
+  const secondTarget = activeTarget;
+  analytics.get('g1')({ data: { member_count: 111, top_members: [], recent_actions: [] }, error: null });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(firstTarget.innerHTML.includes('111'), false);
+  assert.equal(secondTarget.innerHTML.includes('111'), false);
+  analytics.get('g2')({ data: { member_count: 222, top_members: [], recent_actions: [] }, error: null });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(secondTarget.innerHTML, /222/);
+  controller.dispose();
+});
