@@ -260,3 +260,30 @@ BEGIN
   END IF;
 END
 $dispatcher_contract$;
+
+-- Positive-path regression: the shared guard must not disable normal, non-secret groups.
+INSERT INTO public.conversations(id,type,created_by,description,is_private,e2e_mode,is_secret)
+VALUES ('00000000-0000-0000-0000-000000000104','group','00000000-0000-0000-0000-000000000003','ordinary group',false,'off',false);
+
+INSERT INTO public.conversation_members(conversation_id,user_id,role)
+VALUES ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','owner');
+
+INSERT INTO public.chat_messages(conversation_id,sender_id,body,client_message_id)
+VALUES ('00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000003','Обычное сообщение','ordinary-scope-positive-path');
+
+DO $assert_ordinary_scope_still_works$
+DECLARE
+  v_count integer;
+  v_message_count bigint;
+BEGIN
+  SELECT count(*), coalesce(max(message_count),0)
+  INTO v_count, v_message_count
+  FROM public.rim_zladen_chat_member_stats
+  WHERE conversation_id='00000000-0000-0000-0000-000000000104'
+    AND user_id='00000000-0000-0000-0000-000000000003';
+
+  IF v_count <> 1 OR v_message_count <> 1 THEN
+    RAISE EXCEPTION 'ordinary non-secret group activity was unexpectedly blocked (rows=%, messages=%)', v_count, v_message_count;
+  END IF;
+END
+$assert_ordinary_scope_still_works$;
