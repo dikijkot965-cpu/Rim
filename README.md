@@ -24,7 +24,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Не выполнять общий `supabase db push`; использовать только reviewed, versioned migrations с отдельным live-schema diff.
 
 Подробные evidence и release gates: [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) и [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md).
-## Последняя инженерная работа — Iteration 216 (05.12.2026)
+## Историческая инженерная работа — Iteration 216 (05.12.2026)
 
 - Production migration `20261205062828_rim_iteration_216_group_role_mutation_serialization` locks the parent group and target membership before role updates, rechecks manager authority, preserves the owner role and rejects null/unsupported role values.
 
