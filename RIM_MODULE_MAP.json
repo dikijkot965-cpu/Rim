@@ -349,14 +349,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 209,
-      "repository_sources": 209,
-      "exact_matches": 209,
+      "applied": 210,
+      "repository_sources": 210,
+      "exact_matches": 210,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
       "db_push_allowed": false,
-      "latest_version": "20261218153228"
+      "latest_version": "20261218154535"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1104,14 +1104,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 209,
-    "repository_sources": 209,
-    "exact_matches": 209,
+    "applied": 210,
+    "repository_sources": 210,
+    "exact_matches": 210,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261218153228"
+    "latest_version": "20261218154535"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
@@ -1360,5 +1360,12 @@
     "summary": "Zlydia E2E scope hardening migration is present in the production migration ledger and local source. The migration replaces dispatcher functions with scope-aware privacy guards. Full PostgreSQL replay/semantic regression and CI acceptance are required before release sign-off.",
     "source": "supabase/migrations/20261218153228_rim_zladen_e2e_scope_hardening.sql",
     "host_note": "This migration does not provision the custom bot runtime host."
+  },
+  "iteration_251": {
+    "status": "production_applied_verified",
+    "production_migration": "20261218154535_rim_zladen_member_stats_install_scope",
+    "summary": "The active Zlydia message-statistics trigger now records aggregate activity only for ordinary groups where the active system bot is a member. E2E pending/required and secret scopes remain excluded. PostgreSQL 17 integration passed; live catalog confirms both scope and installation guards, with no API-role direct execute and no existing statistics rows outside installed groups.",
+    "source": "supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql",
+    "db_push_allowed": false
   }
 }
