@@ -1,8 +1,21 @@
 \set ON_ERROR_STOP on
 
 CREATE SCHEMA IF NOT EXISTS private;
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
+DO $roles$
+BEGIN
+  CREATE ROLE anon NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN
+  NULL;
+END
+$roles$;
+
+DO $roles$
+BEGIN
+  CREATE ROLE authenticated NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN
+  NULL;
+END
+$roles$;
 
 CREATE TABLE public.conversations (
   id uuid PRIMARY KEY,
