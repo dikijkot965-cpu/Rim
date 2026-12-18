@@ -127,6 +127,8 @@ export class ConversationShellController {
     if (this.activeConversation?.type !== 'direct') return;
     const rail = this.getEl('rimChatHeadActionsLeft');
     if (!rail) return;
+    const more = this.getEl('rimChatMoreBtn');
+    if (more) more.hidden = false;
     rail.querySelector?.('button[onclick="openChatInfo()"]')?.remove?.();
     const search = rail.querySelector?.('button[onclick="rimSearchInConversation()"]');
     if (!rail.querySelector?.('.rim-chat-call-placeholder')) {
