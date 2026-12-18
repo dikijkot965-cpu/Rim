@@ -39,5 +39,5 @@ test('settings expose the seasonal New Year theme option', () => {
   const controller=new SettingsShellController({getTheme:()=> 'new-year',showModal:html=>pages.push(html),documentRef:{querySelector(){return null;},getElementById(){return null;}},windowRef:{}});
   controller.open();
   assert.match(pages[0],/value="new-year" selected/);
-  assert.match(pages[0],/Новогодняя/);
+  assert.match(pages[0],/Новый год/);
 });
