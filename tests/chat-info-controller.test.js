@@ -224,3 +224,23 @@ test('secret direct chat with off or pending E2E mode remains quarantined', asyn
     assert.doesNotMatch(modalHtml, /accept-secret-invitation|decline-secret-invitation|cancel-secret-invitation/);
   }
 });
+
+test('group member profile action routes to the selected public profile', async () => {
+  let html=''; let clickHandler=null; let opened='';
+  const modal={addEventListener(type,fn){if(type==='click')clickHandler=fn;},removeEventListener(){}};
+  const doc={getElementById:id=>id==='modalRoot'?{querySelector:()=>modal}:null,querySelector:()=>null};
+  const controller=new ChatInfoController({
+    client:{from(){return {select(){return this;},eq(){return Promise.resolve({data:[{user_id:'u1'},{user_id:'u2'}],error:null});}};}},
+    getActiveConversation:()=>({id:'c1',type:'group'}),
+    getProfiles:async()=>({u1:{username:'owner',display_name:'Owner'},u2:{username:'reader',display_name:'Reader'}}),
+    showModal:value=>{html=value;},
+    documentRef:doc,
+    windowRef:{document:doc,openUserProfile:id=>{opened=id;},closeModal(){}}
+  });
+  await controller.open();
+  assert.match(html,/data-rim-info-action="profile"/);
+  assert.match(html,/data-user-id="u2"/);
+  assert.doesNotMatch(html,/onclick=/i);
+  clickHandler({target:{closest:selector=>selector==='[data-rim-info-action]'?{dataset:{rimInfoAction:'profile',userId:'u2'}}:null}});
+  assert.equal(opened,'u2');
+});
