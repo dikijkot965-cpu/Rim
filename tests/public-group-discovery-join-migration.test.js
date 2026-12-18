@@ -54,6 +54,8 @@ test('the public directory uses a minimal authenticated-only SECURITY DEFINER pr
   assert.match(directoryRpcSql, /conversation\.is_private = false[\s\S]*?conversation\.is_secret = false/i);
   assert.match(directoryRpcSql, /not in\s*\('pending',\s*'required'\)/i);
   assert.match(directoryRpcSql, /least\(greatest\(coalesce\(p_limit, 100\), 1\), 100\)/i);
+  assert.match(directoryRpcSql, /least\(greatest\(coalesce\(p_offset, 0\), 0\), 10000\)/i);
+  assert.match(directoryRpcSql, /order by conversation\.created_at desc, conversation\.id desc/i);
   assert.match(directoryRpcSql, /revoke all on function public\.rim_group_directory_list\(text, integer, integer\) from public, anon/i);
   assert.match(directoryRpcSql, /grant execute on function public\.rim_group_directory_list\(text, integer, integer\) to authenticated/i);
   assert.match(privacyIntegration, /direct SELECT on conversations/i);
