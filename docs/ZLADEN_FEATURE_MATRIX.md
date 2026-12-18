@@ -99,3 +99,14 @@
 - В текущую серверную конфигурацию не включены механики, требующие отдельной проверки безопасности, модерации, приватности и влияния на пользователей.
 - Текущие подтверждённые возможности бота не зависят от этих архивных предложений.
 
+
+
+## Reliability update — Iteration 249
+
+- System-bot Edge Function calls now return typed Result failures for network exceptions and malformed responses; caller payloads cannot override the selected action.
+- Avatar updates validate file size/type and clean up newly uploaded objects after failed profile updates.
+- Group-console navigation and analytics are protected against stale asynchronous responses.
+- Command submission captures the selected conversation and user identity before awaiting authorization; it cannot redirect a pending command into a different group after navigation.
+- Command-producing controls are disabled until Zlydya is confirmed as a member of the group.
+- Regression tests were added for action precedence, rejected network calls, malformed payloads, out-of-order group opens, stale analytics, switched-group command submission and membership gating.
+- CI for this final test commit has not yet been confirmed. These changes are committed to main, not yet declared release-verified.
