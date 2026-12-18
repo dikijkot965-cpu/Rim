@@ -6,6 +6,7 @@ const migration = fs.readFileSync(new URL('../supabase/migrations/20261218153228
 const helpGuard = fs.readFileSync(new URL('../supabase/migrations/20261128054228_rim_iteration_183_zladen_help_secret_scope_guard.sql', import.meta.url), 'utf8');
 const controller = fs.readFileSync(new URL('../src/application/zladen-group-console-controller.js', import.meta.url), 'utf8');
 const installScopedStatsFix = fs.readFileSync(new URL('../supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql', import.meta.url), 'utf8');
+const legacyStatsCleanup = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218170000_rim_zladen_activity_stats_legacy_cleanup.sql', import.meta.url), 'utf8');
 
 const dispatchers = [
   'rim_zladen_before_message_controls',
@@ -101,17 +102,20 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
 });
 
 
-test('the actual Iteration 138 statistics trigger target is replaced with an install-scoped privacy guard', () => {
-  const platform = fs.readFileSync(new URL('../supabase/migrations/20261122122642_rim_iteration_138_zladen_platform_schema.sql', import.meta.url), 'utf8');
-  const stagedStatsFix = fs.readFileSync(new URL('../supabase/archive/unapplied/20261218170000_rim_zladen_message_stats_install_scope.sql', import.meta.url), 'utf8');
-  assert.match(platform, /create trigger rim_zladen_track_message_stats after insert on public\.chat_messages\s+for each row execute function private\.rim_zladen_track_message_stats\(\)/i);
-  assert.match(stagedStatsFix, /create or replace function private\.rim_zladen_track_message_stats\(\)/i);
-  assert.match(stagedStatsFix, /private\.rim_zladen_scope_is_excluded\(v_group\.e2e_mode, v_group\.is_secret\)/i);
-  assert.match(stagedStatsFix, /from public\.conversation_members[\s\S]*user_id = v_bot_id/i);
-  assert.match(stagedStatsFix, /least\([\s\S]*first_message_at/);
-  assert.match(stagedStatsFix, /greatest\([\s\S]*last_message_at/);
+test('the applied Zlydia statistics trigger is installation-scoped and legacy out-of-scope counters are staged for cleanup', () => {
+  assert.ok(installScopedStatsFix.includes('CREATE OR REPLACE FUNCTION private.rim_zladen_track_member_message()'));
+  assert.ok(installScopedStatsFix.includes('private.rim_zladen_scope_is_excluded(v_group.e2e_mode, v_group.is_secret)'));
+  assert.ok(installScopedStatsFix.includes('FROM public.conversation_members'));
+  assert.ok(installScopedStatsFix.includes('user_id = v_bot_id'));
+  assert.ok(installScopedStatsFix.includes('new.sender_id = v_bot_id'));
+  assert.ok(installScopedStatsFix.includes('least(') && installScopedStatsFix.includes('first_message_at'));
+  assert.ok(installScopedStatsFix.includes('greatest(') && installScopedStatsFix.includes('last_message_at'));
+  assert.ok(legacyStatsCleanup.includes('DELETE FROM public.rim_zladen_chat_member_stats'));
+  assert.ok(legacyStatsCleanup.includes("conversation.type <> 'group'"));
+  assert.ok(legacyStatsCleanup.includes('private.rim_zladen_scope_is_excluded'));
+  const integration = fs.readFileSync(new URL('../tests/sql/zladen-message-stats-privacy.integration.sql', import.meta.url), 'utf8');
+  assert.ok(integration.includes('EXECUTE FUNCTION private.rim_zladen_track_member_message()'));
 });
-
 
 test('Zlydia activity statistics require an active bot membership in ordinary groups', () => {
   const start = installScopedStatsFix.indexOf('CREATE OR REPLACE FUNCTION private.rim_zladen_track_member_message()');
