@@ -33,6 +33,12 @@ test('every Zlydia content and membership dispatcher uses the shared privacy gua
   }
 });
 
+test('all replacement PL/pgSQL functions have complete body and statement terminators', () => {
+  assert.doesNotMatch(migration, /^end \\$function\\$/m);
+  assert.doesNotMatch(migration, /^\\$function\\$/m);
+  assert.match(migration, /end; \\$function\\$;/);
+});
+
 test('the shared guard excludes pending E2E, required E2E and secret conversations', () => {
   assert.match(migration, /coalesce\(p_e2e_mode, 'off'\) IN \('pending', 'required'\)/);
   assert.match(migration, /OR coalesce\(p_is_secret, false\)/);
