@@ -22,7 +22,7 @@ A persistent execution process is required. Supabase Edge Functions and Cloudfla
 3. `cp .env.example .env` and fill in `SUPABASE_URL` and the project's **service_role** key. The service key must remain on this server and must never be placed in the browser, bot source code, GitHub, or a public file.
 4. Generate a long random `RIM_RUNTIME_SHARED_SECRET` (for example, 32 random bytes encoded as hex). It is used only for the runtime admin endpoint.
 5. Run `docker compose up -d --build`.
-6. Check `GET /health` from a trusted network. Do not expose the admin endpoint publicly without a reverse proxy and access controls.
+6. Check `GET /health` for process liveness and `GET /ready` for a recent successful database poll. Docker Compose marks the container healthy only when readiness succeeds. Do not expose the admin endpoint publicly without a reverse proxy and access controls.
 7. In RIM, open Tools → Bots, open a bot project, save `index.js`, then press Run. The desired state is written through `rim_bot_request_runtime`; the runtime should report `actual_state=running` and update `heartbeat_at`.
 
 ## Bot source contract
@@ -43,7 +43,7 @@ RIM.onMessage(async update => {
 
 - One runtime instance processes up to 8 active bots per poll by default; the cursor rotates fairly. Increase `RIM_RUNTIME_BOTS_PER_TICK` only after measuring database and CPU capacity.
 - Bot update delivery is at-least-once. A claimed update has a 90-second lease; expired claims can be recovered by another runtime instance. Handler failures retry with exponential backoff and are dead-lettered after five attempts. Successful handler side effects can be repeated if the worker crashes before acknowledgement, so handlers must be idempotent.
-- Runtime leases coordinate multiple instances, but a production deployment still needs monitoring, capacity testing, backups and a tested recovery procedure.
+- Runtime leases coordinate multiple instances. `/health` is a liveness check; `/ready` returns 200 only after a recent successful polling cycle and 503 when database polling becomes stale. Docker Compose uses `/ready` for container health. A production deployment still needs external monitoring, capacity testing, backups and a tested recovery procedure.
 - Persistent JavaScript heap state survives between updates while the runtime process remains alive; it is lost on restart. Bots should store durable state in their own future bot storage API, not rely on in-memory variables.
 - This is a first operational runner, not a complete Telegram-compatible bot platform. Webhooks, inline keyboards, callback queries, file APIs, bot web apps, package dependencies, secret vault, per-bot database, and billing/quotas remain future work.
 - The runtime host is **not deployed by this repository change**. Provision a dedicated host and test the container before exposing it to public users. `isolated-vm` is a security boundary component, but no sandbox should be treated as immune to native runtime vulnerabilities.
