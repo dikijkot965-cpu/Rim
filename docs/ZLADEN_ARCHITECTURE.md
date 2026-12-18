@@ -100,3 +100,13 @@ Iteration 140 не является полным Iris clone. Некоторые 
 - The worker enforces a 256 KiB serialized update limit and a 256 KiB entry-file limit, validates bot command metadata, and disposes isolates when a bot is stopped, revoked or leased by another instance.
 - Bot message capture and sends are explicitly blocked for pending/required E2E scopes and secret conversations. The runtime cannot downgrade these conversations to plaintext.
 - The runtime host is not provisioned or deployed by the source change. Container hardening is not a substitute for production isolation review, observability and capacity testing.
+
+
+## Iteration 249 — async lifecycle and group-console race safety
+
+- The first-party `ZladenBotService` preserves its Result contract for rejected Edge Function/network calls, rejects malformed payload containers, and ensures the caller-selected action cannot be overwritten by a payload field.
+- Owner-profile avatar updates validate non-empty size, a 3 MiB upper bound, supported image MIME types and cryptographically random object names. A failed owner-update request triggers best-effort cleanup of the newly uploaded object.
+- The group console uses a monotonically increasing view generation. An older asynchronous group lookup cannot replace a newer console; delayed analytics cannot render into another group's panel; and a command whose authorization lookup completes after navigation cannot be inserted into the newly selected group.
+- Quick commands, filters, triggers, greetings and custom command entry remain disabled until the system bot is actually a member of the selected group.
+- UI event boundaries observe rejected promises and surface a controlled error instead of leaking unhandled rejections.
+- No database schema, production migration, E2E behavior or Telegram integration is changed by this iteration.
