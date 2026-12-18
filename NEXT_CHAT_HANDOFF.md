@@ -2,8 +2,8 @@
 
 ## Zlydya production work completed
 
-- Production migration ledger is 203/203 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
-- Applied migrations: 20261218083541 (Russian-first command runtime, fast paths and reply threading), 20261218084124 and 20261218084224 (plural trigger alias reconciliation), 20261218084848 and 20261218085319 (Russian onboarding/help/menu copy and subcommand aliases), 20261218085334 (admin-only group analytics RPC).
+- Production migration ledger is 204/204 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
+- Applied migrations: 20261218083541 (Russian-first command runtime, fast paths and reply threading), 20261218084124 and 20261218084224 (plural trigger alias reconciliation), 20261218084848 and 20261218085319 (Russian onboarding/help/menu copy and subcommand aliases), 20261218085334 (admin-only group analytics RPC), 20261218090000 (last Russian purchase-usage string).
 - Russian words such as `меню`, `помощь`, `команды`, `бан`, `мут`, `разбан`, `фильтр`, `триггер`, `клан`, `псевдоним` and `правакоманд` route through a shared server normalizer. Legacy slash commands remain compatible.
 - Ordinary chat messages now exit command-only handlers before their command-specific table lookups. The moderation/anti-spam control path remains active for ordinary group traffic.
 - A central BEFORE INSERT trigger sets reply_to_message_id for supported Zlydya responses. Transactional integration checks passed for menu, filter, trigger, alias and command-permission routes; all test inserts were rolled back.
@@ -21,6 +21,7 @@
 - `supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql`
 - `supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql`
 - `supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql`
+- `supabase/migrations/20261218090000_rim_zladen_localize_buy_usage.sql`
 - `tests/zladen-group-picker.test.js`
 - `tests/zladen-russian-command-runtime.test.js`
 - `tests/zladen-group-analytics.test.js`
