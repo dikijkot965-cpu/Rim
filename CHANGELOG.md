@@ -1,11 +1,11 @@
-## Unreleased — Zlydya command and privacy hardening — 2026-12-18
+## Unreleased — RIM Bot Runtime lifecycle and queue fairness — 2026-12-18\n\n- Drain the in-flight runtime tick during SIGINT/SIGTERM and authenticated `/admin/stop`: stop new polling, close HTTP intake, allow up to 5 seconds for HTTP connections and 10 seconds for the active tick, then dispose isolates. A timed-out claimed update is recovered after its lease expires.\n- Correct bot pagination at the end of the active-bot list: do not merge the tail and head into one poll. Process the short final page, reset the cursor, and start from the first page on the next tick to avoid duplicate work and unfair rotation.\n- Add unit coverage for pagination cursor boundaries and shutdown wiring; include `node --check bot-runtime/server.mjs` in the root `npm run verify` pipeline.\n- No bot runtime host was provisioned and no production data, migration, Edge Function or deployment was changed.\n\n## Unreleased — Zlydya command and privacy hardening — 2026-12-18
 
 - Align the RIM group-console allowlist with the complete server-side Russian command aliases; add a regression test that compares the SQL aliases with the client parser.
 - Reject malformed successful Edge Function response envelopes instead of returning null, primitive or array values as successful Zlydya service results.
 - Add a shared server-side privacy guard for pending E2E, required E2E and secret conversations; apply it to command, moderation-content, welcome, clan, game, automation and metadata-statistics dispatchers.
 - Extend the group analytics RPC privacy check to reject secret conversations before reading group statistics.
 - Add Node contract coverage and a PostgreSQL 17 integration check for the shared privacy predicate.
-- The migration `20261218152000_rim_zladen_e2e_scope_hardening.sql` is committed to main; production application remains gated on final CI and migration-ledger reconciliation.
+- The 1,596-line migration `20261218152000_rim_zladen_e2e_scope_hardening.sql` is staged under `supabase/archive/unapplied/`, not the production migration ledger. Review found missing PL/pgSQL/function-statement terminators; these were corrected and a regression assertion was added. It remains unapplied pending full PostgreSQL replay and dispatcher-semantic review.
 
 ## Unreleased — live Supabase security/performance inventory — 2026-12-18
 
