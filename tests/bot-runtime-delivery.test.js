@@ -60,6 +60,12 @@ test('runtime uses leased queue claims, bounded retries and graceful shutdown', 
   assert.ok(migration.includes('coalesce(c.is_secret, false) is false'));
 });
 
+test('root verification includes the isolated bot runtime syntax check', () => {
+  const packageJson = JSON.parse(read('../package.json'));
+  assert.equal(packageJson.scripts['check:bot-runtime'], 'npm --prefix bot-runtime run check');
+  assert.match(packageJson.scripts.verify, /npm run check:bot-runtime/);
+});
+
 test('runtime documentation does not claim that a host is already deployed', () => {
   const readme = read('../bot-runtime/README.md');
   assert.match(readme, /No hosting provider has been purchased or provisioned/i);
