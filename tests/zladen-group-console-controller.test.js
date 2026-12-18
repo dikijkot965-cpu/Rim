@@ -324,3 +324,66 @@ test('sending a command converts a rejected Supabase request into a handled resu
   assert.equal(await controller.sendCommand('меню'), false);
   assert.match(notices[0], /Проверьте соединение/);
 });
+
+
+test('Zladen group console prevents duplicate form submissions while a command is pending', async () => {
+  const inserted = [];
+  let releaseLookup;
+  const lookup = new Promise(resolve => { releaseLookup = resolve; });
+  const button = { disabled: false };
+  const form = {
+    dataset: { zcf: 'command' },
+    querySelectorAll: () => [button],
+    setAttribute() {},
+    removeAttribute() {},
+    reset() { this.resetCount = (this.resetCount || 0) + 1; }
+  };
+  const root = { contains: value => value === form };
+  const controller = new ZladenGroupConsoleController({
+    client: {
+      from(table) {
+        if (table === 'conversations') return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: () => lookup
+        };
+        if (table === 'chat_messages') return {
+          insert(value) { inserted.push(value); return this; },
+          select() { return this; },
+          maybeSingle: async () => ({ data: { id: 'm1' }, error: null })
+        };
+        throw new Error('unexpected table ' + table);
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    notify: () => {},
+    windowRef: { closeModal() {}, async openConversation() {}, async loadMessages() {} }
+  });
+  controller.group = { id: 'g1' };
+  controller.root = root;
+
+  const originalFormData = globalThis.FormData;
+  globalThis.FormData = class {
+    get(name) { return name === 'command' ? 'меню' : null; }
+  };
+  const event = { target: { closest: selector => selector === '[data-zcf]' ? form : null }, preventDefault() {} };
+  try {
+    controller.onSubmit(event);
+    assert.equal(form.dataset.submitting, 'true');
+    assert.equal(button.disabled, true);
+    controller.onSubmit(event);
+    assert.equal(inserted.length, 0);
+
+    releaseLookup({ data: { id: 'g1', type: 'group', e2e_mode: 'off', is_secret: false }, error: null });
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(inserted.length, 1);
+    assert.equal(form.resetCount, 1);
+    assert.equal(form.dataset.submitting, undefined);
+    assert.equal(button.disabled, false);
+  } finally {
+    globalThis.FormData = originalFormData;
+    controller.dispose();
+  }
+});
