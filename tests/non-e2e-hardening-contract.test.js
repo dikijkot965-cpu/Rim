@@ -23,6 +23,15 @@ test('foreign-key coverage migration is additive and excludes protected domains'
   assert.doesNotMatch(sql, /DROP INDEX|DROP TABLE|DELETE FROM|TRUNCATE/i);
 });
 
+test('production SECURITY DEFINER inventory reports identity and search-path review gaps', () => {
+  const sql = read('supabase/diagnostics/rim_production_security_function_inventory.sql');
+  assert.match(sql, /auth_without_uid_review/);
+  assert.match(sql, /missing_search_path/);
+  assert.match(sql, /total_authenticated_executable_security_definers/);
+  assert.match(sql, /has_function_privilege\('authenticated'/);
+  assert.doesNotMatch(sql, /\b(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|TRUNCATE|GRANT|REVOKE)\b/i);
+});
+
 test('capacity audit SQL is read-only', () => {
   const sql = read('supabase/diagnostics/rim_capacity_reliability_audit.sql');
   assert.match(sql, /pg_stat_activity/);
