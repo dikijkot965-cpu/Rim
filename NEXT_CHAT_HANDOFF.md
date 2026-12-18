@@ -2,7 +2,7 @@
 
 ## Zlydya production work completed
 
-- Production migration ledger is 202/202 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
+- Production migration ledger is 203/203 with exact local SQL sources; latest applied version is 20261218085334. Broad `supabase db push` remains disabled.
 - Applied migrations: 20261218083541 (Russian-first command runtime, fast paths and reply threading), 20261218084124 and 20261218084224 (plural trigger alias reconciliation), 20261218084848 and 20261218085319 (Russian onboarding/help/menu copy and subcommand aliases), 20261218085334 (admin-only group analytics RPC).
 - Russian words such as `меню`, `помощь`, `команды`, `бан`, `мут`, `разбан`, `фильтр`, `триггер`, `клан`, `псевдоним` and `правакоманд` route through a shared server normalizer. Legacy slash commands remain compatible.
 - Ordinary chat messages now exit command-only handlers before their command-specific table lookups. The moderation/anti-spam control path remains active for ordinary group traffic.
