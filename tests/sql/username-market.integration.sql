@@ -2,6 +2,15 @@
 -- Disposable PostgreSQL integration test. Runs after financial-core,
 -- user-owned-currencies and channel-securities fixtures in the same test DB.
 
+create table if not exists public.channels(
+ id uuid primary key,owner_id uuid not null references auth.users(id) on delete restrict,
+ title text not null,created_at timestamptz not null default now()
+);
+alter table public.channels add column if not exists username text;
+insert into public.channels(id,owner_id,title)
+values('00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000002','Username Registry Test Channel')
+on conflict(id) do nothing;
+
 create table if not exists public.rim_bots(
  id uuid primary key default gen_random_uuid(),owner_id uuid references auth.users(id),
  bot_user_id uuid references auth.users(id),username text not null,display_name text not null,
@@ -138,7 +147,7 @@ begin
  if v_owner_after<>v_owner_before+1500 then raise exception 'platform owner did not receive listing proceeds'; end if;
 
  -- Channel names share the global namespace with profile handles.
- select channel_id into v_channel_id from rim_private.channel_securities order by created_at limit 1;
+ select id into v_channel_id from public.channels where id='00000000-0000-4000-8000-000000000101';
  if v_channel_id is not null then
   update public.channels set username='market_channel_001' where id=v_channel_id;
   perform set_config('request.jwt.claim.sub',u3::text,false);
