@@ -33,3 +33,20 @@ test('admin diagnostics reader uses a bounded newest-first query', async () => {
   assert.deepEqual(calls.find(call => call[0] === 'order'), ['order', 'created_at', { ascending: false }]);
   assert.deepEqual(calls.find(call => call[0] === 'limit'), ['limit', 250]);
 });
+
+
+test('E2E live lab events persist a correlation ID without message content', async () => {
+  let inserted;
+  const reporter = new E2EDiagnosticsReporter({
+    client: { from: table => ({ insert: async row => { assert.equal(table, 'rim_e2e_diagnostics'); inserted = row; return { error: null }; } }) },
+    getUser: () => ({ id: 'user-lab' }), now: () => 20000
+  });
+  assert.equal(await reporter.record('lab_test_received', {
+    status: 'success', code: 'lab_test_decrypted', conversationId: 'conversation-lab', deviceId: 1,
+    metadata: { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct', body: 'must-not-be-stored', messageContent: 'must-not-be-stored' }
+  }), true);
+  assert.equal(inserted.event, 'lab_test_received');
+  assert.equal(inserted.status, 'ok');
+  assert.deepEqual(inserted.metadata, { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct' });
+  assert.equal(inserted.conversation_id, 'conversation-lab');
+});
