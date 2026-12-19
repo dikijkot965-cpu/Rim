@@ -1,11 +1,10 @@
 /**
- * Composition: LegacyEntrypointRegistry + modular overrides for classic globals.
+ * Composition boundary for the remaining classic bootstrap entrypoints.
+ * Rendering and data loading are owned by modular controllers; the classic
+ * implementation is retained only for initializeApp's auth/session startup.
  */
 import { LegacyEntrypointRegistry } from '../application/legacy-entrypoint-registry.js';
 
-/**
- * @param {object} deps
- */
 export function bindLegacyEntrypointSurface({
   conversationList,
   conversationState,
@@ -20,35 +19,24 @@ export function bindLegacyEntrypointSurface({
   const entrypoints = new LegacyEntrypointRegistry(win);
   lifecycle?.add?.(() => entrypoints.dispose());
 
-  entrypoints.wrap('renderConversationList', original => function (...args) {
-    conversationState?.sort?.();
-    let result;
-    if (win.__RIM_CONVERSATION_LIST_RENDER_OWNED) {
-      conversationList?.paintList?.();
-      result = undefined;
-    } else {
-      result = original.apply(this, args);
-    }
-    conversationList?.refresh?.().catch(error =>
-      logger?.warn?.('chat.list.enrich.failed', { message: error?.message })
-    );
-    return result;
+  entrypoints.wrap('renderConversationList', () => function () {
+    conversationState.sort();
+    conversationList.paintList();
+    void conversationList.refresh().catch(error => {
+      logger?.warn?.('chat.list.enrich.failed', { message: error?.message || String(error) });
+    });
   });
 
-  entrypoints.wrap('loadConversations', original => async function (...args) {
+  entrypoints.wrap('loadConversations', () => async function () {
     try {
       const result = await conversationList.load();
       await conversationState.hydrateActivity();
       conversationState.sort();
       await conversationState.refreshUnread();
-      try { win.renderConversationList?.(); } catch { /* ignore */ }
       return result;
     } catch (error) {
-      logger?.warn?.('conversations.list.modular.load.failed', { message: error?.message });
-      const result = await original.apply(this, args);
-      conversationState.sort();
-      await conversationState.refreshUnread();
-      return result;
+      logger?.error?.('conversations.list.modular.load.failed', error);
+      throw error;
     }
   });
 
@@ -58,18 +46,22 @@ export function bindLegacyEntrypointSurface({
     return result;
   });
 
-  entrypoints.wrap('renderMessages', original => async function (...args) {
-    if (win.__RIM_MESSAGE_LIST_RENDERER_OWNED) {
-      await messageListRenderer.render();
-    } else {
-      await original.apply(this, args);
-    }
-    await messageDecorations?.decorate?.();
-    await readReceipts?.render?.();
+  entrypoints.wrap('renderMessages', () => async function () {
+    await messageListRenderer.render();
+    await messageDecorations.decorate();
+    await readReceipts.render();
   });
 
-  win.markConversationRead = () => conversationState.markActiveConversationRead();
+  const previousMarkRead = win.markConversationRead;
+  const markRead = () => conversationState.markActiveConversationRead();
+  win.markConversationRead = markRead;
+  lifecycle?.add?.(() => {
+    if (win.markConversationRead === markRead) {
+      if (typeof previousMarkRead === 'function') win.markConversationRead = previousMarkRead;
+      else delete win.markConversationRead;
+    }
+  });
 
-  logger?.info?.('composition.legacyEntrypointSurface.bound', {});
+  logger?.info?.('composition.modularEntrypoints.bound', {});
   return { entrypoints };
 }
