@@ -77,7 +77,7 @@ test('separate live E2E runs are not collapsed by the diagnostics debounce', asy
 });
 
 
-test('E2E live lab receive events are deduplicated per device, not across a user's devices', async () => {
+test("E2E live lab receive events are deduplicated per device, not across a user's devices", async () => {
   const inserted = [];
   const reporter = new E2EDiagnosticsReporter({
     client: { from: table => ({ insert: async row => { assert.equal(table, 'rim_e2e_diagnostics'); inserted.push(row); return { error: null }; } }) },
