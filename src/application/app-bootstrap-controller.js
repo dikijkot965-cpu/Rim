@@ -35,7 +35,7 @@ export class AppBootstrapController {
 
   initialize() {
     if (this.disposed) return Promise.resolve({ ok: false, reason: 'disposed' });
-    const user = this.getUser?.() || this.window?.currentUser;
+    const user = this.getUser?.();
     if (!user) return Promise.resolve({ ok: false, reason: 'no-user' });
     const userId = String(user.id || user.user_id || '');
     if (this.initializationPromise) {
@@ -106,7 +106,7 @@ export class AppBootstrapController {
       // If the account changed during hydration, do not reveal data belonging
       // to the previous account.
       if (this.disposed) return { ok: false, reason: 'disposed' };
-      const activeUser = this.getUser?.() || this.window?.currentUser;
+      const activeUser = this.getUser?.();
       const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
       if (userId && activeUserId !== userId) return;
 
@@ -135,7 +135,7 @@ export class AppBootstrapController {
     } catch (error) {
       this.logger?.error?.('app.bootstrap.failed', error);
       this.notify?.(`Ошибка запуска приложения: ${error?.message || error}`);
-      const activeUser = this.getUser?.() || this.window?.currentUser;
+      const activeUser = this.getUser?.();
       const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
       if (!userId || activeUserId === userId) {
         app?.classList?.remove?.('hidden');
