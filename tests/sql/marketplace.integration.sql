@@ -22,7 +22,7 @@ begin
   v_product_id:=public.rim_market_create_product(
     'books','Integration Test Book','A detailed description for the marketplace integration test',
     'RIM Press','TST',1000::bigint,10,'["https://example.test/book.png"]'::jsonb,
-    '{"pages":"240"}'::jsonb,0,false
+    '{"pages":"240"}'::jsonb,0::smallint,false
   );
   expensive_product_id:=public.rim_market_create_product(
     'books','Expensive Integration Book','A detailed description for the expensive marketplace test',
