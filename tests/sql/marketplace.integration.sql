@@ -11,6 +11,7 @@ do $market$
 declare
   v_seller_id uuid; v_product_id uuid; expensive_product_id uuid;
   order_result jsonb; replay jsonb; v_order_id uuid; snapshot record;
+  seller_balance_before bigint:=0; seller_balance_now bigint:=0; admin_balance_before bigint:=0; admin_balance_now bigint:=0;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
   seller_user constant uuid:='00000000-0000-4000-8000-000000000003';
   buyer_user constant uuid:='00000000-0000-4000-8000-000000000004';
@@ -20,6 +21,7 @@ begin
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   perform public.rim_finance_issue_to_user(buyer_user,'TST',5000,'market-buyer-issue-001');
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into seller_balance_before;
   v_seller_id:=public.rim_market_register_seller('Test Seller','Seller profile for isolated integration tests');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   if (select count(*) from public.rim_market_admin_list_pending_sellers(20) s where s.seller_id=v_seller_id)<>1 then raise exception 'pending seller moderation queue is incomplete'; end if;
@@ -64,9 +66,9 @@ begin
   if snapshot.stock_quantity<>8 then raise exception 'product stock was not decremented exactly once'; end if;
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
   if snapshot.balance_minor_units<>5000 then raise exception 'buyer balance must remain unchanged while funds are held: %',snapshot.balance_minor_units; end if;
-  perform set_config('request.jwt.claim.sub',v_seller_id::text,false);
-  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if coalesce(snapshot.balance_minor_units,0)<>0 then raise exception 'seller received funds before delivery confirmation'; end if;
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into seller_balance_now;
+  if seller_balance_now<>seller_balance_before then raise exception 'seller received funds before delivery confirmation: % vs baseline %',seller_balance_now,seller_balance_before; end if;
 
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   if not public.rim_market_seller_ship_order(v_order_id) then raise exception 'seller shipment transition failed'; end if;
@@ -80,8 +82,8 @@ begin
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
   if snapshot.balance_minor_units<>3000 then raise exception 'buyer balance incorrect after escrow settlement'; end if;
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if snapshot.balance_minor_units<>2000 then raise exception 'seller balance incorrect after escrow settlement: %',snapshot.balance_minor_units; end if;
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into seller_balance_now;
+  if seller_balance_now<>seller_balance_before+2000 then raise exception 'seller balance incorrect after escrow settlement: % baseline %',seller_balance_now,seller_balance_before; end if;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
   begin
@@ -118,15 +120,16 @@ begin
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_received','The delivery confirmation is disputed by the buyer.');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into admin_balance_before;
   perform public.rim_market_admin_resolve_dispute(v_seller_id,'release_to_seller','Shipment evidence supports seller settlement.');
   select o.status into snapshot from public.rim_market_my_orders(50) o where o.order_id=v_order_id;
   if snapshot.status<>'completed' then raise exception 'seller dispute resolution did not settle order'; end if;
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if snapshot.balance_minor_units<>3000 then raise exception 'admin dispute settlement did not credit seller: %',snapshot.balance_minor_units; end if;
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into seller_balance_now;
+  if seller_balance_now<>seller_balance_before+3000 then raise exception 'admin dispute settlement did not credit seller: % baseline %',seller_balance_now,seller_balance_before; end if;
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
-  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if coalesce(snapshot.balance_minor_units,0)<>0 then raise exception 'admin dispute settlement debited administrator wallet'; end if;
+  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into admin_balance_now;
+  if admin_balance_now<>admin_balance_before then raise exception 'admin dispute settlement changed administrator wallet: % baseline %',admin_balance_now,admin_balance_before; end if;
 
   begin
     perform public.rim_market_admin_moderate_product(v_product_id,'active','unauthorized');
