@@ -52,9 +52,9 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     <nav class="rim-cs-tabs" aria-label="Разделы настроек канала">
       <button type="button" class="is-active" aria-current="page" data-rim-cs-tab="general">Общее</button>
       <button type="button" data-rim-cs-tab="members">Участники</button>
-      <button type="button" data-rim-cs-tab="access">Доступ и роли</button>
+      ${canManageRoles ? '<button type="button" data-rim-cs-tab="access">Доступ и роли</button>' : ''}
       <button type="button" data-rim-cs-tab="moderation">Модерация</button>
-      <button type="button" data-rim-cs-tab="integrations">Интеграции</button>
+      ${canManageTelegramBridge ? '<button type="button" data-rim-cs-tab="integrations">Интеграции</button>' : ''}
       <button type="button" data-rim-cs-tab="security">Защита</button>
     </nav>
     <section class="rim-cs-profile" data-rim-cs-panel="general"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
