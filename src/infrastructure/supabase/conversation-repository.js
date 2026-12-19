@@ -1,4 +1,5 @@
 import { Err, Ok } from '../../core/result.js';
+import { compareConversationsByActivity } from '../../domain/conversation.js';
 
 const DEFAULT_BATCH_SIZE = 100;
 
@@ -147,11 +148,7 @@ export class ConversationRepository {
       }
     }
 
-    conversations.sort((a, b) => {
-      const time = new Date(b._rimLastMessageAt || b.last_message_at || b.created_at || 0).getTime()
-        - new Date(a._rimLastMessageAt || a.last_message_at || a.created_at || 0).getTime();
-      return time || String(a.id).localeCompare(String(b.id));
-    });
+    conversations.sort(compareConversationsByActivity);
     return Ok(conversations);
   }
 
