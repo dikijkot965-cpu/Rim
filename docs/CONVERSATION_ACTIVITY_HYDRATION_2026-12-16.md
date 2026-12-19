@@ -32,3 +32,10 @@ Assertions use conversation IDs rather than array positions because `hydrateActi
 ## Verification
 
 The Iteration 241 GitHub Actions run is the release authority. No Supabase schema or production data changes are required.
+
+
+## Startup ordering correction — 2026-12-20
+
+The chat-list repository now selects the already-maintained `conversations.last_message_at` field for direct and group conversations and sorts the initial result by that value (falling back to `created_at` only when no message has been sent). The initial renderer paints this stable server-provided order immediately. Latest-message preview hydration runs after the first paint in the background; it may update preview text but preserves the persisted activity timestamp, preventing late list reordering. Channel entries continue to use their latest post timestamp from `channel_posts`.
+
+Regression coverage now asserts that a conversation created earlier but messaged more recently appears first, and that initial rendering does not wait for preview hydration.
