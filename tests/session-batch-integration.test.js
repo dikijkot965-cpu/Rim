@@ -12,9 +12,9 @@ test('app owns session notifications member card and calls routes', () => {
   // class lives in composition modules: // moved to composition: assert.match(app, /NotificationPreferencesService/);
   // class lives in composition modules: // moved to composition: assert.match(app, /MemberCardController/);
   // class lives in composition modules: // moved to composition: assert.match(app, /CallsPlaceholderController/);
-  assert.match(shell, /__RIM_SESSION_LIFECYCLE_OWNED/);
+  assert.match(shell, /win\.signOut = \(\) => sessionLifecycle\.signOut\(\)/);
   assert.match(shell, /__RIM_NOTIFICATION_PREFS_OWNED/);
   assert.match(shell, /__RIM_MEMBER_CARD_OWNED/);
   assert.match(shell, /__RIM_CALLS_PLACEHOLDER_OWNED/);
-  assert.match(app, /4\.1\.8-iteration\.163/);
+  assert.match(shell, /win\.openNotificationSettings =/);
 });
