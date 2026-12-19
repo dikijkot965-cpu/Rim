@@ -236,7 +236,7 @@ create or replace function public.rim_market_admin_list_pending_sellers(p_limit 
 returns table(seller_id uuid,user_id uuid,display_name text,about text,created_at timestamptz)
 language plpgsql stable security definer
 set search_path=pg_catalog,auth,public,rim_private
-as $
+as $market_sellers$
 declare v_actor uuid:=auth.uid();
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
@@ -247,7 +247,7 @@ begin
     from rim_private.marketplace_sellers s where s.status='pending'
     order by s.created_at,s.id limit least(greatest(coalesce(p_limit,50),1),100);
 end;
-$;
+$market_sellers$;
 
 create or replace function public.rim_market_admin_list_pending_products(p_limit integer default 50)
 returns table(
@@ -255,7 +255,7 @@ returns table(
   currency_code text,price_minor_units bigint,stock_quantity integer,images jsonb,created_at timestamptz
 ) language plpgsql stable security definer
 set search_path=pg_catalog,auth,public,rim_private
-as $
+as $market_products$
 declare v_actor uuid:=auth.uid();
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
@@ -269,7 +269,7 @@ begin
     where p.status='draft' and s.status='active'
     order by p.created_at,p.id limit least(greatest(coalesce(p_limit,50),1),100);
 end;
-$;
+$market_products$;
 
 create or replace function public.rim_market_place_order(
   p_product_id uuid,p_quantity integer,p_idempotency_key text
