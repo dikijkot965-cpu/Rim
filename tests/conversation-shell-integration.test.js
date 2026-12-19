@@ -15,9 +15,9 @@ test('app owns conversation shell after open', () => {
   assert.match(app, /bindConversationOpenSurface/);
   const openSurface = readFileSync(join(root, 'src/composition/conversation-open-surface.js'), 'utf8');
   const openService = readFileSync(join(root, 'src/application/conversation-open-service.js'), 'utf8');
-  assert.match(openService, /applyAfterSelection\\(chat/);
-  assert.match(openService, /renderList: false/);
-  assert.doesNotMatch(openSurface, /applyAfterSelection\\(activeAfterOpen/);
+  assert.ok(openService.includes('applyAfterSelection(chat'));
+  assert.ok(openService.includes('renderList: false'));
+  assert.equal(openSurface.includes('applyAfterSelection(activeAfterOpen'), false);
   assert.match(app, /4\.1\.8-iteration\.163/);
 });
 
