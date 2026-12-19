@@ -23,7 +23,7 @@ RIM already has a double-entry cash Ledger and a virtual-currency order book. Ch
 - Existing currency wallets and FX markets remain unchanged.
 - Cash and security positions reconcile independently but commit atomically.
 - Market depth and trade tape can update in real time without disclosing trader identities.
-- Bond coupon schedules and payouts remain a distinct subsequent stage and must not be represented as complete.
+- Bond coupon schedules, ACT/365 accrual, record-date entitlements, issuer-funded Ledger payouts, maturity principal redemption, order cancellation and security-unit retirement are implemented in a separate staged extension. The extension is not production-applied; underfunded obligations remain queued and retry through pg_cron.
 
 ## Rollout
 
