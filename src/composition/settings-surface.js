@@ -75,7 +75,7 @@ export function bindSettingsSurface({
   win.rimOpenDeviceLockSettings = () => deviceLock.openSettings();
   win.rimOpenE2EDeviceLinkSettings = () => {
     if (!isE2EDeviceLinkEnabled()) {
-      win.showModal?.(`<h2 class="modal-title">E2E-устройства RIM</h2><div class="rim-recovery-explainer"><b>Привязка дополнительных устройств пока закрыта.</b><p>Серверная миграция с проверкой ключей устройств ещё не включена. До её применения RIM не будет создавать вторичные слоты или ослаблять проверку идентичности.</p></div><button class="primary-btn" style="width:100%" onclick="closeModal()">Понятно</button>`);
+      win.showModal?.(`<h2 class="modal-title">E2E-устройства RIM</h2><div class="rim-recovery-explainer"><b>Привязка дополнительных устройств пока закрыта.</b><p>Клиентский флаг защищённой привязки отключён. Пока он выключен, RIM не будет создавать вторичные слоты или ослаблять проверку идентичности.</p></div><button class="primary-btn" style="width:100%" onclick="closeModal()">Понятно</button>`);
       return false;
     }
     win.showModal?.(`<h2 class="modal-title">Защищённые E2E-устройства</h2>
