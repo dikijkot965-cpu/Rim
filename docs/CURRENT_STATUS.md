@@ -7,6 +7,7 @@
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
 - `20261220120000_rim_zladen_instruction_and_reply_order.sql` is explicitly tracked as pending and has not been applied to production; it belongs to a separate Zlydya workstream.
+- `20261220120000_rim_zladen_instruction_and_reply_order.sql` is explicitly tracked as pending and has not been applied to production; it belongs to a separate Zlydya workstream.
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
