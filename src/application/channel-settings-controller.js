@@ -30,16 +30,16 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     : '<span aria-hidden="true">⚜</span>';
   const e2eMode = channel.e2e_mode === 'required' ? 'Включено' : channel.e2e_mode === 'pending' ? 'Ожидает настройки' : 'Выключено';
   const roleManagement = canManageRoles ? [
-    '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
+    '<section class="rim-cs-card" data-rim-cs-panel="access"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
     '<button class="rim-cs-action-row" type="button" data-rim-cs-action="create-invite"><span class="rim-cs-action-icon">↗</span><span><b>Создать ссылку-приглашение</b><small>Настраиваемый лимит и срок действия</small></span><span class="rim-cs-chevron">›</span></button>',
     '<div id="rimChannelSettingsInvites" class="rim-cs-data-list" role="status">Загружаем приглашения…</div></section>',
-    '<section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
+    '<section class="rim-cs-card" data-rim-cs-panel="access"><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
     '<label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">',
     `<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="${CHANNEL_MEMBER_ROLES.ADMIN}">Администратор</option><option value="${CHANNEL_MEMBER_ROLES.MODERATOR}">Модератор</option><option value="${CHANNEL_MEMBER_ROLES.SUBSCRIBER}">Подписчик</option></select>`,
     '<button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Назначать роли может владелец канала. Владелец защищён от изменения собственной роли.</p></section>'
   ].join('') : '';
   const telegramBridgeManagement = canManageTelegramBridge ? `
-    <section class="rim-cs-card rim-cs-telegram-bridge">
+    <section class="rim-cs-card rim-cs-telegram-bridge" data-rim-cs-panel="integrations">
       <div class="rim-cs-card-heading"><span>Автопубликация из Telegram</span><small>Telegram → RIM</small></div>
       <p class="rim-cs-hint">Публикации из выбранного Telegram-канала будут автоматически появляться в этом канале RIM. Бот должен быть администратором источника.</p>
       <label for="rimTelegramBridgeSource">Username или ID Telegram-канала</label>
@@ -48,23 +48,31 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
       <div id="rimTelegramBridgeList" class="rim-cs-data-list" role="status">Загружаем подключения…</div>
     </section>` : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
-    <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span></header>
-    <section class="rim-cs-profile"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Основная информация</span><small>Видна посетителям канала</small></div>
+    <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span><button class="rim-cs-close" type="button" aria-label="Закрыть настройки канала" data-rim-cs-action="close">×</button></header>
+    <nav class="rim-cs-tabs" aria-label="Разделы настроек канала">
+      <button type="button" class="is-active" aria-current="page" data-rim-cs-tab="general">Общее</button>
+      <button type="button" data-rim-cs-tab="members">Участники</button>
+      <button type="button" data-rim-cs-tab="access">Доступ и роли</button>
+      <button type="button" data-rim-cs-tab="moderation">Модерация</button>
+      <button type="button" data-rim-cs-tab="integrations">Интеграции</button>
+      <button type="button" data-rim-cs-tab="security">Защита</button>
+    </nav>
+    <section class="rim-cs-profile" data-rim-cs-panel="general"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
+    <section class="rim-cs-card" data-rim-cs-panel="general"><div class="rim-cs-card-heading"><span>Основная информация</span><small>Видна посетителям канала</small></div>
       <label for="rimChTitle">Название канала</label><input id="rimChTitle" class="field" maxlength="80" required value="${title}" autocomplete="off">
       <label for="rimChDesc">Описание</label><textarea id="rimChDesc" class="field" rows="3" maxlength="1000">${description}</textarea><div class="rim-cs-hint">До 1000 символов.</div>
       <label for="rimChUsername">Публичная ссылка</label><div class="rim-cs-handle"><span>t.me/</span><input id="rimChUsername" class="field" maxlength="32" value="${username}" placeholder="имя_канала" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       <p class="rim-cs-hint">3–32 символа: латинские буквы, цифры и подчёркивание. Оставьте пустым, чтобы убрать публичный адрес.</p></section>
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Тип канала</span><small>Кто может найти канал</small></div>
+    <section class="rim-cs-card" data-rim-cs-panel="general"><div class="rim-cs-card-heading"><span>Тип канала</span><small>Кто может найти канал</small></div>
       <label class="rim-cs-choice"><input id="rimChPublic" type="radio" name="rimChPublic" value="true" ${channel.is_public ? 'checked' : ''}><span><b>Публичный</b><small>Канал можно найти по ссылке и в поиске.</small></span></label>
       <label class="rim-cs-choice"><input type="radio" name="rimChPublic" value="false" ${!channel.is_public ? 'checked' : ''}><span><b>Частный</b><small>Доступ предоставляется через приглашение.</small></span></label>
       <div class="rim-cs-card-heading rim-cs-discussion-heading"><span>Обсуждение</span><small>Связанный групповой чат</small></div><select id="rimChGroup" class="field" disabled><option value="">Загрузка групп…</option></select>
       <p class="rim-cs-hint">Подключённая группа используется для обсуждений публикаций.</p></section>
     ${roleManagement}
     ${telegramBridgeManagement}
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
-    <section class="rim-cs-card"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
-    <section class="rim-cs-card rim-cs-security-card"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
+    <section class="rim-cs-card" data-rim-cs-panel="members"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
+    <section class="rim-cs-card" data-rim-cs-panel="moderation"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
+    <section class="rim-cs-card rim-cs-security-card" data-rim-cs-panel="security"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
     <footer class="rim-cs-footer"><button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить изменения</button></footer>
   </div>`;
 }
@@ -196,6 +204,21 @@ export class ChannelSettingsController {
   }
 
   #onClick(event) {
+    const tab = event.target?.closest?.('[data-rim-cs-tab]');
+    if (tab && this.boundRoot?.contains?.(tab)) {
+      const target = String(tab.dataset.rimCsTab || 'general');
+      this.boundRoot.querySelectorAll?.('[data-rim-cs-panel]')?.forEach?.(panel => {
+        panel.hidden = panel.dataset.rimCsPanel !== target;
+      });
+      this.boundRoot.querySelectorAll?.('[data-rim-cs-tab]')?.forEach?.(button => {
+        const active = button === tab;
+        button.classList?.toggle?.('is-active', active);
+        if (active) button.setAttribute?.('aria-current', 'page');
+        else button.removeAttribute?.('aria-current');
+      });
+      event.preventDefault?.();
+      return;
+    }
     const el = event.target?.closest?.('[data-rim-cs-action]');
     if (!el || !this.boundRoot?.contains?.(el)) return;
     const action = el.dataset.rimCsAction;
@@ -207,6 +230,9 @@ export class ChannelSettingsController {
         break;
       case 'save':
         this.window?.rimSaveChannelSettings?.();
+        break;
+      case 'close':
+        this.window?.closeModal?.();
         break;
       case 'moderate':
         this.window?.rimModerateChannel?.(el.dataset.channelId, el.dataset.userId, el.dataset.modAction);
