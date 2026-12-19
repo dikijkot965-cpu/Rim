@@ -9,7 +9,7 @@ test('username registry backfills global namespaces and quarantines existing col
   for(const token of ['public.profiles','public.channels','public.rim_bots','public.rim_rin_bot_registry','public.rim_system_bot_registry','username_registry_conflicts','username_namespace_conflict','profiles_username_registry_sync','channels_username_registry_sync']) {
     assert.ok(sql.includes(token),'missing '+token);
   }
-  assert.match(sql,/group by handle[\s\S]*?having count\(\*\)>1/);
+  assert.match(sql,/group by handle[\s\S]*?where copies>1/);
   assert.match(sql,/not exists\(select 1 from rim_private\.username_registry_conflicts/);
 });
 test('username claims reject reserved, conflicted and cross-namespace collisions',()=>{
