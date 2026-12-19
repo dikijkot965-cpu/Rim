@@ -840,10 +840,7 @@ const openSurface = bindConversationOpenSurface({
   conversationShell,
   getUser: legacy.getUser,
   getConversations: legacy.getConversations,
-  setConversations: list => {
-    try { legacy.setConversations(list); } catch { /* ignore */ }
-    try { window.conversations = list; } catch { /* ignore */ }
-  },
+  setConversations: legacy.setConversations,
   getActiveConversation: legacy.getActiveConversation,
   setActiveConversation: legacy.setActiveConversation,
   setReplyTarget: legacy.setReplyTarget,
