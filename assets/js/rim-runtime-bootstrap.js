@@ -134,20 +134,20 @@ function formatDate(value){if(!value)return"";try{return new Date(value).toLocal
 
 function rimTogglePassword(id,button){if(typeof window.rimTogglePassword==='function'&&window.rimTogglePassword!==rimTogglePassword)return window.rimTogglePassword(id,button);const input=document.getElementById(id);if(!input)return;input.type=input.type==='password'?'text':'password';if(button)button.textContent=input.type==='password'?'Показать':'Скрыть';}
 
-function showLoginForm(){if(typeof window.showLoginForm==='function'&&window.showLoginForm!==showLoginForm)return window.showLoginForm();const extra=document.getElementById('signupExtras');if(extra)extra.hidden=true;const reg=document.getElementById('registerBtn');const login=document.getElementById('loginBtn');if(reg){reg.textContent='Регистрация';reg.onclick=startRegistration;}if(login){login.textContent='Войти';login.onclick=signIn;}const status=document.getElementById('authStatus');if(status)status.textContent='';}
+function showLoginForm(){if(typeof window.showLoginForm==='function'&&window.showLoginForm!==showLoginForm)return window.showLoginForm();toast('Модуль формы авторизации ещё не готов.');}
 
-function startRegistration(){if(typeof window.startRegistration==='function'&&window.startRegistration!==startRegistration)return window.startRegistration();const extra=document.getElementById('signupExtras');if(extra)extra.hidden=false;const reg=document.getElementById('registerBtn');const login=document.getElementById('loginBtn');if(reg){reg.textContent='Создать аккаунт';reg.onclick=signUp;}if(login){login.textContent='Назад ко входу';login.onclick=showLoginForm;}const status=document.getElementById('authStatus');if(status)status.textContent='Укажите почту, придумайте пароль и повторите его.';}
+function startRegistration(){if(typeof window.startRegistration==='function'&&window.startRegistration!==startRegistration)return window.startRegistration();toast('Модуль регистрации ещё не готов.');}
 
-async function rimResetPassword(){if(typeof window.rimResetPassword==='function'&&window.rimResetPassword!==rimResetPassword)return window.rimResetPassword();const email=(document.getElementById('authEmail')?.value||'').trim().toLowerCase();const status=document.getElementById('authStatus');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){if(status)status.textContent='Сначала укажите электронную почту, на которую зарегистрирован аккаунт.';return;}try{const {error}=await db.auth.resetPasswordForEmail(email);if(error)throw error;if(status)status.textContent='Если аккаунт с таким адресом существует, письмо для восстановления отправлено.';}catch(e){if(status)status.textContent=e?.message||String(e);}}
+async function rimResetPassword(){if(typeof window.rimResetPassword==='function'&&window.rimResetPassword!==rimResetPassword)return window.rimResetPassword();toast('Модуль восстановления доступа ещё не готов.');}
 
 window.rimTogglePassword=rimTogglePassword;
 window.startRegistration=startRegistration;
 window.showLoginForm=showLoginForm;
 window.rimResetPassword=rimResetPassword;
 
-async function signIn(){if(typeof window.signIn==='function'&&window.signIn!==signIn)return window.signIn();const email=document.getElementById('authEmail')?.value?.trim();const password=document.getElementById('authPassword')?.value;const status=document.getElementById('authStatus');if(!email||!password){if(status)status.textContent='Заполни электронную почту и пароль.';return;}if(status)status.textContent='Выполняется вход...';const {data,error}=await db.auth.signInWithPassword({email,password});if(error){if(status)status.textContent=error.message;return;}currentUser=data.user;window.currentUser=data.user;await initializeApp();}
+async function signIn(){if(typeof window.signIn==='function'&&window.signIn!==signIn)return window.signIn();toast('Модуль авторизации ещё не готов.');}
 
-async function signUp(){if(typeof window.signUp==='function'&&window.signUp!==signUp)return window.signUp();const email=(document.getElementById('authEmail')?.value||'').trim().toLowerCase();const password=document.getElementById('authPassword')?.value||'';const confirm=document.getElementById('authPasswordConfirm')?.value||'';const status=document.getElementById('authStatus');if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){if(status)status.textContent='Введите действующий адрес электронной почты.';return;}if(password.length<8){if(status)status.textContent='Пароль должен быть не короче 8 символов.';return;}if(confirm&&confirm!==password){if(status)status.textContent='Пароли не совпадают.';return;}if(status)status.textContent='Создаём аккаунт...';const {data,error}=await db.auth.signUp({email,password});if(error){if(status)status.textContent=error.message;return;}if(data.session){currentUser=data.user;window.currentUser=data.user;await initializeApp();}else{if(status)status.textContent='Регистрация создана. Проверь почту и подтверди адрес.';showLoginForm();}}
+async function signUp(){if(typeof window.signUp==='function'&&window.signUp!==signUp)return window.signUp();toast('Модуль регистрации ещё не готов.');}
 async function signInWithGoogle(){if(typeof window.signInWithGoogle==='function'&&window.signInWithGoogle!==signInWithGoogle)return window.signInWithGoogle();toast('Модуль входа через Google ещё загружается.');}
 
 async function signOut(){if(typeof window.signOut==='function'&&window.signOut!==signOut)return window.signOut();toast('Модуль завершения сеанса ещё не готов.');}
@@ -190,7 +190,7 @@ function backToChats(){if(typeof window.backToChats==='function'&&window.backToC
 
 async function loadMessages(){if(typeof window.loadMessages==='function'&&window.loadMessages!==loadMessages)return window.loadMessages();toast('Модуль ленты сообщений ещё загружается.');}
 
-async function getProfiles(ids){if(typeof window.getProfiles==='function'&&window.getProfiles!==getProfiles)return window.getProfiles(ids);const unique=[...new Set((ids||[]).filter(Boolean))];if(!unique.length)return{};const {data}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",unique);const result={};(data||[]).forEach(p=>result[p.id]=p);return result;}
+async function getProfiles(ids){if(typeof window.getProfiles==='function'&&window.getProfiles!==getProfiles)return window.getProfiles(ids);return{};}
 
 async function renderMessages(){if(typeof window.renderMessages==='function'&&window.renderMessages!==renderMessages)return window.renderMessages();toast('Модуль отрисовки сообщений ещё загружается.');}
 
@@ -208,13 +208,13 @@ function subscribeToMessages(){if(typeof window.subscribeToMessages==='function'
 
 async function sendMessage(){if(typeof window.sendMessage==='function'&&window.sendMessage!==sendMessage)return window.sendMessage();toast('Модуль сообщений ещё загружается.');}
 
-function messageKeydown(event){if(typeof window.messageKeydown==='function'&&window.messageKeydown!==messageKeydown)return window.messageKeydown(event);if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}}
+function messageKeydown(event){if(typeof window.messageKeydown==='function'&&window.messageKeydown!==messageKeydown)return window.messageKeydown(event);toast('Модуль редактора сообщений ещё не готов.');}
 
-function resizeComposer(el){if(typeof window.resizeComposer==='function'&&window.resizeComposer!==resizeComposer)return window.resizeComposer(el);if(!el)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,160)+'px';}
+function resizeComposer(el){if(typeof window.resizeComposer==='function'&&window.resizeComposer!==resizeComposer)return window.resizeComposer(el);return false;}
 
-function setReply(id){if(typeof window.setReply==='function'&&window.setReply!==setReply)return window.setReply(id);const message=(messagesCache||[]).find(m=>m.id===id);if(!message)return;replyTarget=message;window.replyTarget=message;}
+function setReply(id){if(typeof window.setReply==='function'&&window.setReply!==setReply)return window.setReply(id);toast('Модуль ответов ещё не готов.');}
 
-function cancelReply(){if(typeof window.cancelReply==='function'&&window.cancelReply!==cancelReply)return window.cancelReply();replyTarget=null;window.replyTarget=null;document.getElementById('replyBar')?.classList.add('hidden');}
+function cancelReply(){if(typeof window.cancelReply==='function'&&window.cancelReply!==cancelReply)return window.cancelReply();toast('Модуль ответов ещё не готов.');}
 
 async function editMessage(id){if(typeof window.editMessage==='function'&&window.editMessage!==editMessage)return window.editMessage(id);toast('Модуль сообщений ещё загружается.');}
 
@@ -222,7 +222,7 @@ async function deleteMessage(id){if(typeof window.deleteMessage==='function'&&wi
 
 async function reactToMessage(messageId,emoji){if(typeof window.reactToMessage==='function'&&window.reactToMessage!==reactToMessage)return window.reactToMessage(messageId,emoji);toast('Модуль сообщений ещё загружается.');}
 
-function toggleStickers(){if(typeof window.toggleStickers==='function'&&window.toggleStickers!==toggleStickers)return window.toggleStickers();document.getElementById("stickerPanel")?.classList.toggle("hidden");}
+function toggleStickers(){if(typeof window.toggleStickers==='function'&&window.toggleStickers!==toggleStickers)return window.toggleStickers();toast('Модуль стикеров ещё не готов.');}
 
 async function sendSticker(sticker){if(typeof window.sendSticker==='function'&&window.sendSticker!==sendSticker)return window.sendSticker(sticker);toast('Модуль сообщений ещё загружается.');}
 
@@ -298,11 +298,11 @@ async function loadMusic(){if(typeof window.loadMusic==='function'&&window.loadM
    SECTIONS / MODALS
 ===================================================== */
 
-function showSection(section){if(typeof window.showSection==='function'&&window.showSection!==showSection)return window.showSection(section);currentSection=section;["moreSection","toolsSection"].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("hidden");el.style.display="none";}});["chats","channels","music"].forEach(name=>{const sec=document.getElementById(name+"Section");if(!sec)return;const on=name===section;sec.classList.toggle("hidden",!on);if(name==="chats")sec.style.display=on?"flex":"none";else if(on)sec.style.display="";document.getElementById("tab"+name.charAt(0).toUpperCase()+name.slice(1))?.classList.toggle("selected",on);});if(section==="channels")loadChannels();if(section==="music")loadMusic();}
+function showSection(section){if(typeof window.showSection==='function'&&window.showSection!==showSection)return window.showSection(section);toast('Модуль навигации ещё не готов.');}
 
-function showModal(html){if(typeof window.showModal==='function'&&window.showModal!==showModal)return window.showModal(html);const root=document.getElementById("modalRoot");if(root)root.innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;}
+function showModal(html){if(typeof window.showModal==='function'&&window.showModal!==showModal)return window.showModal(html);toast('Модуль модальных окон ещё не готов.');}
 
-function closeModal(){if(typeof window.closeModal==='function'&&window.closeModal!==closeModal)return window.closeModal();const root=document.getElementById("modalRoot");if(root)root.innerHTML="";}
+function closeModal(){if(typeof window.closeModal==='function'&&window.closeModal!==closeModal)return window.closeModal();toast('Модуль модальных окон ещё не готов.');}
 
 /* =====================================================
    ANDROID KEYBOARD FIX
