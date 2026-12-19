@@ -230,3 +230,13 @@ test('profile DOM enrichment scans the message list in batches, not once per mes
   assert.ok(scans <= 2, 'expected at most one scan for initial paint and one for profile enrichment; got ' + scans);
   renderer.dispose();
 });
+
+test('message action sheet exposes a searchable full emoji picker beyond quick reactions', () => {
+  const html = buildMessageActionSheetHtml('message-1', false, 'direct');
+  assert.match(html, /data-rim-emoji-open/);
+  assert.match(html, /data-rim-emoji-picker/);
+  assert.match(html, /data-rim-emoji-search/);
+  assert.match(html, /data-rim-emoji-filter="animals"/);
+  assert.match(html, /data-emoji="🦖"/);
+  assert.ok((html.match(/data-rim-emoji-choice=/g) || []).length > 100);
+});
