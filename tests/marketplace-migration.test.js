@@ -28,3 +28,8 @@ test('marketplace migration enforces moderation, safe catalogue and verified pur
 test('PostgreSQL integration fixture exercises atomic checkout, idempotency and order lifecycle',()=>{
   for(const token of ['rim_market_place_order','market-order-test-001','rim_market_seller_ship_order','rim_market_complete_order','rim_market_create_review','marketplace private tables are directly exposed'])assert.ok(integration.includes(token),'missing '+token);
 });
+
+test('staged marketplace migration has one terminal commit and no orphaned SQL tail',()=>{
+  assert.equal((migration.match(/^commit;\\s*$/gim)||[]).length,1);
+  assert.match(migration.trim(),/commit;$/i);
+});
