@@ -43,10 +43,35 @@ test('E2E live lab events persist a correlation ID without message content', asy
   });
   assert.equal(await reporter.record('lab_test_received', {
     status: 'success', code: 'lab_test_decrypted', conversationId: 'conversation-lab', deviceId: 1,
-    metadata: { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct', body: 'must-not-be-stored', messageContent: 'must-not-be-stored' }
+    metadata: { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct', body: 'must-not-be-stored', messageContent: 'must-not-be-stored', peerId: 'peer-uuid', participantCount: 2, acceptedRecipientCount: 1 }
   }), true);
   assert.equal(inserted.event, 'lab_test_received');
   assert.equal(inserted.status, 'ok');
   assert.deepEqual(inserted.metadata, { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct' });
-  assert.equal(inserted.conversation_id, 'conversation-lab');
+  assert.equal(inserted.conversation_id, null);
+});
+
+
+test('separate live E2E runs are not collapsed by the diagnostics debounce', async () => {
+  const inserted = [];
+  const reporter = new E2EDiagnosticsReporter({
+    client: { from: () => ({ insert: async row => { inserted.push(row); return { error: null }; } }) },
+    getUser: () => ({ id: 'user-lab' }), now: () => 30000
+  });
+  const first = await reporter.record('lab_test_started', {
+    status: 'info', code: 'lab_test_started',
+    metadata: { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct' }
+  });
+  const second = await reporter.record('lab_test_started', {
+    status: 'info', code: 'lab_test_started',
+    metadata: { runId: '22345678-1234-4234-8234-123456789abc', scopeType: 'direct' }
+  });
+  const duplicate = await reporter.record('lab_test_started', {
+    status: 'info', code: 'lab_test_started',
+    metadata: { runId: '22345678-1234-4234-8234-123456789abc', scopeType: 'direct' }
+  });
+  assert.equal(first, true);
+  assert.equal(second, true);
+  assert.equal(duplicate, false);
+  assert.equal(inserted.length, 2);
 });
