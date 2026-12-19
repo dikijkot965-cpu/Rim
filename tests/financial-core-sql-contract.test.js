@@ -45,9 +45,12 @@ test('production financial migration scopes user operations and admin-only issua
 
 
 test('production finance migration is reconciled with the applied Supabase ledger', () => {
-  assert.equal(ledger.production_applied_migration_count, ledger.repository_migration_file_count);
-  assert.equal(ledger.repository_migration_file_count, ledger.exact_version_matches);
-  assert.equal(ledger.repository_migration_file_count, ledger.migrations.length);
+  const pending = ledger.pending_local_migrations || [];
+  assert.equal(ledger.production_applied_migration_count, ledger.migrations.length);
+  assert.equal(ledger.repository_migration_file_count, ledger.migrations.length + pending.length);
+  assert.equal(ledger.exact_version_matches, ledger.migrations.length);
+  assert.equal(ledger.pending_local_migration_count, pending.length);
+  assert.deepEqual((ledger.unregistered_local_versions || []).slice().sort(), pending.map(item => item.version).sort());
   assert.equal(new Set(ledger.migrations.map(item => item.version)).size, ledger.migrations.length);
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.equal(ledger.db_push_allowed, false);
