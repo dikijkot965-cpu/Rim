@@ -100,3 +100,37 @@ test('forward picker provides a caption and keeps sender visible by default', ()
   assert.match(html, /По умолчанию имя автора сохраняется/);
   assert.match(html, /data-rim-forward-action="choose"/);
 });
+
+test('forward prepends caption and persists sender visibility preference', async () => {
+  let inserted = null;
+  const target = { id: 'target-group', type: 'group', is_private: false };
+  const client = {
+    from(table) {
+      if (table === 'conversation_members' || table === 'conversations') {
+        const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({
+          data: table === 'conversation_members' ? { conversation_id: target.id } : target, error: null
+        }) };
+        return query;
+      }
+      if (table === 'chat_messages') return {
+        insert(payload) { inserted = payload; return { select() { return { single: async () => ({ data: { id: 'forwarded-2', conversation_id: target.id }, error: null }) }; } }; }
+      };
+      if (table === 'chat_message_attachments') return { select() { return { eq: async () => ({ data: [], error: null }) }; } };
+      throw new Error('unexpected table ' + table);
+    },
+    storage: { from() { return { copy: async () => ({ error: null }), remove: async () => ({ error: null }) }; } }
+  };
+  const service = new ForwardMessageService({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'source-1', sender_id: 'u2', body: 'Исходный текст' }],
+    getActiveConversation: () => ({ id: 'source-conversation', type: 'direct' }),
+    closeModal: () => {}, notify: () => {}, reloadMessages: async () => {}
+  });
+  const result = await service.forward('source-1', 'target-group', true, 'Мой комментарий');
+  assert.equal(result.ok, true);
+  assert.equal(inserted.body, 'Мой комментарий\\n\\nИсходный текст');
+  assert.equal(inserted.forwarded_hide_sender, true);
+  assert.equal(inserted.forwarded_from_user_id, 'u2');
+});
