@@ -192,4 +192,6 @@ test('public profile view reads public fields only and never queries private bir
   assert.match(html,/Public bio/);
   assert.match(html,/@reader/);
   assert.match(html,/rim-public-profile/);
+  assert.match(html,/rim-public-profile-topbar/);
+  assert.match(html,/data-rim-profile-action="close"/);
 });
