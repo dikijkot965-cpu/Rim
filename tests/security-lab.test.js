@@ -17,7 +17,7 @@ test('security audit Edge Function is authenticated, superadmin-only and persist
 });
 
 test('security audit migration exposes snapshot RPC only to service_role and keeps history owner-only', () => {
-  const migration = read('supabase/migrations/20261220000000_rim_security_audit_lab_and_e2e_lab_events.sql');
+  const migration = read('supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql');
   assert.match(migration, /create table public\.rim_security_audit_runs/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /rim_security_audit_runs_read_superadmin/);
