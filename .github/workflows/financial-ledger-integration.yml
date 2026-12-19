@@ -10,6 +10,11 @@ on:
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/marketplace-service.test.js'
       - 'tests/marketplace-migration.test.js'
+      - 'src/application/marketplace-service.js'
+      - 'src/infrastructure/supabase/marketplace-repository.js'
+      - 'src/composition/financial-surface.js'
+      - 'assets/css/rim-finance-workspace.css'
+      - 'tests/financial-entry-surface.test.js'
       - 'tests/sql/channel-securities-market.integration.sql'
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
@@ -41,6 +46,11 @@ on:
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/marketplace-service.test.js'
       - 'tests/marketplace-migration.test.js'
+      - 'src/application/marketplace-service.js'
+      - 'src/infrastructure/supabase/marketplace-repository.js'
+      - 'src/composition/financial-surface.js'
+      - 'assets/css/rim-finance-workspace.css'
+      - 'tests/financial-entry-surface.test.js'
       - 'tests/sql/channel-securities-market.integration.sql'
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
@@ -91,6 +101,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
+
+      - name: Verify staged RIM Market migration and PostgreSQL fixture are present
+        run: |
+          test -s supabase/archive/unapplied/20261219120000_rim_market_v1.sql
+          test -s tests/sql/marketplace.integration.sql
+          grep -q "rim_market_admin_list_pending_sellers" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
+          grep -q "rim_market_place_order" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
 
       - name: Apply financial, exchange and bank directory migrations in isolated PostgreSQL 17
         env:
