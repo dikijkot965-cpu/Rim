@@ -11,6 +11,7 @@ import { SupabaseSignalProtocolRelay } from './security/e2e/supabase-signal-rela
 import { SupabaseE2EDeviceLinkClient } from './security/e2e/supabase-e2e-device-link-client.js';
 import { RimE2ELocalMessageStore } from './security/e2e/local-message-store.js';
 import { bindE2ELiveLab } from './security/e2e/e2e-live-lab.js';
+import { parseE2ELabMarker } from './security/e2e/e2e-lab-marker.js';
 import { E2EDiagnosticsReporter } from './security/e2e/e2e-diagnostics-reporter.js';
 import { resolveChatHeader } from './application/resolve-chat-header.js';
 import { PeerAvatarService } from './application/peer-avatar-service.js';
@@ -105,7 +106,20 @@ const e2eSignalRuntime = new RimE2EProtocolRuntime({
     }
     if (String(legacy.getUser()?.id || '') !== localUserId) return;
     const message = await e2eMessageStore.acceptIncoming(envelope, { expectedUserId: localUserId });
-    if (message && String(legacy.getUser()?.id || '') === localUserId) emitE2EMessage('received', message);
+    if (message && String(legacy.getUser()?.id || '') === localUserId) {
+      emitE2EMessage('received', message);
+      const labMarker = parseE2ELabMarker(message.body || message.content || '');
+      if (labMarker) {
+        void e2eDiagnostics.record('lab_test_received', {
+          status: 'success', code: 'lab_test_decrypted', deviceId: e2eSignalRuntime.deviceId || 1,
+          metadata: { runId: labMarker.runId, scopeType: labMarker.scopeType }
+        }).then(persisted => {
+          try { window.dispatchEvent(new CustomEvent('rim:e2e-lab-audit-result', { detail: { runId: labMarker.runId, persisted: persisted === true } })); } catch { /* non-browser test runtime */ }
+        }).catch(() => {
+          try { window.dispatchEvent(new CustomEvent('rim:e2e-lab-audit-result', { detail: { runId: labMarker.runId, persisted: false } })); } catch { /* non-browser test runtime */ }
+        });
+      }
+    }
   },
   onOutgoingMessage: message => emitE2EMessage('sent', message),
   authorizePeerVerification: async ({ scopeType, conversationId, senderUserId, localUserId }) => {
