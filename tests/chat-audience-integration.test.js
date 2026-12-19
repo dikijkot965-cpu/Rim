@@ -14,13 +14,10 @@ test('app claims chat-info and pinned-messages ownership through chat-audience c
   assert.match(app, /4\.1\.8-iteration\.163/);
 
   const composition = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
-  assert.match(composition, /__RIM_CHAT_INFO_OWNED/);
+  assert.match(composition, /win\.openChatInfo = async/);
   assert.match(composition, /__RIM_PINNED_MESSAGES_OWNED/);
   assert.match(composition, /openChatInfo/);
   assert.match(composition, /openPinnedMessages/);
-  const legacy03 = readFileSync(join(root, 'assets/js/legacy/03-legacy-03.js'), 'utf8');
-  assert.match(legacy03, /__RIM_CHAT_INFO_OWNED/);
-
-  const restore = readFileSync(join(root, 'assets/js/legacy/12-rim-restore-layer-2026-11.js'), 'utf8');
-  assert.match(restore, /__RIM_CHAT_INFO_OWNED/);
+  assert.match(composition, /win\.openPinnedMessages = async/);
+  assert.match(composition, /win\.pinMessage = async/);
 });
