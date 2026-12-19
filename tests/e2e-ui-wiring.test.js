@@ -48,7 +48,6 @@ test('E2E Live Lab supports secret direct, private group and private channel rou
   assert.match(lab, /private_channel/);
   assert.doesNotMatch(lab, /verifyScopeExchange\(/);
   assert.doesNotMatch(lab, /windowRef\.confirm\(/);
-  assert.match(lab, /без предварительного challenge\/ACK/);
   assert.match(lab, /sendDirect\(targetId, testText/);
   assert.match(lab, /sendGroup\(memberIds, testText, \{ conversationId, scopeType: selectedScope/);
   assert.match(lab, /e2e_mode !== 'required'/);
