@@ -61,6 +61,18 @@ window.addEventListener('error', event => {
   window.__rimFailAppModules(new Error(detail));
 }, true);
 
+window.addEventListener('unhandledrejection', event => {
+  if (window.__RIM_APP_MODULES_READY_STATE !== 'loading') return;
+  const reason = event.reason;
+  const stack = String(reason?.stack || '');
+  // A rejected dynamic import can surface as an unhandled promise rejection
+  // rather than a resource error. Capture only failures originating in the
+  // application entry/chunks; unrelated startup data requests remain isolated.
+  if (!/(?:rim-app\\.bundle\\.js|\\/chunks\\/|src\\/app\\.js)/.test(stack)) return;
+  const detail = reason?.message || String(reason || 'Неизвестная ошибка выполнения модулей RIM');
+  window.__rimFailAppModules(reason instanceof Error ? reason : new Error(detail));
+}, true);
+
 async function waitForRimAppModulesReady() {
   if (window.__RIM_APP_MODULES_READY_STATE === 'ready') return true;
   if (window.__RIM_APP_MODULES_READY_STATE === 'failed') {
