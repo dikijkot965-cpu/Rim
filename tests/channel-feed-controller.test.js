@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ChannelFeedController } from '../src/application/channel-feed-controller.js';
+import { ChannelFeedController, isCommentSwipeReplyGesture } from '../src/application/channel-feed-controller.js';
 import { Ok, Err } from '../src/core/result.js';
 
 function createShell(overrides = {}) {
@@ -707,4 +707,11 @@ test('channel post forwarding sends the post text and canonical link to the sele
   assert.equal(closed, true);
   assert.equal(listeners.size, 0);
   controller.dispose();
+});
+
+test('channel comment swipe recognises leftward reply gesture without confusing vertical scroll', () => {
+  assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 110, y: 92 }), true);
+  assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 110, y: 190 }), false);
+  assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 150, y: 82 }), false);
+  assert.equal(isCommentSwipeReplyGesture(null, { x: 0, y: 0 }), false);
 });
