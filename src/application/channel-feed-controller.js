@@ -508,7 +508,7 @@ export class ChannelFeedController {
       const target = form.querySelector?.('[data-rim-cf-reply-target]');
       const preview = form.querySelector?.('[data-rim-cf-reply-preview]');
       if (target) target.value = '';
-      if (preview) { preview.hidden = true; preview.textContent = ''; }
+      if (preview) { preview.hidden = true; const label = preview.querySelector?.('span'); if (label) label.textContent = ''; }
       const panel = form.closest?.('.rim-cf-comments');
       const toggle = panel?.previousElementSibling;
       const result = await this.repository.getComments(postId);
