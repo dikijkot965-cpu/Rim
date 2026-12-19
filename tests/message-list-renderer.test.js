@@ -240,3 +240,13 @@ test('message action sheet exposes a searchable full emoji picker beyond quick r
   assert.match(html, /data-emoji="🦖"/);
   assert.ok((html.match(/data-rim-emoji-choice=/g) || []).length > 100);
 });
+
+test('message action sheet includes a dedicated New Year reaction category', () => {
+  const html = buildMessageActionSheetHtml('m-new-year', false, 'direct');
+  assert.match(html, /data-rim-emoji-filter="new-year"/);
+  assert.match(html, /data-emoji-category="new-year"/);
+  assert.match(html, /data-emoji="🎄"/);
+  assert.match(html, /data-emoji="🎁"/);
+  assert.match(html, /data-emoji="🔴"/);
+  assert.match(html, /data-emoji="🟡"/);
+});
