@@ -195,9 +195,9 @@ export class MessageTimelineController {
     }
   }
 
-  async subscribe() {
+  async subscribe({ force = false } = {}) {
     const conversation = this.getConversation();
-    if (!conversation?.id || this.channelId === String(conversation.id)) return;
+    if (!conversation?.id || (!force && this.channelId === String(conversation.id))) return;
     const conversationId = String(conversation.id);
     const request = ++this.subscribeRequestSequence;
     await this.detachSubscription();
