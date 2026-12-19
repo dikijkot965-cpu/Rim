@@ -24,7 +24,7 @@
 
 Migration: `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`.
 
-It is deliberately staged outside `supabase/migrations`. It must not be applied to production before isolated PostgreSQL 17 replay, role/grant review and live-schema parity review. This iteration does not claim that a customer-facing marketplace UI or production deployment is complete.
+It is deliberately staged outside `supabase/migrations`. It must not be applied to production before isolated PostgreSQL 17 replay, role/grant review and live-schema parity review. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation and admin moderation queues. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping provider integration, refunds and production deployment remain incomplete.
 
 ## Verification
 
@@ -34,4 +34,4 @@ Run the marketplace service contract tests with:
 node --test tests/marketplace-service.test.js
 ```
 
-The migration still requires isolated PostgreSQL 17 integration tests for seller approval, moderation, checkout rollback, insufficient funds, concurrent stock contention, idempotency replay, order transitions and review eligibility.
+The PostgreSQL 17 integration fixture covers seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
