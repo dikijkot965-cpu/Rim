@@ -4,8 +4,8 @@
 
 - Repository: `dikijkot965-cpu/Rim`
 - Default branch: `main`
-- Branches enumerated: 103 (100 on first page, 3 on second page).
-- Pull requests enumerated: 96, including closed and open entries.
+- Branches enumerated: 104 (100 on first page, 4 on second page).
+- Pull requests enumerated: 97, including closed and open entries.
 - Local Git branches are not exposed by the connected GitHub interface.
 - Tag and release enumeration could not be completed with the available GitHub connector operations; no claim is made that tags/releases were audited.
 - Current `main` snapshot when this document was committed: see the commit history; the branch is actively receiving concurrent updates.
@@ -50,3 +50,30 @@ The first failed run proved that the financial ledger setup and channel-securiti
 3. Review the central-bank-policy branch against current finance APIs and staged migrations; selectively port only code that remains compatible and passes integration tests.
 4. Continue a focused audit of current E2E, auth, RLS, and mobile navigation contracts. Branch snapshots must not replace newer mainline implementations.
 5. Complete tag/release inventory when a supported GitHub operation is available.
+
+
+## Chat reliability follow-up — 2026-12-19
+
+### Branch/PR disposition relevant to this task
+
+- PR #93 / `fix/mobile-chat-navigation-20261216`: still open and heavily diverged (54 commits ahead, 1,490 behind `main`). It contains useful historical chat-navigation work, but its service and composition contracts are older than current mainline. It was not merged wholesale. Current main already has the modular conversation opener and a same-DM reload regression; this follow-up adds serialization of same-topic Realtime teardown.
+- `fix/lazy-load-e2e-app-bundle` and `fix/publish-split-app-chunks`: no unique commits ahead of main; current main already contains the split-chunk output and the publication workflow stages the complete `assets/js/` tree.
+- `fix/telegram-fetch-and-module-readiness`: 28 commits ahead and 3,446 behind. Current main already has the no-fixed-timeout module-readiness barrier, app-module error capture, and early auth entrypoint. No wholesale merge.
+- `fix/auth-entrypoint-load-order-2026-11-25`: 3 commits ahead and 3,456 behind. Current `index.html` already loads the modular auth entrypoint before the main app bundle.
+- PR #97 / `refactor/remove-dead-creation-fallback-20261219`: stale branch snapshot; the fallback script is already absent from main and the retirement is recorded in `docs/LEGACY_INVENTORY.md`, `CHANGELOG.md`, and its regression test.
+
+### Implemented
+
+- Removed the second classic microphone click binding. `ComposerChromeController` is now the sole visible mic/attachment event owner.
+- Added a dedicated `Отменить запись` control that is available while microphone permission is pending and while recording. Cancellation invalidates pending permission requests, discards MediaRecorder output, and cleans up on the asynchronous `onstop` boundary.
+- Serialized Realtime channel teardown before same-DM re-subscription.
+- Added the full searchable emoji picker with category filters and more than 200 emoji choices; retained the quick reaction row.
+- Bumped browser asset query keys for the bootstrap, stylesheet, auth entrypoint and app bundle to avoid stale cached assets after publication.
+
+### Validation evidence
+
+- RIM E2E verification run #148: passed.
+- RIM E2E verification run #144: passed after correcting the expanded reaction-sheet escaping assertion.
+- An earlier platform-hardening run #919 failed in the full unit suite (21 failing tests, including the then-outdated fixed-count reaction assertion); the reaction assertion was corrected. A later platform-hardening run and the full build workflow are being checked separately.
+- The full build workflow is the publication gate. Source commits alone do not prove the generated browser bundle was rebuilt or deployed.
+- No Supabase schema or production data was changed. No physical Android acceptance test was performed in this session.
