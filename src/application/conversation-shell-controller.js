@@ -153,7 +153,7 @@ export class ConversationShellController {
     // Remove by semantics from the complete header so no stale variant survives.
     for (const button of chatHead?.querySelectorAll?.('button') || []) {
       const descriptor = [button.id, button.className, button.title, button.getAttribute?.('aria-label'), button.dataset?.action, button.dataset?.rimHeaderAction, button.textContent].join(' ');
-      if (/(?:pinned|pin|закреп|📌|pushpin)/i.test(descriptor)) button.remove?.();
+      if (/(?:pinned|pushpin|(?:^|[\s_-])pin(?:$|[\s_-])|закреп|📌)/i.test(descriptor)) button.remove?.();
     }
     const more = this.getEl('rimChatMoreBtn');
     const search = this.getEl('rimChatSearchButton')
