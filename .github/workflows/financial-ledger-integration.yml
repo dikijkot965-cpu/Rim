@@ -1,11 +1,18 @@
 name: RIM financial ledger integration
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
+      - 'supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql'
+      - 'src/application/channel-securities-service.js'
+      - 'src/infrastructure/supabase/channel-securities-repository.js'
+      - 'supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql'
+      - 'src/application/channel-securities-service.js'
+      - 'src/infrastructure/supabase/channel-securities-repository.js'
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
       - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
       - 'tests/sql/marketplace.integration.sql'
@@ -21,6 +28,10 @@ on:
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
       - 'tests/channel-securities-workspace-ui.test.js'
+      - 'tests/channel-securities-service.test.js'
+      - 'tests/channel-securities-migration.test.js'
+      - 'tests/channel-securities-service.test.js'
+      - 'tests/channel-securities-migration.test.js'
       - 'supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
@@ -106,12 +117,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Verify staged RIM Market migration and PostgreSQL fixture are present
+      - name: Verify staged Market and bond lifecycle migrations plus PostgreSQL fixtures are present
         run: |
           test -s supabase/archive/unapplied/20261219120000_rim_market_v1.sql
           test -s supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           grep -q "rim_market_admin_resolve_dispute" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           grep -q "settle_marketplace_escrow" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+          test -s supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
+          grep -q "rim_security_admin_process_bond_obligations" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
+          grep -q "rim_private.process_due_bond_redemptions" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
+          test -s tests/sql/channel-securities-market.integration.sql
           test -s tests/sql/marketplace.integration.sql
           grep -q "rim_market_admin_list_pending_sellers" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
           grep -q "rim_market_place_order" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
@@ -133,7 +148,7 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/user-owned-currencies.integration.sql
 
-      - name: Exercise channel securities issuance, atomic settlement, reservations and Realtime contract on isolated PostgreSQL 17
+      - name: Exercise channel securities trading, ACT/365 coupons, bond redemption and maturity closure on isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
         run: |
@@ -174,3 +189,7 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/central-bank-policy.integration.sql
+
+      - name: Run focused Market and securities contract tests
+        run: |
+          node --test tests/marketplace-service.test.js tests/marketplace-migration.test.js tests/marketplace-escrow-migration.test.js tests/channel-securities-service.test.js tests/channel-securities-migration.test.js tests/channel-securities-workspace-ui.test.js
