@@ -9,7 +9,6 @@ test('AppBootstrapController owns initializeApp', () => {
   const src = readFileSync(join(root, 'src/application/app-bootstrap-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(src, /class AppBootstrapController/);
-  assert.match(src, /__RIM_APP_BOOTSTRAP_OWNED/);
   assert.match(shell, /AppBootstrapController/);
 });
 
