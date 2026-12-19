@@ -167,8 +167,8 @@ test('listForUser reads membership ids then conversation rows in batches', async
           if (table === 'conversations') {
             return Promise.resolve({
               data: [
-                { id: 'c1', type: 'direct', title: null, created_at: '2026-01-01' },
-                { id: 'c2', type: 'group', title: 'G', created_at: '2026-02-01' }
+                { id: 'c1', type: 'direct', title: null, created_at: '2026-01-01', last_message_at: '2026-03-01' },
+                { id: 'c2', type: 'group', title: 'G', created_at: '2026-02-01', last_message_at: '2026-02-01' }
               ],
               error: null
             }).then(resolve, reject);
@@ -181,14 +181,16 @@ test('listForUser reads membership ids then conversation rows in batches', async
   const { ConversationRepository } = await import('../src/infrastructure/supabase/conversation-repository.js');
   const result = await new ConversationRepository(client).listForUser('user-1');
   assert.equal(result.ok, true);
-  assert.equal(result.value[0].id, 'c2');
-  assert.equal(result.value[1].id, 'c1');
+  assert.equal(result.value[0].id, 'c1');
+  assert.equal(result.value[1].id, 'c2');
+  assert.equal(result.value[0]._rimLastMessageAt, '2026-03-01');
   const members = calls.find(call => call.table === 'conversation_members');
   const conversations = calls.find(call => call.table === 'conversations');
   assert.ok(calls.some(call => call.table === 'channel_members'));
   assert.equal(members.columns, 'conversation_id');
   assert.deepEqual(members.filters, [['user_id', 'user-1']]);
   assert.match(conversations.columns, /id,type,title/);
+  assert.match(conversations.columns, /last_message_at/);
   assert.doesNotMatch(conversations.columns, /invite_code/);
 });
 
