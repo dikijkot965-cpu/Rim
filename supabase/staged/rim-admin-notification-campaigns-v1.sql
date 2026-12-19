@@ -41,24 +41,39 @@ drop policy if exists rim_admin_notification_campaigns_superadmin_all
 create policy rim_admin_notification_campaigns_superadmin_all
   on public.rim_admin_notification_campaigns
   for all to authenticated
-  using (exists (
-    select 1 from public.app_user_roles r
-    where r.user_id = auth.uid() and r.role = 'superadmin'
-  ))
-  with check (exists (
-    select 1 from public.app_user_roles r
-    where r.user_id = auth.uid() and r.role = 'superadmin'
-  ));
+  using (has_app_permission('manage_roles'))
+  with check (has_app_permission('manage_roles'));
 
 drop policy if exists rim_admin_notification_deliveries_superadmin_read
   on public.rim_admin_notification_deliveries;
 create policy rim_admin_notification_deliveries_superadmin_read
   on public.rim_admin_notification_deliveries
   for select to authenticated
-  using (exists (
-    select 1 from public.app_user_roles r
-    where r.user_id = auth.uid() and r.role = 'superadmin'
-  ));
+  using (has_app_permission('manage_roles'));
+
+drop policy if exists rim_admin_notification_campaigns_active_read
+  on public.rim_admin_notification_campaigns;
+create policy rim_admin_notification_campaigns_active_read
+  on public.rim_admin_notification_campaigns
+  for select to authenticated
+  using (is_active = true and starts_at <= now());
+
+drop policy if exists rim_admin_notification_deliveries_own_read
+  on public.rim_admin_notification_deliveries;
+create policy rim_admin_notification_deliveries_own_read
+  on public.rim_admin_notification_deliveries
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists rim_admin_notification_deliveries_own_insert
+  on public.rim_admin_notification_deliveries;
+create policy rim_admin_notification_deliveries_own_insert
+  on public.rim_admin_notification_deliveries
+  for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+grant select, insert, update on public.rim_admin_notification_campaigns to authenticated;
+grant select, insert on public.rim_admin_notification_deliveries to authenticated;
 
 create or replace function public.rim_claim_login_notification_campaigns()
 returns table (
@@ -71,13 +86,12 @@ returns table (
   delivery_number integer
 )
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
   campaign record;
-  last_delivery record;
   next_number integer;
   last_number integer;
   last_at timestamptz;
@@ -117,6 +131,12 @@ begin
     on conflict (campaign_id,user_id,delivery_number) do nothing;
 
     if found then
+      if campaign.delivery_mode in ('message','both') then
+        insert into public.app_notifications
+          (user_id, notification_type, title, body, target_id)
+        values
+          (v_user_id, 'admin_announcement', campaign.title, campaign.body, campaign.id);
+      end if;
       campaign_id := campaign.id;
       title := campaign.title;
       body := campaign.body;
