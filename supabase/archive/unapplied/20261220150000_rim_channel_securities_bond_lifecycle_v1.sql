@@ -488,7 +488,7 @@ grant execute on function public.rim_security_my_bond_cashflows(integer) to auth
 do $cron$
 begin
  if exists(select 1 from pg_extension where extname='pg_cron') then
-  execute 'select cron.unschedule(jobname) from cron.job where jobname in (''rim-channel-bond-coupons'',''rim-channel-bond-redemptions'')';
+  execute 'select cron.unschedule(jobid) from cron.job where jobname in (''rim-channel-bond-coupons'',''rim-channel-bond-redemptions'')';
   execute 'select cron.schedule(''rim-channel-bond-coupons'',''* * * * *'',''select rim_private.process_due_bond_coupons(50)'')';
   execute 'select cron.schedule(''rim-channel-bond-redemptions'',''* * * * *'',''select rim_private.process_due_bond_redemptions(50)'')';
  end if;
