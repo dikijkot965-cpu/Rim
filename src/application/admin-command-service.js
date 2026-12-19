@@ -250,6 +250,85 @@ export class AdminCommandService {
     });
   }
 
+  async createNotificationCampaign({
+    title, body, imageFile = null, imageUrl = null, design = 'winter',
+    deliveryMode = 'popup', startsAt = new Date().toISOString(),
+    repeatIntervalMinutes = 0, maxDeliveries = 1, active = true
+  } = {}) {
+    const admin = this.#requireAdmin();
+    if (!admin.ok) return admin;
+    const cleanTitle = String(title ?? '').trim();
+    const cleanBody = String(body ?? '').trim();
+    if (!cleanTitle || cleanTitle.length > 120 || !cleanBody || cleanBody.length > 4000) {
+      return Err(new Error('Заголовок: до 120 символов; текст: от 1 до 4000 символов.'));
+    }
+    if (!['winter','aurora','imperial','minimal'].includes(design)) return Err(new Error('Неизвестный дизайн уведомления.'));
+    if (!['message','popup','both'].includes(deliveryMode)) return Err(new Error('Неизвестный способ доставки.'));
+    const repeat = Number(repeatIntervalMinutes);
+    const count = Number(maxDeliveries);
+    const start = new Date(startsAt);
+    if (!Number.isInteger(repeat) || repeat < 0 || repeat > 525600) return Err(new Error('Интервал повтора должен быть от 0 до 525600 минут.'));
+    if (!Number.isInteger(count) || count < 1 || count > 100) return Err(new Error('Количество показов должно быть от 1 до 100.'));
+    if (Number.isNaN(start.getTime())) return Err(new Error('Некорректная дата начала.'));
+    let mediaUrl = String(imageUrl ?? '').trim() || null;
+    if (mediaUrl && !/^https:\/\//i.test(mediaUrl)) return Err(new Error('Ссылка на изображение должна начинаться с https://.'));
+    if (imageFile) {
+      if (!['image/jpeg','image/png','image/webp','image/gif'].includes(imageFile.type) || imageFile.size > 5 * 1024 * 1024) {
+        return Err(new Error('Изображение должно быть JPG, PNG, WEBP или GIF до 5 МБ.'));
+      }
+    }
+    return this.exclusive('admin-notification-create', async () => {
+      if (imageFile) {
+        const ext = (imageFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const path = `${admin.value.id}/notifications/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await this.client.storage.from('rim-advertising').upload(path, imageFile, {
+          contentType: imageFile.type, upsert: false
+        });
+        if (uploadError) return Err(uploadError);
+        const { data } = this.client.storage.from('rim-advertising').getPublicUrl(path);
+        mediaUrl = data?.publicUrl || null;
+        if (!mediaUrl) {
+          try { await this.client.storage.from('rim-advertising').remove([path]); } catch { /* cleanup best effort */ }
+          return Err(new Error('Не удалось получить ссылку на изображение.'));
+        }
+      }
+      const { data, error } = await this.client.from('rim_admin_notification_campaigns').insert({
+        title: cleanTitle, body: cleanBody, image_url: mediaUrl, design,
+        delivery_mode: deliveryMode, starts_at: start.toISOString(),
+        repeat_interval_minutes: repeat, max_deliveries: count,
+        is_active: active === true, created_by: admin.value.id
+      }).select('id,title,body,image_url,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active,created_at').single();
+      if (error) return Err(error);
+      return Ok(data);
+    });
+  }
+
+  async listNotificationCampaigns({ limit = 100 } = {}) {
+    const admin = this.#requireAdmin();
+    if (!admin.ok) return admin;
+    const { data, error } = await this.client.from('rim_admin_notification_campaigns')
+      .select('id,title,body,image_url,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active,created_at')
+      .order('created_at', { ascending: false }).limit(limit);
+    if (error) return Err(error);
+    return Ok(data || []);
+  }
+
+  async setNotificationCampaignActive(id, active) {
+    const admin = this.#requireAdmin();
+    if (!admin.ok) return admin;
+    if (!id) return Err(new Error('Не указана кампания.'));
+    return this.exclusive(`admin-notification-status:${id}`, async () => {
+      const { data, error } = await this.client.from('rim_admin_notification_campaigns')
+        .update({ is_active: active === true, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select('id,is_active')
+        .maybeSingle();
+      if (error) return Err(error);
+      if (!data) return Err(new Error('Кампания не найдена или доступ запрещён.'));
+      return Ok(data);
+    });
+  }
+
   async dashboardStats({ days = 14 } = {}) {
     const admin = this.#requireAdmin();
     if (!admin.ok) return admin;
