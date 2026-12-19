@@ -71,5 +71,11 @@ test('Feed writes have one modular owner and cannot silently fall back to local-
 test('Zladen installs through the authenticated system-bot Edge Function after initialization', () => {
   assert.match(bridge, /db\.functions\.invoke\('rim-zladen', \{ body: \{ action: 'install' \} \}\)/);
   assert.match(bridge, /ensureZladenInstalled\(\)/);
-  assert.match(runtime, /__RIM_ZLADEN_AFTER_INIT/);
+  const app = readFileSync(resolve(root, 'src/app.js'), 'utf8');
+  const service = readFileSync(resolve(root, 'src/application/zladen-bot-service.js'), 'utf8');
+  assert.match(app, /const ensureZladenChat = async/);
+  assert.match(app, /if \(legacy\.getUser\(\)\?\.id\) void ensureZladenChat\(\)/);
+  assert.match(app, /event === 'SIGNED_IN'\) void ensureZladenChat\(\)/);
+  assert.match(service, /this\.invoke\('install'\)/);
+  assert.match(service, /functions\?\.invoke\?\.\('rim-zladen'/);
 });
