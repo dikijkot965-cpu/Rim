@@ -332,7 +332,7 @@ export function bindMessageCommandsSurface({
 
   win.reactToMessage = async (id, emoji) => {
     const result = report(await messageCommands.react(id, emoji));
-    if (result?.ok) notify?.('Реакция добавлена.');
+    if (result?.ok) notify?.(result.value?.active === false ? 'Реакция снята.' : 'Реакция добавлена.');
     return result;
   };
 
