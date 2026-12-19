@@ -52,8 +52,8 @@ export class AppearancePreferencesService {
 
   getTheme() {
     try {
-      return this.window?.currentTheme
-        || this.storage?.getItem?.(THEME_KEY)
+      return this.storage?.getItem?.(THEME_KEY)
+        || this.window?.currentTheme
         || 'imperial';
     } catch {
       return 'imperial';
@@ -126,6 +126,7 @@ export class AppearancePreferencesService {
       const { error } = await this.client.from('user_settings').upsert({
         user_id: user.id,
         theme: dbTheme,
+        theme_preference: theme,
         language,
         updated_at: new Date().toISOString()
       });
@@ -184,9 +185,9 @@ export class AppearancePreferencesService {
         return Err(error);
       }
       if (data) {
-        let theme = data.theme || 'imperial';
+        let theme = data.theme_preference || data.theme || 'imperial';
         const localTheme = this.storage?.getItem?.(THEME_KEY);
-        if (localTheme && DB_THEME_ALIAS[localTheme] === theme) theme = localTheme;
+        if (!data.theme_preference && localTheme && DB_THEME_ALIAS[localTheme] === theme) theme = localTheme;
         if (theme === 'halloween' && localTheme === 'halloween-imperial') theme = 'halloween-imperial';
         if (!ALLOWED_THEMES.includes(theme)) theme = 'imperial';
         let language = data.language || 'ru';
