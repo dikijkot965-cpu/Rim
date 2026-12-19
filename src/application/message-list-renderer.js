@@ -538,6 +538,7 @@ export class MessageListRenderer {
 
   async render() {
     if (this.disposed) return;
+    void this.window?.refreshPinnedMessageBanner?.();
     const sequence = this.renderSequence + 1;
     const box = this.document?.getElementById?.('messages');
     if (!box) return;
