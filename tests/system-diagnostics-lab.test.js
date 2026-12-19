@@ -15,6 +15,8 @@ test('system diagnostics fails closed when the durable run record cannot be save
   assert.match(fn, /saved\.error\s*\|\|\s*!saved\.data\?\.id/);
   assert.match(fn, /diagnostic_persist_failed/);
   assert.match(fn, /persisted:\s*true/);
+  assert.match(fn, /body\.action === "list"/);
+  assert.match(fn, /order\("created_at", \{ ascending: false \}\)\.limit\(20\)/);
 });
 
 test('admin panel exposes an owner-guarded diagnostics action with persisted run confirmation', () => {
@@ -25,4 +27,7 @@ test('admin panel exposes an owner-guarded diagnostics action with persisted run
   assert.match(admin, /result\?\.persisted/);
   assert.match(admin, /rimSystemDiagnostics/);
   assert.match(admin, /row\.append\(label, detail\)/);
+  assert.match(admin, /rimLoadSystemDiagnosticsHistory/);
+  assert.match(admin, /functions\.invoke\('rim-auto-lab', \{ body: \{ action: 'list' \} \}\)/);
+  assert.match(admin, /rimSystemDiagnosticsHistory/);
 });
