@@ -1,0 +1,195 @@
+/* RIM New Year Festival — final visual layer.
+   Loaded after the shared UI finish sheet; scoped to the explicit new-year theme. */
+body[data-theme="new-year"]{
+  --rim-holiday-ice:#dff4ff;
+  --rim-holiday-gold:#f5dfa6;
+  --rim-holiday-red:#d98283;
+  --rim-holiday-green:#70b99a;
+  --rim-holiday-glow:0 0 24px rgba(181,221,245,.14);
+  background:
+    radial-gradient(ellipse at 8% 12%,rgba(29,111,102,.22),transparent 34%),
+    radial-gradient(ellipse at 92% 18%,rgba(64,104,151,.24),transparent 38%),
+    linear-gradient(160deg,#0b1b2b 0%,#102b3d 46%,#101d34 100%)!important;
+}
+body[data-theme="new-year"] #app{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(89,145,174,.14),transparent 52%),
+    linear-gradient(180deg,rgba(8,24,39,.2),transparent 38%),var(--bg);
+}
+body[data-theme="new-year"] .topbar{
+  min-height:62px;
+  border-bottom:1px solid rgba(245,223,166,.48);
+  box-shadow:0 5px 24px rgba(0,0,0,.24),inset 0 -1px rgba(255,255,255,.05);
+}
+body[data-theme="new-year"] .topbar::before{
+  height:17px;
+  background:
+    radial-gradient(circle at 4% 7px,#f5dfa6 0 2.8px,transparent 4px),
+    radial-gradient(circle at 13% 7px,#d98283 0 2.8px,transparent 4px),
+    radial-gradient(circle at 22% 7px,#dff4ff 0 2.8px,transparent 4px),
+    radial-gradient(circle at 31% 7px,#70b99a 0 2.8px,transparent 4px),
+    radial-gradient(circle at 40% 7px,#f5dfa6 0 2.8px,transparent 4px),
+    radial-gradient(circle at 49% 7px,#d98283 0 2.8px,transparent 4px),
+    radial-gradient(circle at 58% 7px,#dff4ff 0 2.8px,transparent 4px),
+    radial-gradient(circle at 67% 7px,#70b99a 0 2.8px,transparent 4px),
+    radial-gradient(circle at 76% 7px,#f5dfa6 0 2.8px,transparent 4px),
+    radial-gradient(circle at 85% 7px,#d98283 0 2.8px,transparent 4px),
+    radial-gradient(circle at 94% 7px,#dff4ff 0 2.8px,transparent 4px),
+    linear-gradient(174deg,transparent 0 5px,rgba(245,223,166,.88) 5px 6px,transparent 7px);
+  filter:drop-shadow(0 1px 6px rgba(245,223,166,.6));
+  animation:rimFestivalLights 2.4s ease-in-out infinite alternate;
+}
+body[data-theme="new-year"] .topbar::after{
+  content:"";
+  position:absolute;z-index:0;left:-3%;right:-3%;bottom:-10px;height:24px;
+  pointer-events:none;opacity:.72;
+  border-top:2px solid rgba(231,211,164,.48);
+  border-radius:0 0 50% 50%;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(31,106,78,.95) 0 10px,transparent 11px),
+    radial-gradient(ellipse at 17% 2%,rgba(31,106,78,.8) 0 9px,transparent 10px),
+    radial-gradient(ellipse at 83% 2%,rgba(31,106,78,.8) 0 9px,transparent 10px),
+    radial-gradient(ellipse at 92% 0%,rgba(31,106,78,.95) 0 10px,transparent 11px);
+}
+body[data-theme="new-year"] .brand-title{
+  text-shadow:0 2px 16px rgba(245,223,166,.22);
+  letter-spacing:.015em;
+}
+body[data-theme="new-year"] .brand-title::before{content:"🎄 ";filter:drop-shadow(0 2px 4px #0007)}
+body[data-theme="new-year"] .brand-title::after{content:"  ❄ ✨";color:var(--rim-holiday-gold);text-shadow:0 0 12px rgba(245,223,166,.5)}
+body[data-theme="new-year"] .sidebar,
+body[data-theme="new-year"] .chat-window{
+  background:
+    radial-gradient(ellipse at 0% 100%,rgba(29,103,84,.13),transparent 38%),
+    radial-gradient(ellipse at 100% 0%,rgba(67,117,159,.13),transparent 42%),
+    linear-gradient(160deg,#10283b,#0d1d30 78%);
+}
+body[data-theme="new-year"] .tabbar{
+  border-bottom-color:rgba(245,223,166,.24);
+  box-shadow:0 5px 20px rgba(0,0,0,.12);
+}
+body[data-theme="new-year"] .tabbar button.selected,
+body[data-theme="new-year"] .tabbar button[aria-current="page"]{
+  background:linear-gradient(130deg,rgba(31,103,87,.66),rgba(46,83,121,.68));
+  border:1px solid rgba(245,223,166,.46);
+  color:#ffe9b7;
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 4px 14px rgba(0,0,0,.16);
+}
+body[data-theme="new-year"] .chat-item{
+  border-bottom-color:rgba(201,222,240,.12);
+  transition:background .2s ease,transform .2s ease;
+}
+body[data-theme="new-year"] .chat-item:active{transform:scale(.992)}
+body[data-theme="new-year"] .chat-item.active{
+  background:linear-gradient(100deg,rgba(33,111,88,.42),rgba(191,151,80,.15));
+  border-left:3px solid #f0d99d;
+  box-shadow:inset 0 0 22px rgba(229,203,143,.045);
+}
+body[data-theme="new-year"] .avatar{
+  border-color:rgba(245,223,166,.38);
+  box-shadow:0 0 0 2px rgba(219,239,250,.045),0 5px 16px rgba(0,0,0,.16);
+}
+body[data-theme="new-year"] .chat-head{
+  background:linear-gradient(105deg,#123c3b,#173c58 58%,#253b59);
+  border-bottom:1px solid rgba(239,213,158,.42);
+  box-shadow:0 4px 20px rgba(0,0,0,.18);
+}
+body[data-theme="new-year"] #chatHeadAvatar{
+  box-shadow:0 0 0 2px rgba(245,223,166,.55),0 0 18px rgba(245,223,166,.15);
+}
+body[data-theme="new-year"] .message{
+  border-color:rgba(205,226,245,.2);
+  box-shadow:0 4px 14px rgba(0,0,0,.1);
+  backdrop-filter:blur(8px);
+}
+body[data-theme="new-year"] .message.mine{
+  background:linear-gradient(145deg,#244c5c,#1c3b53);
+  border-color:rgba(119,191,164,.25);
+}
+body[data-theme="new-year"] .message:not(.mine){
+  background:linear-gradient(145deg,rgba(29,53,75,.96),rgba(21,43,64,.96));
+}
+body[data-theme="new-year"] .composer-area{
+  background:linear-gradient(180deg,#142c40,#102438);
+  border-top:1px solid rgba(245,223,166,.36);
+  box-shadow:0 -8px 26px rgba(0,0,0,.14);
+}
+body[data-theme="new-year"] .composer-input{
+  background:rgba(8,25,40,.76);
+  border-color:rgba(210,230,245,.24);
+}
+body[data-theme="new-year"] .send-btn{
+  background:linear-gradient(145deg,#f5dfa6,#d5b66e);
+  color:#173044;
+  box-shadow:0 4px 14px rgba(220,190,119,.24);
+}
+body[data-theme="new-year"] .primary-btn,
+body[data-theme="new-year"] .rim-create-fab{
+  background:linear-gradient(135deg,#f3dfa9,#c8a966);
+  color:#182e3d;
+  border:1px solid rgba(255,244,211,.62);
+  box-shadow:0 7px 22px rgba(0,0,0,.22),0 0 0 3px rgba(245,223,166,.09);
+}
+body[data-theme="new-year"] .rim-create-fab::after{
+  content:"🎀";
+  position:absolute;right:-5px;top:-11px;font-size:19px;
+  filter:drop-shadow(0 2px 3px #0006);
+}
+body[data-theme="new-year"] .sticker-panel{
+  border:1px solid rgba(245,223,166,.3);
+  background:linear-gradient(145deg,#1a3549,#14283d);
+  box-shadow:0 12px 30px rgba(0,0,0,.25);
+}
+body[data-theme="new-year"] .sticker-choice{
+  width:43px;height:43px;border-radius:13px;
+  transition:transform .18s ease,background .18s ease;
+}
+body[data-theme="new-year"] .sticker-choice:hover,
+body[data-theme="new-year"] .sticker-choice:focus-visible{
+  background:rgba(245,223,166,.13);transform:translateY(-3px) rotate(-4deg);
+}
+body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker{
+  background:rgba(245,223,166,.075);
+  box-shadow:inset 0 0 0 1px rgba(245,223,166,.1);
+}
+body[data-theme="new-year"] .modal,
+body[data-theme="new-year"] .card{
+  border-color:rgba(245,223,166,.24);
+  box-shadow:0 18px 55px rgba(0,0,0,.2);
+}
+body[data-theme="new-year"] .modal-title,
+body[data-theme="new-year"] .card h3{ text-shadow:0 2px 15px rgba(245,223,166,.13) }
+body[data-theme="new-year"] #app::before{
+  opacity:.72;
+  background-image:
+    radial-gradient(2.5px 2.5px at 18px 26px,#fff 98%,transparent),
+    radial-gradient(2px 2px at 86px 114px,#fff 98%,transparent),
+    radial-gradient(2.5px 2.5px at 158px 62px,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 224px 164px,#fff 98%,transparent),
+    radial-gradient(2px 2px at 286px 42px,#fff 98%,transparent),
+    radial-gradient(2px 2px at 44px 178px,#d8f1ff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 198px 12px,#f5dfa6 98%,transparent);
+  background-size:320px 220px;
+  animation:rimFestivalSnow 19s linear infinite;
+}
+body[data-theme="new-year"] #app::after{
+  content:"❄   ✦   ❄";
+  top:calc(68px + env(safe-area-inset-top));right:14px;
+  color:#f5dfa6;letter-spacing:7px;font-size:15px;
+  text-shadow:0 0 12px rgba(245,223,166,.8);
+  animation:rimFestivalSparkle 4s ease-in-out infinite;
+}
+@keyframes rimFestivalLights{0%{opacity:.72;filter:brightness(.85) drop-shadow(0 1px 4px rgba(245,223,166,.3))}100%{opacity:1;filter:brightness(1.25) drop-shadow(0 1px 8px rgba(245,223,166,.7))}}
+@keyframes rimFestivalSnow{from{background-position:0 -220px}to{background-position:42px 220px}}
+@keyframes rimFestivalSparkle{0%,100%{opacity:.48;transform:translateY(0) rotate(-4deg)}50%{opacity:1;transform:translateY(3px) rotate(5deg)}}
+@media(max-width:480px){
+  body[data-theme="new-year"] .brand-title::after{font-size:11px;letter-spacing:1px}
+  body[data-theme="new-year"] .sticker-choice{width:39px;height:39px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-theme="new-year"] .topbar::before,
+  body[data-theme="new-year"] #app::before,
+  body[data-theme="new-year"] #app::after{animation:none!important}
+  body[data-theme="new-year"] .chat-item,
+  body[data-theme="new-year"] .sticker-choice{transition:none!important}
+}
