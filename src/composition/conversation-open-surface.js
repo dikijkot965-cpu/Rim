@@ -34,6 +34,7 @@ export function bindConversationOpenSurface({
   container,
   lifecycle,
   entrypoints,
+  renderConversationList,
   documentRef = globalThis.document,
   windowRef = globalThis.window
 } = {}) {
@@ -106,13 +107,16 @@ export function bindConversationOpenSurface({
       if (conversation?.id && String(active?.id ?? '') !== String(conversation.id)) {
         throw new Error('Активная переписка изменилась до загрузки истории.');
       }
-      if (typeof win.rimLoadMessagesStable === 'function') return win.rimLoadMessagesStable(conversation?.id);
-      if (typeof win.loadMessages === 'function') return win.loadMessages(conversation?.id);
+      if (typeof win.rimLoadMessagesStable !== 'function') {
+        throw new Error('Модуль истории сообщений ещё не готов.');
+      }
+      return win.rimLoadMessagesStable(conversation?.id);
     },
     subscribeMessages: options => win.subscribeToMessages?.(options),
     markRead: async () => { await win.markConversationRead?.(); },
     cancelReply: () => win.cancelReply?.(),
     notify: message => legacy?.notify?.(message),
+    renderConversationList,
     trackOpen: async payload => {
       try { await win.rimTrackEvent?.('conversation_open', payload); } catch { /* ignore */ }
     },
