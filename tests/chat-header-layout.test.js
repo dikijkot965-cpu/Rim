@@ -144,10 +144,10 @@ test('call affordance is isolated from search and overflow and legacy pin contro
 });
 
 test('winter theme cache keys and full application palette are published', () => {
-  assert.match(html, /rim\.css\?v=20261219-rim-winter-ui-2/);
-  assert.match(html, /rim-seasonal-ui\.css\?v=20261219-rim-winter-ui-2/);
-  assert.match(html, /rim-ui-finish\.css\?v=20261219-rim-winter-ui-2/);
-  assert.match(html, /rim-app\.bundle\.js\?v=20261219-rim-winter-ui-2/);
+  assert.match(html, /rim\.css\?v=20261219-rim-winter-ui-3/);
+  assert.match(html, /rim-seasonal-ui\.css\?v=20261219-rim-winter-ui-3/);
+  assert.match(html, /rim-ui-finish\.css\?v=20261219-rim-winter-ui-3/);
+  assert.match(html, /rim-app\.bundle\.js\?v=20261219-rim-winter-ui-3/);
   assert.match(html, /value="new-year">🎄 Новогодняя/);
   assert.match(finishCss, /body\[data-theme="new-year"\]\{[\s\S]*?--bg:#0a1828/);
   assert.match(finishCss, /body\[data-theme="new-year"\] \.sidebar/);
