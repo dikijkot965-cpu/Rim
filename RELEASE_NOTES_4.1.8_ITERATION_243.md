@@ -66,3 +66,7 @@ The publisher now compares every generated browser asset and its source inputs b
 
 - Re-run the complete verified browser build after correcting the bond lifecycle fixture contract assertion. The browser bundle is generated from src/app.js and copied into assets/js by scripts/build-cloudflare.mjs; the dedicated publisher commits those generated assets only after the full verification job succeeds.
 - The current release includes the full-screen public profile, direct-message header cleanup, New Year theme styles, and same-conversation reopen lifecycle changes from the modular source tree.
+
+## Regression fixture contract correction
+
+- Corrected both SQL literal assertions in the channel-securities integration fixture: expired order status and matured instrument status are quoted PostgreSQL text values. The previous assertion compared unquoted fragments and failed despite correct SQL fixture behavior.
