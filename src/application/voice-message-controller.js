@@ -45,6 +45,8 @@ export class VoiceMessageController {
     this.recordContext = null;
     this.sending = false;
     this.starting = false;
+    this.startSequence = 0;
+    this.discardOnStop = false;
     this.disposed = false;
   }
 
@@ -103,6 +105,7 @@ export class VoiceMessageController {
     }
 
     this.starting = true;
+    const startSequence = ++this.startSequence;
     try {
       const contextUser = this.getUser?.();
       const contextConversation = this.getActiveConversation?.();
@@ -115,13 +118,15 @@ export class VoiceMessageController {
         userId: String(contextUser.id),
         conversationId: String(contextConversation.id)
       };
-      this.recordStream = await this.mediaDevices.getUserMedia({ audio: true });
-      if (this.disposed) {
-        this.recordStream?.getTracks?.().forEach(track => track.stop());
-        this.recordStream = null;
-        this.starting = false;
+      const stream = await this.mediaDevices.getUserMedia({ audio: true });
+      // Permission prompts are asynchronous. If the user cancelled while the
+      // prompt was open, never resurrect the recorder when it eventually resolves.
+      if (this.disposed || startSequence !== this.startSequence) {
+        stream?.getTracks?.().forEach(track => track.stop());
+        if (startSequence === this.startSequence) this.starting = false;
         return;
       }
+      this.recordStream = stream;
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
         .find(type => this.MediaRecorderImpl.isTypeSupported?.(type)) || '';
       const recorder = new this.MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
@@ -148,7 +153,12 @@ export class VoiceMessageController {
           this.recordBtn.title = 'Записать голосовое сообщение';
           this.recordBtn.setAttribute?.('aria-label', 'Записать голосовое сообщение');
         }
-        if (this.disposed) return;
+        const discard = this.discardOnStop;
+        this.discardOnStop = false;
+        if (this.disposed || discard) {
+          this.recordContext = null;
+          return;
+        }
         if (!blob.size) {
           this.recordContext = null;
           this.notify('Запись пуста. Попробуйте ещё раз.');
@@ -241,6 +251,33 @@ export class VoiceMessageController {
       this.notify(result.error?.message || 'Не удалось отправить голосовое сообщение. Запись сохранена для повтора.');
     }
     return result;
+  }
+
+  cancelRecording() {
+    if (this.disposed) return false;
+    // Invalidate a pending getUserMedia() request before releasing resources.
+    this.startSequence += 1;
+    this.starting = false;
+    if (this.recorder && this.recorder.state === 'recording') {
+      this.discardOnStop = true;
+      try { this.recorder.stop(); } catch (error) {
+        this.logger?.warn?.('voice.recording.cancel.failed', { message: error?.message || String(error) });
+        this.discardOnStop = false;
+      }
+    } else {
+      this.recordStream?.getTracks?.().forEach(track => track.stop());
+      this.recordStream = null;
+      this.recordContext = null;
+      this.recordBtn?.classList?.remove?.('recording');
+      if (this.recordBtn) {
+        this.recordBtn.textContent = '🎙';
+        this.recordBtn.title = 'Записать голосовое сообщение';
+        this.recordBtn.setAttribute?.('aria-label', 'Записать голосовое сообщение');
+      }
+    }
+    if (this.preview) this.discardPreview();
+    this.notify('Запись отменена. Голосовое сообщение не отправлено.');
+    return true;
   }
 
   discardPreview() {
