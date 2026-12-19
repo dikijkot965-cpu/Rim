@@ -539,6 +539,113 @@ async function handleDispatch(req: Request) {
   return json({ ok: true, sent, failed });
 }
 
+async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
+  const postId = String(body.post_id ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(postId)) return json({ error: "invalid_rim_post_id" }, 400);
+
+  const { data: post, error: postError } = await db.from("channel_posts")
+    .select("id,channel_id,author_id,body,image_path")
+    .eq("id", postId)
+    .maybeSingle();
+  if (postError || !post) return json({ error: "rim_post_not_found" }, 404);
+
+  const { data: channel, error: channelError } = await db.from("channels")
+    .select("id,owner_id,title,e2e_mode")
+    .eq("id", post.channel_id)
+    .maybeSingle();
+  if (channelError || !channel || String(channel.owner_id) !== String(user.id)) {
+    return json({ error: "rim_channel_not_owned" }, 403);
+  }
+  if (channel.e2e_mode !== "off") return json({ error: "e2e_channels_cannot_be_mirrored" }, 409);
+
+  const { data: bridges, error: bridgeError } = await db.from("rim_telegram_channel_bridges")
+    .select("id,telegram_chat_id,sync_rim_to_telegram,is_active")
+    .eq("owner_id", user.id)
+    .eq("rim_channel_id", post.channel_id)
+    .eq("is_active", true);
+  if (bridgeError) throw new Error("telegram_outbound_bridge_lookup_failed");
+  const targets = (bridges ?? []).filter((bridge: any) => bridge.sync_rim_to_telegram !== false);
+  if (!targets.length) return json({ ok: true, sent: 0, skipped: true });
+
+  const messageText = String(post.body ?? "").slice(0, 12000);
+  let sent = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (const bridge of targets) {
+    const claim = await db.rpc("rim_telegram_bridge_claim_outbound", {
+      p_bridge_id: bridge.id,
+      p_rim_post_id: post.id
+    });
+    if (claim.error) throw new Error("telegram_outbound_claim_failed");
+    if (claim.data !== true) { skipped += 1; continue; }
+
+    let telegramMessageId: number | null = null;
+    try {
+      const chatId = Number(bridge.telegram_chat_id);
+      if (!Number.isSafeInteger(chatId) || chatId === 0) throw new Error("telegram_outbound_chat_id_invalid");
+
+      if (post.image_path) {
+        const { data: signed, error: signedError } = await db.storage.from("chat-files")
+          .createSignedUrl(String(post.image_path), 120);
+        if (signedError || !signed?.signedUrl) throw new Error("telegram_outbound_media_sign_failed");
+        const isGif = String(post.image_path).toLowerCase().endsWith(".gif");
+        const mediaResult = await telegram(isGif ? "sendAnimation" : "sendPhoto", {
+          chat_id: chatId,
+          [isGif ? "animation" : "photo"]: signed.signedUrl,
+          caption: messageText.slice(0, 1024)
+        });
+        telegramMessageId = Number(mediaResult?.message_id) || null;
+        if (messageText.length > 1024) {
+          const remainder = Array.from(messageText.slice(1024));
+          while (remainder.length) {
+            const chunk = remainder.splice(0, 3800).join("");
+            await telegram("sendMessage", { chat_id: chatId, text: chunk, disable_web_page_preview: true });
+          }
+        }
+      } else {
+        const chars = Array.from(messageText);
+        if (!chars.length) throw new Error("telegram_outbound_empty_post");
+        let first = true;
+        while (chars.length) {
+          const chunk = chars.splice(0, 3800).join("");
+          const result = await telegram("sendMessage", {
+            chat_id: chatId,
+            text: chunk,
+            disable_web_page_preview: true
+          });
+          if (first) telegramMessageId = Number(result?.message_id) || null;
+          first = false;
+        }
+      }
+
+      const finished = await db.rpc("rim_telegram_bridge_finish_outbound", {
+        p_bridge_id: bridge.id,
+        p_rim_post_id: post.id,
+        p_success: true,
+        p_telegram_message_id: telegramMessageId,
+        p_error: null
+      });
+      if (finished.error || finished.data !== true) throw new Error("telegram_outbound_ack_failed");
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      const safeMessage = (error instanceof Error ? error.message : "delivery_failed").slice(0, 1000);
+      const finished = await db.rpc("rim_telegram_bridge_finish_outbound", {
+        p_bridge_id: bridge.id,
+        p_rim_post_id: post.id,
+        p_success: false,
+        p_telegram_message_id: null,
+        p_error: safeMessage
+      });
+      if (finished.error) console.error("telegram_outbound_failure_ack", String(finished.error.message || finished.error).slice(0, 300));
+      console.error("telegram_outbound_delivery", safeMessage);
+    }
+  }
+
+  return json({ ok: failed === 0, sent, failed, skipped });
+}
+
 async function handleWebhook(req: Request) {
   if (!TELEGRAM_BOT_TOKEN) return json({ ok: false, error: "telegram_bot_token_missing" }, 503);
   const supplied = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
@@ -623,6 +730,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "");
 
   try {
+    if (action === "publish_rim_post") return await handlePublishRimPost(user, body);
     if (action === "bot-info") {
       const webhook = await configureWebhook();
       const me = await telegram("getMe");
@@ -630,7 +738,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "list") {
       const { data, error } = await db.from("rim_telegram_channel_bridges")
-        .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link,created_at")
+        .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link,sync_rim_to_telegram,created_at")
         .eq("owner_id", user.id).order("created_at", { ascending: false });
       if (error) throw new Error("bridge_list_failed");
       return json({ bridges: data ?? [] });
@@ -672,9 +780,10 @@ Deno.serve(async (req: Request) => {
         is_active: true,
         sync_edits: body.sync_edits !== false,
         include_source_link: body.include_source_link !== false,
+        sync_rim_to_telegram: body.sync_rim_to_telegram !== false,
         updated_at: new Date().toISOString()
       }, { onConflict: "telegram_chat_id,rim_channel_id" })
-        .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link")
+        .select("id,telegram_chat_id,telegram_username,telegram_title,rim_channel_id,is_active,sync_edits,include_source_link,sync_rim_to_telegram")
         .single();
       if (insertError || !inserted) throw new Error("bridge_mapping_save_failed");
       return json({ bridge: inserted, webhook }, 201);
