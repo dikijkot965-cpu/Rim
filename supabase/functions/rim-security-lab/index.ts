@@ -3,6 +3,7 @@ const url=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 if(!url||!serviceKey) throw new Error("Supabase service configuration is unavailable.");
 const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type"};
 const headers={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 async function authorize(req:Request){
