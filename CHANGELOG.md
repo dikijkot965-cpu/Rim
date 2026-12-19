@@ -1,3 +1,10 @@
+# 2026-12-19 — Retire classic chat-list and message-render fallbacks
+
+- Make `ConversationListController` the sole chat-list renderer; remove the `window.renderConversationList` fallback and inline-`onclick` ID parsing.
+- Make modular conversation and message renderers authoritative in the entrypoint surface. Failed modular conversation loads now propagate instead of silently retrying through the classic loader.
+- Remove 21 optional calls to bridge ports after making the runtime bridge contract strict.
+- Add regression coverage proving legacy inline handlers and classic renderers are not used.
+
 # 2026-12-19 — Tighten the runtime compatibility contract
 
 - Make the legacy-state adapter fail fast unless the Supabase client and every state/notification port are present.
