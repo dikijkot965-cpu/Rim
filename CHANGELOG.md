@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove global dependencies from conversation opening
+
+- Inject the timeline loader, realtime subscription, mark-read action, reply cancellation, notifications, and conversation-list renderer into the open surface.
+- Remove `window.loadMessages`, `window.subscribeToMessages`, `window.markConversationRead`, `window.cancelReply`, and global context lookups from the conversation-open service boundary.
+- Remove the now-unneeded `windowRef`, `legacy`, and `context` dependencies from the open-service composition path.
+
 # 2026-12-19 — Remove global conversation-list and timeline fallbacks
 
 - Inject the modular conversation-list renderer into `ConversationOpenService` instead of looking it up on `window`/`globalThis`.
