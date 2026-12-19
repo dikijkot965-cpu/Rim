@@ -30,16 +30,16 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     : '<span aria-hidden="true">⚜</span>';
   const e2eMode = channel.e2e_mode === 'required' ? 'Включено' : channel.e2e_mode === 'pending' ? 'Ожидает настройки' : 'Выключено';
   const roleManagement = canManageRoles ? [
-    '<section class="rim-cs-card" data-rim-cs-panel="access"><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
+    '<section class="rim-cs-card" data-rim-cs-panel="access" hidden><div class="rim-cs-card-heading"><span>Пригласительные ссылки</span><small>Управление доступом</small></div><p class="rim-cs-hint">Создавайте ссылки с ограничением по числу использований и сроку действия. Здесь же можно копировать и отзывать ранее созданные ссылки.</p>',
     '<button class="rim-cs-action-row" type="button" data-rim-cs-action="create-invite"><span class="rim-cs-action-icon">↗</span><span><b>Создать ссылку-приглашение</b><small>Настраиваемый лимит и срок действия</small></span><span class="rim-cs-chevron">›</span></button>',
     '<div id="rimChannelSettingsInvites" class="rim-cs-data-list" role="status">Загружаем приглашения…</div></section>',
-    '<section class="rim-cs-card" data-rim-cs-panel="access"><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
+    '<section class="rim-cs-card" data-rim-cs-panel="access" hidden><div class="rim-cs-card-heading"><span>Администраторы и роли</span><small>Назначение роли участнику</small></div>',
     '<label for="rimChannelRoleUsername">Username участника</label><input id="rimChannelRoleUsername" class="field" maxlength="32" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false">',
     `<label for="rimChannelRoleSelect">Роль в канале</label><select id="rimChannelRoleSelect" class="field"><option value="${CHANNEL_MEMBER_ROLES.ADMIN}">Администратор</option><option value="${CHANNEL_MEMBER_ROLES.MODERATOR}">Модератор</option><option value="${CHANNEL_MEMBER_ROLES.SUBSCRIBER}">Подписчик</option></select>`,
     '<button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="set-role">Применить роль</button><p class="rim-cs-hint">Назначать роли может владелец канала. Владелец защищён от изменения собственной роли.</p></section>'
   ].join('') : '';
   const telegramBridgeManagement = canManageTelegramBridge ? `
-    <section class="rim-cs-card rim-cs-telegram-bridge" data-rim-cs-panel="integrations">
+    <section class="rim-cs-card rim-cs-telegram-bridge" data-rim-cs-panel="integrations" hidden>
       <div class="rim-cs-card-heading"><span>Автопубликация из Telegram</span><small>Telegram → RIM</small></div>
       <p class="rim-cs-hint">Публикации из выбранного Telegram-канала будут автоматически появляться в этом канале RIM. Бот должен быть администратором источника.</p>
       <label for="rimTelegramBridgeSource">Username или ID Telegram-канала</label>
@@ -70,9 +70,9 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
       <p class="rim-cs-hint">Подключённая группа используется для обсуждений публикаций.</p></section>
     ${roleManagement}
     ${telegramBridgeManagement}
-    <section class="rim-cs-card" data-rim-cs-panel="members"><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
-    <section class="rim-cs-card" data-rim-cs-panel="moderation"><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
-    <section class="rim-cs-card rim-cs-security-card" data-rim-cs-panel="security"><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
+    <section class="rim-cs-card" data-rim-cs-panel="members" hidden><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
+    <section class="rim-cs-card" data-rim-cs-panel="moderation" hidden><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
+    <section class="rim-cs-card rim-cs-security-card" data-rim-cs-panel="security" hidden><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
     <footer class="rim-cs-footer"><button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить изменения</button></footer>
   </div>`;
 }
