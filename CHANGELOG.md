@@ -1,3 +1,14 @@
+## Unreleased — UI completion and navigation/accessibility hardening — 2026-12-19
+
+- Add a dedicated final UI stylesheet after feature styles to normalize keyboard focus visibility, mobile safe-area padding, modal viewport bounds, settings-card overflow and channel-settings footer behavior.
+- Add a visibly present but explicitly disabled call control to the direct-chat header; preserve the rightmost overflow menu and do not imply that calling is implemented.
+- Bind settings controls to the exact modal instance created by the latest open operation. This prevents a queued microtask from attaching handlers to a replacement dialog and scopes duplicate IDs to the correct modal.
+- Make the primary section bar a semantic navigation landmark and keep `aria-current="page"` synchronized with the selected section.
+- Normalize unknown section requests to the Chats view instead of leaving every primary section hidden.
+- Add regression tests for modal replacement races, primary navigation state, invalid section fallback and the call-placeholder/overflow-menu order.
+- Branch audit: all 103 listed branches and 96 searchable pull requests were reviewed. PR #93 and PR #96 were not merged wholesale because their heads are substantially behind/diverged from main; see [UI finish audit](docs/UI_FINISH_AUDIT_2026-12-19.md) for the comparison and safe-integration rationale.
+- The previous UI stylesheet commit passed the repository's build/verification workflow. The latest navigation/settings changes have new GitHub Actions runs pending; do not treat them as green until those runs complete.
+
 ## Unreleased — direct-chat UI, profile gestures and seasonal polish — 2026-12-19
 
 - Rework the public user profile into a single-column, vertically scrolling surface with a centered identity header, larger avatar, stacked metadata and full-width actions; prevent horizontal overflow on Android-sized viewports.
