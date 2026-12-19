@@ -186,7 +186,7 @@ $bond_time_setup$;
 
 do $bond_cashflows$
 declare
-  bond_id uuid; bond_market uuid; resting_order_id uuid; cash_hold_id uuid;
+  bond_id uuid; bond_market uuid; resting_order_id uuid; v_cash_hold_id uuid;
   buyer_balance_before bigint; buyer_balance_after bigint; issuer_balance_before bigint; issuer_balance_after bigint;
   coupon_total bigint; redemption_total bigint; cashflow_count integer; position_count integer;
   result jsonb; second_result jsonb; market_status text; instrument_status text; order_status text; hold_status text;
@@ -196,7 +196,7 @@ declare
 begin
  select id into bond_id from rim_private.channel_securities where symbol='RIMB1';
  select id into bond_market from rim_private.security_markets where instrument_id=bond_id;
- select id,cash_hold_id into resting_order_id,cash_hold_id from rim_private.security_orders
+ select id,cash_hold_id into resting_order_id,v_cash_hold_id from rim_private.security_orders
   where idempotency_key='security-bond-resting-01' and owner_user_id=u3;
 
  perform set_config('request.jwt.claim.sub',u3::text,false);
@@ -236,7 +236,7 @@ begin
   raise exception 'maturity did not close the bond market: instrument %, market %',instrument_status,market_status;
  end if;
  select status into order_status from rim_private.security_orders where id=resting_order_id;
- select status into hold_status from rim_private.financial_holds where id=cash_hold_id;
+ select status into hold_status from rim_private.financial_holds where id=v_cash_hold_id;
  if order_status<>'expired' or hold_status<>'released' then
   raise exception 'maturity did not expire open orders and release buyer cash reserve: order %, hold %',order_status,hold_status;
  end if;
@@ -262,7 +262,7 @@ declare trade_count integer; cash_entry_count integer; position_entry_count inte
 begin
   if (select count(*) from rim_private.channel_securities
       where instrument_type='bond' and symbol='RIMB1' and coupon_rate_bps=500
-        and coupon_period_days=180 and maturity_at>now())<>1 then
+        and coupon_period_days=180 and maturity_at<=now() and status='matured')<>1 then
     raise exception 'bond terms were not persisted exactly';
   end if;
   select count(*) into trade_count from rim_private.security_trades;
