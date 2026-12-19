@@ -354,6 +354,10 @@ if (!fs.existsSync(migrationLedgerPath)) {
     if (JSON.stringify(declaredPending) !== JSON.stringify([...localPendingVersions].sort())) {
       report('Production ledger pending migration version list is stale');
     }
+    const legacyDeclaredPending = [...(ledger.unregistered_local_versions || [])].map(String).sort();
+    if (JSON.stringify(legacyDeclaredPending) !== JSON.stringify([...localPendingVersions].sort())) {
+      report('Production ledger unregistered local version list is stale');
+    }
     if (ledger.pending_local_migration_count !== pendingCount || pendingCount !== localPendingVersions.length) {
       report('Production ledger pending migration count is stale');
     }
