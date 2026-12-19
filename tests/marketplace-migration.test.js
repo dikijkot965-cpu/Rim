@@ -21,6 +21,8 @@ test('marketplace migration enforces moderation, safe catalogue and verified pur
   assert.match(migration,/completed_purchase_required/);
   assert.match(migration,/marketplace_order_buyer_idempotency/);
   assert.match(migration,/marketplace_order_state_timestamps/);
+  assert.match(migration,/rim_market_admin_list_pending_sellers/);
+  assert.match(migration,/rim_market_admin_list_pending_products/);
 });
 
 test('PostgreSQL integration fixture exercises atomic checkout, idempotency and order lifecycle',()=>{
