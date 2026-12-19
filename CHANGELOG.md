@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove shell composition fallbacks to the global legacy context
+
+- Use the required injected Supabase client and `getUser` port for AuthFormController and ImperialFeaturesController; remove `__RIM_LEGACY_CONTEXT`/container/global fallback chains.
+- Make AppBootstrapController use its injected `getUser` port exclusively instead of falling back to `window.currentUser`.
+- Update regression coverage to prevent the shell composition from reintroducing direct global-context access.
+
 # 2026-12-19 — Remove unused classic rendering helpers
 
 - Delete the bootstrap-global `esc`, `initials`, `formatTime`, `formatDate` and `renderMentions` helpers after confirming there are no references in `src/` or `index.html`.
