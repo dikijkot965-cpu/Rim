@@ -72,16 +72,11 @@ export class ConversationListController {
       if (!result.ok) throw result.error;
 
       this.setConversations(result.value);
-      if (this.window?.__RIM_CONVERSATION_LIST_RENDER_OWNED) {
-        this.paintList();
-      } else if (typeof this.window?.renderConversationList === 'function') {
-        this.window.renderConversationList();
-      } else if (list && !result.value.length) {
-        list.innerHTML = '<div class="empty-state">Пока нет переписок.<br>Создай новый чат кнопкой ＋</div>';
-      }
+      // The keyed modular renderer is the only supported list renderer.
+      this.paintList();
 
       // Favorites is a first-party virtual row, not a database conversation.
-      // Insert it after whichever renderer owns the current list (modular or legacy).
+      // It is inserted after the canonical modular list render.
       this.ensureFavoritesRow();
       // The list is already usable. Peer/profile and avatar enrichment is a
       // background task and must not keep the caller's navigation/load promise
