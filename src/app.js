@@ -15,6 +15,7 @@ import { E2EDiagnosticsReporter } from './security/e2e/e2e-diagnostics-reporter.
 import { resolveChatHeader } from './application/resolve-chat-header.js';
 import { PeerAvatarService } from './application/peer-avatar-service.js';
 import { bindChatAudience } from './composition/chat-audience.js';
+import { displayConversationTitle } from './domain/conversation.js';
 import { bindSettingsSurface } from './composition/settings-surface.js';
 import { bindChannelsSurface } from './composition/channels-surface.js';
 import { bindFeedSurface } from './composition/feed-surface.js';
@@ -40,7 +41,6 @@ import { GroupDirectoryRepository } from './infrastructure/supabase/group-direct
 import { ChannelFeedRepository } from './infrastructure/supabase/channel-feed-repository.js';
 import { ChannelSettingsRepository } from './infrastructure/supabase/channel-settings-repository.js';
 import { createLegacyBridge } from './compatibility/legacy-bridge.js';
-import { ChatInfoController } from './application/chat-info-controller.js';
 import { bindFinancialSurface } from './composition/financial-surface.js';
 
 // Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; runtime release version follows package.json.
@@ -55,25 +55,6 @@ const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
 lifecycle.add(() => financialSurface.dispose());
 container.value('db', legacy.db).value('logger', logger).value('events', events).value('health', health);
-const chatInfoController = new ChatInfoController({
-  client: legacy.db,
-  getUser: legacy.getUser,
-  getActiveConversation: legacy.getActiveConversation,
-  getConversationList: () => conversationList,
-  notify: legacy.notify,
-  showModal: html => window.showModal?.(html),
-  windowRef: window,
-  logger
-});
-container.value('chatInfo', chatInfoController);
-window.openChatInfo = async () => {
-  const result = await chatInfoController.open();
-  if (!result.ok) legacy.notify(result.error?.message || 'Не удалось открыть сведения о чате.');
-  return result;
-};
-lifecycle.add(() => {
-  chatInfoController.dispose?.();
-});
 container.factory('conversationRepository', c => new ConversationRepository(c.get('db')));
 container.factory('messageRepository', c => new MessageRepository(c.get('db'), { pageSize: 50 }));
 // Peer identity verification is scope-specific. Signal transport readiness is separate:
@@ -290,6 +271,11 @@ const searchController = shellSurface.searchController;
 bindChatAudience({
   client: legacy.db,
   getUser: legacy.getUser,
+  getActiveConversation: legacy.getActiveConversation,
+  getConversationList: legacy.getConversations,
+  getProfiles: ids => window.getProfiles?.(ids) || {},
+  conversationTitle: displayConversationTitle,
+  showModal: html => window.showModal?.(html),
   notify: message => legacy.notify(message),
   logger,
   container,
