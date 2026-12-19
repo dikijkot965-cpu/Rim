@@ -819,6 +819,19 @@ Deno.serve(async (req: Request) => {
       return json({ bridge: data });
     }
 
+    if (action === "set_direction") {
+      const id = String(body.bridge_id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id) || typeof body.sync_rim_to_telegram !== "boolean") {
+        return json({ error: "invalid_bridge_direction" }, 400);
+      }
+      const { data, error } = await db.from("rim_telegram_channel_bridges")
+        .update({ sync_rim_to_telegram: body.sync_rim_to_telegram, updated_at: new Date().toISOString() })
+        .eq("id", id).eq("owner_id", user.id)
+        .select("id,sync_rim_to_telegram").maybeSingle();
+      if (error || !data) return json({ error: "bridge_not_found" }, 404);
+      return json({ bridge: data });
+    }
+
     if (action === "delete") {
       const id = String(body.bridge_id ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "invalid_bridge_id" }, 400);
