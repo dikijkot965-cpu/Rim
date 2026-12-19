@@ -16,37 +16,31 @@ function makeContext(overrides = {}) {
     setConversations: value => { conversations = value; },
     getMessages: () => messages,
     setMessages: value => { messages = value; },
-    setReplyTarget: value => { replyTarget = value; },
     getReplyTarget: () => replyTarget,
+    setReplyTarget: value => { replyTarget = value; },
     notify: () => {},
     ...overrides
   };
 }
 
-test('legacy bridge exposes and forwards the required conversation state ports', () => {
+test('bridge forwards the complete runtime state contract without copying mutable state', () => {
   const bridge = createLegacyBridge(makeContext());
-
   bridge.setActiveConversation({ id: 'c2' });
   bridge.setReplyTarget({ id: 'm2' });
   bridge.setConversations([{ id: 'c2' }]);
   bridge.setMessages([{ id: '2' }]);
-
   assert.deepEqual(bridge.getActiveConversation(), { id: 'c2' });
   assert.deepEqual(bridge.getReplyTarget(), { id: 'm2' });
   assert.deepEqual(bridge.getConversations(), [{ id: 'c2' }]);
   assert.deepEqual(bridge.getMessages(), [{ id: '2' }]);
+  assert.equal(Object.isFrozen(bridge), true);
 });
 
-test('legacy bridge rejects every missing state port instead of silently no-oping', () => {
+test('bridge rejects every missing required runtime port', () => {
   const required = [
-    'getUser',
-    'getActiveConversation',
-    'setActiveConversation',
-    'getConversations',
-    'setConversations',
-    'getMessages',
-    'setMessages',
-    'setReplyTarget'
+    'getUser', 'getActiveConversation', 'setActiveConversation',
+    'getConversations', 'setConversations', 'getMessages', 'setMessages',
+    'getReplyTarget', 'setReplyTarget', 'notify'
   ];
   for (const key of required) {
     const context = makeContext();
@@ -55,16 +49,7 @@ test('legacy bridge rejects every missing state port instead of silently no-opin
   }
 });
 
-test('legacy bridge still provides a harmless read fallback for optional reply target getter', () => {
-  const context = makeContext();
-  delete context.getReplyTarget;
-  const bridge = createLegacyBridge(context);
-  assert.equal(bridge.getReplyTarget(), null);
-});
-
-test('legacy bridge keeps notification fallback when no UI notifier is supplied', () => {
-  const context = makeContext();
-  delete context.notify;
-  const bridge = createLegacyBridge(context);
-  assert.equal(typeof bridge.notify, 'function');
+test('bridge rejects an incomplete database client before application composition', () => {
+  assert.throws(() => createLegacyBridge(makeContext({ db: {} })), /Supabase client/);
+  assert.throws(() => createLegacyBridge(makeContext({ db: null })), /Supabase client/);
 });
