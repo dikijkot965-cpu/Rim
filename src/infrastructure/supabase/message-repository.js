@@ -33,12 +33,16 @@ export function compareMessages(a, b) {
 }
 
 export class MessageRepository {
-  constructor(client, { pageSize = DEFAULT_PAGE_SIZE } = {}) {
+  constructor(client, { pageSize = DEFAULT_PAGE_SIZE, requestTimeoutMs = 12000 } = {}) {
     this.client = client;
     this.pageSize = normalizeLimit(pageSize);
+    const timeout = Number(requestTimeoutMs);
+    this.requestTimeoutMs = Number.isFinite(timeout) && timeout > 0
+      ? Math.max(1, Math.trunc(timeout))
+      : 12000;
   }
 
-  async requestWithTimeout(query, timeoutMs = 12000) {
+  async requestWithTimeout(query, timeoutMs = this.requestTimeoutMs) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const request = controller && typeof query?.abortSignal === 'function' ? query.abortSignal(controller.signal) : query;
     let timer;
@@ -160,37 +164,53 @@ export class MessageRepository {
   async insert(payload) {
     const selection = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender';
     if (payload?.client_message_id) {
-      const response = await this.client.from('chat_messages')
-        .upsert(payload, { onConflict: 'sender_id,client_message_id', ignoreDuplicates: true })
-        .select(selection).maybeSingle();
+      let response;
+      try {
+        response = await this.requestWithTimeout(this.client.from('chat_messages')
+          .upsert(payload, { onConflict: 'sender_id,client_message_id', ignoreDuplicates: true })
+          .select(selection).maybeSingle());
+      } catch (error) { return Err(error); }
       if (response.error) return Err(response.error);
       if (response.data) return Ok(response.data);
-      const existing = await this.client.from('chat_messages').select(selection)
-        .eq('sender_id', payload.sender_id)
-        .eq('client_message_id', payload.client_message_id)
-        .single();
+
+      let existing;
+      try {
+        existing = await this.requestWithTimeout(this.client.from('chat_messages').select(selection)
+          .eq('sender_id', payload.sender_id)
+          .eq('client_message_id', payload.client_message_id)
+          .single());
+      } catch (error) { return Err(error); }
       return existing.error ? Err(existing.error) : Ok(existing.data);
     }
-    const response = await this.client.from('chat_messages').insert(payload).select(selection).single();
+
+    let response;
+    try {
+      response = await this.requestWithTimeout(this.client.from('chat_messages')
+        .insert(payload).select(selection).single());
+    } catch (error) { return Err(error); }
     return response.error ? Err(response.error) : Ok(response.data);
   }
 
   async update(messageId, userId, body, conversationId) {
-    let query = this.client.from('chat_messages').update({ body, edited_at: new Date().toISOString() }).eq('id', messageId).eq('sender_id', userId);
-    if (conversationId) query = query.eq('conversation_id', conversationId);
-    const response = await query.select('id,body,edited_at').maybeSingle();
-    if (response.error) return Err(response.error);
-    if (!response.data) return Err(new Error('Message was not found or cannot be edited'));
-    return Ok(response.data);
+    try {
+      let query = this.client.from('chat_messages').update({ body, edited_at: new Date().toISOString() }).eq('id', messageId).eq('sender_id', userId);
+      if (conversationId) query = query.eq('conversation_id', conversationId);
+      const response = await this.requestWithTimeout(query.select('id,body,edited_at').maybeSingle());
+      if (response.error) return Err(response.error);
+      if (!response.data) return Err(new Error('Message was not found or cannot be edited'));
+      return Ok(response.data);
+    } catch (error) { return Err(error); }
   }
 
   async remove(messageId, userId, conversationId) {
-    let query = this.client.from('chat_messages').delete().eq('id', messageId).eq('sender_id', userId);
-    if (conversationId) query = query.eq('conversation_id', conversationId);
-    const response = await query.select('id').maybeSingle();
-    if (response.error) return Err(response.error);
-    if (!response.data) return Err(new Error('Message was not found or cannot be deleted'));
-    return Ok(response.data);
+    try {
+      let query = this.client.from('chat_messages').delete().eq('id', messageId).eq('sender_id', userId);
+      if (conversationId) query = query.eq('conversation_id', conversationId);
+      const response = await this.requestWithTimeout(query.select('id').maybeSingle());
+      if (response.error) return Err(response.error);
+      if (!response.data) return Err(new Error('Message was not found or cannot be deleted'));
+      return Ok(response.data);
+    } catch (error) { return Err(error); }
   }
 
   async react({ messageId, userId, emoji }) {
@@ -199,35 +219,38 @@ export class MessageRepository {
     }
     const value = String(emoji).trim();
     if (!value || value.length > 16) return Err(new Error('Invalid reaction emoji.'));
-    const table = this.client.from('message_reactions');
-    const existing = await table.select('message_id')
-      .eq('message_id', messageId)
-      .eq('user_id', userId)
-      .eq('emoji', value)
-      .maybeSingle();
-    if (existing.error) return Err(existing.error);
-    if (existing.data) {
-      const removed = await this.client.from('message_reactions').delete()
+
+    try {
+      const existing = await this.requestWithTimeout(this.client.from('message_reactions').select('message_id')
         .eq('message_id', messageId)
         .eq('user_id', userId)
         .eq('emoji', value)
-        .select('message_id')
-        .maybeSingle();
-      if (removed.error) return Err(removed.error);
-      if (!removed.data) return Err(new Error('Не удалось снять реакцию. Обновите переписку и повторите попытку.'));
-      return Ok({ active: false, emoji: value });
-    }
-    const inserted = await this.client.from('message_reactions').insert({
-      message_id: messageId,
-      user_id: userId,
-      emoji: value
-    });
-    if (inserted.error) {
-      // A concurrent tap may have inserted the same unique tuple. Treat that
-      // race as an already-active reaction; never turn it into a chat reload.
-      if (inserted.error.code === '23505') return Ok({ active: true, emoji: value });
-      return Err(inserted.error);
-    }
-    return Ok({ active: true, emoji: value });
+        .maybeSingle());
+      if (existing.error) return Err(existing.error);
+      if (existing.data) {
+        const removed = await this.requestWithTimeout(this.client.from('message_reactions').delete()
+          .eq('message_id', messageId)
+          .eq('user_id', userId)
+          .eq('emoji', value)
+          .select('message_id')
+          .maybeSingle());
+        if (removed.error) return Err(removed.error);
+        if (!removed.data) return Err(new Error('Не удалось снять реакцию. Обновите переписку и повторите попытку.'));
+        return Ok({ active: false, emoji: value });
+      }
+
+      const inserted = await this.requestWithTimeout(this.client.from('message_reactions').insert({
+        message_id: messageId,
+        user_id: userId,
+        emoji: value
+      }));
+      if (inserted.error) {
+        // A concurrent tap may have inserted the same unique tuple. Treat that
+        // race as an already-active reaction; never turn it into a chat reload.
+        if (inserted.error.code === '23505') return Ok({ active: true, emoji: value });
+        return Err(inserted.error);
+      }
+      return Ok({ active: true, emoji: value });
+    } catch (error) { return Err(error); }
   }
 }
