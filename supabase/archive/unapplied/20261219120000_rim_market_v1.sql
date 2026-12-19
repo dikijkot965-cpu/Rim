@@ -228,6 +228,45 @@ as $$
   offset least(greatest(coalesce(p_offset,0),0),10000)
 $$;
 
+create or replace function public.rim_market_admin_list_pending_sellers(p_limit integer default 50)
+returns table(seller_id uuid,user_id uuid,display_name text,about text,created_at timestamptz)
+language plpgsql stable security definer
+set search_path=pg_catalog,auth,public,rim_private
+as $
+declare v_actor uuid:=auth.uid();
+begin
+  if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if not exists(select 1 from public.app_user_roles r where r.user_id=v_actor and r.role in ('admin','superadmin')) then
+    raise exception 'market_admin_required' using errcode='42501';
+  end if;
+  return query select s.id,s.user_id,s.display_name,s.about,s.created_at
+    from rim_private.marketplace_sellers s where s.status='pending'
+    order by s.created_at,s.id limit least(greatest(coalesce(p_limit,50),1),100);
+end;
+$;
+
+create or replace function public.rim_market_admin_list_pending_products(p_limit integer default 50)
+returns table(
+  product_id uuid,seller_id uuid,seller_name text,category text,name text,description text,
+  currency_code text,price_minor_units bigint,stock_quantity integer,images jsonb,created_at timestamptz
+) language plpgsql stable security definer
+set search_path=pg_catalog,auth,public,rim_private
+as $
+declare v_actor uuid:=auth.uid();
+begin
+  if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if not exists(select 1 from public.app_user_roles r where r.user_id=v_actor and r.role in ('admin','superadmin')) then
+    raise exception 'market_admin_required' using errcode='42501';
+  end if;
+  return query select p.id,p.seller_id,s.display_name,p.category,p.name,p.description,
+    p.currency_code,p.price_minor_units,p.stock_quantity,p.images,p.created_at
+    from rim_private.marketplace_products p
+    join rim_private.marketplace_sellers s on s.id=p.seller_id
+    where p.status='draft' and s.status='active'
+    order by p.created_at,p.id limit least(greatest(coalesce(p_limit,50),1),100);
+end;
+$;
+
 create or replace function public.rim_market_place_order(
   p_product_id uuid,p_quantity integer,p_idempotency_key text
 ) returns jsonb language plpgsql security definer
@@ -342,6 +381,8 @@ revoke all on function public.rim_market_admin_review_seller(uuid,text) from pub
 revoke all on function public.rim_market_create_product(text,text,text,text,text,bigint,integer,jsonb,jsonb,smallint,boolean) from public,anon,authenticated;
 revoke all on function public.rim_market_admin_moderate_product(uuid,text,text) from public,anon,authenticated;
 revoke all on function public.rim_market_list_products(text,text,integer,integer) from public,anon,authenticated;
+revoke all on function public.rim_market_admin_list_pending_sellers(integer) from public,anon,authenticated;
+revoke all on function public.rim_market_admin_list_pending_products(integer) from public,anon,authenticated;
 revoke all on function public.rim_market_place_order(uuid,integer,text) from public,anon,authenticated;
 revoke all on function public.rim_market_seller_ship_order(uuid) from public,anon,authenticated;
 revoke all on function public.rim_market_complete_order(uuid) from public,anon,authenticated;
@@ -353,6 +394,8 @@ grant execute on function public.rim_market_admin_review_seller(uuid,text) to au
 grant execute on function public.rim_market_create_product(text,text,text,text,text,bigint,integer,jsonb,jsonb,smallint,boolean) to authenticated;
 grant execute on function public.rim_market_admin_moderate_product(uuid,text,text) to authenticated;
 grant execute on function public.rim_market_list_products(text,text,integer,integer) to authenticated;
+grant execute on function public.rim_market_admin_list_pending_sellers(integer) to authenticated;
+grant execute on function public.rim_market_admin_list_pending_products(integer) to authenticated;
 grant execute on function public.rim_market_place_order(uuid,integer,text) to authenticated;
 grant execute on function public.rim_market_seller_ship_order(uuid) to authenticated;
 grant execute on function public.rim_market_complete_order(uuid) to authenticated;
