@@ -266,6 +266,7 @@
       "supabase/migrations/20261219143747_rim_admin_notification_campaigns_v1.sql",
       "supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql",
       "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
+      "supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql",
       "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
@@ -1126,14 +1127,14 @@
   },
   "production_migration_ledger": {
     "applied": 215,
-    "repository_sources": 216,
+    "repository_sources": 217,
     "exact_matches": 215,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 1,
+    "unregistered_local_versions": 2,
     "db_push_allowed": false,
     "latest_version": "20261219191823",
-    "pending_local_versions": 1
+    "pending_local_versions": 2
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
