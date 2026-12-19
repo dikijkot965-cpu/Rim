@@ -1,3 +1,5 @@
+-- Applied to production RIM Supabase project on 2026-12-19 (migration history: 20261219143747).
+-- Retained under supabase/staged as the reviewed SQL source for this deployed change.
 create table if not exists public.rim_admin_notification_campaigns (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(btrim(title)) between 1 and 120),
