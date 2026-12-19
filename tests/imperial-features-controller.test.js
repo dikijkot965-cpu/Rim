@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ImperialFeaturesController } from '../src/application/imperial-features-controller.js';
 
 test('imperial member card escapes registration number and delegates close action', async () => {
