@@ -182,11 +182,9 @@ export function bindConversationOpenSurface({
   container?.value?.('conversationOpen', conversationOpen);
   lifecycle?.add?.(() => conversationOpen.dispose());
 
-  win.__RIM_OPEN_CONVERSATION_OWNED = true;
   entrypoints?.wrap?.('openConversation', () => function (id) {
     return conversationOpen.open({ id, opener: targetId => conversationOpenService.open(targetId) });
   });
-  lifecycle?.add?.(() => { win.__RIM_OPEN_CONVERSATION_OWNED = false; });
 
   
   const appEl = () => documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
