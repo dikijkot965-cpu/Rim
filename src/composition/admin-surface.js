@@ -81,6 +81,9 @@ export function bindAdminSurface({
     else if (action === 'users-search') void win.rimAdminUsersMode?.('search');
     else if (action === 'users-load') void win.rimLoadAdminUsers?.();
     else if (action === 'users-hide') void win.rimAdminUsersMode?.('hidden');
+    else if (action === 'notification-create') void win.rimAdminCreateNotification?.();
+    else if (action === 'notification-toggle') void win.rimAdminToggleNotification?.(button.dataset.campaignId || '', button.dataset.active !== 'true');
+    else if (action === 'notification-refresh') void win.rimLoadNotificationCampaigns?.();
   };
   const adminChangeHandler = event => {
     const control = event.target?.closest?.('[data-rim-admin-change="ads-enabled"]');
@@ -183,6 +186,59 @@ export function bindAdminSurface({
     return result;
   };
 
+
+  win.rimAdminCreateNotification = async () => {
+    const result = report(await adminCommands.createNotificationCampaign({
+      title: doc.getElementById('rimCampaignTitle')?.value,
+      body: doc.getElementById('rimCampaignBody')?.value,
+      imageFile: doc.getElementById('rimCampaignImage')?.files?.[0] || null,
+      imageUrl: doc.getElementById('rimCampaignImageUrl')?.value,
+      design: doc.getElementById('rimCampaignDesign')?.value || 'winter',
+      deliveryMode: doc.getElementById('rimCampaignMode')?.value || 'popup',
+      startsAt: doc.getElementById('rimCampaignStartsAt')?.value || new Date().toISOString(),
+      repeatIntervalMinutes: doc.getElementById('rimCampaignInterval')?.value || 0,
+      maxDeliveries: doc.getElementById('rimCampaignCount')?.value || 1,
+      active: !!doc.getElementById('rimCampaignActive')?.checked
+    }));
+    if (result?.ok) {
+      notify?.('Кампания уведомлений сохранена.');
+      const title = doc.getElementById('rimCampaignTitle');
+      const body = doc.getElementById('rimCampaignBody');
+      const image = doc.getElementById('rimCampaignImage');
+      if (title) title.value = '';
+      if (body) body.value = '';
+      if (image) image.value = '';
+      await win.rimLoadNotificationCampaigns?.();
+    }
+    return result;
+  };
+
+  win.rimLoadNotificationCampaigns = async () => {
+    const out = doc.getElementById('rimNotificationCampaignList');
+    if (!out) return;
+    out.textContent = 'Загрузка кампаний…';
+    const result = report(await adminCommands.listNotificationCampaigns());
+    if (!result?.ok) { out.textContent = 'Не удалось загрузить кампании.'; return result; }
+    const rows = result.value || [];
+    if (!rows.length) { out.textContent = 'Кампаний пока нет.'; return result; }
+    out.innerHTML = rows.map(row => {
+      const title = escHtml(row.title);
+      const state = row.is_active ? 'Активна' : 'Приостановлена';
+      const date = escHtml(new Date(row.starts_at).toLocaleString('ru-RU'));
+      const mode = escHtml(row.delivery_mode);
+      return `<div class="rim-admin-user"><div><b>${title}</b><small>${state} · ${mode} · начало: ${date}</small><small>Повтор: ${Number(row.repeat_interval_minutes)} мин. · показов: ${Number(row.max_deliveries)}</small></div><button class="action-btn" type="button" data-rim-admin-action="notification-toggle" data-campaign-id="${escHtml(row.id)}" data-active="${row.is_active ? 'true' : 'false'}">${row.is_active ? 'Приостановить' : 'Включить'}</button></div>`;
+    }).join('');
+    return result;
+  };
+
+  win.rimAdminToggleNotification = async (id, active) => {
+    const result = report(await adminCommands.setNotificationCampaignActive(id, active));
+    if (result?.ok) {
+      notify?.(active ? 'Кампания включена.' : 'Кампания приостановлена.');
+      await win.rimLoadNotificationCampaigns?.();
+    }
+    return result;
+  };
 
   win.rimLoadE2EDiagnostics = async () => {
     const out = doc.getElementById('rimE2EDiagnostics');
@@ -471,6 +527,29 @@ export function bindAdminSurface({
         <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="save-ad">Сохранить рекламу</button>
       </div>
       <div class="card" style="margin-top:12px">
+        <h3>Центр уведомлений РИМа</h3>
+        <p class="feature-small">Создавайте персональные уведомления при входе пользователя. Повторные показы учитываются отдельно для каждого аккаунта. Кампании можно приостанавливать и возобновлять.</p>
+        <label class="field-label">Заголовок</label>
+        <input id="rimCampaignTitle" class="field" maxlength="120" placeholder="Например: Праздничное оформление уже доступно">
+        <label class="field-label">Текст</label>
+        <textarea id="rimCampaignBody" class="field" rows="4" maxlength="4000" placeholder="Текст уведомления"></textarea>
+        <label class="field-label">Изображение</label>
+        <input id="rimCampaignImage" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+        <label class="field-label">Или URL изображения</label>
+        <input id="rimCampaignImageUrl" class="field" type="url" placeholder="https://...">
+        <div class="rim-page-grid">
+          <label class="field-label">Дизайн<select id="rimCampaignDesign" class="field"><option value="winter">Зимняя сказка</option><option value="aurora">Северное сияние</option><option value="imperial">Имперский</option><option value="minimal">Минималистичный</option></select></label>
+          <label class="field-label">Доставка<select id="rimCampaignMode" class="field"><option value="popup">Всплывающее окно</option><option value="message">Уведомление в приложении</option><option value="both">Оба способа</option></select></label>
+          <label class="field-label">Начало<input id="rimCampaignStartsAt" class="field" type="datetime-local"></label>
+          <label class="field-label">Интервал повтора, минут<input id="rimCampaignInterval" class="field" type="number" min="0" max="525600" value="0"></label>
+          <label class="field-label">Количество показов на пользователя<input id="rimCampaignCount" class="field" type="number" min="1" max="100" value="1"></label>
+        </div>
+        <label class="field-label"><input id="rimCampaignActive" type="checkbox" checked> Кампания активна</label>
+        <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="notification-create">Создать кампанию</button>
+        <button class="action-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="notification-refresh">Обновить кампании</button>
+        <div id="rimNotificationCampaignList" style="margin-top:12px">Нажмите «Обновить кампании».</div>
+      </div>
+      <div class="card" style="margin-top:12px">
         <h3>Статистика РИМа</h3>
         <button class="action-btn" type="button" data-rim-admin-action="load-stats">Обновить статистику</button>
         <div id="rimStats" style="margin-top:8px">Нажмите «Обновить статистику».</div>
@@ -493,6 +572,7 @@ export function bindAdminSurface({
       </div>
     `);
     void win.rimLoadE2EDiagnostics?.();
+    void win.rimLoadNotificationCampaigns?.();
   };
 
   lifecycle?.add?.(() => { win.__RIM_ADMIN_COMMANDS_OWNED = false; });
