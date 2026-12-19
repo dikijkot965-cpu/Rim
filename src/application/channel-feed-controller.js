@@ -23,9 +23,9 @@ function escapeHtml(value) {
  */
 export function sanitizeChannelMediaUrl(value) {
   const raw = String(value ?? '').trim();
-  if (!raw || /[\\u0000-\\u001f\\u007f]/.test(raw)) return '';
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return '';
 
-  if (/^https?:\\/\\//i.test(raw)) {
+  if (/^https?:\/\//i.test(raw)) {
     try {
       const parsed = new URL(raw);
       if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) return '';
@@ -36,10 +36,9 @@ export function sanitizeChannelMediaUrl(value) {
     }
   }
 
-  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\\\')) return raw;
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) return raw;
   return '';
 }
-
 function formatWhen(value) {
   if (!value) return '—';
   try {
