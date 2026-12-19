@@ -186,7 +186,7 @@ function filterChats(){const q=(document.getElementById('chatSearch')?.value||''
 
 async function openConversation(id){if(typeof window.openConversation==='function'&&window.openConversation!==openConversation)return window.openConversation(id);toast('Модуль открытия чата ещё загружается.');}
 
-function backToChats(){if(typeof window.backToChats==='function'&&window.backToChats!==backToChats)return window.backToChats();try{document.getElementById('app')?.classList.remove('rim-chat-focus');}catch(_){}document.getElementById("chatWindow")?.classList.remove("mobile-active");document.getElementById("sidebar")?.classList.remove("mobile-hidden");}
+function backToChats(){if(typeof window.backToChats==='function'&&window.backToChats!==backToChats)return window.backToChats();toast('Модуль навигации чатов ещё не готов.');}
 
 async function loadMessages(){if(typeof window.loadMessages==='function'&&window.loadMessages!==loadMessages)return window.loadMessages();toast('Модуль ленты сообщений ещё загружается.');}
 
