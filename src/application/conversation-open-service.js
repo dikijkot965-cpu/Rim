@@ -111,7 +111,6 @@ export class ConversationOpenService {
       try { await this.markRead?.(); } catch { /* ignore */ }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
-      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       try {
         await this.trackOpen?.({ conversation_id: id, type: chat.type });
       } catch { /* analytics optional */ }
