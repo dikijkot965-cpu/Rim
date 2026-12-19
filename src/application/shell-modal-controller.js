@@ -60,7 +60,6 @@ export class ShellModalController {
 
   bindGlobals() {
     const win = this.window;
-    win.__RIM_MODAL_OWNED = true;
     win.showModal = html => this.show(html);
     win.closeModal = () => this.close();
   }
@@ -68,7 +67,6 @@ export class ShellModalController {
   dispose() {
     this.#removeBackdropListener();
     try {
-      this.window.__RIM_MODAL_OWNED = false;
-    } catch { /* ignore */ }
+      } catch { /* ignore */ }
   }
 }
