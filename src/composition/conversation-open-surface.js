@@ -101,11 +101,15 @@ export function bindConversationOpenSurface({
     isNavigationCurrent: token => conversationNavigation.isCurrent(token),
     commitSelection: (token, conversation) => conversationNavigation.commit(token, conversation),
     shell: conversationShell,
-    loadMessages: async () => {
-      if (typeof win.rimLoadMessagesStable === 'function') return win.rimLoadMessagesStable();
-      if (typeof win.loadMessages === 'function') return win.loadMessages();
+    loadMessages: async conversation => {
+      const active = getActiveConversation?.();
+      if (conversation?.id && String(active?.id ?? '') !== String(conversation.id)) {
+        throw new Error('Активная переписка изменилась до загрузки истории.');
+      }
+      if (typeof win.rimLoadMessagesStable === 'function') return win.rimLoadMessagesStable(conversation?.id);
+      if (typeof win.loadMessages === 'function') return win.loadMessages(conversation?.id);
     },
-    subscribeMessages: () => { win.subscribeToMessages?.(); },
+    subscribeMessages: options => win.subscribeToMessages?.(options),
     markRead: async () => { await win.markConversationRead?.(); },
     cancelReply: () => win.cancelReply?.(),
     notify: message => legacy?.notify?.(message),
@@ -189,6 +193,18 @@ export function bindConversationOpenSurface({
   const prevBack = win.backToChats;
   win.__RIM_BACK_TO_CHATS_OWNED = true;
   win.backToChats = (...a) => {
+    // Back to the list is a navigation boundary: invalidate pending opens and
+    // release the current timeline so reopening the same DM gets a fresh cycle.
+    conversationOpen.invalidate();
+    conversationNavigation.invalidate();
+    try {
+      const reset = win.rimResetConversationTimeline?.();
+      if (reset && typeof reset.catch === 'function') {
+        reset.catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message }));
+      }
+    } catch (error) {
+      logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message });
+    }
     try { appEl()?.classList.remove('rim-chat-focus'); } catch {}
     return typeof prevBack === 'function' ? prevBack(...a) : undefined;
   };
