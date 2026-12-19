@@ -1,3 +1,5 @@
+-- Applied to production RIM Supabase project on 2026-12-19 (migration history: 20261219143743).
+-- Retained under supabase/staged as the reviewed SQL source for this deployed change.
 -- Preserve presentation themes that are intentionally mapped to legacy DB values.
 -- The canonical user choice is stored separately from the constrained legacy theme column.
 alter table public.user_settings
