@@ -38,6 +38,7 @@ export class E2EDiagnosticsReporter {
     if (!userId || !this.client?.from) return Promise.resolve(false);
     const safeEvent = EVENT_MAP[String(event || '')] || (['runtime_start', 'runtime_ready', 'runtime_error', 'message_send', 'message_received', 'message_decrypt_error', 'device_register', 'relay_state', 'device_link', 'device_sync', 'lab_test_started', 'lab_test_sent', 'lab_test_received', 'lab_test_failed'].includes(String(event)) ? String(event) : 'runtime_error');
     const safeStatus = STATUS_MAP[String(status)] || 'ok';
+    const isLabEvent = safeEvent.startsWith('lab_test_');
     const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}`;
     const at = this.now();
     if (at - (this.lastByKey.get(key) || 0) < 1500) return Promise.resolve(false);
@@ -45,6 +46,7 @@ export class E2EDiagnosticsReporter {
     const safeMetadata = {};
     for (const [name, value] of Object.entries(metadata || {}).slice(0, 10)) {
       if (!/^[a-zA-Z0-9_.-]{1,48}$/.test(name)) continue;
+      if (isLabEvent && !['runId', 'scopeType'].includes(name)) continue;
       if (value == null || ['string', 'number', 'boolean'].includes(typeof value)) {
         const text = typeof value === 'string' ? value.slice(0, 100) : value;
         if (!/(body|text|cipher|secret|private|token|key|qr|envelope|payload)/i.test(name)) safeMetadata[name] = text;
@@ -52,7 +54,8 @@ export class E2EDiagnosticsReporter {
     }
     const row = {
       user_id: userId,
-      conversation_id: conversationId ? String(conversationId) : null,
+      // A lab run is correlated by its random run ID, not by a conversation UUID.
+      conversation_id: !isLabEvent && conversationId ? String(conversationId) : null,
       device_id: Number.isInteger(Number(deviceId)) && Number(deviceId) >= 1 && Number(deviceId) <= 5 ? Number(deviceId) : 1,
       event: safeEvent,
       status: safeStatus,
