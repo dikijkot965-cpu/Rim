@@ -26,7 +26,7 @@ test('conversation list resolves peers in one batch and updates visible identity
   const name1 = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
   const preview1 = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
   const avatar1 = Object.assign(new FakeNode(), { selector: '.avatar' });
-  const row1 = new FakeNode(); row1.children = [name1, preview1, avatar1]; row1.attributes.onclick = "openConversation('c1')";
+  const row1 = new FakeNode(); row1.dataset.conversationId = 'c1'; row1.children = [name1, preview1, avatar1];
   const name2 = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
   const preview2 = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
   const avatar2 = Object.assign(new FakeNode(), { selector: '.avatar' });
