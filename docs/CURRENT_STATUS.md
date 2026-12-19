@@ -6,6 +6,7 @@
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
+- First production security posture snapshot saved as `47c11a63-d097-410d-b48b-7992f1208934`: 9 checks, 6 pass, 3 warnings, 0 errors. All 212 public tables have RLS; no anon-executable SECURITY DEFINER functions or unpinned SECURITY DEFINER search paths were found.
 - `20261220120000_rim_zladen_instruction_and_reply_order.sql` is explicitly tracked as pending and has not been applied to production; it belongs to a separate Zlydya workstream.
 - `20261220130000_rim_conversation_activity_monotonic.sql` is explicitly tracked as pending and has not been applied to production; it prevents out-of-order queued/imported messages from moving chat-list activity backwards and backfills any stale watermark.
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
