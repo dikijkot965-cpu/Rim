@@ -296,3 +296,48 @@ test('conversation list refresh keeps the last visible rows while network data l
   assert.equal(rendered, 1);
   assert.equal(stored[0].id, 'new-chat');
 });
+
+
+test('load paints persisted activity order without waiting for preview hydration', async () => {
+  let hydrationStarted = false;
+  let finishHydration;
+  let painted = false;
+  const list = {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    appendChild() {}
+  };
+  const controller = new ConversationListController({
+    repository: {
+      async listForUser() {
+        return {
+          ok: true,
+          value: [{ id: 'recent-chat', type: 'direct', created_at: '2026-01-01', last_message_at: '2026-03-01', _rimLastMessageAt: '2026-03-01' }]
+        };
+      }
+    },
+    getConversations: () => [],
+    setConversations: () => {},
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: {
+      getElementById: id => id === 'chatList' ? list : null,
+      createElement: () => new FakeNode()
+    },
+    windowRef: {}
+  });
+  controller.paintList = () => { painted = true; };
+  controller.ensureFavoritesRow = () => {};
+  controller.refresh = async () => {};
+  controller.hydrateActivity = () => {
+    hydrationStarted = true;
+    return new Promise(resolve => { finishHydration = resolve; });
+  };
+
+  const result = await controller.load();
+  assert.equal(result[0].id, 'recent-chat');
+  assert.equal(painted, true, 'the persisted order must be painted before optional enrichment');
+  assert.equal(hydrationStarted, true, 'preview enrichment should start after first paint');
+  finishHydration();
+});
