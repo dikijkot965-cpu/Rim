@@ -34,6 +34,25 @@ function formatPostTime(value) {
   return Number.isFinite(date.getTime()) ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '—';
 }
 const REACTION_PICKER_EMOJI = '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 😉 😊 🥰 😍 🤩 😘 😋 😜 🤪 🤗 🤔 🫡 😐 😬 🙄 😏 😒 🥹 😔 😴 🤒 🤢 🤮 🥵 🥶 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😨 😰 😢 😭 😱 😤 😡 😠 🤬 😈 💀 ☠️ 💩 🤡 👻 👽 🤖 🎃 😺 😸 😹 😻 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💯 💢 💥 💫 💦 💨 💬 💭 👋 ✋ 👌 🤌 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 🫵 👍 👎 ✊ 👊 👏 🙌 🤲 🙏 💪 🧠 👀 👁️ 👅 👄 🫦 🐶 🐱 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐷 🐸 🐵 🐔 🐧 🦆 🦅 🦉 🐺 🦄 🐝 🦋 🐞 🐢 🐍 🦎 🦖 🐙 🦑 🦀 🐠 🐟 🐬 🐳 🦈 🐘 🦒 🦘 🐎 🐕 🐈 🐇 🐉 🐲 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🍄 💐 🌷 🪷 🌹 🌺 🌸 🌼 🌻 🌞 🌝 🌙 🌎 🪐 ⭐ 🌟 ✨ ⚡ ☄️ 🔥 🌪️ 🌈 ☀️ ☁️ 🌧️ ❄️ ☃️ 💧 ☔ 🌊 🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🍅 🍆 🥑 🥦 🥒 🌶️ 🌽 🥕 🧄 🧅 🥔 🍞 🥨 🧀 🥚 🍳 🥞 🧇 🥓 🍔 🍟 🍕 🌮 🌯 🥗 🍝 🍜 🍣 🍱 🥟 🍙 🍚 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍭 🍬 🍫 🍿 🍩 🍪 ☕ 🍵 🧃 🥤 🧋 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧊 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏓 🏸 🥅 🎣 🥊 🥋 🛹 🛼 🏆 🥇 🥈 🥉 🏅 🎖️ 🎫 🎟️ 🎪 🎭 🎨 🎵 🎶 🎤 🎧 🎷 🎸 🎹 🎺 🎻 🥁 🎬 🎮 🕹️ 🎲 🧩 🎯 🚗 🚕 🚌 🚓 🚑 🚒 🚲 🛴 🚨 🚦 🛑 ⛵ 🚤 🚢 ✈️ 🛫 🛬 🚁 🚀 🛸 🧳 ⌛ ⏳ ⌚ ⏰ 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 🔶 🔷 💠 ☮️ ☯️ ⚜️ ♻️ ✅ ❌ ❗ ❓ 🎉 🎊 🎈 🎁 🧧 🎀 🪄 🧨 🧿 🔮 👑 💎 💍 🏵️ 🪙 💰 💸 💳 📈 📉 📊 🔧 🔨 ⚙️ 🛠️ 🧰 🛡️ ⚔️ 🧪 🧬 🔬 🔭 💉 💊 🩹 🩺 🛏️ 🛋️ 🪑 🚿 🛁 🧴 🧹 🧺 🧻 🧼 🫧 🪥 🧽 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 📹 📺 💡 🔦 📚 📖 📰 ✉️ 📦 ✏️ 📝 📅 📌 📎 🔒 🔑 🗿'.split(' ');
+const REACTION_SEARCH_TERMS = {
+  '😀':'улыбка радость', '😂':'смех смешно', '🥰':'любовь влюблённость', '😍':'сердца влюблён', '🤔':'думаю мысль',
+  '🥳':'праздник вечеринка', '😎':'круто очки', '😭':'плач грусть', '😡':'злость гнев', '👍':'палец вверх одобрение',
+  '👎':'палец вниз неодобрение', '❤️':'сердце любовь', '💔':'разбитое сердце', '🔥':'огонь горячо', '👏':'аплодисменты',
+  '🎉':'праздник конфетти', '🎄':'новый год ёлка', '🎁':'подарок', '⭐':'звезда', '✨':'сияние блеск',
+  '🐱':'кот кошка', '🐶':'собака пёс', '🌹':'роза цветок', '☀️':'солнце', '❄️':'снег снежинка',
+  '🍕':'пицца еда', '☕':'кофе', '⚽':'футбол спорт', '🚀':'ракета космос', '👑':'корона империя'
+};
+function getReactionCategory(emoji) {
+  const cp = emoji.codePointAt(0);
+  if (cp >= 0x1F600 && cp <= 0x1F64F || cp >= 0x1F900 && cp <= 0x1F9FF && cp <= 0x1F9DF) return 'faces';
+  if (['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','💕','💖','💗','💓','💞','💘','💝','💟','❣️'].includes(emoji)) return 'hearts';
+  if (cp >= 0x1F400 && cp <= 0x1F43F || cp >= 0x1F980 && cp <= 0x1F9AE) return 'animals';
+  if (cp >= 0x1F32D && cp <= 0x1F37F || cp >= 0x1F950 && cp <= 0x1F96F) return 'food';
+  if (cp >= 0x1F300 && cp <= 0x1F32C || cp >= 0x1F330 && cp <= 0x1F335 || ['🌹','🌷','🌸','🌼','🌻','🌺','🍀','🌿','🎄','🌲'].includes(emoji)) return 'nature';
+  if (cp >= 0x1F3A0 && cp <= 0x1F3FF) return 'activity';
+  if (cp >= 0x1F680 && cp <= 0x1F6FF) return 'travel';
+  return 'symbols';
+}
 function sum(rows, key) { return (rows || []).reduce((total, row) => total + Number(row?.[key] || 0), 0); }
 
 function renderPostMedia(post) {
@@ -231,18 +250,34 @@ export class ChannelFeedController {
           if (!picker.hidden) {
             const grid = picker.querySelector?.('.rim-cf-emoji-grid');
             if (grid && picker.dataset.ready !== '1') {
-              grid.innerHTML = REACTION_PICKER_EMOJI.map(item => '<button type="button" data-rim-cf-action="react" data-post-id="' + escapeHtml(postId) + '" data-emoji="' + escapeHtml(item) + '" aria-label="Реакция ' + escapeHtml(item) + '">' + escapeHtml(item) + '</button>').join('');
+              grid.innerHTML = REACTION_PICKER_EMOJI.map(item => {
+                const category = getReactionCategory(item);
+                const terms = REACTION_SEARCH_TERMS[item] || '';
+                return '<button type="button" data-rim-cf-action="react" data-post-id="' + escapeHtml(postId) + '" data-emoji="' + escapeHtml(item) + '" data-emoji-category="' + category + '" data-emoji-search="' + escapeHtml(terms) + '" aria-label="Реакция ' + escapeHtml(item) + (terms ? ', ' + escapeHtml(terms) : '') + '">' + escapeHtml(item) + '</button>';
+              }).join('');
               picker.dataset.ready = '1';
             }
+            this.#filterReactionChoices(picker);
             picker.querySelector?.('[data-rim-emoji-search]')?.focus?.();
           }
         }
         break;
       }
       case 'filter-reactions': {
-        const post = actionEl.closest?.('.rim-cf-post');
-        const term = String(actionEl.value || '').trim().toLocaleLowerCase('ru');
-        for (const choice of post?.querySelectorAll?.('.rim-cf-emoji-grid [data-emoji]') || []) choice.hidden = !!term && !choice.dataset.emoji.toLocaleLowerCase('ru').includes(term);
+        const picker = actionEl.closest?.('.rim-cf-reaction-picker');
+        if (picker) this.#filterReactionChoices(picker);
+        break;
+      }
+      case 'emoji-category': {
+        const picker = actionEl.closest?.('.rim-cf-reaction-picker');
+        if (!picker) break;
+        picker.dataset.activeCategory = actionEl.dataset.category || 'all';
+        for (const button of picker.querySelectorAll?.('[data-rim-cf-action="emoji-category"]') || []) {
+          const active = button === actionEl;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        }
+        this.#filterReactionChoices(picker);
         break;
       }
       case 'post-menu': {
@@ -344,14 +379,28 @@ export class ChannelFeedController {
   #onInput(event) {
     const emojiSearch = event.target?.closest?.('[data-rim-emoji-search]');
     if (emojiSearch && this.boundRoot?.contains?.(emojiSearch)) {
-      const term = String(emojiSearch.value || '').trim().toLocaleLowerCase('ru');
-      const post = emojiSearch.closest?.('.rim-cf-post');
-      for (const choice of post?.querySelectorAll?.('.rim-cf-emoji-grid [data-emoji]') || []) choice.hidden = !!term && !choice.dataset.emoji.toLocaleLowerCase('ru').includes(term);
+      const picker = emojiSearch.closest?.('.rim-cf-reaction-picker');
+      if (picker) this.#filterReactionChoices(picker);
       return;
     }
     const input = event.target?.closest?.('#rimChannelFeedSearch');
     if (!input || !this.boundRoot?.contains?.(input)) return;
     this.#filterFeedPosts(input.value);
+  }
+
+  #filterReactionChoices(picker) {
+    const term = String(picker?.querySelector?.('[data-rim-emoji-search]')?.value || '').trim().toLocaleLowerCase('ru');
+    const category = picker?.dataset?.activeCategory || 'all';
+    let visible = 0;
+    for (const choice of picker?.querySelectorAll?.('.rim-cf-emoji-grid [data-emoji]') || []) {
+      const searchable = (choice.dataset.emoji + ' ' + (choice.dataset.emojiSearch || '')).toLocaleLowerCase('ru');
+      const categoryMatch = category === 'all' || choice.dataset.emojiCategory === category;
+      const match = categoryMatch && (!term || searchable.includes(term));
+      choice.hidden = !match;
+      if (match) visible++;
+    }
+    const status = picker?.querySelector?.('.rim-cf-emoji-results');
+    if (status) status.textContent = term || category !== 'all' ? 'Найдено: ' + visible : '';
   }
 
   #filterFeedPosts(value) {
@@ -463,7 +512,7 @@ export class ChannelFeedController {
       const rx=reactionsByPost.get(String(post.id))||[];const author=profileById[String(post.author_id)]||{};const authorLabel=escapeHtml(author.display_name||author.username||channel.title);
       const e2ePost = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending' || post._rimE2E === true;
       const visibleReactionEmoji=[...new Set([...rx.map(row=>String(row.emoji||'')),...REACTION_EMOJI].filter(Boolean))].slice(0,8);
-      const reactionButtons=e2ePost ? '' : visibleReactionEmoji.map(emoji=>{const count=rx.filter(row=>row.emoji===emoji).length;const mine=rx.some(row=>row.emoji===emoji&&String(row.user_id)===String(userId));return `<button class="rim-cf-reaction ${mine?'active':''}" type="button" data-rim-cf-action="react" data-post-id="${escapeHtml(post.id)}" data-emoji="${emoji}">${emoji}<span>${count||''}</span></button>`}).join('') + `<button class="rim-cf-reaction-more" type="button" data-rim-cf-action="toggle-reactions" aria-expanded="false" aria-label="Все реакции">＋</button><div class="rim-cf-reaction-picker" hidden><input type="search" class="rim-cf-emoji-search" data-rim-emoji-search data-rim-cf-action="filter-reactions" placeholder="Найти эмодзи…" aria-label="Найти эмодзи"><div class="rim-cf-emoji-grid"></div></div>`;
+      const reactionButtons=e2ePost ? '' : visibleReactionEmoji.map(emoji=>{const count=rx.filter(row=>row.emoji===emoji).length;const mine=rx.some(row=>row.emoji===emoji&&String(row.user_id)===String(userId));return `<button class="rim-cf-reaction ${mine?'active':''}" type="button" data-rim-cf-action="react" data-post-id="${escapeHtml(post.id)}" data-emoji="${emoji}">${emoji}<span>${count||''}</span></button>`}).join('') + `<button class="rim-cf-reaction-more" type="button" data-rim-cf-action="toggle-reactions" aria-expanded="false" aria-label="Все реакции">＋</button><div class="rim-cf-reaction-picker" hidden><input type="search" class="rim-cf-emoji-search" data-rim-emoji-search data-rim-cf-action="filter-reactions" placeholder="Найти эмодзи или название…" aria-label="Найти эмодзи по названию"><nav class="rim-cf-emoji-categories" aria-label="Категории эмодзи"><button type="button" class="active" data-rim-cf-action="emoji-category" data-category="all" aria-pressed="true">Все</button><button type="button" data-rim-cf-action="emoji-category" data-category="faces" aria-pressed="false">Лица</button><button type="button" data-rim-cf-action="emoji-category" data-category="hearts" aria-pressed="false">Сердца</button><button type="button" data-rim-cf-action="emoji-category" data-category="animals" aria-pressed="false">Животные</button><button type="button" data-rim-cf-action="emoji-category" data-category="nature" aria-pressed="false">Природа</button><button type="button" data-rim-cf-action="emoji-category" data-category="food" aria-pressed="false">Еда</button><button type="button" data-rim-cf-action="emoji-category" data-category="activity" aria-pressed="false">Спорт</button><button type="button" data-rim-cf-action="emoji-category" data-category="travel" aria-pressed="false">Транспорт</button><button type="button" data-rim-cf-action="emoji-category" data-category="symbols" aria-pressed="false">Знаки</button></nav><div class="rim-cf-emoji-grid"></div><small class="rim-cf-emoji-results" aria-live="polite"></small></div>`;
       const commentForm=e2ePost?'<div class="rim-update-muted">Комментарии для E2E-публикаций недоступны.</div>':joined||channel.is_public?`<form class="rim-cf-comment-form" data-post-id="${escapeHtml(post.id)}"><input id="rimChannelComment-${escapeHtml(post.id)}" class="field" maxlength="2000" placeholder="Написать комментарий…"><button class="primary-btn" type="submit">Отправить</button></form>`:'<div class="rim-update-muted">Подпишитесь на канал, чтобы комментировать.</div>';
       const postMenu = e2ePost ? '' : `<div class="rim-cf-post-context" hidden><button type="button" data-rim-cf-action="copy-post" data-post-id="${escapeHtml(post.id)}">Копировать текст</button><button type="button" data-rim-cf-action="share-post" data-post-id="${escapeHtml(post.id)}">Копировать ссылку</button><button type="button" data-rim-cf-action="forward-post" data-post-id="${escapeHtml(post.id)}">Переслать в чат</button>${manager?`<button type="button" data-rim-cf-action="pin" data-post-id="${escapeHtml(post.id)}">${post.is_pinned?'Открепить':'Закрепить'}</button><button type="button" data-rim-cf-action="edit-post" data-post-id="${escapeHtml(post.id)}">Изменить</button><button type="button" class="is-danger" data-rim-cf-action="delete-post" data-post-id="${escapeHtml(post.id)}">Удалить</button>`:''}</div>`;
       return `${dayHeader}<article class="rim-cf-post ${post.is_pinned?'is-pinned':''}" data-rim-post-id="${escapeHtml(post.id)}">${post.is_pinned?'<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>':''}<div class="rim-cf-post-author"><div class="rim-cf-post-channel-avatar">${avatar}</div><div><b>${escapeHtml(channel.title)}</b><small>${authorLabel!==escapeHtml(channel.title)?' · '+authorLabel:''} · ${formatPostTime(post.created_at)}</small></div>${e2ePost?'':'<button class="rim-cf-post-menu" type="button" data-rim-cf-action="post-menu" data-post-id="'+escapeHtml(post.id)+'" aria-label="Действия с публикацией">⋮</button>'}</div>${postMenu}${renderPostMedia(post)}<div class="rim-cf-post-body">${escapeHtml(post.body||'')}</div><div class="rim-cf-post-footer"><div class="rim-cf-reactions">${reactionButtons}</div>${manager&&!e2ePost?`<span class="rim-cf-post-admin-actions"><button class="rim-cf-pin-action" type="button" data-rim-cf-action="pin" data-post-id="${escapeHtml(post.id)}">${post.is_pinned?'Открепить':'📌'}</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="edit-post" data-post-id="${escapeHtml(post.id)}">Изменить</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="delete-post" data-post-id="${escapeHtml(post.id)}">Удалить</button></span>`:''}</div>${e2ePost?'':'<button type="button" class="rim-cf-comment-toggle" aria-expanded="false" data-rim-cf-action="comments" data-post-id="'+escapeHtml(post.id)+'">Комментарии</button>'}<div class="rim-cf-comments"><div class="rim-update-muted">Откройте комментарии, чтобы загрузить их.</div>${commentForm}</div></article>`;
