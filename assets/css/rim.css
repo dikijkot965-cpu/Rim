@@ -3696,3 +3696,8 @@ body.rim-cf-viewer-open{overflow:hidden}
 .rim-cf-media-tile video{display:block;width:100%;height:100%;object-fit:cover}
 .rim-cf-media-tile>i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-style:normal}
 @media(max-width:600px){.rim-cf-lightbox-video{max-height:calc(100% - 48px);border-radius:4px}}
+
+.rim-cf-forward-list{display:flex;flex-direction:column;gap:7px;max-height:min(56dvh,460px);overflow-y:auto;overscroll-behavior:contain;margin:12px 0}
+.rim-cf-forward-target{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);text-align:left}
+.rim-cf-forward-target:hover,.rim-cf-forward-target:focus-visible{border-color:var(--gold);outline:none;background:var(--surface)}
+.rim-cf-forward-target:disabled{opacity:.55}
