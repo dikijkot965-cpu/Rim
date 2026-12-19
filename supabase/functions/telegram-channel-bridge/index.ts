@@ -567,16 +567,25 @@ async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
   if (!canPublish) return json({ error: "rim_channel_publish_forbidden" }, 403);
   if (channel.e2e_mode !== "off") return json({ error: "e2e_channels_cannot_be_mirrored" }, 409);
 
+  // Bridge ownership belongs to the channel owner, not necessarily the
+  // administrator who authored this post. The role check above authorizes
+  // admins; scope destinations to the channel's current owner to avoid both
+  // dropping legitimate admin posts and using stale mappings after ownership
+  // changes.
   const { data: bridges, error: bridgeError } = await db.from("rim_telegram_channel_bridges")
     .select("id,telegram_chat_id,sync_rim_to_telegram,is_active")
-    .eq("owner_id", user.id)
+    .eq("owner_id", channel.owner_id)
     .eq("rim_channel_id", post.channel_id)
     .eq("is_active", true);
   if (bridgeError) throw new Error("telegram_outbound_bridge_lookup_failed");
   const targets = (bridges ?? []).filter((bridge: any) => bridge.sync_rim_to_telegram !== false);
   if (!targets.length) return json({ ok: true, sent: 0, skipped: true });
 
-  const messageText = String(post.body ?? "").slice(0, 12000);
+  // Split by Unicode code point, not UTF-16 code unit: String.slice() can
+  // otherwise leave a dangling surrogate when a caption/chunk boundary lands
+  // inside an emoji.
+  const messageChars = Array.from(String(post.body ?? "")).slice(0, 12000);
+  const messageText = messageChars.join("");
   let sent = 0;
   let failed = 0;
   let skipped = 0;
@@ -603,25 +612,22 @@ async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
           .createSignedUrl(imagePath, 120);
         if (signedError || !signed?.signedUrl) throw new Error("telegram_outbound_media_sign_failed");
         const isGif = String(post.image_path).toLowerCase().endsWith(".gif");
+        const caption = messageChars.splice(0, 1024).join("");
         const mediaResult = await telegram(isGif ? "sendAnimation" : "sendPhoto", {
           chat_id: chatId,
           [isGif ? "animation" : "photo"]: signed.signedUrl,
-          caption: messageText.slice(0, 1024)
+          ...(caption ? { caption } : {})
         });
         telegramMessageId = Number(mediaResult?.message_id) || null;
-        if (messageText.length > 1024) {
-          const remainder = Array.from(messageText.slice(1024));
-          while (remainder.length) {
-            const chunk = remainder.splice(0, 3800).join("");
-            await telegram("sendMessage", { chat_id: chatId, text: chunk, disable_web_page_preview: true });
-          }
+        while (messageChars.length) {
+          const chunk = messageChars.splice(0, 3800).join("");
+          await telegram("sendMessage", { chat_id: chatId, text: chunk, disable_web_page_preview: true });
         }
       } else {
-        const chars = Array.from(messageText);
-        if (!chars.length) throw new Error("telegram_outbound_empty_post");
+        if (!messageChars.length) throw new Error("telegram_outbound_empty_post");
         let first = true;
-        while (chars.length) {
-          const chunk = chars.splice(0, 3800).join("");
+        while (messageChars.length) {
+          const chunk = messageChars.splice(0, 3800).join("");
           const result = await telegram("sendMessage", {
             chat_id: chatId,
             text: chunk,
