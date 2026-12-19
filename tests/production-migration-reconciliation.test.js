@@ -15,12 +15,17 @@ test('production migration ledger and repository sources agree on the latest app
     ['20261219191823', 'rim_security_audit_lab_and_e2e_lab_events', 'supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql']
   ];
 
-  assert.equal(ledger.production_applied_migration_count, 215);
-  assert.equal(ledger.repository_migration_file_count, 219);
-  assert.equal(ledger.exact_version_matches, 215);
-  assert.equal(ledger.pending_local_migration_count, 4);
-  assert.deepEqual((ledger.unregistered_local_versions || []).slice().sort(), ['20261220003600', '20261220003630', '20261220120000', '20261220130000']);
-  assert.ok((ledger.pending_local_migrations || []).some(item => item.version === '20261220003630' && item.source_path === 'supabase/migrations/20261220003630_rim_channel_comment_replies.sql'));
+  const pending = ledger.pending_local_migrations || [];
+  assert.equal(ledger.production_applied_migration_count, ledger.migrations.length);
+  assert.equal(ledger.repository_migration_file_count, ledger.production_applied_migration_count + pending.length);
+  assert.equal(ledger.exact_version_matches, ledger.production_applied_migration_count);
+  assert.equal(ledger.pending_local_migration_count, pending.length);
+  assert.deepEqual((ledger.unregistered_local_versions || []).slice().sort(), pending.map(item => item.version).sort());
+  for (const item of pending) {
+    assert.equal(item.source_status, 'pending');
+    assert.equal(existsSync(join(root, item.source_path)), true);
+    assert.ok(moduleMap.layers.database.includes(item.source_path));
+  }
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.equal(ledger.db_push_allowed, false);
   for (const version of ['20261220003600', '20261220003630', '20261220120000', '20261220130000']) {
