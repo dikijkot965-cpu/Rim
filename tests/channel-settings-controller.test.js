@@ -208,3 +208,38 @@ test('settings controller binds each delegated listener once and cleans all list
     assert.equal(removed.get(type), 1, `expected one ${type} listener cleanup`);
   }
 });
+
+
+test('channel settings close action closes the active modal through the shell contract', async () => {
+  const handlers = new Map();
+  let closeCount = 0;
+  const root = {
+    addEventListener(type, handler) { handlers.set(type, handler); },
+    removeEventListener(type) { handlers.delete(type); },
+    contains() { return true; },
+    querySelector() { return null; },
+    querySelectorAll() { return [] }
+  };
+  const channel = { id: 'ch-close', owner_id: 'owner', title: 'News', description: '', username: '', is_public: true };
+  const controller = new ChannelSettingsController({
+    repository: {
+      canManage: async () => Ok(true),
+      getAncillary: async () => Ok({ groups: [], groupsError: null, members: [], moderation: [], moderationError: null, invites: [], invitesError: null })
+    },
+    getUser: () => ({ id: 'owner' }),
+    getChannel: () => channel,
+    documentRef: { querySelector: () => root, getElementById: () => null },
+    windowRef: { closeModal() { closeCount++; } },
+    showModal() {},
+    notify() {}
+  });
+
+  await controller.open();
+  const closeButton = {
+    dataset: { rimCsAction: 'close' },
+    closest(selector) { return selector === '[data-rim-cs-action]' ? this : null; }
+  };
+  handlers.get('click')({ target: closeButton, preventDefault() {} });
+  assert.equal(closeCount, 1);
+  controller.dispose();
+});
