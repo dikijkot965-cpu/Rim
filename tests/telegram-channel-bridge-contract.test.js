@@ -197,6 +197,8 @@ test('Telegram bridge supports idempotent RIM-to-Telegram delivery with service-
   assert.match(bidirectionalMigration, /grant execute on function public\.rim_telegram_bridge_claim_outbound[\s\S]*to service_role/i);
   assert.match(edge, /async function handlePublishRimPost/);
   assert.match(edge, /action === "publish_rim_post"/);
+  assert.match(edge, /action === "set_direction"/);
+  assert.match(edge, /sync_rim_to_telegram: body\.sync_rim_to_telegram/);
   assert.match(edge, /sendAnimation/);
   assert.match(edge, /sendPhoto/);
   assert.match(edge, /rim_telegram_bridge_claim_outbound/);
