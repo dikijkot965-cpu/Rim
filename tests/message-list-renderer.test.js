@@ -272,3 +272,15 @@ test('message action sheet includes reply, forward and all-emoji entry points', 
   assert.match(html, /data-rim-msg-action="reply"/);
   assert.match(html, /data-rim-msg-action="forward"/);
 });
+
+test('message action sheet toolbar exposes copy, forward and owner delete with reply footer', () => {
+  const own = buildMessageActionSheetHtml('m-owner', true, 'direct');
+  const other = buildMessageActionSheetHtml('m-other', false, 'direct');
+  assert.match(own, /rim-msg-action-toolbar/);
+  assert.match(own, /aria-label="Копировать"/);
+  assert.match(own, /aria-label="Переслать"/);
+  assert.match(own, /aria-label="Удалить"/);
+  assert.match(own, /rim-msg-footer-action[^>]*data-rim-msg-action="reply"/);
+  assert.match(own, /Переправить/);
+  assert.doesNotMatch(other, /aria-label="Удалить"/);
+});
