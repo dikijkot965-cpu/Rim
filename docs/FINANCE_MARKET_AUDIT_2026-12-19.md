@@ -65,4 +65,4 @@
 
 ## Verification status at the time of this document
 
-The financial PostgreSQL workflow has already caught and driven fixes for SQL delimiter, URL validation and RPC type-contract errors. A new run is executing against the latest staged migration and fixture. Do not treat the feature as validated until the latest PostgreSQL integration and full build/regression workflows report success.
+The financial PostgreSQL 17 integration workflow passed on main commit `b4914c23`, including the staged RIM Market migration and checkout lifecycle. The full build/regression workflow was still pending at the time of this update. Do not treat the feature as production-deployed: the migration remains staged and live schema parity has not been established.
