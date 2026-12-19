@@ -69,7 +69,7 @@ function createApprovalKeyStore() {
   };
 }
 
-function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore, relay = createRelay() }) {
+function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore, relay = createRelay(), diagnostics = null }) {
   return new RimSignalProtocolRuntime({
     getUser: () => ({ id: 'user-primary-proof' }),
     environment: { isSecureContext: true, indexedDB: {}, crypto: cryptoRef },
@@ -77,6 +77,7 @@ function createRuntime({ storage, identity, deviceLinkClient, approvalKeyStore, 
     getDeviceLinkClient: () => deviceLinkClient,
     requirePrimaryDeviceLinkProof: true,
     deviceLinkApprovalKeyStore: approvalKeyStore,
+    diagnostics,
     importSdk: async () => ({ createSignalProtocolClient: async () => ({}) }),
     importWebSqliteStore: async () => ({ webSqliteStore: async () => storage })
   });
@@ -152,4 +153,29 @@ test('runtime refuses primary recreation when revoked or unregistered secondary 
   assert.equal(registrations, 0);
   assert.equal(runtime.client, null);
   assert.equal(runtime.deviceLinkApprovalVault, null);
+});
+
+test('runtime diagnostics identify a missing local primary identity without attempting device re-registration', async () => {
+  const identity = await keys.generateIdentityKeyPair();
+  const storage = createStorage(identity);
+  storage.hasIdentityKey = async () => false;
+  const records = [];
+  const runtime = createRuntime({
+    storage,
+    identity,
+    deviceLinkClient: {
+      getPrimaryApprovalKey: async () => ({ deviceId: 1, publicKey: null }),
+      setPrimaryApprovalKey: async () => { throw new Error('must not enroll without the existing Signal identity'); }
+    },
+    approvalKeyStore: createApprovalKeyStore(),
+    diagnostics: { record: async (event, payload) => { records.push({ event, payload }); return true; } }
+  });
+  await assert.rejects(
+    () => runtime.initialize(),
+    error => error.code === 'primary_device_local_identity_missing'
+  );
+  const failure = records.find(item => item.payload?.code === 'initialize_failed');
+  assert.equal(failure?.payload?.metadata?.errorCode, 'primary_device_local_identity_missing');
+  assert.equal(runtime.client, null);
+  assert.equal(runtime.storage, null);
 });
