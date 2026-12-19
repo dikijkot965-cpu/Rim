@@ -9,7 +9,8 @@ test('ShellModalController owns modal globals', () => {
   const modal = readFileSync(join(root, 'src/application/shell-modal-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(modal, /class ShellModalController/);
-  assert.match(modal, /__RIM_MODAL_OWNED/);
+  assert.match(modal, /win\.showModal/);
+  assert.doesNotMatch(modal, /__RIM_MODAL_OWNED/);
   assert.match(shell, /ShellModalController/);
 });
 
@@ -17,7 +18,8 @@ test('social surface assigns peer profile and start chat', () => {
   const social = readFileSync(join(root, 'src/composition/social-surface.js'), 'utf8');
   assert.match(social, /win\.showUserProfile =/);
   assert.match(social, /win\.startChatWith =/);
-  assert.match(social, /__RIM_DIRECT_CHAT_OWNED/);
+  assert.match(social, /win\.showUserProfile/);
+  assert.doesNotMatch(social, /__RIM_DIRECT_CHAT_OWNED/);
 });
 
 test('bootstrap modal and direct-chat are dual-bound stubs', () => {
