@@ -224,3 +224,51 @@ test('unread refresh does not cancel an in-flight activity hydration', async () 
   assert.equal(chats[0]._rimLastMessagePreview, 'Новое сообщение');
 });
 
+
+
+test('stale activity hydration and realtime inserts cannot regress persisted ordering', async () => {
+  const chats = [{
+    id: 'group-1',
+    type: 'group',
+    created_at: '2026-12-01T00:00:00Z',
+    last_message_at: '2026-12-10T12:00:00Z',
+    _rimLastMessageAt: '2026-12-10T12:00:00Z',
+    _rimLastMessageId: 'newer-message',
+    _rimLastMessagePreview: 'Новый текст'
+  }];
+  const client = {
+    from() {
+      return {
+        select() { return this; },
+        in() { return this; },
+        order() { return this; },
+        async limit() {
+          return {
+            data: [{ id: 'older-message', conversation_id: 'group-1', body: 'Старый текст', created_at: '2026-12-09T12:00:00Z' }],
+            error: null
+          };
+        }
+      };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+
+  await controller.hydrateActivity();
+  assert.equal(chats[0]._rimLastMessageAt, '2026-12-10T12:00:00Z');
+  assert.equal(chats[0]._rimLastMessageId, 'newer-message');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новый текст');
+
+  await controller.applyMessageEvent({
+    eventType: 'INSERT',
+    new: {
+      id: 'late-arriving-old-message', conversation_id: 'group-1', sender_id: 'peer',
+      body: 'Поздно доставленное старое сообщение', created_at: '2026-12-08T12:00:00Z'
+    }
+  });
+  assert.equal(chats[0]._rimLastMessageAt, '2026-12-10T12:00:00Z');
+  assert.equal(chats[0]._rimLastMessageId, 'newer-message');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новый текст');
+});
