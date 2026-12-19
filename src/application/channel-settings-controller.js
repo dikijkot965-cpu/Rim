@@ -40,8 +40,8 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
   ].join('') : '';
   const telegramBridgeManagement = canManageTelegramBridge ? `
     <section class="rim-cs-card rim-cs-telegram-bridge" data-rim-cs-panel="integrations" hidden>
-      <div class="rim-cs-card-heading"><span>Автопубликация из Telegram</span><small>Telegram → RIM</small></div>
-      <p class="rim-cs-hint">Публикации из выбранного Telegram-канала будут автоматически появляться в этом канале RIM. Бот должен быть администратором источника.</p>
+      <div class="rim-cs-card-heading"><span>Синхронизация с Telegram</span><small>RIM ↔ Telegram</small></div>
+      <p class="rim-cs-hint">Публикации синхронизируются в обе стороны: Telegram → RIM и новые публикации RIM → Telegram. Бот должен быть администратором Telegram-канала.</p>
       <label for="rimTelegramBridgeSource">Username или ID Telegram-канала</label>
       <input id="rimTelegramBridgeSource" class="field" maxlength="256" placeholder="@channelname, t.me/channelname или -100…" autocomplete="off" autocapitalize="none" spellcheck="false">
       <button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="telegram-bridge-create">Подключить Telegram-канал</button>
@@ -332,9 +332,10 @@ export class ChannelSettingsController {
         const title = escapeHtml(item.telegram_title || item.telegram_username || String(item.telegram_chat_id));
         const source = escapeHtml(item.telegram_username ? '@' + item.telegram_username : String(item.telegram_chat_id));
         const status = item.is_active ? 'Активен' : 'Приостановлен';
+        const direction = item.sync_rim_to_telegram === false ? 'Telegram → RIM' : 'двусторонняя синхронизация';
         const toggleLabel = item.is_active ? 'Приостановить' : 'Включить';
         return `<div class="rim-cs-telegram-bridge-row">
-          <div class="rim-cs-telegram-bridge-copy"><b>${title}</b><small>${source} · ${status}</small></div>
+          <div class="rim-cs-telegram-bridge-copy"><b>${title}</b><small>${source} · ${status} · ${direction}</small></div>
           <div class="rim-channel-member-actions">
             <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-toggle" data-bridge-id="${escapeHtml(item.id)}" data-next-active="${String(!item.is_active)}">${toggleLabel}</button>
             <button class="action-btn danger-btn" type="button" data-rim-cs-action="telegram-bridge-delete" data-bridge-id="${escapeHtml(item.id)}">Удалить</button>
@@ -366,7 +367,8 @@ export class ChannelSettingsController {
         telegram_chat_id: normalizedSource,
         rim_channel_id: channel.id,
         sync_edits: true,
-        include_source_link: true
+        include_source_link: true,
+        sync_rim_to_telegram: true
       });
       if (input) input.value = '';
       this.#say('Telegram-канал подключён. Webhook настроен автоматически.');
