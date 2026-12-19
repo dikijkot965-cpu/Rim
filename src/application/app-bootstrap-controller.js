@@ -28,11 +28,13 @@ export class AppBootstrapController {
     this.mirrorState = mirrorState;
     this.firstPaintTimeoutMs = Math.max(0, Number(firstPaintTimeoutMs) || 6000);
     this.initializing = false;
+    this.disposed = false;
     this.initializationPromise = null;
     this.initializationUserId = null;
   }
 
   initialize() {
+    if (this.disposed) return Promise.resolve({ ok: false, reason: 'disposed' });
     const user = this.getUser?.() || this.window?.currentUser;
     if (!user) return Promise.resolve({ ok: false, reason: 'no-user' });
     const userId = String(user.id || user.user_id || '');
@@ -103,6 +105,7 @@ export class AppBootstrapController {
 
       // If the account changed during hydration, do not reveal data belonging
       // to the previous account.
+      if (this.disposed) return { ok: false, reason: 'disposed' };
       const activeUser = this.getUser?.() || this.window?.currentUser;
       const activeUserId = String(activeUser?.id || activeUser?.user_id || '');
       if (userId && activeUserId !== userId) return;
@@ -148,12 +151,13 @@ export class AppBootstrapController {
   }
 
   bindGlobals() {
-    const win = this.window;
-    win.__RIM_APP_BOOTSTRAP_OWNED = true;
-    win.initializeApp = () => this.initialize();
+    this.window.initializeApp = () => this.initialize();
   }
 
   dispose() {
-    try { this.window.__RIM_APP_BOOTSTRAP_OWNED = false; } catch { /* ignore */ }
+    this.disposed = true;
+    this.initializationPromise = null;
+    this.initializationUserId = null;
+    this.initializing = false;
   }
 }
