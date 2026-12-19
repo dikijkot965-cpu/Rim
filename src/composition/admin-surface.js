@@ -77,6 +77,8 @@ export function bindAdminSurface({
     else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
     else if (action === 'run-system-diagnostics') void win.rimRunSystemDiagnostics?.();
     else if (action === 'load-system-diagnostics') void win.rimLoadSystemDiagnosticsHistory?.();
+    else if (action === 'run-security-audit') void win.rimRunSecurityAudit?.();
+    else if (action === 'load-security-audit') void win.rimLoadSecurityAuditHistory?.();
     else if (action === 'finance-open') void win.rimOpenImperialFinance?.();
     else if (action === 'rin-limits-load') void win.rimAdminLoadRinLimits?.();
     else if (action === 'rin-limits-save') void win.rimAdminSaveRinLimits?.();
@@ -324,6 +326,75 @@ export function bindAdminSurface({
     }
   };
 
+  win.rimRunSecurityAudit = async () => {
+    const out = doc.getElementById('rimSecurityAudit');
+    const button = doc.querySelector('[data-rim-admin-action="run-security-audit"]');
+    if (!out) return;
+    await imperialSession.loadRole?.();
+    if (!imperialSession.isImperator()) { out.textContent = 'Доступ закрыт.'; return; }
+    if (!client?.functions?.invoke) { out.textContent = 'Supabase Edge Functions недоступны.'; return; }
+    if (button) button.disabled = true;
+    out.textContent = 'Выполняется read-only аудит каталога PostgreSQL…';
+    try {
+      const { data, error } = await client.functions.invoke('rim-security-lab', { body: { action: 'run' } });
+      if (error) {
+        let message = error.message || 'Не удалось запустить аудит безопасности.';
+        try { const payload = await error.context?.json?.(); if (payload?.error) message = payload.error; } catch { /* keep the SDK error */ }
+        throw new Error(message);
+      }
+      const result = data?.result;
+      if (!data?.ok || !result?.persisted || !result?.run_id) throw new Error(data?.error || 'Лаборатория не подтвердила сохранение отчёта.');
+      out.replaceChildren();
+      const summary = doc.createElement('p');
+      summary.textContent = `Статус: ${result.status}. Проверок: ${result.summary?.total ?? 0}; успешно: ${result.summary?.passed ?? 0}; предупреждений: ${result.summary?.warnings ?? 0}; ошибок: ${result.summary?.errors ?? 0}. ID: ${result.run_id}.`;
+      out.append(summary);
+      for (const check of Array.isArray(result.checks) ? result.checks : []) {
+        const row = doc.createElement('div'); row.className = 'rim-admin-user';
+        const label = doc.createElement('b');
+        label.textContent = `${check.status === 'ok' ? '✓' : check.status === 'warning' ? '!' : '×'} ${String(check.label || check.key || 'Проверка')}`;
+        const detail = doc.createElement('small');
+        detail.textContent = `${check.count == null ? '' : `Записей: ${check.count}. `}${String(check.detail || '')}`;
+        row.append(label, detail); out.append(row);
+      }
+      const saved = doc.createElement('small'); saved.className = 'rim-update-muted';
+      saved.textContent = `Сохранено: ${result.created_at || 'время не указано'} · ${result.run_id}`;
+      out.append(saved); return result;
+    } catch (error) {
+      out.textContent = `Ошибка аудита безопасности: ${error?.message || error}`;
+      logger?.warn?.('admin.security_audit.failed', { message: String(error?.message || error).slice(0, 180) });
+      return null;
+    } finally { if (button) button.disabled = false; }
+  };
+
+  win.rimLoadSecurityAuditHistory = async () => {
+    const out = doc.getElementById('rimSecurityAuditHistory');
+    if (!out) return;
+    await imperialSession.loadRole?.();
+    if (!imperialSession.isImperator()) { out.textContent = 'Доступ закрыт.'; return; }
+    if (!client?.functions?.invoke) { out.textContent = 'Supabase Edge Functions недоступны.'; return; }
+    out.textContent = 'Загрузка истории аудитов…';
+    try {
+      const { data, error } = await client.functions.invoke('rim-security-lab', { body: { action: 'list' } });
+      if (error) throw new Error(error.message || 'Не удалось загрузить историю аудитов.');
+      const runs = data?.result?.runs;
+      if (!data?.ok || !Array.isArray(runs)) throw new Error(data?.error || 'Лаборатория вернула некорректную историю.');
+      out.replaceChildren();
+      if (!runs.length) { out.textContent = 'Сохранённых аудитов пока нет.'; return runs; }
+      for (const run of runs) {
+        const row = doc.createElement('div'); row.className = 'rim-admin-user';
+        const title = doc.createElement('b'); title.textContent = `${String(run.status || 'unknown').toUpperCase()} · ${String(run.created_at || '')}`;
+        const summary = doc.createElement('small'); summary.textContent = `Проверок: ${run.summary?.total ?? 0}; успешно: ${run.summary?.passed ?? 0}; предупреждений: ${run.summary?.warnings ?? 0}; ошибок: ${run.summary?.errors ?? 0}`;
+        const id = doc.createElement('small'); id.textContent = `ID: ${String(run.id || '')}`;
+        row.append(title, summary, id); out.append(row);
+      }
+      return runs;
+    } catch (error) {
+      out.textContent = `Не удалось загрузить историю аудитов: ${error?.message || error}`;
+      logger?.warn?.('admin.security_audit.history_failed', { message: String(error?.message || error).slice(0, 180) });
+      return null;
+    }
+  };
+
   win.rimLoadE2EDiagnostics = async () => {
     const out = doc.getElementById('rimE2EDiagnostics');
     if (!out) return;
@@ -341,8 +412,27 @@ export function bindAdminSurface({
       const latencies = rows.map(row => Number(row.latency_ms)).filter(value => Number.isFinite(value) && value >= 0);
       const averageLatency = latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null;
       const healthSummary = `<div class="rim-update-muted">Ошибок: <b>${errors}</b> · предупреждений: <b>${warnings}</b> · средняя измеренная задержка: <b>${averageLatency == null ? '—' : `${averageLatency} ms`}</b></div>`;
+      const labRuns = new Map();
+      for (const row of rows) {
+        const runId = String(row.metadata?.runId || '');
+        if (!runId || !['lab_test_started','lab_test_sent','lab_test_received','lab_test_failed'].includes(row.event)) continue;
+        const run = labRuns.get(runId) || { runId, scopeType: row.metadata?.scopeType || 'unknown', started: false, sent: false, received: false, failed: false, latest: row.created_at };
+        run.started ||= row.event === 'lab_test_started';
+        run.sent ||= row.event === 'lab_test_sent';
+        run.received ||= row.event === 'lab_test_received';
+        run.failed ||= row.event === 'lab_test_failed' || row.status === 'error';
+        if (String(row.created_at || '') > String(run.latest || '')) run.latest = row.created_at;
+        if (row.metadata?.scopeType) run.scopeType = row.metadata.scopeType;
+        labRuns.set(runId, run);
+      }
+      const scopeLabels = { direct: 'Секретный ЛС', group: 'Приватная группа', private_channel: 'Закрытый канал' };
+      const labRunsHtml = [...labRuns.values()].sort((a,b) => String(b.latest).localeCompare(String(a.latest))).slice(0,10).map(run => {
+        const state = run.failed ? 'Ошибка' : run.received ? 'Расшифровка подтверждена' : run.sent ? 'Отправлено · ждём получателя' : run.started ? 'Запуск без отправки' : 'Неизвестно';
+        return `<div class="rim-admin-user"><div><b>${escapeHtml(state)} · ${escapeHtml(scopeLabels[run.scopeType] || run.scopeType)}</b><small>${escapeHtml(run.latest)} · запуск ${escapeHtml(run.runId.slice(0,8))}</small></div></div>`;
+      }).join('');
+      const labSummary = `<div style="margin:10px 0"><b>Результаты E2E-испытаний</b>${labRunsHtml || '<div class="empty-state">Сохранённых испытаний пока нет.</div>'}</div>`;
       const details = rows.slice(0, 30).map(row => `<div class="rim-admin-user"><div><b>${escapeHtml(row.event)} · ${escapeHtml(row.status)}</b><small>${escapeHtml(row.created_at)} · user ${escapeHtml(String(row.user_id).slice(0,8))} · device ${escapeHtml(row.device_id)}</small><small>${escapeHtml(row.code || row.metadata?.phase || row.metadata?.verification || '—')} · ${row.latency_ms == null ? '—' : `${escapeHtml(row.latency_ms)} ms`}</small></div></div>`).join('');
-      out.innerHTML = `${healthSummary}<div class="rim-update-muted">Последние ${rows.length} событий. Сводка: ${summary || 'событий пока нет'}</div>${details || '<div class="empty-state">Диагностических событий пока нет.</div>'}`;
+      out.innerHTML = `${healthSummary}${labSummary}<div class="rim-update-muted">Последние ${rows.length} событий. Сводка: ${summary || 'событий пока нет'}</div>${details || '<div class="empty-state">Диагностических событий пока нет.</div>'}`;
       return rows;
     } catch (error) { out.textContent = `Не удалось загрузить E2E-диагностику: ${error?.message || error}`; }
   };
@@ -647,6 +737,14 @@ export function bindAdminSurface({
         <div id="rimSystemDiagnosticsHistory" style="margin-top:8px">История ещё не загружена.</div>
       </div>
       <div class="card" style="margin-top:12px">
+        <h3>Лаборатория безопасности · read-only аудит</h3>
+        <p class="feature-small">Проверяет каталоги PostgreSQL, права API, SECURITY DEFINER, search_path, RLS и права последовательностей. Не запускает эксплуатацию уязвимостей, не изменяет данные и не читает содержимое переписок. Каждый отчёт сохраняется отдельно.</p>
+        <button class="action-btn" type="button" data-rim-admin-action="run-security-audit">Запустить аудит безопасности</button>
+        <button class="action-btn" type="button" data-rim-admin-action="load-security-audit">История аудитов</button>
+        <div id="rimSecurityAudit" style="margin-top:8px">Аудит ещё не запускался.</div>
+        <div id="rimSecurityAuditHistory" style="margin-top:8px">История ещё не загружена.</div>
+      </div>
+      <div class="card" style="margin-top:12px">
         <h3>Лаборатория E2E · автоматическая диагностика</h3>
         <p class="feature-small">События Signal SDK, Relay, шифрования и расшифровки. Содержимое сообщений, ключи и ciphertext сюда не записываются.</p>
         <button class="action-btn" type="button" data-rim-admin-action="load-e2e">Обновить диагностику</button>
@@ -664,6 +762,7 @@ export function bindAdminSurface({
       </div>
     `);
     void win.rimLoadE2EDiagnostics?.();
+    void win.rimLoadSecurityAuditHistory?.();
     void win.rimLoadNotificationCampaigns?.();
   };
 
