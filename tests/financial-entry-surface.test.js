@@ -124,13 +124,15 @@ test('finance navigation has exactly three destinations and exchange owns curren
   assert.match(financeSurface, /data-exchange-view="trading"/);
   assert.match(financeSurface, /data-exchange-view="issuance"/);
   assert.match(financeSurface, /data-exchange-view="securities"/);
+  assert.match(financeSurface, /data-exchange-view="marketplace"/);
+  assert.match(financeSurface, /data-exchange-view-button="marketplace"/);
   assert.doesNotMatch(financeSurface, /data-finance-pane-button="currencies"/);
   assert.doesNotMatch(financeSurface, /data-finance-pane-button="issuance"/);
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
   assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks'\]/);
-  assert.match(financeSurface, /activePane = \['currencies','issuance','securities'\]\.includes\(pane\) \? 'exchange'/);
+  assert.match(financeSurface, /activePane = \['currencies','issuance','securities','marketplace'\]\.includes\(pane\) \? 'exchange'/);
   assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks'\]\)/);
 });
 
@@ -219,4 +221,22 @@ test('finance workspace uses responsive, dedicated wallet and exchange subviews'
   assert.match(financeCss, /\.rim-exchange-workspace-nav/);
   assert.match(financeCss, /\.rim-finance-wallet-view\[hidden\]/);
   assert.match(financeCss, /@media\(max-width:620px\)/);
+});
+
+test('RIM Market workspace wires catalogue, seller onboarding, product drafts and checkout through RPC service', () => {
+  assert.match(financeSurface, /new MarketplaceService/);
+  assert.match(financeSurface, /new MarketplaceRepository/);
+  assert.match(financeSurface, /data-exchange-view-button="marketplace"/);
+  assert.match(financeSurface, /data-market-products/);
+  assert.match(financeSurface, /data-market-search/);
+  assert.match(financeSurface, /data-market-seller/);
+  assert.match(financeSurface, /data-market-product/);
+  assert.match(financeSurface, /data-market-buy/);
+  assert.match(financeSurface, /marketplaceService\.placeOrder/);
+  assert.match(financeSurface, /marketplaceService\.registerSeller/);
+  assert.match(financeSurface, /marketplaceService\.createProduct/);
+  assert.match(financeSurface, /data-market-ship/);
+  assert.match(financeSurface, /data-market-complete/);
+  assert.match(financeCss, /\.rim-market-product-grid/);
+  assert.match(financeCss, /@media\(max-width:760px\)/);
 });
