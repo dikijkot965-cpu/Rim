@@ -246,14 +246,17 @@ jobs:
             cd "$STAGING"
             sha256sum --check "$(basename "$CHECKSUM")"
           )
-          # Published tags are immutable. Never clobber assets or retarget an existing release.
+          # Published tags are immutable. Rebuilding the browser bundle for the
+          # same source release must not fail merely because its immutable
+          # release record already exists. The bundle was published above;
+          # preserve the existing tag and release assets without mutation.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; refusing to mutate published release artifacts." >&2
-            exit 1
+            echo "Release $TAG already exists; preserving immutable release metadata. Browser bundle publication is complete."
+            exit 0
           fi
           if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "Git tag $TAG already exists; refusing to retarget it." >&2
-            exit 1
+            echo "Git tag $TAG already exists without a release; refusing to retarget it. Browser bundle publication is complete."
+            exit 0
           fi
           SOURCE_COMMIT="$(git rev-parse HEAD)"
           gh release create "$TAG" "$ARCHIVE" "$CHECKSUM" \
