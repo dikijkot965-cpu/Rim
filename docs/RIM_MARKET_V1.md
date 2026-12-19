@@ -20,14 +20,14 @@
 - Marketplace checkout uses the existing RIM ledger; it does not mutate balances or create a parallel wallet.
 - Order payment, stock decrement and order insert roll back together on any failure.
 - Idempotency is serialized with a transaction-scoped advisory lock and bound to the exact product/quantity request.
-- No automatic refunds, chargebacks, shipping address storage, escrow, commissions or fiat settlement in v1.
+- Escrow extension adds buyer-held funds, buyer delivery confirmation, pre-shipment cancellation, seller response and audited admin dispute resolution. No chargebacks, shipping address storage, commissions or fiat settlement.
 - Age-restricted products are excluded from catalogue and checkout until a trusted age-verification contract exists.
 
 ## Rollout
 
 Base migration: `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`. Escrow extension: `supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql`.
 
-It is deliberately staged outside `supabase/migrations`. Isolated PostgreSQL 17 integration passed, and the live RIM schema was inspected for Ledger tables, function signatures, role vocabulary and private-table grants. It is still not production-applied: direct-to-seller settlement has no escrow/refund protection, and the live database does not yet expose these RPCs. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation and admin moderation queues. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping-provider integration, automatic dispute SLA/queue staffing and production deployment remain incomplete.
+It is deliberately staged outside `supabase/migrations`. The base catalogue v1 has an isolated PostgreSQL 17 integration fixture; the escrow extension is now added to that fixture and must pass a fresh replay before rollout. The live RIM schema was inspected for Ledger table columns, hold statuses, transaction constraints and RPC signatures. No production DDL has been applied. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation, buyer cancellation, dispute opening and seller response, plus an admin dispute queue and resolution controls. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping-provider integration, automated dispute SLA/queue staffing, delivery-provider verification and production deployment remain incomplete.
 
 ## Verification
 
