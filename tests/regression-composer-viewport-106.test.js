@@ -10,9 +10,11 @@ test('composer chrome and viewport controllers exist', () => {
   const viewport = readFileSync(join(root, 'src/application/viewport-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(chrome, /class ComposerChromeController/);
-  assert.match(chrome, /__RIM_COMPOSER_CHROME_OWNED/);
+  assert.match(chrome, /win\.messageKeydown/);
+  assert.doesNotMatch(chrome, /__RIM_COMPOSER_CHROME_OWNED/);
   assert.match(viewport, /class ViewportController/);
-  assert.match(viewport, /__RIM_VIEWPORT_OWNED/);
+  assert.match(viewport, /win\.updateViewport/);
+  assert.doesNotMatch(viewport, /__RIM_VIEWPORT_OWNED/);
   assert.match(shell, /ComposerChromeController/);
   assert.match(shell, /ViewportController/);
 });
