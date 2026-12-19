@@ -13,9 +13,9 @@ test('paintDirectPeerHeader skips non-direct conversations', async () => {
 test('paintDirectPeerHeader paints title and online status', async () => {
   const openedProfiles = [];
   const nodes = {
-    chatHeadName: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} },
+    chatHeadName: { textContent: '', style: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, dataset: {}, addEventListener() {} },
     chatHeadStatus: { textContent: '' },
-    chatHeadAvatar: { textContent: '', style: {}, setAttribute() {}, dataset: {}, addEventListener() {} }
+    chatHeadAvatar: { textContent: '', style: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, dataset: {}, addEventListener() {} }
   };
   const peer = {
     id: 'p1',
@@ -36,9 +36,10 @@ test('paintDirectPeerHeader paints title and online status', async () => {
   assert.equal(result.title, 'Адмирал');
   assert.equal(nodes.chatHeadName.textContent, 'Адмирал');
   assert.equal(nodes.chatHeadStatus.textContent, 'В сети');
-  assert.equal(typeof nodes.chatHeadAvatar.onclick, 'function');
-  nodes.chatHeadAvatar.onclick();
-  assert.equal(openedProfiles[0].id, 'p1');
+  assert.equal(nodes.chatHeadAvatar.onclick, null, 'the shell owns profile activation to prevent duplicate modal opens');
+  assert.equal(nodes.chatHeadName.attributes.role, 'button');
+  assert.equal(nodes.chatHeadAvatar.attributes.role, 'button');
+  assert.deepEqual(openedProfiles, []);
 });
 
 test('cached peer title and presence paint before async presence refresh completes', async () => {
