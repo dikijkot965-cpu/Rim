@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove redundant renderer ownership flags
+
+- Make the classic bootstrap delegate to the wrapped modular `renderConversationList` and `renderMessages` entrypoints based on function ownership, without separate boolean flags.
+- Remove `__RIM_CONVERSATION_LIST_RENDER_OWNED` and `__RIM_MESSAGE_LIST_RENDERER_OWNED` publications and cleanup.
+- Extend integration contracts to prevent the flags from returning.
+
 # 2026-12-19 — Remove obsolete conversation opener flags
 
 - Delete the unused `__RIM_OPEN_CONVERSATION_OWNED` flag.
