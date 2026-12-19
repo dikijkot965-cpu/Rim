@@ -652,10 +652,10 @@ test('channel media posts render an accessible viewer and gallery navigation', a
 
 test('channel post forwarding sends the post text and canonical link to the selected chat', async () => {
   const baseDocument = createDocument({ persistentQueries: true });
-  const listeners = new Map();
+  const listeners = new Set();
   const modalRoot = {
-    addEventListener(type, handler) { listeners.set(type, handler); },
-    removeEventListener(type, handler) { if (listeners.get(type) === handler) listeners.delete(type); },
+    addEventListener(type, handler) { if (type === 'click') listeners.add(handler); },
+    removeEventListener(type, handler) { listeners.delete(handler); },
     contains(node) { return node === targetButton; }
   };
   const documentRef = Object.create(baseDocument);
@@ -689,9 +689,10 @@ test('channel post forwarding sends the post text and canonical link to the sele
   await controller.forwardPost('forward-post-1');
   assert.match(modalHtml, /Переслать публикацию/);
   assert.match(modalHtml, /Фото и видео останутся в канале/);
-  const handler = listeners.get('click');
-  assert.equal(typeof handler, 'function');
-  await handler({ target: { closest: selector => selector === '[data-rim-cf-forward-target]' ? targetButton : null } });
+  const handlers = [...listeners];
+  assert.equal(handlers.length, 2);
+  const clickEvent = { target: { closest: selector => selector === '[data-rim-cf-forward-target]' ? targetButton : null } };
+  for (const handler of handlers) await handler(clickEvent);
   assert.equal(forwarded.conversation.id, 'target-group');
   assert.match(forwarded.body, /Важное объявление/);
   assert.match(forwarded.body, /https:\/\/rim\.example\.test\/\?channel=ch1&post=forward-post-1/);
