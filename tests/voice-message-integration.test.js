@@ -20,3 +20,11 @@ test('composer mic action is connected to the voice recording controller', () =>
   assert.match(source, /voiceMessages\.toggleRecording\(\)/);
   assert.match(source, /delete win\.rimStartVoiceMessage/);
 });
+
+
+test('bootstrap does not bind a second microphone click listener', () => {
+  const bootstrap = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
+  const composer = readFileSync(join(root, 'src/application/composer-chrome-controller.js'), 'utf8');
+  assert.doesNotMatch(bootstrap, /getElementById\(['"]rimVoiceBtn['"]\).*addEventListener/);
+  assert.match(composer, /voiceButton\.addEventListener\?\.\('click'/);
+});
