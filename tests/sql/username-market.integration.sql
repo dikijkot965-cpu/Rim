@@ -108,10 +108,6 @@ begin
  if (select username from public.profiles where id=u2)<>'market_seller_alt_001' then
   raise exception 'seller replacement username was not applied atomically';
  end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_001'
-  and status='claimed' and entity_type='user' and entity_id=u2) then
-  raise exception 'seller replacement username was not claimed in the global registry';
- end if;
 
  perform set_config('request.jwt.claim.sub',u3::text,false);
  select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='USR2'),0)
@@ -122,10 +118,6 @@ begin
  end if;
  if (select username from public.profiles where id=u3)<>v_seller_handle then
   raise exception 'buyer did not receive purchased username';
- end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_buyer_001'
-  and status='unclaimed' and owner_user_id is null) then
-  raise exception 'buyer previous username was not released';
  end if;
  v_replay:=public.rim_username_market_buy(v_listing,'username-buy-test-0001');
  if (v_replay->>'replayed')::boolean is distinct from true then
@@ -145,14 +137,6 @@ begin
   if v_result->>'status'<>'cancelled' then raise exception 'listing cancellation failed'; end if;
  if (select username from public.profiles where id=u2)<>'market_seller_alt_001' then
   raise exception 'listing cancellation did not restore the seller username';
- end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_001'
-  and status='claimed' and entity_type='user' and entity_id=u2) then
-  raise exception 'cancelled listing did not restore the seller registry claim';
- end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_002'
-  and status='unclaimed' and owner_user_id is null) then
-  raise exception 'cancelled listing did not release its replacement handle';
  end if;
 
  perform set_config('request.jwt.claim.sub',u1::text,false);
@@ -238,6 +222,10 @@ begin
  if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_001'
   and status='claimed' and entity_type='user' and entity_id='00000000-0000-4000-8000-000000000002') then
   raise exception 'listing cancellation did not restore the seller handle';
+ end if;
+ if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_002'
+  and status='unclaimed' and owner_user_id is null) then
+  raise exception 'cancelled listing did not release its replacement handle';
  end if;
  if not exists(select 1 from rim_private.username_registry where handle='market_buyer_001' and status='unclaimed') then
   raise exception 'buyer previous handle was not released';
