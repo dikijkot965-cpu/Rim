@@ -42,4 +42,7 @@ test('backToChats closes the chat shell and returns through canonical section na
   assert.ok(calls.includes('timeline:reset'));
   assert.ok(calls.includes('shell:close'));
   assert.ok(calls.includes('section:chats'));
+  assert.ok(calls.includes('app:remove:rim-chat-focus'));
+  assert.ok(calls.includes('chat:remove:open,mobile-active'));
+  assert.ok(calls.includes('sidebar:remove:mobile-hidden'));
 });
