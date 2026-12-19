@@ -21,3 +21,15 @@ test('marketplace product input rejects credential-bearing HTTPS images and over
   const many=Object.fromEntries(Array.from({length:41},(_,index)=>['field'+index,'value']));
   assert.equal((await service.createProduct({...base,attributes:many})).ok,false);
 });
+
+test('escrow and dispute service validates inputs before RPC',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.cancelOrder('order-1')).ok,true);
+ assert.equal((await service.openDispute({orderId:'order-1',reasonCode:'invalid',details:'This is a sufficiently long reason'})).ok,false);
+ assert.equal((await service.openDispute({orderId:'order-1',reasonCode:'not_received',details:'The package has not arrived'})).ok,true);
+ assert.equal((await service.respondToDispute({disputeId:'dispute-1',response:'ok'})).ok,false);
+ assert.equal((await service.respondToDispute({disputeId:'dispute-1',response:'Seller response with context'})).ok,true);
+ assert.equal((await service.resolveDispute({disputeId:'dispute-1',decision:'pay_admin',note:'invalid'})).ok,false);
+ assert.equal((await service.resolveDispute({disputeId:'dispute-1',decision:'refund_buyer',note:'Evidence supports buyer refund'})).ok,true);
+ assert.deepEqual(calls.map(x=>x[0]),['cancelOrder','openDispute','respondToDispute','resolveDispute']);
+});
