@@ -11,7 +11,8 @@ test('app.js invokes bindMessageCommandsSurface with client and canSend surface 
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
   assert.match(app, /bindMessageCommandsSurface\s*\(/);
   assert.match(app, /client:\s*legacy\.db/);
-  assert.match(surface, /__RIM_MESSAGE_COMMANDS_OWNED/);
+  assert.match(surface, /win\.sendMessage =/);
+  assert.doesNotMatch(surface, /__RIM_MESSAGE_COMMANDS_OWNED/);
   assert.match(surface, /revRes|reverseBlock|ограничил переписку/);
   assert.match(surface, /ограничил переписку/);
 });
