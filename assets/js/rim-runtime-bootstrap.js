@@ -174,7 +174,7 @@ async function saveSettings(){if(typeof window.saveSettings==='function'&&window
 
 async function loadConversations(){if(typeof window.loadConversations==='function'&&window.loadConversations!==loadConversations)return window.loadConversations();return null;}
 
-function conversationTitle(chat){if(typeof window.conversationTitle==='function'&&window.conversationTitle!==conversationTitle)return window.conversationTitle(chat);if(chat?.title)return chat.title;return chat?.type==="direct"?"Личная переписка":"Групповая беседа";}
+
 
 function renderConversationList(){if(typeof window.renderConversationList==='function'&&window.renderConversationList!==renderConversationList)return window.renderConversationList();return null;}
 
