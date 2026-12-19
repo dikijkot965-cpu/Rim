@@ -54,8 +54,7 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
   assert.match(seasonalCss, /\.rim-public-profile\{[\s\S]*?overflow-x:hidden/);
   const profile = await readFile(new URL('../src/application/profile-controller.js', import.meta.url), 'utf8');
-  assert.match(profile, /bindPublicProfileGestures/);
-  assert.match(profile, /rimSearchInConversation/);
+  assert.doesNotMatch(profile, /bindPublicProfileGestures|rimSearchInConversation/);
 });
 
 
@@ -93,38 +92,18 @@ test('existing microphone has one click owner across voice and composer controll
   voiceController.dispose();
 });
 
-test('public profile long press opens current direct-chat search; short tap does not', () => {
-  const handlers = {};
-  const root = {
-    addEventListener(type, handler) { handlers[type] = handler; },
-    removeEventListener(type) { delete handlers[type]; }
-  };
-  const calls = [];
-  const windowRef = {
-    activeConversation: { id: 'direct-1', type: 'direct', other_user_id: 'u1' },
-    closeModal() { calls.push('close'); },
-    rimSearchInConversation() { calls.push('search'); }
-  };
-  const controller = new ProfileController({ client: {}, getUser: () => ({ id: 'u1' }), windowRef, documentRef: {} });
-  const realSetTimeout = globalThis.setTimeout;
-  const realClearTimeout = globalThis.clearTimeout;
-  let fireTimer = null;
-  let delay = 0;
-  globalThis.setTimeout = (callback, ms) => { fireTimer = callback; delay = ms; return 42; };
-  globalThis.clearTimeout = () => {};
-  try {
-    controller.bindPublicProfileGestures(root, 'u1');
-    const event = { button: 0, target: { closest: () => null }, preventDefault() {}, stopPropagation() {} };
-    handlers.pointerdown(event);
-    assert.equal(delay, 520);
-    handlers.pointerup();
-    assert.deepEqual(calls, [], 'a short tap must not launch conversation search');
-    handlers.pointerdown(event);
-    fireTimer();
-    assert.deepEqual(calls, ['close', 'search']);
-  } finally {
-    globalThis.setTimeout = realSetTimeout;
-    globalThis.clearTimeout = realClearTimeout;
-    controller.dispose();
-  }
+test('public profile does not hijack header gestures; chat shell owns long-press search', async () => {
+  const profileSource = await readFile(new URL('../src/application/profile-controller.js', import.meta.url), 'utf8');
+  const shellSource = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  const controller = new ProfileController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    windowRef: {},
+    documentRef: {}
+  });
+  assert.equal(typeof controller.bindPublicProfileGestures, 'undefined');
+  assert.doesNotMatch(profileSource, /bindPublicProfileGestures|rimSearchInConversation/);
+  assert.match(shellSource, /rimSearchInConversation/);
+  assert.match(shellSource, /520\)/);
+  controller.dispose();
 });
