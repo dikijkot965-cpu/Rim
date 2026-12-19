@@ -263,7 +263,7 @@
       "supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql",
       "supabase/migrations/20261219143743_rim_exact_theme_preference_v1.sql",
       "supabase/migrations/20261219143747_rim_admin_notification_campaigns_v1.sql",
-      "supabase/migrations/20261220000000_rim_security_audit_lab_and_e2e_lab_events.sql",
+      "supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql",
       "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
