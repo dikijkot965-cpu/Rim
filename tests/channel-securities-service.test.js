@@ -5,8 +5,8 @@ import { ChannelSecuritiesRepository } from '../src/infrastructure/supabase/chan
 
 function fakeRepository(){
   const calls=[];
-  const repository=Object.fromEntries(['getMarkets','getMyChannels','getMarketSnapshot','getMyPositions','getMyOrders','issueInstrument','placeLimitOrder','cancelOrder']
-    .map(name=>[name,async(...args)=>{calls.push({name,args});return name==='getMarkets'||name==='getMyChannels'||name==='getMyPositions'||name==='getMyOrders'?[]:{accepted:true};}]));
+  const repository=Object.fromEntries(['getMarkets','getMyChannels','getMarketSnapshot','getMyPositions','getMyOrders','getMyBondCashflows','listAdminBondObligations','processBondObligations','issueInstrument','placeLimitOrder','cancelOrder']
+    .map(name=>[name,async(...args)=>{calls.push({name,args});return name==='getMarkets'||name==='getMyChannels'||name==='getMyPositions'||name==='getMyOrders'||name==='getMyBondCashflows'||name==='listAdminBondObligations'?[]:{accepted:true};}]));
   return{repository,calls};
 }
 
@@ -114,4 +114,25 @@ test('repository surfaces RPC errors and Realtime cleanup',async()=>{
   const unsubscribe=repository.subscribeToQuotes('market-1',()=>{});
   await unsubscribe();
   assert.equal(removed,true);
+});
+
+test('bond cashflow and admin obligation methods validate limits and delegate to the repository',async()=>{
+  const {repository,calls}=fakeRepository();
+  const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'u1'})});
+  assert.equal((await service.getMyBondCashflows({limit:50})).ok,true);
+  assert.equal((await service.listAdminBondObligations({limit:100})).ok,true);
+  assert.equal((await service.processBondObligations({limit:100})).ok,true);
+  assert.equal((await service.getMyBondCashflows({limit:101})).ok,false);
+  assert.equal((await service.listAdminBondObligations({limit:201})).ok,false);
+  assert.equal((await service.processBondObligations({limit:0})).ok,false);
+  assert.deepEqual(calls.slice(-3).map(x=>x.name),['getMyBondCashflows','listAdminBondObligations','processBondObligations']);
+});
+test('repository maps bond lifecycle operations to authenticated RPC contracts',async()=>{
+  const calls=[];
+  const repository=new ChannelSecuritiesRepository({rpc:async(name,args)=>{calls.push({name,args});return{data:[],error:null};}});
+  await repository.getMyBondCashflows(10);
+  await repository.listAdminBondObligations(20);
+  await repository.processBondObligations(30);
+  assert.deepEqual(calls.map(x=>x.name),['rim_security_my_bond_cashflows','rim_security_admin_list_bond_obligations','rim_security_admin_process_bond_obligations']);
+  assert.deepEqual(calls.map(x=>x.args.p_limit),[10,20,30]);
 });
