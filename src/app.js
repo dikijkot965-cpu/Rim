@@ -66,14 +66,12 @@ const chatInfoController = new ChatInfoController({
   logger
 });
 container.value('chatInfo', chatInfoController);
-window.__RIM_CHAT_INFO_OWNED = true;
 window.openChatInfo = async () => {
   const result = await chatInfoController.open();
   if (!result.ok) legacy.notify(result.error?.message || 'Не удалось открыть сведения о чате.');
   return result;
 };
 lifecycle.add(() => {
-  window.__RIM_CHAT_INFO_OWNED = false;
   chatInfoController.dispose?.();
 });
 container.factory('conversationRepository', c => new ConversationRepository(c.get('db')));
