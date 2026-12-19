@@ -149,7 +149,7 @@ create or replace function public.rim_market_create_product(
 ) returns uuid language plpgsql security definer
 set search_path=pg_catalog,auth,rim_private
 as $$
-declare v_actor uuid:=auth.uid(); v_seller uuid; v_id uuid;
+declare v_actor uuid:=auth.uid(); v_seller uuid; v_id uuid; v_invalid_images integer;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   select id into v_seller from rim_private.marketplace_sellers where user_id=v_actor and status='active';
@@ -167,12 +167,15 @@ begin
        where c.currency_code=p_currency_code and c.status='active' and c.allow_transfers) then
     raise exception 'invalid_product_draft' using errcode='22023';
   end if;
-  if exists(
-    select 1 from jsonb_array_elements(p_images) as image(value)
-    where jsonb_typeof(image.value)<>'string'
-       or left(image.value#>>'{}',8)<>'https://'
-       or (image.value#>>'{}') ~ '[[:space:]]'
-  ) then
+  select count(*) into v_invalid_images
+    from jsonb_array_elements_text(p_images) as image(url)
+    where image.url is null
+       or left(image.url,8)<>'https://'
+       or position(chr(9) in image.url)>0
+       or position(chr(10) in image.url)>0
+       or position(chr(13) in image.url)>0
+       or position(' ' in image.url)>0;
+  if v_invalid_images>0 then
     raise exception 'invalid_product_image_url' using errcode='22023';
   end if;
   if (select count(*) from jsonb_object_keys(coalesce(p_attributes,'{}'::jsonb)))>40 then
