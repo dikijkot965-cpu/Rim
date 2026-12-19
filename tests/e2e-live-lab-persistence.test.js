@@ -21,7 +21,7 @@ test('live lab reports telemetry persistence separately from Relay and decrypt s
   assert.ok(source.includes('const sentPersisted = await recordLabEvent'));
   assert.ok(source.includes('const auditPersisted = startPersisted && sentPersisted'));
   assert.ok(source.includes('Результат не сохранён в диагностическом журнале.'));
-  assert.ok(source.includes('получатель расшифровал сообщение, но журнал не подтвердил сохранение результата.'));
+  assert.ok(source.includes('Состояние: расшифровка подтверждена, но сохранение результата не подтверждено.'));
   assert.ok(app.includes("parseE2ELabMarker(message.body || message.content || '')"));
   assert.ok(app.includes("e2eDiagnostics.record('lab_test_received'"));
   assert.ok(app.includes('rim:e2e-lab-audit-result'));
