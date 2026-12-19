@@ -104,6 +104,7 @@ function buildEmojiPickerHtml(messageId) {
   )).join('');
   return `<section class="rim-emoji-picker hidden" data-rim-emoji-picker aria-label="Выбор реакции">
     <input class="rim-emoji-search" type="search" data-rim-emoji-search placeholder="Поиск эмодзи…" aria-label="Поиск эмодзи">
+    <div class="rim-emoji-custom"><input class="rim-emoji-custom-input" type="text" inputmode="text" maxlength="16" data-rim-emoji-custom-input placeholder="Или введите эмодзи с клавиатуры" aria-label="Своя реакция"><button type="button" class="rim-emoji-custom-send" data-rim-msg-action="react" data-rim-emoji-custom-send="1" data-message-id="${id}">Добавить</button></div>
     <nav class="rim-emoji-categories" aria-label="Категории эмодзи">
       <button type="button" class="rim-emoji-category active" data-rim-emoji-filter="all" aria-pressed="true">Все</button>${filters}
     </nav>
@@ -274,6 +275,20 @@ export class MessageListRenderer {
         if (!picker?.classList?.contains?.('hidden')) picker?.querySelector?.('[data-rim-emoji-search]')?.focus?.();
         return;
       }
+      const customSend = event.target?.closest?.('[data-rim-emoji-custom-send]');
+      if (customSend) {
+        const input = sheet.querySelector?.('[data-rim-emoji-custom-input]');
+        const emoji = String(input?.value || '').trim();
+        const validEmoji = emoji.length <= 16 && /^[\\p{Emoji}\\u200D\\uFE0F\\uFE0E\\u20E3]+$/u.test(emoji);
+        if (!validEmoji) {
+          const status = sheet.querySelector?.('[data-rim-reaction-status]');
+          if (status) status.textContent = 'Введите один эмодзи или последовательность эмодзи.';
+          input?.focus?.();
+          return;
+        }
+        void this.#runAction('react', customSend.dataset.messageId, emoji);
+        return;
+      }
       const filter = event.target?.closest?.('[data-rim-emoji-filter]');
       if (filter) {
         const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
@@ -291,6 +306,14 @@ export class MessageListRenderer {
       const actionEl = event.target?.closest?.('[data-rim-msg-action]');
       if (!actionEl) return;
       void this.#runAction(actionEl.dataset.rimMsgAction, actionEl.dataset.messageId, actionEl.dataset.emoji);
+    });
+    const customInput = sheet.querySelector?.('[data-rim-emoji-custom-input]');
+    const customSend = sheet.querySelector?.('[data-rim-emoji-custom-send]');
+    customInput?.addEventListener?.('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault?.();
+        customSend?.click?.();
+      }
     });
     const search = sheet.querySelector?.('[data-rim-emoji-search]');
     search?.addEventListener?.('input', () => {
