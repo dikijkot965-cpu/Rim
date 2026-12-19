@@ -500,3 +500,44 @@ test('cancelling an active recording discards it instead of creating a preview',
   assert.equal(stoppedTracks, 1);
   controller.dispose();
 });
+
+
+test('composer exposes a cancel control while microphone permission is pending', async () => {
+  let resolvePermission;
+  let cancelHandler;
+  let cancelRemoved = false;
+  let stoppedTracks = 0;
+  const composer = { appendChild(node) { node.parentNode = this; }, };
+  const input = { closest: () => composer };
+  let cancelNode = null;
+  const documentRef = {
+    getElementById(id) { return id === 'messageInput' ? input : id === 'rimVoiceCancelBtn' && !cancelRemoved ? cancelNode : null; },
+    createElement() {
+      cancelNode = {
+        setAttribute() {},
+        addEventListener(_type, handler) { cancelHandler = handler; },
+        remove() { cancelRemoved = true; }
+      };
+      return cancelNode;
+    }
+  };
+  const stream = { getTracks: () => [{ stop() { stoppedTracks += 1; } }] };
+  const controller = new VoiceMessageController({
+    client: {}, getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    mediaDevices: { getUserMedia: () => new Promise(resolve => { resolvePermission = resolve; }) },
+    MediaRecorderImpl: class { constructor() { throw new Error('must not construct after cancel'); } },
+    notify: () => {}, documentRef
+  });
+  const starting = controller.toggleRecording();
+  await Promise.resolve();
+  assert.ok(cancelNode);
+  assert.equal(cancelRemoved, false);
+  cancelHandler();
+  assert.equal(cancelRemoved, true);
+  resolvePermission(stream);
+  await starting;
+  assert.equal(stoppedTracks, 1);
+  assert.equal(controller.recorder, null);
+  controller.dispose();
+});
