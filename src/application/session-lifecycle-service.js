@@ -119,7 +119,7 @@ export class SessionLifecycleService {
       }
 
       // Clear the lexical legacy user as well as the public window mirror.
-      // Repositories may read through __RIM_LEGACY_CONTEXT.getUser(), so
+      // Repositories read through the injected runtime state adapter, so
       // clearing window.currentUser alone can leave the signed-out account active.
       try { this.window.__RIM_SET_CURRENT_USER?.(null); } catch (error) {
         this.#warn('session.current_user_bridge_clear.failed', {
