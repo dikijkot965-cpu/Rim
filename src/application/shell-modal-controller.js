@@ -12,6 +12,8 @@ export class ShellModalController {
     this.window = windowRef;
     this.rootId = rootId;
     this.backdropClick = null;
+    this.previousGlobals = null;
+    this.boundGlobals = null;
   }
 
   #root() {
@@ -59,14 +61,29 @@ export class ShellModalController {
   }
 
   bindGlobals() {
+    if (this.boundGlobals) return;
     const win = this.window;
-    win.showModal = html => this.show(html);
-    win.closeModal = () => this.close();
+    this.previousGlobals = { showModal: win.showModal, closeModal: win.closeModal };
+    const showModal = html => this.show(html);
+    const closeModal = () => this.close();
+    this.boundGlobals = { showModal, closeModal };
+    win.showModal = showModal;
+    win.closeModal = closeModal;
   }
 
   dispose() {
     this.#removeBackdropListener();
-    try {
-      } catch { /* ignore */ }
+    if (!this.boundGlobals) return;
+    const win = this.window;
+    if (win.showModal === this.boundGlobals.showModal) {
+      if (typeof this.previousGlobals.showModal === 'function') win.showModal = this.previousGlobals.showModal;
+      else delete win.showModal;
+    }
+    if (win.closeModal === this.boundGlobals.closeModal) {
+      if (typeof this.previousGlobals.closeModal === 'function') win.closeModal = this.previousGlobals.closeModal;
+      else delete win.closeModal;
+    }
+    this.boundGlobals = null;
+    this.previousGlobals = null;
   }
 }
