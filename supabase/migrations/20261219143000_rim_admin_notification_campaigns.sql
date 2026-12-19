@@ -79,6 +79,8 @@ declare
   campaign record;
   last_delivery record;
   next_number integer;
+  last_number integer;
+  last_at timestamptz;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -90,19 +92,21 @@ begin
     where c.is_active = true and c.starts_at <= now()
     order by c.created_at asc
   loop
+    last_number := null;
+    last_at := null;
     select d.delivery_number, d.delivered_at
-      into last_delivery
+      into last_number, last_at
     from public.rim_admin_notification_deliveries d
     where d.campaign_id = campaign.id and d.user_id = v_user_id
     order by d.delivery_number desc
     limit 1;
 
-    next_number := coalesce(last_delivery.delivery_number, 0) + 1;
+    next_number := coalesce(last_number, 0) + 1;
     if next_number > campaign.max_deliveries then
       continue;
     end if;
-    if last_delivery.delivered_at is not null
-      and now() < last_delivery.delivered_at
+    if last_at is not null
+      and now() < last_at
         + make_interval(mins => campaign.repeat_interval_minutes) then
       continue;
     end if;
