@@ -223,7 +223,9 @@ export class ChannelFeedController {
         const post = this.feedState?.posts?.find(item => String(item.id) === String(postId));
         const text = String(post?.body || '').trim();
         if (!text) { this.#say('В публикации нет текста для копирования.'); break; }
-        Promise.resolve(this.window?.navigator?.clipboard?.writeText?.(text)).then(() => this.#say('Текст публикации скопирован.')).catch(() => this.#say('Не удалось скопировать текст публикации.'));
+        const clipboard = this.window?.navigator?.clipboard;
+        if (typeof clipboard?.writeText !== 'function') { this.#say('Буфер обмена недоступен в этом браузере.'); break; }
+        Promise.resolve(clipboard.writeText(text)).then(() => this.#say('Текст публикации скопирован.')).catch(() => this.#say('Не удалось скопировать текст публикации.'));
         break;
       }
       case 'forward-post': {
@@ -426,7 +428,7 @@ export class ChannelFeedController {
     let previousPostDay = '';
     const postsHtml=posts.map(post=>{
       const date = new Date(post.created_at);
-      const dayKey = Number.isFinite(date.getTime()) ? date.toISOString().slice(0,10) : 'unknown';
+      const dayKey = Number.isFinite(date.getTime()) ? [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-') : 'unknown';
       const dayHeader = dayKey !== previousPostDay ? '<div class="rim-cf-date-separator"><span>' + escapeHtml(formatPostDay(post.created_at)) + '</span></div>' : '';
       previousPostDay = dayKey;
       const rx=reactionsByPost.get(String(post.id))||[];const author=profileById[String(post.author_id)]||{};const authorLabel=escapeHtml(author.display_name||author.username||channel.title);
