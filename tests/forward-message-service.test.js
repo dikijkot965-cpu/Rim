@@ -102,7 +102,7 @@ test('forward picker provides a caption and keeps sender visible by default', ()
 });
 
 test('forward prepends caption and persists sender visibility preference', async () => {
-  let inserted = null;
+  const insertedMessages = [];
   const target = { id: 'target-group', type: 'group', is_private: false };
   const client = {
     from(table) {
@@ -113,7 +113,7 @@ test('forward prepends caption and persists sender visibility preference', async
         return query;
       }
       if (table === 'chat_messages') return {
-        insert(payload) { inserted = payload; return { select() { return { single: async () => ({ data: { id: 'forwarded-2', conversation_id: target.id }, error: null }) }; } }; }
+        insert(payload) { insertedMessages.push(payload); return { select() { return { single: async () => ({ data: { id: 'forwarded-' + insertedMessages.length, conversation_id: target.id }, error: null }) }; } }; }
       };
       if (table === 'chat_message_attachments') return { select() { return { eq: async () => ({ data: [], error: null }) }; } };
       throw new Error('unexpected table ' + table);
@@ -130,7 +130,9 @@ test('forward prepends caption and persists sender visibility preference', async
   });
   const result = await service.forward('source-1', 'target-group', true, 'Мой комментарий');
   assert.equal(result.ok, true);
-  assert.equal(inserted.body, 'Мой комментарий\\n\\nИсходный текст');
-  assert.equal(inserted.forwarded_hide_sender, true);
-  assert.equal(inserted.forwarded_from_user_id, 'u2');
+  assert.equal(insertedMessages.length, 2);
+  assert.equal(insertedMessages[0].body, 'Мой комментарий');
+  assert.equal(insertedMessages[1].body, 'Исходный текст');
+  assert.equal(insertedMessages[1].forwarded_hide_sender, true);
+  assert.equal(insertedMessages[1].forwarded_from_user_id, 'u2');
 });
