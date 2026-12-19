@@ -272,7 +272,7 @@ export function bindAdminSurface({
         const row = doc.createElement('div');
         row.className = 'rim-admin-user';
         const label = doc.createElement('b');
-        label.textContent = `${check.status === 'ok' ? '✓' : check.status === 'warning' ? '!' : '×'} ${String(check.label || check.key || 'Проверка')}`;
+        label.textContent = `${check.status === 'ok' ? '✓' : check.status === 'warning' ? '!' : '×'} ${String(check.label || check.key || check.id || 'Проверка')}`;
         const detail = doc.createElement('small');
         detail.textContent = String(check.detail || (check.count == null ? '' : `Записей: ${check.count}`));
         row.append(label, detail);
