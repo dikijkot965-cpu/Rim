@@ -1,3 +1,11 @@
+## Unreleased — RIM Market v1 server foundation — 2026-12-19
+
+- Add staged PostgreSQL seller onboarding, administrator moderation, product catalogue, inventory, atomic Ledger-backed checkout, order lifecycle and verified-purchase reviews.
+- Add an RPC-only marketplace repository and authenticated application service with exact integer minor-unit price validation, HTTPS-only images, bounded catalogue pagination and idempotent order requests.
+- Add service, migration-contract and isolated PostgreSQL integration tests; extend the financial-ledger workflow to exercise checkout, stock, payment and order-state invariants.
+- Migration remains in `supabase/archive/unapplied`; it is not production-applied. The customer-facing marketplace UI, refunds, shipping integrations, escrow and age-verification contract remain incomplete.
+- CI caught and exposed SQL/function-contract defects during this implementation; fixes were committed and the latest PostgreSQL integration run is pending.
+
 ## Unreleased — UI completion and navigation/accessibility hardening — 2026-12-19
 
 - Add a dedicated final UI stylesheet after feature styles to normalize keyboard focus visibility, mobile safe-area padding, modal viewport bounds, settings-card overflow and channel-settings footer behavior.
