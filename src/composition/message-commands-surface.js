@@ -12,6 +12,7 @@ function isQueueableSendError(error) {
   return isNetworkLikeError(error) || /relay.*(not ready|disconnected|unavailable|offline)|transport.*(not ready|disconnected|unavailable)|realtime.*(not ready|disconnected)|websocket.*(closed|disconnect)/.test(message);
 }
 import { ReplyTargetController } from '../application/reply-target-controller.js';
+import { ForwardMessageService } from '../application/forward-message-service.js';
 
 function reportMessageCommand(result, { notify, logger } = {}) {
   if (!result) return result;
@@ -293,7 +294,9 @@ export function bindMessageCommandsSurface({
                 userId: user?.id, conversationId,
                 conversationType: conversation?.type || '',
                 conversationIsPrivate: conversation?.is_private ?? null,
-                body: submittedText
+                body: submittedText,
+                replyToMessageId: reply?.id || null,
+                topicId: getTopicId?.() || null
               });
               if (queued.ok) {
                 notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
@@ -401,37 +404,25 @@ export function bindMessageCommandsSurface({
     }
   };
 
-  win.rimForwardChoose = id => {
-    const activeId = getConversation?.()?.id;
-    const chatSource = getConversations?.() || [];
-    const chats = (Array.isArray(chatSource) ? chatSource : []).filter(c => String(c.id) !== String(activeId));
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const list = chats.map(c => {
-      const title = esc(c.title || (c.type === 'direct' ? 'Личная переписка' : 'Группа'));
-      const kind = c.type === 'group' ? 'Групповая беседа' : 'Личный чат';
-      return `<div class="feature-tile" data-rim-forward-item>
-        <button class="rim-forward-target" type="button" data-rim-forward-target="${esc(c.id)}" data-message-id="${esc(id)}">
-          <b>${title}</b><small>${kind}</small>
-        </button>
-        <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)">
-          <input type="checkbox" data-rim-forward-hide /> Скрыть имя отправителя
-        </label>
-      </div>`;
-    }).join('') || '<div class="empty-state">Нет других переписок.</div>';
-    win.showModal?.(`<h2 class="modal-title">Переслать сообщение</h2>${list}
-      <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-message-action="close">Отмена</button>`);
+  const forwardService = new ForwardMessageService({
+    client, e2eScopeRepository, getUser, getMessages,
+    getConversations: listForwardConversations,
+    getActiveConversation: getConversation,
+    notify, windowRef: win, documentRef: doc, logger,
+    reloadMessages: async () => { await win.loadMessages?.(); }
+  });
+  win.rimForwardChoose = id => forwardService.chooseTarget(id);
+  win.rimDoForward = async (id, targetId, hideSender = false, caption = '') => {
+    const result = await forwardService.forward(id, targetId, hideSender, caption);
+    if (!result?.ok) notify?.(result?.error?.message || 'Не удалось переслать сообщение.');
+    return result;
   };
-
-  win.rimForwardMessage = async (id, targetId, hideSender = false) => {
-    const hide = hideSender === true;
-    if (typeof win.rimDoForward === 'function') {
-      const result = await win.rimDoForward(id, targetId, hide);
-      win.closeModal?.();
-      if (result?.ok !== false) notify?.('Сообщение переслано' + (hide ? ' без имени отправителя.' : '.'));
-      return result;
-    }
-    notify?.('Пересылка недоступна.');
-  };
+  win.rimForwardMessage = win.rimDoForward;
+  lifecycle?.add?.(() => {
+    if (win.rimForwardChoose) delete win.rimForwardChoose;
+    if (win.rimDoForward) delete win.rimDoForward;
+    if (win.rimForwardMessage) delete win.rimForwardMessage;
+  });
 
 
   const messageActionRoot = doc.getElementById?.('modalRoot');
