@@ -211,14 +211,12 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('composeChat', composeChat);
-  win.__RIM_COMPOSE_CHAT_OWNED = true;
   win.newDirectChat = async () => {
     const result = await composeChat.newDirect();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось создать чат');
     return result;
   };
   lifecycle?.add?.(() => {
-    win.__RIM_COMPOSE_CHAT_OWNED = false;
   });
 
   const imperialCabinet = new ImperialCabinetController({
