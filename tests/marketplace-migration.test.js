@@ -30,6 +30,6 @@ test('PostgreSQL integration fixture exercises atomic checkout, idempotency and 
 });
 
 test('staged marketplace migration has one terminal commit and no orphaned SQL tail',()=>{
-  assert.equal((migration.match(/^commit;\\s*$/gim)||[]).length,1);
-  assert.match(migration.trim(),/commit;$/i);
+  assert.equal(migration.toLowerCase().split('commit;').length-1,1);
+  assert.equal(migration.trimEnd().toLowerCase().endsWith('commit;'),true);
 });
