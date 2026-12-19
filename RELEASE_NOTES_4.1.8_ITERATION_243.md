@@ -56,3 +56,8 @@ This commit explicitly opts in to the verified release workflow. The generated b
 ## Verified publication safety
 
 The publisher now compares every generated browser asset and its source inputs before reusing a verified build on a newer main commit. It may carry generated assets forward only when those inputs are unchanged; it preserves unrelated commits and refuses publication if any browser input moved.
+
+## Regression-suite corrections
+
+- Updated the cache-key assertion to match the intentionally rotated winter asset version.
+- Corrected the marketplace fixture assertion to verify the administrator wallet remains unchanged during seller settlement.
