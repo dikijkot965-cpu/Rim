@@ -258,6 +258,9 @@ export class ChannelSettingsController {
       case 'telegram-bridge-toggle':
         void this.#setTelegramBridgeActive(el);
         break;
+      case 'telegram-bridge-direction':
+        void this.#setTelegramBridgeDirection(el);
+        break;
       case 'telegram-bridge-delete':
         void this.#deleteTelegramBridge(el);
         break;
@@ -334,9 +337,12 @@ export class ChannelSettingsController {
         const status = item.is_active ? 'Активен' : 'Приостановлен';
         const direction = item.sync_rim_to_telegram === false ? 'Telegram → RIM' : 'двусторонняя синхронизация';
         const toggleLabel = item.is_active ? 'Приостановить' : 'Включить';
+        const outboundEnabled = item.sync_rim_to_telegram !== false;
+        const directionLabel = outboundEnabled ? 'Отключить RIM → Telegram' : 'Включить RIM → Telegram';
         return `<div class="rim-cs-telegram-bridge-row">
           <div class="rim-cs-telegram-bridge-copy"><b>${title}</b><small>${source} · ${status} · ${direction}</small></div>
           <div class="rim-channel-member-actions">
+            <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-direction" data-bridge-id="${escapeHtml(item.id)}" data-next-enabled="${String(!outboundEnabled)}">${directionLabel}</button>
             <button class="action-btn" type="button" data-rim-cs-action="telegram-bridge-toggle" data-bridge-id="${escapeHtml(item.id)}" data-next-active="${String(!item.is_active)}">${toggleLabel}</button>
             <button class="action-btn danger-btn" type="button" data-rim-cs-action="telegram-bridge-delete" data-bridge-id="${escapeHtml(item.id)}">Удалить</button>
           </div>
@@ -396,6 +402,29 @@ export class ChannelSettingsController {
       await this.#loadTelegramBridges(root, channel);
     } catch (error) {
       this.#say(error?.message || 'Не удалось изменить состояние подключения.');
+    } finally {
+      if (button?.isConnected) button.disabled = false;
+    }
+  }
+
+  async #setTelegramBridgeDirection(button) {
+    const root = this.boundRoot;
+    const channel = this.getChannel?.();
+    const bridgeId = button?.dataset?.bridgeId;
+    if (!bridgeId || !channel?.id) return;
+    button.disabled = true;
+    try {
+      await this.#invokeTelegramBridge({
+        action: 'set_direction',
+        bridge_id: bridgeId,
+        sync_rim_to_telegram: button.dataset.nextEnabled === 'true'
+      });
+      await this.#loadTelegramBridges(root, channel);
+      this.#say(button.dataset.nextEnabled === 'true'
+        ? 'Публикации RIM будут отправляться в Telegram.'
+        : 'Исходящая публикация RIM в Telegram отключена.');
+    } catch (error) {
+      this.#say(error?.message || 'Не удалось изменить направление синхронизации.');
     } finally {
       if (button?.isConnected) button.disabled = false;
     }
