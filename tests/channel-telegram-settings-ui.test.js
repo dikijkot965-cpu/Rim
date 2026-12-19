@@ -179,3 +179,10 @@ test('Telegram bridge UI accepts t.me links and explains transport errors', asyn
   assert.match(controller, /Не удалось связаться с Telegram Bridge/);
   assert.match(controller, /telegram_webhook_rate_limited/);
 });
+
+test('channel comment swipe preserves vertical scrolling and exposes reply feedback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rim-cf-comment\{touch-action:pan-y\}/);
+  assert.match(css, /\.rim-cf-comment-reply-target\{/);
+});
