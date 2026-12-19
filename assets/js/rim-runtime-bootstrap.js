@@ -119,7 +119,6 @@ let currentSection = "chats";
 let currentTheme = "imperial";
 let currentLanguage = "ru";
 let currentChannel = null;
-let initializing = false;
 
 const translations={ru:{chats:"Чаты",channels:"Каналы",music:"Музыка",search:"Поиск...",message:"Сообщение...",settings:"Настройки",profile:"Профиль",login:"Войти",register:"Регистрация",email:"Электронная почта",password:"Пароль",private:"Только я",public:"Для всех пользователей"},be:{chats:"Чаты",channels:"Каналы",music:"Музыка",search:"Пошук...",message:"Паведамленне...",settings:"Налады",profile:"Профіль",login:"Увайсці",register:"Рэгістрацыя",email:"Электронная пошта",password:"Пароль",private:"Толькі я",public:"Для ўсіх карыстальнікаў"}};
 function tr(key){return translations[currentLanguage]?.[key]||translations.ru[key]||key;}
@@ -161,7 +160,7 @@ db.auth.onAuthStateChange((event,session)=>{if((event==='INITIAL_SESSION'||event
    STARTUP
 ===================================================== */
 
-async function initializeApp(){await waitForRimAppModulesReady();if(window.__RIM_APP_BOOTSTRAP_OWNED&&typeof window.initializeApp==='function'&&window.initializeApp!==initializeApp)return window.initializeApp();if(!currentUser||initializing)return;initializing=true;try{document.getElementById("authScreen")?.classList.add("hidden");document.getElementById("app")?.classList.remove("hidden");const results=await Promise.allSettled([loadProfile(),loadSettings(),loadConversations(),loadChannels()]);results.forEach((r,i)=>{if(r.status==='rejected')console.error('Ошибка загрузки раздела '+i,r.reason);});const st=document.getElementById("chatHeadStatus");if(st)st.textContent="На связи";try{window.__RIM_ZLADEN_AFTER_INIT?.()}catch(_){}}catch(error){console.error(error);toast("Ошибка запуска приложения: "+(error?.message||error));}finally{initializing=false;try{window.__rimMirrorLegacyState?.();}catch(_){}}}
+async function initializeApp(){await waitForRimAppModulesReady();if(typeof window.initializeApp==='function'&&window.initializeApp!==initializeApp)return window.initializeApp();throw new Error('Модуль запуска RIM не зарегистрировал initializeApp.');}
 
 async function loadProfile(){if(window.__RIM_PROFILE_OWNED&&typeof window.loadProfile==='function'&&window.loadProfile!==loadProfile)return window.loadProfile();if(!currentUser?.id)return;const {data,error}=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(error){console.error(error);return;}currentProfile=data;if(!data){const username='user_'+String(currentUser.id).slice(0,8);const {data:np}=await db.from('profiles').insert({id:currentUser.id,username,display_name:username}).select().single();if(np)currentProfile=np;}try{window.currentProfile=currentProfile;}catch(_){}}
 
@@ -324,7 +323,7 @@ async function registerServiceWorker(){if(!("serviceWorker" in navigator))return
   updateViewport();registerServiceWorker();
   const {data,error}=await db.auth.getSession();
   if(error){const s=document.getElementById("authStatus");if(s)s.textContent=error.message;return;}
-  if(data.session?.user){currentUser=data.session.user;window.currentUser=currentUser;await initializeApp();}
+  if(data.session?.user){currentUser=data.session.user;window.currentUser=currentUser;try{await initializeApp();}catch(error){toast(error?.message||'Не удалось запустить RIM.');}}
 })();
 
 window.db=db;window.currentUser=currentUser;window.currentProfile=currentProfile;window.conversations=conversations;window.activeConversation=activeConversation;window.messagesCache=messagesCache;window.replyTarget=replyTarget;window.currentTheme=currentTheme;window.currentLanguage=currentLanguage;window.currentChannel=currentChannel;
