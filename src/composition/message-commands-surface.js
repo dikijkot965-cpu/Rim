@@ -155,6 +155,10 @@ export function bindMessageCommandsSurface({
     },
     notify,
     reload: async () => { await win.loadMessages?.(); },
+    refreshReactions: async () => {
+      const decorations = container?.get?.('messageDecorations');
+      if (typeof decorations?.decorate === 'function') await decorations.decorate();
+    },
     clearReply: () => win.cancelReply?.()
   });
 
