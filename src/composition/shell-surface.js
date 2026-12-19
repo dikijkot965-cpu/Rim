@@ -43,9 +43,7 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('sessionLifecycle', sessionLifecycle);
-  win.__RIM_SESSION_LIFECYCLE_OWNED = true;
   win.signOut = () => sessionLifecycle.signOut();
-  lifecycle?.add?.(() => { win.__RIM_SESSION_LIFECYCLE_OWNED = false; });
 
   const shellModal = new ShellModalController({ documentRef, windowRef: win });
   shellModal.bindGlobals();
@@ -72,7 +70,6 @@ export function bindShellSurface({
     win.__RIM_AUTH_FORM_CONTROLLER = authForm;
   }
   container?.value?.('authForm', authForm);
-  lifecycle?.add?.(() => { win.__RIM_AUTH_FORM_OWNED = false; });
 
   const appBootstrap = new AppBootstrapController({
     documentRef,
