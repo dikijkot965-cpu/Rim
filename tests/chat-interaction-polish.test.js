@@ -28,16 +28,9 @@ test('reacting with the same emoji removes the existing user/message/emoji tuple
     from: () => ({
       select() { return this; },
       eq() { return this; },
-      delete() { return this; },
+      delete() { deleted = true; return this; },
       maybeSingle: async () => ({ data: { message_id: 'm1' }, error: null })
     })
-  };
-  const originalFrom = client.from;
-  client.from = table => {
-    const query = originalFrom(table);
-    query.maybeSingle = async () => ({ data: deleted ? null : { message_id: 'm1' }, error: null });
-    query.delete = () => { deleted = true; return query; };
-    return query;
   };
   const repository = new MessageRepository(client);
   const result = await repository.react({ messageId: 'm1', userId: 'u1', emoji: '👍' });
