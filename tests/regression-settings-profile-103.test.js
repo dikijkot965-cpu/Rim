@@ -21,17 +21,16 @@ test('settings surface binds loadProfile and loadSettings', () => {
   const surface = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
   assert.match(surface, /win\.loadSettings/);
   assert.match(surface, /win\.loadProfile/);
-  assert.match(surface, /__RIM_APPEARANCE_OWNED/);
-  assert.match(surface, /__RIM_PROFILE_OWNED/);
+  assert.doesNotMatch(surface, /__RIM_APPEARANCE_OWNED|__RIM_PROFILE_OWNED/);
 });
 
 test('bootstrap settings/profile dual-bind to modular owners', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
   const surface = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
-  assert.match(surface, /__RIM_PROFILE_OWNED/);
-  assert.match(surface, /__RIM_APPEARANCE_OWNED/);
-  assert.match(boot, /async function loadProfile/);
-  assert.match(boot, /async function loadSettings/);
+  assert.doesNotMatch(surface, /__RIM_PROFILE_OWNED|__RIM_APPEARANCE_OWNED/);
+  assert.match(boot, /window\.loadProfile!==loadProfile/);
+  assert.match(boot, /window\.loadSettings!==loadSettings/);
+  assert.doesNotMatch(boot, /__RIM_PROFILE_OWNED|__RIM_APPEARANCE_OWNED/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
 });
