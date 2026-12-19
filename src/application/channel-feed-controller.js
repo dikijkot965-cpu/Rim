@@ -350,7 +350,7 @@ export class ChannelFeedController {
     return { role, isOwner, isAdmin: role === 'admin', manager, canPost, joined };
   }
 
-  #renderShell({ channel, posts, avatarUrl, joined, manager, canPost, memberCount = 0, managerCount = 0 }) {
+  #renderShell({ channel, posts, avatarUrl, joined, manager, isOwner = false, canPost, memberCount = 0, managerCount = 0 }) {
     const id = escapeHtml(channel.id);
     const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
     const avatar = avatarUrl
@@ -377,7 +377,7 @@ export class ChannelFeedController {
       <div class="rim-cf-head-avatar">${avatar}</div>
       <div class="rim-cf-head-copy"><h2>${escapeHtml(channel.title)}</h2><p>${memberCount.toLocaleString('ru-RU')} подписчиков${channel.username ? ' · @' + escapeHtml(channel.username) : ''}</p></div>
       <button class="rim-cf-head-action rim-cf-search-trigger" type="button" data-rim-cf-action="search-toggle" aria-label="Поиск по публикациям" aria-expanded="false">⌕</button>
-      ${manager ? '<button class="rim-cf-head-action" type="button" data-rim-cf-action="settings" aria-label="Настройки">⚙</button>' : '<button class="rim-cf-head-action" type="button" data-rim-cf-action="tab" data-tab="about" aria-label="Информация">ⓘ</button>'}
+      ${isOwner ? '<button class="rim-cf-head-action" type="button" data-rim-cf-action="settings" aria-label="Настройки">⚙</button>' : '<button class="rim-cf-head-action" type="button" data-rim-cf-action="tab" data-tab="about" aria-label="Информация">ⓘ</button>'}
     </header>
     <main class="rim-cf-scroll">
       <div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>
@@ -567,6 +567,7 @@ export class ChannelFeedController {
         avatarUrl,
         joined: flags.joined,
         manager: flags.manager,
+        isOwner: flags.isOwner,
         canPost: flags.canPost,
         memberCount,
         managerCount
