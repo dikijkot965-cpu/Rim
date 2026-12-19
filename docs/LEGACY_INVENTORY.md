@@ -30,3 +30,11 @@ The current application still has compatibility work, but it is narrower and sep
 - Run `npm run build:cloudflare` and verify the build guard confirms the directory is absent from both public outputs.
 - Run `npm run check`, syntax checks, the full unit suite and required browser smoke tests.
 - Treat physical Android and authenticated two-account acceptance as separate gates; a green Node suite does not replace them.
+
+
+## Retired duplicate creation fallback — 2026-12-19
+
+- Removed `assets/js/rim-creation-fallback.js` from the runtime and source tree. It duplicated Feed composer open/close/draft/publish delegation already owned by the inline Feed controller in `index.html` and the `FeedPostCommandService` published through `bindFeedSurface`.
+- Its local-only Feed renderer was unreachable in normal startup: the inline Feed code installs `window.renderFeedList` before the fallback script is loaded. The fallback's creation selector had no matching `data-rim-fallback-create` element in `index.html`.
+- No Feed publishing, draft, media, or community-creation behavior was removed. The canonical handlers and server-backed publisher remain in place.
+- Regression guard: `tests/creation-fallback-retirement.test.js` verifies the obsolete script is neither shipped nor referenced and that the canonical Feed composer/publisher entrypoints remain present.
