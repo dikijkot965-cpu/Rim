@@ -75,11 +75,9 @@ export class NavigationSectionController {
 
   bindGlobals() {
     const win = this.window;
-    win.__RIM_SECTION_NAV_OWNED = true;
     win.showSection = (section) => this.show(section);
   }
 
   dispose() {
-    try { this.window.__RIM_SECTION_NAV_OWNED = false; } catch { /* ignore */ }
   }
 }
