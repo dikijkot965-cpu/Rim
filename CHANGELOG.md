@@ -1,3 +1,9 @@
+# 2026-12-19 — Tighten the runtime compatibility contract
+
+- Make the legacy-state adapter fail fast unless the Supabase client and every state/notification port are present.
+- Remove silent `getReplyTarget` and notification fallbacks; modular application code now calls required ports directly.
+- Expand adapter contract tests for missing ports, invalid clients and immutable adapter shape.
+
 # 2026-12-19 — Remove duplicate creation fallback
 
 - Removed the redundant `rim-creation-fallback.js` runtime script and its HTML entrypoint. Feed composer open/close, draft persistence, media handling and publishing already have canonical handlers in the main Feed controller and publication in `FeedPostCommandService`.
