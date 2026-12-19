@@ -37,7 +37,6 @@ export function bindConversationSessionSurface({
     notify
   });
   container?.value?.('conversationList', conversationList);
-  win.__RIM_CONVERSATION_LIST_RENDER_OWNED = true;
   let profileRepository = null;
   if (client) {
     profileRepository = new ProfileRepository(client);
@@ -57,7 +56,6 @@ export function bindConversationSessionSurface({
   win.__RIM_FAVORITES_ROW_OWNED = true;
   lifecycle?.add?.(() => {
     win.__RIM_FAVORITES_ROW_OWNED = false;
-    win.__RIM_CONVERSATION_LIST_RENDER_OWNED = false;
     conversationList.invalidate?.();
   });
 
