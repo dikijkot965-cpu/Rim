@@ -102,6 +102,29 @@ The UI stylesheet commit `5fbc9edce3d94055c1fc22db3f408eea1aaca9f2` passed both 
 
 Later commits add settings binding, call placeholder and navigation behavior. Their GitHub Actions runs must be checked separately before claiming the latest HEAD is green. No local npm command or browser session was run in this audit.
 
+## Additional fixes published to main during the 2026-12-19 continuation
+
+### Full direct-chat header tap target
+
+`src/application/conversation-shell-controller.js` now opens the peer profile when the user taps any non-control area of the direct-chat header, not only the avatar or title. Buttons and other controls remain isolated. Existing long-press search remains active on free header space, and scroll movement still cancels it.
+
+Regression coverage was extended in `tests/chat-header-layout.test.js` for free-space profile taps and action-button isolation.
+
+### Public profile full-page presentation
+
+`assets/css/rim-ui-finish.css` now promotes the public profile from a constrained 500px modal card to a full-viewport surface. The profile content remains vertically scrollable, uses safe-area insets, and is capped to a readable content width on larger displays. This is a presentation change only; profile data access and action semantics are unchanged.
+
+Regression coverage was extended in `tests/ui-finish-styles.test.js` to enforce the full-viewport layout contract.
+
+Commits published directly to `main`:
+- `c57c2e761d9cb3261af705db4f62aaf22f02db77` — full-header profile tap behavior.
+- `79657f1aa63405a45a7e7f8365f2372648241c5f` — header interaction regression coverage.
+- `b7e094d3fc53e322782afaec5eec7c71ffc02bbe` — full-page public profile styling.
+- `8730f4c10a9d88ad048676a8c02924383dc4c4ce` — full-page profile layout regression test.
+- `c49348edd49f7269f6aacfccee5b8a3e8427b33c` — selector assertion formatting correction.
+
+The `main` HEAD is `c49348edd49f7269f6aacfccee5b8a3e8427b33c` at the time of this update. GitHub Actions was triggered for this HEAD; its result must be checked before declaring the changes verified.
+
 ## Remaining work
 
 This audit is not a claim that every visual detail in RIM is finished. The following still needs real-browser review and, where needed, targeted fixes:
