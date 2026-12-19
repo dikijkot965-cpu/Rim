@@ -21,3 +21,11 @@ test('message action and forward chooser IDs never enter inline JavaScript', () 
   assert.match(block, /removeEventListener\?\.\('click', messageActionHandler\)/);
   assert.doesNotMatch(block, /rimFwdHide-/);
 });
+
+
+test('message command surface resolves state only through injected ports', async () => {
+  const source = await readFile(new URL('../src/composition/message-commands-surface.js', import.meta.url), 'utf8');
+  assert.match(source, /getConversations,/);
+  assert.match(source, /const chatSource = getConversations\?\.\(\) \|\| \[\]/);
+  assert.doesNotMatch(source, /__RIM_LEGACY_CONTEXT|win\.messagesCache|win\.conversations/);
+});
