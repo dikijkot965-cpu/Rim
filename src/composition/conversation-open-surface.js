@@ -28,8 +28,12 @@ export function bindConversationOpenSurface({
   readReceipts,
   typingPresence,
   events,
-  context,
-  legacy,
+  client,
+  loadMessages,
+  subscribeMessages,
+  markRead,
+  cancelReply,
+  notify,
   logger,
   container,
   lifecycle,
@@ -81,7 +85,7 @@ export function bindConversationOpenSurface({
   win.rimCommitConversationSelection = (token, conversation) =>
     conversationNavigation.commit(token, conversation);
   lifecycle?.add?.(() => conversationNavigation.dispose());
-  const unsubscribeNavigationAuth = bindAuthStateSubscription(legacy?.db, event => {
+  const unsubscribeNavigationAuth = bindAuthStateSubscription(client, event => {
     if (!lifecycle?.disposed && event === 'SIGNED_OUT') conversationNavigation.invalidate();
   }, logger, 'conversation-navigation');
   lifecycle?.add?.(() => unsubscribeNavigationAuth?.());
@@ -103,19 +107,19 @@ export function bindConversationOpenSurface({
     commitSelection: (token, conversation) => conversationNavigation.commit(token, conversation),
     shell: conversationShell,
     loadMessages: async conversation => {
-      const active = getActiveConversation?.();
+      const active = getActiveConversation();
       if (conversation?.id && String(active?.id ?? '') !== String(conversation.id)) {
         throw new Error('Активная переписка изменилась до загрузки истории.');
       }
-      if (typeof win.rimLoadMessagesStable !== 'function') {
-        throw new Error('Модуль истории сообщений ещё не готов.');
+      if (typeof loadMessages !== 'function') {
+        throw new Error('Модуль истории сообщений не подключён.');
       }
-      return win.rimLoadMessagesStable(conversation?.id);
+      return loadMessages(conversation?.id);
     },
-    subscribeMessages: options => win.subscribeToMessages?.(options),
-    markRead: async () => { await win.markConversationRead?.(); },
-    cancelReply: () => win.cancelReply?.(),
-    notify: message => legacy?.notify?.(message),
+    subscribeMessages,
+    markRead,
+    cancelReply,
+    notify,
     renderConversationList,
     trackOpen: async payload => {
       try { await win.rimTrackEvent?.('conversation_open', payload); } catch { /* ignore */ }
@@ -154,7 +158,7 @@ export function bindConversationOpenSurface({
 
       await afterBindings?.({ id, sequence, isCurrent, activeAfterOpen });
 
-      const state = context?.getActiveConversation?.() || getActiveConversation?.();
+      const state = getActiveConversation();
       if (state) events?.emit?.('conversation.opened', { conversation: state });
       if (state?.type !== 'direct') return;
       const resolved = await paintDirectPeerHeader({
@@ -167,7 +171,7 @@ export function bindConversationOpenSurface({
         windowRef: win,
         isCurrent: () =>
           isCurrent() &&
-          String((context?.getActiveConversation?.() || getActiveConversation?.())?.id) === String(state.id),
+          String(getActiveConversation()?.id) === String(state.id),
         sequence,
         logger
       });
