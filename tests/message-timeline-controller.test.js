@@ -105,9 +105,10 @@ test('stale subscription request cannot attach after a newer conversation wins',
   await Promise.resolve();
   f.conversation = { id: 'c3' };
   const current = f.controller.subscribe();
-  await current;
+  await Promise.resolve();
+  assert.deepEqual(attached, ['rim-message-timeline-c1']);
   releaseRemoval();
-  await stale;
+  await Promise.all([stale, current]);
 
   assert.deepEqual(attached, ['rim-message-timeline-c1', 'rim-message-timeline-c3']);
   assert.equal(f.controller.channelId, 'c3');
