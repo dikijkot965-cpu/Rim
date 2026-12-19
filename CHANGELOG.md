@@ -1,3 +1,10 @@
+# 2026-12-19 — Remove message and channel feed context fallbacks
+
+- Inject `getConversations` into `bindMessageCommandsSurface`; remove duplicate reads from `window.messagesCache`, `window.conversations` and `window.__RIM_LEGACY_CONTEXT`.
+- Resolve message actions exclusively from the injected message-state port.
+- Require `ChannelFeedController` to use its repository client; remove fallback database lookup through `window.db`/`__RIM_LEGACY_CONTEXT`.
+- Use the controller's owned channel state instead of falling back to `window.currentChannel` for publishing/reactions.
+
 # 2026-12-19 — Centralize the legacy runtime context read
 
 - Make `src/app.js` the only source module that reads `window.__RIM_LEGACY_CONTEXT`, passing it directly to the strict bridge constructor.
