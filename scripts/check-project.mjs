@@ -98,6 +98,17 @@ function walk(directory) {
   return found;
 }
 
+function walkSql(directory) {
+  if (!fs.existsSync(directory)) return [];
+  const found = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...walkSql(absolute));
+    else if (entry.isFile() && entry.name.endsWith('.sql')) found.push(absolute);
+  }
+  return found;
+}
+
 function walkTypeScript(directory) {
   if (!fs.existsSync(directory)) return [];
   const found = [];
@@ -139,15 +150,13 @@ for (const name of migrationNames) {
     migrationVersions.set(match[1], name);
   }
 }
-// Verify literal Supabase RPC calls against the SQL functions shipped in the
-// migration history. This catches client/database contract drift (for example,
-// a client still calling a legacy RPC after a guarded replacement was introduced).
+// Verify literal Supabase RPC calls against local SQL declarations in applied or
+// staged sources. Staged declarations satisfy source-contract validation only;
+// production migration counts below still include supabase/migrations exclusively.
 // Dynamically computed RPC names are intentionally outside this static check.
 const declaredRpcFunctions = new Set();
 const stagedRoot = path.join(root, 'supabase', 'staged');
-const stagedSqlFiles = fs.existsSync(stagedRoot)
-  ? walk(stagedRoot).filter(file => file.endsWith('.sql'))
-  : [];
+const stagedSqlFiles = walkSql(stagedRoot);
 const sqlContractFiles = [
   ...migrationNames.map(name => path.join(migrationsRoot, name)),
   ...stagedSqlFiles
