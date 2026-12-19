@@ -14,6 +14,13 @@ function withTimeout(promise, timeoutMs, message) {
   ]).finally(() => clearTimeout(timer));
 }
 
+export function isSwipeReplyGesture(start, end, threshold = 56) {
+  if (!start || !end) return false;
+  const dx = Number(end.x) - Number(start.x);
+  const dy = Number(end.y) - Number(start.y);
+  return Number.isFinite(dx) && Number.isFinite(dy) && dx <= -Math.abs(threshold) && Math.abs(dx) > Math.abs(dy) * 1.25;
+}
+
 function formatTime(value) {
   if (!value) return '';
   try {
@@ -166,6 +173,14 @@ export class MessageListRenderer {
     this.renderedContextKey = null;
     this.hasRenderedTimeline = false;
     this.clickHandler = this.#onClick.bind(this);
+    this.pointerStart = null;
+    this.longPressTimer = null;
+    this.suppressClickUntil = 0;
+    this.pointerDownHandler = this.#onPointerDown.bind(this);
+    this.pointerMoveHandler = this.#onPointerMove.bind(this);
+    this.pointerUpHandler = this.#onPointerUp.bind(this);
+    this.pointerCancelHandler = this.#clearPointerGesture.bind(this);
+    this.contextMenuHandler = this.#onContextMenu.bind(this);
   }
 
   #onClick(event) {
@@ -176,12 +191,67 @@ export class MessageListRenderer {
       void this.#runAction(action, messageId, actionEl.dataset.emoji);
       return;
     }
+    // Ordinary taps must remain taps. Message actions open on a deliberate
+    // long-press (outside selectable text) or the desktop context menu.
+  }
+
+  #onPointerDown(event) {
     const msg = event.target?.closest?.('.message[data-id]');
     if (!msg || !this.boundRoot?.contains?.(msg)) return;
-    // Decrypted E2E rows are device-local and have no server message ID.
-    // Do not expose legacy edit/delete/react/forward actions for them.
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
-    if (event.target?.closest?.('a,button,input,textarea,img')) return;
+    if (event.target?.closest?.('a,button,input,textarea,img,.message-body')) return;
+    this.#clearPointerGesture();
+    this.pointerStart = { x: event.clientX, y: event.clientY, id: msg.dataset.id, node: msg, pointerId: event.pointerId };
+    if (event.pointerType !== 'mouse') {
+      this.longPressTimer = setTimeout(() => {
+        if (!this.pointerStart || this.pointerStart.id !== msg.dataset.id) return;
+        this.suppressClickUntil = Date.now() + 500;
+        this.#openMessageSheet(msg.dataset.id, msg);
+        this.pointerStart = null;
+        this.longPressTimer = null;
+      }, 520);
+    }
+  }
+
+  #onPointerMove(event) {
+    if (!this.pointerStart) return;
+    const dx = event.clientX - this.pointerStart.x;
+    const dy = event.clientY - this.pointerStart.y;
+    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+      if (this.longPressTimer) clearTimeout(this.longPressTimer);
+      this.longPressTimer = null;
+    }
+  }
+
+  #onPointerUp(event) {
+    const start = this.pointerStart;
+    if (!start) return;
+    if (this.longPressTimer) clearTimeout(this.longPressTimer);
+    this.longPressTimer = null;
+    this.pointerStart = null;
+    const msg = start.node;
+    if (!msg?.isConnected || !this.boundRoot?.contains?.(msg)) return;
+    if (isSwipeReplyGesture(start, { x: event.clientX, y: event.clientY })) {
+      this.suppressClickUntil = Date.now() + 450;
+      this.window?.setReply?.(start.id);
+      msg.classList?.add?.('rim-swipe-reply-confirmed');
+      this.window?.setTimeout?.(() => msg.classList?.remove?.('rim-swipe-reply-confirmed'), 500);
+    }
+  }
+
+  #clearPointerGesture() {
+    if (this.longPressTimer) clearTimeout(this.longPressTimer);
+    this.longPressTimer = null;
+    this.pointerStart = null;
+  }
+
+  #onContextMenu(event) {
+    const msg = event.target?.closest?.('.message[data-id]');
+    if (!msg || !this.boundRoot?.contains?.(msg)) return;
+    if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
+    const selection = this.window?.getSelection?.();
+    if (String(selection || '').trim()) return;
+    event.preventDefault?.();
     this.#openMessageSheet(msg.dataset.id, msg);
   }
 
@@ -334,9 +404,20 @@ export class MessageListRenderer {
 
   #bindRoot(root) {
     if (this.boundRoot === root) return;
+    this.#clearPointerGesture();
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
+    this.boundRoot?.removeEventListener?.('pointerdown', this.pointerDownHandler);
+    this.boundRoot?.removeEventListener?.('pointermove', this.pointerMoveHandler);
+    this.boundRoot?.removeEventListener?.('pointerup', this.pointerUpHandler);
+    this.boundRoot?.removeEventListener?.('pointercancel', this.pointerCancelHandler);
+    this.boundRoot?.removeEventListener?.('contextmenu', this.contextMenuHandler);
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
+    this.boundRoot?.addEventListener?.('pointerdown', this.pointerDownHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('pointermove', this.pointerMoveHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('pointerup', this.pointerUpHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('pointercancel', this.pointerCancelHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('contextmenu', this.contextMenuHandler);
   }
 
   async #loadProfiles(ids) {
@@ -553,7 +634,13 @@ export class MessageListRenderer {
   dispose() {
     this.disposed = true;
     this.renderSequence += 1;
+    this.#clearPointerGesture();
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
+    this.boundRoot?.removeEventListener?.('pointerdown', this.pointerDownHandler);
+    this.boundRoot?.removeEventListener?.('pointermove', this.pointerMoveHandler);
+    this.boundRoot?.removeEventListener?.('pointerup', this.pointerUpHandler);
+    this.boundRoot?.removeEventListener?.('pointercancel', this.pointerCancelHandler);
+    this.boundRoot?.removeEventListener?.('contextmenu', this.contextMenuHandler);
     this.boundRoot = null;
   }
 }
