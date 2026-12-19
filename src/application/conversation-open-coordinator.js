@@ -1,8 +1,4 @@
-/**
- * Coordinates the asynchronous lifecycle around the legacy conversation opener.
- * The legacy renderer remains the source of truth for DOM construction; this
- * controller owns pre-navigation cleanup and latest-request-only side effects.
- */
+/** Coordinates navigation preflight and latest-request-only post-open effects. */
 export class ConversationOpenCoordinator {
   constructor({ beforeOpen = async () => true, afterOpen = async () => {}, logger } = {}) {
     this.beforeOpen = beforeOpen;
@@ -16,13 +12,12 @@ export class ConversationOpenCoordinator {
     return !this.disposed && sequence === this.sequence;
   }
 
-  async open({ id, original, receiver, args = [] }) {
+  async open({ id, opener }) {
     if (this.disposed) return undefined;
-    if (typeof original !== 'function') throw new TypeError('Conversation opener must be a function');
+    if (typeof opener !== 'function') throw new TypeError('Conversation opener must be a modular function');
 
     const sequence = ++this.sequence;
     const context = { id, sequence };
-
     let canContinue;
     try {
       canContinue = await this.beforeOpen(context);
@@ -32,8 +27,7 @@ export class ConversationOpenCoordinator {
     }
     if (canContinue === false || !this.isCurrent(sequence)) return undefined;
 
-    // Do not swallow errors from the original opener: callers retain its contract.
-    const result = await original.apply(receiver, [id, ...args]);
+    const result = await opener(id);
     if (!this.isCurrent(sequence) || result?.ok === false || result?.value?.cancelled === true || result?.value?.stale === true) return result;
 
     try {
