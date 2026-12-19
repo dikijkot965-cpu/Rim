@@ -169,6 +169,36 @@ export function bindMessageTimelineSurface({
     logger
   });
   win.rimSearchInConversation = () => messageSearch.open();
+  const previousJumpToMessage = win.jumpToMessage;
+  const jumpToMessage = async (messageId, conversationId = getActiveConversation?.()?.id, createdAt = null) => {
+    const id = String(messageId || '');
+    const targetConversationId = String(conversationId || '');
+    if (!id || !targetConversationId) return [];
+    if (String(getActiveConversation?.()?.id || '') !== targetConversationId) {
+      await win.openConversation?.(targetConversationId);
+    }
+    if (String(getActiveConversation?.()?.id || '') !== targetConversationId) return [];
+    const loaded = (getMessages?.() || []).find(row => String(row.id) === id);
+    const timestamp = createdAt || loaded?.created_at;
+    if (!timestamp) {
+      await messageSearch.openHit(id);
+      return [];
+    }
+    try {
+      const rows = await timeline.loadAround({ id, conversation_id: targetConversationId, created_at: timestamp });
+      const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
+      const node = doc.querySelector?.('.message[data-id="' + escape(id) + '"]');
+      node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      node?.classList?.add('rim-search-hit-active');
+      win.setTimeout?.(() => node?.classList?.remove('rim-search-hit-active'), 2200);
+      return rows;
+    } catch (error) {
+      logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: error?.message || String(error) });
+      notify?.(error?.message || 'Не удалось перейти к сообщению.');
+      return [];
+    }
+  };
+  win.jumpToMessage = jumpToMessage;
   win.rimOpenGlobalMessageSearchResult = async target => {
     if (!target?.id || !target?.created_at || !target?.conversation_id) return [];
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await win.openConversation?.(target.conversation_id);
@@ -181,7 +211,15 @@ export function bindMessageTimelineSurface({
     win.setTimeout?.(() => node?.classList?.remove('rim-search-hit-active'), 2200);
     return rows;
   };
-  lifecycle?.add?.(() => { delete win.rimSearchInConversation; delete win.rimOpenGlobalMessageSearchResult; messageSearch.dispose(); });
+  lifecycle?.add?.(() => {
+    delete win.rimSearchInConversation;
+    delete win.rimOpenGlobalMessageSearchResult;
+    if (win.jumpToMessage === jumpToMessage) {
+      if (previousJumpToMessage) win.jumpToMessage = previousJumpToMessage;
+      else delete win.jumpToMessage;
+    }
+    messageSearch.dispose();
+  });
   container?.value?.('messageSearch', messageSearch);
 
   const replyTargets = new ReplyTargetController({
