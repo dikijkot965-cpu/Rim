@@ -54,6 +54,20 @@ export class ProfileController {
       else if (action === 'message') { this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
       else if (action === 'secret-chat') { this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
       else if (action === 'add-to-group') { this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
+      else if (action === 'copy-username') {
+        const username = String(button.dataset?.username || '').trim();
+        if (!username) return;
+        const value = '@' + username;
+        const clipboard = this.window?.navigator?.clipboard;
+        if (typeof clipboard?.writeText === 'function') {
+          void clipboard.writeText(value).then(
+            () => this.notify('Username скопирован.'),
+            () => this.notify('Не удалось скопировать username.')
+          );
+        } else {
+          this.notify(value);
+        }
+      }
       else if (action === 'save') {
         void this.saveFromDom().then(result => {
           if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
@@ -240,37 +254,46 @@ export class ProfileController {
         ? `<img src="${escapeHtml(avatar)}" alt="">`
         : `<span>${escapeHtml(initials(name))}</span>`;
       this.showModal(`
-        <article class="rim-public-profile">
+        <article class="rim-public-profile rim-tg-profile">
           <div class="rim-public-profile-topbar">
-            <button type="button" class="rim-public-profile-back" data-rim-profile-action="close" aria-label="Закрыть профиль">‹</button>
-            <span>Профиль пользователя</span>
+            <button type="button" class="rim-public-profile-back" data-rim-profile-action="close" aria-label="Назад">‹</button>
+            <span>Профиль</span>
             <span class="rim-public-profile-topbar-spacer" aria-hidden="true"></span>
           </div>
-          <header class="rim-public-profile-hero">
-            <div class="rim-public-profile-avatar">${avatarMarkup}</div>
-            <div class="rim-public-profile-identity">
-              <span class="rim-profile-eyebrow">ПРОФИЛЬ RIM</span>
-              <h2>${escapeHtml(name)}</h2>
-              <p>@${escapeHtml(data.username || 'username не указан')}</p>
-              ${data.member_number != null ? `<span class="rim-profile-badge">Участник № ${escapeHtml(data.member_number)}</span>` : ''}
+          <header class="rim-tg-profile-hero">
+            <div class="rim-tg-profile-cover-art" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span></div>
+            <div class="rim-tg-profile-identity">
+              <div class="rim-public-profile-avatar">${avatarMarkup}</div>
+              <div class="rim-tg-profile-copy">
+                <h2>${escapeHtml(name)}</h2>
+                <p>@${escapeHtml(data.username || 'username не указан')}</p>
+                ${data.member_number != null ? `<span class="rim-profile-badge">Участник № ${escapeHtml(data.member_number)}</span>` : ''}
+              </div>
             </div>
+            <button class="rim-tg-profile-message" type="button" data-rim-profile-action="message" data-user-id="${escapeHtml(data.id)}" aria-label="Написать пользователю"><span aria-hidden="true">✉</span></button>
           </header>
-          <section class="rim-profile-section">
-            <div class="rim-profile-section-heading"><span class="rim-profile-section-icon" aria-hidden="true">✦</span><div><h3>О пользователе</h3><p>Публичная информация</p></div></div>
-            <p class="rim-public-profile-bio">${escapeHtml(data.bio || 'Пользователь пока ничего не рассказал о себе.')}</p>
+          <section class="rim-tg-profile-details" aria-label="Информация о пользователе">
+            <div class="rim-tg-profile-section-title">Информация</div>
+            <div class="rim-tg-profile-row">
+              <span class="rim-tg-profile-row-icon" aria-hidden="true">@</span>
+              <div class="rim-tg-profile-row-copy"><b>@${escapeHtml(data.username || '—')}</b><small>Имя пользователя</small></div>
+              <button class="rim-tg-profile-copy" type="button" data-rim-profile-action="copy-username" data-username="${escapeHtml(data.username || '')}" aria-label="Скопировать username" ${data.username ? '' : 'disabled'}>▢</button>
+            </div>
+            <div class="rim-tg-profile-row">
+              <span class="rim-tg-profile-row-icon" aria-hidden="true">✦</span>
+              <div class="rim-tg-profile-row-copy"><b>${escapeHtml(created || '—')}</b><small>В RIM с</small></div>
+            </div>
+            ${data.member_number != null ? `<div class="rim-tg-profile-row"><span class="rim-tg-profile-row-icon" aria-hidden="true">№</span><div class="rim-tg-profile-row-copy"><b>${escapeHtml(data.member_number)}</b><small>Регистрационный номер</small></div></div>` : ''}
+            <div class="rim-tg-profile-about">
+              <b>О себе</b>
+              <p>${escapeHtml(data.bio || 'Пользователь пока ничего не рассказал о себе.')}</p>
+            </div>
           </section>
-          <section class="rim-profile-section rim-public-profile-meta">
-            <div><span>Имя пользователя</span><b>@${escapeHtml(data.username || '—')}</b></div>
-            <div><span>Регистрация в RIM</span><b>${escapeHtml(created || '—')}</b></div>
-            ${data.member_number != null ? `<div><span>Регистрационный номер</span><b>${escapeHtml(data.member_number)}</b></div>` : ''}
-          </section>
-          <div class="rim-profile-toolbar rim-public-profile-actions">
-            <button class="rim-profile-tool" type="button" data-rim-profile-action="message" data-user-id="${escapeHtml(data.id)}"><span aria-hidden="true">✉</span><b>Написать</b></button>
+          <section class="rim-tg-profile-actions" aria-label="Действия с пользователем">
             <button class="rim-profile-tool" type="button" data-rim-profile-action="secret-chat" data-user-id="${escapeHtml(data.id)}"><span aria-hidden="true">🔒</span><b>Секретный чат</b></button>
             <button class="rim-profile-tool" type="button" data-rim-profile-action="add-to-group" data-user-id="${escapeHtml(data.id)}" data-username="${escapeHtml(data.username || '')}"><span aria-hidden="true">＋</span><b>Добавить в группу</b></button>
-          </div>
-          <footer class="rim-profile-footer"><button class="primary-btn" type="button" data-rim-profile-action="close">Закрыть профиль</button></footer>
-        </article>`);
+          </section>
+        </article>
       const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
         || this.document?.querySelector?.('#modalRoot .modal');
       if (modal !== this.boundModal) {
