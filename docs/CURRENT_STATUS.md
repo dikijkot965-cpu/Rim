@@ -1,3 +1,7 @@
+## Pending schema work — 2026-12-19
+
+- `rim-exact-theme-preference-v1.sql` is staged under `supabase/staged/` and is **not applied to production**. The live migration history remains 212 applied migrations; do not add this file to the production ledger or run `db push` until the migration is reviewed, applied through the approved path, and the ledger is reconciled. The current appearance service continues to apply local theme choices; server-side exact-theme synchronization requires this column migration.
+
 ## Group directory least-privilege correction — 2026-12-18
 
 - Production migration `20261218194317_rim_public_group_directory_read_rpc` adds `rim_group_directory_list`, a SECURITY DEFINER projection that returns only public group ID, title, description, avatar path, creation time and the caller's membership bit.
