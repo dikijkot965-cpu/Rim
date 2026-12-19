@@ -183,11 +183,37 @@ export class MessageRepository {
     if (!messageId || !userId || !emoji) {
       return Err(new Error('Reaction requires message, user and emoji.'));
     }
-    const response = await this.client.from('message_reactions').upsert({
+    const value = String(emoji).trim();
+    if (!value || value.length > 16) return Err(new Error('Invalid reaction emoji.'));
+    const table = this.client.from('message_reactions');
+    const existing = await table.select('message_id')
+      .eq('message_id', messageId)
+      .eq('user_id', userId)
+      .eq('emoji', value)
+      .maybeSingle();
+    if (existing.error) return Err(existing.error);
+    if (existing.data) {
+      const removed = await this.client.from('message_reactions').delete()
+        .eq('message_id', messageId)
+        .eq('user_id', userId)
+        .eq('emoji', value)
+        .select('message_id')
+        .maybeSingle();
+      if (removed.error) return Err(removed.error);
+      if (!removed.data) return Err(new Error('Не удалось снять реакцию. Обновите переписку и повторите попытку.'));
+      return Ok({ active: false, emoji: value });
+    }
+    const inserted = await this.client.from('message_reactions').insert({
       message_id: messageId,
       user_id: userId,
-      emoji: String(emoji).slice(0, 16)
-    }, { onConflict: 'message_id,user_id,emoji' });
-    return response.error ? Err(response.error) : Ok(true);
+      emoji: value
+    });
+    if (inserted.error) {
+      // A concurrent tap may have inserted the same unique tuple. Treat that
+      // race as an already-active reaction; never turn it into a chat reload.
+      if (inserted.error.code === '23505') return Ok({ active: true, emoji: value });
+      return Err(inserted.error);
+    }
+    return Ok({ active: true, emoji: value });
   }
 }
