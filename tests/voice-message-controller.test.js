@@ -467,3 +467,36 @@ test('cancelling while microphone permission is pending never starts a recorder 
   assert.equal(controller.preview, null);
   controller.dispose();
 });
+
+
+test('cancelling an active recording discards it instead of creating a preview', async () => {
+  let recorder;
+  let stoppedTracks = 0;
+  const stream = { getTracks: () => [{ stop() { stoppedTracks += 1; } }] };
+  const controller = new VoiceMessageController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    mediaDevices: { getUserMedia: async () => stream },
+    MediaRecorderImpl: class {
+      constructor() { this.mimeType = 'audio/webm'; this.state = 'inactive'; recorder = this; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['voice']) });
+        this.onstop?.();
+      }
+    },
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.toggleRecording();
+  assert.equal(recorder.state, 'recording');
+  assert.equal(controller.cancelRecording(), true);
+  assert.equal(controller.preview, null);
+  assert.equal(controller.recordContext, null);
+  assert.equal(controller.recorder, null);
+  assert.equal(stoppedTracks, 1);
+  controller.dispose();
+});
