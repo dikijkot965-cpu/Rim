@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove global conversation-list and timeline fallbacks
+
+- Inject the modular conversation-list renderer into `ConversationOpenService` instead of looking it up on `window`/`globalThis`.
+- Remove the fallback from the stable modular message timeline to the classic `window.loadMessages` function. Opening a chat now fails clearly if the modular timeline is not initialized.
+- Extend open-service tests to verify the injected renderer is used.
+
 # 2026-12-19 — Make conversation opening modular-only
 
 - Replace the coordinator's `original`/receiver/argument forwarding contract with an explicit modular `opener(id)` contract.
