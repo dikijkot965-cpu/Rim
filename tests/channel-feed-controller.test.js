@@ -718,6 +718,19 @@ test('channel comment swipe recognises leftward reply gesture without confusing 
   assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 110, y: 190 }), false);
   assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 150, y: 82 }), false);
   assert.equal(isCommentSwipeReplyGesture(null, { x: 0, y: 0 }), false);
+
+  for (const [start, end] of [
+    [{ x: null, y: 80 }, { x: 0, y: 80 }],
+    [{ x: '190', y: 80 }, { x: 0, y: 80 }],
+    [{ x: 190, y: NaN }, { x: 0, y: 80 }],
+    [{ x: 190, y: 80 }, { x: Infinity, y: 80 }],
+    [{ x: [], y: 80 }, { x: 0, y: 80 }]
+  ]) {
+    assert.equal(isCommentSwipeReplyGesture(start, end), false);
+  }
+  for (const threshold of [0, -56, NaN, Infinity, '56']) {
+    assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 0, y: 80 }, threshold), false);
+  }
 });
 
 test('channel comment reply migration enforces same-post parent references', () => {

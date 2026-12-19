@@ -1,3 +1,9 @@
+## 2026-12-20 — Strict channel comment gesture input validation
+
+- Tightened the extracted swipe-reply policy to accept only finite numeric PointerEvent coordinates and a finite positive threshold; malformed values are rejected instead of being coerced into a gesture.
+- Added regression cases for null, string, array, NaN and infinite coordinates, plus invalid thresholds.
+- Added the extracted policy module to the canonical module map. No UI, database, or migration behavior changed.
+
 ## 2026-12-20 — Channel feed input-policy extraction
 
 - Moved the pure swipe-gesture and media-URL validation policies out of the 100 KB+ channel feed DOM controller into a focused application module.

@@ -4,10 +4,17 @@
  * independently and reused without loading the feed presentation layer.
  */
 export function isCommentSwipeReplyGesture(start, end, threshold = 56) {
-  if (!start || !end) return false;
-  const dx = Number(end.x) - Number(start.x);
-  const dy = Number(end.y) - Number(start.y);
-  return Number.isFinite(dx) && Number.isFinite(dy) && dx <= -Math.abs(threshold) && Math.abs(dx) > Math.abs(dy) * 1.25;
+  if (!start || !end || typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold <= 0) return false;
+
+  // PointerEvent coordinates are numbers. Do not coerce null, strings or
+  // arbitrary objects into coordinates: malformed input must never trigger
+  // a reply action accidentally.
+  const coordinates = [start.x, start.y, end.x, end.y];
+  if (coordinates.some(value => typeof value !== 'number' || !Number.isFinite(value))) return false;
+
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  return dx <= -threshold && Math.abs(dx) > Math.abs(dy) * 1.25;
 }
 
 /**
