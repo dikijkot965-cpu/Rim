@@ -238,7 +238,7 @@ test('getAccessibleConversation verifies membership before loading the conversat
   assert.deepEqual(result.value, { id: 'c1', type: 'group', title: 'Research' });
   assert.deepEqual(calls.map(call => call.table), ['conversation_members', 'conversations']);
   assert.deepEqual(calls[0].filters, [['conversation_id', 'c1'], ['user_id', 'u1']]);
-  assert.equal(calls[1].columns, 'id,type,title,description,created_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol');
+  assert.equal(calls[1].columns, 'id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol');
 });
 
 test('getAccessibleConversation fails closed without membership and never loads conversation data', async () => {
