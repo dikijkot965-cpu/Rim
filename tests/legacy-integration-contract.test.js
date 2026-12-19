@@ -15,7 +15,8 @@ test('real inline chat entry point is bridged to the modular paginated loader', 
   ]);
   assert.match(html, /onclick="sendMessage\(\)"/);
   // Classic inline openConversation paint retired — modular list uses data-conversation-id.
-  assert.match(baseLegacy, /__RIM_CONVERSATION_LIST_RENDER_OWNED|Список чатов ещё загружается/);
+  assert.match(baseLegacy, /Список чатов ещё загружается/);
+  assert.doesNotMatch(baseLegacy, /__RIM_CONVERSATION_LIST_RENDER_OWNED/);
   const listController = await readFile(path.join(root, 'src/application/conversation-list-controller.js'), 'utf8');
   assert.match(listController, /data-conversation-id/);
   assert.match(legacy, /window\.rimLoadMessagesStable\(\)/);
@@ -27,6 +28,7 @@ test('real inline chat entry point is bridged to the modular paginated loader', 
   assert.match(timelineSurface, /loadMessages/);
   assert.match(timelineSurface, /markConversationRead/);
   assert.match(timelineSurface, /loadLatest/);
+  assert.doesNotMatch(app, /__RIM_CONVERSATION_LIST_RENDER_OWNED|__RIM_MESSAGE_LIST_RENDERER_OWNED/);
 });
 
 test('channel feed uses staged rendering, bounded initial reads, lazy comments and stale-request guards', async () => {
@@ -88,6 +90,7 @@ test('read receipt rendering and Realtime ownership are migrated out of legacy s
   assert.doesNotMatch(legacy06, /prefs\.showRead|rim-read-check/);
   assert.match(app, /bindChatRuntimeSurface/);
   assert.match(runtime, /ReadReceiptController/);
+  assert.doesNotMatch(runtime, /__RIM_MESSAGE_LIST_RENDERER_OWNED/);
   assert.match(runtime, /readReceipts/);
   assert.match(controller, /bind\(/);
   assert.match(app, /bindConversationOpenSurface/);
