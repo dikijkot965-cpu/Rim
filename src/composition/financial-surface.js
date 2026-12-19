@@ -414,7 +414,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const image=Array.isArray(item.images)?item.images[0]:'';
       const price=money(item.price_minor_units,currency?.fraction_digits??2,currency?.symbol??item.currency_code);
       return '<article class="rim-market-product-card" data-market-product-card="'+escapeHTML(item.product_id)+'">'+
-        '<img src="'+escapeHTML(image)+'" alt="" loading="lazy"><div class="rim-market-product-copy">'+
+        '<img src="'+escapeHTML(image)+'" alt="'+escapeHTML(item.name)+'" loading="lazy"><div class="rim-market-product-copy">'+
         '<small>'+escapeHTML(item.category)+' · '+escapeHTML(item.seller_name)+'</small><h4>'+escapeHTML(item.name)+'</h4>'+
         '<p>'+escapeHTML(item.description)+'</p><strong>'+escapeHTML(price)+'</strong>'+
         '<small>В наличии: '+escapeHTML(item.stock_quantity)+'</small>'+
@@ -797,7 +797,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   function open(pane = 'wallet', exchangeView = 'currencies') {
     const allowedPanes = ['wallet','exchange','banks'];
     activePane = ['currencies','issuance','securities','marketplace'].includes(pane) ? 'exchange' : (allowedPanes.includes(pane) ? pane : 'wallet');
-    activeExchangeView = pane === 'issuance' ? 'issuance' : (['currencies','trading','issuance','securities','marketplace'].includes(exchangeView) ? exchangeView : 'currencies');
+    activeExchangeView = ['issuance','securities','marketplace'].includes(pane) ? pane : (['currencies','trading','issuance','securities','marketplace'].includes(exchangeView) ? exchangeView : 'currencies');
     if (!getUser?.()?.id) { notify('Для доступа к финансовому разделу необходимо войти в RIM.'); return; }
     if (overlay) {
       overlay.hidden = false;
