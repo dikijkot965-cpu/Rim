@@ -32,7 +32,7 @@
     nav.append(category);
     const fragment = document.createDocumentFragment();
     for (const [emoji,label] of HOLIDAY) {
-      if (grid.querySelector('[data-emoji="' + CSS.escape(emoji) + '"]')) continue;
+      if ([...grid.querySelectorAll('[data-emoji]')].some(item => item.dataset.emoji === emoji)) continue;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'rim-emoji-choice rim-holiday-reaction';
