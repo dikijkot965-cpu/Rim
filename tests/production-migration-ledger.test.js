@@ -46,6 +46,7 @@ test('production migration ledger separates applied sources from explicitly pend
   assert.equal(moduleLedger.exact_matches, ledger.exact_version_matches);
   assert.equal(moduleLedger.missing_sources, 0);
   assert.equal(moduleLedger.unregistered_local_versions, pendingVersions.length);
+  assert.equal(moduleLedger.pending_local_versions, pendingVersions.length);
   assert.equal(moduleLedger.db_push_allowed, false);
 
   const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\.$/m);
