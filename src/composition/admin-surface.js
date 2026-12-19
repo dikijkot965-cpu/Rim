@@ -526,7 +526,7 @@ export function bindAdminSurface({
         </select>
         <button class="primary-btn" style="width:100%;margin-top:8px" type="button" data-rim-admin-action="save-ad">Сохранить рекламу</button>
       </div>
-      <div class="card" style="margin-top:12px">
+      <div class="card" id="rimAdminNotificationCenter" style="margin-top:12px">
         <h3>Центр уведомлений РИМа</h3>
         <p class="feature-small">Создавайте персональные уведомления при входе пользователя. Повторные показы учитываются отдельно для каждого аккаунта. Кампании можно приостанавливать и возобновлять.</p>
         <label class="field-label">Заголовок</label>
