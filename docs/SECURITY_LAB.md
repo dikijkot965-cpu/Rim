@@ -33,3 +33,21 @@ The app-level E2E receive pipeline accepts only the exact `RIM_E2E_LAB_TEST:<run
 - Unit/source contract: `tests/security-lab.test.js`, `tests/e2e-live-lab-persistence.test.js`, and `tests/e2e-diagnostics-reporter.test.js`.
 - PostgreSQL 17 integration: `tests/sql/security-lab-snapshot.integration.sql`.
 - The snapshot is not a full penetration test, Android hardware acceptance, or independent cryptographic audit.
+
+
+## Verified production baseline — 2026-12-19
+
+The first durable production snapshot is stored as run `47c11a63-d097-410d-b48b-7992f1208934` (status `warning`; 9 checks, 6 passed, 3 warnings, 0 errors).
+
+Verified catalogue posture:
+- 212 public tables; all 212 have RLS enabled.
+- 0 public API DML tables without RLS.
+- 0 RLS-enabled tables with API grants but no policies.
+- 0 `SECURITY DEFINER` functions executable by `anon`.
+- 0 `SECURITY DEFINER` functions missing a pinned `search_path`.
+- 105 `SECURITY DEFINER` functions are executable by `authenticated`; this is an inventory requiring review, not a vulnerability count. Source inspection found two without an obvious auth guard: `rim_bank_list()` and `rim_exchange_list_markets()`. Both are stable, read-only catalogue functions returning active bank/product counts or public market metadata.
+- One extension, `pg_net`, is installed in `public`; do not move it without checking its scheduled HTTP dependencies.
+- 24 public sequences grant `USAGE` to `authenticated`; none grant sequence access to `anon`, and none grant `UPDATE` to `authenticated`. This is consistent with generated-ID inserts, but remains a least-privilege review item.
+- 73 RLS-enabled tables have no policies, but none has client-role table grants; these are not client-accessible through the API.
+
+No pre-existing persisted attack-test report was found in the prior security/audit tables. The run above is the first confirmed saved baseline, not a reconstruction of an earlier browser attack session.
