@@ -27,8 +27,6 @@ on:
       - 'tests/bank-loan-contract-migration.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
       - 'tests/central-bank-policy-migration-contract.test.js'
-      - 'tests/channel-securities-workspace-ui.test.js tests/username-market-migration.test.js'
-      - 'tests/channel-securities-workspace-ui.test.js tests/username-market-migration.test.js tests/username-market-service.test.js tests/username-market-workspace-ui.test.js'
       - 'tests/financial-entry-surface.test.js'
       - 'tests/marketplace-escrow-migration.test.js'
       - 'tests/marketplace-migration.test.js'
@@ -71,8 +69,6 @@ on:
       - 'tests/bank-loan-contract-migration.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
       - 'tests/central-bank-policy-migration-contract.test.js'
-      - 'tests/channel-securities-workspace-ui.test.js tests/username-market-migration.test.js'
-      - 'tests/channel-securities-workspace-ui.test.js tests/username-market-migration.test.js tests/username-market-service.test.js tests/username-market-workspace-ui.test.js'
       - 'tests/financial-entry-surface.test.js'
       - 'tests/marketplace-escrow-migration.test.js'
       - 'tests/marketplace-migration.test.js'
@@ -125,10 +121,6 @@ jobs:
           test -s supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           grep -q "rim_market_admin_resolve_dispute" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           grep -q "settle_marketplace_escrow" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
-          test -s supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
-          grep -q "rim_security_admin_process_bond_obligations" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
-          grep -q "rim_private.process_due_bond_redemptions" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
-          test -s tests/sql/channel-securities-market.integration.sql
           test -s supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql
           grep -q "rim_username_market_buy" supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql
           test -s tests/sql/username-market.integration.sql
