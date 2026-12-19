@@ -608,7 +608,14 @@ export class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error('E2E-сообщение хранится локально; удаление через старый серверный API запрещено.'));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        if (typeof this.refreshReactions === 'function') {
+          try { await this.refreshReactions(context.value.conversation.id); }
+          catch (error) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
+        } else {
+          await this.refreshIfCurrent(context.value.conversation.id);
+        }
+      }
       return result;
     });
   }
