@@ -1,6 +1,11 @@
-## Pending schema work — 2026-12-19
+## Production migration reconciliation — 2026-12-19
 
-- `rim-exact-theme-preference-v1.sql` and `rim-admin-notification-campaigns-v1.sql` are staged under `supabase/staged/` and are **not applied to production**. The live migration history remains 212 applied migrations; do not add either file to the production ledger or run `db push` until each migration is reviewed, applied through the approved path, and the ledger is reconciled. Local theme changes continue to work; cross-device exact-theme sync and the new admin campaign persistence require their respective schema migrations.
+- Live Supabase `schema_migrations`: **214 applied migrations**.
+- Repository `supabase/migrations`: **214 versioned SQL sources**.
+- Exact version parity: **214/214**; missing local sources: **0**.
+- Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
+- The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
+- `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
 
