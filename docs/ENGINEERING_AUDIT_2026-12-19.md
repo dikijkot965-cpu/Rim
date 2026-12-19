@@ -77,3 +77,17 @@ The first failed run proved that the financial ledger setup and channel-securiti
 - An earlier platform-hardening run #919 failed in the full unit suite (21 failing tests, including the then-outdated fixed-count reaction assertion); the reaction assertion was corrected. A later platform-hardening run and the full build workflow are being checked separately.
 - The full build workflow is the publication gate. Source commits alone do not prove the generated browser bundle was rebuilt or deployed.
 - No Supabase schema or production data was changed. No physical Android acceptance test was performed in this session.
+
+
+## Addendum — later mainline and production reconciliation (2026-12-19)
+
+The repository continued receiving concurrent mainline work after the initial audit. The earlier statements above about the then-current PR state and absence of production migration changes are historical snapshots, not the current state.
+
+- The same-DM Realtime teardown serialization, voice-recording cancellation, expanded/custom emoji reaction picker, reaction badge refresh, and channel owner-settings guard are committed on `main`.
+- The full browser bundle still requires the verified release-publish workflow; changing the HTML cache key alone does not publish the source bundle.
+- E2E verification run `50500985457` passed. A later build run passed architecture/syntax checks and required browser smoke tests; its full suite exposed two stale cache-key assertions, which were generalized. The newest full build is still pending, so full-suite success is not yet claimed.
+- Read-only Supabase verification now reports **214 applied migrations**. Versions `20261219143743` and `20261219143747` are the exact-theme-preference and admin-notification-campaign migrations. Read-only catalog checks confirmed the preference column, both campaign tables, and the claim RPC.
+- The two applied migrations have been restored as versioned SQL sources in `supabase/migrations/`; the production ledger and module map now target 214/214 parity. No migration was applied by this chat session; these schema changes were applied by concurrent RIM work and reconciled here.
+- `db_push_allowed=false` remains. No broad `supabase db push` was run.
+- The exact-theme and admin-campaign schema features are now represented by applied production migrations; do not retain their former staged copies.
+- Physical Android acceptance and a real two-account live chat acceptance remain outstanding.
