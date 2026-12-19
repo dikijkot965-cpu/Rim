@@ -1,3 +1,9 @@
+## 2026-12-20 — Channel feed input-policy extraction
+
+- Moved the pure swipe-gesture and media-URL validation policies out of the 100 KB+ channel feed DOM controller into a focused application module.
+- Kept the controller's existing named exports intact, so current callers and tests retain their public import contract.
+- No UI, database, network, or runtime behavior change is intended; existing URL-safety and gesture regression tests remain the compatibility gate.
+
 ## 2026-12-20 — Read-receipt privacy regression coverage
 
 - Added direct regression tests proving group and channel views never interpret one participant's cursor as a universal read receipt.
