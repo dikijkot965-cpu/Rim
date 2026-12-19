@@ -330,7 +330,7 @@ export class ChannelFeedRepository {
 
     const commentsResult = await this.client
       .from('channel_post_comments')
-      .select('id,post_id,author_id,body,created_at')
+      .select('id,post_id,author_id,body,reply_to_comment_id,created_at')
       .eq('post_id', postId)
       .order('created_at', { ascending: true })
       .limit(this.commentLimit);
