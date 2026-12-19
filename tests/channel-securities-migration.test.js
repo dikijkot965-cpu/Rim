@@ -47,13 +47,13 @@ test('bond lifecycle schedules ACT/365 coupons and a fixed maturity redemption',
   assert.match(bondSql,/coupon_rate_bps::numeric\*v_days::numeric\/\(10000\*365\)/);
   assert.match(bondSql,/channel_bond_redemptions/);
   assert.match(bondSql,/bond_terms_are_immutable_after_issuance/);
-  assert.match(bondSql,/rim_bond_lifecycle_requires_no_existing_bonds_backfill_schedule_before_rollout/);
+  assert.match(bondSql,/bond_lifecycle_requires_no_existing_bonds_backfill_schedule_before_rollout/);
 });
 test('coupon entitlements snapshot external holders; maturity redemption retires all outstanding units',()=>{
   assert.match(bondSql,/a\.owner_id<>i\.issuer_user_id/);
   assert.match(bondSql,/is_issuer_inventory/);
   assert.match(bondSql,/Burn all outstanding user-held units at maturity/);
-  assert.match(bondSql,/security-redemption-units/);
+  assert.match(bondSql,/bond-redemption-units-/);
   assert.match(bondSql,/security_instrument_not_tradable/);
 });
 test('bond cashflows settle through the internal Ledger with retries and cron',()=>{
