@@ -6,17 +6,44 @@ import { ComposerChromeController } from '../src/application/composer-chrome-con
 import { VoiceMessageController } from '../src/application/voice-message-controller.js';
 import { ProfileController } from '../src/application/profile-controller.js';
 
-test('reaction upsert targets the live composite unique index', async () => {
-  let options;
-  const repo = new MessageRepository({ from: () => ({
-    select() { return this; },
-    eq() { return this; },
-    maybeSingle: async () => ({ data: null, error: null }),
-    upsert: async (_row, value) => { options = value; return { error: null }; }
-  }) });
-  const result = await repo.react({ messageId: 'm1', userId: 'u1', emoji: '👍' });
+test('reaction insertion creates the user/message/emoji tuple when it is not present', async () => {
+  let inserted;
+  const client = {
+    from: () => ({
+      select() { return this; },
+      eq() { return this; },
+      maybeSingle: async () => ({ data: null, error: null }),
+      insert: async row => { inserted = row; return { error: null }; }
+    })
+  };
+  const repository = new MessageRepository(client);
+  const result = await repository.react({ messageId: 'm1', userId: 'u1', emoji: '👍' });
   assert.equal(result.ok, true);
-  assert.deepEqual(options, { onConflict: 'message_id,user_id,emoji' });
+  assert.deepEqual(inserted, { message_id: 'm1', user_id: 'u1', emoji: '👍' });
+});
+
+test('reacting with the same emoji removes the existing user/message/emoji tuple', async () => {
+  let deleted = false;
+  const client = {
+    from: () => ({
+      select() { return this; },
+      eq() { return this; },
+      delete() { return this; },
+      maybeSingle: async () => ({ data: { message_id: 'm1' }, error: null })
+    })
+  };
+  const originalFrom = client.from;
+  client.from = table => {
+    const query = originalFrom(table);
+    query.maybeSingle = async () => ({ data: deleted ? null : { message_id: 'm1' }, error: null });
+    query.delete = () => { deleted = true; return query; };
+    return query;
+  };
+  const repository = new MessageRepository(client);
+  const result = await repository.react({ messageId: 'm1', userId: 'u1', emoji: '👍' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { active: false, emoji: '👍' });
+  assert.equal(deleted, true);
 });
 
 test('composer reinitialization does not bind duplicate microphone click handlers', () => {
