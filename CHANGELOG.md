@@ -1,3 +1,11 @@
+## 2026-12-19 — Chat navigation and startup reliability
+
+- Chat focus mode now activates synchronously when a conversation is selected, before message history and presence work complete; the global «Римъ» bar no longer waits for asynchronous hydration to disappear.
+- Returning from a direct chat invalidates pending navigation, resets the timeline, clears all full-screen/mobile shell classes, and routes through the canonical Chats section controller.
+- Bumped the app bundle URL cache key so clients do not keep an older navigation bundle after the repair.
+- Startup readiness now captures rejected app/chunk imports as well as script resource errors, and preserves the originating error instead of leaving users with generic module-not-ready fallbacks.
+- Added regression coverage for immediate chat focus, complete shell close, back-to-list navigation and rejected module-import detection.
+
 ## 2026-12-19 — Channel reaction picker
 
 - Added category navigation for faces, hearts, animals, nature, food, activities, travel and symbols while retaining the complete emoji catalog.
