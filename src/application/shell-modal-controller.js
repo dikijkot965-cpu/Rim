@@ -57,6 +57,13 @@ export class ShellModalController {
     if (!root) return false;
     this.#removeBackdropListener();
     root.innerHTML = '';
+    const returnToSettings = this.window?.__rimSettingsReturn;
+    if (typeof returnToSettings === 'function') {
+      try { delete this.window.__rimSettingsReturn; } catch { this.window.__rimSettingsReturn = null; }
+      queueMicrotask(() => {
+        try { returnToSettings(); } catch (error) { console.warn('[RIM settings] return navigation failed', error); }
+      });
+    }
     return true;
   }
 
