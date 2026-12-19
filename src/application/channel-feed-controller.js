@@ -1,4 +1,11 @@
 import { canPublishToChannel, normalizeChannelPostBody } from '../domain/channel.js';
+export function isCommentSwipeReplyGesture(start, end, threshold = 56) {
+  if (!start || !end) return false;
+  const dx = Number(end.x) - Number(start.x);
+  const dy = Number(end.y) - Number(start.y);
+  return Number.isFinite(dx) && Number.isFinite(dy) && dx <= -Math.abs(threshold) && Math.abs(dx) > Math.abs(dy) * 1.25;
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -135,6 +142,10 @@ export class ChannelFeedController {
     this.changeHandler = this.#onChange.bind(this);
     this.inputHandler = this.#onInput.bind(this);
     this.keydownHandler = this.#onKeydown.bind(this);
+    this.commentPointerStart = null;
+    this.commentPointerDownHandler = this.#onCommentPointerDown.bind(this);
+    this.commentPointerUpHandler = this.#onCommentPointerUp.bind(this);
+    this.commentPointerCancelHandler = () => { this.commentPointerStart = null; };
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
     this.mediaViewerReturnFocus = null;
@@ -152,11 +163,17 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('submit', this.submitHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
     this.boundRoot?.removeEventListener?.('input', this.inputHandler);
+    this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
+    this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
+    this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
     this.boundRoot?.addEventListener?.('submit', this.submitHandler);
     this.boundRoot?.addEventListener?.('change', this.changeHandler);
     this.boundRoot?.addEventListener?.('input', this.inputHandler);
+    this.boundRoot?.addEventListener?.('pointerdown', this.commentPointerDownHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('pointerup', this.commentPointerUpHandler, { passive: true });
+    this.boundRoot?.addEventListener?.('pointercancel', this.commentPointerCancelHandler, { passive: true });
   }
 
   #onClick(event) {
@@ -304,6 +321,14 @@ export class ChannelFeedController {
       case 'comments':
         void this.loadComments(actionEl, postId);
         break;
+      case 'cancel-comment-reply': {
+        const form = actionEl.closest?.('.rim-cf-comment-form');
+        const target = form?.querySelector?.('[data-rim-cf-reply-target]');
+        const preview = form?.querySelector?.('[data-rim-cf-reply-preview]');
+        if (target) target.value = '';
+        if (preview) { preview.hidden = true; preview.textContent = ''; }
+        break;
+      }
       case 'load-older':
         void this.loadOlderPosts(actionEl);
         break;
@@ -425,8 +450,96 @@ export class ChannelFeedController {
     if (!form || !this.boundRoot?.contains?.(form)) return;
     event.preventDefault();
     if (form.matches('.rim-cf-schedule-form')) { void this.scheduleFromForm(form); return; }
-    const postId = form.dataset.postId;
-    if (postId) this.window?.rimAddChannelComment?.(postId);
+    void this.#submitComment(form);
+  }
+
+  #onCommentPointerDown(event) {
+    const comment = event.target?.closest?.('.rim-cf-comment[data-rim-comment-id]');
+    if (!comment || !this.boundRoot?.contains?.(comment) || event.target?.closest?.('button,a,input,textarea')) return;
+    this.commentPointerStart = { x: event.clientX, y: event.clientY, comment };
+  }
+
+  #onCommentPointerUp(event) {
+    const start = this.commentPointerStart;
+    this.commentPointerStart = null;
+    if (!start || !start.comment?.isConnected) return;
+    if (!isCommentSwipeReplyGesture(start, { x: event.clientX, y: event.clientY })) return;
+    const comment = start.comment;
+    const post = comment.closest?.('.rim-cf-post');
+    const form = post?.querySelector?.('.rim-cf-comment-form');
+    if (!form) return;
+    const target = form.querySelector?.('[data-rim-cf-reply-target]');
+    const preview = form.querySelector?.('[data-rim-cf-reply-preview]');
+    if (target) target.value = String(comment.dataset.rimCommentId || '');
+    if (preview) {
+      const body = comment.querySelector?.('.rim-cf-comment-body')?.textContent || 'Комментарий';
+      preview.textContent = 'Ответ на: ' + String(body).trim().slice(0, 140);
+      preview.hidden = false;
+    }
+    const input = form.querySelector?.('input.field');
+    try { input?.focus?.({ preventScroll: true }); } catch { input?.focus?.(); }
+    comment.classList?.add?.('rim-cf-comment-reply-target');
+    this.window?.setTimeout?.(() => comment.classList?.remove?.('rim-cf-comment-reply-target'), 500);
+  }
+
+  async #submitComment(form) {
+    const user = this.getUser?.();
+    const postId = String(form.dataset.postId || '');
+    const input = form.querySelector?.('input.field');
+    const body = String(input?.value || '').trim();
+    const replyToCommentId = String(form.querySelector?.('[data-rim-cf-reply-target]')?.value || '').trim() || null;
+    if (!user?.id || !postId || !body) return;
+    if (Array.from(body).length > 2000) { this.#say('Комментарий не должен превышать 2000 символов.'); return; }
+    const client = this.repository?.client;
+    if (!client) { this.#say('Нет подключения к базе.'); return; }
+    const submit = form.querySelector?.('button[type="submit"]');
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
+    try {
+      const { error } = await client.from('channel_post_comments').insert({
+        post_id: postId,
+        author_id: user.id,
+        body,
+        reply_to_comment_id: replyToCommentId
+      });
+      if (error) throw error;
+      if (input) input.value = '';
+      const target = form.querySelector?.('[data-rim-cf-reply-target]');
+      const preview = form.querySelector?.('[data-rim-cf-reply-preview]');
+      if (target) target.value = '';
+      if (preview) { preview.hidden = true; preview.textContent = ''; }
+      const panel = form.closest?.('.rim-cf-comments');
+      const toggle = panel?.previousElementSibling;
+      const result = await this.repository.getComments(postId);
+      if (result?.ok && panel?.isConnected) {
+        panel.innerHTML = this.#renderCommentRows(result.value.comments, result.value.profileById);
+        panel.append(form);
+        if (toggle) {
+          toggle.dataset.loaded = '1';
+          toggle.textContent = 'Комментарии · ' + result.value.comments.length;
+        }
+      }
+      this.#say(replyToCommentId ? 'Ответ добавлен.' : 'Комментарий добавлен.');
+    } catch (error) {
+      this.logger?.warn?.('channels.comments.insert.failed', { postId, message: error?.message || String(error) });
+      this.#say('Не удалось отправить комментарий: ' + (error?.message || 'ошибка сервера'));
+    } finally {
+      if (submit?.isConnected) submit.disabled = false;
+    }
+  }
+
+  #renderCommentRows(comments, profileById = {}) {
+    const byId = new Map((comments || []).map(row => [String(row.id), row]));
+    return (comments || []).map(row => {
+      const profile = profileById[String(row.author_id)] || {};
+      const name = escapeHtml(profile.display_name || profile.username || 'Участник');
+      const parent = row.reply_to_comment_id ? byId.get(String(row.reply_to_comment_id)) : null;
+      const reply = row.reply_to_comment_id
+        ? '<div class="rim-cf-comment-reply-preview">↪ ' + escapeHtml(parent?.body || 'Ответ на комментарий') + '</div>'
+        : '';
+      return '<article class="rim-cf-comment" data-rim-comment-id="' + escapeHtml(row.id) + '">' + reply +
+        '<div class="rim-cf-comment-body"><b>' + name + '</b><div>' + escapeHtml(row.body) + '</div><small class="rim-update-muted">' + formatWhen(row.created_at) + '</small></div></article>';
+    }).join('');
   }
 
   #computeFlags(channel, membership, userId) {
@@ -513,7 +626,7 @@ export class ChannelFeedController {
       const e2ePost = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending' || post._rimE2E === true;
       const visibleReactionEmoji=[...new Set([...rx.map(row=>String(row.emoji||'')),...REACTION_EMOJI].filter(Boolean))].slice(0,8);
       const reactionButtons=e2ePost ? '' : visibleReactionEmoji.map(emoji=>{const count=rx.filter(row=>row.emoji===emoji).length;const mine=rx.some(row=>row.emoji===emoji&&String(row.user_id)===String(userId));return `<button class="rim-cf-reaction ${mine?'active':''}" type="button" data-rim-cf-action="react" data-post-id="${escapeHtml(post.id)}" data-emoji="${emoji}">${emoji}<span>${count||''}</span></button>`}).join('') + `<button class="rim-cf-reaction-more" type="button" data-rim-cf-action="toggle-reactions" aria-expanded="false" aria-label="Все реакции">＋</button><div class="rim-cf-reaction-picker" hidden><input type="search" class="rim-cf-emoji-search" data-rim-emoji-search data-rim-cf-action="filter-reactions" placeholder="Найти эмодзи или название…" aria-label="Найти эмодзи по названию"><nav class="rim-cf-emoji-categories" aria-label="Категории эмодзи"><button type="button" class="active" data-rim-cf-action="emoji-category" data-category="all" aria-pressed="true">Все</button><button type="button" data-rim-cf-action="emoji-category" data-category="faces" aria-pressed="false">Лица</button><button type="button" data-rim-cf-action="emoji-category" data-category="hearts" aria-pressed="false">Сердца</button><button type="button" data-rim-cf-action="emoji-category" data-category="animals" aria-pressed="false">Животные</button><button type="button" data-rim-cf-action="emoji-category" data-category="nature" aria-pressed="false">Природа</button><button type="button" data-rim-cf-action="emoji-category" data-category="food" aria-pressed="false">Еда</button><button type="button" data-rim-cf-action="emoji-category" data-category="activity" aria-pressed="false">Спорт</button><button type="button" data-rim-cf-action="emoji-category" data-category="travel" aria-pressed="false">Транспорт</button><button type="button" data-rim-cf-action="emoji-category" data-category="symbols" aria-pressed="false">Знаки</button></nav><div class="rim-cf-emoji-grid"></div><small class="rim-cf-emoji-results" aria-live="polite"></small></div>`;
-      const commentForm=e2ePost?'<div class="rim-update-muted">Комментарии для E2E-публикаций недоступны.</div>':joined||channel.is_public?`<form class="rim-cf-comment-form" data-post-id="${escapeHtml(post.id)}"><input id="rimChannelComment-${escapeHtml(post.id)}" class="field" maxlength="2000" placeholder="Написать комментарий…"><button class="primary-btn" type="submit">Отправить</button></form>`:'<div class="rim-update-muted">Подпишитесь на канал, чтобы комментировать.</div>';
+      const commentForm=e2ePost?'<div class="rim-update-muted">Комментарии для E2E-публикаций недоступны.</div>':joined||channel.is_public?`<form class="rim-cf-comment-form" data-post-id="${escapeHtml(post.id)}"><div class="rim-cf-comment-reply-preview" data-rim-cf-reply-preview hidden><span></span><button type="button" data-rim-cf-action="cancel-comment-reply" aria-label="Отменить ответ">×</button></div><input type="hidden" data-rim-cf-reply-target><input id="rimChannelComment-${escapeHtml(post.id)}" class="field" maxlength="2000" placeholder="Написать комментарий…"><button class="primary-btn" type="submit">Отправить</button></form>`:'<div class="rim-update-muted">Подпишитесь на канал, чтобы комментировать.</div>';
       const postMenu = e2ePost ? '' : `<div class="rim-cf-post-context" hidden><button type="button" data-rim-cf-action="copy-post" data-post-id="${escapeHtml(post.id)}">Копировать текст</button><button type="button" data-rim-cf-action="share-post" data-post-id="${escapeHtml(post.id)}">Копировать ссылку</button><button type="button" data-rim-cf-action="forward-post" data-post-id="${escapeHtml(post.id)}">Переслать в чат</button>${manager?`<button type="button" data-rim-cf-action="pin" data-post-id="${escapeHtml(post.id)}">${post.is_pinned?'Открепить':'Закрепить'}</button><button type="button" data-rim-cf-action="edit-post" data-post-id="${escapeHtml(post.id)}">Изменить</button><button type="button" class="is-danger" data-rim-cf-action="delete-post" data-post-id="${escapeHtml(post.id)}">Удалить</button>`:''}</div>`;
       return `${dayHeader}<article class="rim-cf-post ${post.is_pinned?'is-pinned':''}" data-rim-post-id="${escapeHtml(post.id)}">${post.is_pinned?'<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>':''}<div class="rim-cf-post-author"><div class="rim-cf-post-channel-avatar">${avatar}</div><div><b>${escapeHtml(channel.title)}</b><small>${authorLabel!==escapeHtml(channel.title)?' · '+authorLabel:''} · ${formatPostTime(post.created_at)}</small></div>${e2ePost?'':'<button class="rim-cf-post-menu" type="button" data-rim-cf-action="post-menu" data-post-id="'+escapeHtml(post.id)+'" aria-label="Действия с публикацией">⋮</button>'}</div>${postMenu}${renderPostMedia(post)}<div class="rim-cf-post-body">${escapeHtml(post.body||'')}</div><div class="rim-cf-post-footer"><div class="rim-cf-reactions">${reactionButtons}</div>${manager&&!e2ePost?`<span class="rim-cf-post-admin-actions"><button class="rim-cf-pin-action" type="button" data-rim-cf-action="pin" data-post-id="${escapeHtml(post.id)}">${post.is_pinned?'Открепить':'📌'}</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="edit-post" data-post-id="${escapeHtml(post.id)}">Изменить</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="delete-post" data-post-id="${escapeHtml(post.id)}">Удалить</button></span>`:''}</div>${e2ePost?'':'<button type="button" class="rim-cf-comment-toggle" aria-expanded="false" data-rim-cf-action="comments" data-post-id="'+escapeHtml(post.id)+'">Комментарии</button>'}<div class="rim-cf-comments"><div class="rim-update-muted">Откройте комментарии, чтобы загрузить их.</div>${commentForm}</div></article>`;
     }).join('')||'<div class="rim-cf-empty"><b>Публикаций пока нет</b><span>Здесь появятся новые записи канала.</span></div>';
@@ -950,11 +1063,7 @@ export class ChannelFeedController {
       const { comments, profileById } = result.value;
       const form = panel.querySelector('.rim-cf-comment-form');
       const html = comments.length
-        ? comments.map(row => {
-          const profile = profileById[String(row.author_id)] || {};
-          const name = escapeHtml(profile.display_name || profile.username || 'Участник');
-          return `<div class="rim-cf-comment"><div class="rim-cf-comment-body"><b>${name}</b><div>${escapeHtml(row.body)}</div><small class="rim-update-muted">${formatWhen(row.created_at)}</small></div></div>`;
-        }).join('')
+        ? this.#renderCommentRows(comments, profileById)
         : '<div class="rim-update-muted">Комментариев пока нет.</div>';
 
       panel.innerHTML = html;
