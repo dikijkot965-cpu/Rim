@@ -1,3 +1,10 @@
+## Unreleased — исправление публикации интерфейса и ID публичного профиля — 2026-12-19
+
+- Исправлена причина незаметных изменений: исходные ES-модули обновлялись, но собранный браузерный bundle не публиковался без отдельного release-коммита.
+- Добавлено копирование полного ID профиля из публичной карточки; в интерфейсе показывается компактный идентификатор, полное значение копируется отдельной кнопкой.
+- Добавлены регрессионные проверки для действия копирования ID.
+- Обновлены cache-busting ключи интерфейсных CSS и браузерного bundle.
+
 ## Unreleased — Telegram-style profile, reliable direct-chat reopening and New Year skin — 2026-12-19
 
 - Remove all pin/pinned/закреп controls from the direct-chat header by semantic matching across the complete header, covering legacy runtime variants rather than a short list of IDs.
