@@ -55,4 +55,30 @@ test('new-year theme is allowed locally and maps to the existing database theme 
   const saved=await service.saveSettings();
   assert.equal(saved.ok,true);
   assert.equal(calls[0].theme,'imperial');
+  assert.equal(calls[0].theme_preference,'new-year');
+});
+
+test('server canonical theme wins over legacy alias and survives missing local storage', async () => {
+  const body={dataset:{}}; const store={};
+  const service=new AppearancePreferencesService({
+    client:{from(){return {select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{theme:'imperial',theme_preference:'new-year',language:'ru'},error:null})};}},
+    getUser:()=>({id:'u1'}),
+    documentRef:{body,querySelector:()=>null,getElementById:()=>null},
+    windowRef:{currentTheme:'imperial'},
+    storage:{getItem:key=>store[key]||null,setItem:(key,value)=>{store[key]=value;}}
+  });
+  const result=await service.loadFromServer();
+  assert.equal(result.ok,true);
+  assert.equal(result.value.theme,'new-year');
+  assert.equal(body.dataset.theme,'new-year');
+  assert.equal(store.rim_theme,'new-year');
+});
+
+test('stored theme is authoritative over a stale in-memory imperial default', () => {
+  const service=new AppearancePreferencesService({
+    getUser:()=>null,windowRef:{currentTheme:'imperial'},
+    storage:{getItem:key=>key==='rim_theme'?'new-year':null,setItem(){}},
+    documentRef:{body:{dataset:{}},querySelector:()=>null}
+  });
+  assert.equal(service.getTheme(),'new-year');
 });
