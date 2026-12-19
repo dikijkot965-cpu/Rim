@@ -159,7 +159,9 @@ test('channel owner settings expose the Telegram-to-RIM bridge controls', () => 
   const html = renderChannelSettingsShell({ id: 'channel-1', title: 'RIM', is_public: true }, { canManageTelegramBridge: true });
   assert.match(html, /rimTelegramBridgeSource/);
   assert.match(html, /telegram-bridge-create/);
-  assert.match(html, /Автопубликация из Telegram/);
+  assert.match(html, /Синхронизация с Telegram/);
+  assert.match(html, /RIM ↔ Telegram/);
+  assert.match(html, /RIM → Telegram/);
 });
 
 test('channel settings controller wires Telegram bridge create, toggle and delete actions', async () => {
