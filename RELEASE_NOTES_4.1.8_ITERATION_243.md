@@ -61,3 +61,8 @@ The publisher now compares every generated browser asset and its source inputs b
 
 - Updated the cache-key assertion to match the intentionally rotated winter asset version.
 - Corrected the marketplace fixture assertion to verify the administrator wallet remains unchanged during seller settlement.
+
+## Browser interface release gate — 2026-12-19
+
+- Re-run the complete verified browser build after correcting the bond lifecycle fixture contract assertion. The browser bundle is generated from src/app.js and copied into assets/js by scripts/build-cloudflare.mjs; the dedicated publisher commits those generated assets only after the full verification job succeeds.
+- The current release includes the full-screen public profile, direct-message header cleanup, New Year theme styles, and same-conversation reopen lifecycle changes from the modular source tree.
