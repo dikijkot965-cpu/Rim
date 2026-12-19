@@ -9,7 +9,8 @@ test('NavigationSectionController owns primary tabs', () => {
   const src = readFileSync(join(root, 'src/application/navigation-section-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(src, /class NavigationSectionController/);
-  assert.match(src, /__RIM_SECTION_NAV_OWNED/);
+  assert.match(src, /win\.showSection/);
+  assert.doesNotMatch(src, /__RIM_SECTION_NAV_OWNED/);
   assert.match(shell, /new NavigationSectionController/);
 });
 
@@ -18,7 +19,8 @@ test('bootstrap conversation open/load/send are stubs', () => {
   assert.match(boot, /async function loadConversations\(\)[^\n]*return null/);
   assert.doesNotMatch(boot, /Модуль списка чатов ещё загружается/);
   assert.match(boot, /Модуль открытия чата ещё загружается/);
-  assert.match(boot, /__RIM_SECTION_NAV_OWNED/);
+  assert.match(boot, /window\.showSection!==showSection/);
+  assert.doesNotMatch(boot, /__RIM_SECTION_NAV_OWNED/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines < 880, `lines ${lines}`);
 });
