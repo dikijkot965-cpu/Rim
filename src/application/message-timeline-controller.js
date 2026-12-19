@@ -17,6 +17,7 @@ export class MessageTimelineController {
     this.offlineFallback = false;
     this.channel = null;
     this.channelId = null;
+    this.detachPromise = Promise.resolve();
     this.subscribeRequestSequence = 0;
     this.generation = 0;
     this.subscriptionEpoch = 0;
@@ -239,10 +240,20 @@ export class MessageTimelineController {
     const channel = this.channel;
     this.channel = null;
     this.channelId = null;
+
+    // Teardown is serialized. A second open of the same DM must not create a
+    // new channel with the same topic while the previous removeChannel is still
+    // pending; Supabase Realtime can otherwise race old/new channel lifecycles.
     if (channel) {
-      try { await this.repository.client.removeChannel(channel); }
-      catch (error) { this.logger?.warn?.('messages.realtime.dispose.failed', { message: error?.message }); }
+      const previous = this.detachPromise;
+      this.detachPromise = previous.catch(() => {}).then(async () => {
+        try { await this.repository.client.removeChannel(channel); }
+        catch (error) {
+          this.logger?.warn?.('messages.realtime.dispose.failed', { message: error?.message });
+        }
+      });
     }
+    await this.detachPromise;
   }
 
   async unsubscribe() {
