@@ -30,6 +30,14 @@ create table if not exists public.channels(
  title text not null,created_at timestamptz not null default now()
 );
 alter table public.channels add column if not exists username text;
+alter table public.channels enable row level security;
+drop policy if exists username_market_fixture_read_own_channel on public.channels;
+create policy username_market_fixture_read_own_channel on public.channels
+ for select to authenticated using (owner_id=auth.uid());
+drop policy if exists username_market_fixture_update_own_channel on public.channels;
+create policy username_market_fixture_update_own_channel on public.channels
+ for update to authenticated using (owner_id=auth.uid()) with check (owner_id=auth.uid());
+grant select,update on public.channels to authenticated;
 insert into public.channels(id,owner_id,title)
 values('00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000002','Username Registry Test Channel')
 on conflict(id) do nothing;
@@ -160,6 +168,7 @@ begin
  if v_owner_after<>v_owner_before+1500 then raise exception 'platform owner did not receive listing proceeds'; end if;
 
  -- Channel names share the global namespace with profile handles.
+ perform set_config('request.jwt.claim.sub',u2::text,false);
  select id into v_channel_id from public.channels where id='00000000-0000-4000-8000-000000000101';
  if v_channel_id is not null then
   update public.channels set username='market_channel_001' where id=v_channel_id;
