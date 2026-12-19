@@ -20,21 +20,37 @@ export class ConversationShellController {
     this.activeConversation = null;
     this.longPressTimer = null;
     this.longPressTriggered = false;
+    this.headerPointerOrigin = null;
     this.header = this.document?.querySelector?.('#chatWindow .chat-head') || null;
     this.headerPointerDownHandler = event => {
-      if (event.button != null && event.button !== 0) return;
-      if (event.target?.closest?.('button,a,input,textarea,select')) return;
+      if (event.isPrimary === false || (event.button != null && event.button !== 0)) return;
+      if (event.target?.closest?.('button,a,input,textarea,select,[role="button"]')) return;
+      if (!this.activeConversation?.id) return;
       this.longPressTriggered = false;
       this.clearLongPress();
+      this.headerPointerOrigin = { x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 };
       this.longPressTimer = setTimeout(() => {
         this.longPressTimer = null;
         this.longPressTriggered = true;
         this.window?.rimSearchInConversation?.();
       }, 520);
     };
-    this.headerPointerEndHandler = () => this.clearLongPress();
+    this.headerPointerMoveHandler = event => {
+      if (!this.headerPointerOrigin || this.longPressTimer == null) return;
+      const dx = (Number(event.clientX) || 0) - this.headerPointerOrigin.x;
+      const dy = (Number(event.clientY) || 0) - this.headerPointerOrigin.y;
+      if ((dx * dx) + (dy * dy) > 100) {
+        this.clearLongPress();
+        this.headerPointerOrigin = null;
+      }
+    };
+    this.headerPointerEndHandler = () => {
+      this.clearLongPress();
+      this.headerPointerOrigin = null;
+    };
     this.headerPointerCancelHandler = () => {
       this.clearLongPress();
+      this.headerPointerOrigin = null;
       this.longPressTriggered = false;
     };
     this.headerClickHandler = event => {
@@ -64,6 +80,7 @@ export class ConversationShellController {
     };
     this.header?.addEventListener?.('pointerdown', this.headerPointerDownHandler);
     this.header?.addEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.addEventListener?.('pointermove', this.headerPointerMoveHandler);
     this.header?.addEventListener?.('pointerleave', this.headerPointerEndHandler);
     this.header?.addEventListener?.('pointercancel', this.headerPointerCancelHandler);
     this.header?.addEventListener?.('click', this.headerClickHandler);
@@ -233,6 +250,7 @@ export class ConversationShellController {
     this.clearLongPress();
     this.header?.removeEventListener?.('pointerdown', this.headerPointerDownHandler);
     this.header?.removeEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.removeEventListener?.('pointermove', this.headerPointerMoveHandler);
     this.header?.removeEventListener?.('pointerleave', this.headerPointerEndHandler);
     this.header?.removeEventListener?.('pointercancel', this.headerPointerCancelHandler);
     this.header?.removeEventListener?.('click', this.headerClickHandler);
