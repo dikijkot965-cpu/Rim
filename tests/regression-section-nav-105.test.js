@@ -19,6 +19,8 @@ test('bootstrap conversation open/load/send are stubs', () => {
   assert.match(boot, /async function loadConversations\(\)[^\n]*return null/);
   assert.doesNotMatch(boot, /Модуль списка чатов ещё загружается/);
   assert.match(boot, /Модуль открытия чата ещё загружается/);
+  assert.match(boot, /Модуль навигации ещё не готов/);
+  assert.doesNotMatch(boot, /tabBar/);
   assert.match(boot, /window\.showSection!==showSection/);
   assert.doesNotMatch(boot, /__RIM_SECTION_NAV_OWNED/);
   const lines = boot.split(/\n/).length;
