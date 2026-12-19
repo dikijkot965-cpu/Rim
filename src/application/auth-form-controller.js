@@ -44,7 +44,7 @@ export class AuthFormController {
   #setCurrentUser(user) {
     // Keep the classic runtime's lexical state and the modular app state in sync.
     // Updating window.currentUser alone is insufficient: legacy repositories and
-    // composition services read currentUser through __RIM_LEGACY_CONTEXT.getUser().
+    // composition services read currentUser through the injected runtime state adapter.
     try { this.window.__RIM_SET_CURRENT_USER?.(user || null); } catch (error) {
       this.logger?.warn?.('auth.current_user_bridge.failed', { message: error?.message || String(error) });
     }
