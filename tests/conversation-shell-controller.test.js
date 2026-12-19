@@ -7,8 +7,9 @@ function createDocument() {
     chatHeadName: { textContent: '' },
     chatHeadStatus: { textContent: '' },
     chatHeadAvatar: { textContent: '', querySelector() { return null; }, innerHTML: '' },
-    chatWindow: { classList: { add(...args) { this._added = args; }, _added: [] } },
-    sidebar: { classList: { add(...args) { this._added = args; }, _added: [] } },
+    app: { classList: { add(...args) { this._added = args; }, remove(...args) { this._removed = args; }, _added: [], _removed: [] } },
+    chatWindow: { classList: { add(...args) { this._added = args; }, remove(...args) { this._removed = args; }, _added: [], _removed: [] } },
+    sidebar: { classList: { add(...args) { this._added = args; }, remove(...args) { this._removed = args; }, _added: [], _removed: [] } },
     rimGroupSettingsButton: null,
     rimChatHeadActionsLeft: { append(node) { this._buttons.push(node); }, _buttons: [] }
   };
@@ -51,6 +52,7 @@ test('shell paints provisional group header and settings button', () => {
   assert.ok(ids.includes('rimGroupSettingsButton'));
   assert.ok(!ids.includes('pinnedShortcut'));
   assert.deepEqual(documentRef._nodes.chatWindow.classList._added, ['open', 'mobile-active']);
+  assert.deepEqual(documentRef._nodes.app.classList._added, ['rim-chat-focus']);
   controller.dispose();
 });
 
@@ -79,5 +81,17 @@ test('direct provisional header never paints the legacy generic conversation lab
   assert.equal(documentRef._nodes.chatHeadName.textContent, '\u00a0');
   assert.equal(documentRef._nodes.chatHeadStatus.textContent, '');
   assert.equal(documentRef._nodes.chatHeadStatus.hidden, true);
+  controller.dispose();
+});
+
+
+test('closing the mobile shell clears every full-screen chat class', () => {
+  const documentRef = createDocument();
+  const controller = new ConversationShellController({ client: {}, documentRef, windowRef: {} });
+  controller.openMobileShell();
+  controller.closeMobileShell();
+  assert.deepEqual(documentRef._nodes.app.classList._removed, ['rim-chat-focus']);
+  assert.deepEqual(documentRef._nodes.chatWindow.classList._removed, ['open', 'mobile-active']);
+  assert.deepEqual(documentRef._nodes.sidebar.classList._removed, ['mobile-hidden']);
   controller.dispose();
 });
