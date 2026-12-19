@@ -1,3 +1,9 @@
+# 2026-12-19 — Make conversation opening modular-only
+
+- Replace the coordinator's `original`/receiver/argument forwarding contract with an explicit modular `opener(id)` contract.
+- Remove the fallback from the modular conversation opener to the previous classic `openConversation` implementation; fail immediately if the modular opener is not registered.
+- Update coordinator regression tests and architecture inventory to reflect the reduced compatibility surface.
+
 # 2026-12-19 — Retire classic chat-list and message-render fallbacks
 
 - Make `ConversationListController` the sole chat-list renderer; remove the `window.renderConversationList` fallback and inline-`onclick` ID parsing.
