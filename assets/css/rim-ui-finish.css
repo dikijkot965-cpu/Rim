@@ -489,3 +489,16 @@ body[data-theme="new-year"] #app::after{
   .chat-head-call-group .rim-chat-call-placeholder{width:34px;height:36px;border-radius:10px}
   .chat-head-actions-right{padding-left:4px}
 }
+
+/* Original vector winter illustration used as the seasonal conversation wallpaper. */
+body[data-theme="new-year"] .messages{
+  background-color:#0a1828;
+  background-image:linear-gradient(180deg,rgba(10,24,40,.14),rgba(10,24,40,.42)),url("../images/rim-winter-wallpaper.svg");
+  background-position:center bottom;background-size:cover;background-repeat:no-repeat;background-attachment:local;
+}
+body[data-theme="new-year"] .empty-state{
+  border:1px solid rgba(245,223,166,.2);border-radius:18px;
+  background:rgba(13,34,52,.76);backdrop-filter:blur(8px);
+  box-shadow:0 12px 32px rgba(0,0,0,.2);
+}
+body[data-theme="new-year"] .chat-head-call-group{box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 18px rgba(216,183,110,.08)}
