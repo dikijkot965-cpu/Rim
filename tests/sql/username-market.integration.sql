@@ -82,7 +82,7 @@ declare
  v_seller_handle text; v_listing uuid; v_second_listing uuid; v_platform_listing uuid;
  v_result jsonb; v_replay jsonb; v_seller_before bigint; v_seller_after bigint;
  v_buyer_before bigint; v_buyer_after bigint; v_owner_before bigint; v_owner_after bigint;
- v_channel_id uuid;
+ v_channel_id uuid; v_expiring_listing uuid;
 begin
 
  perform set_config('request.jwt.claim.sub',u1::text,false);
@@ -194,13 +194,38 @@ begin
   perform public.rim_username_market_admin_list_unclaimed('market_nonadmin_001',1000,'USR2');
   raise exception 'non-admin created platform inventory';
  exception when insufficient_privilege then null; end;
+
+ perform set_config('request.jwt.claim.sub',u2::text,false);
+ v_result:=public.rim_username_market_create_listing('market_seller_alt_001','market_seller_alt_003',300,'USR2');
+ v_expiring_listing:=(v_result->>'listing_id')::uuid;
 end
 $username_market$;
 reset role;
 
 do $username_market_audit$
-declare v_bad integer;
+declare v_bad integer; v_expiring uuid;
 begin
+ select id into v_expiring from rim_private.username_market_listings
+  where handle='market_seller_alt_001' and seller_user_id='00000000-0000-4000-8000-000000000002'
+   and status='active' order by created_at desc limit 1;
+ if v_expiring is null then raise exception 'expiry fixture listing was not created'; end if;
+ update rim_private.username_market_listings set expires_at=clock_timestamp()-interval '1 minute'
+  where id=v_expiring;
+ perform rim_private.expire_username_market_listings(10);
+ if (select username from public.profiles where id='00000000-0000-4000-8000-000000000002')<>'market_seller_alt_001' then
+  raise exception 'expired listing did not restore the seller username';
+ end if;
+ if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_001'
+  and status='claimed' and entity_type='user' and entity_id='00000000-0000-4000-8000-000000000002') then
+  raise exception 'expired listing did not restore the seller registry claim';
+ end if;
+ if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_003'
+  and status='unclaimed' and owner_user_id is null) then
+  raise exception 'expired listing did not release its replacement handle';
+ end if;
+ if not exists(select 1 from rim_private.username_market_listings where id=v_expiring and status='expired') then
+  raise exception 'expired listing status was not persisted';
+ end if;
  select count(*) into v_bad from rim_private.username_registry_conflicts where handle='market_conflict_001';
  if v_bad<>1 then raise exception 'cross-namespace duplicate was not quarantined'; end if;
  if exists(select 1 from rim_private.username_registry where handle='market_conflict_001') then
