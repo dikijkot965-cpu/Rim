@@ -33,6 +33,15 @@ export class ForwardMessageService {
     this.document = documentRef;
     this.logger = logger;
     this.inFlight = new Set();
+    this.handleModalSearch = event => {
+      const input = event.target?.closest?.('#rimForwardSearch');
+      if (!input) return;
+      const query = String(input.value || '').trim().toLocaleLowerCase('ru');
+      const list = this.document?.getElementById?.('rimForwardChatList');
+      for (const item of list?.querySelectorAll?.('[data-rim-forward-item]') || []) {
+        item.hidden = Boolean(query) && !String(item.textContent || '').toLocaleLowerCase('ru').includes(query);
+      }
+    };
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-forward-action]');
       if (!button) return;
@@ -48,6 +57,7 @@ export class ForwardMessageService {
     this.showModal(html);
     const root = this.document?.getElementById?.('modalRoot');
     root?.addEventListener?.('click', this.handleModalAction);
+    root?.addEventListener?.('input', this.handleModalSearch);
   }
 
   async exclusive(key, operation) {
@@ -67,20 +77,44 @@ export class ForwardMessageService {
     const id = esc(messageId);
     const list = chats.map(c => {
       const peer = c.other_profile || c.peer_profile || null;
-      const title = esc(c.type === 'direct' ? (peer?.display_name?.trim() || peer?.username?.trim() || c.title?.trim() || 'Пользователь без имени') : (c.title?.trim() || 'Группа без названия'));
+      const rawTitle = c.type === 'direct'
+        ? (peer?.display_name?.trim() || peer?.username?.trim() || c.title?.trim() || 'Пользователь без имени')
+        : (c.title?.trim() || 'Группа без названия');
+      const title = esc(rawTitle);
       const kind = c.type === 'group' ? 'Групповая беседа' : (peer?.username ? 'Личный чат · @' + esc(peer.username) : 'Личный чат');
-      return `<button class="rim-search-result-card" style="width:100%;color:var(--text)" type="button" data-rim-forward-action="choose" data-message-id="${id}" data-conversation-id="${esc(c.id)}">
-        <span class="grow"><b>${title}</b><small class="rim-update-muted">${kind}</small></span><span>›</span></button>`;
+      const lastMessage = c.last_message && typeof c.last_message === 'object'
+        ? (c.last_message.body || c.last_message.preview || '')
+        : (c.last_message_preview || c.last_message_body || '');
+      const preview = esc(lastMessage || 'Нет сообщений');
+      const activity = c.last_message_at || c.last_message?.created_at || c.updated_at || null;
+      let time = '';
+      if (activity) {
+        const date = new Date(activity);
+        if (Number.isFinite(date.getTime())) time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+      const unread = Math.max(0, Number(c.unread_count || c.unread || 0) || 0);
+      const initial = esc(String(rawTitle).trim().slice(0, 1).toLocaleUpperCase('ru') || 'Р');
+      return `<article class="rim-forward-chat-row" data-rim-forward-item>
+        <button class="rim-forward-chat-target" type="button" data-rim-forward-action="choose" data-message-id="${id}" data-conversation-id="${esc(c.id)}">
+          <span class="rim-forward-chat-avatar" aria-hidden="true">${initial}</span>
+          <span class="rim-forward-chat-copy"><b>${title}</b><small>${kind}${time ? ' · ' + esc(time) : ''}</small><span>${preview}</span></span>
+          ${unread ? `<span class="rim-forward-chat-unread">${Math.min(unread, 99)}${unread > 99 ? '+' : ''}</span>` : ''}
+          <span class="rim-forward-chat-arrow" aria-hidden="true">›</span>
+        </button>
+      </article>`;
     }).join('') || '<div class="empty-state">Нет других переписок.</div>';
 
-    this.#show(`<h2 class="modal-title">Переслать сообщение</h2>
+    this.#show(`<div class="rim-forward-picker">
+      <h2 class="modal-title">Переслать сообщение</h2>
+      <input id="rimForwardSearch" class="field rim-forward-search" type="search" placeholder="Поиск по чатам…" aria-label="Поиск по чатам">
       <div class="rim-forward-composer">
         <label class="rim-forward-hide"><input type="checkbox" id="rimForwardHideSender"> Скрыть имя исходного отправителя</label>
         <label class="rim-forward-caption-label" for="rimForwardCaption">Подпись перед пересланным сообщением</label>
         <textarea id="rimForwardCaption" class="field rim-forward-caption" rows="2" maxlength="1000" placeholder="Добавить комментарий…"></textarea>
-        <div class="rim-update-muted">По умолчанию имя автора сохраняется. Подпись будет добавлена перед исходным содержимым.</div>
+        <div class="rim-update-muted">Имя автора сохраняется по умолчанию. Выберите получателя из списка переписок.</div>
       </div>
-      ${list}`);
+      <div id="rimForwardChatList" class="rim-forward-chat-list" aria-label="Список чатов">${list}</div>
+    </div>`);
   }
 
   async forward(messageId, conversationId, hideSender = false, caption = '') {
