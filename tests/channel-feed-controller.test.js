@@ -603,3 +603,20 @@ test('channel feed groups posts by date and exposes expanded reactions and post 
   assert.match(html, /<div class="rim-cf-emoji-grid"><\/div>/);
   controller.dispose();
 });
+
+
+test('channel administrators receive scoped controls but not owner-only settings', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ channel: { owner_id: 'owner-1' }, membership: { role: 'admin' } });
+  const controller = new ChannelFeedController({
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.equal(controller.feedState.manager, true);
+  assert.equal(controller.feedState.isOwner, false);
+  assert.match(html, /Панель администратора/);
+  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
+  controller.dispose();
+});
