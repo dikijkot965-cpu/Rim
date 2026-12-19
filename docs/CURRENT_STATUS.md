@@ -1,6 +1,6 @@
 ## Pending schema work — 2026-12-19
 
-- `rim-exact-theme-preference-v1.sql` is staged under `supabase/staged/` and is **not applied to production**. The live migration history remains 212 applied migrations; do not add this file to the production ledger or run `db push` until the migration is reviewed, applied through the approved path, and the ledger is reconciled. The current appearance service continues to apply local theme choices; server-side exact-theme synchronization requires this column migration.
+- `rim-exact-theme-preference-v1.sql` and `rim-admin-notification-campaigns-v1.sql` are staged under `supabase/staged/` and are **not applied to production**. The live migration history remains 212 applied migrations; do not add either file to the production ledger or run `db push` until each migration is reviewed, applied through the approved path, and the ledger is reconciled. Local theme changes continue to work; cross-device exact-theme sync and the new admin campaign persistence require their respective schema migrations.
 
 ## Group directory least-privilege correction — 2026-12-18
 
