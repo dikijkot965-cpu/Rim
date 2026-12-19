@@ -70,14 +70,14 @@
   function campaignCard() {
     return `<div class="card rim-admin-notification-center" id="rimAdminNotificationCenter">
       <h3>🎄 Центр уведомлений</h3>
-      <p class="feature-small">Рассылки по расписанию, персональная частота показа, фото и дизайн. Каждый пользователь учитывается отдельно; кампании можно приостанавливать и возобновлять.</p>
+      <p class="feature-small">Уведомления доставляются при входе пользователя не раньше выбранного времени. Интервал и число показов учитываются отдельно для каждого аккаунта; кампании можно приостанавливать и возобновлять.</p>
       <label class="field-label">Заголовок</label><input class="field" maxlength="120" data-rim-campaign="title" placeholder="Заголовок уведомления">
       <label class="field-label">Текст</label><textarea class="field" rows="4" maxlength="4000" data-rim-campaign="body" placeholder="Текст уведомления"></textarea>
       <label class="field-label">Фотография</label><input class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-rim-campaign="image">
       <div class="rim-page-grid">
         <label class="field-label">Дизайн<select class="field" data-rim-campaign="design"><option value="winter">Зимняя сказка</option><option value="aurora">Северное сияние</option><option value="imperial">Имперский</option><option value="minimal">Минималистичный</option></select></label>
         <label class="field-label">Формат<select class="field" data-rim-campaign="mode"><option value="popup">Всплывающее окно</option><option value="message">Уведомление в приложении</option><option value="both">Оба формата</option></select></label>
-        <label class="field-label">Начало<input class="field" type="datetime-local" data-rim-campaign="starts"></label>
+        <label class="field-label">Начало (не раньше)<input class="field" type="datetime-local" data-rim-campaign="starts"></label>
         <label class="field-label">Интервал повтора, минут<input class="field" type="number" min="0" max="525600" value="0" data-rim-campaign="interval"></label>
         <label class="field-label">Сколько раз на пользователя<input class="field" type="number" min="1" max="100" value="1" data-rim-campaign="count"></label>
       </div>
