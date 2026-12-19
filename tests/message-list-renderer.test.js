@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessageArticleHtml, buildMessageActionSheetHtml, findElementByDataValue, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
+import { buildMessageArticleHtml, buildMessageActionSheetHtml, findElementByDataValue, isSwipeReplyGesture, renderMentionsHtml, MessageListRenderer } from '../src/application/message-list-renderer.js';
 
 test('message article escapes body and marks own messages', () => {
   const html = buildMessageArticleHtml({
@@ -257,4 +257,18 @@ test('message action sheet includes a dedicated New Year reaction category', () 
   assert.match(html, /data-emoji="🎁"/);
   assert.match(html, /data-emoji="🔴"/);
   assert.match(html, /data-emoji="🟡"/);
+});
+
+test('left swipe gesture is distinguished from vertical scroll and short movement', () => {
+  assert.equal(isSwipeReplyGesture({ x: 180, y: 80 }, { x: 105, y: 90 }), true);
+  assert.equal(isSwipeReplyGesture({ x: 180, y: 80 }, { x: 105, y: 190 }), false);
+  assert.equal(isSwipeReplyGesture({ x: 180, y: 80 }, { x: 145, y: 82 }), false);
+  assert.equal(isSwipeReplyGesture(null, { x: 0, y: 0 }), false);
+});
+
+test('message action sheet includes reply, forward and all-emoji entry points', () => {
+  const html = buildMessageActionSheetHtml('m-gesture');
+  assert.match(html, /data-rim-emoji-open/);
+  assert.match(html, /data-rim-msg-action="reply"/);
+  assert.match(html, /data-rim-msg-action="forward"/);
 });
