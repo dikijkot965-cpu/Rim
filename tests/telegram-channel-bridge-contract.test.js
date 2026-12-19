@@ -226,3 +226,10 @@ test('RIM-to-Telegram text and media captions split on Unicode code points', () 
   assert.match(handler, /messageChars\.splice\(0, 3800\)/);
   assert.doesNotMatch(handler, /messageText\.slice\(0, 1024\)/);
 });
+
+
+test('Outbound Telegram claim RPC binds a post to its bridge channel and current owner', () => {
+  assert.match(bidirectionalMigration, /join public\.channel_posts p on p\.id = p_rim_post_id and p\.channel_id = b\.rim_channel_id/i);
+  assert.match(bidirectionalMigration, /join public\.channels c on c\.id = b\.rim_channel_id and c\.owner_id = b\.owner_id and c\.e2e_mode = 'off'/i);
+  assert.match(bidirectionalMigration, /telegram_bridge_post_scope_invalid/i);
+});
