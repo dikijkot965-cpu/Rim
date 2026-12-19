@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
+      - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
+      - 'tests/sql/marketplace.integration.sql'
+      - 'tests/marketplace-service.test.js'
+      - 'tests/marketplace-migration.test.js'
       - 'tests/sql/channel-securities-market.integration.sql'
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
@@ -33,6 +37,10 @@ on:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
+      - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
+      - 'tests/sql/marketplace.integration.sql'
+      - 'tests/marketplace-service.test.js'
+      - 'tests/marketplace-migration.test.js'
       - 'tests/sql/channel-securities-market.integration.sql'
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
@@ -108,6 +116,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/channel-securities-market.integration.sql
+
+      - name: Exercise moderated catalogue, atomic checkout and order lifecycle in isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/marketplace.integration.sql
 
       - name: Exercise staged bank deposit lifecycle on isolated PostgreSQL 17
         env:
