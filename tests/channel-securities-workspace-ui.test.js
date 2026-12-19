@@ -40,3 +40,9 @@ test('securities styles adapt the order book, portfolio and issuance form to mob
   assert.match(styles,/rim-security-workspace/);
   assert.match(styles,/@media\(max-width:760px\)/);
 });
+
+test('bond cashflow and admin obligation surfaces are wired without blocking the market workspace',()=>{
+  for(const token of ['data-security-cashflows','data-security-admin-bond-obligations','data-security-process-bond-obligations','renderSecurityCashflows','getMyBondCashflows','listAdminBondObligations','processBondObligations'])assert.ok(surface.includes(token)||service.includes(token)||repository.includes(token),'missing '+token);
+  assert.match(surface,/купоны ACT\/365 и номинал выплачиваются через внутренний Ledger/);
+  assert.match(surface,/при нехватке средств эмитента выплата ожидает пополнения/);
+});
