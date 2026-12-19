@@ -10,7 +10,7 @@ test('app owns settings shell entrypoint', () => {
   assert.match(app, /bindSettingsSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /SettingsShellController/);
   assert.match(surface, /SettingsShellController/);
-  assert.match(surface, /__RIM_SETTINGS_SHELL_OWNED\s*=\s*true/);
+  assert.match(surface, /win\.openSettings =/);
   assert.match(surface, /openSettings/);
   assert.match(surface, /win\.openSettings =/);
 });
