@@ -113,7 +113,7 @@ create trigger channel_security_bond_cashflow_schedule
  execute function rim_private.schedule_channel_bond_cashflows();
 
 create or replace function rim_private.guard_channel_bond_terms_immutable()
-returns trigger language plpgsql set search_path=pg_catalog,rim_private as $
+returns trigger language plpgsql set search_path=pg_catalog,rim_private as $bond_terms$
 begin
  if old.instrument_type='bond' and (
    new.instrument_type is distinct from old.instrument_type
@@ -126,7 +126,7 @@ begin
    or new.maturity_at is distinct from old.maturity_at
  ) then raise exception 'bond_terms_are_immutable_after_issuance' using errcode='55000'; end if;
  return new;
-end;$;
+end;$bond_terms$;
 create trigger channel_bond_terms_immutable before update on rim_private.channel_securities
 for each row execute function rim_private.guard_channel_bond_terms_immutable();
 
