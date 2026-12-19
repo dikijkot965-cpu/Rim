@@ -9,7 +9,7 @@
 - The latest pinned message is shown in a compact banner above the active message list and jumps to the pinned message.
 - Offline text outbox entries now retain reply target and topic identifiers through reconnect delivery.
 - Channel post comments now support swipe-to-reply. The reply target is stored in `channel_post_comments.reply_to_comment_id`; a database trigger rejects replies to comments belonging to another post. Plaintext comment writes are blocked for E2E channels.
-- The forwarding picker is a searchable chat list with previews and unread badges where the conversation model supplies them. It includes an optional caption and sender-visibility preference; sender visibility remains the default.
+- The forwarding picker is a searchable chat list with previews and unread badges where the conversation model supplies them. It sends an optional caption as a separate text message immediately before the forwarded message and exposes a sender-visibility preference; sender visibility remains the default.
 - RIM channel composer posts are dispatched to the reverse Telegram bridge. The Edge Function supports text, photo and GIF delivery, validates channel ownership/E2E mode, and uses an idempotent outbound delivery ledger.
 
 ## Deployment and verification
