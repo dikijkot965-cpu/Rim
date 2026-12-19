@@ -180,10 +180,22 @@ export class ConversationShellController {
 
   openMobileShell() {
     if (this.disposed) return;
+    const app = this.getEl('app');
     const host = this.getEl('chatWindow');
     const sidebar = this.getEl('sidebar');
+    // Enter full-bleed chat mode synchronously, before message history or
+    // presence subscriptions finish loading. The old delayed focus toggle
+    // left the global "Римъ" bar visible during slow requests.
+    app?.classList?.add?.('rim-chat-focus');
     host?.classList?.add?.('open', 'mobile-active');
     sidebar?.classList?.add?.('mobile-hidden');
+  }
+
+  closeMobileShell() {
+    if (this.disposed) return;
+    this.getEl('app')?.classList?.remove?.('rim-chat-focus');
+    this.getEl('chatWindow')?.classList?.remove?.('open', 'mobile-active');
+    this.getEl('sidebar')?.classList?.remove?.('mobile-hidden');
   }
 
   ensureGroupSettingsButton(conversation) {
