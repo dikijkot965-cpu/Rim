@@ -1,13 +1,10 @@
+import { parseE2ELabMarker } from './e2e-lab-marker.js';
+
 /**
  * Temporary, opt-in live E2E test surface.
  * Available only with ?rim-e2e-lab=1; never exposes tokens or private keys.
  * Device enrollment and sending are explicit user actions, not startup behavior.
  */
-export function parseE2ELabMarker(value) {
-  const match = /^RIM_E2E_LAB_TEST:([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}):(direct|group|private_channel)$/i.exec(String(value || '').trim());
-  return match ? { runId: match[1], scopeType: match[2] } : null;
-}
-
 export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => null, runtime, diagnostics = null, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   if (!windowRef?.location?.search || !new URLSearchParams(windowRef.location.search).has('rim-e2e-lab')) return () => {};
   if (!client?.auth?.getSession || !client?.functions?.invoke || !runtime || !documentRef?.body) return () => {};
@@ -44,13 +41,14 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
   const start = el('button', 'Запустить SDK и подключить Relay');
   const refresh = el('button', 'Проверить устройства');
   const send = el('button', 'Отправить E2E-тест');
-  const stop = el('button', 'Остановить локальную сессию', 'danger');
+  const stop = el('button', 'Очистить журнал', 'action-btn');
   const close = el('button', 'Закрыть');
   panel.append(style, title, intro, status, account, warning, scopeLabel, scopeType, recipientLabel, recipient, conversationLabel, conversation, start, refresh, send, stop, close, output);
   documentRef.body.append(panel);
 
   let busy = false;
   let currentUserId = '';
+  let pendingReceivedRunId = '';
   const recordLabEvent = async (eventName, payload) => {
     if (typeof diagnostics?.record !== 'function') return false;
     try {
@@ -190,15 +188,14 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
     } finally { setBusy(false); }
   });
 
-  stop.addEventListener('click', async () => {
+  stop.addEventListener('click', () => {
     if (busy) return;
-    setBusy(true);
-    try { await runtime.dispose(); status.textContent = 'Состояние: локальная SDK-сессия остановлена; серверная регистрация устройства сохранена.'; log('SDK остановлен. Устройство и публичные ключи на сервере не отозваны.'); }
-    catch (error) { log(`ОШИБКА остановки: ${error.message}`); }
-    finally { setBusy(false); }
+    logNode.textContent = '';
+    status.textContent = 'Состояние: общая E2E-сессия приложения продолжает работать.';
+    pendingReceivedRunId = '';
   });
   let onE2EMessage = () => {};
-  close.addEventListener('click', () => { windowRef.removeEventListener('rim:e2e-message', onE2EMessage); panel.remove(); style.remove(); });
+  close.addEventListener('click', () => { windowRef.removeEventListener('rim:e2e-message', onE2EMessage); windowRef.removeEventListener('rim:e2e-lab-audit-result', onE2ELabAuditResult); panel.remove(); style.remove(); });
 
   onE2EMessage = event => {
     const detail = event?.detail || {};
@@ -208,14 +205,23 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
     if (!marker) return;
     const messageConversationId = String(message.conversationId || message.conversation_id || '');
     if (messageConversationId && conversation.value.trim() && messageConversationId !== conversation.value.trim()) return;
-    void recordLabEvent('lab_test_received', { status: 'success', code: 'lab_test_decrypted', conversationId: messageConversationId || conversation.value.trim() || null, deviceId: runtime.deviceId || 1, metadata: { runId: marker.runId, scopeType: marker.scopeType } }).then(persisted => {
-      log(`ПОЛУЧЕНО И РАСШИФРОВАНО тестовое сообщение. Запуск: ${marker.runId}.${persisted ? ' Результат сохранён.' : ' Результат не сохранён в диагностическом журнале.'}`);
-      status.textContent = persisted
-        ? 'Состояние: получатель подтвердил расшифровку; событие сохранено в журнале.'
-        : 'Состояние: получатель расшифровал сообщение, но журнал не подтвердил сохранение результата.';
-    });
+    pendingReceivedRunId = marker.runId;
+    log(`ПОЛУЧЕНО И РАСШИФРОВАНО тестовое сообщение. Запуск: ${marker.runId}. Сохраняю результат в фоне.`);
+    status.textContent = 'Состояние: получатель расшифровал тест; ожидается подтверждение записи в диагностический журнал.';
+  };
+  const onE2ELabAuditResult = event => {
+    const detail = event?.detail || {};
+    if (!detail.runId || detail.runId !== pendingReceivedRunId) return;
+    log(detail.persisted
+      ? `Журнал подтвердил сохранение результата запуска ${detail.runId}.`
+      : `Результат запуска ${detail.runId} не удалось сохранить в диагностическом журнале.`);
+    status.textContent = detail.persisted
+      ? 'Состояние: получатель подтвердил расшифровку; событие сохранено в журнале.'
+      : 'Состояние: расшифровка подтверждена, но сохранение результата не подтверждено.';
+    pendingReceivedRunId = '';
   };
   windowRef.addEventListener('rim:e2e-message', onE2EMessage);
+  windowRef.addEventListener('rim:e2e-lab-audit-result', onE2ELabAuditResult);
   void getAuthenticatedUser().then(async userId => {
     const active = getActiveConversation?.() || windowRef.currentChannel || null;
     const activeId = String(active?.id || active?.conversation_id || '');
@@ -235,6 +241,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
 
   return () => {
     windowRef.removeEventListener('rim:e2e-message', onE2EMessage);
+    windowRef.removeEventListener('rim:e2e-lab-audit-result', onE2ELabAuditResult);
     panel.remove(); style.remove();
   };
 }
