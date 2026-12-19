@@ -130,7 +130,6 @@ export class ComposerChromeController {
 
   bindGlobals() {
     const win = this.window;
-    win.__RIM_COMPOSER_CHROME_OWNED = true;
     win.messageKeydown = (event) => this.messageKeydown(event);
     win.resizeComposer = (el) => this.resizeComposer(el);
     win.toggleStickers = () => this.toggleStickers();
@@ -179,7 +178,6 @@ export class ComposerChromeController {
       if (this._resizeFrame != null) this.window?.cancelAnimationFrame?.(this._resizeFrame);
       this._resizeFrame = null;
       this._resizePending = null;
-      this.window.__RIM_COMPOSER_CHROME_OWNED = false;
-    } catch { /* ignore */ }
+      } catch { /* ignore */ }
   }
 }
