@@ -52,7 +52,7 @@ test('auth entrypoint binds the existing email login button to AuthFormControlle
 
   assert.ok(controller);
   assert.equal(f.windowRef.__RIM_AUTH_FORM_READY, true);
-  assert.equal(f.windowRef.__RIM_AUTH_FORM_OWNED, true);
+  assert.equal(f.windowRef.__RIM_AUTH_FORM_CONTROLLER, controller);
   assert.equal(typeof f.windowRef.signIn, 'function');
   const result = await f.windowRef.signIn();
 
