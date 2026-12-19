@@ -197,7 +197,7 @@ $username_market$;
 reset role;
 
 do $username_market_audit$
-declare v_bad integer; v_expiring uuid;
+declare v_bad integer; v_expiring uuid; v_actual text;
 begin
  select id into v_expiring from rim_private.username_market_listings
   where handle='market_seller_alt_001' and seller_user_id='00000000-0000-4000-8000-000000000002'
@@ -225,11 +225,10 @@ begin
  if exists(select 1 from rim_private.username_registry where handle='market_conflict_001') then
   raise exception 'conflicted handle was inserted into tradable registry';
  end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_seller_001'
-  and status='claimed' and entity_type='user'
-  and entity_id='00000000-0000-4000-8000-000000000003'
-  and owner_user_id='00000000-0000-4000-8000-000000000003') then
-  raise exception 'purchased seller handle was not assigned to the buyer';
+ select coalesce(status||'|'||entity_type||'|'||entity_id::text||'|'||owner_user_id::text,'missing')
+  into v_actual from rim_private.username_registry where handle='market_seller_001';
+ if v_actual is distinct from 'claimed|user|00000000-0000-4000-8000-000000000003|00000000-0000-4000-8000-000000000003' then
+  raise exception 'purchased seller handle registry mismatch: %',coalesce(v_actual,'missing');
  end if;
  if not exists(select 1 from rim_private.username_market_listings
   where handle='market_seller_001' and status='sold'
