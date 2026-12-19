@@ -39,7 +39,8 @@ export class E2EDiagnosticsReporter {
     const safeEvent = EVENT_MAP[String(event || '')] || (['runtime_start', 'runtime_ready', 'runtime_error', 'message_send', 'message_received', 'message_decrypt_error', 'device_register', 'relay_state', 'device_link', 'device_sync', 'lab_test_started', 'lab_test_sent', 'lab_test_received', 'lab_test_failed'].includes(String(event)) ? String(event) : 'runtime_error');
     const safeStatus = STATUS_MAP[String(status)] || 'ok';
     const isLabEvent = safeEvent.startsWith('lab_test_');
-    const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}`;
+    const labRunId = isLabEvent ? String(metadata?.runId || '') : '';
+    const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}:${labRunId}`;
     const at = this.now();
     if (at - (this.lastByKey.get(key) || 0) < 1500) return Promise.resolve(false);
     this.lastByKey.set(key, at);
