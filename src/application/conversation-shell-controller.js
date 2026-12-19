@@ -251,7 +251,7 @@ export class ConversationShellController {
    * Async group avatar is started but not awaited by default callers that
    * continue into message loading.
    */
-  applyAfterSelection(conversation, { isCurrent = () => true } = {}) {
+  applyAfterSelection(conversation, { isCurrent = () => true, renderList = true } = {}) {
     if (this.disposed || !conversation) return null;
     this.paintProvisionalHeader(conversation);
     this.ensureDirectHeaderActions();
@@ -259,10 +259,12 @@ export class ConversationShellController {
     this.ensureGroupSettingsButton(conversation);
     // Pinned messages are already available from the chat info/menu; keep the header uncluttered.
     const avatarTask = this.applyGroupAvatar(conversation, { isCurrent });
-    try {
-      this.window?.renderConversationList?.();
-    } catch (error) {
-      this.logger?.warn?.('chat.shell.list.refresh.failed', { message: error?.message });
+    if (renderList) {
+      try {
+        this.window?.renderConversationList?.();
+      } catch (error) {
+        this.logger?.warn?.('chat.shell.list.refresh.failed', { message: error?.message });
+      }
     }
     return avatarTask;
   }
