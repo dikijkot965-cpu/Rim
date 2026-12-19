@@ -343,3 +343,107 @@ body[data-theme="new-year"] .rim-msg-react{background:rgba(243,220,162,.09)}
     border-radius:24px;
   }
 }
+
+
+/* RIM chat/profile delivery — 2026-12-19.
+   Public profiles become a full-page surface while keeping a readable content column. */
+#modalRoot:has(.rim-public-profile){
+  padding:0!important;
+  place-items:stretch!important;
+}
+#modalRoot .modal:has(.rim-public-profile){
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100vw!important;
+  max-width:none!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  margin:0!important;
+  padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:var(--bg)!important;
+  box-shadow:none!important;
+}
+.rim-public-profile{
+  flex:1 1 auto!important;
+  width:min(760px,100%)!important;
+  max-width:760px!important;
+  max-height:none!important;
+  height:100%!important;
+  margin:0 auto!important;
+  padding:0 clamp(14px,3vw,30px) 24px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.rim-public-profile-topbar{
+  position:sticky;
+  top:0;
+  z-index:4;
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;
+  gap:12px;
+  min-height:58px;
+  padding:5px 0 12px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:15px;
+  font-weight:750;
+}
+.rim-public-profile-back{
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:var(--panel);
+  color:var(--text);
+  font-size:29px;
+  line-height:1;
+}
+.rim-public-profile-topbar-spacer{width:42px;height:42px}
+.rim-public-profile-hero{
+  min-height:230px;
+  border-radius:0 0 22px 22px;
+}
+.rim-public-profile-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.rim-public-profile-actions .rim-profile-tool{
+  min-height:58px;
+  flex-direction:row;
+  justify-content:center;
+  gap:9px;
+  padding:11px;
+  font-size:13px;
+}
+@media(max-width:600px){
+  #modalRoot .modal:has(.rim-public-profile){
+    padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))!important;
+  }
+  .rim-public-profile{padding:0 12px 18px!important}
+  .rim-public-profile-hero{min-height:210px;padding:20px 12px;border-radius:0 0 19px 19px}
+  .rim-public-profile-actions{grid-template-columns:minmax(0,1fr)!important}
+  .rim-public-profile-actions .rim-profile-tool{min-height:50px;justify-content:flex-start}
+}
+body[data-theme="new-year"] .rim-public-profile-topbar{
+  border-bottom-color:rgba(243,220,162,.35);
+  background:linear-gradient(100deg,#13263b,#1d3852);
+}
+body[data-theme="new-year"] .rim-public-profile-hero{
+  background:
+    radial-gradient(circle at 8% 12%,rgba(243,220,162,.13),transparent 25%),
+    radial-gradient(circle at 92% 18%,rgba(216,241,255,.13),transparent 28%),
+    linear-gradient(145deg,#172b43,#122238);
+  border-color:rgba(243,220,162,.35);
+}
+body[data-theme="new-year"] .rim-public-profile-back{
+  border-color:rgba(243,220,162,.35);
+  color:#f3dca2;
+}
