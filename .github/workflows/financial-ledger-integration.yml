@@ -18,6 +18,7 @@ on:
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
       - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
       - 'supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql'
+      - 'supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql'
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
@@ -28,7 +29,7 @@ on:
       - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/channel-securities-migration.test.js'
       - 'tests/channel-securities-service.test.js'
-      - 'tests/channel-securities-workspace-ui.test.js'
+      - 'tests/channel-securities-workspace-ui.test.js tests/username-market-migration.test.js'
       - 'tests/financial-entry-surface.test.js'
       - 'tests/marketplace-escrow-migration.test.js'
       - 'tests/marketplace-migration.test.js'
@@ -40,7 +41,9 @@ on:
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
+      - 'tests/sql/username-market.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
+      - 'tests/username-market-migration.test.js'
   push:
     branches:
       - main
@@ -59,6 +62,7 @@ on:
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
       - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
       - 'supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql'
+      - 'supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql'
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
@@ -81,7 +85,9 @@ on:
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
+      - 'tests/sql/username-market.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
+      - 'tests/username-market-migration.test.js'
 
 permissions:
   contents: read
@@ -123,6 +129,9 @@ jobs:
           grep -q "rim_security_admin_process_bond_obligations" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
           grep -q "rim_private.process_due_bond_redemptions" supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
           test -s tests/sql/channel-securities-market.integration.sql
+          test -s supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql
+          grep -q "rim_username_market_buy" supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql
+          test -s tests/sql/username-market.integration.sql
           test -s tests/sql/marketplace.integration.sql
           grep -q "rim_market_admin_list_pending_sellers" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
           grep -q "rim_market_place_order" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
@@ -151,6 +160,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/channel-securities-market.integration.sql
+
+      - name: Exercise global username registry and atomic name exchange in isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/username-market.integration.sql
 
       - name: Exercise moderated catalogue, atomic checkout and order lifecycle in isolated PostgreSQL 17
         env:
