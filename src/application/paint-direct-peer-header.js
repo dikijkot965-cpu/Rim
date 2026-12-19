@@ -66,38 +66,25 @@ export async function paintDirectPeerHeader({
   if (titleNode) {
     titleNode.textContent = resolvedTitle;
     const username = resolved.peer?.username;
-    const openProfile = () => {
-      if (resolved.peer?.id && typeof windowRef?.showUserProfile === 'function') return windowRef.showUserProfile(resolved.peer);
-      if (username) return windowRef?.findUserByName?.(username);
-      return null;
-    };
-    titleNode.onclick = resolved.peer?.id || username ? openProfile : null;
-    if (titleNode.style) titleNode.style.cursor = titleNode.onclick ? 'pointer' : '';
-    titleNode.setAttribute?.('role', titleNode.onclick ? 'button' : 'heading');
-    titleNode.setAttribute?.('tabindex', titleNode.onclick ? '0' : '-1');
-    titleNode.setAttribute?.('aria-label', titleNode.onclick ? 'Открыть профиль ' + (username ? '@' + username : resolved.title) : resolved.title);
-    if (titleNode.onclick && titleNode.dataset && !titleNode.dataset.rimProfileKeydown) {
-      titleNode.dataset.rimProfileKeydown = '1';
-      titleNode.addEventListener?.('keydown', event => {
-        if ((event.key === 'Enter' || event.key === ' ') && typeof titleNode.onclick === 'function') {
-          event.preventDefault(); titleNode.onclick();
-        }
-      });
-    }
+    const canOpenProfile = Boolean(resolved.peer?.id || username);
+    // ConversationShellController owns click and keyboard activation for the
+    // complete header surface. Do not install a second onclick here: bubbling
+    // would otherwise open the same profile twice.
+    titleNode.onclick = null;
+    if (titleNode.style) titleNode.style.cursor = canOpenProfile ? 'pointer' : '';
+    titleNode.setAttribute?.('role', canOpenProfile ? 'button' : 'heading');
+    titleNode.setAttribute?.('tabindex', canOpenProfile ? '0' : '-1');
+    titleNode.setAttribute?.('aria-label', canOpenProfile
+      ? 'Открыть профиль ' + (username ? '@' + username : resolved.title)
+      : resolved.title);
     if (avatarNode) {
-      avatarNode.onclick = openProfile;
-      avatarNode.style && (avatarNode.style.cursor = titleNode.onclick ? 'pointer' : '');
-      avatarNode.setAttribute?.('role', titleNode.onclick ? 'button' : 'img');
-      avatarNode.setAttribute?.('tabindex', titleNode.onclick ? '0' : '-1');
-      avatarNode.setAttribute?.('aria-label', titleNode.onclick ? 'Открыть профиль ' + (username ? '@' + username : resolved.title) : resolved.title);
-      if (titleNode.onclick && avatarNode.dataset && !avatarNode.dataset.rimProfileKeydown) {
-        avatarNode.dataset.rimProfileKeydown = '1';
-        avatarNode.addEventListener?.('keydown', event => {
-          if ((event.key === 'Enter' || event.key === ' ') && typeof avatarNode.onclick === 'function') {
-            event.preventDefault(); avatarNode.onclick();
-          }
-        });
-      }
+      avatarNode.onclick = null;
+      if (avatarNode.style) avatarNode.style.cursor = canOpenProfile ? 'pointer' : '';
+      avatarNode.setAttribute?.('role', canOpenProfile ? 'button' : 'img');
+      avatarNode.setAttribute?.('tabindex', canOpenProfile ? '0' : '-1');
+      avatarNode.setAttribute?.('aria-label', canOpenProfile
+        ? 'Открыть профиль ' + (username ? '@' + username : resolved.title)
+        : resolved.title);
     }
   }
 
