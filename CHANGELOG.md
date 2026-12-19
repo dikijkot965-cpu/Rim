@@ -254,3 +254,9 @@
 - Add five E2E foreign-key hot-path indexes after isolated PostgreSQL regression coverage; preserve exact 206/206 production migration parity.
 
 - Add 13 RIN/Telegram foreign-key indexes after isolated PostgreSQL regression coverage; preserve exact 207/207 production migration parity.
+
+## RIM Market escrow and buyer protection — 2026-12-19
+
+- Stage Ledger-backed buyer escrow: order checkout reserves the buyer's balance instead of paying the seller immediately; seller settlement happens only after buyer receipt confirmation or an audited admin dispute decision.
+- Add pre-shipment cancellation, dispute opening, seller response, append-only dispute events, admin refund/release-to-seller resolution and participant/admin UI controls.
+- Keep the extension in `supabase/archive/unapplied`; require isolated PostgreSQL 17 replay and explicit production review before activation.
