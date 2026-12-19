@@ -197,7 +197,28 @@ test('public profile view reads public fields only and never queries private bir
   assert.match(html,/rim-tg-profile-details/);
   assert.match(html,/rim-tg-profile-message/);
   assert.match(html,/data-rim-profile-action="copy-username"/);
+  assert.match(html,/rim-tg-profile-id-row/);
+  assert.match(html,/data-rim-profile-action="copy-profile-id"/);
   assert.match(html,/data-rim-profile-action="secret-chat"/);
   assert.match(html,/data-rim-profile-action="add-to-group"/);
   assert.match(html,/data-rim-profile-action="close"/);
+});
+
+
+test('public profile identifier action copies the complete opaque profile ID', async () => {
+  let copied = '';
+  const notices = [];
+  const controller = new ProfileController({
+    client: {},
+    getUser: () => ({ id: 'viewer' }),
+    documentRef: { getElementById: () => null },
+    windowRef: { navigator: { clipboard: { writeText: async value => { copied = value; } } } },
+    notify: value => notices.push(value)
+  });
+  const button = { dataset: { rimProfileAction: 'copy-profile-id', profileId: '12345678-90ab-cdef' } };
+  controller.handleModalAction({ target: { closest: selector => selector === '[data-rim-profile-action]' ? button : null } });
+  await Promise.resolve();
+  assert.equal(copied, '12345678-90ab-cdef');
+  assert.deepEqual(notices, ['ID профиля скопирован.']);
+  controller.dispose();
 });
