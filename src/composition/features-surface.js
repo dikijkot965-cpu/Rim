@@ -30,7 +30,6 @@ export function bindFeaturesSurface({
   if (musicSection) musicSection.replaceChildren(musicRoot);
   else doc.body.append(musicRoot);
   const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
-  win.__RIM_MUSIC_OWNED = true;
   win.loadMusic = async () => {
     try {
       // Mount modular player into music section if present
@@ -79,7 +78,6 @@ export function bindFeaturesSurface({
       input.click();
     } catch (e) { logger?.warn?.('music.upload.failed', e); }
   };
-  lifecycle?.add?.(() => { win.__RIM_MUSIC_OWNED = false; });
   const favorites = new FavoritesWorkspace({
     db: client,
     getUser,
