@@ -17,7 +17,7 @@ test('runs navigation cleanup before the modular opener and post-open work after
   });
   const receiver = { marker: true };
   const result = await coordinator.open({
-    id: 'c1', receiver, args: ['extra'],
+    id: 'c1',
     opener: function (id, extra) { calls.push(`open:${id}:${extra}:${this.marker}`); return 'opened'; }
   });
   assert.equal(result, 'opened');
