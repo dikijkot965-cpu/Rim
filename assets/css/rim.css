@@ -3688,3 +3688,11 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 body.rim-cf-viewer-open{overflow:hidden}
 @media(max-width:600px){.rim-cf-lightbox{gap:4px;padding-inline:5px}.rim-cf-lightbox-nav{width:36px;height:42px;border-radius:12px;font-size:23px}.rim-cf-lightbox figure{width:calc(100% - 76px)}.rim-cf-lightbox-image{max-height:calc(100% - 48px);border-radius:4px}}
 @media(prefers-reduced-motion:no-preference){.rim-cf-lightbox-image{animation:rim-cf-viewer-in .16s ease-out}@keyframes rim-cf-viewer-in{from{opacity:.55;transform:scale(.985)}to{opacity:1;transform:scale(1)}}}
+
+.rim-cf-video-expand{position:absolute;right:9px;bottom:9px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(8,10,14,.72);color:#fff;font-size:17px}
+.rim-cf-media-item{position:relative}
+.rim-cf-lightbox-video{display:block;max-width:100%;max-height:calc(100% - 44px);width:auto;height:auto;border-radius:8px;background:#000;box-shadow:0 12px 50px #0008}
+.rim-cf-lightbox-video[hidden]{display:none!important}
+.rim-cf-media-tile video{display:block;width:100%;height:100%;object-fit:cover}
+.rim-cf-media-tile>i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-style:normal}
+@media(max-width:600px){.rim-cf-lightbox-video{max-height:calc(100% - 48px);border-radius:4px}}
