@@ -1,10 +1,11 @@
-## Production migration reconciliation — 2026-12-19
+## Production migration reconciliation — 2026-12-20
 
-- Live Supabase `schema_migrations`: **214 applied migrations**.
-- Repository `supabase/migrations`: **214 versioned SQL sources**.
-- Exact version parity: **214/214**; missing local sources: **0**.
+- Live Supabase `schema_migrations`: **215 applied migrations**.
+- Repository `supabase/migrations`: **215 versioned SQL sources**.
+- Exact version parity: **215/215**; missing local sources: **0**.
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
+- Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
@@ -35,7 +36,7 @@
 - Bot scheduling no longer combines the last and first pages in one poll. A short final page resets the cursor; the next tick starts from the first page. Unit coverage verifies the cursor boundary and duplicate-free rotation.
 - Root `npm run verify` now includes `npm run check:bot-runtime`, which syntax-checks `bot-runtime/server.mjs`.
 - Zlydia E2E scope hardening migration `20261218153228` and install-scoped statistics migration `20261218154535` are both applied and present in the executable migration set. PostgreSQL 17 integration exercised protected scopes and verified that ordinary-group statistics are collected only when Zlydia is installed.
-- Production Supabase migration history now reports 214 applied migrations; latest version is `20261219143747_rim_admin_notification_campaigns_v1`. The active `conversations_read_access` policy now excludes secret and pending/required E2E groups from public discovery, while preserving member/creator access. The public-join RPC independently checks the same privacy boundary and group bans. The custom bot runtime host is still not provisioned.
+- Production Supabase migration history now reports 215 applied migrations; latest version is `20261219191823_rim_security_audit_lab_and_e2e_lab_events`. The active `conversations_read_access` policy now excludes secret and pending/required E2E groups from public discovery, while preserving member/creator access. The public-join RPC independently checks the same privacy boundary and group bans. The custom bot runtime host is still not provisioned.
 - Final verification on application commit `36cc08514868a9b63e48ed4376c6ac30e2d6187b`: full build run 3462 passed (1,865/1,865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, architecture/syntax checks, Cloudflare build/package, Docker image build and container smoke tests). Platform-hardening run 775 passed; security SQL integration run 698 passed all 28 steps; Pages deployment run 3033 succeeded. Release publishing was skipped, as expected for a non-release commit. The Docker smoke test initially caught a missing `worker-utils.mjs` copy in the runtime image; the Dockerfile was corrected and the rerun passed.
 
 ## Security review — 2026-12-18
@@ -48,16 +49,16 @@
 ## Current production state — 2026-12-18
 
 - Zlydya engineering batch on `main`: owner profile editor is exposed from Settings with avatar preview; the Russian-first command runtime, moderation aliases, automatic reply-parent trigger, onboarding copy and group-analytics RPC are deployed under production migrations `20261218083541`, `20261218084124`, `20261218084224`, `20261218085319` and `20261218085334`. The analytics RPC is owner/admin-only and rejects pending/required E2E and secret groups. Separate profile/owner-navigation SQL remains under `supabase/archive/unapplied/` pending isolated validation and explicit deployment.
-- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 214 applied migrations / 214 local SQL sources / 214 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
+- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 215 applied migrations / 215 local SQL sources / 215 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 214 applied production migrations; 214 local SQL sources; 214 exact version matches; db push blocked.
+- Production migration ledger: 215 applied production migrations; 215 local SQL sources; 215 exact version matches; db push blocked.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
-- Latest applied production migration: `20261218194317_rim_public_group_directory_read_rpc`; `db_push_allowed=false`.
+- Latest applied production migration: `20261219191823_rim_security_audit_lab_and_e2e_lab_events`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
 - Legacy E2E device-directory hardening: production migration `20261217200146` revoked direct INSERT/UPDATE/DELETE from `PUBLIC`, `anon` and `authenticated` on `rim_e2e_devices`, signed/one-time prekeys and key-change events. Authenticated SELECT and service-role DML remain; live privilege checks confirm the intended grants. The active runtime uses the authenticated `rim-e2e-relay` Edge Function and `rim_e2e_relay_*` tables; the legacy direct-write repository is not wired into `src/app.js`.
 - Latest full build/verification run `50293610830` passed on application-source commit `986eac390abf203edacdc7e7de6b711c64ffb03f`: 1,846/1,846 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke (3/3), architecture/project checks (172 mapped modules), syntax checks (630 JS files), inline-script validation and Cloudflare build passed. Current `main` HEAD `9216c7d07d48da0209fafb773c47b9c372679dbb` differs from that tested commit only in two Markdown documentation files. Latest separately verified platform-hardening/security-SQL runs remain `50287803505` / `50287803449` on ancestor `8dc8456`; Android physical-device/emulator acceptance remains unverified.
