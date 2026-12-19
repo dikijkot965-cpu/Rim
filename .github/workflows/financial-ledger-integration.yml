@@ -167,14 +167,6 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/user-owned-currencies.integration.sql
 
-      - name: Exercise channel securities trading, ACT/365 coupons, bond redemption and maturity closure on isolated PostgreSQL 17
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
-            --set ON_ERROR_STOP=1 \
-            --file tests/sql/channel-securities-market.integration.sql
-
       - name: Exercise global username registry and atomic name exchange in isolated PostgreSQL 17
         env:
           PGPASSWORD: postgres
@@ -182,6 +174,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/username-market.integration.sql
+
+      - name: Exercise channel securities trading, ACT/365 coupons, bond redemption and maturity closure on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/channel-securities-market.integration.sql
 
       - name: Exercise moderated catalogue, atomic checkout and order lifecycle in isolated PostgreSQL 17
         env:
