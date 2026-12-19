@@ -202,8 +202,15 @@ export function bindConversationOpenSurface({
     } catch (error) {
       logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message });
     }
+    try { conversationShell?.closeMobileShell?.(); } catch { /* detached shell */ }
+    // The section controller is the canonical owner of the chat/list layout.
+    // Calling it also clears the "open" class, which the previous back handler
+    // left behind and which could keep the chat pane mounted over the list.
+    try { win.showSection?.('chats'); } catch (error) {
+      logger?.warn?.('chat.navigation.back_to_list.failed', { message: error?.message || String(error) });
+    }
     try { appEl()?.classList.remove('rim-chat-focus'); } catch {}
-    try { documentRef?.getElementById?.('chatWindow')?.classList.remove('mobile-active'); } catch { /* detached shell */ }
+    try { documentRef?.getElementById?.('chatWindow')?.classList.remove('open', 'mobile-active'); } catch { /* detached shell */ }
     try { documentRef?.getElementById?.('sidebar')?.classList.remove('mobile-hidden'); } catch { /* detached shell */ }
     return true;
   };
