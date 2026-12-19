@@ -123,10 +123,10 @@ let currentChannel = null;
 const translations={ru:{chats:"Чаты",channels:"Каналы",music:"Музыка",search:"Поиск...",message:"Сообщение...",settings:"Настройки",profile:"Профиль",login:"Войти",register:"Регистрация",email:"Электронная почта",password:"Пароль",private:"Только я",public:"Для всех пользователей"},be:{chats:"Чаты",channels:"Каналы",music:"Музыка",search:"Пошук...",message:"Паведамленне...",settings:"Налады",profile:"Профіль",login:"Увайсці",register:"Рэгістрацыя",email:"Электронная пошта",password:"Пароль",private:"Толькі я",public:"Для ўсіх карыстальнікаў"}};
 function tr(key){return translations[currentLanguage]?.[key]||translations.ru[key]||key;}
 function toast(message){if(window.__rimPrimitives?.toast)return window.__rimPrimitives.toast(message);const el=document.getElementById("toast");if(!el)return;el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",3000);}
-function esc(value){if(window.__rimPrimitives?.esc)return window.__rimPrimitives.esc(value);return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function initials(name){if(window.__rimPrimitives?.initials)return window.__rimPrimitives.initials(name);return (name||"?").trim().slice(0,1).toUpperCase();}
-function formatTime(value){if(!value)return"";try{return new Date(value).toLocaleTimeString(currentLanguage==="be"?"be-BY":"ru-RU",{hour:"2-digit",minute:"2-digit"});}catch{return"";}}
-function formatDate(value){if(!value)return"";try{return new Date(value).toLocaleDateString(currentLanguage==="be"?"be-BY":"ru-RU");}catch{return"";}}
+
+
+
+
 
 /* =====================================================
    AUTHENTICATION
@@ -194,7 +194,7 @@ async function getProfiles(ids){if(typeof window.getProfiles==='function'&&windo
 
 async function renderMessages(){if(typeof window.renderMessages==='function'&&window.renderMessages!==renderMessages)return window.renderMessages();toast('Модуль отрисовки сообщений ещё загружается.');}
 
-function renderMentions(text){const safe=esc(text);return safe.replace(/@([a-zA-Z0-9_]+)/g,'<span style="color:var(--gold);font-weight:700;cursor:pointer" onclick="findUserByName(\'$1\')">@$1</span>');}
+
 
 /* =====================================================
    REALTIME
