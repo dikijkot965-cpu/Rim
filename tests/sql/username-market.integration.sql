@@ -225,8 +225,16 @@ begin
  if exists(select 1 from rim_private.username_registry where handle='market_conflict_001') then
   raise exception 'conflicted handle was inserted into tradable registry';
  end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_seller_001' and status='sold') then
-  raise exception 'purchased seller handle was not marked sold';
+ if not exists(select 1 from rim_private.username_registry where handle='market_seller_001'
+  and status='claimed' and entity_type='user'
+  and entity_id='00000000-0000-4000-8000-000000000003'
+  and owner_user_id='00000000-0000-4000-8000-000000000003') then
+  raise exception 'purchased seller handle was not assigned to the buyer';
+ end if;
+ if not exists(select 1 from rim_private.username_market_listings
+  where handle='market_seller_001' and status='sold'
+   and buyer_user_id='00000000-0000-4000-8000-000000000003') then
+  raise exception 'seller listing sale state was not persisted';
  end if;
  if not exists(select 1 from rim_private.username_registry where handle='market_seller_alt_001'
   and status='claimed' and entity_type='user' and entity_id='00000000-0000-4000-8000-000000000002') then
@@ -239,8 +247,16 @@ begin
  if not exists(select 1 from rim_private.username_registry where handle='market_buyer_001' and status='unclaimed') then
   raise exception 'buyer previous handle was not released';
  end if;
- if not exists(select 1 from rim_private.username_registry where handle='market_platform_001' and status='sold') then
-  raise exception 'platform inventory purchase was not recorded as sold';
+ if not exists(select 1 from rim_private.username_registry where handle='market_platform_001'
+  and status='claimed' and entity_type='user'
+  and entity_id='00000000-0000-4000-8000-000000000003'
+  and owner_user_id='00000000-0000-4000-8000-000000000003') then
+  raise exception 'platform handle was not assigned to the buyer';
+ end if;
+ if not exists(select 1 from rim_private.username_market_listings
+  where handle='market_platform_001' and status='sold'
+   and buyer_user_id='00000000-0000-4000-8000-000000000003') then
+  raise exception 'platform listing sale state was not persisted';
  end if;
  select count(*) into v_bad from rim_private.username_market_listings
   where status='sold' and (buyer_user_id is null or financial_transaction_id is null or sold_at is null);
