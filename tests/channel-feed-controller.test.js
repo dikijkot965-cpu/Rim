@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ChannelFeedController, isCommentSwipeReplyGesture } from '../src/application/channel-feed-controller.js';
+import { ChannelFeedController, isCommentSwipeReplyGesture, sanitizeChannelMediaUrl } from '../src/application/channel-feed-controller.js';
 import { Ok, Err } from '../src/core/result.js';
 const commentReplyMigration = await fs.promises.readFile(new URL('../supabase/migrations/20261220003630_rim_channel_comment_replies.sql', import.meta.url), 'utf8');
 
@@ -730,4 +730,30 @@ test('channel comment swipe binds pointerdown and pointerup to the same pointer'
   const source = await fs.promises.readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(source, /pointerId: event\.pointerId, comment/);
   assert.match(source, /start\.pointerId != null && event\.pointerId !== start\.pointerId/);
+});
+
+test('channel media URL validation rejects executable and ambiguous schemes', () => {
+  assert.equal(sanitizeChannelMediaUrl('https://cdn.example.test/media/photo.webp'), 'https://cdn.example.test/media/photo.webp');
+  assert.equal(sanitizeChannelMediaUrl('http://localhost:54321/storage/object'), 'http://localhost:54321/storage/object');
+  assert.equal(sanitizeChannelMediaUrl('/storage/channel/photo.webp'), '/storage/channel/photo.webp');
+  for (const unsafe of [
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    '//attacker.example/media',
+    'https://user:password@example.test/media',
+    '/\\\\attacker.example/media',
+    'https://example.test/\\\\attacker.example'
+  ]) {
+    assert.equal(sanitizeChannelMediaUrl(unsafe), '', `Expected unsafe media URL to be rejected: ${unsafe}`);
+  }
+  assert.equal(sanitizeChannelMediaUrl('https://example.test/\u0000media'), '');
+});
+
+test('channel feed media rendering and viewer sanitize media URLs at their boundaries', () => {
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /const url = sanitizeChannelMediaUrl\(item\?\.media_url\)/);
+  assert.match(source, /sanitizeChannelMediaUrl\(node\.currentSrc/);
+  assert.match(source, /const source = sanitizeChannelMediaUrl\(url\)/);
+  assert.match(source, /const url=sanitizeChannelMediaUrl\(item\.media_url\)/);
 });
