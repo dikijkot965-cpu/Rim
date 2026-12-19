@@ -61,8 +61,8 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 215 applied production migrations; 219 local SQL sources; 215 exact version matches; 4 pending migrations; db push blocked.
-- Pending local migrations: 3 (`20261220003600` bidirectional Telegram channel bridge; `20261220120000` Zlydya instruction/reply ordering; `20261220130000` monotonic conversation activity watermark). All remain unapplied pending isolated replay and production schema-equivalence checks.
+- Production migration ledger: 215 applied production migrations; 219 local SQL sources; 215 exact version matches; db push blocked.
+- Pending local migrations: 4 (`20261220003600` bidirectional Telegram channel bridge; `20261220003630` channel comment replies; `20261220120000` Zlydya instruction/reply ordering; `20261220130000` monotonic conversation activity watermark). All remain unapplied pending isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
 - Latest applied production migration: `20261219191823_rim_security_audit_lab_and_e2e_lab_events`; `db_push_allowed=false`.
