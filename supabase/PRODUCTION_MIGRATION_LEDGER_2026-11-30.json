@@ -3,7 +3,7 @@
   "captured_at": "2026-12-19T14:52:24.295Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 215,
-  "repository_migration_file_count": 217,
+  "repository_migration_file_count": 218,
   "exact_version_matches": 215,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1318,15 +1318,24 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
+    "20261220003600",
     "20261220120000",
     "20261220130000"
   ],
   "unregistered_local_migration_versions": [
+    "20261220003600",
     "20261220120000",
     "20261220130000"
   ],
-  "pending_local_migration_count": 2,
+  "pending_local_migration_count": 3,
   "pending_local_migrations": [
+    {
+      "version": "20261220003600",
+      "name": "rim_telegram_channel_bridge_bidirectional",
+      "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
+      "source_status": "pending",
+      "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
+    },
     {
       "version": "20261220120000",
       "name": "rim_zladen_instruction_and_reply_order",
