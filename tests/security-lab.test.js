@@ -6,13 +6,16 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 test('security audit Edge Function is authenticated, superadmin-only and persists read-only snapshots', () => {
   const fn = read('supabase/functions/rim-security-lab/index.ts');
   assert.match(fn, /db\.auth\.getUser\(jwt\)/);
-  assert.match(fn, /eq\("role", "superadmin"\)/);
+  assert.ok(fn.includes('.eq("role","superadmin")'));
   assert.match(fn, /body\.action==="list"/);
   assert.match(fn, /db\.rpc\("rim_security_lab_snapshot"\)/);
   assert.match(fn, /rim_security_audit_runs/);
   assert.match(fn, /persisted:true/);
   assert.match(fn, /security_audit_rate_limited/);
   assert.match(fn, /Array\.isArray\(parsed\)/);
+  assert.ok(fn.includes('npm:@supabase/supabase-js@2/cors'));
+  assert.ok(fn.includes('...corsHeaders'));
+  assert.ok(fn.includes('if(configuredOwner&&auth.user.id===configuredOwner)'));
   assert.match(fn, /no exploit payloads or data mutations/);
 });
 
