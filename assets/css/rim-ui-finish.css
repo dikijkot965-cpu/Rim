@@ -284,3 +284,208 @@ textarea {
     padding-inline: clamp(20px, 5vw, 64px);
   }
 }
+
+
+/* RIM public profile — Telegram-inspired full-screen information layout. */
+#modalRoot:has(.rim-public-profile){
+  position:fixed!important;inset:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:0!important;overflow:hidden!important;
+  background:var(--bg)!important;z-index:11000!important;
+}
+#modalRoot .modal-backdrop:has(.rim-public-profile){position:fixed!important;inset:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;padding:0!important;overflow:hidden!important}
+#modalRoot .modal:has(.rim-public-profile){
+  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
+  width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:var(--bg)!important;box-shadow:none!important;
+}
+.rim-public-profile.rim-tg-profile{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:0!important;
+  width:100%!important;max-width:860px!important;height:100%!important;max-height:none!important;
+  min-height:0!important;margin:0 auto!important;padding:0 0 max(18px,env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  color:var(--text);background:var(--bg);
+}
+.rim-tg-profile .rim-public-profile-topbar{
+  position:sticky;top:0;z-index:8;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;
+  align-items:center;gap:12px;min-height:58px;padding:5px 16px;
+  border:0;border-bottom:1px solid var(--border);background:var(--panel);color:var(--text);
+  font-size:15px;font-weight:750;box-shadow:0 2px 12px rgba(0,0,0,.1);
+}
+.rim-tg-profile .rim-public-profile-back{width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:31px;font-weight:400}
+.rim-tg-profile .rim-public-profile-topbar-spacer{width:42px;height:42px}
+.rim-tg-profile-hero{
+  position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;
+  min-height:246px;padding:28px 22px 24px;overflow:hidden;color:#f7fbff;
+  background:linear-gradient(132deg,#286f9b 0%,#20577e 52%,#173d61 100%);
+}
+.rim-tg-profile-cover-art{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.rim-tg-profile-cover-art span{position:absolute;color:rgba(255,255,255,.17);font-size:52px;animation:rimProfileFloat 7s ease-in-out infinite}
+.rim-tg-profile-cover-art span:nth-child(1){right:8%;top:12%;font-size:78px}
+.rim-tg-profile-cover-art span:nth-child(2){right:34%;top:25%;font-size:38px;animation-delay:-2s}
+.rim-tg-profile-cover-art span:nth-child(3){left:10%;top:8%;font-size:30px;animation-delay:-4s}
+.rim-tg-profile-identity{display:flex;align-items:center;gap:18px;min-width:0}
+.rim-tg-profile .rim-public-profile-avatar{
+  flex:0 0 104px;width:104px;height:104px;border:3px solid rgba(255,255,255,.9);
+  border-radius:50%;background:#d9e8f4;color:#244b68;font-size:38px;
+  box-shadow:0 6px 24px rgba(0,0,0,.25),0 0 0 5px rgba(255,255,255,.12);
+}
+.rim-tg-profile .rim-public-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.rim-tg-profile-copy{display:grid;gap:7px;min-width:0}
+.rim-tg-profile-copy h2{margin:0;color:#fff;font:750 clamp(22px,5vw,30px)/1.12 Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+.rim-tg-profile-copy p{margin:0;color:rgba(239,247,255,.82);font-size:14px;overflow-wrap:anywhere}
+.rim-tg-profile-copy .rim-profile-badge{justify-self:start;margin-top:2px;border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff}
+.rim-tg-profile-message{
+  position:absolute;right:22px;bottom:-27px;z-index:3;display:grid;place-items:center;
+  width:58px;height:58px;border:0;border-radius:50%;background:#fff;color:#2678a7;
+  font-size:25px;box-shadow:0 5px 18px rgba(0,0,0,.25);transition:transform .18s ease,box-shadow .18s ease;
+}
+.rim-tg-profile-message:active{transform:scale(.94)}
+.rim-tg-profile-details{display:flex;flex-direction:column;gap:0;padding:35px 22px 8px}
+.rim-tg-profile-section-title{padding:0 0 12px;color:var(--gold2);font-size:13px;font-weight:800;letter-spacing:.02em}
+.rim-tg-profile-row{display:flex;align-items:center;gap:15px;min-height:68px;padding:10px 0;border-bottom:1px solid var(--border)}
+.rim-tg-profile-row-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--panel2);color:var(--gold2);font-size:16px}
+.rim-tg-profile-row-copy{display:grid;gap:4px;min-width:0;flex:1}
+.rim-tg-profile-row-copy b{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.rim-tg-profile-row-copy small{color:var(--muted);font-size:12px}
+.rim-tg-profile-copy{width:38px;height:38px;border:0;border-radius:50%;background:var(--panel2);color:var(--gold2);font-size:20px}
+.rim-tg-profile-copy:disabled{opacity:.35}
+.rim-tg-profile-about{padding:18px 0 14px;border-bottom:1px solid var(--border)}
+.rim-tg-profile-about>b{font-size:13px;color:var(--gold2)}
+.rim-tg-profile-about p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);font-size:14px;line-height:1.55}
+.rim-tg-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:18px 22px 24px}
+.rim-tg-profile-actions .rim-profile-tool{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:54px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);text-align:left}
+.rim-tg-profile-actions .rim-profile-tool span{font-size:20px}
+.rim-tg-profile-actions .rim-profile-tool b{font-size:13px;font-weight:650}
+@keyframes rimProfileFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-9px) rotate(5deg)}}
+@media(max-width:520px){
+  .rim-tg-profile-hero{min-height:218px;padding:24px 16px 23px}
+  .rim-tg-profile-identity{gap:13px}
+  .rim-tg-profile .rim-public-profile-avatar{width:88px;height:88px;flex-basis:88px}
+  .rim-tg-profile-message{right:16px;width:54px;height:54px}
+  .rim-tg-profile-details{padding:33px 17px 6px}
+  .rim-tg-profile-actions{grid-template-columns:minmax(0,1fr);padding:14px 17px 22px}
+  .rim-tg-profile-actions .rim-profile-tool{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){.rim-tg-profile-cover-art span,.rim-tg-profile-message{animation:none!important;transition:none!important}}
+
+/* New Year is a complete application skin: midnight blue, pine, cranberry, snow and warm gold. */
+body[data-theme="new-year"]{
+  --bg:#0a1828;--panel:#10263b;--panel2:#17344c;--surface:#21445d;
+  --text:#f3f8ff;--muted:#afc4d8;--gold:#d8b76e;--gold2:#f5dfa6;
+  --border:rgba(205,226,245,.22);--mine:#214b60;--other:#17344a;--success:#83d1a7;
+  background:radial-gradient(ellipse at 50% -18%,rgba(54,111,148,.38),transparent 58%),#0a1828!important;
+  color:var(--text);
+}
+body[data-theme="new-year"] #app{background:linear-gradient(180deg,rgba(17,48,68,.22),transparent 35%),var(--bg)}
+body[data-theme="new-year"] .topbar{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(105deg,#123b3b 0%,#153d56 48%,#253b59 100%);
+  border-bottom:1px solid rgba(238,211,150,.48);box-shadow:0 4px 20px rgba(0,0,0,.22);
+}
+body[data-theme="new-year"] .topbar::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:15px;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 5% 7px,#e6c77e 0 3px,transparent 4px),
+    radial-gradient(circle at 15% 7px,#d76f73 0 3px,transparent 4px),
+    radial-gradient(circle at 25% 7px,#d8efff 0 3px,transparent 4px),
+    radial-gradient(circle at 35% 7px,#7bc4a0 0 3px,transparent 4px),
+    radial-gradient(circle at 45% 7px,#e6c77e 0 3px,transparent 4px),
+    radial-gradient(circle at 55% 7px,#d76f73 0 3px,transparent 4px),
+    radial-gradient(circle at 65% 7px,#d8efff 0 3px,transparent 4px),
+    radial-gradient(circle at 75% 7px,#7bc4a0 0 3px,transparent 4px),
+    radial-gradient(circle at 85% 7px,#e6c77e 0 3px,transparent 4px),
+    radial-gradient(circle at 95% 7px,#d76f73 0 3px,transparent 4px),
+    linear-gradient(174deg,transparent 0 4px,rgba(243,220,165,.85) 4px 5px,transparent 6px);
+  filter:drop-shadow(0 1px 5px rgba(245,223,166,.55));animation:rimHolidayLights 2.8s ease-in-out infinite alternate;
+}
+body[data-theme="new-year"] .topbar>*{position:relative;z-index:1}
+body[data-theme="new-year"] .brand-title::before{content:"🎄 ";font-size:18px}
+body[data-theme="new-year"] .brand-title::after{content:" ❄ ✨";font-size:14px;color:#f5dfa6;letter-spacing:2px}
+body[data-theme="new-year"] .sidebar,
+body[data-theme="new-year"] .chat-window{background:linear-gradient(160deg,#10283b,#0d1d30 78%)}
+body[data-theme="new-year"] .tabbar{background:#10263b;border-color:rgba(230,205,151,.22)}
+body[data-theme="new-year"] .tabbar button[aria-current="page"]{
+  color:#f5dfa6;background:linear-gradient(130deg,rgba(31,103,87,.55),rgba(46,83,121,.55));
+  border-color:rgba(239,213,158,.42);box-shadow:inset 0 1px rgba(255,255,255,.08);
+}
+body[data-theme="new-year"] .chat-item{border-bottom-color:rgba(201,222,240,.12)}
+body[data-theme="new-year"] .chat-item.active{
+  background:linear-gradient(100deg,rgba(33,111,88,.42),rgba(191,151,80,.13));border-left:3px solid #e6c77e;
+}
+body[data-theme="new-year"] .chat-head{
+  background:linear-gradient(105deg,#123c3b,#173c58 58%,#253b59);border-bottom:1px solid rgba(239,213,158,.42);
+}
+body[data-theme="new-year"] .chat-head-call-group{border-color:rgba(245,223,166,.38);background:rgba(6,23,36,.42)}
+body[data-theme="new-year"] .chat-head-call-group .rim-chat-call-placeholder{color:#f5dfa6;border-color:rgba(245,223,166,.35)}
+body[data-theme="new-year"] .chat-head-actions-right .icon-btn{color:#eaf3ff}
+body[data-theme="new-year"] .message{border:1px solid rgba(205,226,245,.16);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+body[data-theme="new-year"] .message.mine{background:linear-gradient(135deg,#1d5149,#1e455d);border-color:rgba(142,207,173,.28)}
+body[data-theme="new-year"] .message:not(.mine){background:linear-gradient(135deg,#18364e,#152c43)}
+body[data-theme="new-year"] .composer-area{background:linear-gradient(180deg,#0d2032,#10283c);border-top:1px solid rgba(239,213,158,.3)}
+body[data-theme="new-year"] .composer{border:1px solid rgba(239,213,158,.32);background:#17334b;box-shadow:0 0 0 3px rgba(214,181,111,.07)}
+body[data-theme="new-year"] .composer-input{color:#f3f8ff}
+body[data-theme="new-year"] .composer-input::placeholder{color:#a9bfd3}
+body[data-theme="new-year"] .primary-btn,
+body[data-theme="new-year"] .rim-create-fab{
+  color:#182d3e;background:linear-gradient(135deg,#d9bd7a,#f6e5b4);
+  border-color:#eed79d;box-shadow:0 5px 18px rgba(0,0,0,.2),0 0 0 3px rgba(237,213,158,.08);
+}
+body[data-theme="new-year"] .action-btn,
+body[data-theme="new-year"] .icon-btn{border-color:rgba(205,226,245,.18)}
+body[data-theme="new-year"] .rim-seasonal-sticker{filter:drop-shadow(0 3px 4px rgba(0,0,0,.22))}
+body[data-theme="new-year"] .sticker-panel{
+  border:1px solid rgba(239,213,158,.42);background:linear-gradient(145deg,#123e3d,#173c5a 65%,#263b58);
+  box-shadow:0 12px 28px rgba(0,0,0,.25);
+}
+body[data-theme="new-year"] .sticker-panel::before{content:"🎄  ✨  ❄  ПРАЗДНИЧНЫЕ СТИКЕРЫ  ❄  ✨  🎁";color:#f5dfa6}
+body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker{
+  display:grid!important;border:1px solid rgba(239,213,158,.28);border-radius:15px;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(26,86,94,.38));
+  box-shadow:inset 0 1px rgba(255,255,255,.09);font-size:29px;
+}
+body[data-theme="new-year"] .rim-tg-profile-hero{background:linear-gradient(130deg,#12483e 0%,#16435a 55%,#263c59 100%);border-bottom:1px solid rgba(245,223,166,.4)}
+body[data-theme="new-year"] .rim-tg-profile-cover-art span{color:rgba(245,223,166,.22)}
+body[data-theme="new-year"] .rim-tg-profile-message{color:#1a3b4e;background:linear-gradient(135deg,#f6e5b4,#d8b76e)}
+body[data-theme="new-year"] .rim-tg-profile-row-icon{background:linear-gradient(145deg,#174a43,#203e5a);color:#f5dfa6}
+body[data-theme="new-year"] .rim-public-profile-topbar{background:#10263b;border-color:rgba(245,223,166,.24)}
+body[data-theme="new-year"] #app::before{
+  content:"";position:fixed;inset:0;z-index:29;pointer-events:none;opacity:.52;
+  background-image:
+    radial-gradient(2px 2px at 18px 26px,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 86px 114px,#fff 98%,transparent),
+    radial-gradient(2px 2px at 158px 62px,#fff 98%,transparent),
+    radial-gradient(1px 1px at 224px 164px,#d9edff 98%,transparent),
+    radial-gradient(2px 2px at 286px 42px,#f5dfa6 98%,transparent),
+    radial-gradient(1.5px 1.5px at 44px 178px,#fff 98%,transparent);
+  background-size:320px 210px;animation:rimSnowDrift 13s linear infinite;
+}
+body[data-theme="new-year"] #app::after{
+  content:"❄  ✦  🎁";position:fixed;right:15px;top:calc(68px + env(safe-area-inset-top));
+  z-index:31;pointer-events:none;color:#f5dfa6;font-size:16px;letter-spacing:5px;
+  text-shadow:0 0 12px rgba(245,223,166,.65);animation:rimWinterTwinkle 3s ease-in-out infinite;
+}
+@keyframes rimHolidayLights{from{filter:drop-shadow(0 0 2px rgba(245,223,166,.25))}to{filter:drop-shadow(0 0 8px rgba(245,223,166,.7))}}
+@media(prefers-reduced-motion:reduce){
+  body[data-theme="new-year"] .topbar::before,
+  body[data-theme="new-year"] #app::before,
+  body[data-theme="new-year"] #app::after{animation:none!important}
+}
+
+/* Call placeholder is intentionally separated from search and overflow. */
+.chat-head-call-group{
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  margin-left:auto;padding:0 7px;border-left:1px solid var(--border);border-right:1px solid var(--border);
+  border-radius:12px;background:color-mix(in srgb,var(--panel2) 76%,transparent);
+}
+.chat-head-call-group .rim-chat-call-placeholder{
+  display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--border);
+  border-radius:11px;color:var(--muted);opacity:.82;font-size:17px;cursor:not-allowed;
+}
+.chat-head-call-group .rim-chat-call-placeholder:disabled{opacity:.82}
+.chat-head-actions-right{margin-left:0;padding-left:7px;border-left:0}
+@media(max-width:420px){
+  .chat-head-call-group{padding-inline:4px;border-radius:10px}
+  .chat-head-call-group .rim-chat-call-placeholder{width:34px;height:36px;border-radius:10px}
+  .chat-head-actions-right{padding-left:4px}
+}
