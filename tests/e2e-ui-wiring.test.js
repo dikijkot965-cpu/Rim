@@ -40,6 +40,7 @@ test('E2E diagnostics are wired to the protected conversation lifecycle and admi
   assert.match(admin, /rimLoadE2EDiagnostics/);
   assert.match(reporter, /rim_e2e_diagnostics/);
   assert.match(reporter, /body\|text\|cipher/);
+  assert.match(app, /diagnostics: e2eDiagnostics/);
 });
 
 test('E2E Live Lab supports secret direct, private group and private channel round-trip checks', () => {
@@ -51,7 +52,12 @@ test('E2E Live Lab supports secret direct, private group and private channel rou
   assert.match(lab, /sendDirect\(targetId, testText/);
   assert.match(lab, /sendGroup\(memberIds, testText, \{ conversationId, scopeType: selectedScope/);
   assert.match(lab, /e2e_mode !== 'required'/);
-  assert.match(lab, /E2E LIVE TEST/);
+  assert.match(lab, /RIM_E2E_LAB_TEST/);
+  assert.match(lab, /lab_test_started/);
+  assert.match(lab, /lab_test_sent/);
+  assert.match(lab, /lab_test_received/);
+  assert.match(lab, /parseE2ELabMarker/);
+  assert.match(lab, /if \(detail\.eventName !== 'received'\) return/);
 });
 
 
