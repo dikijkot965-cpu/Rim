@@ -16,7 +16,7 @@
 <script src="./assets/js/supabase-client.bundle.js?v=4.1.8.243-final1"></script>
 
 
-<link href="assets/css/rim.css?v=4.1.8.243-group-directory1" rel="stylesheet"/><link href="assets/css/rim-architecture.css?v=4.1.8.243-final1" rel="stylesheet"/><link href="assets/css/rim-finance-workspace.css?v=4.1.8.246" rel="stylesheet"/><link href="assets/css/rim-channel-telegram.css?v=4.1.8.243-final1" rel="stylesheet"/><link href="assets/css/rim-music-workspace.css?v=4.1.8.248" rel="stylesheet"/><link href="assets/css/rim-seasonal-ui.css?v=20261219-rim-chat-profile-ui-1" rel="stylesheet"/><link href="assets/css/rim-ui-finish.css?v=20261219-1" rel="stylesheet"/></head>
+<link href="assets/css/rim.css?v=20261219-rim-winter-ui-2" rel="stylesheet"/><link href="assets/css/rim-architecture.css?v=4.1.8.243-final1" rel="stylesheet"/><link href="assets/css/rim-finance-workspace.css?v=4.1.8.246" rel="stylesheet"/><link href="assets/css/rim-channel-telegram.css?v=4.1.8.243-final1" rel="stylesheet"/><link href="assets/css/rim-music-workspace.css?v=4.1.8.248" rel="stylesheet"/><link href="assets/css/rim-seasonal-ui.css?v=20261219-rim-winter-ui-2" rel="stylesheet"/><link href="assets/css/rim-ui-finish.css?v=20261219-rim-winter-ui-2" rel="stylesheet"/></head>
 <body data-theme="imperial">
 <div id="authScreen">
 <div class="auth-card">
@@ -36,7 +36,7 @@
 <label class="field-label" for="signupLanguage">Язык интерфейса</label>
 <select class="field" id="signupLanguage"><option value="ru">Русский</option><option value="be">Беларуская</option><option value="pl">Polski</option><option value="fi">Suomi</option><option disabled="" value="zh">中文 — в разработке</option><option value="en">English</option></select>
 <label class="field-label" for="signupTheme">Оформление</label>
-<select class="field" id="signupTheme"><option value="imperial">Имперская тема</option><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="halloween">Хэллоуинская 🎃</option></select>
+<select class="field" id="signupTheme"><option value="imperial">Имперская тема</option><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="halloween">Хэллоуинская 🎃</option><option value="new-year">🎄 Новогодняя · снег, огни и декор</option></select>
 <div class="feature-small">Эти параметры сохранятся после подтверждения почты.</div>
 </details>
 <div style="display:flex;gap:8px;margin-top:16px">
@@ -136,8 +136,10 @@
 </div>
 
 <div class="chat-head-actions chat-head-actions-left" id="rimChatHeadActionsLeft" aria-hidden="true"></div>
-<div class="chat-head-actions chat-head-actions-right" id="rimChatHeadActionsRight" aria-label="Действия переписки">
+<div class="chat-head-call-group" aria-label="Звонки">
   <button class="icon-btn rim-chat-call-placeholder" type="button" id="rimChatCallPlaceholder" disabled aria-disabled="true" title="Звонки скоро появятся" aria-label="Звонки пока недоступны">☎</button>
+</div>
+<div class="chat-head-actions chat-head-actions-right" id="rimChatHeadActionsRight" aria-label="Действия переписки">
   <button class="icon-btn" type="button" id="rimChatSearchButton" data-rim-header-action onclick="rimSearchInConversation()" title="Поиск по переписке" aria-label="Поиск по переписке">⌕</button>
   <button class="icon-btn" type="button" id="rimChatMoreBtn" data-rim-header-action onclick="rimOpenChatMenu()" title="Действия чата" aria-label="Действия чата" hidden>⋮</button>
 </div>
@@ -172,6 +174,11 @@
 <button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Фейерверк" onclick="sendSticker('🎆')">🎆</button>
 <button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Свеча" onclick="sendSticker('🕯️')">🕯️</button>
 <button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Новогодний носок" onclick="sendSticker('🧦')">🧦</button>
+<button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Новогодний бант" onclick="sendSticker('🎀')">🎀</button>
+<button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Леденец" onclick="sendSticker('🍭')">🍭</button>
+<button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Праздничная хлопушка" onclick="sendSticker('🎉')">🎉</button>
+<button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Омела" onclick="sendSticker('🌿')">🌿</button>
+<button class="sticker-choice rim-seasonal-sticker" type="button" aria-label="Новогодний колпак" onclick="sendSticker('🧑‍🎄')">🧑‍🎄</button>
 </div>
 <div class="composer grok-style">
   <button class="rim-plus-btn" type="button" id="rimAttachBtn" title="Вложения" aria-label="Вложения">+</button>
@@ -604,7 +611,7 @@ window.__RIM_LEGACY_CONTEXT = Object.freeze({
 try { window.__rimMirrorLegacyState?.(); } catch (_) {}
 </script>
 <script type="module" src="./assets/js/rim-auth-entrypoint.js?v=4.1.8.243-final1"></script>
-<script type="module" src="./assets/js/rim-app.bundle.js?v=20261219-rim-profile-ui-1"></script>
+<script type="module" src="./assets/js/rim-app.bundle.js?v=20261219-rim-winter-ui-2"></script>
 <script type="module" src="./assets/js/rim-auth-zladen-bridge.js?v=4.1.8.243-final1"></script>
 <script type="module" src="./assets/js/rim-rin-bridge.js?v=4.1.8.237-rin-feedback-forward"></script>
 
