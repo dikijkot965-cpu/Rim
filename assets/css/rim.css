@@ -3701,3 +3701,16 @@ body.rim-cf-viewer-open{overflow:hidden}
 .rim-cf-forward-target{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);text-align:left}
 .rim-cf-forward-target:hover,.rim-cf-forward-target:focus-visible{border-color:var(--gold);outline:none;background:var(--surface)}
 .rim-cf-forward-target:disabled{opacity:.55}
+
+
+/* Channel reaction picker: compact categories, searchable emoji labels and keyboard-friendly targets. */
+.rim-cf-reaction-picker{display:grid;gap:8px;max-width:min(100%,390px);padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface,#fff);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.rim-cf-emoji-categories{display:flex;gap:5px;overflow-x:auto;padding:1px 0 5px;scrollbar-width:thin}
+.rim-cf-emoji-categories button{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;padding:5px 9px;background:transparent;color:inherit;font-size:11px}
+.rim-cf-emoji-categories button.active{background:var(--accent-soft,rgba(120,100,180,.14));border-color:var(--accent,#8b78c5);font-weight:700}
+.rim-cf-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:210px;overflow-y:auto}
+.rim-cf-emoji-grid button{min-width:0;aspect-ratio:1;border:0;border-radius:8px;background:transparent;font-size:23px}
+.rim-cf-emoji-grid button:hover,.rim-cf-emoji-grid button:focus-visible{background:var(--surface-hover,rgba(120,100,180,.14));outline:2px solid var(--accent,#8b78c5);outline-offset:-2px}
+.rim-cf-emoji-grid button[hidden]{display:none}
+.rim-cf-emoji-results{min-height:1em;color:var(--muted,#888);font-size:11px}
+@media(max-width:520px){.rim-cf-reaction-picker{max-width:calc(100vw - 42px)}.rim-cf-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
