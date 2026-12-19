@@ -57,12 +57,10 @@ export function bindChannelsSurface({
     logger
   });
   container.value('channelDirectory', channelDirectory);
-  win.__RIM_CHANNEL_DIRECTORY_OWNED = true;
   win.loadChannels = () => channelDirectory.load();
   win.rimFilterChannels = mode => channelDirectory.setScope(mode);
   lifecycle?.add?.(() => {
-    win.__RIM_CHANNEL_DIRECTORY_OWNED = false;
-    channelDirectory.dispose();
+      channelDirectory.dispose();
   });
 
   const channelFeed = new ChannelFeedController({
@@ -76,7 +74,6 @@ export function bindChannelsSurface({
     notify
   });
   container.value('channelFeed', channelFeed);
-  win.__RIM_CHANNEL_FEED_OWNED = true;
   win.openChannel = id => channelFeed.open(id);
   win.rimCloseChannelFull = () => channelFeed.close();
   win.rimLoadChannelComments = (button, postId) => channelFeed.loadComments(button, postId);
@@ -85,8 +82,7 @@ export function bindChannelsSurface({
   win.rimReactChannelPost = (postId, emoji) => channelFeed.reactToPost(postId, emoji);
   win.reactToPost = (postId, emoji) => channelFeed.reactToPost(postId, emoji);
   lifecycle?.add?.(() => {
-    win.__RIM_CHANNEL_FEED_OWNED = false;
-    if (win.__rimCanPerformPlaintextChannelOperation === canPerformPlaintextChannelOperation) {
+      if (win.__rimCanPerformPlaintextChannelOperation === canPerformPlaintextChannelOperation) {
       delete win.__rimCanPerformPlaintextChannelOperation;
     }
     channelFeed.dispose();
@@ -125,7 +121,6 @@ export function bindChannelsSurface({
     logger
   });
   container.value('channelCommands', channelCommands);
-  win.__RIM_CHANNEL_COMMANDS_OWNED = true;
 
   const report = result => reportChannelCommand(result, { notify, logger });
   win.rimJoinChannel = async id => {
@@ -205,7 +200,6 @@ export function bindChannelsSurface({
     return result;
   };
 
-  lifecycle?.add?.(() => { win.__RIM_CHANNEL_COMMANDS_OWNED = false; });
   logger?.info?.('composition.channelsSurface.bound', {});
 
   return {
