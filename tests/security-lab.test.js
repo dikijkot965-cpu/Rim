@@ -13,7 +13,8 @@ test('security audit Edge Function is authenticated, superadmin-only and persist
   assert.match(fn, /persisted:true/);
   assert.match(fn, /security_audit_rate_limited/);
   assert.match(fn, /Array\.isArray\(parsed\)/);
-  assert.ok(fn.includes('npm:@supabase/supabase-js@2/cors'));
+  assert.ok(fn.includes('const corsHeaders='));
+  assert.ok(fn.includes('Access-Control-Allow-Origin'));
   assert.ok(fn.includes('...corsHeaders'));
   assert.ok(fn.includes('if(configuredOwner&&auth.user.id===configuredOwner)'));
   assert.match(fn, /no exploit payloads or data mutations/);
