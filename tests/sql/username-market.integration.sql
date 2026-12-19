@@ -125,7 +125,7 @@ begin
  end if;
  if not exists(select 1 from rim_private.username_registry where handle='market_buyer_001'
   and status='unclaimed' and owner_user_id is null) then
-  raise exception 'buyer's previous username was not released';
+  raise exception 'buyer previous username was not released';
  end if;
  v_replay:=public.rim_username_market_buy(v_listing,'username-buy-test-0001');
  if (v_replay->>'replayed')::boolean is distinct from true then
@@ -198,6 +198,7 @@ begin
  perform set_config('request.jwt.claim.sub',u2::text,false);
  v_result:=public.rim_username_market_create_listing('market_seller_alt_001','market_seller_alt_003',300,'USR2');
  v_expiring_listing:=(v_result->>'listing_id')::uuid;
+ if v_expiring_listing is null then raise exception 'expiry listing creation failed'; end if;
 end
 $username_market$;
 reset role;
