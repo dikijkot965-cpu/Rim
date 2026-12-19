@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove duplicate creation fallback
+
+- Removed the redundant `rim-creation-fallback.js` runtime script and its HTML entrypoint. Feed composer open/close, draft persistence, media handling and publishing already have canonical handlers in the main Feed controller and `FeedPostCommandService`.
+- Confirmed the fallback's local-only Feed renderer was unreachable during normal startup because the inline Feed renderer is registered first; its fallback-create selector had no matching markup.
+- Added a regression test to prevent the retired script from being reintroduced and to preserve the canonical Feed publisher wiring.
+
 ## Unreleased — исправление публикации интерфейса и ID публичного профиля — 2026-12-19
 
 - Исправлена причина незаметных изменений: исходные ES-модули обновлялись, но собранный браузерный bundle не публиковался без отдельного release-коммита.
