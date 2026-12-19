@@ -54,7 +54,7 @@ test('E2E Live Lab supports secret direct, private group and private channel rou
   assert.match(lab, /RIM_E2E_LAB_TEST/);
   assert.match(lab, /lab_test_started/);
   assert.match(lab, /lab_test_sent/);
-  assert.match(lab, /lab_test_received/);
+  assert.doesNotMatch(lab, /lab_test_received/);
   assert.match(lab, /parseE2ELabMarker/);
   assert.match(app, /e2eDiagnostics\.record\('lab_test_received'/);
   assert.match(app, /rim:e2e-lab-audit-result/);
