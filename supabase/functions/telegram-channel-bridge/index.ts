@@ -596,7 +596,7 @@ async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
 
       if (post.image_path) {
         const imagePath = String(post.image_path);
-        if (!imagePath.startsWith("channels/" + String(post.channel_id) + "/") || imagePath.includes("..") || imagePath.includes("\\\\")) {
+        if (!imagePath.startsWith("channels/" + String(post.channel_id) + "/") || imagePath.includes("..") || imagePath.includes("\\")) {
           throw new Error("telegram_outbound_media_path_invalid");
         }
         const { data: signed, error: signedError } = await db.storage.from("chat-files")
