@@ -14,7 +14,11 @@ const EVENT_MAP = Object.freeze({
   lab_encrypted_test_sent: 'message_send',
   message_decrypted: 'message_received',
   message_decrypt_unrecognized: 'message_decrypt_error',
-  runtime_signed_out: 'relay_state'
+  runtime_signed_out: 'relay_state',
+  lab_test_started: 'lab_test_started',
+  lab_test_sent: 'lab_test_sent',
+  lab_test_received: 'lab_test_received',
+  lab_test_failed: 'lab_test_failed'
 });
 const STATUS_MAP = Object.freeze({ success: 'ok', info: 'ok', warning: 'warning', error: 'error', connected: 'connected', disconnected: 'disconnected' });
 
@@ -32,7 +36,7 @@ export class E2EDiagnosticsReporter {
   record(event, { status = 'info', code = null, conversationId = null, deviceId = 1, latencyMs = null, metadata = {} } = {}) {
     const userId = String(this.getUser?.()?.id || '');
     if (!userId || !this.client?.from) return Promise.resolve(false);
-    const safeEvent = EVENT_MAP[String(event || '')] || (['runtime_start', 'runtime_ready', 'runtime_error', 'message_send', 'message_received', 'message_decrypt_error', 'device_register', 'relay_state', 'device_link', 'device_sync'].includes(String(event)) ? String(event) : 'runtime_error');
+    const safeEvent = EVENT_MAP[String(event || '')] || (['runtime_start', 'runtime_ready', 'runtime_error', 'message_send', 'message_received', 'message_decrypt_error', 'device_register', 'relay_state', 'device_link', 'device_sync', 'lab_test_started', 'lab_test_sent', 'lab_test_received', 'lab_test_failed'].includes(String(event)) ? String(event) : 'runtime_error');
     const safeStatus = STATUS_MAP[String(status)] || 'ok';
     const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}`;
     const at = this.now();
