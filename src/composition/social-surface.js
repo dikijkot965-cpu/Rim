@@ -48,7 +48,6 @@ export function bindSocialSurface({
     logger
   });
   container?.value?.('directChat', directChat);
-  win.__RIM_DIRECT_CHAT_OWNED = true;
   win.showUserProfile = async profile => {
     if (typeof win.openUserProfile === 'function' && profile?.id) return win.openUserProfile(profile.id);
     const name = profile?.display_name || profile?.username || 'Пользователь';
@@ -145,8 +144,7 @@ export function bindSocialSurface({
     secretDirectPickerRoot?.removeEventListener?.('click', handleSecretDirectPickerClick);
     secretDirectPickerRoot?.removeEventListener?.('keydown', handleSecretDirectPickerKeydown);
     if (win.newSecretDirectChat === openSecretDirectPicker) delete win.newSecretDirectChat;
-    win.__RIM_DIRECT_CHAT_OWNED = false;
-  });
+    });
 
   const reportService = new ReportService({
     client,
