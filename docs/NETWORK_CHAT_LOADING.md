@@ -29,3 +29,16 @@ The modular message renderer previously awaited both profile lookup and all sign
 4. Disable network briefly and restore it.
 5. Confirm text remains visible if media signing fails and the UI reports a recoverable media error rather than spinning forever.
 6. Capture the browser console and network request status for any remaining failure.
+
+
+## Same direct-message reopen regression — 2026-12-19
+
+A second lifecycle issue was identified beyond the history query itself: `backToChats()` invalidates the timeline and starts asynchronous Realtime teardown without awaiting it. A fast reopen of the same direct conversation could request a new channel with the same topic while the old `removeChannel()` call was still pending.
+
+`MessageTimelineController.detachSubscription()` now serializes teardown through a shared promise. A new subscription waits for the previous channel removal, including when a second teardown call sees that the channel reference has already been cleared. This preserves the existing request-sequence and subscription-epoch guards.
+
+Regression coverage:
+- `tests/message-timeline-controller.test.js`: reopening waits for the previous same-topic channel teardown.
+- `tests/conversation-open-service.test.js`: reopening the same direct conversation reloads its timeline and forces a fresh Realtime subscription.
+
+Manual acceptance still required on the deployed browser: open a direct chat, return to the list, reopen the same chat immediately, then repeat with another direct chat and a slow network. Confirm the history renders and Realtime receives a new message.
