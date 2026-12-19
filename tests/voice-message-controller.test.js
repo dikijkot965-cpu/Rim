@@ -435,3 +435,35 @@ test('voice upload validates the captured conversation again at the send boundar
   assert.equal(controller.sending, false);
   controller.dispose();
 });
+
+
+test('cancelling while microphone permission is pending never starts a recorder later', async () => {
+  let resolvePermission;
+  let recorderConstructions = 0;
+  let stoppedTracks = 0;
+  const stream = { getTracks: () => [{ stop() { stoppedTracks += 1; } }] };
+  const controller = new VoiceMessageController({
+    client: {},
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
+    mediaDevices: { getUserMedia: () => new Promise(resolve => { resolvePermission = resolve; }) },
+    MediaRecorderImpl: class {
+      constructor() { recorderConstructions += 1; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+    },
+    notify: () => {},
+    documentRef: { getElementById() { return null; } }
+  });
+  const starting = controller.toggleRecording();
+  await Promise.resolve();
+  assert.equal(controller.starting, true);
+  assert.equal(controller.cancelRecording(), true);
+  resolvePermission(stream);
+  await starting;
+  assert.equal(recorderConstructions, 0);
+  assert.equal(stoppedTracks, 1);
+  assert.equal(controller.starting, false);
+  assert.equal(controller.recorder, null);
+  assert.equal(controller.preview, null);
+  controller.dispose();
+});
