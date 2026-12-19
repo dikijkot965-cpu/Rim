@@ -14,7 +14,10 @@ test('app owns conversation shell after open', () => {
   assert.match(session, /__RIM_CONVERSATION_SHELL_OWNED\s*=\s*true/);
   assert.match(app, /bindConversationOpenSurface/);
   const openSurface = readFileSync(join(root, 'src/composition/conversation-open-surface.js'), 'utf8');
-  assert.match(openSurface, /applyAfterSelection/);
+  const openService = readFileSync(join(root, 'src/application/conversation-open-service.js'), 'utf8');
+  assert.match(openService, /applyAfterSelection\\(chat/);
+  assert.match(openService, /renderList: false/);
+  assert.doesNotMatch(openSurface, /applyAfterSelection\\(activeAfterOpen/);
   assert.match(app, /4\.1\.8-iteration\.163/);
 });
 
