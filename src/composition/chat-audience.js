@@ -1,8 +1,7 @@
 /**
  * Composition root fragment: chat info + pinned messages.
- * Binds ChatInfoController and PinnedMessagesController to window entrypoints
- * and ownership flags. When these flags are set, legacy dual-binds must not
- * reassign the same entrypoints.
+ * Binds the single ChatInfoController and PinnedMessagesController instances
+ * to the public browser entrypoints through explicit injected state ports.
  */
 import { ChatInfoController } from '../application/chat-info-controller.js';
 import { PinnedMessagesController } from '../application/pinned-messages-controller.js';
@@ -21,6 +20,11 @@ export function bindChatAudience({
   client,
   getUser,
   notify,
+  getActiveConversation = () => null,
+  getConversationList = () => null,
+  getProfiles = null,
+  conversationTitle = null,
+  showModal = null,
   logger,
   container,
   lifecycle,
@@ -31,13 +35,16 @@ export function bindChatAudience({
   const chatInfo = new ChatInfoController({
     client,
     getUser,
-    getActiveConversation: () => win.activeConversation || win.__RIM_LEGACY_CONTEXT?.getActiveConversation?.() || null,
-    getProfiles: typeof win.getProfiles === 'function' ? (ids) => win.getProfiles(ids) : null,
-    conversationTitle: typeof win.conversationTitle === 'function' ? (c) => win.conversationTitle(c) : null,
+    getActiveConversation,
+    getConversationList,
+    getProfiles,
+    conversationTitle,
+    showModal,
     notify,
     logger
   });
   container?.value?.('chatInfo', chatInfo);
+  lifecycle?.add?.(() => chatInfo.dispose?.());
   win.openChatInfo = async () => {
     const result = await chatInfo.open();
     if (!result.ok && result.error?.message) notify?.(result.error.message);
