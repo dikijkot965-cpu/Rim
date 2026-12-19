@@ -1,6 +1,8 @@
 const RPC=Object.freeze({
   registerSeller:'rim_market_register_seller',createProduct:'rim_market_create_product',
-  listProducts:'rim_market_list_products',placeOrder:'rim_market_place_order',
+  listProducts:'rim_market_list_products',pendingSellers:'rim_market_admin_list_pending_sellers',
+  pendingProducts:'rim_market_admin_list_pending_products',reviewSeller:'rim_market_admin_review_seller',
+  moderateProduct:'rim_market_admin_moderate_product',placeOrder:'rim_market_place_order',
   shipOrder:'rim_market_seller_ship_order',completeOrder:'rim_market_complete_order',
   createReview:'rim_market_create_review',myOrders:'rim_market_my_orders'
 });
@@ -17,6 +19,10 @@ export class MarketplaceRepository {
     p_requires_age_verification:input.requiresAgeVerification
   });}
   listProducts({query='',category=null,limit=30,offset=0}={}){return this.call(RPC.listProducts,{p_query:query,p_category:category,p_limit:limit,p_offset:offset});}
+  listPendingSellers(limit=50){return this.call(RPC.pendingSellers,{p_limit:limit});}
+  listPendingProducts(limit=50){return this.call(RPC.pendingProducts,{p_limit:limit});}
+  reviewSeller({sellerId,status}){return this.call(RPC.reviewSeller,{p_seller_id:sellerId,p_status:status});}
+  moderateProduct({productId,status,note}){return this.call(RPC.moderateProduct,{p_product_id:productId,p_status:status,p_note:note});}
   placeOrder({productId,quantity,idempotencyKey}){return this.call(RPC.placeOrder,{p_product_id:productId,p_quantity:quantity,p_idempotency_key:idempotencyKey});}
   shipOrder(orderId){return this.call(RPC.shipOrder,{p_order_id:orderId});}
   completeOrder(orderId){return this.call(RPC.completeOrder,{p_order_id:orderId});}
