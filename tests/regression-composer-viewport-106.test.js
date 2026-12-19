@@ -24,6 +24,8 @@ test('bootstrap dual-binds composer and viewport', () => {
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(shell, /composerChrome\.bindGlobals\(\)/);
   assert.match(shell, /viewport\.bindGlobals\(\)/);
+  assert.match(boot, /Модуль редактора сообщений ещё не готов/);
+  assert.doesNotMatch(boot, /event\.key==='Enter'/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
 });
