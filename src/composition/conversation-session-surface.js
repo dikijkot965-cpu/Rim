@@ -70,6 +70,9 @@ export function bindConversationSessionSurface({
     logger
   });
   container?.value?.('conversationState', conversationState);
+  // Startup list load waits for this projection before painting, so the first
+  // visible order already reflects last-message activity.
+  conversationList.hydrateActivity = ids => conversationState.hydrateActivity(ids);
   lifecycle?.add?.(() => conversationState.stopRealtime?.());
 
   const conversationShell = new ConversationShellController({
