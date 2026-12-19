@@ -2,7 +2,8 @@ const RPC=Object.freeze({
   issue:'rim_security_issue_instrument',markets:'rim_security_list_markets',
   snapshot:'rim_security_market_snapshot',positions:'rim_security_my_positions',
   orders:'rim_security_my_orders',place:'rim_security_place_limit_order',
-  cancel:'rim_security_cancel_order'
+  cancel:'rim_security_cancel_order',cashflows:'rim_security_my_bond_cashflows',
+  obligations:'rim_security_admin_list_bond_obligations',processObligations:'rim_security_admin_process_bond_obligations'
 });
 
 /** RPC-only adapter; all financial writes remain server-authoritative. */
@@ -38,6 +39,9 @@ export class ChannelSecuritiesRepository {
     });
   }
   cancelOrder(orderId){return this.#rpc(RPC.cancel,{p_order_id:orderId});}
+  async getMyBondCashflows(limit=50){const data=await this.#rpc(RPC.cashflows,{p_limit:limit});return Array.isArray(data)?data:[];}
+  async listAdminBondObligations(limit=100){const data=await this.#rpc(RPC.obligations,{p_limit:limit});return Array.isArray(data)?data:[];}
+  processBondObligations(limit=50){return this.#rpc(RPC.processObligations,{p_limit:limit});}
   subscribeToQuotes(marketId,onTick){
     if(typeof this.client.channel!=='function'||typeof this.client.removeChannel!=='function')throw new TypeError('Supabase Realtime is unavailable on this client.');
     if(typeof onTick!=='function')throw new TypeError('Quote callback is required.');
