@@ -15,7 +15,8 @@ test('real inline chat entry point is bridged to the modular paginated loader', 
   ]);
   assert.match(html, /onclick="sendMessage\(\)"/);
   // Classic inline openConversation paint retired — modular list uses data-conversation-id.
-  assert.match(baseLegacy, /Список чатов ещё загружается/);
+  assert.match(baseLegacy, /async function openConversation\(id\)/);
+  assert.match(baseLegacy, /window\.openConversation!==openConversation/);
   assert.doesNotMatch(baseLegacy, /__RIM_CONVERSATION_LIST_RENDER_OWNED/);
   const listController = await readFile(path.join(root, 'src/application/conversation-list-controller.js'), 'utf8');
   assert.match(listController, /data-conversation-id/);
@@ -24,7 +25,7 @@ test('real inline chat entry point is bridged to the modular paginated loader', 
   const timelineSurface = await readFile(path.join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
   assert.match(app, /bindMessageTimelineSurface/);
   assert.match(timelineSurface, /rimLoadMessagesStable/);
-  assert.match(timelineSurface, /__RIM_MESSAGE_TIMELINE_OWNED/);
+  assert.match(timelineSurface, /win\.rimLoadMessagesStable = loadActiveTimeline/);
   assert.match(timelineSurface, /loadMessages/);
   assert.match(timelineSurface, /markConversationRead/);
   assert.match(timelineSurface, /loadLatest/);
