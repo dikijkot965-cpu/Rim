@@ -115,3 +115,16 @@
 .rim-market-admin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .rim-market-admin-actions button{flex:1}
 @media(max-width:620px){.rim-market-admin-grid{grid-template-columns:1fr}}
+
+
+/* RIM username exchange */
+.rim-username-market-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,.35fr) auto;align-items:end;gap:12px;margin:18px 0}
+.rim-username-market-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.8fr);gap:18px;align-items:start}
+.rim-username-market-aside{display:grid;gap:14px;min-width:0}
+.rim-username-listing{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px}
+.rim-username-listing h4{margin:4px 0;font-size:18px}
+.rim-username-listing strong{overflow-wrap:anywhere}
+.rim-username-listing button{white-space:nowrap}
+.rim-username-market-workspace .rim-finance-section-title{margin-top:20px}
+@media(max-width:760px){.rim-username-market-search{grid-template-columns:1fr}.rim-username-market-layout{grid-template-columns:1fr}.rim-username-listing{grid-template-columns:minmax(0,1fr) auto}.rim-username-listing button{grid-column:1/-1;width:100%}}
+@media(max-width:420px){.rim-username-listing{grid-template-columns:1fr}.rim-username-listing button{grid-column:auto}}
