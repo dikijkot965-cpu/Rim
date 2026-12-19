@@ -95,3 +95,21 @@ test('closing the mobile shell clears every full-screen chat class', () => {
   assert.deepEqual(documentRef._nodes.sidebar.classList._removed, ['mobile-hidden']);
   controller.dispose();
 });
+
+
+test('shell can skip its compatibility list renderer when the open service owns the list pass', () => {
+  const documentRef = createDocument();
+  let renderCalls = 0;
+  const controller = new ConversationShellController({
+    client: {},
+    documentRef,
+    windowRef: { renderConversationList() { renderCalls += 1; } }
+  });
+  controller.applyAfterSelection({ id: 'd-render', type: 'direct' }, { renderList: false });
+  assert.equal(renderCalls, 0);
+  assert.deepEqual(documentRef._nodes.app.classList._added, ['rim-chat-focus']);
+  assert.deepEqual(documentRef._nodes.chatWindow.classList._added, ['open', 'mobile-active']);
+  controller.applyAfterSelection({ id: 'd-render', type: 'direct' });
+  assert.equal(renderCalls, 1);
+  controller.dispose();
+});
