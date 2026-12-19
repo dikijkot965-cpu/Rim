@@ -3551,6 +3551,18 @@ body:not(.rim-app-ready) #app{display:none!important}
 @media(max-width:480px){#modalRoot .modal:has(.rim-settings-shell){width:calc(100vw - 20px);padding:14px}}
 
 
+.rim-msg-action-toolbar{display:flex;justify-content:flex-end;gap:8px;padding:2px 3px 9px;border-bottom:1px solid var(--border)}
+.rim-msg-toolbar-action{display:grid;place-items:center;width:38px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font-size:19px}
+.rim-msg-toolbar-action.danger{color:var(--danger)}
+.rim-msg-sheet-footer{display:flex;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
+.rim-msg-footer-action{flex:1;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--text);font-weight:650}
+.rim-msg-footer-action.is-forward{background:var(--gold);border-color:var(--gold);color:#17130a}
+.rim-cf-comment{touch-action:pan-y;border-radius:10px}
+.rim-cf-comment.rim-cf-comment-reply-target{background:color-mix(in srgb,var(--gold) 13%,transparent)}
+.rim-cf-comment-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:6px;border-left:3px solid var(--gold);border-radius:6px;background:var(--panel2);color:var(--muted);font-size:12px}
+.rim-cf-comment-reply-preview[hidden]{display:none}
+.rim-cf-comment-reply-preview button{flex:0 0 28px;width:28px;height:28px;border-radius:8px;background:transparent;color:var(--text);font-size:18px}
+.rim-cf-comment-reply-preview:not([data-rim-cf-reply-preview]){margin:4px 0 6px}
 .rim-pinned-message-banner{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 14px;border:0;border-bottom:1px solid var(--border);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer}
 .rim-pinned-message-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--gold) 16%,var(--panel));color:var(--gold2)}
 .rim-pinned-message-copy{display:grid;gap:3px;min-width:0;flex:1}
