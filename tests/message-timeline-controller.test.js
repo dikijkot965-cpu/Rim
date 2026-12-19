@@ -211,3 +211,31 @@ test('loadAround opens a local-only E2E search hit without querying Supabase', a
   assert.deepEqual(result.map(row => row.id), ['alice:one', 'bob:hit', 'alice:three']);
   assert.equal(rows[1]._rimLocalOnly, true);
 });
+
+
+test('reopening a conversation waits for the previous Realtime channel teardown', async () => {
+  const f = fixture();
+  const attached = [];
+  let releaseRemoval;
+  let removalStarted = false;
+  f.controller.repository.client.channel = name => {
+    attached.push(name);
+    return { on() { return this; }, subscribe() { return this; } };
+  };
+  f.controller.repository.client.removeChannel = async () => {
+    if (!removalStarted) {
+      removalStarted = true;
+      await new Promise(resolve => { releaseRemoval = resolve; });
+    }
+  };
+  await f.controller.subscribe();
+  const closing = f.controller.unsubscribe();
+  await Promise.resolve();
+  const reopening = f.controller.subscribe({ force: true });
+  await Promise.resolve();
+  assert.deepEqual(attached, ['rim-message-timeline-c1']);
+  releaseRemoval();
+  await Promise.all([closing, reopening]);
+  assert.deepEqual(attached, ['rim-message-timeline-c1', 'rim-message-timeline-c1']);
+  assert.equal(f.controller.channelId, 'c1');
+});
