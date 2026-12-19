@@ -129,3 +129,32 @@ test('app shell becomes usable after the bounded first-paint wait when Supabase 
   assert.equal(bodyClasses.contains('rim-app-ready'), true);
   assert.equal(loadingClasses.contains('hidden'), true);
 });
+
+
+test('dispose prevents an in-flight bootstrap from revealing the application and blocks later starts', async () => {
+  let releaseConversations;
+  const appClasses = classList(['hidden']);
+  const bodyClasses = classList();
+  const loadingClasses = classList();
+  const nodes = {
+    app: { classList: appClasses },
+    authScreen: { classList: classList() },
+    rimAppLoading: { classList: loadingClasses, setAttribute() {}, removeAttribute() {} }
+  };
+  const controller = new AppBootstrapController({
+    documentRef: { body: { classList: bodyClasses }, getElementById: id => nodes[id] || null },
+    windowRef: {},
+    getUser: () => ({ id: 'u1' }),
+    loadProfile: async () => {},
+    loadConversations: () => new Promise(resolve => { releaseConversations = resolve; })
+  });
+  const pending = controller.initialize();
+  await Promise.resolve();
+  controller.dispose();
+  releaseConversations();
+  const result = await pending;
+  assert.deepEqual(result, { ok: false, reason: 'disposed' });
+  assert.equal(appClasses.contains('hidden'), true);
+  assert.equal(bodyClasses.contains('rim-app-ready'), false);
+  assert.deepEqual(await controller.initialize(), { ok: false, reason: 'disposed' });
+});
