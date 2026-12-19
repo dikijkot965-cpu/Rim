@@ -23,3 +23,14 @@ test('UI finish stylesheet protects mobile viewport, modal and keyboard navigati
     assert.ok(css.includes(token), 'missing UI contract: ' + token);
   }
 });
+
+
+test('chat header exposes the disabled call placeholder before the overflow menu', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const call = html.indexOf('id="rimChatCallPlaceholder"');
+  const more = html.indexOf('id="rimChatMoreBtn"');
+  assert.ok(call >= 0, 'call placeholder exists');
+  assert.ok(more > call, 'overflow menu stays to the right of the call placeholder');
+  assert.match(html.slice(call, call + 320), /disabled/);
+  assert.match(html.slice(call, call + 320), /aria-label="Звонки пока недоступны"/);
+});

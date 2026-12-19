@@ -158,3 +158,29 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Chat header: keep the call affordance visible but honestly unavailable. */
+.chat-head-actions-right .rim-chat-call-placeholder {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-color: color-mix(in srgb, var(--border) 72%, var(--muted));
+  color: var(--muted);
+  opacity: .78;
+  font-size: 17px;
+  cursor: not-allowed;
+}
+
+.chat-head-actions-right .rim-chat-call-placeholder:disabled {
+  opacity: .78;
+}
+
+@media (max-width: 420px) {
+  .chat-head-actions-right .rim-chat-call-placeholder {
+    width: 34px;
+    height: 36px;
+    border-radius: 10px;
+  }
+}

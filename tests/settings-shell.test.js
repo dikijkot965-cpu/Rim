@@ -70,10 +70,10 @@ test('settings bind only to the modal instance created by the latest open call',
   };
   const first = makeModal();
   const second = makeModal();
-  let queryCount = 0;
+  let activeModal = first;
   const controller = new SettingsShellController({
-    showModal: () => {},
-    documentRef: { querySelector: () => (++queryCount === 1 ? first : second) },
+    showModal: () => { activeModal = activeModal === first ? second : first; },
+    documentRef: { querySelector: () => activeModal },
     windowRef: { changeTheme() {}, changeLanguage() {}, closeModal() {} }
   });
 
