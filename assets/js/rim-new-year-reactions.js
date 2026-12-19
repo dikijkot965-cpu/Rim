@@ -51,7 +51,7 @@
   }
 
   function showFailure(sheet, message) {
-    if (!sheet) return;
+    if (!sheet) { toast(message || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.'); return; }
     let feedback = sheet.querySelector('[data-rim-reaction-status]');
     if (!feedback) {
       feedback = document.createElement('div');
