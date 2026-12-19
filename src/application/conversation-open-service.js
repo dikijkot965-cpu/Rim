@@ -86,9 +86,20 @@ export class ConversationOpenService {
         if (committed === false) return Ok({ cancelled: true, stale: true });
       }
 
-      this.shell?.paintProvisionalHeader?.(chat);
-      this.shell?.openMobileShell?.();
-
+      // Complete the visible shell synchronously at selection time. Waiting
+      // until after history loading left legacy header actions in place during
+      // slow requests and repeated the same shell/list work a second time.
+      if (typeof this.shell?.applyAfterSelection === 'function') {
+        this.shell.applyAfterSelection(chat, { isCurrent, renderList: false });
+      } else {
+        this.shell?.paintProvisionalHeader?.(chat);
+        this.shell?.openMobileShell?.();
+        this.shell?.ensureDirectHeaderActions?.();
+        this.shell?.ensureGroupSettingsButton?.(chat);
+        if (chat.type === 'group' && chat.avatar_path) {
+          try { void this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
+        }
+      }
       this.renderConversationList?.();
 
       if (typeof this.loadMessages === 'function') {
@@ -99,18 +110,6 @@ export class ConversationOpenService {
       try { await this.subscribeMessages?.({ force: true }); } catch { /* ignore */ }
       try { await this.markRead?.(); } catch { /* ignore */ }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
-
-      if (typeof this.shell?.applyAfterSelection === 'function') {
-        this.shell.applyAfterSelection(chat, {
-          isCurrent
-        });
-      } else {
-        this.shell?.ensureGroupSettingsButton?.(chat);
-        this.shell?.ensurePinnedShortcut?.(chat);
-        if (chat.type === 'group' && chat.avatar_path) {
-          try { await this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
-        }
-      }
 
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       try {
