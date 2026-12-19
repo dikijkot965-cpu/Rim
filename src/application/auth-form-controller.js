@@ -419,7 +419,6 @@ export class AuthFormController {
 
   bindGlobals() {
     const win = this.window;
-    win.__RIM_AUTH_FORM_OWNED = true;
     win.showLoginForm = () => this.showLoginForm();
     win.startRegistration = () => this.startRegistration();
     win.rimTogglePassword = (id, button) => this.togglePassword(id, button);
