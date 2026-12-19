@@ -194,9 +194,10 @@ export function bindMessageTimelineSurface({
   win.cancelReply = () => replyTargets.cancel();
   lifecycle?.add?.(() => replyTargets.dispose());
 
-  const loadActiveTimeline = async () => {
+  const loadActiveTimeline = async (expectedConversationId = null) => {
     const conversation = getActiveConversation?.();
     if (!conversation?.id) return [];
+    if (expectedConversationId != null && String(conversation.id) !== String(expectedConversationId)) return [];
     if (messagesNode) messagesNode.innerHTML = '<div class="rim-msg-loading">Открываем переписку…</div>';
     try {
       return await timeline.loadLatest();
@@ -209,8 +210,8 @@ export function bindMessageTimelineSurface({
     }
   };
 
-  const loadAndMarkActiveTimeline = async () => {
-    const rows = await loadActiveTimeline();
+  const loadAndMarkActiveTimeline = async (expectedConversationId = null) => {
+    const rows = await loadActiveTimeline(expectedConversationId);
     await win.markConversationRead?.();
     return rows;
   };
@@ -234,10 +235,13 @@ export function bindMessageTimelineSurface({
     timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: error?.message || String(error) }));
   };
   win.addEventListener?.('rim:e2e-message', onE2EMessage);
-  win.subscribeToMessages = () => timeline.subscribe();
+  win.subscribeToMessages = options => timeline.subscribe(options);
+  const resetConversationTimeline = () => timeline.unsubscribe();
+  win.rimResetConversationTimeline = resetConversationTimeline;
   lifecycle?.add?.(() => {
     win.__RIM_MESSAGE_TIMELINE_OWNED = false;
     win.removeEventListener?.('rim:e2e-message', onE2EMessage);
+    if (win.rimResetConversationTimeline === resetConversationTimeline) delete win.rimResetConversationTimeline;
     timeline.unsubscribe();
   });
 
