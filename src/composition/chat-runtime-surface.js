@@ -8,6 +8,7 @@ import { TypingPresenceController } from '../application/typing-presence-control
 import { OwnPresenceController } from '../application/own-presence-controller.js';
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 import { VoiceMessageController } from '../application/voice-message-controller.js';
+import { PinnedMessagesController } from '../application/pinned-messages-controller.js';
 
 /**
  * @param {object} deps
@@ -75,6 +76,24 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('messageListRenderer', messageListRenderer);
+
+  const pinnedMessages = new PinnedMessagesController({
+    client, getUser, getActiveConversation, notify,
+    windowRef: win, documentRef, logger
+  });
+  container?.value?.('pinnedMessages', pinnedMessages);
+  const previousOpenPinnedMessages = win.openPinnedMessages;
+  const openPinnedMessages = () => pinnedMessages.open();
+  const refreshPinnedMessageBanner = () => pinnedMessages.renderCompactBanner();
+  win.openPinnedMessages = openPinnedMessages;
+  win.refreshPinnedMessageBanner = refreshPinnedMessageBanner;
+  lifecycle?.add?.(() => {
+    if (win.openPinnedMessages === openPinnedMessages) {
+      if (previousOpenPinnedMessages) win.openPinnedMessages = previousOpenPinnedMessages;
+      else delete win.openPinnedMessages;
+    }
+    if (win.refreshPinnedMessageBanner === refreshPinnedMessageBanner) delete win.refreshPinnedMessageBanner;
+  });
   win.__rimMessageListRenderer = messageListRenderer;
   lifecycle?.add?.(() => { try { delete win.__rimMessageListRenderer; } catch {} });
 
