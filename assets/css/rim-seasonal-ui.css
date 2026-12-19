@@ -447,3 +447,8 @@ body[data-theme="new-year"] .rim-public-profile-back{
   border-color:rgba(243,220,162,.35);
   color:#f3dca2;
 }
+
+
+/* Empty compatibility rail for clients still running the previous app bundle.
+   The current ConversationShellController removes it after selecting a direct chat. */
+#rimChatHeadActionsLeft{display:none!important}
