@@ -37,7 +37,10 @@ export class ForwardMessageService {
       const button = event.target?.closest?.('[data-rim-forward-action]');
       if (!button) return;
       if (button.dataset?.rimForwardAction === 'choose') {
-        this.window?.rimForwardMessage?.(button.dataset.messageId || '', button.dataset.conversationId || '');
+        const item = button.closest?.('[data-rim-forward-item]');
+        const hideSender = Boolean(item?.querySelector?.('#rimForwardHideSender')?.checked);
+        const caption = String(this.document?.getElementById?.('rimForwardCaption')?.value || '').trim().slice(0, 1000);
+        this.window?.rimForwardMessage?.(button.dataset.messageId || '', button.dataset.conversationId || '', hideSender, caption);
       }
     };
   }
@@ -72,12 +75,16 @@ export class ForwardMessageService {
     }).join('') || '<div class="empty-state">Нет других переписок.</div>';
 
     this.#show(`<h2 class="modal-title">Переслать сообщение</h2>
-      <label class="rim-forward-hide"><input type="checkbox" id="rimForwardHideSender"> Скрыть имя исходного отправителя</label>
-      <div class="rim-update-muted">Получатель увидит текст и вложения. При включённой опции вместо имени будет показано «Пересланное сообщение».</div>
+      <div class="rim-forward-composer">
+        <label class="rim-forward-hide"><input type="checkbox" id="rimForwardHideSender"> Скрыть имя исходного отправителя</label>
+        <label class="rim-forward-caption-label" for="rimForwardCaption">Подпись перед пересланным сообщением</label>
+        <textarea id="rimForwardCaption" class="field rim-forward-caption" rows="2" maxlength="1000" placeholder="Добавить комментарий…"></textarea>
+        <div class="rim-update-muted">По умолчанию имя автора сохраняется. Подпись будет добавлена перед исходным содержимым.</div>
+      </div>
       ${list}`);
   }
 
-  async forward(messageId, conversationId, hideSender = false) {
+  async forward(messageId, conversationId, hideSender = false, caption = '') {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     if (!messageId || !conversationId) return Err(new Error('Не указано сообщение или чат.'));
@@ -117,7 +124,7 @@ export class ForwardMessageService {
       const payload = {
         conversation_id: conversationId,
         sender_id: user.id,
-        body: source.body || '',
+        body: [String(caption || '').trim().slice(0, 1000), source.body || ''].filter(Boolean).join('\n\n'),
         sticker_id: source.sticker_id || null,
         forwarded_from_user_id: source.forwarded_from_user_id || source.sender_id,
         forwarded_from_message_id: source.forwarded_from_message_id || source.id,
