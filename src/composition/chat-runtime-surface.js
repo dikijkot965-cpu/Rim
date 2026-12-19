@@ -76,8 +76,7 @@ export function bindChatRuntimeSurface({
   });
   container?.value?.('messageListRenderer', messageListRenderer);
   win.__rimMessageListRenderer = messageListRenderer;
-  win.__RIM_MESSAGE_LIST_RENDERER_OWNED = true;
-  lifecycle?.add?.(() => { win.__RIM_MESSAGE_LIST_RENDERER_OWNED = false; try { delete win.__rimMessageListRenderer; } catch {} });
+  lifecycle?.add?.(() => { try { delete win.__rimMessageListRenderer; } catch {} });
 
   const voiceMessages = new VoiceMessageController({
     client,
