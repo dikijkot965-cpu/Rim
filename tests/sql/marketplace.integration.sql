@@ -79,9 +79,9 @@ begin
   if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion replay failed'; end if;
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
   if snapshot.balance_minor_units<>3000 then raise exception 'buyer balance incorrect after escrow settlement'; end if;
-  perform set_config('request.jwt.claim.sub',v_seller_id::text,false);
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if snapshot.balance_minor_units<>2000 then raise exception 'seller balance incorrect after escrow settlement'; end if;
+  if snapshot.balance_minor_units<>2000 then raise exception 'seller balance incorrect after escrow settlement: %',snapshot.balance_minor_units; end if;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
   begin
@@ -100,7 +100,6 @@ begin
   if snapshot.stock_quantity<>8 then raise exception 'cancelled order did not restore stock'; end if;
   order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0001');
   v_order_id:=(order_result->>'order_id')::uuid;
-  v_order_id:=v_order_id;
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_as_described','The item does not match the listing description.');
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   perform public.rim_market_respond_to_dispute(v_seller_id,'We reviewed the listing and can provide additional product details.');
@@ -124,7 +123,7 @@ begin
   if snapshot.status<>'completed' then raise exception 'seller dispute resolution did not settle order'; end if;
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if snapshot.balance_minor_units<>3000 then raise exception 'admin dispute settlement did not credit seller'; end if;
+  if snapshot.balance_minor_units<>3000 then raise exception 'admin dispute settlement did not credit seller: %',snapshot.balance_minor_units; end if;
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
   if coalesce(snapshot.balance_minor_units,0)<>0 then raise exception 'admin dispute settlement debited administrator wallet'; end if;
