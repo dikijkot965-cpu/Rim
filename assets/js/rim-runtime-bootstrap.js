@@ -32,6 +32,9 @@ window.__RIM_APP_MODULES_READY_PROMISE = new Promise((resolve, reject) => {
   __rimResolveModulesReady = resolve;
   __rimRejectModulesReady = reject;
 });
+// Mark the shared readiness promise as observed even if a module fails before
+// the auth callback attaches its own waiter. Awaiters still receive the reject.
+window.__RIM_APP_MODULES_READY_PROMISE.catch(() => {});
 window.__rimMarkAppModulesReady = () => {
   if (__rimModulesReadyResolved || window.__RIM_APP_MODULES_READY_STATE === 'failed') return false;
   __rimModulesReadyResolved = true;
