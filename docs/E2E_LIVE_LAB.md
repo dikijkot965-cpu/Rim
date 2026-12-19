@@ -9,3 +9,6 @@ Each live test creates a random run ID and records started, Relay-accepted, reci
 The receiving lab only treats the exact `RIM_E2E_LAB_TEST:<run-id>:<scope>` marker as a successful test. Ordinary incoming E2E messages are ignored by its result handler and are not displayed in its test log. The Imperial Panel groups persisted events by run ID.
 
 The lab can still confirm transport or recipient decryption when a telemetry insert fails, but it now reports that separately. A Relay-accepted or decrypted message is not described as a durably audited run unless the corresponding diagnostic event was saved.
+
+
+Recipient-side confirmation is recorded by the app's normal decrypted-message pipeline, not by the temporary lab panel. Therefore the receiving account does not need to keep the lab panel open: after Signal decryption and local message acceptance, the app recognizes only the exact synthetic marker and records the run ID/scope metadata. The lab panel receives a separate persistence acknowledgement for its status display. Closing the panel or clearing its log never disposes the shared E2E runtime.
