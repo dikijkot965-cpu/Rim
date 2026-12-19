@@ -258,11 +258,15 @@ export class VoiceMessageController {
     // Invalidate a pending getUserMedia() request before releasing resources.
     this.startSequence += 1;
     this.starting = false;
-    if (this.recorder && this.recorder.state === 'recording') {
+    if (this.recorder) {
+      // MediaRecorder changes state to "inactive" before dispatching onstop.
+      // Keep the discard intent until that callback consumes the final chunk.
       this.discardOnStop = true;
-      try { this.recorder.stop(); } catch (error) {
-        this.logger?.warn?.('voice.recording.cancel.failed', { message: error?.message || String(error) });
-        this.discardOnStop = false;
+      if (this.recorder.state === 'recording') {
+        try { this.recorder.stop(); } catch (error) {
+          this.logger?.warn?.('voice.recording.cancel.failed', { message: error?.message || String(error) });
+          this.discardOnStop = false;
+        }
       }
     } else {
       this.recordStream?.getTracks?.().forEach(track => track.stop());
