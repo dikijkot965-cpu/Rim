@@ -171,7 +171,7 @@ begin
       where jsonb_typeof(x)<>'string' or (x#>>'{}') !~ '^https://[^[:space:]]+$') then
     raise exception 'invalid_product_image_url' using errcode='22023';
   end if;
-  if jsonb_object_length(coalesce(p_attributes,'{}'::jsonb))>40 then
+  if (select count(*) from jsonb_object_keys(coalesce(p_attributes,'{}'::jsonb)))>40 then
     raise exception 'too_many_product_attributes' using errcode='22023';
   end if;
   insert into rim_private.marketplace_products(
