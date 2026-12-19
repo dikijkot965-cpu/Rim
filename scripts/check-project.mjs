@@ -144,8 +144,16 @@ for (const name of migrationNames) {
 // a client still calling a legacy RPC after a guarded replacement was introduced).
 // Dynamically computed RPC names are intentionally outside this static check.
 const declaredRpcFunctions = new Set();
-for (const name of migrationNames) {
-  const sql = fs.readFileSync(path.join(migrationsRoot, name), 'utf8');
+const stagedRoot = path.join(root, 'supabase', 'staged');
+const stagedSqlFiles = fs.existsSync(stagedRoot)
+  ? walk(stagedRoot).filter(file => file.endsWith('.sql'))
+  : [];
+const sqlContractFiles = [
+  ...migrationNames.map(name => path.join(migrationsRoot, name)),
+  ...stagedSqlFiles
+];
+for (const file of sqlContractFiles) {
+  const sql = fs.readFileSync(file, 'utf8');
   const declarationPattern = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:public|private)\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
   for (const match of sql.matchAll(declarationPattern)) {
     declaredRpcFunctions.add(match[1].toLowerCase());
