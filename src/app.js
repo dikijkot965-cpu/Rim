@@ -79,7 +79,7 @@ const e2eSignalRuntime = new RimE2EProtocolRuntime({
   diagnostics: e2eDiagnostics,
   relayFactory: ({ userId }) => new SupabaseSignalProtocolRelay({ client: legacy.db, userId, logger }),
   getDeviceLinkClient: () => container.get('e2eDeviceLinkClient'),
-  requirePrimaryDeviceLinkProof: globalThis.__RIM_CONFIG__?.e2eDeviceLinkPrimaryProofEnabled === true,
+  requirePrimaryDeviceLinkProof: globalThis.__RIM_CONFIG__?.e2eDeviceLinkPrimaryProofEnabled === true || globalThis.RIM_CONFIG?.e2eDeviceLinkPrimaryProofEnabled === true || document.documentElement?.dataset?.e2eDeviceLinkPrimaryProofEnabled === 'true',
   onDecryptedMessage: async (envelope, context = {}) => {
     const localUserId = String(context.userId || '');
     if (!localUserId || String(legacy.getUser()?.id || '') !== localUserId) return;
