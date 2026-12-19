@@ -1,4 +1,4 @@
-import { normalizeCurrencyCode, toExactInteger } from '../domain/money.js';
+import { MAX_SIGNED_INT64, normalizeCurrencyCode, toExactInteger } from '../domain/money.js';
 
 const KEY_PATTERN=/^[A-Za-z0-9._:-]{8,160}$/;
 const ID_PATTERN=/^[A-Za-z0-9._:-]{1,200}$/;
@@ -7,7 +7,7 @@ const capture=async fn=>{try{return{ok:true,value:await fn()};}catch(error){retu
 const requiredId=(value,label)=>{const id=String(value??'').trim();if(!ID_PATTERN.test(id))throw new TypeError(label+' is required.');return id;};
 const key=value=>{const result=String(value??'').trim();if(!KEY_PATTERN.test(result))throw new TypeError('Idempotency key must contain 8–160 safe characters.');return result;};
 const positiveUnits=(value,label)=>{const units=toExactInteger(value,label);if(units<=0n||units>MAX_UNITS)throw new RangeError(label+' is outside the supported range.');return units.toString();};
-const positiveMinor=(value,label)=>{const amount=toExactInteger(value,label);if(amount<=0n)throw new RangeError(label+' must be positive.');return amount.toString();};
+const positiveMinor=(value,label)=>{const amount=toExactInteger(value,label);if(amount<=0n)throw new RangeError(label+' must be positive.');if(amount>MAX_SIGNED_INT64)throw new RangeError(label+' exceeds the supported signed 64-bit range.');return amount.toString();};
 
 /** Authenticated application boundary for channel equity and bond trading. */
 export class ChannelSecuritiesService {

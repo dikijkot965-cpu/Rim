@@ -13,10 +13,17 @@ const equity = () => createChannelSecurity({
 
 test('security domain rejects non-canonical integer notation consistently',()=>{
   const base={type:'equity',channelId:'channel-1',issuerUserId:'issuer-1',code:'RIMCH01',name:'RIM Technology Channel',totalUnits:'100',quoteCurrencyCode:'LUNA',initialPriceMinorUnits:'2500'};
-  for(const value of ['0x10','+5',' 5 ','05','1e3','5.0']){
+  for(const value of ['0x10','+5',' 5 ','05','1e3','5.0',true,[5]]){
     assert.throws(()=>createChannelSecurity({...base,totalUnits:value}),/canonical integer/i);
     assert.throws(()=>createChannelSecurity({...base,initialPriceMinorUnits:value}),/canonical integer/i);
   }
+});
+
+test('security definitions enforce database integer bounds before persistence',()=>{
+  const base={type:'equity',channelId:'channel-1',issuerUserId:'issuer-1',code:'RIMCH01',name:'RIM Technology Channel',totalUnits:'100',quoteCurrencyCode:'LUNA',initialPriceMinorUnits:'2500'};
+  assert.throws(()=>createChannelSecurity({...base,totalUnits:'1000000000001'}),/issuance limit/i);
+  assert.throws(()=>createChannelSecurity({...base,initialPriceMinorUnits:'9223372036854775808'}),/signed 64-bit range/i);
+  assert.throws(()=>calculateBondCoupon({parValueMinorUnits:'9223372036854775807',units:1n,couponRateBps:50000,couponPeriodDays:365}),/signed 64-bit range/i);
 });
 
 test('equity instruments preserve integer units and minor-unit prices without decimal rescaling',()=>{

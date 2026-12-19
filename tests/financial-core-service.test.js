@@ -76,6 +76,15 @@ test('transfer passes exact integer strings to repository', async () => {
   });
 });
 
+test('financial RPC amounts reject values above the PostgreSQL signed bigint range', async () => {
+  const { repository, calls } = fakeRepository();
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });
+  const result = await service.transfer({ recipientUserId: 'u2', currencyCode: 'LUNA', amountMinorUnits: 9223372036854775808n, idempotencyKey: 'transfer-overflow-01' });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /signed 64-bit range/i);
+  assert.equal(calls.length, 0);
+});
+
 test('hold expiry must be future and release is owner-scoped by server RPC', async () => {
   const { repository, calls } = fakeRepository();
   const service = new FinancialCoreService({ repository, getUser: () => ({ id: 'u1' }) });

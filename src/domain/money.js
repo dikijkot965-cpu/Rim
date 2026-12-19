@@ -4,6 +4,7 @@
  */
 const CURRENCY_CODE_PATTERN = /^[A-Z][A-Z0-9_-]{1,11}$/;
 const MAX_FRACTION_DIGITS = 6;
+export const MAX_SIGNED_INT64 = 9223372036854775807n;
 
 export function normalizeCurrencyCode(value) {
   const code = String(value ?? '').trim().toUpperCase();

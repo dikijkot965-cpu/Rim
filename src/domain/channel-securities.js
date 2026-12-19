@@ -1,7 +1,8 @@
-import { normalizeCurrencyCode, toExactInteger } from './money.js';
+import { MAX_SIGNED_INT64, normalizeCurrencyCode, toExactInteger } from './money.js';
 
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 const SECURITY_CODE = /^[A-Z][A-Z0-9._-]{1,14}$/;
+const MAX_SECURITY_UNITS = 1_000_000_000_000n;
 const integer = (value,label) => {
   try { return toExactInteger(value,label); }
   catch { throw new TypeError(label+' must be a canonical integer.'); }
@@ -9,11 +10,13 @@ const integer = (value,label) => {
 const positiveUnits = (value,label='Units') => {
   const amount=integer(value,label);
   if(amount<=0n)throw new RangeError(label+' must be positive.');
+  if(amount>MAX_SECURITY_UNITS)throw new RangeError(label+' exceeds the supported issuance limit.');
   return amount;
 };
 const positiveMinorUnits = (value,label='Amount') => {
   const amount=integer(value,label);
   if(amount<=0n)throw new RangeError(label+' must be positive.');
+  if(amount>MAX_SIGNED_INT64)throw new RangeError(label+' exceeds the supported signed 64-bit range.');
   return amount;
 };
 const nonNegativeUnits = (value,label='Units') => {
@@ -84,9 +87,9 @@ export function calculateBondCoupon({parValueMinorUnits,units,couponRateBps,coup
   const rate=Number(couponRateBps),period=Number(couponPeriodDays);
   if(!Number.isInteger(rate)||rate<1||rate>50000)throw new RangeError('Invalid coupon rate.');
   if(![30,90,180,365].includes(period))throw new RangeError('Invalid coupon period.');
-  return Object.freeze({
-    amountMinorUnits:roundHalfEven(face*quantity*BigInt(rate)*BigInt(period),10000n*365n)
-  });
+  const amountMinorUnits=roundHalfEven(face*quantity*BigInt(rate)*BigInt(period),10000n*365n);
+  if(amountMinorUnits>MAX_SIGNED_INT64)throw new RangeError('Bond coupon exceeds the supported signed 64-bit range.');
+  return Object.freeze({amountMinorUnits});
 }
 
 export function calculateEquityMarketValue({priceMinorUnits,outstandingUnits}) {

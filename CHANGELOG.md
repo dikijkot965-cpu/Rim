@@ -1,3 +1,9 @@
+## 2026-12-20 — Signed integer storage bounds for financial operations
+
+- Enforced PostgreSQL signed-bigint limits at the financial and channel-securities application boundaries, rejecting overflow before issuing RPC requests.
+- Aligned channel-security domain issuance limits with the database's 1,000,000,000,000-unit constraint and bounded persisted minor-unit values to signed 64-bit range.
+- Added coupon overflow protection and regression tests for boolean/array coercion, issuance caps and int64 overflow. No schema migration was introduced.
+
 ## 2026-12-20 — Canonical integer contracts for financial and securities amounts
 
 - Centralized exact integer conversion in the money domain. BigInt values, safe integer numbers and canonical base-10 integer strings are accepted; hexadecimal/binary/octal notation, signs, whitespace, leading zeroes, exponent notation, decimal strings and unsafe JavaScript numbers are rejected.

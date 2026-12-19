@@ -1,5 +1,5 @@
 import { Err, Ok } from '../core/result.js';
-import { normalizeCurrencyCode, toMinorUnits } from '../domain/money.js';
+import { MAX_SIGNED_INT64, normalizeCurrencyCode, toMinorUnits } from '../domain/money.js';
 
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{8,200}$/;
 const requiredId = (value, label) => {
@@ -10,6 +10,7 @@ const requiredId = (value, label) => {
 const positiveMinor = (value, label) => {
   const amount = toMinorUnits(value);
   if (amount <= 0n) throw new RangeError(`${label} must be positive.`);
+  if (amount > MAX_SIGNED_INT64) throw new RangeError(`${label} exceeds the supported signed 64-bit range.`);
   return amount.toString();
 };
 const key = value => {
