@@ -165,6 +165,18 @@ export function bindMessageCommandsSurface({
   container?.value?.('messageCommands', messageCommands);
 
   const report = result => reportMessageCommand(result, { notify, logger });
+  const listForwardConversations = () => {
+    const rows = getConversations?.();
+    return Array.isArray(rows) ? rows : [];
+  };
+  const sendTextToConversation = async (body, target) => report(await messageCommands.sendTextToConversation(body, target));
+  win.rimGetConversations = listForwardConversations;
+  win.rimSendTextToConversation = sendTextToConversation;
+  lifecycle?.add?.(() => {
+    if (win.rimGetConversations === listForwardConversations) delete win.rimGetConversations;
+    if (win.rimSendTextToConversation === sendTextToConversation) delete win.rimSendTextToConversation;
+  });
+
 
   const outbox = new MessageOutboxService({
     sendText: async (body, options = {}) => messageCommands.sendText(body, options),
