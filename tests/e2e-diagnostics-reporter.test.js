@@ -75,3 +75,17 @@ test('separate live E2E runs are not collapsed by the diagnostics debounce', asy
   assert.equal(duplicate, false);
   assert.equal(inserted.length, 2);
 });
+
+
+test('E2E live lab receive events are deduplicated per device, not across a user's devices', async () => {
+  const inserted = [];
+  const reporter = new E2EDiagnosticsReporter({
+    client: { from: table => ({ insert: async row => { assert.equal(table, 'rim_e2e_diagnostics'); inserted.push(row); return { error: null }; } }) },
+    getUser: () => ({ id: 'user-multi-device' }), now: () => 30000
+  });
+  const metadata = { runId: '12345678-1234-4234-8234-123456789abc', scopeType: 'direct' };
+  await reporter.record('lab_test_received', { status: 'success', code: 'lab_test_decrypted', deviceId: 1, metadata });
+  await reporter.record('lab_test_received', { status: 'success', code: 'lab_test_decrypted', deviceId: 2, metadata });
+  await reporter.record('lab_test_received', { status: 'success', code: 'lab_test_decrypted', deviceId: 2, metadata });
+  assert.deepEqual(inserted.map(row => row.device_id), [1, 2]);
+});
