@@ -48,13 +48,15 @@ test('replacing, closing, and disposing a modal detach the previous backdrop lis
   controller.show('<p>Third</p>');
   controller.dispose();
   assert.equal(listeners.size, 0);
-  assert.equal(windowRef.__RIM_MODAL_OWNED, false);
+  assert.equal(windowRef.showModal, undefined);
+  assert.equal(windowRef.closeModal, undefined);
 });
 
 test('global modal functions delegate to the controller', () => {
   const { controller, windowRef } = createHarness();
   controller.bindGlobals();
-  assert.equal(windowRef.__RIM_MODAL_OWNED, true);
+  assert.equal(typeof windowRef.showModal, 'function');
+  assert.equal(typeof windowRef.closeModal, 'function');
   assert.equal(windowRef.showModal('<p>Dialog</p>'), true);
   assert.equal(windowRef.closeModal(), true);
 });
