@@ -55,6 +55,7 @@
       "src/application/channel-directory-controller.js",
       "src/application/channel-feed-controller.js",
       "src/application/channel-feed-input-policy.js",
+      "src/application/channel-feed-formatters.js",
       "src/application/channel-plaintext-policy.js",
       "src/application/channel-securities-service.js",
       "src/application/channel-settings-controller.js",

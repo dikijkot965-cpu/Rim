@@ -1,3 +1,9 @@
+## 2026-12-20 — Extract channel feed date formatters
+
+- Moved channel post/activity date and time formatting into a pure application module, reducing DOM-controller responsibilities while preserving valid-date locale output.
+- Invalid timestamps now consistently render as an em dash (or "Без даты" for day separators) instead of leaking "Invalid Date" into the interface.
+- Added deterministic tests for today/yesterday, locale output, invalid strings and values that make the Date constructor throw.
+
 ## 2026-12-20 — Strict channel comment gesture input validation
 
 - Tightened the extracted swipe-reply policy to accept only finite numeric PointerEvent coordinates and a finite positive threshold; malformed values are rejected instead of being coerced into a gesture.

@@ -1,5 +1,6 @@
 import { canPublishToChannel, normalizeChannelPostBody } from '../domain/channel.js';
 import { isCommentSwipeReplyGesture, sanitizeChannelMediaUrl } from './channel-feed-input-policy.js';
+import { formatWhen, formatPostDay, formatPostTime } from './channel-feed-formatters.js';
 export { isCommentSwipeReplyGesture, sanitizeChannelMediaUrl };
 
 function escapeHtml(value) {
@@ -12,30 +13,7 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function formatWhen(value) {
-  if (!value) return '—';
-  try {
-    return new Date(value).toLocaleString('ru-RU');
-  } catch {
-    return '—';
-  }
-}
-
 const REACTION_EMOJI = ['👍', '❤️', '🔥', '👏', '🎉'];
-function formatPostDay(value) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return 'Без даты';
-  const today = new Date();
-  const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const delta = Math.round((start(today) - start(date)) / 86400000);
-  if (delta === 0) return 'Сегодня';
-  if (delta === 1) return 'Вчера';
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
-}
-function formatPostTime(value) {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '—';
-}
 const REACTION_PICKER_EMOJI = '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 😉 😊 🥰 😍 🤩 😘 😋 😜 🤪 🤗 🤔 🫡 😐 😬 🙄 😏 😒 🥹 😔 😴 🤒 🤢 🤮 🥵 🥶 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😨 😰 😢 😭 😱 😤 😡 😠 🤬 😈 💀 ☠️ 💩 🤡 👻 👽 🤖 🎃 😺 😸 😹 😻 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💯 💢 💥 💫 💦 💨 💬 💭 👋 ✋ 👌 🤌 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 🫵 👍 👎 ✊ 👊 👏 🙌 🤲 🙏 💪 🧠 👀 👁️ 👅 👄 🫦 🐶 🐱 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐷 🐸 🐵 🐔 🐧 🦆 🦅 🦉 🐺 🦄 🐝 🦋 🐞 🐢 🐍 🦎 🦖 🐙 🦑 🦀 🐠 🐟 🐬 🐳 🦈 🐘 🦒 🦘 🐎 🐕 🐈 🐇 🐉 🐲 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🍄 💐 🌷 🪷 🌹 🌺 🌸 🌼 🌻 🌞 🌝 🌙 🌎 🪐 ⭐ 🌟 ✨ ⚡ ☄️ 🔥 🌪️ 🌈 ☀️ ☁️ 🌧️ ❄️ ☃️ 💧 ☔ 🌊 🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🍅 🍆 🥑 🥦 🥒 🌶️ 🌽 🥕 🧄 🧅 🥔 🍞 🥨 🧀 🥚 🍳 🥞 🧇 🥓 🍔 🍟 🍕 🌮 🌯 🥗 🍝 🍜 🍣 🍱 🥟 🍙 🍚 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍭 🍬 🍫 🍿 🍩 🍪 ☕ 🍵 🧃 🥤 🧋 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧊 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏓 🏸 🥅 🎣 🥊 🥋 🛹 🛼 🏆 🥇 🥈 🥉 🏅 🎖️ 🎫 🎟️ 🎪 🎭 🎨 🎵 🎶 🎤 🎧 🎷 🎸 🎹 🎺 🎻 🥁 🎬 🎮 🕹️ 🎲 🧩 🎯 🚗 🚕 🚌 🚓 🚑 🚒 🚲 🛴 🚨 🚦 🛑 ⛵ 🚤 🚢 ✈️ 🛫 🛬 🚁 🚀 🛸 🧳 ⌛ ⏳ ⌚ ⏰ 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 🔶 🔷 💠 ☮️ ☯️ ⚜️ ♻️ ✅ ❌ ❗ ❓ 🎉 🎊 🎈 🎁 🧧 🎀 🪄 🧨 🧿 🔮 👑 💎 💍 🏵️ 🪙 💰 💸 💳 📈 📉 📊 🔧 🔨 ⚙️ 🛠️ 🧰 🛡️ ⚔️ 🧪 🧬 🔬 🔭 💉 💊 🩹 🩺 🛏️ 🛋️ 🪑 🚿 🛁 🧴 🧹 🧺 🧻 🧼 🫧 🪥 🧽 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 📹 📺 💡 🔦 📚 📖 📰 ✉️ 📦 ✏️ 📝 📅 📌 📎 🔒 🔑 🗿'.split(' ');
 const REACTION_SEARCH_TERMS = {
   '😀':'улыбка радость', '😂':'смех смешно', '🥰':'любовь влюблённость', '😍':'сердца влюблён', '🤔':'думаю мысль',
