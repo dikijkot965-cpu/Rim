@@ -3638,3 +3638,6 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 .rim-emoji-choice[hidden]{display:none!important}
 .rim-msg-react-more{font-size:23px;font-weight:600}
 @media(max-width:420px){.rim-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr));max-height:32dvh}.rim-emoji-choice{font-size:22px}}
+
+.rim-voice-cancel-recording{min-height:40px;padding-inline:10px;border-color:rgba(224,112,112,.42);color:#e08b8b;font-size:11px;white-space:nowrap}
+.rim-voice-cancel-recording:hover,.rim-voice-cancel-recording:focus-visible{background:rgba(224,112,112,.12);border-color:#e08b8b}
