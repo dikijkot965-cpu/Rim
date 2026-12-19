@@ -7,11 +7,12 @@ Status: implementation staged in `supabase/archive/unapplied/20261220160000_rim_
 The username exchange is an internal RIM marketplace for profile handles. It uses RIM Ledger currency only; it has no external payment rail or cash-out.
 
 - Browse active username listings by handle fragment and currency.
-- Sell an owned profile handle by selecting a replacement handle. The seller's profile is switched to the replacement in the same database transaction that creates the listing.
+- Sell an owned profile handle by selecting a replacement handle. The seller's profile and the global registry are switched to the replacement in the same database transaction that creates the listing.
 - Buy a listed handle. The buyer's internal Ledger transfer and profile-handle change commit atomically.
 - Superadmins can list globally unclaimed handles from platform inventory.
-- Sellers and superadmins can cancel listings.
-- Listings expire after 30 days; a pg_cron job releases expired handles every ten minutes.
+- Sellers and superadmins can cancel listings. A seller cancellation restores the original handle and releases the temporary replacement only if the seller still uses that replacement; it never overwrites a newer profile username.
+- Listings expire after 30 days; a pg_cron job releases expired handles every ten minutes. Expiry restores the seller's original handle when the profile still matches the listing's replacement, otherwise it safely releases the stale listing handle without rewriting the profile.
+- On purchase, the buyer's previous handle is released in the same transaction that assigns the purchased handle.
 
 ## Global namespace and collision handling
 
@@ -44,9 +45,12 @@ Purchase settlement calls the existing `rim_finance_transfer` RPC inside the sam
 1. A handle cannot be listed if it is claimed, reserved, or quarantined as a namespace conflict.
 2. A user listing requires the seller to own the current handle and choose an available replacement handle.
 3. A platform listing requires the `superadmin` role and checks all five identity namespaces before reserving inventory.
-4. A purchase locks the listing and registry row, transfers internal currency, changes the registry owner, and updates the buyer profile atomically.
+4. A purchase locks the listing and registry row, transfers internal currency, releases the buyer's previous handle, changes the registry owner, and updates the buyer profile atomically.
 5. A repeated purchase with the same buyer, listing, and idempotency key returns the original settlement result.
 6. No direct `anon` or `authenticated` table privileges are granted on private username tables.
+7. A seller's replacement handle is claimed in the registry before the profile update; a buyer's former handle is released when the profile changes.
+8. Cancellation and expiry restore the seller's original handle before changing the profile, so the registry trigger sees a valid claimed target and cannot create an orphaned profile/registry mismatch.
+9. Platform inventory is inserted into the global registry as unclaimed before the listing row is created, satisfying the listing-to-registry foreign key under concurrent reservations.
 
 ## Tests
 
@@ -55,7 +59,7 @@ Purchase settlement calls the existing `rim_finance_transfer` RPC inside the sam
 - `tests/username-market-workspace-ui.test.js`
 - `tests/sql/username-market.integration.sql`
 
-The SQL integration fixture is intended for the disposable PostgreSQL 17 financial integration database. It creates a deliberate cross-namespace collision and verifies quarantine, user-to-user transfer, platform inventory sale, exact Ledger settlement, idempotency, cancellation, and cross-namespace uniqueness.
+The SQL integration fixture is intended for the disposable PostgreSQL 17 financial integration database. It creates a deliberate cross-namespace collision and verifies quarantine, user-to-user transfer, platform inventory sale, exact Ledger settlement, idempotency, cancellation, expiry restoration, buyer-handle release, registry consistency, and cross-namespace uniqueness. Profile and channel reads/updates in the authenticated test role are constrained by owner-scoped RLS; private registry assertions run only in the privileged audit block.
 
 ## Rollout boundary
 
