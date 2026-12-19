@@ -1,3 +1,8 @@
+# 2026-12-19 — Move back-to-chat navigation into the modular surface
+
+- Make `ConversationOpenSurface` own the complete back-navigation DOM transition: invalidate pending open work, release the active timeline, remove chat focus/mobile state, and restore the sidebar.
+- Replace the classic bootstrap's duplicate `backToChats` DOM implementation with a readiness-gated delegate.
+
 # 2026-12-19 — Collapse classic bootstrap UI implementations into fail-visible trampolines
 
 - Remove duplicate sign-in, sign-up and password-recovery network handlers from `rim-runtime-bootstrap.js`; `AuthFormController` is authoritative.
