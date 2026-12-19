@@ -435,6 +435,7 @@ test('channel composer prevents concurrent duplicate publish requests at the ser
     windowRef,
     notify: message => notifications.push(message)
   });
+  controller.channel = windowRef.currentChannel;
   controller.open = async () => { opened += 1; };
 
   const first = controller.publishFromComposer();
