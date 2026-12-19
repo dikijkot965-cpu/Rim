@@ -144,28 +144,30 @@ export class ConversationShellController {
 
   ensureDirectHeaderActions() {
     if (this.activeConversation?.type !== 'direct') return;
-    const rail = this.getEl('rimChatHeadActionsLeft');
+    const rail = this.getEl('rimChatHeadActionsRight');
+    const legacyRail = this.getEl('rimChatHeadActionsLeft');
     if (!rail) return;
+
     const more = this.getEl('rimChatMoreBtn');
+    const search = this.getEl('rimChatSearchButton')
+      || legacyRail?.querySelector?.('button[onclick="rimSearchInConversation()"]')
+      || rail.querySelector?.('button[onclick="rimSearchInConversation()"]');
+
     if (more) more.hidden = false;
-    rail.querySelector?.('button[onclick="openChatInfo()"], button[aria-label="Информация о переписке"], button[title="Информация о переписке"]')?.remove?.();
-    rail.querySelector?.('#pinnedShortcut, .rim-pinned-shortcut, [data-rim-pinned-shortcut]')?.remove?.();
-    const search = rail.querySelector?.('button[onclick="rimSearchInConversation()"]');
-    if (!rail.querySelector?.('.rim-chat-call-placeholder')) {
-      const call = this.document?.createElement?.('button');
-      if (call) {
-        call.type = 'button';
-        call.className = 'icon-btn rim-chat-call-placeholder';
-        call.title = 'Звонки скоро появятся';
-        call.setAttribute?.('aria-label', 'Позвонить собеседнику');
-        call.textContent = '☎';
-        call.addEventListener?.('click', event => {
-          event.preventDefault?.();
-          this.window?.rimCalls?.();
-        });
-        if (search && typeof rail.insertBefore === 'function') rail.insertBefore(call, search);
-        else rail.append?.(call);
-      }
+    // Search sits immediately before overflow at the far-right end of the header.
+    // Remove obsolete information and pin shortcuts rather than leaving dead controls.
+    if (search && more && search.parentNode !== rail) rail.insertBefore(search, more);
+    if (search && more && search.nextSibling !== more) rail.insertBefore(search, more);
+    legacyRail?.querySelector?.('button[onclick="openChatInfo()"], button[aria-label="Информация о переписке"], button[title="Информация о переписке"]')?.remove?.();
+    legacyRail?.querySelector?.('#pinnedShortcut, .rim-pinned-shortcut, [data-rim-pinned-shortcut]')?.remove?.();
+    legacyRail?.remove?.();
+
+    const call = this.getEl('rimChatCallPlaceholder');
+    if (call) {
+      call.disabled = true;
+      call.setAttribute?.('aria-disabled', 'true');
+      call.title = 'Звонки скоро появятся';
+      call.setAttribute?.('aria-label', 'Звонки пока недоступны');
     }
   }
 
