@@ -68,8 +68,14 @@ test('header long-press search is cancelled by scroll movement and short tap sti
     handlers.click(event({ id: 'chatHeadName', closest: () => ({ id: 'chatHeadName' }) }));
     assert.deepEqual(calls, ['search'], 'synthetic click after long press is suppressed');
 
-    handlers.click(event({ id: 'chatHeadName', closest: () => ({ id: 'chatHeadName' }) }));
+    handlers.click(event({ id: 'chatHeadName', closest: selector => selector === 'button,a,input,textarea,select,[data-rim-header-action]' ? null : ({ id: 'chatHeadName' }) }));
     assert.deepEqual(calls, ['search', 'profile:peer-1'], 'ordinary tap on peer name opens profile');
+
+    handlers.click(event({ id: 'chatHeadStatus', closest: selector => selector === 'button,a,input,textarea,select,[data-rim-header-action]' ? null : null }));
+    assert.deepEqual(calls, ['search', 'profile:peer-1', 'profile:peer-1'], 'tap on free header space opens the peer profile');
+
+    handlers.click(event({ id: 'rimChatMoreBtn', closest: selector => selector === 'button,a,input,textarea,select,[data-rim-header-action]' ? ({ id: 'rimChatMoreBtn' }) : null }));
+    assert.deepEqual(calls, ['search', 'profile:peer-1', 'profile:peer-1'], 'header actions remain isolated from profile navigation');
   } finally {
     globalThis.setTimeout = realSetTimeout;
     globalThis.clearTimeout = realClearTimeout;
