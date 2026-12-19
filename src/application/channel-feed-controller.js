@@ -44,7 +44,7 @@ const REACTION_SEARCH_TERMS = {
 };
 function getReactionCategory(emoji) {
   const cp = emoji.codePointAt(0);
-  if (cp >= 0x1F600 && cp <= 0x1F64F || cp >= 0x1F900 && cp <= 0x1F9FF && cp <= 0x1F9DF) return 'faces';
+  if (cp >= 0x1F600 && cp <= 0x1F64F || cp >= 0x1F910 && cp <= 0x1F92F || cp >= 0x1F970 && cp <= 0x1F976 || cp >= 0x1F978 && cp <= 0x1F97A) return 'faces';
   if (['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','💕','💖','💗','💓','💞','💘','💝','💟','❣️'].includes(emoji)) return 'hearts';
   if (cp >= 0x1F400 && cp <= 0x1F43F || cp >= 0x1F980 && cp <= 0x1F9AE) return 'animals';
   if (cp >= 0x1F32D && cp <= 0x1F37F || cp >= 0x1F950 && cp <= 0x1F96F) return 'food';
