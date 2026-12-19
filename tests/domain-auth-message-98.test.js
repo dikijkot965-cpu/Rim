@@ -42,8 +42,8 @@ test('auth credential rules', () => {
 test('auth form controller and shell wiring present', () => {
   const auth = readFileSync(join(root, 'src/application/auth-form-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
-  const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
+  const entry = readFileSync(join(root, 'src/application/auth-entrypoint.js'), 'utf8');
   assert.match(auth, /class AuthFormController/);
   assert.match(shell, /AuthFormController/);
-  assert.match(boot, /__RIM_AUTH_FORM_OWNED/);
+  assert.match(entry, /windowRef\\.__RIM_AUTH_FORM_CONTROLLER = controller/);
 });
