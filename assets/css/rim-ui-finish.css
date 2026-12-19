@@ -553,3 +553,11 @@ body[data-theme="new-year"] .rim-settings-control textarea:focus{
 body[data-theme="new-year"] .topbar .icon-btn,
 body[data-theme="new-year"] .chat-head .icon-btn{color:#f3f8ff}
 body[data-theme="new-year"] .rim-seasonal-sticker{border-color:rgba(245,223,166,.38)}
+
+
+/* Public profile identifier: compact, copyable support/reference affordance. */
+.rim-tg-profile-id-row .rim-tg-profile-row-copy b{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.045em}
+.rim-tg-profile-id-row .rim-tg-profile-copy{flex:0 0 38px;border:1px solid var(--border);background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--gold2);transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.rim-tg-profile-id-row .rim-tg-profile-copy:active{transform:scale(.92)}
+body[data-theme="new-year"] .rim-tg-profile-id-row .rim-tg-profile-copy{border-color:rgba(245,223,166,.38);background:linear-gradient(145deg,#244d5c,#18384d)}
+@media(prefers-reduced-motion:reduce){.rim-tg-profile-id-row .rim-tg-profile-copy{transition:none}}
