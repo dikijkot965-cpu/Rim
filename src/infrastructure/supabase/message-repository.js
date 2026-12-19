@@ -83,6 +83,20 @@ export class MessageRepository {
     return Ok((response.data || []).slice().reverse());
   }
 
+  async getById(conversationId, messageId) {
+    if (!conversationId || !messageId) return Err(new Error('conversationId and messageId are required'));
+    const query = this.client.from('chat_messages')
+      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender')
+      .eq('conversation_id', conversationId)
+      .eq('id', messageId)
+      .maybeSingle();
+    let response;
+    try { response = await this.requestWithTimeout(query); } catch (error) { return Err(error); }
+    if (response.error) return Err(response.error);
+    if (!response.data) return Err(new Error('Сообщение не найдено в этой переписке.'));
+    return Ok(response.data);
+  }
+
   async searchInConversation(conversationId, rawQuery, { limit = 30 } = {}) {
     const search = String(rawQuery ?? '').trim().slice(0, 100);
     if (!conversationId || search.length < 2) return Err(new Error('Для поиска нужно не менее двух символов.'));
