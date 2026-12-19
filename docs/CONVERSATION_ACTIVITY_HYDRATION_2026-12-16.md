@@ -39,3 +39,8 @@ The Iteration 241 GitHub Actions run is the release authority. No Supabase schem
 The chat-list repository now selects the already-maintained `conversations.last_message_at` field for direct and group conversations and sorts the initial result by that value (falling back to `created_at` only when no message has been sent). The initial renderer paints this stable server-provided order immediately. Latest-message preview hydration runs after the first paint in the background; it may update preview text but preserves the persisted activity timestamp, preventing late list reordering. Channel entries continue to use their latest post timestamp from `channel_posts`.
 
 Regression coverage now asserts that a conversation created earlier but messaged more recently appears first, and that initial rendering does not wait for preview hydration.
+
+
+## First-paint and monotonic activity follow-up — 2026-12-20
+
+The sidebar now paints directly from the repository projection, which already carries `last_message_at` and globally sorts direct/group conversations and channels by activity. It no longer waits for the optional message-preview query. Preview hydration is asynchronous and uses a monotonic comparison so an older delayed message cannot replace the persisted activity timestamp or latest-message preview. Realtime inserts use the same guard. The database trigger's monotonic update is covered by `tests/sql/conversation-activity.integration.sql` and migration `20261220130000_rim_conversation_activity_monotonic.sql`; the migration is still pending production application.
