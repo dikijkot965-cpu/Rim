@@ -75,6 +75,7 @@ export function bindAdminSurface({
     else if (action === 'save-ad') void win.rimSaveAd?.();
     else if (action === 'load-stats') void win.rimLoadStats?.();
     else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
+    else if (action === 'run-system-diagnostics') void win.rimRunSystemDiagnostics?.();
     else if (action === 'finance-open') void win.rimOpenImperialFinance?.();
     else if (action === 'rin-limits-load') void win.rimAdminLoadRinLimits?.();
     else if (action === 'rin-limits-save') void win.rimAdminSaveRinLimits?.();
@@ -238,6 +239,54 @@ export function bindAdminSurface({
       await win.rimLoadNotificationCampaigns?.();
     }
     return result;
+  };
+
+  win.rimRunSystemDiagnostics = async () => {
+    const out = doc.getElementById('rimSystemDiagnostics');
+    const button = doc.querySelector('[data-rim-admin-action="run-system-diagnostics"]');
+    if (!out) return;
+    await imperialSession.loadRole?.();
+    if (!imperialSession.isImperator()) { out.textContent = 'Доступ закрыт.'; return; }
+    if (!client?.functions?.invoke) { out.textContent = 'Supabase Edge Functions недоступны.'; return; }
+    if (button) button.disabled = true;
+    out.textContent = 'Выполняется read-only проверка. Результат будет сохранён в журнале…';
+    try {
+      const { data, error } = await client.functions.invoke('rim-auto-lab', { body: { action: 'run' } });
+      if (error) {
+        let message = error.message || 'Не удалось запустить диагностику.';
+        try { const payload = await error.context?.json?.(); if (payload?.error) message = payload.error; } catch { /* keep the SDK error */ }
+        throw new Error(message);
+      }
+      const result = data?.result;
+      if (!data?.ok || !result?.persisted || !result?.run_id) {
+        throw new Error(data?.error || 'Лаборатория не подтвердила сохранение результата.');
+      }
+      out.replaceChildren();
+      const summary = doc.createElement('p');
+      summary.textContent = `Статус: ${result.status}. Проверок: ${result.summary?.total ?? 0}; успешно: ${result.summary?.passed ?? 0}; предупреждений: ${result.summary?.warnings ?? 0}; ошибок: ${result.summary?.errors ?? 0}. Запуск: ${result.run_id}.`;
+      out.append(summary);
+      for (const check of Array.isArray(result.checks) ? result.checks : []) {
+        const row = doc.createElement('div');
+        row.className = 'rim-admin-user';
+        const label = doc.createElement('b');
+        label.textContent = `${check.status === 'ok' ? '✓' : check.status === 'warning' ? '!' : '×'} ${String(check.label || check.key || 'Проверка')}`;
+        const detail = doc.createElement('small');
+        detail.textContent = String(check.detail || (check.count == null ? '' : `Записей: ${check.count}`));
+        row.append(label, detail);
+        out.append(row);
+      }
+      const saved = doc.createElement('small');
+      saved.className = 'rim-update-muted';
+      saved.textContent = `Сохранено: ${result.created_at || 'время не указано'} · ID ${result.run_id}`;
+      out.append(saved);
+      return result;
+    } catch (error) {
+      out.textContent = `Ошибка диагностики: ${error?.message || error}`;
+      logger?.warn?.('admin.system_diagnostics.failed', { message: String(error?.message || error).slice(0, 180) });
+      return null;
+    } finally {
+      if (button) button.disabled = false;
+    }
   };
 
   win.rimLoadE2EDiagnostics = async () => {
@@ -553,6 +602,12 @@ export function bindAdminSurface({
         <h3>Статистика РИМа</h3>
         <button class="action-btn" type="button" data-rim-admin-action="load-stats">Обновить статистику</button>
         <div id="rimStats" style="margin-top:8px">Нажмите «Обновить статистику».</div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>Системная лаборатория · автоматическая диагностика</h3>
+        <p class="feature-small">Read-only проверка доступности основных таблиц и целостности системного бота. Не выполняет эксплуатацию уязвимостей и не заменяет аудит безопасности. Каждый запуск сохраняется в журнале диагностики.</p>
+        <button class="action-btn" type="button" data-rim-admin-action="run-system-diagnostics">Запустить диагностику</button>
+        <div id="rimSystemDiagnostics" style="margin-top:8px">Запусков пока нет или журнал ещё не загружен.</div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Лаборатория E2E · автоматическая диагностика</h3>
