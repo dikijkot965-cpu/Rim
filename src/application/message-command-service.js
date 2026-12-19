@@ -203,6 +203,33 @@ export class MessageCommandService {
     return context;
   }
 
+  async sendTextToConversation(rawBody, targetConversation, { expectedUserId = null } = {}) {
+    const user = this.getUser?.();
+    if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
+    if (!targetConversation?.id || !['direct', 'group'].includes(targetConversation.type)) {
+      return Err(new Error('Можно пересылать публикации только в личные чаты и группы.'));
+    }
+    if (expectedUserId && String(user.id) !== String(expectedUserId)) {
+      return Err(new Error('Аккаунт изменился. Пересылка остановлена.'));
+    }
+    if (targetConversation.type === 'group' && typeof targetConversation.is_private !== 'boolean') {
+      return Err(new Error('Не удалось подтвердить тип приватности целевой группы; сообщение не отправлено.'));
+    }
+    const policy = this.assertSendPolicy(targetConversation.id);
+    if (!policy.ok) return policy;
+    const randomId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
+    const result = await this.sendText(rawBody, {
+      fromOutbox: true,
+      conversationId: String(targetConversation.id),
+      conversationType: targetConversation.type,
+      ...(targetConversation.type === 'group' ? { conversationIsPrivate: targetConversation.is_private } : {}),
+      outboxId: 'channel-forward-' + randomId,
+      expectedUserId: String(user.id)
+    });
+    if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
+    return result;
+  }
+
   async sendText(rawBody, options = {}) {
     const normalized = normalizeMessageBody(rawBody);
     if (!normalized.ok) return Err(new Error(normalized.error));
