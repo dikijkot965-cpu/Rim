@@ -467,13 +467,16 @@ export class ChannelFeedController {
   #onCommentPointerDown(event) {
     const comment = event.target?.closest?.('.rim-cf-comment[data-rim-comment-id]');
     if (!comment || !this.boundRoot?.contains?.(comment) || event.target?.closest?.('button,a,input,textarea')) return;
-    this.commentPointerStart = { x: event.clientX, y: event.clientY, comment };
+    this.commentPointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, comment };
   }
 
   #onCommentPointerUp(event) {
     const start = this.commentPointerStart;
     this.commentPointerStart = null;
     if (!start || !start.comment?.isConnected) return;
+    // Ignore pointerup from a second finger/stylus: one gesture must belong
+    // to the same pointer from start to finish.
+    if (start.pointerId != null && event.pointerId !== start.pointerId) return;
     if (!isCommentSwipeReplyGesture(start, { x: event.clientX, y: event.clientY })) return;
     const comment = start.comment;
     const post = comment.closest?.('.rim-cf-post');
