@@ -208,6 +208,7 @@ export class VoiceMessageController {
       this.recorder = null;
       this.recordContext = null;
       this.setRecordingCancelButton(false);
+      if (this.disposed || startSequence !== this.startSequence) return;
       this.notify('Не удалось начать запись: ' + (error?.message || error));
     }
   }
@@ -584,6 +585,9 @@ export class VoiceMessageController {
 
   dispose() {
     this.disposed = true;
+    this.startSequence += 1;
+    this.starting = false;
+    this.setRecordingCancelButton(false);
     try { if (this.recorder && this.recorder.state === 'recording') this.recorder.stop(); } catch { /* ignore */ }
     this.recordStream?.getTracks?.().forEach(track => track.stop());
     this.recordStream = null;
