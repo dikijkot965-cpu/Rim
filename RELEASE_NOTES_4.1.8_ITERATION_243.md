@@ -70,3 +70,8 @@ The publisher now compares every generated browser asset and its source inputs b
 ## Regression fixture contract correction
 
 - Corrected both SQL literal assertions in the channel-securities integration fixture: expired order status and matured instrument status are quoted PostgreSQL text values. The previous assertion compared unquoted fragments and failed despite correct SQL fixture behavior.
+
+## Browser bundle synchronization after runtime bridge hardening
+
+- Rebuild the generated browser entrypoint from the current main source after the legacy bridge contract was tightened and the retired creation fallback was removed.
+- Keep the existing immutable v4.1.8-iteration.243 release record unchanged; the publisher now treats an already-published release as an idempotent no-op after publishing verified browser assets.
