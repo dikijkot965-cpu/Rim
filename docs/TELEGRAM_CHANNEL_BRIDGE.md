@@ -1,3 +1,14 @@
+## RIM-to-Telegram outbound mirroring — source status 2026-12-20
+
+The repository now contains an outbound path for new plaintext RIM channel posts:
+
+- The channel feed invokes `telegram-channel-bridge` after the RIM post is persisted. Telegram delivery failure does not roll back the RIM publication.
+- The authenticated Edge Function checks that the caller is the current channel owner or an `admin` member, rejects E2E channels, and resolves mappings belonging to the channel's **current owner**. This distinction matters when an administrator publishes: the Telegram mapping is owned by the channel owner, not the acting admin.
+- The outbound ledger is service-role-only and idempotent per `(bridge_id, rim_post_id)`. The claim RPC additionally verifies that the post belongs to the mapped channel, the channel owner still matches the mapping owner, and E2E is off.
+- Outbound payloads currently support text, photos and GIF animations. Text/caption splitting is code-point-safe for emoji and other supplementary Unicode characters. Videos and arbitrary multi-attachment publishing are not yet supported.
+- The migration `20261220003600_rim_telegram_channel_bridge_bidirectional.sql` is source-only until reviewed and applied to production. The Edge Function must be deployed separately; a successful repository CI run does not establish a live Telegram round-trip.
+- To verify after deployment: connect a test Telegram channel, publish as the RIM channel owner, publish as a channel admin, publish a photo and GIF, verify the outbound ledger, verify duplicate invocation does not duplicate a completed post, and verify E2E channel posts are rejected. Also verify that changing channel ownership does not use the former owner's Telegram mapping.
+
 # RIM Telegram Channel Bridge
 
 The bridge mirrors new Telegram channel publications into an owner-controlled RIM channel through a Supabase Edge Function.
