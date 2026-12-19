@@ -11,6 +11,8 @@ test('security audit Edge Function is authenticated, superadmin-only and persist
   assert.match(fn, /db\.rpc\("rim_security_lab_snapshot"\)/);
   assert.match(fn, /rim_security_audit_runs/);
   assert.match(fn, /persisted:true/);
+  assert.match(fn, /security_audit_rate_limited/);
+  assert.match(fn, /Array\.isArray\(parsed\)/);
   assert.match(fn, /no exploit payloads or data mutations/);
 });
 
