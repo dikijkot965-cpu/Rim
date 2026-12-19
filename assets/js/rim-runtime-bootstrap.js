@@ -177,7 +177,7 @@ async function loadConversations(){if(typeof window.loadConversations==='functio
 
 function conversationTitle(chat){if(typeof window.conversationTitle==='function'&&window.conversationTitle!==conversationTitle)return window.conversationTitle(chat);if(chat?.title)return chat.title;return chat?.type==="direct"?"Личная переписка":"Групповая беседа";}
 
-function renderConversationList(){if(window.__RIM_CONVERSATION_LIST_RENDER_OWNED&&typeof window.renderConversationList==='function'&&window.renderConversationList!==renderConversationList)return window.renderConversationList();return null;}
+function renderConversationList(){if(typeof window.renderConversationList==='function'&&window.renderConversationList!==renderConversationList)return window.renderConversationList();return null;}
 
 function filterChats(){const q=(document.getElementById('chatSearch')?.value||'').trim().toLowerCase();document.querySelectorAll('#chatList .chat-item').forEach(el=>{el.style.display=!q||(el.innerText||'').toLowerCase().includes(q)?'':'none';});}
 
@@ -193,7 +193,7 @@ async function loadMessages(){if(window.__RIM_MESSAGE_TIMELINE_OWNED&&typeof win
 
 async function getProfiles(ids){if(typeof window.getProfiles==='function'&&window.getProfiles!==getProfiles)return window.getProfiles(ids);const unique=[...new Set((ids||[]).filter(Boolean))];if(!unique.length)return{};const {data}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",unique);const result={};(data||[]).forEach(p=>result[p.id]=p);return result;}
 
-async function renderMessages(){if(window.__RIM_MESSAGE_LIST_RENDERER_OWNED&&typeof window.renderMessages==='function'&&window.renderMessages!==renderMessages)return window.renderMessages();toast('Модуль отрисовки сообщений ещё загружается.');}
+async function renderMessages(){if(typeof window.renderMessages==='function'&&window.renderMessages!==renderMessages)return window.renderMessages();toast('Модуль отрисовки сообщений ещё загружается.');}
 
 function renderMentions(text){const safe=esc(text);return safe.replace(/@([a-zA-Z0-9_]+)/g,'<span style="color:var(--gold);font-weight:700;cursor:pointer" onclick="findUserByName(\'$1\')">@$1</span>');}
 
