@@ -97,7 +97,7 @@ test('forward picker provides a caption and keeps sender visible by default', ()
   service.chooseTarget('m1');
   assert.match(html, /id="rimForwardCaption"/);
   assert.match(html, /id="rimForwardHideSender"/);
-  assert.match(html, /По умолчанию имя автора сохраняется/);
+  assert.match(html, /Имя автора сохраняется по умолчанию/);
   assert.match(html, /data-rim-forward-action="choose"/);
 });
 
