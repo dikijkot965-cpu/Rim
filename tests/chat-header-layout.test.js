@@ -112,7 +112,7 @@ test('call affordance is isolated from search and overflow and legacy pin contro
   assert.doesNotMatch(rightRail, /rimChatCallPlaceholder/);
   assert.match(finishCss, /\.chat-head-call-group[\s\S]*?border-right/);
   assert.match(shellSource, /chatHead\?\.querySelectorAll\?\.\('button'\)/);
-  assert.match(shellSource, /pinned\|pin\|закреп/);
+  assert.match(shellSource, /pinned\|pushpin\|/);
 
   let removed = false;
   const pin = {
