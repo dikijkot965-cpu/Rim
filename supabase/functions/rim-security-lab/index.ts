@@ -3,7 +3,7 @@ const url=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 if(!url||!serviceKey) throw new Error("Supabase service configuration is unavailable.");
 const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
+const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 async function authorize(req:Request){
  const jwt=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
@@ -11,9 +11,10 @@ async function authorize(req:Request){
  const {data:auth,error:authError}=await db.auth.getUser(jwt);
  if(authError||!auth.user)return {error:"unauthorized",status:401} as const;
  const configuredOwner=Deno.env.get("RIM_OWNER_USER_ID")||"";
+ if(configuredOwner&&auth.user.id===configuredOwner)return {user:auth.user} as const;
  const {data:roles,error:roleError}=await db.from("app_user_roles").select("role").eq("user_id",auth.user.id).eq("role","superadmin").limit(1);
  if(roleError){console.error("security_lab.role_lookup_failed",roleError.message);return {error:"authorization_check_failed",status:500} as const;}
- if(auth.user.id!==configuredOwner&&!(Array.isArray(roles)&&roles.length>0))return {error:"owner_only",status:403} as const;
+ if(!(Array.isArray(roles)&&roles.length>0))return {error:"owner_only",status:403} as const;
  return {user:auth.user} as const;
 }
 Deno.serve(async req=>{
