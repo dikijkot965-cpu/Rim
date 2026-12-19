@@ -51,9 +51,9 @@ export class ProfileController {
       if (!button) return;
       const action = button.dataset?.rimProfileAction;
       if (action === 'close') { this.closeModal?.(); }
-      else if (action === 'message') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
-      else if (action === 'secret-chat') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
-      else if (action === 'add-to-group') { this.unbindPublicProfileGestures(); this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
+      else if (action === 'message') { this.closeModal?.(); this.window?.startChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'secret-chat') { this.closeModal?.(); this.window?.startSecretChatWith?.(button.dataset?.userId || ''); }
+      else if (action === 'add-to-group') { this.closeModal?.(); this.window?.rimOpenAddUserToGroup?.(button.dataset?.userId || '', button.dataset?.username || ''); }
       else if (action === 'save') {
         void this.saveFromDom().then(result => {
           if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
