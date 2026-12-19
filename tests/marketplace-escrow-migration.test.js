@@ -32,7 +32,7 @@ test('dispute data remains private and RPC permissions are explicit',()=>{
  assert.match(migration,/grant execute on function public\.rim_market_admin_resolve_dispute\(uuid,text,text\) to authenticated/);
 });
 test('PostgreSQL fixture covers cancellation, refund and seller payout',()=>{
- for(const token of ['20261220120000_rim_market_escrow_v1.sql','market-order-cancel-0001','market-order-dispute-0001','market-order-dispute-0002','buyer balance must remain unchanged','admin dispute settlement debited administrator wallet'])assert.ok(integration.includes(token),'missing '+token);
+ for(const token of ['20261220120000_rim_market_escrow_v1.sql','market-order-cancel-0001','market-order-dispute-0001','market-order-dispute-0002','buyer balance must remain unchanged','admin dispute settlement changed administrator wallet'])assert.ok(integration.includes(token),'missing '+token);
 });
 test('market UI exposes buyer, seller and administrator dispute controls',()=>{
  for(const token of ['data-market-cancel','data-market-dispute-form','data-market-dispute-response','data-market-dispute-resolve','data-market-admin-disputes','сумма зарезервирована до подтверждения получения'])assert.ok(surface.includes(token),'missing '+token);
