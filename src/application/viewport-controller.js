@@ -80,7 +80,6 @@ export class ViewportController {
 
   bindGlobals() {
     const win = this.window;
-    win.__RIM_VIEWPORT_OWNED = true;
     win.updateViewport = () => this.update();
   }
 
@@ -97,8 +96,7 @@ export class ViewportController {
       this.document.documentElement?.style?.removeProperty?.('--app-offset-top');
       if (this._frame != null) win.cancelAnimationFrame?.(this._frame);
       this._frame = null;
-      win.__RIM_VIEWPORT_OWNED = false;
-    } catch { /* ignore */ }
+      } catch { /* ignore */ }
     this._installed = false;
     this._input = null;
   }
