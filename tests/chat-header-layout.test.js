@@ -5,6 +5,7 @@ import { ConversationShellController } from '../src/application/conversation-she
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
+const baseCss = readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
 
 test('direct-chat header places call, conversation search and overflow at the far right', () => {
   const call = html.indexOf('id="rimChatCallPlaceholder"');
@@ -31,7 +32,7 @@ test('New Year theme includes visible holiday identity, snowfall and seasonal st
   assert.match(css, /body\[data-theme="new-year"\] \.brand-title::before\{content:"🎄/);
   assert.match(css, /body\[data-theme="new-year"\] #app::before/);
   assert.match(css, /rimSnowDrift/);
-  assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker\{display:grid!important\}/);
+  assert.match(baseCss, /body\[data-theme="new-year"\] \.rim-seasonal-sticker\{display:grid!important\}/);
   assert.match(html, /aria-label="Новогодняя ёлка"/);
   assert.match(html, /aria-label="Фейерверк"/);
 });
