@@ -67,3 +67,12 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Supabase Functions error responses are parsed for their JSON error code so a Telegram permission failure is not presented as a generic transport failure.
 - The settings modal uses shared responsive section cards for appearance, privacy, security and integrations. Existing settings action IDs and their handlers are preserved.
 - Production log findings and Telegram API acceptance steps are documented in `docs/TELEGRAM_CHANNEL_BRIDGE.md`.
+
+
+## Comment replies and keyboard reactions — 2026-12-20
+
+- Channel post comments support left-swipe reply selection and a visible reply preview with cancel control.
+- Reply references are stored in `channel_post_comments.reply_to_comment_id`; the migration trigger rejects cross-post reply targets.
+- Comment writes continue through the existing Supabase RLS boundary and are blocked in channels whose E2E mode is required or pending.
+- The reaction overflow control is now `🙌`; users can also enter a supported emoji sequence from the device keyboard instead of being limited to the curated grid.
+- These source changes require the pending `20261220003630_rim_channel_comment_replies.sql` migration before comment threading is available in production.
