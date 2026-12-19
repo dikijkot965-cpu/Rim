@@ -385,7 +385,22 @@ export function bindAdminSurface({
         const title = doc.createElement('b'); title.textContent = `${String(run.status || 'unknown').toUpperCase()} · ${String(run.created_at || '')}`;
         const summary = doc.createElement('small'); summary.textContent = `Проверок: ${run.summary?.total ?? 0}; успешно: ${run.summary?.passed ?? 0}; предупреждений: ${run.summary?.warnings ?? 0}; ошибок: ${run.summary?.errors ?? 0}`;
         const id = doc.createElement('small'); id.textContent = `ID: ${String(run.id || '')}`;
-        row.append(title, summary, id); out.append(row);
+        row.append(title, summary, id);
+        const checks = Array.isArray(run.checks) ? run.checks : [];
+        if (checks.length) {
+          const details = doc.createElement('details');
+          const toggle = doc.createElement('summary');
+          toggle.textContent = `Проверки (${checks.length})`;
+          details.append(toggle);
+          for (const check of checks) {
+            const item = doc.createElement('small');
+            const marker = check.status === 'ok' ? '✓' : check.status === 'warning' ? '!' : '×';
+            item.textContent = `${marker} ${String(check.label || check.key || 'Проверка')}: ${check.count == null ? '—' : check.count}. ${String(check.detail || '')}`;
+            details.append(item);
+          }
+          row.append(details);
+        }
+        out.append(row);
       }
       return runs;
     } catch (error) {
