@@ -193,5 +193,11 @@ test('public profile view reads public fields only and never queries private bir
   assert.match(html,/@reader/);
   assert.match(html,/rim-public-profile/);
   assert.match(html,/rim-public-profile-topbar/);
+  assert.match(html,/rim-tg-profile-hero/);
+  assert.match(html,/rim-tg-profile-details/);
+  assert.match(html,/rim-tg-profile-message/);
+  assert.match(html,/data-rim-profile-action="copy-username"/);
+  assert.match(html,/data-rim-profile-action="secret-chat"/);
+  assert.match(html,/data-rim-profile-action="add-to-group"/);
   assert.match(html,/data-rim-profile-action="close"/);
 });
