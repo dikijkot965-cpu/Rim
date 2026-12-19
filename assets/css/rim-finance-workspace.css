@@ -109,3 +109,9 @@
 .rim-market-order button{justify-self:start}
 @media(max-width:760px){.rim-market-search{grid-template-columns:1fr}.rim-market-layout{grid-template-columns:1fr}.rim-market-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rim-market-product-card>img{height:120px}}
 @media(max-width:420px){.rim-market-product-grid{grid-template-columns:1fr}}
+
+.rim-market-admin{margin-top:22px;padding:16px;border:1px solid var(--rim-finance-border,rgba(130,145,170,.22));border-radius:16px}
+.rim-market-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rim-market-admin-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rim-market-admin-actions button{flex:1}
+@media(max-width:620px){.rim-market-admin-grid{grid-template-columns:1fr}}
