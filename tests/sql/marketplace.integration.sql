@@ -2,6 +2,7 @@
 -- Runs only after financial-core-ledger.integration.sql and channel-securities-market.integration.sql
 -- in a disposable PostgreSQL 17 database. Never run against production.
 \i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
+\i supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
 
@@ -45,7 +46,7 @@ begin
   end if;
   order_result:=public.rim_market_place_order(v_product_id,2,'market-order-test-001');
   v_order_id:=(order_result->>'order_id')::uuid;
-  if order_result->>'status'<>'paid' or (order_result->>'replayed')::boolean then raise exception 'market checkout did not post'; end if;
+  if order_result->>'status'<>'escrowed' or (order_result->>'replayed')::boolean then raise exception 'market checkout did not post'; end if;
   replay:=public.rim_market_place_order(v_product_id,2,'market-order-test-001');
   if (replay->>'replayed')::boolean is distinct from true or replay->>'order_id'<>v_order_id::text then
     raise exception 'market checkout idempotency replay failed';
@@ -62,7 +63,10 @@ begin
   select * into snapshot from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id;
   if snapshot.stock_quantity<>8 then raise exception 'product stock was not decremented exactly once'; end if;
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
-  if snapshot.balance_minor_units<>3000 then raise exception 'buyer ledger balance incorrect after checkout: %',snapshot.balance_minor_units; end if;
+  if snapshot.balance_minor_units<>5000 then raise exception 'buyer balance must remain unchanged while funds are held: %',snapshot.balance_minor_units; end if;
+  perform set_config('request.jwt.claim.sub',v_seller_id::text,false);
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if coalesce(snapshot.balance_minor_units,0)<>0 then raise exception 'seller received funds before delivery confirmation'; end if;
 
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   if not public.rim_market_seller_ship_order(v_order_id) then raise exception 'seller shipment transition failed'; end if;
@@ -72,6 +76,13 @@ begin
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion transition failed'; end if;
+  if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion replay failed'; end if;
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if snapshot.balance_minor_units<>3000 then raise exception 'buyer balance incorrect after escrow settlement'; end if;
+  perform set_config('request.jwt.claim.sub',v_seller_id::text,false);
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if snapshot.balance_minor_units<>2000 then raise exception 'seller balance incorrect after escrow settlement'; end if;
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
   begin
     perform public.rim_market_create_review(v_order_id,4::smallint,'Duplicate review');
@@ -80,6 +91,43 @@ begin
   if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed')<>1 then
     raise exception 'completed order missing from buyer history';
   end if;
+
+  order_result:=public.rim_market_place_order(v_product_id,1,'market-order-cancel-0001');
+  v_order_id:=(order_result->>'order_id')::uuid;
+  if order_result->>'status'<>'escrowed' then raise exception 'cancel order did not enter escrow'; end if;
+  if not public.rim_market_cancel_order(v_order_id) then raise exception 'pre-shipment cancellation failed'; end if;
+  select * into snapshot from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id;
+  if snapshot.stock_quantity<>8 then raise exception 'cancelled order did not restore stock'; end if;
+  order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0001');
+  v_order_id:=(order_result->>'order_id')::uuid;
+  v_order_id:=v_order_id;
+  v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_as_described','The item does not match the listing description.');
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  perform public.rim_market_respond_to_dispute(v_seller_id,'We reviewed the listing and can provide additional product details.');
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if (select count(*) from public.rim_market_admin_list_disputes(20) d where d.dispute_id=v_seller_id)<>1 then raise exception 'admin dispute queue omitted open dispute'; end if;
+  perform public.rim_market_admin_resolve_dispute(v_seller_id,'refund_buyer','The evidence supports a full buyer refund.');
+  select o.status into snapshot from public.rim_market_my_orders(50) o where o.order_id=v_order_id;
+  if snapshot.status<>'refunded' then raise exception 'buyer refund did not close order'; end if;
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if snapshot.balance_minor_units<>3000 then raise exception 'buyer refund did not release held funds'; end if;
+  order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0002');
+  v_order_id:=(order_result->>'order_id')::uuid;
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  perform public.rim_market_seller_ship_order(v_order_id);
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
+  v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_received','The delivery confirmation is disputed by the buyer.');
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  perform public.rim_market_admin_resolve_dispute(v_seller_id,'release_to_seller','Shipment evidence supports seller settlement.');
+  select o.status into snapshot from public.rim_market_my_orders(50) o where o.order_id=v_order_id;
+  if snapshot.status<>'completed' then raise exception 'seller dispute resolution did not settle order'; end if;
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if snapshot.balance_minor_units<>3000 then raise exception 'admin dispute settlement did not credit seller'; end if;
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if coalesce(snapshot.balance_minor_units,0)<>0 then raise exception 'admin dispute settlement debited administrator wallet'; end if;
 
   begin
     perform public.rim_market_admin_moderate_product(v_product_id,'active','unauthorized');
@@ -93,11 +141,15 @@ do $market_acl$
 begin
   if has_table_privilege('authenticated','rim_private.marketplace_products','select')
      or has_table_privilege('authenticated','rim_private.marketplace_orders','insert')
+     or has_table_privilege('authenticated','rim_private.marketplace_disputes','select')
+     or has_table_privilege('authenticated','rim_private.marketplace_dispute_events','insert')
      or has_table_privilege('anon','rim_private.marketplace_sellers','select') then
     raise exception 'marketplace private tables are directly exposed';
   end if;
   if not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
-     or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute') then
+     or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_open_dispute(uuid,text,text)','execute')
+     or has_function_privilege('anon','public.rim_market_admin_resolve_dispute(uuid,text,text)','execute') then
     raise exception 'marketplace order RPC grants are incorrect';
   end if;
 end
