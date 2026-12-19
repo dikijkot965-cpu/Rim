@@ -98,3 +98,23 @@ test('modular open stops stale post-load effects after the signed-in account cha
   assert.equal(result.value.stale, true);
   assert.deepEqual(calls, []);
 });
+
+test('reopening the same direct conversation reloads its timeline and forces a fresh realtime subscription', async () => {
+  const calls = [];
+  const chat = { id: 'same-dm', type: 'direct' };
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [chat],
+    beginNavigation: id => ({ conversationId: id, sequence: calls.length + 1 }),
+    isNavigationCurrent: () => true,
+    commitSelection: () => true,
+    shell: { paintProvisionalHeader() {}, openMobileShell() {}, applyAfterSelection() {} },
+    loadMessages: async target => calls.push('load:' + target.id),
+    subscribeMessages: async options => calls.push('subscribe:' + String(options?.force)),
+    documentRef: { getElementById: () => ({ classList: { add() {} } }) },
+    notify: () => {}
+  });
+  await service.open('same-dm');
+  await service.open('same-dm');
+  assert.deepEqual(calls, ['load:same-dm', 'subscribe:true', 'load:same-dm', 'subscribe:true']);
+});
