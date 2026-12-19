@@ -780,10 +780,12 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('submit', this.submitHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
     const modalRoot = this.document?.getElementById?.('modalRoot');
+    const hadForwardPicker = !!(this.forwardModalHandler || this.forwardCancelHandler);
     if (this.forwardModalHandler) modalRoot?.removeEventListener?.('click', this.forwardModalHandler);
     if (this.forwardCancelHandler) modalRoot?.removeEventListener?.('click', this.forwardCancelHandler);
     this.forwardModalHandler = null;
     this.forwardCancelHandler = null;
+    if (hadForwardPicker) this.window?.closeModal?.();
     this.boundRoot = null;
     this.document?.getElementById?.('rimChannelFull')?.remove?.();
     this.document?.getElementById?.('app')?.classList.remove('rim-channel-focus');
