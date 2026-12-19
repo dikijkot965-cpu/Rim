@@ -104,14 +104,8 @@ export class ConversationListController {
   }
 
   conversationIdFromNode(node) {
-    if (node.dataset.conversationId) return node.dataset.conversationId;
-    const handler = node.getAttribute('onclick') || '';
-    const match = handler.match(/openConversation\s*\(\s*['"]([^'"]+)['"]\s*\)/);
-    if (match) {
-      node.dataset.conversationId = match[1];
-      return match[1];
-    }
-    return null;
+    const id = node?.dataset?.conversationId;
+    return id == null || id === '' ? null : String(id);
   }
 
   async paintAvatar(node, peer, title, token) {
