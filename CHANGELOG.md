@@ -1,3 +1,8 @@
+# 2026-12-19 — Remove obsolete conversation opener flags
+
+- Delete the unused `__RIM_OPEN_CONVERSATION_OWNED` flag.
+- Remove the bootstrap's dead `__RIM_MODULAR_OPEN_IMPL` branch; the wrapped public `openConversation(id)` entrypoint is now the sole handoff.
+
 # 2026-12-19 — Remove the temporary modular conversation global
 
 - Route the wrapped `openConversation` entrypoint directly to the injected `ConversationOpenService` closure.
