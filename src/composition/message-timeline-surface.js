@@ -225,7 +225,6 @@ export function bindMessageTimelineSurface({
   win.addEventListener?.('online', onNetworkOnline);
   lifecycle?.add?.(() => win.removeEventListener?.('online', onNetworkOnline));
 
-  win.__RIM_MESSAGE_TIMELINE_OWNED = true;
   // The modular opener owns mark-read separately; keep the stable loader side-effect free.
   win.rimLoadMessagesStable = loadActiveTimeline;
   win.loadMessages = loadAndMarkActiveTimeline;
@@ -240,7 +239,6 @@ export function bindMessageTimelineSurface({
   const resetConversationTimeline = () => timeline.unsubscribe();
   win.rimResetConversationTimeline = resetConversationTimeline;
   lifecycle?.add?.(() => {
-    win.__RIM_MESSAGE_TIMELINE_OWNED = false;
     win.removeEventListener?.('rim:e2e-message', onE2EMessage);
     if (win.rimResetConversationTimeline === resetConversationTimeline) delete win.rimResetConversationTimeline;
     timeline.unsubscribe();
