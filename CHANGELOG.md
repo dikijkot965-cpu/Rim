@@ -267,3 +267,9 @@
 - Stage Ledger-backed buyer escrow: order checkout reserves the buyer's balance instead of paying the seller immediately; seller settlement happens only after buyer receipt confirmation or an audited admin dispute decision.
 - Add pre-shipment cancellation, dispute opening, seller response, append-only dispute events, admin refund/release-to-seller resolution and participant/admin UI controls.
 - Keep the extension in `supabase/archive/unapplied`; require isolated PostgreSQL 17 replay and explicit production review before activation.
+
+## Channel bond lifecycle — 2026-12-19
+
+- Stage ACT/365 coupon schedules with fixed record dates, issuer-funded internal Ledger payments, retryable underfunded obligations, and automatic pg_cron processing when the extension is installed.
+- Add maturity principal redemption, immutable bond terms, order/hold release at maturity, and a balanced securities-ledger burn of outstanding units.
+- Expose holder cashflow history and admin obligation processing in the securities workspace. The migration remains under `supabase/archive/unapplied`; it is not production-applied.
