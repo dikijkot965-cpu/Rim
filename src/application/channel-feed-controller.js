@@ -964,6 +964,11 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('submit', this.submitHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
+    this.boundRoot?.removeEventListener?.('input', this.inputHandler);
+    this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
+    this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
+    this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
+    this.commentPointerStart = null;
     const modalRoot = this.document?.getElementById?.('modalRoot');
     const hadForwardPicker = !!(this.forwardModalHandler || this.forwardCancelHandler);
     if (this.forwardModalHandler) modalRoot?.removeEventListener?.('click', this.forwardModalHandler);
