@@ -3,6 +3,8 @@
 -- in a disposable PostgreSQL 17 database. Never run against production.
 \i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
 
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
+
 set role authenticated;
 do $market$
 declare
