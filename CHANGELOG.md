@@ -5,7 +5,7 @@
 - Add service, migration-contract and isolated PostgreSQL integration tests; extend the financial-ledger workflow to exercise checkout, stock, payment and order-state invariants.
 - Integrate a first Finance → Exchanges → RIM Market workspace with catalogue search, seller onboarding, product draft creation, checkout, shipment/receipt transitions and administrator moderation queues.
 - Migration remains in `supabase/archive/unapplied`; it is not production-applied. The workspace is an MVP: no multi-item cart, product detail pages, seller analytics, refunds, shipping-provider integration, escrow or age-verification contract.
-- CI caught and exposed SQL/function-contract defects during this implementation; fixes were committed and the latest PostgreSQL integration run is pending.
+- CI caught and exposed SQL delimiter, URL validation, account-state and RPC-type defects during implementation. After fixes, the PostgreSQL 17 financial integration workflow passed on main commit `b4914c23` (including RIM Market checkout, seller/product moderation, stock, order lifecycle, channel securities, bank deposit/loan and central-bank contract tests). Full build/regression verification remains separate.
 
 ## Unreleased — UI completion and navigation/accessibility hardening — 2026-12-19
 
