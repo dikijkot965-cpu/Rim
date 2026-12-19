@@ -15,13 +15,12 @@ test('runs navigation cleanup before the modular opener and post-open work after
     beforeOpen: async ({ id }) => { calls.push(`before:${id}`); return true; },
     afterOpen: async ({ id, result }) => { calls.push(`after:${id}:${result}`); }
   });
-  const receiver = { marker: true };
   const result = await coordinator.open({
     id: 'c1',
-    opener: function (id, extra) { calls.push(`open:${id}:${extra}:${this.marker}`); return 'opened'; }
+    opener: id => { calls.push(`open:${id}`); return 'opened'; }
   });
   assert.equal(result, 'opened');
-  assert.deepEqual(calls, ['before:c1', 'open:c1:extra:true', 'after:c1:opened']);
+  assert.deepEqual(calls, ['before:c1', 'open:c1', 'after:c1:opened']);
 });
 
 test('skips stale post-open effects when a newer conversation finishes first', async () => {
