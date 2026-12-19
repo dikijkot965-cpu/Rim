@@ -1,3 +1,11 @@
+## 2026-12-20 — Message request bounds and channel media URL safety
+
+- Applied the configurable repository request timeout to message insert/replay, edit, delete and reaction operations, returning typed errors instead of allowing write calls to hang indefinitely.
+- Preserved idempotent offline replay through the existing sender/client-message conflict key; a timed-out request may still have reached the server, so retries continue to resolve the canonical stored message.
+- Validated channel media URLs before using them in media element sources, download links, gallery tiles and the lightbox. Only HTTP(S) absolute URLs and same-origin root-relative paths are accepted; executable schemes, protocol-relative URLs, credentials and malformed inputs are rejected.
+- Added regression coverage for stalled write operations and unsafe media URL schemes.
+- Source and tests are committed to main. CI verification is running; no production database migration or security-setting change is required.
+
 ## 2026-12-20 — Telegram channel bridge hardening
 
 - Corrected RIM → Telegram destination lookup: an authorized channel administrator now resolves mappings owned by the channel's current owner, rather than incorrectly searching for mappings owned by the acting administrator. Ownership transfers do not continue using stale mappings.
