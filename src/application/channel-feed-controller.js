@@ -58,6 +58,7 @@ function renderPostMedia(post) {
       return '<div class="rim-cf-media-item ' + (round ? 'is-video-note' : '') + '">' +
         '<video class="rim-cf-post-video ' + (round ? 'is-round' : '') + '" src="' + safeUrl + '" controls playsinline preload="metadata"' +
         (animated ? ' autoplay muted loop' : '') + '></video>' +
+        '<button type="button" class="rim-cf-video-expand" data-rim-cf-action="open-media" data-media-url="' + safeUrl + '" data-media-alt="' + name + '" data-media-type="video" aria-label="Открыть видео">⛶</button>' +
         (kind === 'sticker' ? '<small class="rim-cf-sticker-label">' + (emoji || 'Стикер') + '</small>' : '') + '</div>';
     }
     if (audio) {
@@ -209,7 +210,7 @@ export class ChannelFeedController {
         this.window?.rimReactChannelPost?.(postId, emoji);
         break;
       case 'open-media':
-        this.#openMediaViewer(actionEl.dataset.mediaUrl || '', actionEl.dataset.mediaAlt || 'Медиа канала');
+        this.#openMediaViewer(actionEl.dataset.mediaUrl || '', actionEl.dataset.mediaAlt || 'Медиа канала', actionEl.dataset.mediaType || 'image');
         break;
       case 'close-media':
         this.#closeMediaViewer();
@@ -476,27 +477,30 @@ export class ChannelFeedController {
     const e2ePending = channel.e2e_mode === 'pending';
     const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="${e2ePending ? 'Завершите настройку E2E, чтобы публиковать сообщения.' : 'Что нового у канала?'}" ${e2ePending ? 'disabled' : ''}></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish" ${e2ePending ? 'disabled' : ''}>${e2ePending ? 'Ожидает настройки E2E' : 'Опубликовать'}</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">${e2ePending ? 'Вложения заблокированы до завершения настройки E2E.' : 'Можно прикрепить одно изображение до 10 МБ.'}</div></section>` : '';
     if (active === 'posts') content = `${composerHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div>${postsHtml}${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}`;
-    else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>`<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${escapeHtml(item.media_url||'')}" data-media-alt="Медиа канала"><img src="${escapeHtml(item.media_url||'')}" alt="Медиа канала" loading="lazy"><span>${formatWhen(item.created_at)}</span></button>`).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
+    else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>{const video=String(item.mime_type||'').toLowerCase().startsWith('video/')||['video','animation','video_note'].includes(String(item.kind||''));const media=video?`<video src="${escapeHtml(item.media_url||'')}" muted playsinline preload="metadata"></video><i>▶</i>`:`<img src="${escapeHtml(item.media_url||'')}" alt="Медиа канала" loading="lazy">`;return `<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${escapeHtml(item.media_url||'')}" data-media-alt="Медиа канала" data-media-type="${video?'video':'image'}">${media}<span>${formatWhen(item.created_at)}</span></button>`}).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
     else if (active === 'about') content = `${profileDetailsHtml}${manager?`<section class="rim-cf-admin-metrics"><h3>Статистика за 30 дней</h3><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><p>Показатели основаны на сохранённых дневных агрегатах. Если статистика ещё не собиралась, значения будут нулевыми.</p></section>`:''}`;
     else if (active === 'members' || active === 'admins') { const rows=(state.roster||[]).filter(row=>active==='members'||['owner','admin','moderator'].includes(String(row.role||'').toLowerCase())); content=manager?`<section class="rim-cf-info-card"><h3>${active==='admins'?'Админ-команда канала':'Подписчики канала'}</h3><p>${state.rosterLoading?'Загружаем список…':state.rosterError?'Не удалось загрузить список участников. Проверьте права доступа.':`${rows.length} записей загружено`}</p>${rows.map(row=>{const profile=row.profile||{};const name=escapeHtml(profile.display_name||profile.username||'Участник');const role=escapeHtml(row.role||'subscriber');const avatar=profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>';return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${avatar}</div><div class="rim-cf-member-copy"><b>${name}</b><small>${role} · ${formatWhen(row.joined_at)}</small></div>${String(row.user_id)!==String(channel.owner_id)&&String(row.user_id)!==String(userId)?`<button type="button" data-rim-cf-action="moderate-member" data-channel-id="${id}" data-user-id="${escapeHtml(row.user_id)}" data-moderation="kick">Удалить</button>`:''}</div>`}).join('')||'<div class="rim-cf-empty">Список пуст или недоступен.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
-    return `<section class="rim-cf-hero"><div class="rim-cf-hero-cover"></div><div class="rim-cf-hero-main"><div class="rim-cf-hero-avatar">${avatar}</div><div class="rim-cf-hero-title"><h1>${escapeHtml(channel.title)}</h1><span>${channel.is_public?'Публичный канал':'Частный канал'}${channel.username?' · @'+escapeHtml(channel.username):''}</span></div><div class="rim-cf-hero-count"><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>подписчиков</span></div></div>${channel.description?`<p class="rim-cf-hero-description">${escapeHtml(channel.description)}</p>`:''}<div class="rim-cf-hero-actions">${joinHtml}${e2eButton}${manager?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="invite">Пригласить</button>':''}${channel.discussion_conversation_id?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="discussion">Обсуждение</button>':''}</div></section>${searchBar}${managerPanel}${tabHtml}<section class="rim-cf-tab-content">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div>`;
+    return `<section class="rim-cf-hero"><div class="rim-cf-hero-cover"></div><div class="rim-cf-hero-main"><div class="rim-cf-hero-avatar">${avatar}</div><div class="rim-cf-hero-title"><h1>${escapeHtml(channel.title)}</h1><span>${channel.is_public?'Публичный канал':'Частный канал'}${channel.username?' · @'+escapeHtml(channel.username):''}</span></div><div class="rim-cf-hero-count"><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>подписчиков</span></div></div>${channel.description?`<p class="rim-cf-hero-description">${escapeHtml(channel.description)}</p>`:''}<div class="rim-cf-hero-actions">${joinHtml}${e2eButton}${manager?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="invite">Пригласить</button>':''}${channel.discussion_conversation_id?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="discussion">Обсуждение</button>':''}</div></section>${searchBar}${managerPanel}${tabHtml}<section class="rim-cf-tab-content">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div>`;
   }
 
 
-  #openMediaViewer(url, alt = 'Медиа канала') {
+  #openMediaViewer(url, alt = 'Медиа канала', type = 'image') {
     const source = String(url || '').trim();
     if (!source) return;
     const viewer = this.boundRoot?.querySelector?.('.rim-cf-lightbox');
     if (!viewer) return;
-    const images = [...(this.boundRoot?.querySelectorAll?.('.rim-cf-post-image, .rim-cf-media-tile img') || [])]
-      .map(image => ({ url: image.currentSrc || image.src || image.getAttribute?.('src') || '', alt: image.alt || 'Медиа канала' }))
-      .filter(item => item.url);
-    const existing = images.findIndex(item => item.url === source);
-    this.mediaViewerItems = images.length ? images : [{ url: source, alt }];
-    if (existing < 0) this.mediaViewerItems.push({ url: source, alt });
+    const mediaNodes = [...(this.boundRoot?.querySelectorAll?.('.rim-cf-post-image, .rim-cf-post-video, .rim-cf-media-tile img, .rim-cf-media-tile video') || [])];
+    const items = mediaNodes.map(node => ({
+      url: node.currentSrc || node.src || node.getAttribute?.('src') || '',
+      alt: node.alt || node.closest?.('[data-media-alt]')?.dataset?.mediaAlt || 'Медиа канала',
+      type: String(node.tagName || '').toLowerCase() === 'video' ? 'video' : 'image'
+    })).filter(item => item.url);
+    const existing = items.findIndex(item => item.url === source);
+    this.mediaViewerItems = items.length ? items : [{ url: source, alt, type }];
+    if (existing < 0) this.mediaViewerItems.push({ url: source, alt, type });
     this.mediaViewerIndex = existing < 0 ? this.mediaViewerItems.length - 1 : existing;
     this.#renderMediaViewer();
     viewer.hidden = false;
@@ -510,9 +514,16 @@ export class ChannelFeedController {
     const item = this.mediaViewerItems[this.mediaViewerIndex];
     if (!viewer || !item) return;
     const image = viewer.querySelector?.('.rim-cf-lightbox-image');
+    const video = viewer.querySelector?.('.rim-cf-lightbox-video');
     const caption = viewer.querySelector?.('.rim-cf-lightbox-caption');
     const count = viewer.querySelector?.('.rim-cf-lightbox-count');
-    if (image) { image.src = item.url; image.alt = item.alt; }
+    const isVideo = item.type === 'video';
+    if (image) { image.hidden = isVideo; if (!isVideo) { image.src = item.url; image.alt = item.alt; } }
+    if (video) {
+      video.hidden = !isVideo;
+      if (isVideo && video.src !== item.url) { video.pause?.(); video.src = item.url; video.load?.(); }
+      else if (!isVideo) { video.pause?.(); video.removeAttribute?.('src'); video.load?.(); }
+    }
     if (caption) caption.textContent = item.alt;
     if (count) count.textContent = this.mediaViewerItems.length > 1 ? (this.mediaViewerIndex + 1) + ' / ' + this.mediaViewerItems.length : '';
     const multiple = this.mediaViewerItems.length > 1;
@@ -531,7 +542,7 @@ export class ChannelFeedController {
 
   #closeMediaViewer() {
     const viewer = this.boundRoot?.querySelector?.('.rim-cf-lightbox');
-    if (viewer) { viewer.hidden = true; viewer.setAttribute?.('aria-hidden', 'true'); }
+    if (viewer) { viewer.hidden = true; viewer.setAttribute?.('aria-hidden', 'true'); viewer.querySelector?.('.rim-cf-lightbox-video')?.pause?.(); }
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
     this.document?.body?.classList?.remove?.('rim-cf-viewer-open');
