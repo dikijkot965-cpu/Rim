@@ -345,9 +345,7 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('settingsShell', settingsShell);
-  win.__RIM_SETTINGS_SHELL_OWNED = true;
   win.openSettings = () => settingsShell.open();
-  lifecycle?.add?.(() => { win.__RIM_SETTINGS_SHELL_OWNED = false; });
 
   const blockList = new BlockListService({
     client,
