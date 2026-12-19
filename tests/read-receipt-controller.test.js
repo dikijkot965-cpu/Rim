@@ -128,6 +128,7 @@ test('a stale read-state query cannot apply after the signed-in account changes'
     getPreferences: () => ({ showRead: true })
   });
   const pending = controller.render();
+  await Promise.resolve(); // Let await assimilate the Supabase-style thenable.
   assert.equal(typeof settleQuery, 'function');
   user = { id: 'second-account' };
   settleQuery({ data: [{ last_read_at: '2026-11-14T11:00:00Z' }], error: null });
