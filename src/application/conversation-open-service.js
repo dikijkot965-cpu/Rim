@@ -78,7 +78,9 @@ export class ConversationOpenService {
         return Ok({ cancelled: true, stale: true });
       }
 
-      try { this.cancelReply?.(); } catch { /* ignore */ }
+      try { this.cancelReply?.(); } catch (error) {
+        this.logger?.warn?.('chat.open.reply_cleanup.failed', { conversationId: id, message: error?.message || String(error) });
+      }
 
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
       if (token) {
@@ -89,26 +91,40 @@ export class ConversationOpenService {
       // Complete the visible shell synchronously at selection time. Waiting
       // until after history loading left legacy header actions in place during
       // slow requests and repeated the same shell/list work a second time.
-      if (typeof this.shell?.applyAfterSelection === 'function') {
-        this.shell.applyAfterSelection(chat, { isCurrent, renderList: false });
-      } else {
-        this.shell?.paintProvisionalHeader?.(chat);
-        this.shell?.openMobileShell?.();
-        this.shell?.ensureDirectHeaderActions?.();
-        this.shell?.ensureGroupSettingsButton?.(chat);
-        if (chat.type === 'group' && chat.avatar_path) {
-          try { void this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
+      try {
+        if (typeof this.shell?.applyAfterSelection === 'function') {
+          this.shell.applyAfterSelection(chat, { isCurrent, renderList: false });
+        } else {
+          this.shell?.paintProvisionalHeader?.(chat);
+          this.shell?.openMobileShell?.();
+          this.shell?.ensureDirectHeaderActions?.();
+          this.shell?.ensureGroupSettingsButton?.(chat);
+          if (chat.type === 'group' && chat.avatar_path) {
+            try { void this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
+          }
         }
+      } catch (error) {
+        // Decoration must not strand navigation after the active conversation
+        // has already been committed. Preserve the minimum usable chat shell.
+        this.logger?.warn?.('chat.open.shell_setup.failed', { conversationId: id, message: error?.message || String(error) });
+        try { this.shell?.paintProvisionalHeader?.(chat); } catch { /* best effort */ }
+        try { this.shell?.openMobileShell?.(); } catch { /* best effort */ }
       }
-      this.renderConversationList?.();
+      try { this.renderConversationList?.(); } catch (error) {
+        this.logger?.warn?.('chat.open.list_refresh.failed', { conversationId: id, message: error?.message || String(error) });
+      }
 
       if (typeof this.loadMessages === 'function') {
         await this.loadMessages(chat);
       }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
-      try { await this.subscribeMessages?.({ force: true }); } catch { /* ignore */ }
-      try { await this.markRead?.(); } catch { /* ignore */ }
+      try { await this.subscribeMessages?.({ force: true }); } catch (error) {
+        this.logger?.warn?.('chat.open.realtime_subscribe.failed', { conversationId: id, message: error?.message || String(error) });
+      }
+      try { await this.markRead?.(); } catch (error) {
+        this.logger?.warn?.('chat.open.mark_read.failed', { conversationId: id, message: error?.message || String(error) });
+      }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
       try {
