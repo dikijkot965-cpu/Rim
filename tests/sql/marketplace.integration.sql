@@ -66,9 +66,9 @@ begin
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion transition failed'; end if;
-  perform public.rim_market_create_review(v_order_id,5,'Verified purchase review');
+  perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
   begin
-    perform public.rim_market_create_review(v_order_id,4,'Duplicate review');
+    perform public.rim_market_create_review(v_order_id,4::smallint,'Duplicate review');
     raise exception 'duplicate review accepted';
   exception when unique_violation then null; end;
   if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed')<>1 then
