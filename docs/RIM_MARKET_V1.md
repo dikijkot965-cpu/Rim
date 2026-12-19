@@ -34,4 +34,4 @@ Run the marketplace service contract tests with:
 node --test tests/marketplace-service.test.js
 ```
 
-The PostgreSQL 17 integration fixture covers seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
+The PostgreSQL 17 integration fixture passed on main commit `b4914c23`, covering seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
