@@ -48,7 +48,7 @@ export class PinnedMessagesController {
       if (!button) return;
       const action = button.dataset?.rimPinnedAction;
       const messageId = button.dataset?.messageId || '';
-      if (action === 'jump') this.window?.jumpToMessage?.(messageId);
+      if (action === 'jump') this.window?.jumpToMessage?.(messageId, button.dataset.conversationId || this.getActiveConversation?.()?.id, button.dataset.createdAt || null);
       else if (action === 'unpin') { this.window?.unpinMessage?.(messageId); this.window?.openPinnedMessages?.(); }
       else if (action === 'close') this.window?.closeModal?.();
     };
@@ -76,7 +76,7 @@ export class PinnedMessagesController {
     try {
       const { data, error } = await this.client
         .from('message_pins')
-        .select('message_id,chat_messages(body,sticker_id)')
+        .select('message_id,chat_messages(body,sticker_id,created_at)')
         .eq('user_id', user.id)
         .eq('conversation_id', conversation.id)
         .order('created_at', { ascending: false })
@@ -117,7 +117,7 @@ export class PinnedMessagesController {
       arrow.className = 'rim-pinned-message-arrow';
       arrow.textContent = '›';
       button.append(icon, copy, arrow);
-      button.addEventListener('click', () => this.window?.jumpToMessage?.(messageId));
+      button.addEventListener('click', () => this.window?.jumpToMessage?.(messageId, conversationId, data.chat_messages?.created_at || null));
       previous?.remove?.();
       messagesNode.parentNode.insertBefore(button, messagesNode);
       this.compactMessageId = messageId;
@@ -151,7 +151,7 @@ export class PinnedMessagesController {
     const html = (data || []).map(x => {
       const body = x.chat_messages?.body || x.chat_messages?.sticker_id || 'Вложение';
       const messageId = escapeHtml(x.message_id);
-      return `<div class="feature-comment"><div>${escapeHtml(body)}</div><div class="feature-actions"><button class="action-btn" type="button" data-rim-pinned-action="jump" data-message-id="${messageId}">Перейти</button><button class="action-btn danger-btn" type="button" data-rim-pinned-action="unpin" data-message-id="${messageId}">Убрать</button></div></div>`;
+      return `<div class="feature-comment"><div>${escapeHtml(body)}</div><div class="feature-actions"><button class="action-btn" type="button" data-rim-pinned-action="jump" data-message-id="${messageId}" data-conversation-id="${escapeHtml(conversation.id)}" data-created-at="${escapeHtml(x.chat_messages?.created_at || '')}">Перейти</button><button class="action-btn danger-btn" type="button" data-rim-pinned-action="unpin" data-message-id="${messageId}">Убрать</button></div></div>`;
     }).join('');
 
     this.#show(
