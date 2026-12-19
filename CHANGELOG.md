@@ -1,3 +1,8 @@
+# 2026-12-19 — Remove the last read-side user global fallback
+
+- Make `ImperialFeaturesController` rely exclusively on its injected `getUser` port; `window.currentUser` remains only a write-through mirror for the remaining classic shell.
+- Add a regression assertion that prevents the controller from reading the global user mirror.
+
 # 2026-12-19 — Guard repository and message-state injection
 
 - Add regression coverage proving ChannelFeedController cannot fall back to `window.db` or `__RIM_LEGACY_CONTEXT`.
