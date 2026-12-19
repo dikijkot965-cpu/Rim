@@ -13,7 +13,7 @@ The current application still has compatibility work, but it is narrower and sep
 - `assets/js/rim-runtime-bootstrap.js` — active classic bootstrap extracted from legacy script 02. It provides the Supabase client, lexical application state, auth/session initialization and the module-readiness barrier.
 - `assets/js/core/rim-primitives.js` and `assets/js/core/rim-core-release.js` — active classic core entrypoints.
 - `src/compatibility/legacy-bridge.js` — strict adapter for the remaining bootstrap-owned state. Every state and notification port is required; optional no-op/fallback ports are forbidden.
-- `src/application/legacy-entrypoint-registry.js` — registry for classic entrypoint ownership. Conversation list, message rendering, conversation opening and list refresh now require injected modular implementations; classic chat renderer/loader fallbacks are retired. The `initializeApp` wrapper still delegates to classic auth/session startup.
+- `src/application/legacy-entrypoint-registry.js` — registry for classic entrypoint ownership. Conversation list, message rendering, conversation opening, timeline loading/subscription, read receipts, reply cancellation and list rendering now use injected modular ports; classic chat renderer/loader fallbacks are retired. The `initializeApp` wrapper still delegates to classic auth/session startup.
 - `index.html` — still owns shell/auth markup, parts of Feed and some inline event/bootstrap behavior. Separate bridge scripts also remain explicit entrypoints.
 
 ## Migration rules
