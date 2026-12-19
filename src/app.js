@@ -865,6 +865,7 @@ const openSurface = bindConversationOpenSurface({
   container,
   lifecycle,
   entrypoints,
+  renderConversationList: () => conversationList.paintList(),
   documentRef: document,
   windowRef: window
 });
