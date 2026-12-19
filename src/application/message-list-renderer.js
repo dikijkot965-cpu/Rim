@@ -279,7 +279,8 @@ export class MessageListRenderer {
       if (customSend) {
         const input = sheet.querySelector?.('[data-rim-emoji-custom-input]');
         const emoji = String(input?.value || '').trim();
-        const validEmoji = emoji.length <= 16 && /^[\p{Emoji}\u200D\uFE0F\uFE0E\u20E3]+$/u.test(emoji);
+        const hasEmoji = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(emoji) || /[0-9#*]\uFE0F?\u20E3/u.test(emoji);
+        const validEmoji = emoji.length <= 16 && hasEmoji && /^[\p{Emoji}\u200D\uFE0F\uFE0E\u20E3]+$/u.test(emoji);
         if (!validEmoji) {
           const status = sheet.querySelector?.('[data-rim-reaction-status]');
           if (status) status.textContent = 'Введите один эмодзи или последовательность эмодзи.';
