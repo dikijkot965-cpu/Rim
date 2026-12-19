@@ -57,10 +57,8 @@ test('header long-press search is cancelled by scroll movement and short tap sti
     assert.deepEqual(calls, [], 'short press on free header does not launch search');
 
     handlers.pointerdown(event());
-    const cancelledTimer = timer;
     handlers.pointermove(event(undefined, 25, 10));
     assert.equal(timer, null, 'movement beyond the tap threshold cancels long press');
-    cancelledTimer?.();
     assert.deepEqual(calls, [], 'scroll gesture must not launch search');
 
     handlers.pointerdown(event());
