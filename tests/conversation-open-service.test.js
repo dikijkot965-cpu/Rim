@@ -13,9 +13,7 @@ test('modular open resolves, commits, loads and subscribes', async () => {
     isNavigationCurrent: () => true,
     commitSelection: (t, c) => { calls.push(`commit:${c.id}`); return true; },
     shell: {
-      paintProvisionalHeader: c => calls.push(`header:${c.id}`),
-      openMobileShell: () => calls.push('mobile'),
-      applyAfterSelection: c => calls.push(`after:${c.id}`)
+      applyAfterSelection: (c, options) => calls.push(`shell:${c.id}:${String(options.renderList)}`)
     },
     loadMessages: async () => { calls.push('load'); },
     renderConversationList: () => calls.push('renderList'),
@@ -29,7 +27,7 @@ test('modular open resolves, commits, loads and subscribes', async () => {
   });
   const result = await service.open('c1');
   assert.equal(result.ok, true);
-  assert.deepEqual(calls, ['begin:c1', 'cancelReply', 'commit:c1', 'header:c1', 'mobile', 'renderList', 'load', 'sub', 'read', 'after:c1']);
+  assert.deepEqual(calls, ['begin:c1', 'cancelReply', 'commit:c1', 'shell:c1:false', 'renderList', 'load', 'sub', 'read']);
 });
 
 test('modular open fails closed without user or host', async () => {
@@ -97,7 +95,7 @@ test('modular open stops stale post-load effects after the signed-in account cha
   const result = await pending;
   assert.equal(result.ok, true);
   assert.equal(result.value.stale, true);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ['after']);
 });
 
 test('reopening the same direct conversation reloads its timeline and forces a fresh realtime subscription', async () => {
@@ -118,4 +116,41 @@ test('reopening the same direct conversation reloads its timeline and forces a f
   await service.open('same-dm');
   await service.open('same-dm');
   assert.deepEqual(calls, ['load:same-dm', 'subscribe:true', 'load:same-dm', 'subscribe:true']);
+});
+
+
+test('complete shell is applied once before slow message history resolves', async () => {
+  const calls = [];
+  let releaseMessages;
+  const chat = { id: 'slow-dm', type: 'direct' };
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [chat],
+    beginNavigation: id => ({ conversationId: id, sequence: 1 }),
+    isNavigationCurrent: () => true,
+    commitSelection: () => true,
+    shell: {
+      applyAfterSelection: (conversation, options) => {
+        calls.push('shell:' + conversation.id + ':renderList=' + options.renderList);
+      }
+    },
+    renderConversationList: () => calls.push('render-list'),
+    loadMessages: () => {
+      calls.push('history-start');
+      return new Promise(resolve => { releaseMessages = resolve; });
+    },
+    subscribeMessages: async () => calls.push('subscribe'),
+    markRead: async () => calls.push('mark-read'),
+    documentRef: { getElementById: () => ({}) },
+    notify: () => {}
+  });
+  const pending = service.open('slow-dm');
+  await Promise.resolve();
+  assert.deepEqual(calls, ['shell:slow-dm:renderList=false', 'render-list', 'history-start']);
+  releaseMessages();
+  const result = await pending;
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [
+    'shell:slow-dm:renderList=false', 'render-list', 'history-start', 'subscribe', 'mark-read'
+  ]);
 });
