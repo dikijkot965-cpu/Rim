@@ -204,3 +204,25 @@ test('Telegram bridge supports idempotent RIM-to-Telegram delivery with service-
 });
 
 
+
+
+test('RIM-to-Telegram admin publishing uses the current channel owner bridge', () => {
+  const start = edge.indexOf('async function handlePublishRimPost');
+  const end = edge.indexOf('async function handleWebhook', start);
+  assert.ok(start >= 0 && end > start, 'outbound handler boundaries must exist');
+  const handler = edge.slice(start, end);
+  assert.match(handler, /membership\?\.role === "admin"/);
+  assert.match(handler, /\.eq\("owner_id", channel\.owner_id\)/);
+  assert.match(handler, /\.eq\("rim_channel_id", post\.channel_id\)/);
+  assert.doesNotMatch(handler, /\.eq\("owner_id", user\.id\)/);
+});
+
+test('RIM-to-Telegram text and media captions split on Unicode code points', () => {
+  const start = edge.indexOf('async function handlePublishRimPost');
+  const end = edge.indexOf('async function handleWebhook', start);
+  const handler = edge.slice(start, end);
+  assert.match(handler, /Array\.from\(String\(post\.body \?\? ""\)\)\.slice\(0, 12000\)/);
+  assert.match(handler, /messageChars\.splice\(0, 1024\)/);
+  assert.match(handler, /messageChars\.splice\(0, 3800\)/);
+  assert.doesNotMatch(handler, /messageText\.slice\(0, 1024\)/);
+});
