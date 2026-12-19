@@ -56,6 +56,30 @@ export class ChannelSecuritiesService {
     });
   }
 
+  getMyBondCashflows({limit=50}={}) {
+    return capture(async()=>{
+      this.requireUser();
+      if(!Number.isInteger(limit)||limit<1||limit>100)throw new RangeError('Cashflow limit must be between 1 and 100.');
+      return this.repository.getMyBondCashflows(limit);
+    });
+  }
+
+  listAdminBondObligations({limit=100}={}) {
+    return capture(async()=>{
+      this.requireUser();
+      if(!Number.isInteger(limit)||limit<1||limit>200)throw new RangeError('Obligation limit must be between 1 and 200.');
+      return this.repository.listAdminBondObligations(limit);
+    });
+  }
+
+  processBondObligations({limit=50}={}) {
+    return capture(async()=>{
+      this.requireUser();
+      if(!Number.isInteger(limit)||limit<1||limit>200)throw new RangeError('Processing limit must be between 1 and 200.');
+      return this.repository.processBondObligations(limit);
+    });
+  }
+
   issueInstrument(input={}) {
     return capture(async()=>{
       this.requireUser();
