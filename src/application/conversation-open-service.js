@@ -95,11 +95,11 @@ export class ConversationOpenService {
       } catch { /* list paint optional mid-open */ }
 
       if (typeof this.loadMessages === 'function') {
-        await this.loadMessages();
+        await this.loadMessages(chat);
       }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
-      try { this.subscribeMessages?.(); } catch { /* ignore */ }
+      try { await this.subscribeMessages?.({ force: true }); } catch { /* ignore */ }
       try { await this.markRead?.(); } catch { /* ignore */ }
       if (!isCurrent()) return Ok({ cancelled: true, stale: true });
 
