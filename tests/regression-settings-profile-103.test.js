@@ -31,6 +31,8 @@ test('bootstrap settings/profile dual-bind to modular owners', () => {
   assert.match(boot, /window\.loadProfile!==loadProfile/);
   assert.match(boot, /window\.loadSettings!==loadSettings/);
   assert.doesNotMatch(boot, /__RIM_PROFILE_OWNED|__RIM_APPEARANCE_OWNED/);
+  assert.doesNotMatch(boot, /from\(['\"]profiles['\"]\).*select/);
+  assert.doesNotMatch(boot, /from\(['\"]user_settings['\"]\).*select/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
 });
