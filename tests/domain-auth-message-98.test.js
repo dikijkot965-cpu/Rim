@@ -45,5 +45,5 @@ test('auth form controller and shell wiring present', () => {
   const entry = readFileSync(join(root, 'src/application/auth-entrypoint.js'), 'utf8');
   assert.match(auth, /class AuthFormController/);
   assert.match(shell, /AuthFormController/);
-  assert.match(entry, /windowRef\\.__RIM_AUTH_FORM_CONTROLLER = controller/);
+  assert.match(entry, /windowRef\.__RIM_AUTH_FORM_CONTROLLER = controller/);
 });
