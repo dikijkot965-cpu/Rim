@@ -148,6 +148,13 @@ export class ConversationShellController {
     const legacyRail = this.getEl('rimChatHeadActionsLeft');
     if (!rail) return;
 
+    const chatHead = rail.closest?.('.chat-head') || this.header;
+    // Legacy bundles used several different IDs/classes for the pin shortcut.
+    // Remove by semantics from the complete header so no stale variant survives.
+    for (const button of chatHead?.querySelectorAll?.('button') || []) {
+      const descriptor = [button.id, button.className, button.title, button.getAttribute?.('aria-label'), button.dataset?.action, button.dataset?.rimHeaderAction, button.textContent].join(' ');
+      if (/(?:pinned|pin|закреп|📌|pushpin)/i.test(descriptor)) button.remove?.();
+    }
     const more = this.getEl('rimChatMoreBtn');
     const search = this.getEl('rimChatSearchButton')
       || legacyRail?.querySelector?.('button[onclick="rimSearchInConversation()"]')
@@ -159,7 +166,7 @@ export class ConversationShellController {
     if (search && more && search.parentNode !== rail) rail.insertBefore(search, more);
     if (search && more && search.nextSibling !== more) rail.insertBefore(search, more);
     legacyRail?.querySelector?.('button[onclick="openChatInfo()"], button[aria-label="Информация о переписке"], button[title="Информация о переписке"]')?.remove?.();
-    legacyRail?.querySelector?.('#pinnedShortcut, .rim-pinned-shortcut, [data-rim-pinned-shortcut]')?.remove?.();
+    legacyRail?.querySelectorAll?.('[data-rim-pinned-shortcut], .rim-pinned-shortcut, #pinnedShortcut')?.forEach?.(node => node.remove?.());
     legacyRail?.remove?.();
 
     const call = this.getEl('rimChatCallPlaceholder');
