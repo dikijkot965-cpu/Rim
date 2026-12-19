@@ -8,8 +8,10 @@ test('bootstrap channel load/create are stubs under ownership flags', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
   const surface = readFileSync(join(root, 'src/composition/channels-surface.js'), 'utf8');
   assert.match(surface, /win\.loadChannels/);
-  assert.match(surface, /win\.createChannel/);
-  assert.doesNotMatch(surface, /__RIM_CHANNEL_DIRECTORY_OWNED|__RIM_CHANNEL_COMMANDS_OWNED/);
+  const creation = readFileSync(join(root, 'src/composition/community-creation-surface.js'), 'utf8');
+  assert.match(creation, /win\.createChannel =/);
+  assert.match(boot, /window\.loadChannels!==loadChannels/);
+  assert.match(boot, /window\.createChannel!==createChannel/);
   assert.doesNotMatch(boot, /from\("channels"\)\s*\.select\("\*"\)/);
 });
 test('channel feed exposes publish and react', () => {
