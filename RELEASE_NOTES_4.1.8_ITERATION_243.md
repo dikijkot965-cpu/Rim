@@ -30,3 +30,14 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 - APK build run 50130840107 succeeded and published `rim-android-debug-apk` (1,224,533 bytes).
 - Web verification run 50130840157, platform hardening run 50130840327 and Pages deployment run 50130838141 succeeded on commit `8f1be2c7e962894f3614e9016d49833d67706aa9`.
 - Android 15 emulator install/launch smoke validation has been added to the next APK workflow. Physical-device playback and release signing remain pending.
+
+## Telegram-inspired chat interface and New Year season
+
+- Removed the obsolete pin shortcut from the entire direct-message header, including legacy runtime variants.
+- Rebuilt public user profiles as full-screen vertical pages with a Telegram-inspired identity cover, avatar and identity block, profile information rows, biography, copy-username action and direct interaction controls.
+- Separated the disabled call placeholder into its own bordered action group, distinct from conversation search and overflow.
+- Fixed same-conversation reopening by invalidating navigation on Back, releasing the previous timeline subscription, binding message loads to the selected conversation ID and forcing a fresh realtime subscription on explicit open.
+- Added a complete New Year skin with midnight-blue, pine-green, cranberry and warm-gold colors, animated garland and snowfall, twinkling decorations, themed component borders and an original vector winter-night chat wallpaper.
+- Expanded the seasonal sticker shelf and exposed the New Year theme during registration and in appearance settings.
+- Bumped the app CSS and JavaScript cache keys so the updated styles and bundle are actually requested by clients.
+
