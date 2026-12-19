@@ -310,12 +310,28 @@ if (!fs.existsSync(migrationLedgerPath)) {
       if (byVersion.has(entry.version)) report(`Duplicate production ledger version: ${entry.version}`);
       byVersion.set(entry.version, entry);
     }
+    const pendingEntries = Array.isArray(ledger.pending_local_migrations) ? ledger.pending_local_migrations : [];
+    const pendingByVersion = new Map();
+    for (const entry of pendingEntries) {
+      if (pendingByVersion.has(entry.version)) report(`Duplicate pending local migration version: ${entry.version}`);
+      pendingByVersion.set(entry.version, entry);
+    }
+    const localPendingVersions = [];
     for (const name of migrationNames) {
       const version = name.slice(0, 14);
-      const entry = byVersion.get(version);
       const expectedPath = `supabase/migrations/${name}`;
-      if (!entry || entry.source_status !== 'present' || entry.source_path !== expectedPath) {
-        report(`Migration is not reconciled with production ledger: ${name}`);
+      const entry = byVersion.get(version);
+      if (entry) {
+        if (entry.source_status !== 'present' || entry.source_path !== expectedPath) {
+          report(`Applied migration source is not reconciled with production ledger: ${name}`);
+        }
+        continue;
+      }
+      const pending = pendingByVersion.get(version);
+      if (!pending || pending.source_status !== 'pending' || pending.source_path !== expectedPath || pending.name !== name.slice(15, -4) || !String(pending.reason || '').trim()) {
+        report(`Migration is not reconciled with production ledger or explicit pending list: ${name}`);
+      } else {
+        localPendingVersions.push(version);
       }
     }
     for (const entry of entries) {
@@ -326,10 +342,23 @@ if (!fs.existsSync(migrationLedgerPath)) {
         report(`Missing-source ledger entry must not claim a local path: ${entry.version}`);
       }
     }
+    for (const entry of pendingEntries) {
+      if (byVersion.has(entry.version) || !entry.source_path || !fs.existsSync(path.join(root, entry.source_path))) {
+        report(`Pending migration entry conflicts with applied ledger or missing source: ${entry.version}`);
+      }
+    }
     const presentCount = entries.filter(entry => entry.source_status === 'present').length;
     const missingCount = entries.filter(entry => entry.source_status === 'missing').length;
+    const pendingCount = pendingEntries.length;
+    const declaredPending = [...(ledger.unregistered_local_migration_versions || [])].map(String).sort();
+    if (JSON.stringify(declaredPending) !== JSON.stringify([...localPendingVersions].sort())) {
+      report('Production ledger pending migration version list is stale');
+    }
+    if (ledger.pending_local_migration_count !== pendingCount || pendingCount !== localPendingVersions.length) {
+      report('Production ledger pending migration count is stale');
+    }
     if (ledger.production_applied_migration_count !== entries.length) {
-      report('Production migration ledger count does not match its entries');
+      report('Production migration ledger count does not match its applied entries');
     }
     if (ledger.repository_migration_file_count !== migrationNames.length || ledger.exact_version_matches !== presentCount) {
       report('Production migration ledger repository counts are stale');
@@ -337,8 +366,8 @@ if (!fs.existsSync(migrationLedgerPath)) {
     if (ledger.applied_migrations_missing_local_source !== missingCount) {
       report('Production migration ledger missing-source count is stale');
     }
-    if (missingCount > 0 && ledger.db_push_allowed !== false) {
-      report('Production db push must remain blocked while historical migration sources are missing');
+    if ((missingCount > 0 || pendingCount > 0) && ledger.db_push_allowed !== false) {
+      report('Production db push must remain blocked while historical sources are missing or local migrations are pending');
     }
     for (const archivedPath of ledger.archived_source_snapshots || []) {
       if (!archivedPath.startsWith('supabase/archive/') || !fs.existsSync(path.join(root, archivedPath))) {
