@@ -86,6 +86,11 @@ export class ConversationListController {
       // Favorites is a first-party virtual row, not a database conversation.
       // It is inserted after the canonical modular list render.
       this.ensureFavoritesRow();
+      if (typeof this.hydrateActivity === 'function') {
+        void Promise.resolve(this.hydrateActivity()).catch(error => {
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
+        });
+      }
       // The list is already usable. Peer/profile and avatar enrichment is a
       // background task and must not keep the caller's navigation/load promise
       // pending while signed URLs or profile reads are slow.
