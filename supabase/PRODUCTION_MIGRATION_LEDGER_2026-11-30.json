@@ -3,7 +3,7 @@
   "captured_at": "2026-12-19T14:52:24.295Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 215,
-  "repository_migration_file_count": 215,
+  "repository_migration_file_count": 216,
   "exact_version_matches": 215,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1317,6 +1317,20 @@
     "rollback_arrays_available": 0,
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
-  "unregistered_local_versions": [],
-  "unregistered_local_migration_versions": []
+  "unregistered_local_versions": [
+    "20261220120000"
+  ],
+  "unregistered_local_migration_versions": [
+    "20261220120000"
+  ],
+  "pending_local_migration_count": 1,
+  "pending_local_migrations": [
+    {
+      "version": "20261220120000",
+      "name": "rim_zladen_instruction_and_reply_order",
+      "source_path": "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
+      "source_status": "pending",
+      "reason": "Separate Zlydya instruction/reply-order workstream; present in the repository but not applied to production."
+    }
+  ]
 }
