@@ -373,16 +373,20 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if(bookTarget)bookTarget.innerHTML='<div class="rim-finance-empty">Сервер ценных бумаг недоступен. Торговля отключена.</div>';
       return;
     }
-    const [marketsResult,channelsResult,positionsResult,ordersResult,cashflowsResult,obligationsResult]=await Promise.all([
+    const [marketsResult,channelsResult,positionsResult,ordersResult]=await Promise.all([
       securitiesService.getMarkets(),securitiesService.getMyChannels(),
-      securitiesService.getMyPositions({limit:100}),securitiesService.getMyOrders({limit:100}),
-      securitiesService.getMyBondCashflows({limit:50}),securitiesService.listAdminBondObligations({limit:100})
+      securitiesService.getMyPositions({limit:100}),securitiesService.getMyOrders({limit:100})
     ]);
+    if(subscribe){
+      const [cashflowsResult,obligationsResult]=await Promise.all([
+        securitiesService.getMyBondCashflows({limit:50}),securitiesService.listAdminBondObligations({limit:100})
+      ]);
+      renderSecurityCashflows(cashflowsResult.ok?cashflowsResult.value||[]:[],obligationsResult.ok?obligationsResult.value:null);
+    }
     if(!marketsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(marketsResult.error),true);if(bookTarget)bookTarget.innerHTML='<div class="rim-finance-empty">Биржа временно недоступна.</div>';return;}
     if(!channelsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(channelsResult.error),true);return;}
     if(!positionsResult.ok){disableSecurityActions();setStatus(securityRpcMessage(positionsResult.error),true);return;}
     if(!ordersResult.ok){disableSecurityActions();setStatus(securityRpcMessage(ordersResult.error),true);return;}
-    renderSecurityCashflows(cashflowsResult.ok?cashflowsResult.value||[]:[],obligationsResult.ok?obligationsResult.value:null);
     securityMarketsCache=marketsResult.value||[];
     securityChannelsCache=channelsResult.value||[];
     const marketSelect=overlay.querySelector('[data-security-market]');
