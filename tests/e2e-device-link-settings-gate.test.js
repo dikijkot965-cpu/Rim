@@ -66,6 +66,8 @@ test('E2E device settings explain that linking is disabled until the V2 proof co
 
   assert.equal(result, false);
   assert.match(modals.at(-1), /Привязка дополнительных устройств пока закрыта/);
+  assert.match(modals.at(-1), /Клиентский флаг защищённой привязки отключён/);
+  assert.doesNotMatch(modals.at(-1), /Серверная миграция .*ещё не включена/);
 });
 
 test('direct begin invocation fails closed before creating a server request', async () => {
