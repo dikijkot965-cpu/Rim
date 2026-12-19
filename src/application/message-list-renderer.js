@@ -81,16 +81,26 @@ const EMOJI_GROUPS = [
   { id: 'activity', label: 'Активность', items: [['⚽','футбол'],['🏀','баскетбол'],['🏈','американский футбол'],['⚾','бейсбол'],['🎾','теннис'],['🏐','волейбол'],['🎱','бильярд'],['🏓','пинг понг'],['🏆','кубок'],['🥇','золото'],['🎯','цель'],['🎮','игра'],['🎲','кости'],['🎸','гитара'],['🎹','пианино'],['🎧','наушники'],['🎤','микрофон'],['🎬','кино'],['🎨','искусство'],['🎁','подарок'],['🎉','конфетти'],['🎊','праздник'],['🔥','огонь'],['✨','искры'],['⭐','звезда'],['🌟','сияющая звезда'],['💥','взрыв'],['💯','сто']] },
   { id: 'travel', label: 'Места', items: [['🚗','машина'],['🚕','такси'],['🚌','автобус'],['🚎','троллейбус'],['🏎️','гонка'],['🚓','полиция'],['🚑','скорая'],['🚒','пожарная'],['🚲','велосипед'],['✈️','самолёт'],['🚀','ракета'],['🚁','вертолёт'],['🚢','корабль'],['⛵','парусник'],['🚂','поезд'],['🏰','замок'],['🏛️','здание'],['🌍','земля'],['🌙','луна'],['☀️','солнце'],['🌈','радуга'],['❄️','снег'],['⚡','молния'],['🌊','волна']] },
   { id: 'objects', label: 'Предметы', items: [['📱','телефон'],['💻','компьютер'],['⌚','часы'],['📷','камера'],['💡','лампочка'],['📚','книги'],['📖','книга'],['✏️','карандаш'],['📝','заметка'],['📌','кнопка'],['🔒','замок'],['🔑','ключ'],['💎','алмаз'],['💰','деньги'],['🧸','игрушка'],['🕯️','свеча'],['⚔️','мечи'],['🛡️','щит'],['👑','корона'],['🎄','ёлка'],['🎅','санта'],['🧨','петарда'],['🪄','волшебная палочка']] },
+  { id: 'new-year', label: '🎄 Новый год', items: [
+    ['🎄','ёлка'],['🎁','подарок'],['🎅','санта'],['🤶','миссис клаус'],['🧑‍🎄','новогодний персонаж'],
+    ['⛄','снеговик'],['☃️','снег'],['❄️','снежинка'],['🌨️','снегопад'],['🌲','хвойная ель'],
+    ['🦌','олень'],['🛷','сани'],['🔔','колокольчик'],['🕯️','свеча'],['🧦','рождественский носок'],
+    ['🎀','бант'],['🍬','конфета'],['🍭','леденец'],['🍪','печенье'],['🥛','молоко'],
+    ['☕','горячий напиток'],['🍫','шоколад'],['🥂','праздничный тост'],['🍾','праздник'],
+    ['🎉','конфетти'],['🎊','хлопушка'],['🎆','фейерверк'],['✨','искры'],['🌟','звезда'],
+    ['🔴','красный шар'],['🟡','золотой шар'],['🟢','зелёный шар'],['🪅','пиньята'],
+    ['🧣','шарф'],['🧤','варежки'],['🧶','вязаная шапка'],['🧸','плюшевый мишка'],['🏠','зимний домик']
+  ] },
   { id: 'symbols', label: 'Символы', items: [['❤️','сердце'],['💤','сон'],['💬','сообщение'],['💭','мысли'],['❗','важно'],['❓','вопрос'],['‼️','восклицание'],['⁉️','вопрос и восклицание'],['✅','готово'],['❌','нет'],['⭕','круг'],['🚫','запрещено'],['➕','плюс'],['➖','минус'],['♻️','переработка'],['⚠️','внимание'],['🔔','колокольчик'],['🔕','без звука'],['♾️','бесконечность'],['☮️','мир']] }
 ];
 
 function buildEmojiPickerHtml(messageId) {
   const id = escapeHtml(messageId);
   const filters = EMOJI_GROUPS.map((group, index) =>
-    `<button type="button" class="rim-emoji-category${index === 0 ? ' active' : ''}" data-rim-emoji-filter="${group.id}" aria-pressed="${index === 0 ? 'true' : 'false'}">${group.label}</button>`
+    `<button type="button" class="rim-emoji-category${group.id === 'new-year' ? ' rim-holiday-category' : ''}${index === 0 ? ' active' : ''}" data-rim-emoji-filter="${group.id}" aria-pressed="${index === 0 ? 'true' : 'false'}">${group.label}</button>`
   ).join('');
   const choices = EMOJI_GROUPS.flatMap(group => group.items.map(([emoji, label]) =>
-    `<button type="button" class="rim-emoji-choice" data-rim-emoji-choice="1" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${escapeHtml(emoji)}" data-emoji-category="${group.id}" data-emoji-search="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${emoji}</button>`
+    `<button type="button" class="rim-emoji-choice${group.id === 'new-year' ? ' rim-holiday-reaction' : ''}" data-rim-emoji-choice="1" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${escapeHtml(emoji)}" data-emoji-category="${group.id}" data-emoji-search="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${emoji}</button>`
   )).join('');
   return `<section class="rim-emoji-picker hidden" data-rim-emoji-picker aria-label="Выбор реакции">
     <input class="rim-emoji-search" type="search" data-rim-emoji-search placeholder="Поиск эмодзи…" aria-label="Поиск эмодзи">
@@ -162,7 +172,7 @@ export class MessageListRenderer {
     if (actionEl && this.boundRoot?.contains?.(actionEl)) {
       const action = actionEl.dataset.rimMsgAction;
       const messageId = actionEl.dataset.messageId;
-      this.#runAction(action, messageId, actionEl.dataset.emoji);
+      void this.#runAction(action, messageId, actionEl.dataset.emoji);
       return;
     }
     const msg = event.target?.closest?.('.message[data-id]');
@@ -174,12 +184,42 @@ export class MessageListRenderer {
     this.#openMessageSheet(msg.dataset.id, msg);
   }
 
-  #runAction(action, messageId, emoji) {
+  async #runAction(action, messageId, emoji) {
+    if (action === 'react') {
+      const sheet = this.document?.getElementById?.('rimMsgSheet');
+      const status = sheet?.querySelector?.('[data-rim-reaction-status]');
+      const buttons = [...(sheet?.querySelectorAll?.('[data-rim-msg-action="react"]') || [])];
+      buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
+      let result;
+      try {
+        result = await this.window?.reactToMessage?.(messageId, emoji || '👍');
+      } catch (error) {
+        result = { ok: false, error };
+      }
+      if (result?.ok) {
+        this.#closeSheet();
+        return result;
+      }
+      buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
+      const message = result?.error?.message || result?.error || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.';
+      if (status) status.textContent = String(message);
+      else {
+        const panel = sheet?.querySelector?.('.rim-msg-sheet-panel');
+        const feedback = this.document?.createElement?.('div');
+        if (feedback && panel) {
+          feedback.dataset.rimReactionStatus = '1';
+          feedback.setAttribute('role', 'alert');
+          feedback.className = 'rim-reaction-feedback';
+          feedback.textContent = String(message);
+          panel.prepend(feedback);
+        }
+      }
+      return result;
+    }
     switch (action) {
       case 'reply': this.window?.setReply?.(messageId); break;
       case 'edit': this.window?.editMessage?.(messageId); break;
       case 'delete': this.window?.deleteMessage?.(messageId); break;
-      case 'react': this.window?.reactToMessage?.(messageId, emoji || '👍'); break;
       case 'copy': this.window?.rimCopyMessage?.(messageId); break;
       case 'forward': this.window?.rimForwardChoose?.(messageId); break;
       case 'more': this.window?.rimOpenMessageActions?.(messageId); break;
@@ -250,7 +290,7 @@ export class MessageListRenderer {
       }
       const actionEl = event.target?.closest?.('[data-rim-msg-action]');
       if (!actionEl) return;
-      this.#runAction(actionEl.dataset.rimMsgAction, actionEl.dataset.messageId, actionEl.dataset.emoji);
+      void this.#runAction(actionEl.dataset.rimMsgAction, actionEl.dataset.messageId, actionEl.dataset.emoji);
     });
     const search = sheet.querySelector?.('[data-rim-emoji-search]');
     search?.addEventListener?.('input', () => {
