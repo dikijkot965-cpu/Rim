@@ -54,7 +54,7 @@ export function bindShellSurface({
   // The early entrypoint already owns the auth controller and processes
   // Telegram's one-time callback. Reuse it; never create a second callback consumer.
   const authForm = win.__RIM_AUTH_FORM_CONTROLLER || new AuthFormController({
-    client: client || container?.get?.('client') || win.__RIM_LEGACY_CONTEXT?.db || null,
+    client,
     documentRef,
     windowRef: win,
     onSignedIn: async user => {
@@ -228,11 +228,11 @@ export function bindShellSurface({
   win.__RIM_IMPERIAL_CABINET_OWNED = true;
   win.openImperialCabinet = () => imperialCabinet.open();
   const imperialFeatures = new ImperialFeaturesController({
-    client: client || container?.get?.('client') || win.__RIM_LEGACY_CONTEXT?.db || null,
-    getUser: () => win.__RIM_LEGACY_CONTEXT?.getUser?.() || win.currentUser,
+    client,
+    getUser,
     isImperator: () => win.isImperator?.() === true,
     showModal: (html) => win.showModal?.(html),
-    notify: (msg) => win.toast?.(msg) || win.notify?.(msg),
+    notify,
     windowRef: win
   });
   // Prefer injected client from app if present later
