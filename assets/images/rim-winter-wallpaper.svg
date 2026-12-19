@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1200" role="img" aria-labelledby="title desc">
+<title id="title">RIM Winter Night</title>
+<desc id="desc">A quiet winter night with snowy fir trees, stars and wrapped gifts in a midnight-blue and pine-green palette.</desc>
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#102b43"/><stop offset=".58" stop-color="#10283b"/><stop offset="1" stop-color="#0a1828"/></linearGradient>
+  <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d8efff" stop-opacity=".9"/><stop offset="1" stop-color="#9dbfd5" stop-opacity=".12"/></linearGradient>
+  <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1f6b58"/><stop offset="1" stop-color="#123b3b"/></linearGradient>
+  <radialGradient id="moon"><stop stop-color="#fff5d8" stop-opacity=".9"/><stop offset="1" stop-color="#f0d99a" stop-opacity="0"/></radialGradient>
+  <pattern id="stars" width="180" height="160" patternUnits="userSpaceOnUse"><circle cx="18" cy="24" r="2" fill="#eaf6ff" opacity=".8"/><circle cx="104" cy="76" r="1.5" fill="#f3dfa9" opacity=".8"/><circle cx="150" cy="130" r="1.2" fill="#eaf6ff" opacity=".65"/></pattern>
+</defs>
+<rect width="1440" height="1200" fill="url(#sky)"/>
+<rect width="1440" height="1200" fill="url(#stars)" opacity=".8"/>
+<circle cx="1130" cy="210" r="170" fill="url(#moon)"/>
+<circle cx="1130" cy="210" r="54" fill="#f2e4bd" opacity=".82"/>
+<g fill="none" stroke="#e9f4ff" stroke-linecap="round" opacity=".4">
+  <path d="M170 130v30m-15-15h30m-25-10 20 20m0-20-20 20" stroke-width="3"/>
+  <path d="M790 230v22m-11-11h22m-18-8 16 16m0-16-16 16" stroke-width="2"/>
+  <path d="M1280 460v28m-14-14h28m-22-10 20 20m0-20-20 20" stroke-width="2"/>
+</g>
+<path d="M0 890 Q210 790 390 890 T760 870 T1120 890 T1440 840 V1200 H0Z" fill="#d9eaf4" opacity=".12"/>
+<path d="M0 1000 Q250 900 520 1000 T1040 970 T1440 990 V1200 H0Z" fill="url(#snow)" opacity=".45"/>
+<g fill="url(#pine)" opacity=".88">
+  <path d="M80 980 210 590 340 980Z"/><path d="M105 850 210 520 315 850Z"/><path d="M135 710 210 440 285 710Z"/>
+  <path d="M1120 1040 1280 560 1440 1040Z"/><path d="M1155 860 1280 470 1405 860Z"/><path d="M1190 700 1280 400 1370 700Z"/>
+  <path d="M390 1080 500 760 610 1080Z"/><path d="M410 930 500 650 590 930Z"/>
+  <path d="M850 1080 960 760 1070 1080Z"/><path d="M870 930 960 650 1050 930Z"/>
+</g>
+<g fill="#e7c77f" opacity=".9">
+  <circle cx="210" cy="645" r="9"/><circle cx="250" cy="810" r="7"/><circle cx="1280" cy="640" r="9"/><circle cx="1240" cy="820" r="7"/>
+  <circle cx="500" cy="825" r="6"/><circle cx="960" cy="840" r="6"/>
+</g>
+<g stroke="#f3dfa9" stroke-width="5" fill="none" opacity=".8">
+  <path d="M180 770 Q210 800 240 770"/><path d="M1250 780 Q1280 810 1310 780"/>
+</g>
+<g transform="translate(650 970)">
+  <rect x="0" y="52" width="140" height="110" rx="8" fill="#9d4652"/><path d="M68 52v110M0 105h140" stroke="#f4dca3" stroke-width="13"/>
+  <path d="M70 52C15 18 42 -10 70 30 98 -10 125 18 70 52Z" fill="#e8c67b"/>
+</g>
+<g transform="translate(830 1010)">
+  <rect x="0" y="32" width="100" height="80" rx="7" fill="#1d6657"/><path d="M49 32v80M0 72h100" stroke="#e8c67b" stroke-width="9"/>
+  <path d="M50 32C12 8 30 -12 50 16 70 -12 88 8 50 32Z" fill="#d96d73"/>
+</g>
+<g fill="#f5e6bf" opacity=".75">
+  <circle cx="80" cy="1070" r="3"/><circle cx="350" cy="1110" r="2"/><circle cx="1080" cy="1080" r="3"/><circle cx="1380" cy="1130" r="2"/>
+</g>
+</svg>
