@@ -648,3 +648,55 @@ test('channel media posts render an accessible viewer and gallery navigation', a
   assert.match(html, /cdn\.example\.test\/a\.jpg/);
   controller.dispose();
 });
+
+
+test('channel post forwarding sends the post text and canonical link to the selected chat', async () => {
+  const baseDocument = createDocument({ persistentQueries: true });
+  const listeners = new Map();
+  const modalRoot = {
+    addEventListener(type, handler) { listeners.set(type, handler); },
+    removeEventListener(type, handler) { if (listeners.get(type) === handler) listeners.delete(type); },
+    contains(node) { return node === targetButton; }
+  };
+  const documentRef = Object.create(baseDocument);
+  documentRef.getElementById = id => id === 'modalRoot' ? modalRoot : baseDocument.getElementById(id);
+  documentRef.createTextNode = value => ({ textContent: value });
+  const shell = createShell({ posts: [
+    { id: 'forward-post-1', author_id: 'owner-1', body: 'Важное объявление', created_at: '2026-01-05T08:15:00Z', media_items: [{ kind: 'photo', media_url: 'https://cdn.example.test/photo.jpg' }] }
+  ] });
+  let modalHtml = '';
+  let forwarded = null;
+  let closed = false;
+  const target = { id: 'target-group', type: 'group', title: 'Обсуждение', is_private: false };
+  const targetButton = {
+    disabled: false,
+    dataset: { rimCfForwardTarget: target.id },
+    querySelector: () => ({ replaceChildren() {} })
+  };
+  const windowRef = {
+    addEventListener() {}, removeEventListener() {},
+    location: { origin: 'https://rim.example.test' },
+    showModal(html) { modalHtml = html; },
+    closeModal() { closed = true; },
+    rimGetConversations: () => [target],
+    rimSendTextToConversation: async (body, conversation) => { forwarded = { body, conversation }; return Ok({ id: 'sent-1' }); }
+  };
+  const controller = new ChannelFeedController({
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef, notify: () => {}
+  });
+  await controller.open('ch1');
+  await controller.forwardPost('forward-post-1');
+  assert.match(modalHtml, /Переслать публикацию/);
+  assert.match(modalHtml, /Фото и видео останутся в канале/);
+  const handler = listeners.get('click');
+  assert.equal(typeof handler, 'function');
+  await handler({ target: { closest: selector => selector === '[data-rim-cf-forward-target]' ? targetButton : null } });
+  assert.equal(forwarded.conversation.id, 'target-group');
+  assert.match(forwarded.body, /Важное объявление/);
+  assert.match(forwarded.body, /https:\/\/rim\.example\.test\/\?channel=ch1&post=forward-post-1/);
+  assert.match(forwarded.body, /В публикации есть медиа/);
+  assert.equal(closed, true);
+  assert.equal(listeners.size, 0);
+  controller.dispose();
+});
