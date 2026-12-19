@@ -1,3 +1,6 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AppearancePreferencesService } from '../src/application/appearance-preferences-service.js';
@@ -81,4 +84,16 @@ test('stored theme is authoritative over a stale in-memory imperial default', ()
     documentRef:{body:{dataset:{}},querySelector:()=>null}
   });
   assert.equal(service.getTheme(),'new-year');
+});
+
+
+test('exact theme preference migration stays staged until production history is updated', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const staged = join(root, 'supabase/staged/rim-exact-theme-preference-v1.sql');
+  const productionPath = join(root, 'supabase/migrations/20261219131500_rim_exact_theme_preference.sql');
+  assert.equal(existsSync(staged), true);
+  assert.equal(existsSync(productionPath), false);
+  const sql = readFileSync(staged, 'utf8');
+  assert.match(sql, /add column if not exists theme_preference text/);
+  assert.match(sql, /'new-year'/);
 });
