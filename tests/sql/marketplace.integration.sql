@@ -20,12 +20,12 @@ begin
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   v_product_id:=public.rim_market_create_product(
     'books','Integration Test Book','A detailed description for the marketplace integration test',
-    'RIM Press','TST',1000,10,'["https://example.test/book.png"]'::jsonb,
+    'RIM Press','TST',1000::bigint,10,'["https://example.test/book.png"]'::jsonb,
     '{"pages":"240"}'::jsonb,0,false
   );
   expensive_product_id:=public.rim_market_create_product(
     'books','Expensive Integration Book','A detailed description for the expensive marketplace test',
-    null,'TST',999999,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0,false
+    null,'TST',999999::bigint,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0::smallint,false
   );
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   perform public.rim_market_admin_moderate_product(v_product_id,'active','approved');
