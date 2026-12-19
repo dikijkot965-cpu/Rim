@@ -386,17 +386,21 @@ begin
   raise exception 'currency_transfer_disabled' using errcode='22023';
  end if;
  perform public.rim_finance_open_my_wallet(upper(trim(p_currency_code)));
+ -- The listing has a foreign key to the global registry, so reserve the
+ -- previously unclaimed handle before inserting the listing row. The former
+ -- order attempted the listing insert first and failed its FK for new names.
+ insert into rim_private.username_registry(handle,entity_type,entity_id,owner_user_id,status,source_table)
+ values(v_handle,'platform',null,null,'unclaimed','platform_inventory')
+ on conflict(handle) do nothing;
  select * into v_registry from rim_private.username_registry where handle=v_handle for update;
- if found and not(v_registry.status='unclaimed' and v_registry.owner_user_id is null) then
+ if not found or not(v_registry.status='unclaimed' and v_registry.owner_user_id is null) then
   raise exception 'username_already_occupied' using errcode='23505';
  end if;
  insert into rim_private.username_market_listings(handle,seller_user_id,price_minor_units,currency_code,is_platform_listing)
  values(v_handle,v_user,p_price_minor_units,upper(trim(p_currency_code)),true) returning id into v_listing;
- insert into rim_private.username_registry(handle,entity_type,entity_id,owner_user_id,status,source_table)
- values(v_handle,'listing',v_listing,v_user,'listed','username_market_listings')
- on conflict(handle) do update set entity_type='listing',entity_id=v_listing,owner_user_id=v_user,
+ update rim_private.username_registry set entity_type='listing',entity_id=v_listing,owner_user_id=v_user,
   status='listed',source_table='username_market_listings',updated_at=clock_timestamp()
- where rim_private.username_registry.status='unclaimed' and rim_private.username_registry.owner_user_id is null;
+ where handle=v_handle and status='unclaimed' and owner_user_id is null;
  if not found then raise exception 'username_already_occupied' using errcode='23505'; end if;
  return jsonb_build_object('listing_id',v_listing,'handle',v_handle,'status','active','is_platform_listing',true);
 end;$username_market_admin_list$;
