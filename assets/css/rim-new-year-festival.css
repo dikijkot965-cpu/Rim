@@ -193,3 +193,14 @@ body[data-theme="new-year"] #app::after{
   body[data-theme="new-year"] .chat-item,
   body[data-theme="new-year"] .sticker-choice{transition:none!important}
 }
+
+body[data-theme="new-year"] .rim-seasonal-sticker-heading{
+  flex:0 0 100%;width:100%;padding:5px 3px 1px;
+  color:#f5dfa6;font:800 10px/1.3 Roboto,Arial,sans-serif;
+  letter-spacing:.14em;text-transform:uppercase;
+  text-shadow:0 0 12px rgba(245,223,166,.25);
+}
+body[data-theme="new-year"] .rim-seasonal-sticker-heading::after{
+  content:"";display:block;height:1px;margin-top:7px;
+  background:linear-gradient(90deg,rgba(245,223,166,.38),transparent 82%);
+}
