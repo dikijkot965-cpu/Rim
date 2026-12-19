@@ -105,7 +105,7 @@ const e2eSignalRuntime = new RimE2EProtocolRuntime({
   requirePrimaryDeviceLinkProof: globalThis.__RIM_CONFIG__?.e2eDeviceLinkPrimaryProofEnabled === true,
   onDecryptedMessage: async (envelope, context = {}) => {
     const localUserId = String(context.userId || '');
-    if (!localUserId || String(legacy.getUser?.()?.id || '') !== localUserId) return;
+    if (!localUserId || String(legacy.getUser()?.id || '') !== localUserId) return;
     let payload = null;
     try { payload = JSON.parse(String(envelope?.content || '')); } catch { /* malformed and control frames are rejected by the local store */ }
     const isOwnSentSync = payload?.syncMessage?.type === 'sent'
@@ -126,9 +126,9 @@ const e2eSignalRuntime = new RimE2EProtocolRuntime({
         return;
       }
     }
-    if (String(legacy.getUser?.()?.id || '') !== localUserId) return;
+    if (String(legacy.getUser()?.id || '') !== localUserId) return;
     const message = await e2eMessageStore.acceptIncoming(envelope, { expectedUserId: localUserId });
-    if (message && String(legacy.getUser?.()?.id || '') === localUserId) emitE2EMessage('received', message);
+    if (message && String(legacy.getUser()?.id || '') === localUserId) emitE2EMessage('received', message);
   },
   onOutgoingMessage: message => emitE2EMessage('sent', message),
   authorizePeerVerification: async ({ scopeType, conversationId, senderUserId, localUserId }) => {
@@ -148,7 +148,7 @@ const e2eSignalRuntime = new RimE2EProtocolRuntime({
 });
 container.value('e2eSignalRuntime', e2eSignalRuntime).value('e2eMessageStore', e2eMessageStore);
 const startE2ERuntimeForProtectedConversation = async conversation => {
-  const userId = String(legacy.getUser?.()?.id || '');
+  const userId = String(legacy.getUser()?.id || '');
   if (!userId || !(conversation?.is_secret === true || conversation?.e2e_mode === 'required' || conversation?.e2e_mode === 'pending')) return;
   try { await e2eSignalRuntime.startIncoming(); }
   catch (error) { void e2eDiagnostics.record('runtime_start_failed', { status: 'error', code: error?.code || 'E2E_RUNTIME_START', conversationId: conversation.id, metadata: { errorName: error?.name || 'Error' } }); logger.warn('e2e.runtime.protected_scope_start.failed', { message: error?.message || String(error) }); }
@@ -160,7 +160,7 @@ const stopE2EConversationListener = events.on('conversation.opened', payload => 
   void startE2ERuntimeForProtectedConversation(conversation);
 });
 window.rimEnableE2EScope = async (scopeType, scopeId) => {
-  const user = legacy.getUser?.();
+  const user = legacy.getUser();
   const type = String(scopeType || '');
   const id = String(scopeId || '');
   if (!user?.id || !id || !['group', 'private_channel'].includes(type)) { legacy.notify('E2E можно включить только для приватной группы или закрытого канала.'); return null; }
@@ -187,7 +187,7 @@ window.rimEnableE2EScope = async (scopeType, scopeId) => {
     }
     const refreshed = await scopeRepository.getScope(scopeInput, user.id);
     if (!refreshed.ok) throw refreshed.error;
-    const active = legacy.getActiveConversation?.();
+    const active = legacy.getActiveConversation();
     if (type === 'group' && active?.id === id) Object.assign(active, refreshed.value.scope);
     await window.renderMessages?.();
     legacy.notify('E2E включено. Все участники прошли проверку зашифрованного обмена; открытая отправка в этой переписке заблокирована.');
@@ -199,8 +199,8 @@ window.rimEnableE2EScope = async (scopeType, scopeId) => {
   }
 };
 window.rimVerifyE2E = async () => {
-  const conversation = legacy.getActiveConversation?.();
-  const user = legacy.getUser?.();
+  const conversation = legacy.getActiveConversation();
+  const user = legacy.getUser();
   if (!user?.id || !conversation?.id) return null;
   if (conversation.type === 'group' && conversation.is_private === true) return window.rimEnableE2EScope('group', conversation.id);
   if (conversation.type === 'direct' && conversation.is_secret !== true && !['pending', 'required'].includes(conversation.e2e_mode)) {
@@ -449,7 +449,7 @@ zladenGroupPickerRoot?.addEventListener?.('click', zladenGroupPickerHandler);
 lifecycle.add(() => zladenGroupPickerRoot?.removeEventListener?.('click', zladenGroupPickerHandler));
 window.rimOpenZladenGroupPicker = async () => {
   await conversationList.load();
-  const groups = (legacy.getConversations?.() || []).filter(row =>
+  const groups = (legacy.getConversations() || []).filter(row =>
     row?.type === 'group' && !['pending', 'required'].includes(String(row.e2e_mode || 'off'))
   );
   if (!groups.length) {
@@ -470,7 +470,7 @@ window.rimOpenZladenGroupPicker = async () => {
   );
   return groups.length;
 };
-if (legacy.getUser?.()?.id) void ensureZladenChat();
+if (legacy.getUser()?.id) void ensureZladenChat();
 const unsubscribeZladenAuth = bindAuthStateSubscription(legacy.db, event => {
   if (!lifecycle.disposed && event === 'SIGNED_IN') void ensureZladenChat();
 }, logger, 'zladen-chat');
@@ -486,8 +486,8 @@ const featuresSurface = bindFeaturesSurface({
   client: legacy.db,
   getUser: legacy.getUser,
   getMessages: () => {
-    try { return context.getMessages?.() || legacy.getMessages?.() || []; }
-    catch { return legacy.getMessages?.() || []; }
+    try { return context.getMessages?.() || legacy.getMessages() || []; }
+    catch { return legacy.getMessages() || []; }
   },
   conversationList,
   logger,
@@ -542,7 +542,7 @@ const rimDeepChannel = rimDeepLink.get('channel');
 const rimDeepPost = rimDeepLink.get('post');
 let rimDeepLinkHandled = false;
 const openRimDeepLink = async () => {
-  if (rimDeepLinkHandled || !rimDeepChannel || !legacy.getUser?.()?.id) return;
+  if (rimDeepLinkHandled || !rimDeepChannel || !legacy.getUser()?.id) return;
   rimDeepLinkHandled = true;
   try {
     await window.openChannel?.(rimDeepChannel);
@@ -632,7 +632,7 @@ const CHAT_WALLPAPERS = Object.freeze({
   plain: 'transparent'
 });
 const chatWallpaperKey = conversation => {
-  const userId = String(legacy.getUser?.()?.id || '');
+  const userId = String(legacy.getUser()?.id || '');
   return userId && conversation?.id ? 'rim_chat_wallpaper_v1:' + userId + ':' + String(conversation.id) : '';
 };
 const applyChatWallpaper = conversation => {
@@ -644,7 +644,7 @@ const applyChatWallpaper = conversation => {
   target.style.background = CHAT_WALLPAPERS[choice] || CHAT_WALLPAPERS.plain;
 };
 window.openPersonalWallpaper = () => {
-  const conversation = legacy.getActiveConversation?.();
+  const conversation = legacy.getActiveConversation();
   if (!conversation?.id) { legacy.notify('Сначала открой переписку.'); return; }
   const options = [
     ['dusk', 'Сумерки'], ['forest', 'Лес'], ['plum', 'Слива'], ['sand', 'Песок'], ['plain', 'Стандартные']
@@ -655,7 +655,7 @@ window.openPersonalWallpaper = () => {
   window.showModal?.(html);
 };
 window.rimOpenChatMenu = () => {
-  const conversation = legacy.getActiveConversation?.();
+  const conversation = legacy.getActiveConversation();
   if (!conversation?.id) { legacy.notify('Сначала открой переписку.'); return; }
   const secretAction = conversation.type === 'direct' && conversation.is_secret !== true && !['pending', 'required'].includes(conversation.e2e_mode)
     ? '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="secret">Создать секретный чат с пользователем</button>'
@@ -671,7 +671,7 @@ const chatMenuRoot = document.getElementById('modalRoot');
 const handleChatMenuClick = async event => {
   const wallpaper = event.target?.closest?.('[data-rim-wallpaper]');
   if (wallpaper && chatMenuRoot?.contains?.(wallpaper)) {
-    const conversation = legacy.getActiveConversation?.();
+    const conversation = legacy.getActiveConversation();
     const key = chatWallpaperKey(conversation);
     if (!key) return;
     try { window.localStorage.setItem(key, wallpaper.dataset.rimWallpaper || 'plain'); } catch { legacy.notify('Не удалось сохранить обои на этом устройстве.'); return; }
@@ -683,14 +683,14 @@ const handleChatMenuClick = async event => {
   const button = event.target?.closest?.('[data-rim-chat-menu-action]');
   if (!button || !chatMenuRoot?.contains?.(button)) return;
   const action = button.dataset.rimChatMenuAction;
-  const conversation = legacy.getActiveConversation?.();
+  const conversation = legacy.getActiveConversation();
   if (action === 'close') { window.closeModal?.(); return; }
   if (!conversation?.id) { window.closeModal?.(); return; }
   if (action === 'wallpaper') { window.closeModal?.(); window.openPersonalWallpaper?.(); return; }
   if (action === 'search') { window.closeModal?.(); window.rimSearchInConversation?.(); return; }
   if (action === 'secret') {
     if (conversation.type !== 'direct' || conversation.is_secret === true || ['pending', 'required'].includes(conversation.e2e_mode)) return;
-    const user = legacy.getUser?.();
+    const user = legacy.getUser();
     const members = await legacy.db.from('conversation_members').select('user_id').eq('conversation_id', conversation.id);
     if (members.error) { legacy.notify(members.error.message || 'Не удалось определить собеседника.'); return; }
     const peerId = (members.data || []).map(row => String(row.user_id || '')).find(id => id && id !== String(user?.id || ''));
@@ -700,7 +700,7 @@ const handleChatMenuClick = async event => {
     return;
   }
   if (action === 'delete') {
-    const user = legacy.getUser?.();
+    const user = legacy.getUser();
     if (!user?.id) return;
     if (typeof window.confirm === 'function' && !window.confirm('Удалить эту переписку только из твоего списка? У собеседника она останется.')) return;
     const isChannel = conversation.type === 'channel';
@@ -841,7 +841,7 @@ const openSurface = bindConversationOpenSurface({
   getUser: legacy.getUser,
   getConversations: legacy.getConversations,
   setConversations: list => {
-    try { legacy.setConversations?.(list); } catch { /* ignore */ }
+    try { legacy.setConversations(list); } catch { /* ignore */ }
     try { window.conversations = list; } catch { /* ignore */ }
   },
   getActiveConversation: legacy.getActiveConversation,
