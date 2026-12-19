@@ -129,8 +129,6 @@ export function bindConversationOpenSurface({
     logger
   });
   container?.value?.('conversationOpenService', conversationOpenService);
-  win.__RIM_MODULAR_OPEN_IMPL = (id, ...args) => conversationOpenService.open(id);
-
   const conversationOpen = new ConversationOpenCoordinator({
     beforeOpen: async ({ sequence }) => {
       if (typeof setHeaderSequence === 'function') setHeaderSequence(sequence);
@@ -186,16 +184,9 @@ export function bindConversationOpenSurface({
 
   win.__RIM_OPEN_CONVERSATION_OWNED = true;
   entrypoints?.wrap?.('openConversation', () => function (id) {
-    const opener = win.__RIM_MODULAR_OPEN_IMPL;
-    if (typeof opener !== 'function') {
-      throw new Error('RIM conversation opener is not initialized.');
-    }
-    return conversationOpen.open({ id, opener });
+    return conversationOpen.open({ id, opener: targetId => conversationOpenService.open(targetId) });
   });
-  lifecycle?.add?.(() => {
-    win.__RIM_OPEN_CONVERSATION_OWNED = false;
-    try { delete win.__RIM_MODULAR_OPEN_IMPL; } catch { win.__RIM_MODULAR_OPEN_IMPL = undefined; }
-  });
+  lifecycle?.add?.(() => { win.__RIM_OPEN_CONVERSATION_OWNED = false; });
 
   
   const appEl = () => documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
