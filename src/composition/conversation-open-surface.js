@@ -202,6 +202,26 @@ export function bindConversationOpenSurface({
     } catch (error) {
       logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message });
     }
+    // A hidden conversation must not remain the active read/typing target.
+    // Otherwise its incoming messages are incorrectly treated as already read
+    // while the user is looking at the chat list.
+    try { cancelReply?.(); } catch { /* optional composer cleanup */ }
+    try { setReplyTarget?.(null); setActiveConversation?.(null); } catch (error) {
+      logger?.warn?.('chat.navigation.back.clear_state.failed', { message: error?.message || String(error) });
+    }
+    for (const [label, cleanup] of [
+      ['typing', () => typingPresence?.unbind?.()],
+      ['read_receipts', () => readReceipts?.unbind?.()]
+    ]) {
+      try {
+        const pending = cleanup();
+        if (pending && typeof pending.catch === 'function') {
+          pending.catch(error => logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error?.message || String(error) }));
+        }
+      } catch (error) {
+        logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error?.message || String(error) });
+      }
+    }
     try { conversationShell?.closeMobileShell?.(); } catch { /* detached shell */ }
     // The section controller is the canonical owner of the chat/list layout.
     // Calling it also clears the "open" class, which the previous back handler
