@@ -204,3 +204,122 @@ body[data-theme="new-year"] .rim-seasonal-sticker-heading::after{
   content:"";display:block;height:1px;margin-top:7px;
   background:linear-gradient(90deg,rgba(245,223,166,.38),transparent 82%);
 }
+
+/* Finance hall — coordinated with the New Year theme without changing finance semantics. */
+body[data-theme="new-year"] .rim-finance-overlay{
+  background:radial-gradient(ellipse at 50% 0%,rgba(75,135,165,.23),transparent 54%),rgba(5,15,27,.82);
+}
+body[data-theme="new-year"] .rim-finance-panel{
+  border-color:rgba(238,211,153,.48);
+  background:linear-gradient(145deg,#102b40,#0e2034 72%);
+  box-shadow:0 32px 100px rgba(0,0,0,.62),0 0 48px rgba(89,151,171,.12);
+}
+body[data-theme="new-year"] .rim-finance-panel-head{
+  position:relative;overflow:hidden;
+  border-bottom-color:rgba(238,211,153,.36);
+  background:
+    radial-gradient(circle at 82% 18%,rgba(246,220,165,.25),transparent 23%),
+    radial-gradient(circle at 12% 120%,rgba(36,123,91,.34),transparent 36%),
+    linear-gradient(112deg,#0d3439,#173c58 58%,#253b59);
+}
+body[data-theme="new-year"] .rim-finance-panel-head::after{
+  content:"✦  ❄  ✧  🎄  ✧  ❄  ✦";
+  position:absolute;right:24px;bottom:10px;color:rgba(247,224,177,.68);
+  font-size:12px;letter-spacing:7px;pointer-events:none;
+  animation:rimFestivalSparkle 4.5s ease-in-out infinite;
+}
+body[data-theme="new-year"] .rim-finance-entry-kicker{color:#f3dda8;text-shadow:0 0 12px rgba(243,221,168,.3)}
+body[data-theme="new-year"] .rim-finance-workspace-nav,
+body[data-theme="new-year"] .rim-finance-panel-content{
+  background:linear-gradient(160deg,#10283a,#0d1e31);
+}
+body[data-theme="new-year"] .rim-finance-workspace-nav{border-right-color:rgba(238,211,153,.22)}
+body[data-theme="new-year"] .rim-finance-workspace-nav button[aria-current=page],
+body[data-theme="new-year"] .rim-finance-wallet-nav button[aria-current=page],
+body[data-theme="new-year"] .rim-exchange-workspace-nav button[aria-current=page],
+body[data-theme="new-year"] .rim-bank-workspace-nav button[aria-current=page]{
+  border-color:rgba(241,215,164,.58);
+  background:linear-gradient(120deg,rgba(34,112,86,.42),rgba(192,151,80,.18));
+  color:#ffe8b5;box-shadow:inset 0 0 18px rgba(245,223,166,.05);
+}
+body[data-theme="new-year"] .rim-finance-wallet-hero{
+  border-color:rgba(241,215,164,.48);
+  background:
+    radial-gradient(circle at 89% 12%,rgba(246,220,165,.3),transparent 26%),
+    radial-gradient(circle at 4% 110%,rgba(43,137,94,.36),transparent 38%),
+    linear-gradient(112deg,#123b3d,#1b3d59 65%,#263d5a);
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.18);
+}
+body[data-theme="new-year"] .rim-finance-wallet-mark{
+  border-color:rgba(246,224,176,.65);color:#ffe8b5;
+  box-shadow:0 0 0 7px rgba(246,224,176,.055),0 0 28px rgba(246,224,176,.15);
+}
+body[data-theme="new-year"] .rim-finance-account,
+body[data-theme="new-year"] .rim-finance-form,
+body[data-theme="new-year"] .rim-finance-admin,
+body[data-theme="new-year"] .rim-finance-empty{
+  border-color:rgba(207,225,238,.18);
+  background:linear-gradient(145deg,rgba(27,53,73,.96),rgba(18,39,58,.96));
+}
+body[data-theme="new-year"] .rim-finance-account-meta,
+body[data-theme="new-year"] .rim-finance-transaction{border-color:rgba(207,225,238,.14)}
+body[data-theme="new-year"] .rim-finance-form input,
+body[data-theme="new-year"] .rim-finance-form select,
+body[data-theme="new-year"] .rim-finance-form textarea{
+  border-color:rgba(207,225,238,.24);background:#0b1c2d;color:#edf5fa;
+}
+body[data-theme="new-year"] .rim-finance-form input:focus,
+body[data-theme="new-year"] .rim-finance-form select:focus{
+  border-color:#e8ce94;box-shadow:0 0 0 3px rgba(232,206,148,.16);
+}
+body[data-theme="new-year"] .rim-finance-form button{
+  border-color:#f1dca8;background:linear-gradient(120deg,#f2dfad,#c8a667);
+  color:#173044;box-shadow:0 5px 16px rgba(200,166,103,.17);
+}
+body[data-theme="new-year"] .rim-finance-quick-nav a{
+  border-color:rgba(238,211,153,.22);background:rgba(28,57,77,.86);
+}
+body[data-theme="new-year"] .rim-finance-schedule thead{background:#17334a}
+body[data-theme="new-year"] .rim-finance-schedule th,
+body[data-theme="new-year"] .rim-finance-schedule td{border-color:rgba(207,225,238,.15)}
+/* Reactions: the festive pack gets a small celebratory motion, not a distracting loop. */
+body[data-theme="new-year"] .rim-emoji-category.rim-holiday-category{
+  border-color:rgba(241,215,164,.42);color:#f5dfa6;
+  background:linear-gradient(120deg,rgba(37,111,85,.28),rgba(190,148,77,.16));
+}
+body[data-theme="new-year"] .rim-emoji-choice.rim-holiday-reaction{
+  background:rgba(241,215,164,.065);border-radius:11px;
+}
+body[data-theme="new-year"] .rim-emoji-choice.rim-holiday-reaction:hover{
+  transform:translateY(-3px) scale(1.08);background:rgba(241,215,164,.16);
+}
+body[data-theme="new-year"] .rim-msg-react-bar [data-emoji="🎄"],
+body[data-theme="new-year"] .rim-msg-react-bar [data-emoji="🎁"],
+body[data-theme="new-year"] .rim-msg-react-bar [data-emoji="🔴"],
+body[data-theme="new-year"] .rim-msg-react-bar [data-emoji="🟡"]{
+  filter:drop-shadow(0 0 7px rgba(242,218,165,.45));
+}
+body[data-theme="new-year"] .rim-message-reaction.rim-holiday-reaction,
+body[data-theme="new-year"] .rim-message-reaction[data-emoji="🎄"],
+body[data-theme="new-year"] .rim-message-reaction[data-emoji="🎁"],
+body[data-theme="new-year"] .rim-message-reaction[data-emoji="🔴"],
+body[data-theme="new-year"] .rim-message-reaction[data-emoji="🟡"]{
+  border-color:rgba(241,215,164,.48);
+  background:linear-gradient(130deg,rgba(38,113,86,.36),rgba(191,148,77,.2));
+  animation:rimHolidayReactionPop .42s cubic-bezier(.2,.8,.25,1) both;
+}
+.rim-reaction-feedback{
+  margin:0 0 10px;padding:10px 12px;border:1px solid rgba(218,126,126,.38);
+  border-radius:11px;background:rgba(130,48,54,.18);color:#ffd4d4;
+  font-size:12px;line-height:1.45;
+}
+@keyframes rimHolidayReactionPop{
+  0%{transform:scale(.72);opacity:.45}
+  65%{transform:scale(1.13)}
+  100%{transform:scale(1);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-theme="new-year"] .rim-finance-panel-head::after,
+  body[data-theme="new-year"] .rim-message-reaction{animation:none!important}
+  body[data-theme="new-year"] .rim-emoji-choice{transition:none!important}
+}
