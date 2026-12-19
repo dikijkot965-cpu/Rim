@@ -200,7 +200,7 @@ window.rimVerifyE2E = async () => {
   }
 };
 lifecycle.add(() => { stopE2EConversationListener?.(); try { delete window.rimEnableE2EScope; delete window.rimVerifyE2E; } catch {} });
-const disposeE2ELiveLab = bindE2ELiveLab({ client: legacy.db, getUser: legacy.getUser, getActiveConversation: legacy.getActiveConversation, runtime: e2eSignalRuntime, documentRef: document, windowRef: window });
+const disposeE2ELiveLab = bindE2ELiveLab({ client: legacy.db, getUser: legacy.getUser, getActiveConversation: legacy.getActiveConversation, runtime: e2eSignalRuntime, diagnostics: e2eDiagnostics, documentRef: document, windowRef: window });
 lifecycle.add(() => { try { disposeE2ELiveLab(); } catch { /* optional diagnostic surface */ } });
 // Keep raw cryptographic runtime/store APIs inside the composition container.
 // A global send hook would bypass scope policy and expose a premature send path.
