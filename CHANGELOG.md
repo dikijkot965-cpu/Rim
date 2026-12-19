@@ -1,3 +1,9 @@
+# 2026-12-19 — Remove the temporary modular conversation global
+
+- Route the wrapped `openConversation` entrypoint directly to the injected `ConversationOpenService` closure.
+- Remove the intermediate `window.__RIM_MODULAR_OPEN_IMPL` publication and lifecycle cleanup.
+- Keep the existing public `openConversation(id)` UI contract while removing one mutable global integration point.
+
 # 2026-12-19 — Remove global dependencies from conversation opening
 
 - Inject the timeline loader, realtime subscription, mark-read action, reply cancellation, notifications, and conversation-list renderer into the open surface.
