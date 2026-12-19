@@ -1,4 +1,4 @@
-# 2026-12-19 — New Year experience, reaction reliability and admin announcements
+## 2026-12-19 — Channel media viewer\n\n- Added an in-feed image viewer for channel post images and the channel media gallery.\n- Added keyboard navigation (Escape, left/right arrows), previous/next controls, image captions and item counts.\n- Added responsive safe-area-aware mobile styling and reduced-motion-aware entrance animation.\n- Kept the viewer delegated through the channel root; no per-image listeners or new dependencies.\n\n# 2026-12-19 — New Year experience, reaction reliability and admin announcements
 
 - Persist the exact selected theme in `user_settings.theme_preference`, while retaining the legacy `theme` value for compatibility with the existing database constraint. The migration is applied to the production RIM Supabase project.
 - Make the locally stored theme authoritative over a stale in-memory default and restore the canonical server preference on sign-in, so New Year does not silently revert to Imperial.
