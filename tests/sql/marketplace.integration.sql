@@ -9,9 +9,13 @@ declare
   v_seller_id uuid; v_product_id uuid; expensive_product_id uuid;
   order_result jsonb; replay jsonb; v_order_id uuid; snapshot record;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
-  seller_user constant uuid:='00000000-0000-4000-8000-000000000002';
-  buyer_user constant uuid:='00000000-0000-4000-8000-000000000003';
+  seller_user constant uuid:='00000000-0000-4000-8000-000000000003';
+  buyer_user constant uuid:='00000000-0000-4000-8000-000000000001';
 begin
+  -- The preceding ledger fixture intentionally freezes user 2 to test frozen-account guards.
+  -- Use the still-active user 3 as seller and provision the admin buyer's balance here.
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  perform public.rim_finance_issue_to_user(admin_id,'TST',5000,'market-buyer-issue-001');
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   v_seller_id:=public.rim_market_register_seller('Test Seller','Seller profile for isolated integration tests');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
