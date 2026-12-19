@@ -37,10 +37,36 @@
       ${image ? `<img class="rim-holiday-announcement-image" src="${esc(image)}" alt="" loading="lazy">` : '<div class="rim-holiday-announcement-art" aria-hidden="true">🎄 ✨ 🎁</div>'}
       <h2>${title}</h2><p>${body}</p>
       <div class="rim-holiday-announcement-signoff">С теплом и праздничным настроением · РИМ</div>
-      <div class="modal-actions"><button class="primary-btn" type="button" onclick="closeModal()">Понятно, спасибо ✨</button></div>
+      <div class="modal-actions"><button class="primary-btn" type="button" data-rim-enable-new-year>Включить новогоднюю тему 🎄</button><button class="action-btn" type="button" data-rim-dismiss-announcement>Позже</button></div>
     </section>`;
-    if (typeof window.showModal === 'function') window.showModal(html);
-    else toast((campaign.title || '') + ' ' + (campaign.body || ''));
+    if (typeof window.showModal === 'function') {
+      window.showModal(html);
+      const enable = document.querySelector('[data-rim-enable-new-year]');
+      const dismiss = document.querySelector('[data-rim-dismiss-announcement]');
+      if (enable) {
+        if (document.body?.dataset?.theme === 'new-year') {
+          enable.textContent = 'Новогодняя тема уже включена ✓';
+          enable.disabled = true;
+        }
+        enable.addEventListener('click', async () => {
+          enable.disabled = true;
+          try {
+            const result = await window.changeTheme?.('new-year');
+            if (result?.ok) {
+              window.closeModal?.();
+              toast('Новогодняя тема включена. С праздником! 🎄');
+            } else {
+              enable.disabled = false;
+              toast(result?.error?.message || 'Не удалось переключить оформление. Попробуйте через настройки.');
+            }
+          } catch (error) {
+            enable.disabled = false;
+            toast(error?.message || 'Не удалось переключить оформление.');
+          }
+        }, { once: true });
+      }
+      dismiss?.addEventListener('click', () => window.closeModal?.(), { once: true });
+    } else toast((campaign.title || '') + ' ' + (campaign.body || ''));
     if (mode === 'both') window.setTimeout(() => toast((campaign.title || '') + ' — ' + (campaign.body || '')), 800);
   }
 
