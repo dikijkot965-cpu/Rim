@@ -136,19 +136,11 @@ export function bindConversationOpenSurface({
     },
     afterOpen: async ({ id, sequence, isCurrent }) => {
       if (!isCurrent()) return;
-      try {
-        const app = documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
-        app?.classList.add('rim-chat-focus');
-        documentRef?.getElementById?.('chatWindow')?.classList.add('open', 'mobile-active');
-      } catch { /* ignore */ }
       const activeAfterOpen = getActiveConversation?.();
       const chatWindow = documentRef?.getElementById?.('chatWindow');
       const isSecretConversation = activeAfterOpen?.is_secret === true || activeAfterOpen?.e2e_mode === 'required';
       chatWindow?.classList?.toggle('rim-secret-chat-open', Boolean(isSecretConversation));
       if (chatWindow?.dataset) chatWindow.dataset.rimE2E = isSecretConversation ? 'required' : 'off';
-      if (activeAfterOpen) {
-        conversationShell?.applyAfterSelection?.(activeAfterOpen, { isCurrent });
-      }
       await readReceipts?.bind?.(activeAfterOpen?.id || null);
       if (!isCurrent()) return;
       if (activeAfterOpen) await typingPresence?.bind?.(activeAfterOpen);
