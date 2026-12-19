@@ -40,7 +40,8 @@ export class E2EDiagnosticsReporter {
     const safeStatus = STATUS_MAP[String(status)] || 'ok';
     const isLabEvent = safeEvent.startsWith('lab_test_');
     const labRunId = isLabEvent ? String(metadata?.runId || '') : '';
-    const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}:${labRunId}`;
+    const safeDeviceId = Number.isInteger(Number(deviceId)) && Number(deviceId) >= 1 && Number(deviceId) <= 5 ? Number(deviceId) : 1;
+    const key = `${userId}:${safeEvent}:${safeStatus}:${String(code || '')}:${labRunId}:${safeDeviceId}`;
     const at = this.now();
     if (at - (this.lastByKey.get(key) || 0) < 1500) return Promise.resolve(false);
     this.lastByKey.set(key, at);
@@ -57,7 +58,7 @@ export class E2EDiagnosticsReporter {
       user_id: userId,
       // A lab run is correlated by its random run ID, not by a conversation UUID.
       conversation_id: !isLabEvent && conversationId ? String(conversationId) : null,
-      device_id: Number.isInteger(Number(deviceId)) && Number(deviceId) >= 1 && Number(deviceId) <= 5 ? Number(deviceId) : 1,
+      device_id: safeDeviceId,
       event: safeEvent,
       status: safeStatus,
       code: code ? String(code).slice(0, 80) : null,
