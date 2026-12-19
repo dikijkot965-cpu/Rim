@@ -15,6 +15,7 @@ test('Злыдя инструкция returns a Russian feature guide only in no
   assert.match(migration, /'/);
   for (const phrase of ['МОДЕРАЦИЯ','ПРАВИЛА И ЗАЩИТА ГРУППЫ','КОМАНДЫ И ПРАВА','ОПРОСЫ И НАПОМИНАНИЯ','ВНУТРЕННЯЯ ЭКОНОМИКА','КЛАНЫ']) assert.ok(migration.includes(phrase), phrase);
   assert.match(migration, /coalesce\(v_e2e_mode,'off'\) in \('pending','required'\)/);
+  assert.match(migration, /coalesce\(v_is_secret,false\)/);
   assert.match(migration, /after insert on public\.chat_messages/i);
   assert.match(migration, /reply_to_message_id,created_at/);
 });
