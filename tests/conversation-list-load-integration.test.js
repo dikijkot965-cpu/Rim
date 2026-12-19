@@ -26,12 +26,14 @@ test('conversation repository defines listForUser', () => {
 });
 
 
-test('initial chat list waits for last-message activity hydration before first paint', () => {
+test('initial chat list uses persisted activity time and paints before optional hydration', () => {
   const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
-  const session = readFileSync(join(root, 'src/composition/conversation-session-surface.js'), 'utf8');
-  const hydration = list.indexOf('await this.hydrateActivity()');
-  const firstPaint = list.indexOf('this.paintList();', hydration);
-  assert.ok(hydration >= 0, 'load must await activity hydration');
-  assert.ok(firstPaint > hydration, 'first paint must follow activity hydration');
-  assert.match(session, /conversationList\.hydrateActivity\s*=\s*ids\s*=>\s*conversationState\.hydrateActivity\(ids\)/);
+  const repo = readFileSync(join(root, 'src/infrastructure/supabase/conversation-repository.js'), 'utf8');
+  const state = readFileSync(join(root, 'src/application/conversation-state-controller.js'), 'utf8');
+  assert.match(repo, /last_message_at/);
+  assert.match(repo, /_rimLastMessageAt: conversation\.last_message_at \|\| conversation\.created_at/);
+  const paint = list.indexOf('this.paintList();');
+  const hydrate = list.indexOf('this.hydrateActivity()', paint);
+  assert.ok(paint >= 0 && hydrate > paint, 'first paint must not wait for background hydration');
+  assert.match(state, /chat\.last_message_at \|\| message\.created_at/);
 });
