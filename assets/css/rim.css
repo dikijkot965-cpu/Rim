@@ -3666,3 +3666,7 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 .rim-cf-emoji-grid button[hidden]{display:none!important}
 @media(min-width:640px){.rim-cf-emoji-grid{grid-template-columns:repeat(10,minmax(0,1fr));max-height:250px}}
 @media(max-width:420px){.rim-cf-post{padding:10px}.rim-cf-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+.rim-emoji-custom{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.1))}
+.rim-emoji-custom-input{min-width:0;flex:1;height:38px;padding:0 10px;border:1px solid var(--border-color,rgba(255,255,255,.16));border-radius:10px;background:var(--input-bg,rgba(255,255,255,.06));color:inherit;font:inherit}
+.rim-emoji-custom-send{height:38px;padding:0 12px;border:1px solid var(--border-color,rgba(255,255,255,.16));border-radius:10px;background:var(--accent-soft,rgba(130,160,220,.16));color:inherit;font-size:12px;white-space:nowrap}
