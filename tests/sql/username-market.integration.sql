@@ -154,9 +154,12 @@ begin
   update public.channels set username='market_channel_001' where id=v_channel_id;
   perform set_config('request.jwt.claim.sub',u3::text,false);
   begin
-   update public.profiles set username='market_channel_001' where id=u3;
+   perform public.rim_username_market_create_listing('market_platform_001','market_channel_001',1000,'USR2');
    raise exception 'cross-namespace profile/channel collision was accepted';
   exception when unique_violation then null; end;
+  if (select username from public.profiles where id=u3)<>'market_platform_001' then
+   raise exception 'failed cross-namespace listing changed profile handle';
+  end if;
  end if;
 
  perform set_config('request.jwt.claim.sub',u3::text,false);
