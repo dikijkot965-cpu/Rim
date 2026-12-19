@@ -97,7 +97,7 @@ begin
   v_coupon:=floor(new.par_value_minor_units::numeric*new.coupon_rate_bps::numeric*v_days::numeric/(10000*365));
   if v_coupon>9223372036854775807 then raise exception 'bond_coupon_per_unit_overflow' using errcode='22003'; end if;
   insert into rim_private.channel_bond_coupons(instrument_id,coupon_number,period_start,record_at,due_at,period_days,coupon_per_unit_minor_units)
-   values(new.id,v_no,v_start,v_due-interval '1 day',v_due,v_days,v_coupon::bigint);
+   values(new.id,v_no,v_start,greatest(v_start,v_due-interval '1 day'),v_due,v_days,v_coupon::bigint);
   exit when v_due>=new.maturity_at;
   v_start:=v_due; v_no:=v_no+1;
  end loop;
@@ -109,6 +109,24 @@ create trigger channel_security_bond_cashflow_schedule
  after insert on rim_private.channel_securities
  for each row when(new.instrument_type='bond')
  execute function rim_private.schedule_channel_bond_cashflows();
+
+create or replace function rim_private.guard_channel_bond_terms_immutable()
+returns trigger language plpgsql set search_path=pg_catalog,rim_private as $
+begin
+ if old.instrument_type='bond' and (
+   new.instrument_type is distinct from old.instrument_type
+   or new.issuer_user_id is distinct from old.issuer_user_id
+   or new.currency_code is distinct from old.currency_code
+   or new.total_units is distinct from old.total_units
+   or new.par_value_minor_units is distinct from old.par_value_minor_units
+   or new.coupon_rate_bps is distinct from old.coupon_rate_bps
+   or new.coupon_period_days is distinct from old.coupon_period_days
+   or new.maturity_at is distinct from old.maturity_at
+ ) then raise exception 'bond_terms_are_immutable_after_issuance' using errcode='55000'; end if;
+ return new;
+end;$;
+create trigger channel_bond_terms_immutable before update on rim_private.channel_securities
+for each row execute function rim_private.guard_channel_bond_terms_immutable();
 
 create or replace function rim_private.guard_channel_security_trade_before_maturity()
 returns trigger language plpgsql security definer
@@ -134,9 +152,11 @@ set search_path=pg_catalog,rim_private
 as $$
 declare v_instrument rim_private.channel_securities%rowtype; v_market uuid; v_order rim_private.security_orders%rowtype;
 begin
+ select id into v_market from rim_private.security_markets where instrument_id=p_instrument_id;
+ if v_market is null then return false; end if;
+ perform 1 from rim_private.security_markets where id=v_market for update;
  select * into v_instrument from rim_private.channel_securities where id=p_instrument_id for update;
  if not found or v_instrument.instrument_type<>'bond' or v_instrument.maturity_at>clock_timestamp() then return false; end if;
- select id into v_market from rim_private.security_markets where instrument_id=p_instrument_id for update;
  update rim_private.channel_securities set status='matured',updated_at=clock_timestamp()
   where id=p_instrument_id and status<>'matured';
  update rim_private.security_markets set status='paused',updated_at=clock_timestamp()
@@ -380,6 +400,9 @@ begin
   order by due_at,instrument_id limit least(greatest(coalesce(p_limit,50),1),200) for update skip locked
  loop
   processed:=processed+1;
+  if exists(select 1 from rim_private.channel_bond_coupons where instrument_id=r.instrument_id and due_at<=clock_timestamp() and status<>'paid') then
+   waiting:=waiting+1; continue;
+  end if;
   perform rim_private.close_matured_security_market(r.instrument_id);
   if rim_private.pay_bond_redemption(r.instrument_id) then paid:=paid+1; else waiting:=waiting+1; end if;
  end loop;
@@ -388,6 +411,7 @@ end;$$;
 
 revoke all on function rim_private.schedule_channel_bond_cashflows() from public,anon,authenticated;
 revoke all on function rim_private.guard_channel_security_trade_before_maturity() from public,anon,authenticated;
+revoke all on function rim_private.guard_channel_bond_terms_immutable() from public,anon,authenticated;
 revoke all on function rim_private.close_matured_security_market(uuid) from public,anon,authenticated;
 revoke all on function rim_private.snapshot_bond_coupon_entitlements(uuid) from public,anon,authenticated;
 revoke all on function rim_private.snapshot_bond_redemption(uuid) from public,anon,authenticated;
