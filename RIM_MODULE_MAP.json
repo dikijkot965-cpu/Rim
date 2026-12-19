@@ -261,7 +261,8 @@
       "supabase/migrations/20261218091613_rim_rin_telegram_fk_indexes.sql",
       "supabase/migrations/20261218193024_rim_public_group_secret_scope_guard.sql",
       "supabase/migrations/20261218194317_rim_public_group_directory_read_rpc.sql",
-      "supabase/staged/central-bank-policy-v1.sql"
+      "supabase/staged/central-bank-policy-v1.sql",
+      "supabase/staged/rim-exact-theme-preference-v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
