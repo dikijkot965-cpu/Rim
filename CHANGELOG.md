@@ -1,3 +1,12 @@
+## 2026-12-19 — Chat lifecycle, voice recording and reactions
+
+- Serialize Supabase Realtime channel teardown so reopening the same direct conversation cannot attach a new subscription while the previous channel with the same topic is still being removed.
+- Remove the duplicate microphone click listener from the classic bootstrap; the composer controller is the single owner of microphone and attachment actions.
+- Make voice recording cancellation race-safe across pending microphone permission prompts and the asynchronous MediaRecorder stop event. Cancelled audio is discarded and never sent.
+- Add a searchable, category-based reaction picker with more than 200 emoji choices while preserving the quick-reaction row.
+- Add regression tests for repeated direct-chat opens, Realtime teardown races, voice cancellation and the full emoji picker.
+- Bump the relevant browser asset query keys so a new tab cannot keep using a stale cached bootstrap, stylesheet or application bundle after publication.
+
 # 2026-12-19 — New Year festival visual polish
 
 - Add a dedicated final CSS layer for the New Year theme, loaded after the shared UI finish sheet so its seasonal presentation is deterministic.
