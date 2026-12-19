@@ -10,6 +10,7 @@ test('AppBootstrapController owns initializeApp', () => {
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(src, /class AppBootstrapController/);
   assert.match(shell, /AppBootstrapController/);
+  assert.doesNotMatch(shell, /__RIM_LEGACY_CONTEXT/);
 });
 
 test('bootstrap LOC under 620 after stub compaction', () => {
