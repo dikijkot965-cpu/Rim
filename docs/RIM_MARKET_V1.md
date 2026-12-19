@@ -24,7 +24,7 @@
 
 Migration: `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`.
 
-It is deliberately staged outside `supabase/migrations`. It must not be applied to production before isolated PostgreSQL 17 replay, role/grant review and live-schema parity review. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation and admin moderation queues. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping provider integration, refunds and production deployment remain incomplete.
+It is deliberately staged outside `supabase/migrations`. Isolated PostgreSQL 17 integration passed, and the live RIM schema was inspected for Ledger tables, function signatures, role vocabulary and private-table grants. It is still not production-applied: direct-to-seller settlement has no escrow/refund protection, and the live database does not yet expose these RPCs. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation and admin moderation queues. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping provider integration, refunds and production deployment remain incomplete.
 
 ## Verification
 
