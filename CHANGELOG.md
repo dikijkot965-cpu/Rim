@@ -1,3 +1,10 @@
+# 2026-12-19 — Remove duplicate ChatInfoController construction
+
+- Delete the direct `ChatInfoController` instance in `src/app.js`; it was immediately superseded by `bindChatAudience`, creating duplicate stateful controllers and redundant lifecycle work.
+- Make `bindChatAudience` the single owner and inject active conversation, conversation list, profile lookup, title formatting and modal presentation explicitly.
+- Add lifecycle disposal for the single chat-info controller.
+- Remove the now-unused classic `conversationTitle` global helper and update integration coverage.
+
 # 2026-12-19 — Move back-to-chat navigation into the modular surface
 
 - Make `ConversationOpenSurface` own the complete back-navigation DOM transition: invalidate pending open work, release the active timeline, remove chat focus/mobile state, and restore the sidebar.
