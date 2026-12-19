@@ -3,7 +3,7 @@
   "captured_at": "2026-12-19T14:52:24.295Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 215,
-  "repository_migration_file_count": 218,
+  "repository_migration_file_count": 219,
   "exact_version_matches": 215,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1319,15 +1319,17 @@
   },
   "unregistered_local_versions": [
     "20261220003600",
+    "20261220003630",
     "20261220120000",
     "20261220130000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
+    "20261220003630",
     "20261220120000",
     "20261220130000"
   ],
-  "pending_local_migration_count": 3,
+  "pending_local_migration_count": 4,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1335,6 +1337,13 @@
       "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "source_status": "pending",
       "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
+    },
+    {
+      "version": "20261220003630",
+      "name": "rim_channel_comment_replies",
+      "source_path": "supabase/migrations/20261220003630_rim_channel_comment_replies.sql",
+      "source_status": "pending",
+      "reason": "Separate channel threaded-replies workstream; source is present but has not been applied to production."
     },
     {
       "version": "20261220120000",
