@@ -620,3 +620,28 @@ test('channel administrators receive scoped controls but not owner-only settings
   assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
   controller.dispose();
 });
+
+
+test('channel media posts render an accessible viewer and gallery navigation', async () => {
+  const documentRef = createDocument();
+  const shell = createShell({ posts: [
+    { id: 'media-a', author_id: 'owner-1', body: 'Фото', created_at: '2026-01-05T08:15:00Z', media_items: [
+      { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/a.jpg', file_name: 'a.jpg' },
+      { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/b.jpg', file_name: 'b.jpg' }
+    ] }
+  ] });
+  const controller = new ChannelFeedController({
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: { addEventListener() {}, removeEventListener() {} }, notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  assert.equal((html.match(/data-rim-cf-action="open-media"/g) || []).length, 2);
+  assert.match(html, /class="rim-cf-lightbox" hidden/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(html, /data-rim-cf-action="media-prev"/);
+  assert.match(html, /data-rim-cf-action="media-next"/);
+  assert.match(html, /data-rim-cf-action="close-media"/);
+  assert.match(html, /cdn\.example\.test\/a\.jpg/);
+  controller.dispose();
+});
