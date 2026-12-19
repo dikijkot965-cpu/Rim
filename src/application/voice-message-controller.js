@@ -105,9 +105,13 @@ export class VoiceMessageController {
     button.id = 'rimVoiceCancelBtn';
     button.className = 'action-btn rim-voice-cancel-recording';
     button.textContent = 'Отменить запись';
+    button.title = 'Отменить запись и удалить её без отправки';
     button.setAttribute?.('aria-label', 'Отменить запись голосового сообщения');
     button.addEventListener?.('click', () => this.cancelRecording());
-    composer.appendChild(button);
+    const sendButton = composer.querySelector?.('.send-btn');
+    if (sendButton && sendButton.parentNode === composer && typeof composer.insertBefore === 'function') {
+      composer.insertBefore(button, sendButton);
+    } else composer.appendChild(button);
     return button;
   }
 
