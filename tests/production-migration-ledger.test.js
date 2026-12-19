@@ -12,7 +12,7 @@ test('production migration ledger separates applied sources from explicitly pend
     readFile(new URL('../docs/CURRENT_STATUS.md', import.meta.url), 'utf8')
   ]);
 
-  const sourceVersions = entries.filter(name => /^\\d{14}_.+\\.sql$/.test(name)).map(name => name.slice(0, 14)).sort();
+  const sourceVersions = entries.filter(name => /^\d{14}_.+\\.sql$/.test(name)).map(name => name.slice(0, 14)).sort();
   const appliedVersions = ledger.migrations.map(item => item.version).sort();
   const pending = ledger.pending_local_migrations || [];
   const pendingVersions = pending.map(item => item.version).sort();
@@ -48,7 +48,7 @@ test('production migration ledger separates applied sources from explicitly pend
   assert.equal(moduleLedger.unregistered_local_versions, pendingVersions.length);
   assert.equal(moduleLedger.db_push_allowed, false);
 
-  const statusLine = currentStatus.match(/^- Production migration ledger: (\\d+) applied production migrations; (\\d+) local SQL sources; (\\d+) exact version matches; db push (blocked|allowed)\\.$/m);
+  const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\\.$/m);
   assert.ok(statusLine, 'current status must contain the canonical migration ledger line');
   assert.deepEqual(statusLine.slice(1, 5), [
     String(ledger.production_applied_migration_count),
