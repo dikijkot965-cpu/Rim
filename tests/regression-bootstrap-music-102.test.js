@@ -18,9 +18,10 @@ test('bootstrap music and chat-info are ownership stubs', () => {
   const surface = readFileSync(join(root, 'src/composition/features-surface.js'), 'utf8');
   const audience = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
-  assert.match(surface, /__RIM_MUSIC_OWNED/);
-  assert.match(audience, /__RIM_CHAT_INFO_OWNED/);
-  assert.match(shell, /__RIM_SESSION_LIFECYCLE_OWNED/);
+  assert.match(surface, /win\.loadMusic/);
+  assert.match(audience, /win\.openChatInfo/);
+  assert.match(shell, /win\.signOut/);
+  assert.doesNotMatch(surface + audience + shell, /__RIM_(?:MUSIC|CHAT_INFO|SESSION_LIFECYCLE)_OWNED/);
   assert.doesNotMatch(boot, /from\("music_tracks"\)\.insert/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `bootstrap lines ${lines}`);
@@ -28,7 +29,8 @@ test('bootstrap music and chat-info are ownership stubs', () => {
 
 test('features surface owns music routes', () => {
   const surface = readFileSync(join(root, 'src/composition/features-surface.js'), 'utf8');
-  assert.match(surface, /__RIM_MUSIC_OWNED/);
+  assert.match(surface, /win\.uploadMusic/);
+  assert.doesNotMatch(surface, /__RIM_MUSIC_OWNED/);
   assert.match(surface, /win\.loadMusic/);
   assert.match(surface, /win\.uploadMusic/);
 });
