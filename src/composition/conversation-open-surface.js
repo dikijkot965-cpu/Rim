@@ -177,11 +177,12 @@ export function bindConversationOpenSurface({
   lifecycle?.add?.(() => conversationOpen.dispose());
 
   win.__RIM_OPEN_CONVERSATION_OWNED = true;
-  entrypoints?.wrap?.('openConversation', original => function (id, ...args) {
-    const modular = typeof win.__RIM_MODULAR_OPEN_IMPL === 'function'
-      ? win.__RIM_MODULAR_OPEN_IMPL
-      : original;
-    return conversationOpen.open({ id, original: modular, receiver: this, args });
+  entrypoints?.wrap?.('openConversation', () => function (id) {
+    const opener = win.__RIM_MODULAR_OPEN_IMPL;
+    if (typeof opener !== 'function') {
+      throw new Error('RIM conversation opener is not initialized.');
+    }
+    return conversationOpen.open({ id, opener });
   });
   lifecycle?.add?.(() => {
     win.__RIM_OPEN_CONVERSATION_OWNED = false;
