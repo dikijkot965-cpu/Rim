@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ChannelFeedController, isCommentSwipeReplyGesture } from '../src/application/channel-feed-controller.js';
 import { Ok, Err } from '../src/core/result.js';
+const commentReplyMigration = await fs.promises.readFile(new URL('../supabase/migrations/20261220003630_rim_channel_comment_replies.sql', import.meta.url), 'utf8');
 
 function createShell(overrides = {}) {
   return {
@@ -714,4 +715,10 @@ test('channel comment swipe recognises leftward reply gesture without confusing 
   assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 110, y: 190 }), false);
   assert.equal(isCommentSwipeReplyGesture({ x: 190, y: 80 }, { x: 150, y: 82 }), false);
   assert.equal(isCommentSwipeReplyGesture(null, { x: 0, y: 0 }), false);
+});
+
+test('channel comment reply migration enforces same-post parent references', () => {
+  assert.match(commentReplyMigration, /reply_to_comment_id uuid/i);
+  assert.match(commentReplyMigration, /channel_comment_reply_must_target_same_post/i);
+  assert.match(commentReplyMigration, /before insert or update of reply_to_comment_id, post_id/i);
 });
