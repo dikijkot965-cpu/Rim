@@ -10,12 +10,13 @@ function fixture(overrides = {}) {
   const state = {
     user: { id: 'user-1' }, conversation: { id: 'conversation-1', type: 'group', is_private: false },
     reply: { id: 'reply-1' }, topic: 'topic-1', messages: [{ id: 'm1', conversation_id: 'conversation-1', body: 'original' }], inserted: [], updated: [], removed: [],
-    reloads: 0, cleared: 0, notices: [], uploads: [], removals: [], pushes: [], allow: true
+    reloads: 0, cleared: 0, notices: [], uploads: [], removals: [], pushes: [], reacted: [], reactionRefreshes: 0, allow: true
   };
   const repository = {
     async insert(payload) { state.inserted.push(payload); return overrides.insert ? overrides.insert(payload, state) : Ok({ id: `m-${state.inserted.length}`, ...payload }); },
     async update(id, userId, body, conversationId) { state.updated.push({ id, userId, body, conversationId }); return overrides.update ? overrides.update(id, userId, body) : Ok({ id, body }); },
-    async remove(id, userId, conversationId) { state.removed.push({ id, userId, conversationId }); return overrides.remove ? overrides.remove(id, userId) : Ok({ id }); }
+    async remove(id, userId, conversationId) { state.removed.push({ id, userId, conversationId }); return overrides.remove ? overrides.remove(id, userId) : Ok({ id }); },
+    async react(payload) { state.reacted.push(payload); return overrides.react ? overrides.react(payload, state) : Ok({ active: true, emoji: payload.emoji }); }
   };
   const storage = { from(bucket) { assert.equal(bucket, 'chat-files'); return {
     async upload(path, file, options) { state.uploads.push({ path, file, options }); return overrides.upload ? overrides.upload(path, file, options) : { error: null }; },
@@ -31,7 +32,9 @@ function fixture(overrides = {}) {
     applyLocal: overrides.applyLocal || null,
     notify: value => state.notices.push(value),
     notifyPush: message => { state.pushes.push(message); overrides.notifyPush?.(message, state); },
-    reload: async () => { state.reloads++; }, clearReply: () => { state.cleared++; }
+    reload: async () => { state.reloads++; },
+    refreshReactions: overrides.refreshReactions ? async () => { state.reactionRefreshes++; await overrides.refreshReactions(state); } : null,
+    clearReply: () => { state.cleared++; }
   });
   return { service, state };
 }
@@ -759,4 +762,21 @@ test('successful send reconciles the optimistic timeline row by its local ID', a
   assert.equal(result.ok, true);
   assert.equal(applied?._rimOptimisticId, 'pending-123');
   assert.equal(applied?.body, 'optimistic message');
+});
+
+test('reaction refresh updates badges without reloading or leaving the conversation', async () => {
+  const { service, state } = fixture({ refreshReactions: async () => {} });
+  const result = await service.react('m1', '🎄');
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.reacted[0], { messageId: 'm1', userId: 'user-1', emoji: '🎄' });
+  assert.equal(state.reactionRefreshes, 1);
+  assert.equal(state.reloads, 0);
+});
+
+test('reaction failures are returned to the picker without a conversation reload', async () => {
+  const { service, state } = fixture({ react: async () => Err(new Error('network unavailable')) });
+  const result = await service.react('m1', '🎁');
+  assert.equal(result.ok, false);
+  assert.equal(result.error.message, 'network unavailable');
+  assert.equal(state.reloads, 0);
 });
