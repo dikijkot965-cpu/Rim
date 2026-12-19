@@ -33,7 +33,11 @@ test('initial chat list uses persisted activity time and paints before optional 
   assert.match(repo, /last_message_at/);
   assert.match(repo, /_rimLastMessageAt: conversation\.last_message_at \|\| conversation\.created_at/);
   const paint = list.indexOf('this.paintList();');
-  const hydrate = list.indexOf('this.hydrateActivity()', paint);
-  assert.ok(paint >= 0 && hydrate > paint, 'first paint must not wait for background hydration');
-  assert.match(state, /chat\.last_message_at \|\| message\.created_at/);
+  const awaitedHydration = list.indexOf('await this.hydrateActivity()');
+  const backgroundHydration = list.indexOf('void Promise.resolve(this.hydrateActivity())', paint);
+  assert.ok(paint >= 0, 'initial list must paint');
+  assert.equal(awaitedHydration, -1, 'initial paint must never await activity hydration');
+  assert.ok(backgroundHydration > paint, 'preview hydration must start after first paint');
+  assert.match(repo, /conversations\.sort\(compareConversationsByActivity\)/);
+  assert.match(state, /applyLatestMessage\(chat, message\)/);
 });
