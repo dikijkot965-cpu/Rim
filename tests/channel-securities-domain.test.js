@@ -11,6 +11,14 @@ const equity = () => createChannelSecurity({
   initialPriceMinorUnits:'2500'
 });
 
+test('security domain rejects non-canonical integer notation consistently',()=>{
+  const base={type:'equity',channelId:'channel-1',issuerUserId:'issuer-1',code:'RIMCH01',name:'RIM Technology Channel',totalUnits:'100',quoteCurrencyCode:'LUNA',initialPriceMinorUnits:'2500'};
+  for(const value of ['0x10','+5',' 5 ','05','1e3','5.0']){
+    assert.throws(()=>createChannelSecurity({...base,totalUnits:value}),/canonical integer/i);
+    assert.throws(()=>createChannelSecurity({...base,initialPriceMinorUnits:value}),/canonical integer/i);
+  }
+});
+
 test('equity instruments preserve integer units and minor-unit prices without decimal rescaling',()=>{
   const item=equity();
   assert.equal(item.totalUnits,1000000n);

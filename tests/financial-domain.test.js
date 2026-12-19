@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addMoney,compareMoney,createMoney,formatDecimalAmount,multiplyMoneyByRatio,normalizeCurrencyCode,parseDecimalAmount,subtractMoney} from '../src/domain/money.js';
+import {addMoney,compareMoney,createMoney,formatDecimalAmount,multiplyMoneyByRatio,normalizeCurrencyCode,parseDecimalAmount,subtractMoney,toExactInteger} from '../src/domain/money.js';
 import {createJournal,createTransferJournal,serializeJournal} from '../src/domain/ledger.js';
 import {
   assertCanSpend,
@@ -113,6 +113,13 @@ test('decimal parser rejects grouping and excess precision; money rejects floats
  assert.throws(()=>parseDecimalAmount('1,000.00',2),/plain decimal/);
  assert.throws(()=>parseDecimalAmount('1.001',2),/fractional precision/);
  assert.throws(()=>createMoney('LUNA',1.1),/BigInt/);
+});
+test('exact integer parser accepts only canonical decimal integer representations',()=>{
+ assert.equal(toExactInteger(12),12n);
+ assert.equal(toExactInteger(9007199254740993n),9007199254740993n);
+ assert.equal(toExactInteger('9007199254740993'),9007199254740993n);
+ for(const value of ['0x10','+5',' 5 ','05','1e3','5.0']) assert.throws(()=>toExactInteger(value),/canonical integer string/i);
+ assert.throws(()=>toExactInteger(Number.MAX_SAFE_INTEGER+1),/safe integer/i);
 });
 test('currency codes normalize and validate',()=>{
  assert.equal(normalizeCurrencyCode(' luna '),'LUNA');

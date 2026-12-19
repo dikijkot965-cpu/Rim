@@ -1,12 +1,10 @@
-import { normalizeCurrencyCode } from './money.js';
+import { normalizeCurrencyCode, toExactInteger } from './money.js';
 
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 const SECURITY_CODE = /^[A-Z][A-Z0-9._-]{1,14}$/;
 const integer = (value,label) => {
-  try {
-    if(typeof value==='number'&&!Number.isSafeInteger(value))throw new TypeError();
-    return BigInt(value);
-  } catch { throw new TypeError(label+' must be an integer.'); }
+  try { return toExactInteger(value,label); }
+  catch { throw new TypeError(label+' must be a canonical integer.'); }
 };
 const positiveUnits = (value,label='Units') => {
   const amount=integer(value,label);

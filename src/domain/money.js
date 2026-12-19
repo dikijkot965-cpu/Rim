@@ -25,7 +25,11 @@ function scaleOf(value) {
   return value;
 }
 
-export const toMinorUnits = value => integer(value, 'Minor-unit amount');
+export function toExactInteger(value, label = 'Integer amount') {
+  return integer(value, label);
+}
+
+export const toMinorUnits = value => toExactInteger(value, 'Minor-unit amount');
 
 export function parseDecimalAmount(value, fractionDigits) {
   const scale = scaleOf(fractionDigits);

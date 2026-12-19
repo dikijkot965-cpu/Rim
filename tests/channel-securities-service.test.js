@@ -86,6 +86,19 @@ test('orders validate integer units, exact price and idempotency before RPC',asy
   assert.equal(calls[0].args[0].limitPriceMinorUnits,'9223372036854775807');
 });
 
+test('securities amount boundaries reject non-canonical integer notation before RPC',async()=>{
+  const {repository,calls}=fakeRepository();
+  const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'trader'})});
+  const issuance={channelId:'channel-1',instrumentType:'equity',symbol:'RIMX',name:'RIM X',currencyCode:'LUNA',totalUnits:'10',initialPriceMinorUnits:'100',idempotencyKey:'issue-rimx-0001'};
+  const order={marketId:'market-1',side:'buy',limitPriceMinorUnits:'100',quantityUnits:'5',idempotencyKey:'order-key-0001'};
+  for(const value of ['0x10','+5',' 5 ','05','1e3','5.0']){
+    assert.equal((await service.issueInstrument({...issuance,totalUnits:value})).ok,false,`issuance accepted ${JSON.stringify(value)}`);
+    assert.equal((await service.placeLimitOrder({...order,quantityUnits:value})).ok,false,`quantity accepted ${JSON.stringify(value)}`);
+    assert.equal((await service.placeLimitOrder({...order,limitPriceMinorUnits:value})).ok,false,`price accepted ${JSON.stringify(value)}`);
+  }
+  assert.equal(calls.length,0);
+});
+
 test('repository uses only securities RPCs and exact string amounts',async()=>{
   const calls=[];
   const client={rpc:async(name,args)=>{calls.push({name,args});return{data:{ok:true},error:null};}};

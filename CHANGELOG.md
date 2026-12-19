@@ -1,3 +1,9 @@
+## 2026-12-20 — Canonical integer contracts for financial and securities amounts
+
+- Centralized exact integer conversion in the money domain. BigInt values, safe integer numbers and canonical base-10 integer strings are accepted; hexadecimal/binary/octal notation, signs, whitespace, leading zeroes, exponent notation, decimal strings and unsafe JavaScript numbers are rejected.
+- Applied the same boundary to channel-security domain objects, issuance and order placement so the UI/application/domain layers cannot silently normalize alternate numeric spellings differently.
+- Added regression coverage for issuance quantities, order quantities, minor-unit prices and shared integer parsing. No database schema or production migration changes.
+
 ## 2026-12-20 — Message request bounds and channel media URL safety
 
 - Applied the configurable repository request timeout to message insert/replay, edit, delete and reaction operations, returning typed errors instead of allowing write calls to hang indefinitely.
