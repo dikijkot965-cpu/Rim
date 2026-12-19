@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bindConversationOpenSurface } from '../src/composition/conversation-open-surface.js';
+
+test('backToChats closes the chat shell and returns through canonical section navigation', () => {
+  const calls = [];
+  const classList = label => ({
+    add(...names) { calls.push(label + ':add:' + names.join(',')); },
+    remove(...names) { calls.push(label + ':remove:' + names.join(',')); },
+    toggle() {}
+  });
+  const documentRef = {
+    getElementById(id) {
+      if (id === 'app') return { classList: classList('app') };
+      if (id === 'chatWindow') return { classList: classList('chat') };
+      if (id === 'sidebar') return { classList: classList('sidebar') };
+      return null;
+    }
+  };
+  const windowRef = {
+    showSection: section => calls.push('section:' + section),
+    rimResetConversationTimeline: () => calls.push('timeline:reset')
+  };
+  const conversationShell = { closeMobileShell: () => calls.push('shell:close') };
+  const lifecycle = { disposed: false, add() {} };
+
+  bindConversationOpenSurface({
+    conversationShell,
+    getUser: () => ({ id: 'user-1' }),
+    getConversations: () => [],
+    getActiveConversation: () => null,
+    setActiveConversation() {},
+    setReplyTarget() {},
+    client: null,
+    lifecycle,
+    entrypoints: { wrap() {} },
+    documentRef,
+    windowRef
+  });
+
+  assert.equal(windowRef.backToChats(), true);
+  assert.ok(calls.includes('timeline:reset'));
+  assert.ok(calls.includes('shell:close'));
+  assert.ok(calls.includes('section:chats'));
+});
