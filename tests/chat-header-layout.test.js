@@ -15,7 +15,8 @@ test('direct-chat header places call, conversation search and overflow at the fa
   assert.match(html.slice(call, more), /disabled aria-disabled="true"/, 'calls remain an explicit unavailable placeholder');
   assert.match(html.slice(search, more), /rimSearchInConversation/);
   assert.doesNotMatch(html, /openChatInfo\(\)/, 'the redundant information action is removed from the header');
-  assert.doesNotMatch(html, /rimChatHeadActionsLeft/, 'the obsolete left action rail is removed');
+  assert.match(html, /id="rimChatHeadActionsLeft" aria-hidden="true"><\/div>/, 'an empty legacy rail preserves older runtime compatibility');
+  assert.match(css, /#rimChatHeadActionsLeft\{display:none!important\}/, 'the compatibility rail is never visible');
   assert.match(css, /\.chat-head-actions-right\s*\{[^}]*border-left/);
   assert.match(css, /\.chat-head-info\s*\{[^}]*min-width:0/);
 });
