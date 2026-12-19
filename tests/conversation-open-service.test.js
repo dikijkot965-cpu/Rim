@@ -18,6 +18,7 @@ test('modular open resolves, commits, loads and subscribes', async () => {
       applyAfterSelection: c => calls.push(`after:${c.id}`)
     },
     loadMessages: async () => { calls.push('load'); },
+    renderConversationList: () => calls.push('renderList'),
     subscribeMessages: () => calls.push('sub'),
     markRead: async () => calls.push('read'),
     cancelReply: () => calls.push('cancelReply'),
@@ -28,7 +29,7 @@ test('modular open resolves, commits, loads and subscribes', async () => {
   });
   const result = await service.open('c1');
   assert.equal(result.ok, true);
-  assert.deepEqual(calls, ['begin:c1', 'cancelReply', 'commit:c1', 'header:c1', 'mobile', 'load', 'sub', 'read', 'after:c1']);
+  assert.deepEqual(calls, ['begin:c1', 'cancelReply', 'commit:c1', 'header:c1', 'mobile', 'renderList', 'load', 'sub', 'read', 'after:c1']);
 });
 
 test('modular open fails closed without user or host', async () => {
