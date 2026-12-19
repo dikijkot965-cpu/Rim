@@ -179,13 +179,24 @@ export function bindMessageTimelineSurface({
     }
     if (String(getActiveConversation?.()?.id || '') !== targetConversationId) return [];
     const loaded = (getMessages?.() || []).find(row => String(row.id) === id);
-    const timestamp = createdAt || loaded?.created_at;
-    if (!timestamp) {
+    let target = loaded;
+    if (target?._rimLocalOnly) {
       await messageSearch.openHit(id);
       return [];
     }
+    if (!target?.created_at || !target?.sender_id || !Object.prototype.hasOwnProperty.call(target, 'body')) {
+      const fetched = await messageRepository.getById?.(targetConversationId, id);
+      if (!fetched?.ok || !fetched.value) {
+        if (createdAt) {
+          const fallback = await messageSearch.openHit(id);
+          return Array.isArray(fallback) ? fallback : [];
+        }
+        throw fetched?.error || new Error('Не удалось получить полное сообщение для перехода.');
+      }
+      target = fetched.value;
+    }
     try {
-      const rows = await timeline.loadAround({ id, conversation_id: targetConversationId, created_at: timestamp });
+      const rows = await timeline.loadAround(target);
       const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
       const node = doc.querySelector?.('.message[data-id="' + escape(id) + '"]');
       node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
