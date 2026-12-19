@@ -374,3 +374,95 @@ body[data-theme="new-year"] .rim-message-reaction[data-emoji="🟡"]{
 @keyframes rimHolidayToastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:480px){.rim-admin-notification-center .rim-page-grid{grid-template-columns:1fr}.rim-admin-notification-row{align-items:flex-start;flex-direction:column}.rim-holiday-announcement{padding:23px 17px}}
 @media(prefers-reduced-motion:reduce){.rim-holiday-announcement::after,.rim-holiday-toast{animation:none!important}}
+
+/* Additional finance workspaces: securities, marketplace and username exchange. */
+body[data-theme="new-year"] .rim-finance-panel{
+  position:relative;overflow:hidden;
+}
+body[data-theme="new-year"] .rim-finance-panel::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.22;
+  background:
+    radial-gradient(1.5px 1.5px at 14% 18%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 82% 29%,#f4dfae 98%,transparent),
+    radial-gradient(1.5px 1.5px at 67% 84%,#fff 98%,transparent);
+  background-size:190px 160px;
+}
+body[data-theme="new-year"] .rim-finance-panel>*{position:relative;z-index:1}
+body[data-theme="new-year"] .rim-finance-brand h2{
+  color:#fff0ce;text-shadow:0 2px 18px rgba(245,223,166,.2);
+}
+body[data-theme="new-year"] .rim-finance-close,
+body[data-theme="new-year"] .rim-finance-refresh{
+  border-color:rgba(245,223,166,.28);background:rgba(7,25,40,.35);color:#f7e7c2;
+}
+body[data-theme="new-year"] .rim-security-workspace{
+  border:1px solid rgba(237,215,171,.2);border-radius:16px;
+  background:radial-gradient(ellipse at 90% 0%,rgba(52,135,125,.16),transparent 42%),linear-gradient(145deg,#132d43,#0d2034);
+}
+body[data-theme="new-year"] .rim-security-quote,
+body[data-theme="new-year"] .rim-security-issue,
+body[data-theme="new-year"] .rim-security-position,
+body[data-theme="new-year"] .rim-security-order{
+  border:1px solid rgba(236,215,173,.22);border-radius:13px;
+  background:linear-gradient(145deg,rgba(30,60,78,.94),rgba(17,40,59,.97));
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 22px rgba(0,0,0,.13);
+}
+body[data-theme="new-year"] .rim-security-quote strong,
+body[data-theme="new-year"] .rim-security-issue h3,
+body[data-theme="new-year"] .rim-security-position strong{color:#f4dfae}
+body[data-theme="new-year"] .rim-security-order button,
+body[data-theme="new-year"] .rim-market-order button,
+body[data-theme="new-year"] .rim-market-admin-actions button{
+  border-color:rgba(245,223,166,.48);
+  background:linear-gradient(130deg,#f0dda9,#c8a667);color:#193348;
+}
+body[data-theme="new-year"] .rim-market-layout{
+  background:radial-gradient(ellipse at 100% 0%,rgba(45,126,105,.17),transparent 42%),#10263a;
+  border:1px solid rgba(239,217,174,.18);border-radius:16px;
+}
+body[data-theme="new-year"] .rim-market-product-card,
+body[data-theme="new-year"] .rim-market-order,
+body[data-theme="new-year"] .rim-market-admin{
+  border:1px solid rgba(237,215,171,.22);border-radius:14px;
+  background:linear-gradient(145deg,#1b3a50,#10273c);
+  box-shadow:0 8px 24px rgba(0,0,0,.16);
+}
+body[data-theme="new-year"] .rim-market-product-card::before{
+  content:"✦";display:block;color:rgba(245,223,166,.6);font-size:11px;text-align:right;padding:7px 9px 0;
+}
+body[data-theme="new-year"] .rim-market-product-copy strong,
+body[data-theme="new-year"] .rim-market-seller-column b,
+body[data-theme="new-year"] .rim-username-listing strong{color:#f3dfb2}
+body[data-theme="new-year"] .rim-market-product-grid{gap:14px}
+body[data-theme="new-year"] .rim-market-admin-grid>div{
+  border-color:rgba(237,215,171,.18);background:rgba(7,24,39,.32);
+}
+body[data-theme="new-year"] .rim-username-market-layout{
+  background:radial-gradient(ellipse at 10% 0%,rgba(42,123,98,.18),transparent 42%),#10263a;
+  border:1px solid rgba(239,217,174,.18);border-radius:16px;
+}
+body[data-theme="new-year"] .rim-username-market-aside,
+body[data-theme="new-year"] .rim-username-listing{
+  border:1px solid rgba(237,215,171,.2);border-radius:13px;
+  background:linear-gradient(145deg,#1b3a50,#10273c);
+}
+body[data-theme="new-year"] .rim-username-listing{
+  box-shadow:0 7px 20px rgba(0,0,0,.13);
+}
+body[data-theme="new-year"] .rim-finance-full-schedule,
+body[data-theme="new-year"] .rim-finance-table-wrap{
+  border:1px solid rgba(238,216,173,.22);border-radius:13px;overflow:hidden;
+  background:rgba(9,27,43,.56);
+}
+body[data-theme="new-year"] .rim-finance-schedule tbody tr:nth-child(even){
+  background:rgba(219,237,248,.035);
+}
+body[data-theme="new-year"] .rim-finance-schedule tbody tr:hover{
+  background:rgba(242,220,171,.09);
+}
+body[data-theme="new-year"] .rim-finance-status{
+  border-color:rgba(241,218,168,.32);background:rgba(37,103,84,.18);color:#e8dfc7;
+}
+@media(prefers-reduced-motion:no-preference){
+  body[data-theme="new-year"] .rim-finance-wallet-mark{animation:rimFestivalSparkle 5.2s ease-in-out infinite}
+}
