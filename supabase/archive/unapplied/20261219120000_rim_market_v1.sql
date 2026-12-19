@@ -167,8 +167,12 @@ begin
        where c.currency_code=p_currency_code and c.status='active' and c.allow_transfers) then
     raise exception 'invalid_product_draft' using errcode='22023';
   end if;
-  if exists(select 1 from jsonb_array_elements(p_images) as image(value)
-      where jsonb_typeof(image.value)<>'string' or (image.value#>>'{}') !~ '^https://[^[:space:]]+
+  if exists(
+    select 1 from jsonb_array_elements(p_images) as image(value)
+    where jsonb_typeof(image.value)<>'string'
+       or left(image.value#>>'{}',8)<>'https://'
+       or (image.value#>>'{}') ~ '[[:space:]]'
+  ) then
     raise exception 'invalid_product_image_url' using errcode='22023';
   end if;
   if (select count(*) from jsonb_object_keys(coalesce(p_attributes,'{}'::jsonb)))>40 then
