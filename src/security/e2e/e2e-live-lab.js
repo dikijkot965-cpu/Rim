@@ -158,7 +158,8 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       testRunId = windowRef.crypto.randomUUID();
       testConversationId = conversationId;
       testScopeType = selectedScope;
-      await recordLabEvent('lab_test_started', { status: 'info', code: 'lab_test_started', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, participantCount: memberIds.length } });
+      const startPersisted = await recordLabEvent('lab_test_started', { status: 'info', code: 'lab_test_started', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, participantCount: memberIds.length } });
+      if (!startPersisted) log('Журнал: старт теста не сохранён; транспортную проверку можно продолжить, но результат не будет полностью аудируемым.');
       if (!runtime.client || runtime.userId !== senderId || !['relay-connected-unverified', 'relay-verified'].includes(runtime.state)) throw new Error('Сначала запусти SDK и подключи Relay на этом аккаунте. У получателя должно быть зарегистрировано совместимое устройство с опубликованными prekeys; он может быть офлайн.');
       const testText = `RIM_E2E_LAB_TEST:${testRunId}:${selectedScope}`;
       log(`Запуск E2E-испытания ${testRunId}. Участников: ${memberIds.length}; область: ${selectedScope}.`);
@@ -168,14 +169,21 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
         : await runtime.sendGroup(memberIds, testText, { conversationId, scopeType: selectedScope, clientMessageId: windowRef.crypto.randomUUID() });
       if (!result?.messageId) throw new Error('Relay не вернул ID принятого сообщения.');
       const failedCount = Number(result.failedRecipientCount || 0);
-      await recordLabEvent('lab_test_sent', { status: failedCount ? 'warning' : 'success', code: failedCount ? 'lab_delivery_partial' : 'lab_envelope_accepted', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, acceptedRecipientCount: Number(result.acceptedRecipientCount ?? 1), failedRecipientCount: failedCount } });
+      const sentPersisted = await recordLabEvent('lab_test_sent', { status: failedCount ? 'warning' : 'success', code: failedCount ? 'lab_delivery_partial' : 'lab_envelope_accepted', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, acceptedRecipientCount: Number(result.acceptedRecipientCount ?? 1), failedRecipientCount: failedCount } });
+      const auditPersisted = startPersisted && sentPersisted;
+      if (!sentPersisted) log('Журнал: Relay принял сообщение, но событие отправки не сохранено в базе.');
       if (selectedScope === 'direct') log(`Зашифрованный тест отправлен. Relay ID: ${result.messageId}. Локальная запись: ${result.localPersisted ? 'сохранена' : 'не подтверждена'}.`);
       else log(`Групповая E2E-рассылка: принято ${result.acceptedRecipientCount}, ошибок ${failedCount}. ID: ${result.messageId}.`);
-      status.textContent = failedCount ? 'Состояние: частичная E2E-доставка; проверь журнал и не повторяй автоматически.' : 'Состояние: конверт принят Relay; ожидается подтверждённая расшифровка на устройстве получателя.';
+      status.textContent = failedCount
+        ? 'Состояние: частичная E2E-доставка; проверь журнал и не повторяй автоматически.'
+        : auditPersisted
+          ? 'Состояние: конверт принят Relay; ожидается подтверждённая расшифровка на устройстве получателя.'
+          : 'Состояние: Relay принял конверт, но журнал не подтвердил сохранение результата.';
     } catch (error) {
       if (testRunId) {
         const code = typeof error?.code === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(error.code) ? error.code : 'lab_test_failed';
-        await recordLabEvent('lab_test_failed', { status: 'error', code, conversationId: testConversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: testScopeType || 'unknown' } });
+        const failurePersisted = await recordLabEvent('lab_test_failed', { status: 'error', code, conversationId: testConversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: testScopeType || 'unknown' } });
+        if (!failurePersisted) log('Журнал: запись об ошибке также не удалось сохранить.');
       }
       status.textContent = `Ошибка теста: ${error.message}`;
       log(`ОШИБКА теста: ${error.message}`);
@@ -200,9 +208,12 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
     if (!marker) return;
     const messageConversationId = String(message.conversationId || message.conversation_id || '');
     if (messageConversationId && conversation.value.trim() && messageConversationId !== conversation.value.trim()) return;
-    void recordLabEvent('lab_test_received', { status: 'success', code: 'lab_test_decrypted', conversationId: messageConversationId || conversation.value.trim() || null, deviceId: runtime.deviceId || 1, metadata: { runId: marker.runId, scopeType: marker.scopeType } });
-    log(`ПОЛУЧЕНО И РАСШИФРОВАНО тестовое сообщение. Запуск: ${marker.runId}.`);
-    status.textContent = 'Состояние: получатель подтвердил расшифровку синтетического E2E-теста.';
+    void recordLabEvent('lab_test_received', { status: 'success', code: 'lab_test_decrypted', conversationId: messageConversationId || conversation.value.trim() || null, deviceId: runtime.deviceId || 1, metadata: { runId: marker.runId, scopeType: marker.scopeType } }).then(persisted => {
+      log(`ПОЛУЧЕНО И РАСШИФРОВАНО тестовое сообщение. Запуск: ${marker.runId}.${persisted ? ' Результат сохранён.' : ' Результат не сохранён в диагностическом журнале.'}`);
+      status.textContent = persisted
+        ? 'Состояние: получатель подтвердил расшифровку; событие сохранено в журнале.'
+        : 'Состояние: получатель расшифровал сообщение, но журнал не подтвердил сохранение результата.';
+    });
   };
   windowRef.addEventListener('rim:e2e-message', onE2EMessage);
   void getAuthenticatedUser().then(async userId => {
