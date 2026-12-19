@@ -1,3 +1,12 @@
+## 2026-12-20 — Settings navigation, channel settings and Zlydya
+
+- Added an explicit close action to channel settings and split its controls into General, Members, Access/Roles, Moderation, Integrations and Security tabs. Role-only tabs are hidden when the current user cannot manage them.
+- Nested pages opened from account settings now retain a return callback; closing a child screen restores the settings shell. The Done action clears the callback and closes settings normally.
+- Chat-list repository reads persisted `conversations.last_message_at` and uses it for the first sort, so rows no longer start in creation order and jump after asynchronous hydration. The first paint is immediate; preview hydration remains in the background and cannot regress the persisted timestamp.
+- Added regression coverage for channel tabs, settings return navigation, and stable initial chat ordering.
+- Added the exact command `Злыдя инструкция`, which returns a Russian feature guide in a threaded reply. The guide covers implemented command families and notes permission/E2E boundaries.
+- Updated Zlydya reply-parent handling so generated replies receive a timestamp at least 1 ms after the source message. The additive migration is committed but is **not yet applied to production Supabase**.
+
 ## 2026-12-19 — Chat navigation and startup reliability
 
 - Chat focus mode now activates synchronously when a conversation is selected, before message history and presence work complete; the global «Римъ» bar no longer waits for asynchronous hydration to disappear.
