@@ -219,14 +219,38 @@ set search_path=pg_catalog,rim_private
 as $expire_username_market$
 declare l record; v_count integer:=0;
 begin
- for l in select id,handle from rim_private.username_market_listings
+ for l in select id,handle,seller_user_id,seller_replacement_handle,is_platform_listing
+  from rim_private.username_market_listings
   where status='active' and expires_at<=clock_timestamp()
   order by expires_at,id limit least(greatest(coalesce(p_limit,100),1),500) for update skip locked
  loop
+  if not l.is_platform_listing then
+   -- Restore the seller's original handle only while the profile still uses
+   -- the replacement selected for this listing. This also handles chained
+   -- listings safely: an older expiry must not overwrite a newer username.
+   perform 1 from public.profiles where id=l.seller_user_id
+    and lower(username)=lower(l.seller_replacement_handle) for update;
+   if found then
+    update rim_private.username_registry set status='claimed',entity_type='user',
+     entity_id=l.seller_user_id,owner_user_id=l.seller_user_id,source_table='profiles',
+     updated_at=clock_timestamp()
+     where handle=l.handle and status='listed' and entity_id=l.id;
+    update rim_private.username_registry set status='unclaimed',entity_type='platform',
+     entity_id=null,owner_user_id=null,source_table='expired_replacement',updated_at=clock_timestamp()
+     where handle=lower(l.seller_replacement_handle) and status='claimed'
+      and entity_type='user' and entity_id=l.seller_user_id;
+    update public.profiles set username=l.handle where id=l.seller_user_id;
+   else
+    update rim_private.username_registry set status='unclaimed',entity_type='platform',
+     entity_id=null,owner_user_id=null,source_table='expired_listing',updated_at=clock_timestamp()
+     where handle=l.handle and status='listed' and entity_id=l.id;
+   end if;
+  else
+   update rim_private.username_registry set status='unclaimed',entity_type='platform',
+    entity_id=null,owner_user_id=null,source_table='expired_listing',updated_at=clock_timestamp()
+    where handle=l.handle and status='listed' and entity_id=l.id;
+  end if;
   update rim_private.username_market_listings set status='expired',cancelled_at=clock_timestamp() where id=l.id;
-  update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,owner_user_id=null,
-   source_table='expired_listing',updated_at=clock_timestamp()
-   where handle=l.handle and status='listed' and entity_id=l.id;
   v_count:=v_count+1;
  end loop;
  return v_count;
@@ -451,10 +475,10 @@ begin
    owner_user_id=null,source_table='released_after_listing_cancel',updated_at=clock_timestamp()
    where handle=lower(l.seller_replacement_handle) and status='claimed'
     and entity_type='user' and entity_id=l.seller_user_id;
-  update public.profiles set username=l.handle where id=l.seller_user_id;
   update rim_private.username_registry set status='claimed',entity_type='user',entity_id=l.seller_user_id,
    owner_user_id=l.seller_user_id,source_table='profiles',updated_at=clock_timestamp()
    where handle=l.handle and status='listed' and entity_id=l.id;
+  update public.profiles set username=l.handle where id=l.seller_user_id;
  else
   update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,owner_user_id=null,
    source_table='cancelled_listing',updated_at=clock_timestamp()
