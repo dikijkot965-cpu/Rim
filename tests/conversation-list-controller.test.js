@@ -67,15 +67,14 @@ test('conversation list resolves peers in one batch and updates visible identity
   assert.equal(avatar2.textContent, 'B');
 });
 
-test('conversation id parser prefers data attribute and supports legacy inline handler', () => {
+test('conversation id parser accepts only the delegated data attribute contract', () => {
   const controller = new ConversationListController({
     repository: {}, getConversations: () => [], getUser: () => null, avatarUrlFor: async () => null,
     documentRef: {}
   });
   const node = new FakeNode();
   node.attributes.onclick = "openConversation('legacy-id')";
-  assert.equal(controller.conversationIdFromNode(node), 'legacy-id');
-  assert.equal(node.dataset.conversationId, 'legacy-id');
+  assert.equal(controller.conversationIdFromNode(node), null, 'inline onclick parsing is retired');
   node.dataset.conversationId = 'data-id';
   assert.equal(controller.conversationIdFromNode(node), 'data-id');
 });
@@ -251,8 +250,9 @@ test('conversation list load does not wait for background peer enrichment', asyn
     avatarUrlFor: async () => null,
     logger: { warn() {} },
     documentRef: { getElementById: () => null },
-    windowRef: { renderConversationList() {} }
+    windowRef: { renderConversationList() { throw new Error('legacy renderer must not run'); } }
   });
+  controller.paintList = () => {};
   controller.refresh = () => new Promise(resolve => { finishRefresh = resolve; });
 
   const result = await controller.load();
@@ -286,8 +286,9 @@ test('conversation list refresh keeps the last visible rows while network data l
       getElementById: id => id === 'chatList' ? list : null,
       createElement: () => ({ dataset: {}, addEventListener() {}, setAttribute() {} })
     },
-    windowRef: { renderConversationList() { rendered += 1; } }
+    windowRef: { renderConversationList() { throw new Error('legacy renderer must not run'); } }
   });
+  controller.paintList = () => { rendered += 1; };
   controller.refresh = async () => {};
 
   await controller.load();
