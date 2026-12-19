@@ -52,6 +52,14 @@ test('local E2E timeline rows are tagged and never show legacy server read recei
   assert.doesNotMatch(html, /rim-send-check/);
 });
 
+test('emoji picker accepts a keyboard-entered custom reaction', () => {
+  const html = buildMessageActionSheetHtml('m-custom');
+  assert.match(html, /data-rim-emoji-custom-input/);
+  assert.match(html, /data-rim-emoji-custom-send/);
+  assert.match(html, /data-message-id="m-custom"/);
+  assert.match(html, /эмодзи с клавиатуры/);
+});
+
 test('message action sheet escapes untrusted message IDs in every data attribute', () => {
   const hostileId = 'm1\" data-x=\"1\"><img src=x onerror=alert(1)>';
   const html = buildMessageActionSheetHtml(hostileId, false, 'group');
