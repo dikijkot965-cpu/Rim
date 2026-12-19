@@ -1,3 +1,14 @@
+## Unreleased — Telegram-style profile, reliable direct-chat reopening and New Year skin — 2026-12-19
+
+- Remove all pin/pinned/закреп controls from the direct-chat header by semantic matching across the complete header, covering legacy runtime variants rather than a short list of IDs.
+- Rebuild the public user profile as a full-viewport vertical destination modeled on Telegram's Android profile hierarchy: colored identity cover, left-aligned avatar and identity, floating message action, information rows, biography and secondary actions.
+- Add a working username-copy action while keeping public profile reads restricted to public profile columns.
+- Separate the disabled call placeholder into its own bordered action island, visually distinct from conversation search and overflow.
+- Treat Back to chats as a navigation boundary: invalidate pending open tokens, invalidate the conversation coordinator and detach the message timeline subscription.
+- Force a fresh realtime subscription on every explicit conversation open and bind the history load to the expected conversation ID, preventing a previously active same-DM runtime from being reused.
+- Publish a complete New Year application palette with midnight blue, pine green, cranberry and warm gold; seasonal garland, animated snowfall, twinkling decorations, themed profile and message surfaces, and an expanded seasonal sticker set.
+- Expose the New Year theme during registration, bump CSS and JavaScript cache keys, and add regression tests for all five reported defects.
+
 ## Unreleased — RIM Market v1 workspace and server foundation — 2026-12-19
 
 - Add staged PostgreSQL seller onboarding, administrator moderation, product catalogue, inventory, atomic Ledger-backed checkout, order lifecycle and verified-purchase reviews.
