@@ -22,7 +22,6 @@ export class ConversationOpenService {
     trackOpen,
     renderConversationList,
     documentRef = globalThis.document,
-    windowRef = globalThis.window,
     logger = null
   } = {}) {
     this.getUser = getUser;
@@ -41,7 +40,6 @@ export class ConversationOpenService {
     this.trackOpen = trackOpen || (async () => {});
     this.renderConversationList = renderConversationList;
     this.document = documentRef;
-    this.window = windowRef;
     this.logger = logger;
   }
 
