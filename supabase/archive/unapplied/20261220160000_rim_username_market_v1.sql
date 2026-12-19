@@ -32,12 +32,13 @@ create table rim_private.username_registry(
  handle text primary key check(handle=lower(handle) and handle~'^[a-z0-9_]{3,24}$'),
  entity_type text not null check(entity_type in ('user','channel','bot','platform','listing')),
  entity_id uuid,
- owner_user_id uuid references auth.users(id) on delete set null,
+ owner_user_id uuid references auth.users(id) on delete restrict,
  status text not null check(status in ('claimed','unclaimed','listed')),
  source_table text not null,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
- check((status='claimed' and entity_type in ('user','channel','bot') and entity_id is not null)
+ check((status='claimed' and entity_type in ('user','channel') and entity_id is not null)
+    or (status='claimed' and entity_type='bot')
     or (status='unclaimed' and entity_type='platform' and entity_id is null and owner_user_id is null)
     or (status='listed' and entity_type='listing' and entity_id is not null and owner_user_id is not null))
 );
@@ -66,7 +67,7 @@ create table rim_private.username_market_listings(
     or (status<>'sold' and buyer_user_id is null and sold_at is null and financial_transaction_id is null))
 );
 create unique index username_market_active_handle_uidx on rim_private.username_market_listings(handle) where status='active';
-create unique index username_market_purchase_key_uidx on rim_private.username_market_listings(seller_user_id,purchase_idempotency_key)
+create unique index username_market_purchase_key_uidx on rim_private.username_market_listings(buyer_user_id,purchase_idempotency_key)
  where purchase_idempotency_key is not null;
 create index username_market_browse_idx on rim_private.username_market_listings(currency_code,price_minor_units,created_at desc)
  where status='active';
@@ -170,8 +171,8 @@ begin
    where handle=v_old_handle and entity_type=v_old_entity_type
     and entity_id is not distinct from v_old_entity_id and status='claimed';
  elsif tg_op='UPDATE' and v_old_handle is not null and v_old_handle=v_new_handle
-   and v_old_owner_id is distinct from v_new_owner_id then
-  update rim_private.username_registry set owner_user_id=v_new_owner_id,updated_at=clock_timestamp()
+   and (v_old_owner_id is distinct from v_new_owner_id or v_old_entity_id is distinct from v_new_entity_id) then
+  update rim_private.username_registry set owner_user_id=v_new_owner_id,entity_id=v_new_entity_id,updated_at=clock_timestamp()
    where handle=v_old_handle and entity_type=v_old_entity_type and entity_id is not distinct from v_old_entity_id and status='claimed';
  end if;
 
@@ -245,6 +246,7 @@ begin
  select l.id,l.handle,p.username,p.display_name,l.price_minor_units,l.currency_code,l.is_platform_listing,l.created_at,l.expires_at
  from rim_private.username_market_listings l
  join public.profiles p on p.id=l.seller_user_id
+ join rim_private.username_registry r on r.handle=l.handle and r.status='listed' and r.entity_type='listing' and r.entity_id=l.id
  where l.status='active' and l.expires_at>clock_timestamp()
   and (p_query is null or l.handle like '%'||lower(trim(p_query))||'%')
   and (p_currency_code is null or l.currency_code=upper(trim(p_currency_code)))
@@ -276,7 +278,7 @@ begin
  select * into v_profile from public.profiles where id=v_user for update;
  if not found or lower(v_profile.username)<>v_handle then raise exception 'username_not_owned' using errcode='42501'; end if;
  select * into v_registry from rim_private.username_registry where handle=v_handle for update;
- if not found or v_registry.status<>'claimed' or v_registry.entity_type<>'user' or v_registry.owner_user_id<>v_user then
+ if not found or v_registry.status<>'claimed' or v_registry.entity_type<>'user' or v_registry.entity_id<>v_user or v_registry.owner_user_id<>v_user then
   raise exception 'username_not_owned' using errcode='42501';
  end if;
  if exists(select 1 from rim_private.username_registry where handle=v_replacement and not(status='unclaimed' and owner_user_id is null)) then
@@ -339,13 +341,14 @@ returns jsonb language plpgsql security definer
 set search_path=pg_catalog,auth,public,rim_private
 as $username_market_buy$
 declare v_buyer uuid:=auth.uid(); l rim_private.username_market_listings%rowtype;
- v_profile public.profiles%rowtype; v_registry rim_private.username_registry%rowtype;
- v_transfer jsonb; v_tx uuid;
+ v_profile public.profiles%rowtype; v_registry rim_private.username_registry%rowtype; v_buyer_registry rim_private.username_registry%rowtype;
+ v_transfer jsonb; v_tx uuid; v_transfer_key text;
 begin
  if v_buyer is null then raise exception 'authentication_required' using errcode='28000'; end if;
  if p_listing_id is null or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,200}$' then
   raise exception 'invalid_username_purchase' using errcode='22023';
  end if;
+ perform rim_private.expire_username_market_listings(100);
  select * into l from rim_private.username_market_listings where id=p_listing_id for update;
  if not found then raise exception 'username_listing_not_found' using errcode='P0002'; end if;
  if l.status='sold' and l.buyer_user_id=v_buyer and l.purchase_idempotency_key=p_idempotency_key then
@@ -355,10 +358,15 @@ begin
  if l.seller_user_id=v_buyer then raise exception 'cannot_buy_own_username' using errcode='22023'; end if;
  select * into v_profile from public.profiles where id=v_buyer for update;
  if not found then raise exception 'buyer_profile_missing' using errcode='P0002'; end if;
+ select * into v_buyer_registry from rim_private.username_registry where handle=lower(v_profile.username) for update;
+ if not found or v_buyer_registry.status<>'claimed' or v_buyer_registry.entity_type<>'user' or v_buyer_registry.entity_id<>v_buyer or v_buyer_registry.owner_user_id<>v_buyer then
+  raise exception 'buyer_username_registry_mismatch' using errcode='55000';
+ end if;
  select * into v_registry from rim_private.username_registry where handle=l.handle for update;
  if not found or v_registry.status<>'listed' or v_registry.entity_type<>'listing' or v_registry.entity_id<>l.id
   or v_registry.owner_user_id<>l.seller_user_id then raise exception 'username_listing_registry_mismatch' using errcode='55000'; end if;
- v_transfer:=public.rim_finance_transfer(l.seller_user_id,l.currency_code,l.price_minor_units,p_idempotency_key);
+ v_transfer_key:='username-'||substr(md5(p_idempotency_key||'|'||p_listing_id::text),1,40);
+ v_transfer:=public.rim_finance_transfer(l.seller_user_id,l.currency_code,l.price_minor_units,v_transfer_key);
  v_tx:=(v_transfer->>'transaction_id')::uuid;
  update rim_private.username_registry set status='claimed',entity_type='user',entity_id=v_buyer,
   owner_user_id=v_buyer,source_table='profiles',updated_at=clock_timestamp() where handle=l.handle;
