@@ -107,3 +107,17 @@ The RIM client now reads the structured JSON body attached to Supabase Functions
 7. Publish a text post and a media post, then verify both arrive in the intended RIM channel without duplicates.
 
 The production function was inspected at version 15. This PR changes repository source and tests only; deployment and an authenticated real-channel acceptance run remain separate rollout steps.
+
+
+## Bidirectional RIM → Telegram (source implementation)
+
+The main branch now includes the reverse publication path for owner-authored RIM channel posts:
+
+- Existing bridge rows gain `sync_rim_to_telegram` (enabled by default, so existing active mappings become bidirectional).
+- The RIM channel composer invokes `telegram-channel-bridge` with `action: "publish_rim_post"` after a successful RIM database insert. A Telegram delivery failure does not roll back the already-published RIM post.
+- The Edge Function verifies the authenticated RIM user owns the destination channel and refuses channels whose E2E mode is not `off`.
+- Text, image and GIF posts use Telegram `sendMessage`, `sendPhoto` or `sendAnimation`. Long text is split into Telegram-safe chunks.
+- `rim_telegram_bridge_outbound_deliveries` records each (bridge, RIM post) pair. Service-role-only claim/finish RPCs prevent duplicate concurrent sends and permit retry after a recorded failure.
+- The inbound Telegram webhook path remains unchanged; inbound mirrored posts are not automatically re-published by this client-side RIM composer path, avoiding a direct echo loop.
+
+**Deployment status:** source and migration are committed to `main`, but live Supabase migration application and Edge Function deployment have not been performed or verified in this session. Apply `20261220003600_rim_telegram_channel_bridge_bidirectional.sql` before deploying the updated function. Native RIM post reverse media currently covers the channel post's `image_path` (photo/GIF); arbitrary multi-attachment and video publishing are not yet claimed as supported.
