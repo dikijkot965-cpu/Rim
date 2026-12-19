@@ -1,7 +1,7 @@
 ## Production migration reconciliation — 2026-12-20
 
 - Live Supabase `schema_migrations`: **215 applied migrations**.
-- Repository `supabase/migrations`: **218 versioned SQL sources** (215 applied, 3 explicitly pending).
+- Repository `supabase/migrations`: **219 versioned SQL sources** (215 applied, 4 explicitly pending).
 - Applied-version parity: **215/215**; missing applied sources: **0**; pending local migrations: **4**.
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
