@@ -859,7 +859,7 @@ export class ChannelFeedController {
 
   async #publishFromComposer() {
     const user = this.getUser?.();
-    const channel = this.channel || this.window?.currentChannel;
+    const channel = this.channel;
     if (!user?.id) {
       this.notify?.('Нужен вход в аккаунт.');
       return;
@@ -874,7 +874,7 @@ export class ChannelFeedController {
     }
     const isCurrentContext = () => {
       const activeUser = this.getUser?.();
-      const activeChannel = this.channel || this.window?.currentChannel;
+      const activeChannel = this.channel;
       return String(activeUser?.id || '') === String(user.id)
         && String(activeChannel?.id || '') === String(channel.id);
     };
@@ -887,7 +887,7 @@ export class ChannelFeedController {
       return;
     }
     const postBody = normalized.value;
-    const client = this.repository?.client || this.window?.db || this.window?.__RIM_LEGACY_CONTEXT?.db;
+    const client = this.repository?.client;
     if (!client) { this.notify?.('Нет подключения к базе.'); return; }
     const mediaInput = this.document?.getElementById?.('rimChannelPostMedia');
     const mediaFile = mediaInput?.files?.[0] || null;
@@ -1011,16 +1011,16 @@ export class ChannelFeedController {
   async reactToPost(postId, emoji) {
     const user = this.getUser?.();
     const state = this.feedState;
-    const channel = state?.channel || this.channel || this.window?.currentChannel;
+    const channel = state?.channel || this.channel;
     if (!user?.id || !postId || !channel?.id) return;
     if (!(await this.#allowPlaintextChannelOperation(channel, user.id, 'reaction'))) return;
     if ((state && this.feedState !== state)
       || String(this.getUser?.()?.id || '') !== String(user.id)
-      || String((this.window?.currentChannel || channel)?.id || '') !== String(channel.id)) {
+      || String(channel?.id || '') !== String(channel.id)) {
       this.notify?.('Операция отменена: аккаунт или канал изменился.');
       return;
     }
-    const client = this.repository?.client || this.window?.db || this.window?.__RIM_LEGACY_CONTEXT?.db;
+    const client = this.repository?.client;
     if (!client) { this.notify?.('Нет подключения к базе.'); return; }
     const { error } = await client.from('channel_reactions').upsert({
       post_id: postId,
