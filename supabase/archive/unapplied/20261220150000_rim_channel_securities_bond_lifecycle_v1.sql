@@ -20,7 +20,7 @@ create table rim_private.channel_bond_coupons(
  period_start timestamptz not null,
  record_at timestamptz not null,
  due_at timestamptz not null,
- period_days integer not null check(period_days between 1 and 366),
+ period_days numeric(12,6) not null check(period_days>0 and period_days<=366),
  coupon_per_unit_minor_units bigint not null check(coupon_per_unit_minor_units>=0),
  status text not null default 'scheduled' check(status in ('scheduled','awaiting_funding','paid')),
  recorded_at timestamptz,
@@ -86,14 +86,14 @@ create or replace function rim_private.schedule_channel_bond_cashflows()
 returns trigger language plpgsql security definer
 set search_path=pg_catalog,rim_private
 as $$
-declare v_start timestamptz; v_due timestamptz; v_days integer; v_no integer:=1; v_coupon numeric;
+declare v_start timestamptz; v_due timestamptz; v_days numeric; v_no integer:=1; v_coupon numeric;
 begin
  if new.instrument_type<>'bond' then return new; end if;
  v_start:=new.created_at;
  loop
   v_due:=least(v_start+make_interval(days=>new.coupon_period_days),new.maturity_at);
   exit when v_due<=v_start;
-  v_days:=greatest(1,ceil(extract(epoch from (v_due-v_start))/86400)::integer);
+  v_days:=extract(epoch from (v_due-v_start))/86400::numeric;
   v_coupon:=floor(new.par_value_minor_units::numeric*new.coupon_rate_bps::numeric*v_days::numeric/(10000*365));
   if v_coupon>9223372036854775807 then raise exception 'bond_coupon_per_unit_overflow' using errcode='22003'; end if;
   insert into rim_private.channel_bond_coupons(instrument_id,coupon_number,period_start,record_at,due_at,period_days,coupon_per_unit_minor_units)
@@ -158,9 +158,9 @@ begin
  select * into v_instrument from rim_private.channel_securities where id=p_instrument_id for update;
  if not found or v_instrument.instrument_type<>'bond' or v_instrument.maturity_at>clock_timestamp() then return false; end if;
  update rim_private.channel_securities set status='matured',updated_at=clock_timestamp()
-  where id=p_instrument_id and status<>'matured';
+  where id=p_instrument_id and status in ('active','paused');
  update rim_private.security_markets set status='paused',updated_at=clock_timestamp()
-  where id=v_market and status<>'paused';
+  where id=v_market and status='active';
  for v_order in select * from rim_private.security_orders
   where market_id=v_market and status in ('open','partial') for update
  loop
@@ -441,18 +441,20 @@ begin
  if not exists(select 1 from public.app_user_roles where user_id=auth.uid() and role in ('admin','superadmin'))
  then raise exception 'security_admin_required' using errcode='42501'; end if;
  return query
- select 'coupon'::text,c.id,c.instrument_id,i.symbol,i.issuer_user_id,i.currency_code,c.due_at,c.status,
-  coalesce(sum(e.amount_minor_units),0)::bigint,c.attempt_count
- from rim_private.channel_bond_coupons c join rim_private.channel_securities i on i.id=c.instrument_id
- left join rim_private.channel_bond_coupon_entitlements e on e.coupon_id=c.id
- where c.status<>'paid' group by c.id,i.id
- union all
- select 'redemption'::text,r.instrument_id,r.instrument_id,i.symbol,i.issuer_user_id,i.currency_code,r.due_at,r.status,
-  coalesce(sum(e.amount_minor_units),0)::bigint,r.attempt_count
- from rim_private.channel_bond_redemptions r join rim_private.channel_securities i on i.id=r.instrument_id
- left join rim_private.channel_bond_redemption_entitlements e on e.instrument_id=r.instrument_id
- where r.status<>'paid' group by r.instrument_id,i.id
- order by due_at,obligation_type limit least(greatest(coalesce(p_limit,100),1),200);
+ select q.obligation_type,q.obligation_id,q.instrument_id,q.symbol,q.issuer_user_id,q.currency_code,q.due_at,q.status,q.total_amount_minor_units,q.attempt_count
+ from (
+  select 'coupon'::text obligation_type,c.id obligation_id,c.instrument_id,i.symbol,i.issuer_user_id,i.currency_code,c.due_at,c.status,
+   coalesce(sum(e.amount_minor_units),0)::bigint total_amount_minor_units,c.attempt_count
+  from rim_private.channel_bond_coupons c join rim_private.channel_securities i on i.id=c.instrument_id
+  left join rim_private.channel_bond_coupon_entitlements e on e.coupon_id=c.id
+  where c.status<>'paid' group by c.id,i.id
+  union all
+  select 'redemption'::text,r.instrument_id obligation_id,r.instrument_id,i.symbol,i.issuer_user_id,i.currency_code,r.due_at,r.status,
+   coalesce(sum(e.amount_minor_units),0)::bigint total_amount_minor_units,r.attempt_count
+  from rim_private.channel_bond_redemptions r join rim_private.channel_securities i on i.id=r.instrument_id
+  left join rim_private.channel_bond_redemption_entitlements e on e.instrument_id=r.instrument_id
+  where r.status<>'paid' group by r.instrument_id,i.id
+ ) q order by q.due_at,q.obligation_type limit least(greatest(coalesce(p_limit,100),1),200);
 end;$$;
 
 create or replace function public.rim_security_my_bond_cashflows(p_limit integer default 50)
@@ -462,17 +464,17 @@ language plpgsql stable security definer set search_path=pg_catalog,auth,rim_pri
 begin
  if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
  if p_limit is null or p_limit not between 1 and 100 then raise exception 'invalid_cashflow_limit' using errcode='22023'; end if;
- return query
- select c.id,c.instrument_id,i.symbol,i.name,'coupon'::text,c.due_at,c.status,e.quantity_units,e.amount_minor_units,i.currency_code,c.financial_transaction_id
- from rim_private.channel_bond_coupons c join rim_private.channel_securities i on i.id=c.instrument_id
- join rim_private.channel_bond_coupon_entitlements e on e.coupon_id=c.id
- where e.holder_user_id=auth.uid()
- union all
- select r.instrument_id,r.instrument_id,i.symbol,i.name,'redemption'::text,r.due_at,r.status,e.quantity_units,e.amount_minor_units,i.currency_code,r.financial_transaction_id
- from rim_private.channel_bond_redemptions r join rim_private.channel_securities i on i.id=r.instrument_id
- join rim_private.channel_bond_redemption_entitlements e on e.instrument_id=r.instrument_id
- where e.holder_user_id=auth.uid() and e.amount_minor_units>0
- order by due_at desc,cashflow_type limit p_limit;
+ return query select q.cashflow_id,q.instrument_id,q.symbol,q.instrument_name,q.cashflow_type,q.due_at,q.status,q.quantity_units,q.amount_minor_units,q.currency_code,q.financial_transaction_id
+ from (
+  select c.id cashflow_id,c.instrument_id,i.symbol,i.name instrument_name,'coupon'::text cashflow_type,c.due_at,c.status,e.quantity_units,e.amount_minor_units,i.currency_code,c.financial_transaction_id
+  from rim_private.channel_bond_coupons c join rim_private.channel_securities i on i.id=c.instrument_id
+  join rim_private.channel_bond_coupon_entitlements e on e.coupon_id=c.id where e.holder_user_id=auth.uid()
+  union all
+  select r.instrument_id cashflow_id,r.instrument_id,i.symbol,i.name instrument_name,'redemption'::text cashflow_type,r.due_at,r.status,e.quantity_units,e.amount_minor_units,i.currency_code,r.financial_transaction_id
+  from rim_private.channel_bond_redemptions r join rim_private.channel_securities i on i.id=r.instrument_id
+  join rim_private.channel_bond_redemption_entitlements e on e.instrument_id=r.instrument_id
+  where e.holder_user_id=auth.uid() and e.amount_minor_units>0
+ ) q order by q.due_at desc,q.cashflow_type limit p_limit;
 end;$$;
 
 revoke all on function public.rim_security_admin_process_bond_obligations(integer) from public,anon,authenticated;
