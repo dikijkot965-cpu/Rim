@@ -1,3 +1,11 @@
+# 2026-12-19 — Retire classic application initialization body
+
+- Replace the classic `initializeApp` implementation with a readiness-gated trampoline to the modular `AppBootstrapController`.
+- Remove the redundant `__RIM_APP_BOOTSTRAP_OWNED` flag and the classic profile/settings/conversation/channel hydration path.
+- Make `AppBootstrapController.dispose()` invalidate future and in-flight startup work so a disposed app cannot reveal a stale session.
+- Catch initial-session startup failures at the bootstrap boundary and show a user-visible error instead of leaving an unhandled rejection.
+- Update regression contracts to assert lifecycle disposal rather than the retired ownership flag.
+
 # 2026-12-19 — Remove redundant renderer ownership flags
 
 - Make the classic bootstrap delegate to the wrapped modular `renderConversationList` and `renderMessages` entrypoints based on function ownership, without separate boolean flags.
