@@ -244,3 +244,43 @@ textarea {
     transition: none;
   }
 }
+
+
+/* Public profiles are full-page destinations, not compact modal cards.
+   The backdrop remains only as the modal host; the profile owns the viewport. */
+#modalRoot .modal-backdrop:has(.rim-public-profile) {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+#modalRoot .modal:has(.rim-public-profile) {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+#modalRoot .rim-public-profile {
+  width: min(100%, 860px);
+  height: 100%;
+  max-height: 100%;
+  margin-inline: auto;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 700px) {
+  #modalRoot .rim-public-profile {
+    padding-inline: clamp(20px, 5vw, 64px);
+  }
+}
