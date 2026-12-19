@@ -397,10 +397,12 @@ test('channel composer prevents concurrent duplicate publish requests at the ser
   let resolveInsert;
   let insertCalls = 0;
   let opened = 0;
+  const bridgeCalls = [];
   const input = { value: 'Одна публикация' };
   const mediaInput = { value: '', files: [] };
   const notifications = [];
   const client = {
+    functions: { invoke: async (name, options) => { bridgeCalls.push({ name, body: options.body }); return { data: { ok: true, sent: 1 }, error: null }; } },
     from(table) {
       assert.equal(table, 'channel_posts');
       return {
@@ -451,6 +453,8 @@ test('channel composer prevents concurrent duplicate publish requests at the ser
   assert.equal(input.value, '');
   assert.equal(insertCalls, 1);
   assert.equal(opened, 1);
+  await Promise.resolve();
+  assert.deepEqual(bridgeCalls, [{ name: 'telegram-channel-bridge', body: { action: 'publish_rim_post', post_id: 'post-1' } }]);
   assert.equal(controller.publishingPost, false);
   controller.dispose();
 });
