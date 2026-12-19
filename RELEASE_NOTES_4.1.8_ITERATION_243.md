@@ -48,3 +48,7 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 - Expanded the seasonal sticker shelf and exposed the New Year theme during registration and in appearance settings.
 - Bumped the app CSS and JavaScript cache keys so the updated styles and bundle are actually requested by clients.
 
+
+## Release gate — browser bundle rebuild
+
+This commit explicitly opts in to the verified release workflow. The generated browser bundle must be rebuilt from the current modular sources and published only after the full verification job succeeds.
