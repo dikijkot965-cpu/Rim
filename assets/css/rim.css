@@ -3621,3 +3621,20 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 @media(max-width:420px){.rim-group-directory-card{grid-template-columns:42px minmax(0,1fr);gap:9px}.rim-group-directory-avatar{width:42px;height:42px}.rim-group-directory-actions{grid-column:2;justify-content:flex-start}.rim-group-directory-actions button{width:100%}}
 
 .rim-group-directory-more{width:100%;padding:11px;margin-top:3px}
+
+
+/* Full emoji reaction picker — responsive, searchable and touch-friendly. */
+.rim-emoji-picker{margin:8px 0 10px;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
+.rim-emoji-picker.hidden{display:none!important}
+.rim-emoji-search{display:block;width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);outline:none}
+.rim-emoji-search:focus{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 22%,transparent)}
+.rim-emoji-categories{display:flex;gap:6px;overflow-x:auto;padding:9px 0;scrollbar-width:none}
+.rim-emoji-categories::-webkit-scrollbar{display:none}
+.rim-emoji-category{flex:0 0 auto;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font-size:11px}
+.rim-emoji-category.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--panel));color:var(--gold2)}
+.rim-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.rim-emoji-choice{min-width:0;aspect-ratio:1;border:0;border-radius:9px;background:transparent;font-size:23px;cursor:pointer}
+.rim-emoji-choice:hover,.rim-emoji-choice:focus-visible{background:var(--panel);outline:1px solid var(--gold)}
+.rim-emoji-choice[hidden]{display:none!important}
+.rim-msg-react-more{font-size:23px;font-weight:600}
+@media(max-width:420px){.rim-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr));max-height:32dvh}.rim-emoji-choice{font-size:22px}}
