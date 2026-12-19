@@ -41,3 +41,12 @@ test('imperial admin panel exposes separate security audit run and history actio
   assert.match(admin, /functions\.invoke\('rim-security-lab'/);
   assert.match(admin, /imperialSession\.isImperator\(\)/);
 });
+
+
+test('security audit history exposes persisted check details', () => {
+  const admin = read('src/composition/admin-surface.js');
+  assert.ok(admin.includes('const checks = Array.isArray(run.checks) ? run.checks : [];'));
+  assert.ok(admin.includes("doc.createElement('details')"));
+  assert.ok(admin.includes("doc.createElement('summary')"));
+  assert.ok(admin.includes('check.detail'));
+});
