@@ -72,6 +72,35 @@ export function buildMessageArticleHtml(message, {
   </article>`;
 }
 
+const EMOJI_GROUPS = [
+  { id: 'faces', label: 'Смайлы', items: [['😀','радость'],['😃','улыбка'],['😄','смех'],['😁','зубы'],['😆','хохот'],['😅','неловко'],['🤣','ржу'],['😂','слёзы смеха'],['🙂','улыбка'],['🙃','перевёрнутый'],['😉','подмигивание'],['😊','довольный'],['😍','влюблён'],['🥰','любовь'],['😘','поцелуй'],['😗','поцелуй'],['😋','вкусно'],['😛','язык'],['😜','подмигнул язык'],['🤪','безумие'],['🤔','думаю'],['🧐','изучаю'],['🤨','скепсис'],['😎','круто'],['🥳','праздник'],['😭','плачу'],['😢','грусть'],['😡','злость'],['🤬','ярость'],['😱','шок'],['😮','удивление'],['😴','сон'],['🥱','зевота'],['🤗','объятия'],['🤝','договорились'],['🙏','спасибо'],['💀','череп'],['🤡','клоун'],['👻','привидение'],['🤖','робот']] },
+  { id: 'hands', label: 'Жесты', items: [['👍','лайк'],['👎','дизлайк'],['👏','аплодисменты'],['🙌','ура'],['👌','ок'],['✌️','победа'],['🤞','удача'],['🤟','рок'],['🤘','метал'],['🤙','позвони'],['👋','привет'],['🫡','уважение'],['💪','сила'],['🫶','сердце руками'],['👀','смотрю'],['🖐️','ладонь'],['✋','стоп'],['🫰','щелчок']] },
+  { id: 'hearts', label: 'Сердца', items: [['❤️','красное сердце'],['🧡','оранжевое сердце'],['💛','жёлтое сердце'],['💚','зелёное сердце'],['💙','синее сердце'],['💜','фиолетовое сердце'],['🖤','чёрное сердце'],['🤍','белое сердце'],['🤎','коричневое сердце'],['💔','разбитое сердце'],['❤️‍🔥','пылающее сердце'],['💕','два сердца'],['💞','вращающиеся сердца'],['💓','бьющееся сердце'],['💗','растущее сердце'],['💖','искрящееся сердце'],['💘','сердце со стрелой'],['💝','сердце с лентой']] },
+  { id: 'animals', label: 'Животные', items: [['🐶','собака'],['🐱','кошка'],['🐭','мышь'],['🐹','хомяк'],['🐰','кролик'],['🦊','лиса'],['🐻','медведь'],['🐼','панда'],['🐨','коала'],['🐯','тигр'],['🦁','лев'],['🐮','корова'],['🐷','свинья'],['🐸','лягушка'],['🐵','обезьяна'],['🐔','курица'],['🐧','пингвин'],['🐦','птица'],['🦉','сова'],['🦄','единорог'],['🐝','пчела'],['🦋','бабочка'],['🐢','черепаха'],['🐍','змея'],['🐙','осьминог'],['🐬','дельфин'],['🦈','акула'],['🐳','кит'],['🦖','динозавр']] },
+  { id: 'food', label: 'Еда', items: [['🍎','яблоко'],['🍐','груша'],['🍊','апельсин'],['🍋','лимон'],['🍌','банан'],['🍉','арбуз'],['🍇','виноград'],['🍓','клубника'],['🫐','черника'],['🍒','вишня'],['🍑','персик'],['🥑','авокадо'],['🍕','пицца'],['🍔','бургер'],['🍟','картошка'],['🌭','хотдог'],['🍿','попкорн'],['🍩','пончик'],['🍪','печенье'],['🎂','торт'],['🍫','шоколад'],['☕','кофе'],['🍵','чай'],['🥤','напиток'],['🍺','пиво'],['🍷','вино'],['🥂','тост']] },
+  { id: 'activity', label: 'Активность', items: [['⚽','футбол'],['🏀','баскетбол'],['🏈','американский футбол'],['⚾','бейсбол'],['🎾','теннис'],['🏐','волейбол'],['🎱','бильярд'],['🏓','пинг понг'],['🏆','кубок'],['🥇','золото'],['🎯','цель'],['🎮','игра'],['🎲','кости'],['🎸','гитара'],['🎹','пианино'],['🎧','наушники'],['🎤','микрофон'],['🎬','кино'],['🎨','искусство'],['🎁','подарок'],['🎉','конфетти'],['🎊','праздник'],['🔥','огонь'],['✨','искры'],['⭐','звезда'],['🌟','сияющая звезда'],['💥','взрыв'],['💯','сто']] },
+  { id: 'travel', label: 'Места', items: [['🚗','машина'],['🚕','такси'],['🚌','автобус'],['🚎','троллейбус'],['🏎️','гонка'],['🚓','полиция'],['🚑','скорая'],['🚒','пожарная'],['🚲','велосипед'],['✈️','самолёт'],['🚀','ракета'],['🚁','вертолёт'],['🚢','корабль'],['⛵','парусник'],['🚂','поезд'],['🏰','замок'],['🏛️','здание'],['🌍','земля'],['🌙','луна'],['☀️','солнце'],['🌈','радуга'],['❄️','снег'],['⚡','молния'],['🌊','волна']] },
+  { id: 'objects', label: 'Предметы', items: [['📱','телефон'],['💻','компьютер'],['⌚','часы'],['📷','камера'],['💡','лампочка'],['📚','книги'],['📖','книга'],['✏️','карандаш'],['📝','заметка'],['📌','кнопка'],['🔒','замок'],['🔑','ключ'],['💎','алмаз'],['💰','деньги'],['🧸','игрушка'],['🕯️','свеча'],['⚔️','мечи'],['🛡️','щит'],['👑','корона'],['🎄','ёлка'],['🎅','санта'],['🧨','петарда'],['🪄','волшебная палочка']] },
+  { id: 'symbols', label: 'Символы', items: [['❤️','сердце'],['💤','сон'],['💬','сообщение'],['💭','мысли'],['❗','важно'],['❓','вопрос'],['‼️','восклицание'],['⁉️','вопрос и восклицание'],['✅','готово'],['❌','нет'],['⭕','круг'],['🚫','запрещено'],['➕','плюс'],['➖','минус'],['♻️','переработка'],['⚠️','внимание'],['🔔','колокольчик'],['🔕','без звука'],['♾️','бесконечность'],['☮️','мир']] }
+];
+
+function buildEmojiPickerHtml(messageId) {
+  const id = escapeHtml(messageId);
+  const filters = EMOJI_GROUPS.map((group, index) =>
+    `<button type="button" class="rim-emoji-category${index === 0 ? ' active' : ''}" data-rim-emoji-filter="${group.id}" aria-pressed="${index === 0 ? 'true' : 'false'}">${group.label}</button>`
+  ).join('');
+  const choices = EMOJI_GROUPS.flatMap(group => group.items.map(([emoji, label]) =>
+    `<button type="button" class="rim-emoji-choice" data-rim-emoji-choice="1" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${escapeHtml(emoji)}" data-emoji-category="${group.id}" data-emoji-search="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${emoji}</button>`
+  )).join('');
+  return `<section class="rim-emoji-picker hidden" data-rim-emoji-picker aria-label="Выбор реакции">
+    <input class="rim-emoji-search" type="search" data-rim-emoji-search placeholder="Поиск эмодзи…" aria-label="Поиск эмодзи">
+    <nav class="rim-emoji-categories" aria-label="Категории эмодзи">
+      <button type="button" class="rim-emoji-category active" data-rim-emoji-filter="all" aria-pressed="true">Все</button>${filters}
+    </nav>
+    <div class="rim-emoji-grid" data-rim-emoji-grid>${choices}</div>
+  </section>`;
+}
+
 export function buildMessageActionSheetHtml(messageId, mine = false, conversationType = null) {
   const id = escapeHtml(messageId);
   return `
@@ -79,8 +108,10 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
     <div class="rim-msg-sheet-panel" role="dialog" aria-modal="true" aria-label="Действия с сообщением" tabindex="-1">
       <div class="rim-msg-sheet-grab" aria-hidden="true"></div>
       <div class="rim-msg-react-bar">
-        ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}">${emoji}</button>`).join('')}
+        ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
+        <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">＋</button>
       </div>
+      ${buildEmojiPickerHtml(messageId)}
       <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="reply" data-message-id="${id}">↩ Ответить</button>
       <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="copy" data-message-id="${id}">⧉ Копировать</button>
       <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="forward" data-message-id="${id}">→ Переслать</button>
@@ -196,9 +227,44 @@ export class MessageListRenderer {
     try { panel?.focus?.({ preventScroll: true }); } catch { panel?.focus?.(); }
     sheet.addEventListener('click', (event) => {
       if (event.target?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
+      const openPicker = event.target?.closest?.('[data-rim-emoji-open]');
+      if (openPicker) {
+        const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
+        picker?.classList?.toggle?.('hidden');
+        if (!picker?.classList?.contains?.('hidden')) picker?.querySelector?.('[data-rim-emoji-search]')?.focus?.();
+        return;
+      }
+      const filter = event.target?.closest?.('[data-rim-emoji-filter]');
+      if (filter) {
+        const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
+        const selected = filter.dataset.rimEmojiFilter || 'all';
+        picker?.querySelectorAll?.('[data-rim-emoji-filter]')?.forEach(button => {
+          const active = button === filter;
+          button.classList?.toggle?.('active', active);
+          button.setAttribute?.('aria-pressed', active ? 'true' : 'false');
+        });
+        picker?.querySelectorAll?.('[data-rim-emoji-choice]')?.forEach(choice => {
+          choice.hidden = selected !== 'all' && choice.dataset.emojiCategory !== selected;
+        });
+        return;
+      }
       const actionEl = event.target?.closest?.('[data-rim-msg-action]');
       if (!actionEl) return;
       this.#runAction(actionEl.dataset.rimMsgAction, actionEl.dataset.messageId, actionEl.dataset.emoji);
+    });
+    const search = sheet.querySelector?.('[data-rim-emoji-search]');
+    search?.addEventListener?.('input', () => {
+      const query = String(search.value || '').trim().toLocaleLowerCase();
+      const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
+      picker?.querySelectorAll?.('[data-rim-emoji-choice]')?.forEach(choice => {
+        const matches = !query || (choice.dataset.emojiSearch || '').toLocaleLowerCase().includes(query)
+          || (choice.dataset.emoji || '').includes(query);
+        choice.hidden = !matches;
+      });
+      if (query) picker?.querySelectorAll?.('[data-rim-emoji-filter]')?.forEach(button => {
+        button.classList?.toggle?.('active', button.dataset.rimEmojiFilter === 'all');
+        button.setAttribute?.('aria-pressed', button.dataset.rimEmojiFilter === 'all' ? 'true' : 'false');
+      });
     });
   }
 
