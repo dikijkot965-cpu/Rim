@@ -6,6 +6,8 @@ import { ConversationShellController } from '../src/application/conversation-she
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
 const baseCss = readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
+const finishCss = readFileSync(new URL('../assets/css/rim-ui-finish.css', import.meta.url), 'utf8');
+const shellSource = readFileSync(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
 
 test('direct-chat header places call, conversation search and overflow at the far right', () => {
   const call = html.indexOf('id="rimChatCallPlaceholder"');
@@ -99,4 +101,56 @@ test('header long-press search is cancelled by scroll movement and short tap sti
     globalThis.clearTimeout = realClearTimeout;
     controller.dispose();
   }
+});
+
+test('call affordance is isolated from search and overflow and legacy pin controls are purged', () => {
+  const call = html.indexOf('id="rimChatCallPlaceholder"');
+  const search = html.indexOf('id="rimChatSearchButton"');
+  const rightRail = html.slice(html.indexOf('id="rimChatHeadActionsRight"'), html.indexOf('<div class="messages"'));
+  assert.ok(call > 0 && search > call);
+  assert.match(html, /<div class="chat-head-call-group" aria-label="Звонки">/);
+  assert.doesNotMatch(rightRail, /rimChatCallPlaceholder/);
+  assert.match(finishCss, /\.chat-head-call-group[\s\S]*?border-right/);
+  assert.match(shellSource, /chatHead\?\.querySelectorAll\?\.\('button'\)/);
+  assert.match(shellSource, /pinned\|pin\|закреп/);
+
+  let removed = false;
+  const pin = {
+    id: 'legacyPinnedShortcut', className: 'rim-pinned-shortcut', title: 'Закрепить',
+    textContent: '📌', dataset: {}, getAttribute: () => null,
+    remove() { removed = true; }
+  };
+  const more = { hidden: true, parentNode: null };
+  const searchButton = { parentNode: null, nextSibling: more };
+  const callButton = { id: 'rimChatCallPlaceholder', title: 'Звонки скоро появятся', textContent: '☎', dataset: {}, getAttribute: () => null };
+  const header = { addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [pin, callButton, searchButton, more] };
+  const rail = { closest: () => header, querySelector: () => null, insertBefore() {} };
+  searchButton.parentNode = rail;
+  more.parentNode = rail;
+  const legacyRail = { querySelector: () => null, remove() {} };
+  const elements = {
+    rimChatHeadActionsRight: rail, rimChatHeadActionsLeft: legacyRail,
+    rimChatMoreBtn: more, rimChatSearchButton: searchButton, rimChatCallPlaceholder: callButton
+  };
+  const controller = new ConversationShellController({
+    documentRef: { querySelector: () => header, getElementById: id => elements[id] || null },
+    windowRef: {}
+  });
+  controller.paintProvisionalHeader({ id: 'dm-pin', type: 'direct' });
+  controller.ensureDirectHeaderActions();
+  assert.equal(removed, true);
+  assert.equal(callButton.disabled, true);
+  controller.dispose();
+});
+
+test('winter theme cache keys and full application palette are published', () => {
+  assert.match(html, /rim\.css\?v=20261219-rim-winter-ui-2/);
+  assert.match(html, /rim-seasonal-ui\.css\?v=20261219-rim-winter-ui-2/);
+  assert.match(html, /rim-ui-finish\.css\?v=20261219-rim-winter-ui-2/);
+  assert.match(html, /rim-app\.bundle\.js\?v=20261219-rim-winter-ui-2/);
+  assert.match(html, /value="new-year">🎄 Новогодняя/);
+  assert.match(finishCss, /body\[data-theme="new-year"\]\{[\s\S]*?--bg:#0a1828/);
+  assert.match(finishCss, /body\[data-theme="new-year"\] \.sidebar/);
+  assert.match(finishCss, /@keyframes rimHolidayLights/);
+  assert.match(finishCss, /rimSnowDrift/);
 });
