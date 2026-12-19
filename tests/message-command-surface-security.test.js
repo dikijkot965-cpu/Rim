@@ -14,14 +14,14 @@ test('message action and forward chooser IDs never enter inline JavaScript', () 
   const end = source.indexOf("logger?.info?.('composition.messageCommandsSurface.bound'", start);
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
-  assert.doesNotMatch(block, /onclick\\s*=/i);
+  assert.doesNotMatch(block, /onclick\s*=/i);
   assert.match(block, /data-rim-message-action="copy"/);
   assert.match(block, /data-message-id=/);
   assert.match(block, /messageActionRoot\?\.addEventListener\?\.\('click', messageActionHandler\)/);
   assert.match(block, /removeEventListener\?\.\('click', messageActionHandler\)/);
   assert.doesNotMatch(block, /rimFwdHide-/);
 
-  assert.doesNotMatch(forward, /onclick\\s*=/i);
+  assert.doesNotMatch(forward, /onclick\s*=/i);
   assert.match(forward, /data-rim-forward-action="choose"/);
   assert.match(forward, /data-message-id="\$\{id\}"/);
   assert.match(forward, /data-conversation-id="\$\{esc\(c\.id\)\}"/);
