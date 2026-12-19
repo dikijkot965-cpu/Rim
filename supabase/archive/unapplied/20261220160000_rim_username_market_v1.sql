@@ -9,7 +9,8 @@ begin
   or to_regclass('public.rim_bots') is null or to_regclass('public.rim_rin_bot_registry') is null
   or to_regclass('public.rim_system_bot_registry') is null
   or to_regclass('public.app_user_roles') is null
-  or to_regprocedure('public.rim_finance_transfer(uuid,text,bigint,text)') is null then
+  or to_regprocedure('public.rim_finance_transfer(uuid,text,bigint,text)') is null
+  or to_regprocedure('public.rim_finance_open_my_wallet(text)') is null then
   raise exception 'username_market_prerequisite_missing';
  end if;
  if to_regclass('rim_private.username_registry') is not null
@@ -275,6 +276,7 @@ begin
  if not exists(select 1 from rim_private.financial_currencies where currency_code=upper(trim(p_currency_code)) and status='active' and allow_transfers) then
   raise exception 'currency_transfer_disabled' using errcode='22023';
  end if;
+ perform public.rim_finance_open_my_wallet(upper(trim(p_currency_code)));
  select * into v_profile from public.profiles where id=v_user for update;
  if not found or lower(v_profile.username)<>v_handle then raise exception 'username_not_owned' using errcode='42501'; end if;
  select * into v_registry from rim_private.username_registry where handle=v_handle for update;
@@ -321,6 +323,7 @@ begin
  if not exists(select 1 from rim_private.financial_currencies where currency_code=upper(trim(p_currency_code)) and status='active' and allow_transfers) then
   raise exception 'currency_transfer_disabled' using errcode='22023';
  end if;
+ perform public.rim_finance_open_my_wallet(upper(trim(p_currency_code)));
  select * into v_registry from rim_private.username_registry where handle=v_handle for update;
  if found and not(v_registry.status='unclaimed' and v_registry.owner_user_id is null) then
   raise exception 'username_already_occupied' using errcode='23505';
@@ -365,6 +368,7 @@ begin
  select * into v_registry from rim_private.username_registry where handle=l.handle for update;
  if not found or v_registry.status<>'listed' or v_registry.entity_type<>'listing' or v_registry.entity_id<>l.id
   or v_registry.owner_user_id<>l.seller_user_id then raise exception 'username_listing_registry_mismatch' using errcode='55000'; end if;
+ perform public.rim_finance_open_my_wallet(l.currency_code);
  v_transfer_key:='username-'||substr(md5(p_idempotency_key||'|'||p_listing_id::text),1,40);
  v_transfer:=public.rim_finance_transfer(l.seller_user_id,l.currency_code,l.price_minor_units,v_transfer_key);
  v_tx:=(v_transfer->>'transaction_id')::uuid;
