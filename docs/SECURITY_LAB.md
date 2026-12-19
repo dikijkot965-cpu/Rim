@@ -1,0 +1,35 @@
+# RIM security audit laboratory
+
+The Security Audit Lab is separate from generic system diagnostics and the Signal E2E live lab. It runs a read-only PostgreSQL security-posture snapshot and stores a durable report in `public.rim_security_audit_runs`.
+
+It does not execute exploit payloads, mutate application data, attempt privilege escalation, read chat content, or access E2E keys. A previous browser-only attack session cannot be reconstructed if it was never persisted; this lab records future audit runs.
+
+## Checks
+The service-role-only `public.rim_security_lab_snapshot()` RPC returns aggregate catalog findings:
+- SECURITY DEFINER functions executable by `anon`.
+- SECURITY DEFINER functions without a pinned `search_path`.
+- Public tables with API write grants but no RLS.
+- RLS-enabled tables with API grants but no policies.
+- SECURITY DEFINER functions executable by `authenticated` (review inventory, not a confirmed vulnerability count).
+- Extensions installed in `public`.
+- Public sequences with API USAGE/UPDATE grants.
+- Total SECURITY DEFINER functions and RLS-enabled public tables.
+
+No table rows, message bodies, ciphertext, user identifiers, passwords, tokens or private keys are returned by the snapshot.
+
+## Authorization and persistence
+- Edge Function: `rim-security-lab`, JWT verification enabled.
+- Only the configured RIM owner or a `superadmin` may run or list audits.
+- The service-role Edge Function invokes the fixed catalog snapshot RPC and inserts the result.
+- Audit history has RLS enabled. Authenticated users receive read access only through the superadmin policy; clients cannot insert or modify audit rows.
+- Every run returns a persisted run ID. A failed insert is a failed run.
+
+## E2E live-lab event records
+The E2E live lab records `lab_test_started`, `lab_test_sent`, `lab_test_received`, and `lab_test_failed` in `rim_e2e_diagnostics`. Only a random run ID, scope type, bounded counts and operational status are stored. The synthetic marker is encrypted by Signal and is not stored in telemetry.
+
+The receive handler accepts only the exact `RIM_E2E_LAB_TEST:<run-id>:<scope>` marker. Ordinary incoming E2E messages no longer produce false-positive test results or appear in the lab panel. The Imperial Panel groups events by run ID and distinguishes Relay acceptance from recipient-confirmed decryption.
+
+## Validation
+- Unit/source contract: `tests/security-lab.test.js`, `tests/e2e-live-lab-persistence.test.js`, and `tests/e2e-diagnostics-reporter.test.js`.
+- PostgreSQL 17 integration: `tests/sql/security-lab-snapshot.integration.sql`.
+- The snapshot is not a full penetration test, Android hardware acceptance, or independent cryptographic audit.
