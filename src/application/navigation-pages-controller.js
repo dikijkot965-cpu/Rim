@@ -15,6 +15,14 @@ export class NavigationPagesController {
     this.setNavActive = setNavActive || ((id) => this.window?.setNavActive?.(id));
   }
 
+  #setCurrentTab(activeId) {
+    for (const id of ['tabChats', 'tabChannels', 'tabMusic', 'tabMoreFull', 'tabToolsFull']) {
+      const tab = this.document?.getElementById?.(id);
+      if (id === activeId) tab?.setAttribute?.('aria-current', 'page');
+      else tab?.removeAttribute?.('aria-current');
+    }
+  }
+
   #ensureSection(id, title) {
     const doc = this.document;
     if (!doc?.getElementById) return null;
@@ -81,6 +89,7 @@ export class NavigationPagesController {
 
   openMore() {
     this.setNavActive?.('more');
+    this.#setCurrentTab('tabMoreFull');
     try {
       const doc = this.document;
       ['tabChats','tabChannels','tabMusic','tabToolsFull'].forEach(id => doc?.getElementById?.(id)?.classList.remove('selected'));
@@ -120,6 +129,7 @@ export class NavigationPagesController {
 
   openTools() {
     this.setNavActive?.('tools');
+    this.#setCurrentTab('tabToolsFull');
     try {
       const doc = this.document;
       ['tabChats','tabChannels','tabMusic','tabMoreFull'].forEach(id => doc?.getElementById?.(id)?.classList.remove('selected'));

@@ -87,3 +87,44 @@ test('Tools exposes exactly three financial workspaces and restores the RIN entr
   assert.equal(financialTiles.length, 3);
   assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });
+
+
+test('secondary navigation updates aria-current across all five primary destinations', () => {
+  const tabs = new Map();
+  for (const id of ['tabChats', 'tabChannels', 'tabMusic', 'tabMoreFull', 'tabToolsFull']) {
+    tabs.set(id, {
+      attributes: {},
+      setAttribute(name, value) { this.attributes[name] = value; },
+      removeAttribute(name) { delete this.attributes[name]; },
+      classList: { add() {}, remove() {} }
+    });
+  }
+  const section = {
+    classList: { toggle() {} },
+    style: {},
+    querySelector() { return { innerHTML: '', querySelectorAll() { return []; } }; }
+  };
+  const sections = new Map([
+    ['toolsSection', section],
+    ['moreSection', section],
+    ['chatsSection', section],
+    ['feedSection', section],
+    ['channelsSection', section],
+    ['musicSection', section]
+  ]);
+  const documentRef = {
+    getElementById(id) { return tabs.get(id) || sections.get(id) || null; },
+    querySelector() { return null; },
+    createElement() { return section; }
+  };
+  const controller = new NavigationPagesController({ documentRef, windowRef: { isImperator: () => false } });
+
+  controller.openTools();
+  assert.equal(tabs.get('tabToolsFull').attributes['aria-current'], 'page');
+  assert.equal(tabs.get('tabChats').attributes['aria-current'], undefined);
+  assert.equal(tabs.get('tabMoreFull').attributes['aria-current'], undefined);
+
+  controller.openMore();
+  assert.equal(tabs.get('tabMoreFull').attributes['aria-current'], 'page');
+  assert.equal(tabs.get('tabToolsFull').attributes['aria-current'], undefined);
+});
