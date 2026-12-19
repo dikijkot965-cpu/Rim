@@ -15,7 +15,7 @@ const IMAGE_EXTENSIONS = MESSAGE_IMAGE_EXTENSIONS;
 
 /** Application boundary for message mutations. The legacy renderer remains responsible for presentation. */
 export class MessageCommandService {
-  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }) {
+  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, refreshReactions = null, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }) {
     this.repository = repository;
     this.storage = storage;
     this.getUser = getUser;
@@ -32,6 +32,7 @@ export class MessageCommandService {
     this.e2eEncryptedMediaStorageEnabled = e2eEncryptedMediaStorageEnabled === true;
     this.notify = notify;
     this.reload = reload;
+    this.refreshReactions = refreshReactions;
     this.applyLocal = applyLocal;
     this.clearReply = clearReply;
     this.onSent = onSent;
@@ -588,7 +589,14 @@ export class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error('E2E-сообщение хранится локально; изменение через старый серверный API запрещено.'));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.update(messageId, context.value.user.id, body, context.value.conversation.id);
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        if (typeof this.refreshReactions === 'function') {
+          try { await this.refreshReactions(context.value.conversation.id); }
+          catch (error) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
+        } else {
+          await this.refreshIfCurrent(context.value.conversation.id);
+        }
+      }
       return result;
     });
   }
