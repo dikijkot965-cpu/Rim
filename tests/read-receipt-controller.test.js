@@ -94,6 +94,48 @@ test('switching active conversations invalidates stale read-state callbacks', as
   assert.equal(removed, 2);
 });
 
+test('group and channel conversations never use a single peer cursor as a universal read receipt', async () => {
+  let queries = 0;
+  for (const type of ['group', 'channel']) {
+    const controller = new ReadReceiptController({
+      client: { from() { queries++; throw new Error('group/channel receipts must not query a single peer cursor'); } },
+      getUser: () => ({ id: 'me' }),
+      getActiveConversation: () => ({ id: type + '-1', type }),
+      getMessages: () => [],
+      getPreferences: () => ({ showRead: true })
+    });
+    await controller.render();
+    assert.equal(controller.lastPeerReadAt, null);
+    await controller.dispose();
+  }
+  assert.equal(queries, 0);
+});
+
+test('a stale read-state query cannot apply after the signed-in account changes', async () => {
+  let settleQuery;
+  let user = { id: 'first-account' };
+  const query = {
+    select() { return this; },
+    eq() { return this; },
+    neq() { return this; },
+    then(resolve) { settleQuery = resolve; }
+  };
+  const controller = new ReadReceiptController({
+    client: { from: () => query },
+    getUser: () => user,
+    getActiveConversation: () => ({ id: 'direct-1', type: 'direct' }),
+    getMessages: () => [],
+    getPreferences: () => ({ showRead: true })
+  });
+  const pending = controller.render();
+  assert.equal(typeof settleQuery, 'function');
+  user = { id: 'second-account' };
+  settleQuery({ data: [{ last_read_at: '2026-11-14T11:00:00Z' }], error: null });
+  await pending;
+  assert.equal(controller.lastPeerReadAt, null);
+  await controller.dispose();
+});
+
 test('Realtime read-state subscription is scoped and removed when disposed', async () => {
   const subscriptions = [];
   let removed = 0;

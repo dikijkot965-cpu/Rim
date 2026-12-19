@@ -1,3 +1,9 @@
+## 2026-12-20 — Read-receipt privacy regression coverage
+
+- Added direct regression tests proving group and channel views never interpret one participant's cursor as a universal read receipt.
+- Added an account-switch race test proving a late read-state response cannot update the newly signed-in account's message state.
+- No runtime or database behavior changed; the tests lock down existing privacy and stale-async guards.
+
 ## 2026-12-20 — Signed integer storage bounds for financial operations
 
 - Enforced PostgreSQL signed-bigint limits at the financial and channel-securities application boundaries, rejecting overflow before issuing RPC requests.
