@@ -203,8 +203,8 @@ begin
   where handle='market_seller_alt_001' and seller_user_id='00000000-0000-4000-8000-000000000002'
    and status='active' order by created_at desc limit 1;
  if v_expiring is null then raise exception 'expiry fixture listing was not created'; end if;
- update rim_private.username_market_listings set expires_at=clock_timestamp()-interval '1 minute'
-  where id=v_expiring;
+ update rim_private.username_market_listings set created_at=clock_timestamp()-interval '30 days',
+  expires_at=clock_timestamp()-interval '1 second' where id=v_expiring;
  perform rim_private.expire_username_market_listings(10);
  if (select username from public.profiles where id='00000000-0000-4000-8000-000000000002')<>'market_seller_alt_001' then
   raise exception 'expired listing did not restore the seller username';
