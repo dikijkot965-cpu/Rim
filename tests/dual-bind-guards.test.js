@@ -36,17 +36,17 @@ test('legacy dual-binds respect modular ownership flags for chat info and shell 
   assert.match(legacy24, /__RIM_FORWARD_OWNED/);
 });
 
-test('composition roots claim ownership flags for settings surface and chat audience', () => {
+test('composition roots expose chat audience and settings entrypoints', () => {
   const audience = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
   assert.match(audience, /win\\.openChatInfo = async/);
   assert.match(audience, /win\\.openPinnedMessages = async/);
 
   const settings = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
-  assert.match(settings, /__RIM_APPEARANCE_OWNED/);
-  assert.match(settings, /__RIM_SETTINGS_SHELL_OWNED/);
-  assert.match(settings, /__RIM_BLOCK_LIST_OWNED/);
-  assert.match(settings, /__RIM_PROFILE_OWNED/);
-  assert.match(settings, /__RIM_PRIVACY_SETTINGS_OWNED/);
+  assert.match(settings, /win\.changeTheme = value => appearancePreferences\.changeTheme\(value\)/);
+  assert.match(settings, /win\.openSettings =/);
+  assert.match(settings, /win\.openProfile =/);
+  assert.match(settings, /win\.saveProfile = async/);
+  assert.match(settings, /win\.rimSavePrivacy = async/);
 
   const app = readFileSync(join(root, 'src/app.js'), 'utf8');
   assert.match(app, /bindChatAudience/);
