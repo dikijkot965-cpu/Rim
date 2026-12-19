@@ -5,7 +5,7 @@
 - `assets/js/legacy/` contains 24 historical scripts retained for regression tests and migration archaeology. `index.html` has no script tags referencing this directory.
 - `scripts/build-cloudflare.mjs` removes the historical directory from both Cloudflare and Pages outputs and fails if it leaks into a public artifact.
 - Active classic entrypoints include `assets/js/rim-runtime-bootstrap.js`, `assets/js/core/rim-primitives.js` and `assets/js/core/rim-core-release.js`. The bootstrap was extracted from legacy script 02 and still owns the Supabase client, lexical state, auth/session bootstrap and module-readiness barrier.
-- `src/compatibility/legacy-bridge.js` remains a strict, fail-fast adapter for the classic bootstrap state; all state and notification ports are required, with no silent getter/notifier fallback. `src/application/legacy-entrypoint-registry.js` still owns four classic entrypoint wrappers. `index.html` still contains shell/auth/feed markup and some inline behavior.
+- `src/compatibility/legacy-bridge.js` remains a strict, fail-fast adapter for the classic bootstrap state; all state and notification ports are required, with no silent getter/notifier fallback. `src/application/legacy-entrypoint-registry.js` still owns the remaining bootstrap entrypoint wrappers. Conversation loading and rendering are modular-only; only auth/session initialization still delegates to the classic bootstrap. `index.html` still contains shell/auth/feed markup and some inline behavior.
 - Do not delete the bootstrap, bridge, registry or inline shell/feed code solely because the old legacy directory is no longer loaded. Move each remaining responsibility behind tested module contracts and browser smoke coverage first.
 
 ## Honest status
