@@ -125,18 +125,24 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
     <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1"></div>
     <div class="rim-msg-sheet-panel" role="dialog" aria-modal="true" aria-label="Действия с сообщением" tabindex="-1">
       <div class="rim-msg-sheet-grab" aria-hidden="true"></div>
+      <div class="rim-msg-action-toolbar" aria-label="Быстрые действия">
+        <button type="button" class="rim-msg-toolbar-action" data-rim-msg-action="copy" data-message-id="${id}" aria-label="Копировать" title="Копировать">⧉</button>
+        <button type="button" class="rim-msg-toolbar-action" data-rim-msg-action="forward" data-message-id="${id}" aria-label="Переслать" title="Переслать">↗</button>
+        ${mine ? `<button type="button" class="rim-msg-toolbar-action danger" data-rim-msg-action="delete" data-message-id="${id}" aria-label="Удалить" title="Удалить">⌫</button>` : ''}
+      </div>
       <div class="rim-msg-react-bar">
         ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
-        <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">＋</button>
+        <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">🙌</button>
       </div>
       ${buildEmojiPickerHtml(messageId)}
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="reply" data-message-id="${id}">↩ Ответить</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="copy" data-message-id="${id}">⧉ Копировать</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="forward" data-message-id="${id}">→ Переслать</button>
       <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="favorite" data-message-id="${id}">☆ В Избранное</button>
       <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="pin" data-message-id="${id}">⌖ Закрепить</button>
       ${!mine && conversationType === 'group' ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="report" data-message-id="${id}">⚑ Пожаловаться</button>` : ''}
-      ${mine ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="edit" data-message-id="${id}">✎ Изменить</button><button type="button" class="rim-msg-sheet-item danger" data-rim-msg-action="delete" data-message-id="${id}">🗑 Удалить</button>` : ''}
+      ${mine ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="edit" data-message-id="${id}">✎ Изменить</button>` : ''}
+      <div class="rim-msg-sheet-footer">
+        <button type="button" class="rim-msg-footer-action" data-rim-msg-action="reply" data-message-id="${id}">↩ Ответить</button>
+        <button type="button" class="rim-msg-footer-action is-forward" data-rim-msg-action="forward" data-message-id="${id}">Переправить ↗</button>
+      </div>
       <button type="button" class="rim-msg-sheet-item" data-rim-sheet-close="1">Закрыть</button>
     </div>`;
 }
@@ -199,10 +205,11 @@ export class MessageListRenderer {
     const msg = event.target?.closest?.('.message[data-id]');
     if (!msg || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
-    if (event.target?.closest?.('a,button,input,textarea,img,.message-body')) return;
+    if (event.target?.closest?.('a,button,input,textarea,img')) return;
+    const selectableText = Boolean(event.target?.closest?.('.message-body'));
     this.#clearPointerGesture();
     this.pointerStart = { x: event.clientX, y: event.clientY, id: msg.dataset.id, node: msg, pointerId: event.pointerId };
-    if (event.pointerType !== 'mouse') {
+    if (event.pointerType !== 'mouse' && !selectableText) {
       this.longPressTimer = setTimeout(() => {
         if (!this.pointerStart || this.pointerStart.id !== msg.dataset.id) return;
         this.suppressClickUntil = Date.now() + 500;
