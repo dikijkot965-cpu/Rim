@@ -14,4 +14,10 @@ test('review rating and order identity are validated before RPC',async()=>{const
 test('repository uses only named marketplace RPCs and never table writes',async()=>{const calls=[];const repo=new MarketplaceRepository({rpc:async(name,args)=>{calls.push([name,args]);return{data:true,error:null};}});await repo.placeOrder({productId:'p1',quantity:2,idempotencyKey:'market-order-0001'});assert.deepEqual(calls[0],['rim_market_place_order',{p_product_id:'p1',p_quantity:2,p_idempotency_key:'market-order-0001'}]);assert.equal(typeof repo.from,'undefined');});
 test('administrator moderation methods validate IDs, statuses and bounds',async()=>{const {service,calls}=makeService();assert.equal((await service.reviewSeller({sellerId:'seller-1',status:'pending'})).ok,false);assert.equal((await service.moderateProduct({productId:'product-1',status:'active',note:'ok'})).ok,true);assert.equal(calls[0][0],'moderateProduct');});
 test('moderation repository calls the server-authorized queue and decision RPCs',async()=>{const calls=[];const repo=new MarketplaceRepository({rpc:async(name,args)=>{calls.push([name,args]);return{data:[],error:null};}});await repo.listPendingSellers(20);await repo.listPendingProducts(30);await repo.reviewSeller({sellerId:'s1',status:'active'});assert.deepEqual(calls.map(x=>x[0]),['rim_market_admin_list_pending_sellers','rim_market_admin_list_pending_products','rim_market_admin_review_seller']);});
-
+test('marketplace product input rejects credential-bearing HTTPS images and oversized characteristics',async()=>{
+  const {service}=makeService();
+  const base={category:'books',name:'A useful book',description:'A sufficiently detailed product description',currencyCode:'RUB-RIM',priceMinorUnits:'1250',stockQuantity:4,attributes:{},images:['https://cdn.example.test/book.png']};
+  assert.equal((await service.createProduct({...base,images:['https://user:pass@cdn.example.test/book.png']})).ok,false);
+  const many=Object.fromEntries(Array.from({length:41},(_,index)=>['field'+index,'value']));
+  assert.equal((await service.createProduct({...base,attributes:many})).ok,false);
+});
