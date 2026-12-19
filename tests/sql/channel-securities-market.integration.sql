@@ -11,11 +11,12 @@ insert into public.channels(id,owner_id,title) values
  ('00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000002','Channel Securities Test');
 
 \i supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql
+\i supabase/archive/unapplied/20261220150000_rim_channel_securities_bond_lifecycle_v1.sql
 
 set role authenticated;
 do $securities$
 declare
-  equity_id uuid; bond_id uuid; market uuid;
+  equity_id uuid; bond_id uuid; market uuid; bond_market uuid;
   sell_order jsonb; buy_order jsonb; replay jsonb; changed_payload jsonb;
   partial_sell jsonb; self_buy jsonb; self_sell jsonb; snapshot jsonb;
   positions record; market_row record; channel_count integer;
@@ -148,9 +149,113 @@ begin
   if (select count(*) from public.rim_security_my_positions(100) where instrument_id=equity_id)<>1 then
     raise exception 'buyer position disappeared';
   end if;
+
+  -- Bond trading uses the same internal cash and securities journals.
+  perform set_config('request.jwt.claim.sub',u2::text,false);
+  select market_id into bond_market from public.rim_security_list_markets() where instrument_id=bond_id;
+  if bond_market is null then raise exception 'issued bond market missing'; end if;
+  sell_order:=public.rim_security_place_limit_order(bond_market,'sell',10000,2,'security-bond-sell-01',null);
+  if sell_order->>'status'<>'open' then raise exception 'bond sell order did not rest: %',sell_order; end if;
+  perform set_config('request.jwt.claim.sub',u3::text,false);
+  buy_order:=public.rim_security_place_limit_order(bond_market,'buy',10000,2,'security-bond-buy-01',null);
+  if buy_order->>'status'<>'filled' or (buy_order->>'filled_quantity_units')::bigint<>2 then
+    raise exception 'bond buy order did not fill: %',buy_order;
+  end if;
+  buy_order:=public.rim_security_place_limit_order(bond_market,'buy',5000,1,'security-bond-resting-01',null);
+  if buy_order->>'status'<>'open' then raise exception 'bond resting order did not remain open: %',buy_order; end if;
 end
 $securities$;
 reset role;
+
+-- Time-compress a disposable test bond. Disable only the immutable-terms guard
+-- for this test fixture; production bond terms cannot be edited after issuance.
+do $bond_time_setup$
+declare bond_id uuid; v_maturity timestamptz;
+begin
+ select id into bond_id from rim_private.channel_securities where symbol='RIMB1';
+ v_maturity:=clock_timestamp()-interval '1 second';
+ alter table rim_private.channel_securities disable trigger channel_bond_terms_immutable;
+ update rim_private.channel_securities set maturity_at=v_maturity,updated_at=clock_timestamp() where id=bond_id;
+ alter table rim_private.channel_securities enable trigger channel_bond_terms_immutable;
+ delete from rim_private.channel_bond_coupons where instrument_id=bond_id and coupon_number>1;
+ update rim_private.channel_bond_coupons set record_at=v_maturity-interval '1 second',due_at=v_maturity
+  where instrument_id=bond_id and coupon_number=1;
+ update rim_private.channel_bond_redemptions set record_at=v_maturity,due_at=v_maturity where instrument_id=bond_id;
+end
+$bond_time_setup$;
+
+do $bond_cashflows$
+declare
+  bond_id uuid; bond_market uuid; resting_order_id uuid; cash_hold_id uuid;
+  buyer_balance_before bigint; buyer_balance_after bigint; issuer_balance_before bigint; issuer_balance_after bigint;
+  coupon_total bigint; redemption_total bigint; cashflow_count integer; position_count integer;
+  result jsonb; second_result jsonb; market_status text; instrument_status text; order_status text; hold_status text;
+  u1 constant uuid:='00000000-0000-4000-8000-000000000001';
+  u2 constant uuid:='00000000-0000-4000-8000-000000000002';
+  u3 constant uuid:='00000000-0000-4000-8000-000000000003';
+begin
+ select id into bond_id from rim_private.channel_securities where symbol='RIMB1';
+ select id into bond_market from rim_private.security_markets where instrument_id=bond_id;
+ select id,cash_hold_id into resting_order_id,cash_hold_id from rim_private.security_orders
+  where idempotency_key='security-bond-resting-01' and owner_user_id=u3;
+
+ perform set_config('request.jwt.claim.sub',u3::text,false);
+ select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='USR2'),0) into buyer_balance_before;
+ perform set_config('request.jwt.claim.sub',u2::text,false);
+ select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='USR2'),0) into issuer_balance_before;
+
+ perform set_config('request.jwt.claim.sub',u1::text,false);
+ result:=public.rim_security_admin_process_bond_obligations(50);
+ if (result->'coupons'->>'paid')::integer<>1 then raise exception 'bond coupon was not paid: %',result; end if;
+ if (result->'redemptions'->>'paid')::integer<>1 then raise exception 'bond principal was not redeemed: %',result; end if;
+
+ perform set_config('request.jwt.claim.sub',u3::text,false);
+ select count(*),coalesce(sum(amount_minor_units) filter(where cashflow_type='coupon'),0),
+  coalesce(sum(amount_minor_units) filter(where cashflow_type='redemption'),0)
+ into cashflow_count,coupon_total,redemption_total
+ from public.rim_security_my_bond_cashflows(50) where instrument_id=bond_id;
+ if cashflow_count<>2 or coupon_total<>4930 or redemption_total<>20000 then
+  raise exception 'bond cashflow entitlements incorrect: rows %, coupon %, redemption %',cashflow_count,coupon_total,redemption_total;
+ end if;
+ select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='USR2'),0) into buyer_balance_after;
+ if buyer_balance_after<>buyer_balance_before+24930 then
+  raise exception 'bond holder cash balance incorrect: before %, after %',buyer_balance_before,buyer_balance_after;
+ end if;
+ select count(*) into position_count from public.rim_security_my_positions(100) where instrument_id=bond_id;
+ if position_count<>0 then raise exception 'redeemed bond units remain in holder portfolio'; end if;
+
+ perform set_config('request.jwt.claim.sub',u2::text,false);
+ select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='USR2'),0) into issuer_balance_after;
+ if issuer_balance_after<>issuer_balance_before-24930 then
+  raise exception 'bond issuer funding delta incorrect: before %, after %',issuer_balance_before,issuer_balance_after;
+ end if;
+
+ select status into instrument_status from rim_private.channel_securities where id=bond_id;
+ select status into market_status from rim_private.security_markets where id=bond_market;
+ if instrument_status<>'matured' or market_status<>'paused' then
+  raise exception 'maturity did not close the bond market: instrument %, market %',instrument_status,market_status;
+ end if;
+ select status into order_status from rim_private.security_orders where id=resting_order_id;
+ select status into hold_status from rim_private.financial_holds where id=cash_hold_id;
+ if order_status<>'expired' or hold_status<>'released' then
+  raise exception 'maturity did not expire open orders and release buyer cash reserve: order %, hold %',order_status,hold_status;
+ end if;
+
+ perform set_config('request.jwt.claim.sub',u1::text,false);
+ if exists(select 1 from public.rim_security_admin_list_bond_obligations(100)) then
+  raise exception 'paid bond obligations remain in the admin queue';
+ end if;
+ second_result:=public.rim_security_admin_process_bond_obligations(50);
+ if (second_result->'coupons'->>'processed')::integer<>0 or (second_result->'redemptions'->>'processed')::integer<>0 then
+  raise exception 'bond cashflow processing was not idempotent: %',second_result;
+ end if;
+ perform set_config('request.jwt.claim.sub',u3::text,false);
+ begin
+  perform public.rim_security_place_limit_order(bond_market,'buy',10000,1,'security-bond-after-maturity',null);
+  raise exception 'matured bond market accepted a new order';
+ exception when object_not_in_prerequisite_state then null; end;
+end
+$bond_cashflows$;
 
 do $securities_audit$
 declare trade_count integer; cash_entry_count integer; position_entry_count integer; quote_tick_count integer;
@@ -166,7 +271,7 @@ begin
     join rim_private.security_trades t on t.financial_transaction_id=f.id;
   select count(*) into position_entry_count from rim_private.security_entries;
   select count(*) into quote_tick_count from public.rim_security_quote_ticks;
-  if trade_count<>2 or cash_entry_count<>4 or position_entry_count<>8 or quote_tick_count<>2 then
+  if trade_count<>3 or cash_entry_count<>6 or position_entry_count<>13 or quote_tick_count<>3 then
     raise exception 'securities journal/trade/tick counts wrong: %, %, %, %',trade_count,cash_entry_count,position_entry_count,quote_tick_count;
   end if;
   if exists(
