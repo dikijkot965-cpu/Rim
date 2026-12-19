@@ -83,9 +83,9 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.ok(statsEntry, 'the production ledger must include the installed-group statistics migration');
   assert.equal(statsEntry.source_status, 'present');
   assert.equal(statsEntry.source_path, `supabase/migrations/${statsMigrationName}`);
-  assert.equal(ledger.production_applied_migration_count, 212);
-  assert.equal(ledger.repository_migration_file_count, 212);
-  assert.equal(ledger.exact_version_matches, 212);
+  assert.equal(ledger.production_applied_migration_count, 214);
+  assert.equal(ledger.repository_migration_file_count, 214);
+  assert.equal(ledger.exact_version_matches, 214);
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.deepEqual(ledger.duplicate_local_versions, []);
   assert.deepEqual(ledger.unregistered_local_versions, []);
