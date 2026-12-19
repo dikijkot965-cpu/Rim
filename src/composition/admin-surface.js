@@ -540,7 +540,7 @@ export function bindAdminSurface({
         <div class="rim-page-grid">
           <label class="field-label">Дизайн<select id="rimCampaignDesign" class="field"><option value="winter">Зимняя сказка</option><option value="aurora">Северное сияние</option><option value="imperial">Имперский</option><option value="minimal">Минималистичный</option></select></label>
           <label class="field-label">Доставка<select id="rimCampaignMode" class="field"><option value="popup">Всплывающее окно</option><option value="message">Уведомление в приложении</option><option value="both">Оба способа</option></select></label>
-          <label class="field-label">Начало<input id="rimCampaignStartsAt" class="field" type="datetime-local"></label>
+          <label class="field-label">Начало (не раньше)<input id="rimCampaignStartsAt" class="field" type="datetime-local"></label>
           <label class="field-label">Интервал повтора, минут<input id="rimCampaignInterval" class="field" type="number" min="0" max="525600" value="0"></label>
           <label class="field-label">Количество показов на пользователя<input id="rimCampaignCount" class="field" type="number" min="1" max="100" value="1"></label>
         </div>
