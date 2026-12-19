@@ -627,7 +627,8 @@ test('channel media posts render an accessible viewer and gallery navigation', a
   const shell = createShell({ posts: [
     { id: 'media-a', author_id: 'owner-1', body: 'Фото', created_at: '2026-01-05T08:15:00Z', media_items: [
       { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/a.jpg', file_name: 'a.jpg' },
-      { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/b.jpg', file_name: 'b.jpg' }
+      { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/b.jpg', file_name: 'b.jpg' },
+      { kind: 'video', mime_type: 'video/mp4', media_url: 'https://cdn.example.test/c.mp4', file_name: 'c.mp4' }
     ] }
   ] });
   const controller = new ChannelFeedController({
@@ -636,9 +637,11 @@ test('channel media posts render an accessible viewer and gallery navigation', a
   });
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
-  assert.equal((html.match(/data-rim-cf-action="open-media"/g) || []).length, 2);
+  assert.equal((html.match(/data-rim-cf-action="open-media"/g) || []).length, 3);
   assert.match(html, /class="rim-cf-lightbox" hidden/);
   assert.match(html, /aria-modal="true"/);
+  assert.match(html, /class="rim-cf-lightbox-video" controls playsinline/);
+  assert.match(html, /data-media-type="video"/);
   assert.match(html, /data-rim-cf-action="media-prev"/);
   assert.match(html, /data-rim-cf-action="media-next"/);
   assert.match(html, /data-rim-cf-action="close-media"/);
