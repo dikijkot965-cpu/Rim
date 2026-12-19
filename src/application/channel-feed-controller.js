@@ -779,6 +779,11 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('submit', this.submitHandler);
     this.boundRoot?.removeEventListener?.('change', this.changeHandler);
+    const modalRoot = this.document?.getElementById?.('modalRoot');
+    if (this.forwardModalHandler) modalRoot?.removeEventListener?.('click', this.forwardModalHandler);
+    if (this.forwardCancelHandler) modalRoot?.removeEventListener?.('click', this.forwardCancelHandler);
+    this.forwardModalHandler = null;
+    this.forwardCancelHandler = null;
     this.boundRoot = null;
     this.document?.getElementById?.('rimChannelFull')?.remove?.();
     this.document?.getElementById?.('app')?.classList.remove('rim-channel-focus');
@@ -1041,6 +1046,7 @@ export class ChannelFeedController {
       return;
     }
     if (this.forwardModalHandler) root.removeEventListener?.('click', this.forwardModalHandler);
+    if (this.forwardCancelHandler) root.removeEventListener?.('click', this.forwardCancelHandler);
     this.forwardModalHandler = async event => {
       const button = event.target?.closest?.('[data-rim-cf-forward-target]');
       if (!button || !root.contains?.(button)) return;
@@ -1057,7 +1063,9 @@ export class ChannelFeedController {
         const result = await sendToTarget(message, target);
         if (!result?.ok) throw result?.error || new Error('Не удалось отправить публикацию.');
         root.removeEventListener?.('click', this.forwardModalHandler);
+        root.removeEventListener?.('click', this.forwardCancelHandler);
         this.forwardModalHandler = null;
+        this.forwardCancelHandler = null;
         this.window?.closeModal?.();
         this.#say('Публикация отправлена в выбранный чат.');
       } catch (error) {
@@ -1072,8 +1080,10 @@ export class ChannelFeedController {
       root.removeEventListener?.('click', this.forwardModalHandler);
       root.removeEventListener?.('click', cancelHandler);
       this.forwardModalHandler = null;
+      this.forwardCancelHandler = null;
       this.window?.closeModal?.();
     };
+    this.forwardCancelHandler = cancelHandler;
     root.addEventListener?.('click', cancelHandler);
   }
 
