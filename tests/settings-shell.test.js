@@ -41,3 +41,48 @@ test('settings expose the seasonal New Year theme option', () => {
   assert.match(pages[0],/value="new-year" selected/);
   assert.match(pages[0],/Новый год/);
 });
+
+
+test('settings bind only to the modal instance created by the latest open call', async () => {
+  const makeNode = () => ({
+    listeners: {},
+    addEventListener(name, callback) { this.listeners[name] = callback; },
+    getAttribute(name) { return name === 'data-rim-settings-action' ? 'done' : null; }
+  });
+  const makeModal = () => {
+    const theme = makeNode();
+    const language = makeNode();
+    const action = makeNode();
+    const shell = {};
+    return {
+      isConnected: true,
+      theme, language, action,
+      querySelector(selector) {
+        if (selector === '.rim-settings-shell') return shell;
+        if (selector === '#themeSelect') return theme;
+        if (selector === '#languageSelect') return language;
+        return null;
+      },
+      querySelectorAll(selector) {
+        return selector === '[data-rim-settings-action]' ? [action] : [];
+      }
+    };
+  };
+  const first = makeModal();
+  const second = makeModal();
+  let activeModal = first;
+  const controller = new SettingsShellController({
+    showModal: () => { activeModal = activeModal === first ? second : first; },
+    documentRef: { querySelector: () => activeModal },
+    windowRef: { changeTheme() {}, changeLanguage() {}, closeModal() {} }
+  });
+
+  controller.open();
+  controller.open();
+  await new Promise(resolve => queueMicrotask(resolve));
+
+  assert.equal(first.theme.listeners.change, undefined, 'stale modal must not receive handlers');
+  assert.equal(second.theme.listeners.change instanceof Function, true, 'latest settings modal receives theme handler');
+  assert.equal(second.language.listeners.change instanceof Function, true, 'latest settings modal receives language handler');
+  assert.equal(second.action.listeners.click instanceof Function, true, 'latest settings modal receives action handler');
+});

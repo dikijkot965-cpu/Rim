@@ -19,6 +19,7 @@ export class SettingsShellController {
     this.getPrivacy = getPrivacy;
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.logger = logger;
+    this.openSequence = 0;
   }
 
   #esc(value) {
@@ -85,15 +86,23 @@ export class SettingsShellController {
         <footer class="rim-settings-footer"><button class="primary-btn" type="button" data-rim-settings-action="done">Готово</button></footer>
       </div>
     `;
+    const sequence = ++this.openSequence;
     this.showModal(html);
-    queueMicrotask(() => this.#bind());
+    // Capture this modal instance. A second modal can replace #modalRoot before
+    // the microtask runs; querying the global root later would bind settings
+    // handlers to an unrelated dialog.
+    const modal = this.document.querySelector?.('#modalRoot .modal');
+    queueMicrotask(() => {
+      if (sequence === this.openSequence) this.#bind(modal);
+    });
   }
 
-  #bind() {
-    const modal = this.document.querySelector?.('#modalRoot .modal');
-    if (!modal) return;
+  #bind(modal) {
+    if (!modal || (modal.isConnected === false) || !modal.querySelector?.('.rim-settings-shell')) return;
 
-    const themeSelect = this.document.getElementById('themeSelect');
+    // Resolve controls inside the captured settings dialog, not the document.
+    // This prevents duplicate IDs in another modal from stealing these events.
+    const themeSelect = modal.querySelector('#themeSelect');
     themeSelect?.addEventListener?.('change', () => {
       const value = themeSelect.value;
       if (typeof this.window?.changeTheme === 'function') this.window.changeTheme(value);
@@ -103,7 +112,7 @@ export class SettingsShellController {
       }
     });
 
-    const languageSelect = this.document.getElementById('languageSelect');
+    const languageSelect = modal.querySelector('#languageSelect');
     languageSelect?.addEventListener?.('change', () => {
       const value = languageSelect.value;
       if (typeof this.window?.changeLanguage === 'function') this.window.changeLanguage(value);
