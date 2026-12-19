@@ -131,6 +131,9 @@ begin
   select coalesce((select balance_minor_units from public.rim_finance_my_accounts() where currency_code='TST'),0) into admin_balance_now;
   if admin_balance_now<>admin_balance_before then raise exception 'admin dispute settlement changed administrator wallet: % baseline %',admin_balance_now,admin_balance_before; end if;
 
+  -- The authorization assertion must execute as the buyer, not as the
+  -- administrator who just resolved the dispute above.
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   begin
     perform public.rim_market_admin_moderate_product(v_product_id,'active','unauthorized');
     raise exception 'buyer was allowed to moderate products';
