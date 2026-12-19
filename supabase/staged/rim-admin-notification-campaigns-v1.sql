@@ -74,6 +74,7 @@ create policy rim_admin_notification_deliveries_own_insert
 
 grant select, insert, update on public.rim_admin_notification_campaigns to authenticated;
 grant select, insert on public.rim_admin_notification_deliveries to authenticated;
+grant usage, select on sequence public.rim_admin_notification_deliveries_id_seq to authenticated;
 
 create or replace function public.rim_claim_login_notification_campaigns()
 returns table (
