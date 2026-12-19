@@ -312,6 +312,18 @@ begin
  if exists(select 1 from rim_private.username_registry where handle=v_replacement and not(status='unclaimed' and owner_user_id is null)) then
   raise exception 'replacement_username_occupied' using errcode='23505';
  end if;
+ -- Claim the replacement handle in the same global registry transaction.
+ -- The previous implementation changed profiles.username but left this row
+ -- marked unclaimed, making the seller unable to list the replacement handle
+ -- and allowing the registry to disagree with the actual profile owner.
+ insert into rim_private.username_registry(handle,entity_type,entity_id,owner_user_id,status,source_table)
+ values(v_replacement,'user',v_user,v_user,'claimed','profiles')
+ on conflict(handle) do update set entity_type='user',entity_id=v_user,owner_user_id=v_user,
+  status='claimed',source_table='profiles',updated_at=clock_timestamp()
+ where rim_private.username_registry.status='unclaimed'
+  and rim_private.username_registry.owner_user_id is null;
+ if not found then raise exception 'replacement_username_occupied' using errcode='23505'; end if;
+
  insert into rim_private.username_market_listings(handle,seller_user_id,seller_replacement_handle,price_minor_units,currency_code)
  values(v_handle,v_user,v_replacement,p_price_minor_units,upper(trim(p_currency_code))) returning id into v_listing;
  update rim_private.username_registry set status='listed',entity_type='listing',entity_id=v_listing,
@@ -398,6 +410,13 @@ begin
  v_transfer_key:='username-'||substr(md5(p_idempotency_key||'|'||p_listing_id::text),1,40);
  v_transfer:=public.rim_finance_transfer(l.seller_user_id,l.currency_code,l.price_minor_units,v_transfer_key);
  v_tx:=(v_transfer->>'transaction_id')::uuid;
+ -- The buyer's former handle must be released when their profile moves.
+ -- Otherwise the global registry keeps two claimed handles for one profile and
+ -- prevents legitimate reuse of the old name.
+ update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,
+  owner_user_id=null,source_table='released_after_purchase',updated_at=clock_timestamp()
+  where handle=lower(v_profile.username) and handle<>l.handle
+   and status='claimed' and entity_type='user' and entity_id=v_buyer;
  update rim_private.username_registry set status='claimed',entity_type='user',entity_id=v_buyer,
   owner_user_id=v_buyer,source_table='profiles',updated_at=clock_timestamp() where handle=l.handle;
  update public.profiles set username=l.handle where id=v_buyer;
@@ -421,10 +440,27 @@ begin
  if l.seller_user_id<>v_user and not exists(select 1 from public.app_user_roles where user_id=v_user and role='superadmin') then
   raise exception 'username_listing_owner_required' using errcode='42501';
  end if;
+ if not l.is_platform_listing then
+  -- Cancellation restores the seller's original identity and releases the
+  -- temporary replacement handle. Never overwrite a username changed later
+  -- by another legitimate operation.
+  perform 1 from public.profiles where id=l.seller_user_id
+   and lower(username)=lower(l.seller_replacement_handle) for update;
+  if not found then raise exception 'username_listing_owner_state_changed' using errcode='55000'; end if;
+  update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,
+   owner_user_id=null,source_table='released_after_listing_cancel',updated_at=clock_timestamp()
+   where handle=lower(l.seller_replacement_handle) and status='claimed'
+    and entity_type='user' and entity_id=l.seller_user_id;
+  update public.profiles set username=l.handle where id=l.seller_user_id;
+  update rim_private.username_registry set status='claimed',entity_type='user',entity_id=l.seller_user_id,
+   owner_user_id=l.seller_user_id,source_table='profiles',updated_at=clock_timestamp()
+   where handle=l.handle and status='listed' and entity_id=l.id;
+ else
+  update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,owner_user_id=null,
+   source_table='cancelled_listing',updated_at=clock_timestamp()
+   where handle=l.handle and status='listed' and entity_id=l.id;
+ end if;
  update rim_private.username_market_listings set status='cancelled',cancelled_at=clock_timestamp() where id=l.id;
- update rim_private.username_registry set status='unclaimed',entity_type='platform',entity_id=null,owner_user_id=null,
-  source_table='cancelled_listing',updated_at=clock_timestamp()
-  where handle=l.handle and status='listed' and entity_id=l.id;
  return jsonb_build_object('listing_id',l.id,'status','cancelled','replayed',false);
 end;$username_market_cancel$;
 
