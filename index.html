@@ -70,11 +70,11 @@
 </header>
 <main class="main">
 <section class="sidebar" id="sidebar">
-<div class="tabbar">
-<button class="action-btn selected" id="tabChats" onclick="showSection('chats')">Чаты</button>
+<nav class="tabbar" aria-label="Основная навигация">
+<button class="action-btn selected" id="tabChats" aria-current="page" onclick="showSection('chats')">Чаты</button>
 <button class="action-btn" id="tabFeed" onclick="showSection('feed')">Лента</button>
 <button class="action-btn" id="tabMusic" onclick="showSection('music')">Музыка</button>
-</div>
+</nav>
 <div id="chatsSection" style="display:flex;flex:1;min-height:0;flex-direction:column;position:relative">
 <div class="sidebar-head rim-chats-toolbar" aria-hidden="true">
   <button class="rim-create-handle" id="rimCreateHandle" type="button" title="Создать" aria-label="Создать чат, группу или канал" tabindex="-1">

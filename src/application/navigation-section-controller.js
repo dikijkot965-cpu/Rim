@@ -19,7 +19,8 @@ export class NavigationSectionController {
   show(section) {
     const doc = this.document;
     const win = this.window;
-    const name = String(section || 'chats');
+    const requested = String(section || 'chats');
+    const name = ['chats', 'feed', 'channels', 'music'].includes(requested) ? requested : 'chats';
     try { win.currentSection = name; } catch { /* ignore */ }
     const createButton = doc.getElementById?.('rimCreateHandle');
     const createFab = doc.getElementById?.('rimCreateFab');
@@ -33,8 +34,11 @@ export class NavigationSectionController {
         el.style.display = 'none';
       }
     });
-    doc.getElementById?.('tabMoreFull')?.classList.remove('selected');
-    doc.getElementById?.('tabToolsFull')?.classList.remove('selected');
+    for (const id of ['tabMoreFull', 'tabToolsFull']) {
+      const tab = doc.getElementById?.(id);
+      tab?.classList.remove('selected');
+      tab?.removeAttribute?.('aria-current');
+    }
 
     ['chats', 'feed', 'channels', 'music'].forEach(key => {
       const sec = doc.getElementById?.(`${key}Section`);
@@ -48,6 +52,8 @@ export class NavigationSectionController {
       }
       const tab = doc.getElementById?.(`tab${key.charAt(0).toUpperCase()}${key.slice(1)}`);
       tab?.classList.toggle('selected', on);
+      if (on) tab?.setAttribute?.('aria-current', 'page');
+      else tab?.removeAttribute?.('aria-current');
     });
 
     try {
