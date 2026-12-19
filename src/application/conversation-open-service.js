@@ -20,6 +20,7 @@ export class ConversationOpenService {
     cancelReply,
     notify,
     trackOpen,
+    renderConversationList,
     documentRef = globalThis.document,
     windowRef = globalThis.window,
     logger = null
@@ -38,6 +39,7 @@ export class ConversationOpenService {
     this.cancelReply = cancelReply;
     this.notify = notify || (() => {});
     this.trackOpen = trackOpen || (async () => {});
+    this.renderConversationList = renderConversationList;
     this.document = documentRef;
     this.window = windowRef;
     this.logger = logger;
@@ -89,10 +91,7 @@ export class ConversationOpenService {
       this.shell?.paintProvisionalHeader?.(chat);
       this.shell?.openMobileShell?.();
 
-      try {
-        const renderList = this.window?.renderConversationList || globalThis.renderConversationList;
-        if (typeof renderList === 'function') renderList();
-      } catch { /* list paint optional mid-open */ }
+      this.renderConversationList?.();
 
       if (typeof this.loadMessages === 'function') {
         await this.loadMessages(chat);
