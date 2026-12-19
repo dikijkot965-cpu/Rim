@@ -135,7 +135,17 @@ export class ChannelFeedController {
 
   #onClick(event) {
     const actionEl = event.target?.closest?.('[data-rim-cf-action]');
-    if (!actionEl || !this.boundRoot?.contains?.(actionEl)) return;
+    if (!actionEl || !this.boundRoot?.contains?.(actionEl)) {
+      const target = event.target;
+      const post = target?.closest?.('.rim-cf-post');
+      if (post && this.boundRoot?.contains?.(post) && !target?.closest?.('button,a,video,audio,input,textarea,form,select')) {
+        const menu = post.querySelector?.('.rim-cf-post-context');
+        if (menu) menu.hidden = !menu.hidden;
+      } else if (!post) {
+        for (const menu of this.boundRoot?.querySelectorAll?.('.rim-cf-post-context:not([hidden])') || []) menu.hidden = true;
+      }
+      return;
+    }
 
     const action = actionEl.dataset.rimCfAction;
     const channelId = actionEl.dataset.channelId;
