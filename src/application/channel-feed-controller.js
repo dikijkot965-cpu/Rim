@@ -260,12 +260,9 @@ export class ChannelFeedController {
         Promise.resolve(clipboard.writeText(text)).then(() => this.#say('Текст публикации скопирован.')).catch(() => this.#say('Не удалось скопировать текст публикации.'));
         break;
       }
-      case 'forward-post': {
-        const forward = this.window?.rimForwardChannelPost;
-        if (typeof forward === 'function') Promise.resolve(forward(postId)).catch(error => this.#say(error?.message || 'Не удалось переслать публикацию.'));
-        else this.#say('Пересылка публикаций в личные чаты пока не подключена; доступно копирование ссылки.');
+      case 'forward-post':
+        void this.forwardPost(postId);
         break;
-      }
       case 'vote':
         this.window?.rimVoteChannelPoll?.(pollId, Number(optionIndex));
         break;
@@ -1016,6 +1013,68 @@ export class ChannelFeedController {
     const state=this.feedState;if(!state?.manager)return;if(!this.window?.confirm?.('Удалить публикацию?'))return;
     const result=await this.repository.deletePost(postId);if(!result.ok){this.#say(result.error?.message||'Не удалось удалить публикацию.');return;}
     state.posts=state.posts.filter(x=>String(x.id)!==String(postId));state.pinnedPosts=state.pinnedPosts.filter(x=>String(x.id)!==String(postId));const main=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(main)main.innerHTML=this.#renderEnrichedFeed(state);this.#say('Публикация удалена.');
+  }
+
+  async forwardPost(postId) {
+    const state = this.feedState;
+    const post = state?.posts?.find(item => String(item.id) === String(postId));
+    if (!state || !post) { this.#say('Публикация больше недоступна.'); return; }
+    const getTargets = this.window?.rimGetConversations;
+    const sendToTarget = this.window?.rimSendTextToConversation;
+    if (typeof getTargets !== 'function' || typeof sendToTarget !== 'function') {
+      this.#say('Пересылка в чаты пока недоступна в этой версии приложения.');
+      return;
+    }
+    const targets = getTargets().filter(item => item && ['direct', 'group'].includes(item.type));
+    const esc = escapeHtml;
+    const rows = targets.map(target => {
+      const peer = target.other_profile || target.peer_profile || null;
+      const title = target.type === 'direct'
+        ? (peer?.display_name || peer?.username || target.title || 'Личный чат')
+        : (target.title || 'Группа без названия');
+      const kind = target.type === 'group' ? 'Групповая беседа' : (peer?.username ? 'Личный чат · @' + peer.username : 'Личный чат');
+      return '<button type="button" class="rim-search-result-card rim-cf-forward-target" data-rim-cf-forward-target="' + esc(target.id) + '" style="width:100%;color:var(--text)"><span class="grow"><b>' + esc(title) + '</b><small class="rim-update-muted">' + esc(kind) + '</small></span><span>›</span></button>';
+    }).join('') || '<div class="empty-state">Нет доступных личных чатов и групп.</div>';
+    const root = this.document?.getElementById?.('modalRoot');
+    if (!root || typeof this.window?.showModal !== 'function') {
+      this.#say('Не удалось открыть список чатов.');
+      return;
+    }
+    if (this.forwardModalHandler) root.removeEventListener?.('click', this.forwardModalHandler);
+    this.forwardModalHandler = async event => {
+      const button = event.target?.closest?.('[data-rim-cf-forward-target]');
+      if (!button || !root.contains?.(button)) return;
+      const target = targets.find(item => String(item.id) === String(button.dataset.rimCfForwardTarget));
+      if (!target || button.disabled) return;
+      button.disabled = true;
+      button.querySelector?.('span:last-child')?.replaceChildren?.(this.document.createTextNode('…'));
+      const origin = String(this.window?.location?.origin || '').replace(/\/$/, '');
+      const url = origin + '/?channel=' + encodeURIComponent(state.channel.id) + '&post=' + encodeURIComponent(post.id);
+      const bodyText = String(post.body || '').trim();
+      const clipped = Array.from(bodyText).length > 3200 ? Array.from(bodyText).slice(0, 3200).join('') + '…' : bodyText;
+      const message = ['📢 Публикация из канала «' + String(state.channel.title || 'Канал') + '»', clipped, post.media_items?.length ? 'В публикации есть медиа — откройте оригинал по ссылке.' : '', 'Открыть публикацию: ' + url].filter(Boolean).join('\n\n');
+      try {
+        const result = await sendToTarget(message, target);
+        if (!result?.ok) throw result?.error || new Error('Не удалось отправить публикацию.');
+        root.removeEventListener?.('click', this.forwardModalHandler);
+        this.forwardModalHandler = null;
+        this.window?.closeModal?.();
+        this.#say('Публикация отправлена в выбранный чат.');
+      } catch (error) {
+        button.disabled = false;
+        this.#say(error?.message || 'Не удалось переслать публикацию.');
+      }
+    };
+    root.addEventListener?.('click', this.forwardModalHandler);
+    this.window.showModal('<h2 class="modal-title">Переслать публикацию</h2><p class="rim-update-muted">В чат отправится текст публикации и ссылка на оригинал. Фото и видео останутся в канале.</p><div class="rim-cf-forward-list">' + rows + '</div><button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-cf-forward-cancel>Отмена</button>');
+    const cancelHandler = event => {
+      if (!event.target?.closest?.('[data-rim-cf-forward-cancel]')) return;
+      root.removeEventListener?.('click', this.forwardModalHandler);
+      root.removeEventListener?.('click', cancelHandler);
+      this.forwardModalHandler = null;
+      this.window?.closeModal?.();
+    };
+    root.addEventListener?.('click', cancelHandler);
   }
 
   async sharePost(postId) {
