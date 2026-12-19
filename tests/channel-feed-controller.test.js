@@ -725,3 +725,9 @@ test('channel comment reply migration enforces same-post parent references', () 
   assert.match(commentReplyMigration, /channel_comment_reply_must_target_same_post/i);
   assert.match(commentReplyMigration, /before insert or update of reply_to_comment_id, post_id/i);
 });
+
+test('channel comment swipe binds pointerdown and pointerup to the same pointer', async () => {
+  const source = await fs.promises.readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /pointerId: event\.pointerId, comment/);
+  assert.match(source, /start\.pointerId != null && event\.pointerId !== start\.pointerId/);
+});
