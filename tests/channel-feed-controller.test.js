@@ -570,3 +570,10 @@ test('channel shell keeps mirrored media visible when enrichment fails', async (
   assert.match(html, /<video/);
   controller.dispose();
 });
+
+
+test('channel feed controller requires its injected repository client', async () => {
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /__RIM_LEGACY_CONTEXT|window\?\.db|this\.window\?\.db/);
+  assert.match(source, /this\.repository\?\.client/);
+});
