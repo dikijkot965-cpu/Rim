@@ -13,7 +13,7 @@ create table if not exists public.rim_admin_notification_campaigns (
   max_deliveries integer not null default 1
     check (max_deliveries between 1 and 100),
   is_active boolean not null default true,
-  created_by uuid not null references auth.users(id) on delete restrict,
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -132,3 +132,21 @@ $$;
 
 revoke all on function public.rim_claim_login_notification_campaigns() from public;
 grant execute on function public.rim_claim_login_notification_campaigns() to authenticated;
+
+-- One-time New Year invitation. The per-user delivery ledger guarantees a single
+-- popup for each account even when the user signs in on multiple devices.
+insert into public.rim_admin_notification_campaigns
+  (title,body,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active)
+select
+  '🎄 Новогоднее оформление уже в РИМе!',
+  'Почувствуйте атмосферу праздника: зимняя палитра, мерцающие огни, снег, праздничные реакции и новогодние украшения. Откройте настройки оформления и выберите тему «Новогодняя». Пусть РИМ встретит Новый год вместе с вами! ✨',
+  'aurora',
+  'popup',
+  now(),
+  0,
+  1,
+  true
+where not exists (
+  select 1 from public.rim_admin_notification_campaigns
+  where title = '🎄 Новогоднее оформление уже в РИМе!'
+);
