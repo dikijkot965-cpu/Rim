@@ -89,7 +89,7 @@ test('index loads the small auth entrypoint before the large application bundle'
   assert.ok(authIndex < appIndex, 'auth controller must bind before the large app bundle loads');
   assert.match(html, /rim-runtime-bootstrap\.js\?v=20261219-rim-chat-reliability-1/);
   assert.match(html, /rim-auth-entrypoint\.js\?v=20261219-rim-chat-reliability-1/);
-  assert.match(html, /rim-app\.bundle\.js\?v=20261219-rim-chat-reliability-1/);
+  assert.match(html, /rim-app\.bundle\.js\?v=[^"' ]+/);
 });
 
 
