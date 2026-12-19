@@ -2,11 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('chat info controller is wired to the global info-button entrypoint', async () => {
+test('chat info is composed once and receives explicit state and presentation ports', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /import \{ ChatInfoController \} from '\.\/application\/chat-info-controller\.js'/);
-  assert.match(app, /new ChatInfoController\(/);
-  assert.doesNotMatch(app, /__RIM_CHAT_INFO_OWNED/);
-  assert.match(app, /window\.openChatInfo = async \(\) =>/);
-  assert.match(app, /chatInfoController\.open\(\)/);
+  const surface = await readFile(new URL('../src/composition/chat-audience.js', import.meta.url), 'utf8');
+  const bootstrap = await readFile(new URL('../assets/js/rim-runtime-bootstrap.js', import.meta.url), 'utf8');
+  assert.match(app, /bindChatAudience\(/);
+  assert.match(app, /getActiveConversation: legacy\.getActiveConversation/);
+  assert.match(app, /getConversationList: legacy\.getConversations/);
+  assert.match(app, /conversationTitle: displayConversationTitle/);
+  assert.equal((app.match(/new ChatInfoController\(/g) || []).length, 0, 'app must not create a duplicate controller');
+  assert.match(surface, /new ChatInfoController\(/);
+  assert.match(surface, /getActiveConversation,/);
+  assert.match(surface, /getConversationList,/);
+  assert.match(surface, /conversationTitle,/);
+  assert.match(surface, /win\.openChatInfo = async/);
+  assert.match(surface, /chatInfo\.dispose/);
+  assert.doesNotMatch(bootstrap, /function conversationTitle/);
 });
