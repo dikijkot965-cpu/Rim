@@ -6,7 +6,9 @@ begin
  if to_regclass('rim_private.channel_securities') is null or to_regclass('rim_private.security_markets') is null
  or to_regclass('rim_private.security_accounts') is null or to_regclass('rim_private.security_entries') is null
  or to_regclass('rim_private.security_transactions') is null or to_regclass('rim_private.security_orders') is null
- or to_regclass('rim_private.security_trades') is null or to_regclass('rim_private.financial_holds') is null
+ or to_regclass('rim_private.security_trades') is null or to_regclass('rim_private.security_holds') is null
+ or to_regclass('rim_private.financial_accounts') is null or to_regclass('rim_private.financial_entries') is null
+ or to_regclass('rim_private.financial_transactions') is null or to_regclass('rim_private.financial_holds') is null
  then raise exception 'bond_lifecycle_prerequisite_missing'; end if;
  if exists(select 1 from rim_private.channel_securities where instrument_type='bond') then
   raise exception 'bond_lifecycle_requires_no_existing_bonds_backfill_schedule_before_rollout';
