@@ -1,3 +1,9 @@
+## 2026-12-20 — Channel Feed rendering helper extraction
+
+- Extracted HTML escaping, reaction categorization and aggregation into a pure application helper module.
+- Added direct regression tests for escaping boundaries, reaction categories and aggregation semantics.
+- Kept the controller's existing rendering output and helper behavior unchanged.
+
 ## 2026-12-20 — Extract channel feed date formatters
 
 - Moved channel post/activity date and time formatting into a pure application module, reducing DOM-controller responsibilities while preserving valid-date locale output.
