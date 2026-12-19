@@ -553,9 +553,18 @@ async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
     .select("id,owner_id,title,e2e_mode")
     .eq("id", post.channel_id)
     .maybeSingle();
-  if (channelError || !channel || String(channel.owner_id) !== String(user.id)) {
-    return json({ error: "rim_channel_not_owned" }, 403);
+  if (channelError || !channel) return json({ error: "rim_channel_not_found" }, 404);
+  let canPublish = String(channel.owner_id) === String(user.id);
+  if (!canPublish) {
+    const { data: membership, error: membershipError } = await db.from("channel_members")
+      .select("role")
+      .eq("channel_id", post.channel_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (membershipError) throw new Error("telegram_outbound_membership_lookup_failed");
+    canPublish = membership?.role === "admin";
   }
+  if (!canPublish) return json({ error: "rim_channel_publish_forbidden" }, 403);
   if (channel.e2e_mode !== "off") return json({ error: "e2e_channels_cannot_be_mirrored" }, 409);
 
   const { data: bridges, error: bridgeError } = await db.from("rim_telegram_channel_bridges")
