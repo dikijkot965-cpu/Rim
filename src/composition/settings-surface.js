@@ -1,8 +1,8 @@
 /**
  * Composition root fragment: settings surface.
  * Binds appearance preferences, settings shell, block list entrypoints,
- * and privacy save hook. Ownership flags prevent legacy dual-binds from
- * reassigning the same window routes after modular bootstrap.
+ * and privacy save hook. Bootstrap fallbacks delegate by function identity
+ * after these modular entrypoints replace the initial browser functions.
  */
 import { AppearancePreferencesService } from '../application/appearance-preferences-service.js';
 import { SettingsShellController } from '../application/settings-shell-controller.js';
