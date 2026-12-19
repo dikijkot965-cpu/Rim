@@ -4,7 +4,7 @@
 - Repository and realtime projection now share the same activity comparator. Older queued messages cannot replace a newer persisted activity timestamp, latest-message ID or preview.
 - Added regression coverage for first-paint timing, stale hydration and out-of-order Realtime inserts.
 - Added an isolated PostgreSQL 17 integration scenario for Zlydya's exact `Злыдя инструкция` command, reply-parent linkage, timestamp ordering, and secret/E2E exclusions. The test is wired into the security SQL workflow.
-- The three unapplied migrations (bidirectional Telegram bridge, monotonic activity watermark and Zlydya reply ordering) remain pending production application until their isolated SQL checks and schema-equivalence gates pass.
+- The four unapplied migrations (bidirectional Telegram bridge, channel comment replies, monotonic activity watermark and Zlydya reply ordering) remain pending production application until their isolated SQL checks and schema-equivalence gates pass.
 
 ## 2026-12-20 — Settings navigation, channel settings and Zlydya
 
