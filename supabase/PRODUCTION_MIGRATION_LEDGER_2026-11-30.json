@@ -3,7 +3,7 @@
   "captured_at": "2026-12-19T14:52:24.295Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 215,
-  "repository_migration_file_count": 216,
+  "repository_migration_file_count": 217,
   "exact_version_matches": 215,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1318,12 +1318,14 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
-    "20261220120000"
+    "20261220120000",
+    "20261220130000"
   ],
   "unregistered_local_migration_versions": [
-    "20261220120000"
+    "20261220120000",
+    "20261220130000"
   ],
-  "pending_local_migration_count": 1,
+  "pending_local_migration_count": 2,
   "pending_local_migrations": [
     {
       "version": "20261220120000",
@@ -1331,6 +1333,13 @@
       "source_path": "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
       "source_status": "pending",
       "reason": "Separate Zlydya instruction/reply-order workstream; present in the repository but not applied to production."
+    },
+    {
+      "version": "20261220130000",
+      "name": "rim_conversation_activity_monotonic",
+      "source_path": "supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql",
+      "source_status": "pending",
+      "reason": "Monotonic chat activity watermark and backfill; staged pending isolated replay and production schema equivalence checks."
     }
   ]
 }

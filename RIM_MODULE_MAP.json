@@ -370,14 +370,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 215,
-      "repository_sources": 216,
+      "repository_sources": 217,
       "exact_matches": 215,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 1,
+      "unregistered_local_versions": 2,
       "db_push_allowed": false,
       "latest_version": "20261219191823",
-      "pending_local_versions": 1
+      "pending_local_versions": 2
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",

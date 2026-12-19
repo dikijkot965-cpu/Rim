@@ -1,12 +1,13 @@
 ## Production migration reconciliation — 2026-12-20
 
 - Live Supabase `schema_migrations`: **215 applied migrations**.
-- Repository `supabase/migrations`: **216 versioned SQL sources** (215 applied, 1 explicitly pending).
-- Applied-version parity: **215/215**; missing applied sources: **0**; pending local migrations: **1**.
+- Repository `supabase/migrations`: **217 versioned SQL sources** (215 applied, 2 explicitly pending).
+- Applied-version parity: **215/215**; missing applied sources: **0**; pending local migrations: **2**.
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
 - `20261220120000_rim_zladen_instruction_and_reply_order.sql` is explicitly tracked as pending and has not been applied to production; it belongs to a separate Zlydya workstream.
+- `20261220130000_rim_conversation_activity_monotonic.sql` is explicitly tracked as pending and has not been applied to production; it prevents out-of-order queued/imported messages from moving chat-list activity backwards and backfills any stale watermark.
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
@@ -57,7 +58,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 215 applied production migrations; 216 local SQL sources; 215 exact version matches; db push blocked.
+- Production migration ledger: 215 applied production migrations; 217 local SQL sources; 215 exact version matches; 2 pending migrations; db push blocked.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
 - Latest applied production migration: `20261219191823_rim_security_audit_lab_and_e2e_lab_events`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.

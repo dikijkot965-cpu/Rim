@@ -66,6 +66,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-trigger-hardening.integration.sql
 
+      - name: Verify conversation activity watermark is monotonic
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_conversation_activity_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_conversation_activity_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/conversation-activity.integration.sql
+
       - name: Exercise E2E plaintext media and Storage guards
         env:
           PGPASSWORD: postgres
