@@ -68,6 +68,19 @@ export class ProfileController {
           this.notify(value);
         }
       }
+      else if (action === 'copy-profile-id') {
+        const profileId = String(button.dataset?.profileId || '').trim();
+        if (!profileId) return;
+        const clipboard = this.window?.navigator?.clipboard;
+        if (typeof clipboard?.writeText === 'function') {
+          void clipboard.writeText(profileId).then(
+            () => this.notify('ID профиля скопирован.'),
+            () => this.notify('Не удалось скопировать ID профиля.')
+          );
+        } else {
+          this.notify(profileId);
+        }
+      }
       else if (action === 'save') {
         void this.saveFromDom().then(result => {
           if (!result?.ok) this.notify(result?.error?.message || 'Не удалось сохранить профиль.');
@@ -282,6 +295,11 @@ export class ProfileController {
             <div class="rim-tg-profile-row">
               <span class="rim-tg-profile-row-icon" aria-hidden="true">✦</span>
               <div class="rim-tg-profile-row-copy"><b>${escapeHtml(created || '—')}</b><small>В RIM с</small></div>
+            </div>
+            <div class="rim-tg-profile-row rim-tg-profile-id-row">
+              <span class="rim-tg-profile-row-icon" aria-hidden="true">⌘</span>
+              <div class="rim-tg-profile-row-copy"><b title="${escapeHtml(data.id)}">${escapeHtml(String(data.id).slice(0, 8))}…</b><small>ID профиля</small></div>
+              <button class="rim-tg-profile-copy" type="button" data-rim-profile-action="copy-profile-id" data-profile-id="${escapeHtml(data.id)}" aria-label="Скопировать ID профиля">▢</button>
             </div>
             ${data.member_number != null ? `<div class="rim-tg-profile-row"><span class="rim-tg-profile-row-icon" aria-hidden="true">№</span><div class="rim-tg-profile-row-copy"><b>${escapeHtml(data.member_number)}</b><small>Регистрационный номер</small></div></div>` : ''}
             <div class="rim-tg-profile-about">
