@@ -733,6 +733,7 @@ const messageCommandsSurface = bindMessageCommandsSurface({
   client: legacy.db,
   getUser: legacy.getUser,
   getConversation: legacy.getActiveConversation,
+  getConversations: legacy.getConversations,
   getReplyTarget: legacy.getReplyTarget,
   setReplyTarget: legacy.setReplyTarget,
   getMessages: legacy.getMessages,
