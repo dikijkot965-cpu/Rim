@@ -53,3 +53,14 @@ No historical penetration-test run or attack result was found in the diagnostics
 - Treat failed persistence as a failed diagnostics run rather than returning an apparently successful result.
 - Add an owner-only admin-panel entry point that confirms the persisted run ID.
 - Keep this system diagnostics lab explicitly separate from penetration testing and from the E2E cryptographic test lab.
+
+
+## Follow-up production verification — 2026-12-19
+
+- Production migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied; the live ledger reports 215 applied versions and exact parity with the 215 local migration sources. The broad `db push` gate remains disabled.
+- Edge Function `rim-security-lab` is ACTIVE with JWT verification enabled (deployed version 1 at inspection time).
+- One durable security-posture audit run is present: status `warning`, 9 checks total, 6 passed, 3 warnings, 0 errors. The warnings are: 105 authenticated-executable SECURITY DEFINER functions (review inventory, not 105 confirmed vulnerabilities), 1 extension in `public`, and 24 public sequences with API grants.
+- The full check list is persisted in the audit row's `checks` JSONB column. The Imperial Panel history view now renders those saved checks rather than only the aggregate counts.
+- `rim_e2e_diagnostics` contains 102 rows, 50 error-status rows and no `lab_test_*` events at inspection time. The latest stored event was 2026-12-19 08:12:56 UTC. This does not prove a live lab test failed; it means no durable live-lab run was present in the database snapshot.
+- The deployed `rim-security-lab` v1 CORS allow-list omitted Supabase's `x-client-info` header. The repository implementation now uses the SDK-managed `corsHeaders`; deployment of that source correction is tracked separately from the already-applied database migration.
+- E2E live-lab telemetry now stores only `runId` and `scopeType` in lab metadata and omits the conversation UUID. The UI distinguishes Relay/decryption success from diagnostic persistence success.
