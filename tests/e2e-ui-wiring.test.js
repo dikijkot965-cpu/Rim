@@ -45,6 +45,7 @@ test('E2E diagnostics are wired to the protected conversation lifecycle and admi
 
 test('E2E Live Lab supports secret direct, private group and private channel round-trip checks', () => {
   const lab = read('src/security/e2e/e2e-live-lab.js');
+  const app = read('src/app.js');
   assert.match(lab, /private_channel/);
   assert.doesNotMatch(lab, /verifyScopeExchange\(/);
   assert.doesNotMatch(lab, /windowRef\.confirm\(/);
