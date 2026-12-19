@@ -1,0 +1,98 @@
+\set ON_ERROR_STOP on
+-- Runs only after financial-core-ledger.integration.sql and channel-securities-market.integration.sql
+-- in a disposable PostgreSQL 17 database. Never run against production.
+\i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
+
+set role authenticated;
+do $market$
+declare
+  seller_id uuid; product_id uuid; expensive_product_id uuid;
+  order_result jsonb; replay jsonb; order_id uuid; snapshot record;
+  admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
+  seller_user constant uuid:='00000000-0000-4000-8000-000000000002';
+  buyer_user constant uuid:='00000000-0000-4000-8000-000000000003';
+begin
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  seller_id:=public.rim_market_register_seller('Test Seller','Seller profile for isolated integration tests');
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if not public.rim_market_admin_review_seller(seller_id,'active') then raise exception 'seller approval failed'; end if;
+
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  product_id:=public.rim_market_create_product(
+    'books','Integration Test Book','A detailed description for the marketplace integration test',
+    'RIM Press','TST',1000,10,'["https://example.test/book.png"]'::jsonb,
+    '{"pages":"240"}'::jsonb,0,false
+  );
+  expensive_product_id:=public.rim_market_create_product(
+    'books','Expensive Integration Book','A detailed description for the expensive marketplace test',
+    null,'TST',999999,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0,false
+  );
+  perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  perform public.rim_market_admin_moderate_product(product_id,'active','approved');
+  perform public.rim_market_admin_moderate_product(expensive_product_id,'active','approved');
+
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
+  if (select count(*) from public.rim_market_list_products('',null,30,0) where product_id=product_id) < 1 then
+    raise exception 'moderated product missing from catalogue';
+  end if;
+  order_result:=public.rim_market_place_order(product_id,2,'market-order-test-001');
+  order_id:=(order_result->>'order_id')::uuid;
+  if order_result->>'status'<>'paid' or (order_result->>'replayed')::boolean then raise exception 'market checkout did not post'; end if;
+  replay:=public.rim_market_place_order(product_id,2,'market-order-test-001');
+  if (replay->>'replayed')::boolean is distinct from true or replay->>'order_id'<>order_id::text then
+    raise exception 'market checkout idempotency replay failed';
+  end if;
+  begin
+    perform public.rim_market_place_order(product_id,3,'market-order-test-001');
+    raise exception 'market idempotency key accepted changed quantity';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.rim_market_place_order(expensive_product_id,1,'market-order-test-002');
+    raise exception 'market checkout allowed insufficient funds';
+  exception when check_violation then null; end;
+
+  select * into snapshot from public.rim_market_list_products('',null,30,0) where product_id=product_id;
+  if snapshot.stock_quantity<>8 then raise exception 'product stock was not decremented exactly once'; end if;
+  select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
+  if snapshot.balance_minor_units<>3000 then raise exception 'buyer ledger balance incorrect after checkout: %',snapshot.balance_minor_units; end if;
+
+  perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  if not public.rim_market_seller_ship_order(order_id) then raise exception 'seller shipment transition failed'; end if;
+  begin
+    perform public.rim_market_seller_ship_order(order_id);
+    raise exception 'seller shipped an order twice';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',buyer_user::text,false);
+  if not public.rim_market_complete_order(order_id) then raise exception 'buyer completion transition failed'; end if;
+  perform public.rim_market_create_review(order_id,5,'Verified purchase review');
+  begin
+    perform public.rim_market_create_review(order_id,4,'Duplicate review');
+    raise exception 'duplicate review accepted';
+  exception when unique_violation then null; end;
+  if (select count(*) from public.rim_market_my_orders(50) where order_id=order_id and status='completed')<>1 then
+    raise exception 'completed order missing from buyer history';
+  end if;
+
+  begin
+    perform public.rim_market_admin_moderate_product(product_id,'active','unauthorized');
+    raise exception 'buyer was allowed to moderate products';
+  exception when insufficient_privilege then null; end;
+end
+$market$;
+reset role;
+
+do $market_acl$
+begin
+  if has_table_privilege('authenticated','rim_private.marketplace_products','select')
+     or has_table_privilege('authenticated','rim_private.marketplace_orders','insert')
+     or has_table_privilege('anon','rim_private.marketplace_sellers','select') then
+    raise exception 'marketplace private tables are directly exposed';
+  end if;
+  if not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
+     or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute') then
+    raise exception 'marketplace order RPC grants are incorrect';
+  end if;
+end
+$market_acl$;
+
+select 'RIM Market PostgreSQL 17 integration passed' as result;
