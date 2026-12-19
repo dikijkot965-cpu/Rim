@@ -24,14 +24,23 @@ Deno.serve(async req=>{
   if("error" in access)return json({error:access.error},access.status);
   const raw=await req.text();
   if(new TextEncoder().encode(raw).length>2048)return json({error:"request_too_large"},413);
-  let body:Record<string,unknown>;
-  try{body=JSON.parse(raw);}catch{return json({error:"invalid_json"},400);}
+  let parsed:unknown;
+  try{parsed=JSON.parse(raw);}catch{return json({error:"invalid_json"},400);}
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json({error:"invalid_json"},400);
+  const body=parsed as Record<string,unknown>;
   if(body.action==="list"){
    const {data,error}=await db.from("rim_security_audit_runs").select("id,status,summary,checks,duration_ms,audit_version,created_at").order("created_at",{ascending:false}).limit(20);
    if(error){console.error("security_lab.history_failed",error.message);return json({error:"security_audit_history_failed"},500);}
    return json({ok:true,result:{runs:Array.isArray(data)?data:[]}});
   }
   if(body.action!=="run")return json({error:"invalid_action"},400);
+  const since=new Date(Date.now()-60_000).toISOString();
+  const {count:recentRuns,error:rateError}=await db.from("rim_security_audit_runs")
+    .select("id",{count:"exact",head:true})
+    .eq("initiated_by",access.user.id)
+    .gte("created_at",since);
+  if(rateError){console.error("security_lab.rate_check_failed",rateError.message);return json({error:"security_audit_rate_check_failed"},500);}
+  if((recentRuns||0)>=5)return json({error:"security_audit_rate_limited"},429);
   const started=Date.now();
   const {data:snapshot,error:snapshotError}=await db.rpc("rim_security_lab_snapshot");
   if(snapshotError||!Array.isArray(snapshot?.checks)||snapshot.checks.length===0){
