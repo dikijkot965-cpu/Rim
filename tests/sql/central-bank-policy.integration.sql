@@ -2,9 +2,9 @@
 -- Disposable PostgreSQL 17 only. This test must never be run against production.
 \i supabase/staged/central-bank-policy-v1.sql
 
-update public.app_user_roles
-set role='superadmin'
-where user_id='00000000-0000-4000-8000-000000000001';
+insert into public.app_user_roles(user_id,role)
+values('00000000-0000-4000-8000-000000000001','superadmin')
+on conflict(user_id,role) do nothing;
 
 do $rcb_currency_seed$
 begin
