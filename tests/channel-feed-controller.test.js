@@ -455,7 +455,10 @@ test('channel composer prevents concurrent duplicate publish requests at the ser
   assert.equal(insertCalls, 1);
   assert.equal(opened, 1);
   await Promise.resolve();
-  assert.deepEqual(bridgeCalls, [{ name: 'telegram-channel-bridge', body: { action: 'publish_rim_post', post_id: 'post-1' } }]);
+  assert.deepEqual(bridgeCalls, [
+    { name: 'rim-push', body: { action: 'send_channel_post', post_id: 'post-1' } },
+    { name: 'telegram-channel-bridge', body: { action: 'publish_rim_post', post_id: 'post-1' } }
+  ]);
   assert.equal(controller.publishingPost, false);
   controller.dispose();
 });
