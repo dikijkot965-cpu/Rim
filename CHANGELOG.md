@@ -1,3 +1,8 @@
+# 2026-12-19 — Remove unused classic rendering helpers
+
+- Delete the bootstrap-global `esc`, `initials`, `formatTime`, `formatDate` and `renderMentions` helpers after confirming there are no references in `src/` or `index.html`.
+- Keep the message renderer, profile controller and imperial features on their own local formatting implementations; remove the duplicate global surface.
+
 # 2026-12-19 — Remove duplicate ChatInfoController construction
 
 - Delete the direct `ChatInfoController` instance in `src/app.js`; it was immediately superseded by `bindChatAudience`, creating duplicate stateful controllers and redundant lifecycle work.
