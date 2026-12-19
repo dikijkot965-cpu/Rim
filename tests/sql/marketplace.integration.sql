@@ -6,7 +6,7 @@
 set role authenticated;
 do $market$
 declare
-  seller_id uuid; v_product_id uuid; expensive_v_product_id uuid;
+  seller_id uuid; v_product_id uuid; expensive_product_id uuid;
   order_result jsonb; replay jsonb; v_order_id uuid; snapshot record;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
   seller_user constant uuid:='00000000-0000-4000-8000-000000000002';
@@ -23,23 +23,23 @@ begin
     'RIM Press','TST',1000,10,'["https://example.test/book.png"]'::jsonb,
     '{"pages":"240"}'::jsonb,0,false
   );
-  expensive_v_product_id:=public.rim_market_create_product(
+  expensive_product_id:=public.rim_market_create_product(
     'books','Expensive Integration Book','A detailed description for the expensive marketplace test',
     null,'TST',999999,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0,false
   );
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
   perform public.rim_market_admin_moderate_product(v_product_id,'active','approved');
-  perform public.rim_market_admin_moderate_product(expensive_v_product_id,'active','approved');
+  perform public.rim_market_admin_moderate_product(expensive_product_id,'active','approved');
 
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if (select count(*) from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id) < 1 then
     raise exception 'moderated product missing from catalogue';
   end if;
   order_result:=public.rim_market_place_order(v_product_id,2,'market-order-test-001');
-  v_order_id:=(order_result->>'v_order_id')::uuid;
+  v_order_id:=(order_result->>'order_id')::uuid;
   if order_result->>'status'<>'paid' or (order_result->>'replayed')::boolean then raise exception 'market checkout did not post'; end if;
   replay:=public.rim_market_place_order(v_product_id,2,'market-order-test-001');
-  if (replay->>'replayed')::boolean is distinct from true or replay->>'v_order_id'<>v_order_id::text then
+  if (replay->>'replayed')::boolean is distinct from true or replay->>'order_id'<>v_order_id::text then
     raise exception 'market checkout idempotency replay failed';
   end if;
   begin
@@ -47,11 +47,11 @@ begin
     raise exception 'market idempotency key accepted changed quantity';
   exception when invalid_parameter_value then null; end;
   begin
-    perform public.rim_market_place_order(expensive_v_product_id,1,'market-order-test-002');
+    perform public.rim_market_place_order(expensive_product_id,1,'market-order-test-002');
     raise exception 'market checkout allowed insufficient funds';
   exception when check_violation then null; end;
 
-  select * into snapshot from public.rim_market_list_products('',null,30,0) where v_product_id=v_product_id;
+  select * into snapshot from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id;
   if snapshot.stock_quantity<>8 then raise exception 'product stock was not decremented exactly once'; end if;
   select * into snapshot from public.rim_finance_my_accounts() where currency_code='TST';
   if snapshot.balance_minor_units<>3000 then raise exception 'buyer ledger balance incorrect after checkout: %',snapshot.balance_minor_units; end if;
