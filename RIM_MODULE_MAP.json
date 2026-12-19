@@ -82,6 +82,7 @@
       "src/application/imperial-features-controller.js",
       "src/application/imperial-session-controller.js",
       "src/application/legacy-entrypoint-registry.js",
+      "src/application/marketplace-service.js",
       "src/application/mcp-connection-controller.js",
       "src/application/mcp-connection-service.js",
       "src/application/member-card-controller.js",
@@ -135,6 +136,7 @@
       "src/infrastructure/supabase/financial-ledger-repository.js",
       "src/infrastructure/supabase/group-directory-repository.js",
       "src/infrastructure/supabase/group-repository.js",
+      "src/infrastructure/supabase/marketplace-repository.js",
       "src/infrastructure/supabase/message-repository.js",
       "src/infrastructure/supabase/profile-repository.js"
     ],
