@@ -12,7 +12,7 @@ test('app owns nav compose and cabinet routes', () => {
   // class lives in composition modules: // moved to composition: assert.match(app, /ComposeChatService/);
   // class lives in composition modules: // moved to composition: assert.match(app, /ImperialCabinetController/);
   assert.match(shell, /__RIM_NAV_PAGES_OWNED/);
-  assert.match(shell, /__RIM_COMPOSE_CHAT_OWNED/);
+  assert.match(shell, /win\.newDirectChat = async/);
   assert.match(shell, /__RIM_IMPERIAL_CABINET_OWNED/);
   assert.match(shell, /win\.openMorePage =/);
 });
