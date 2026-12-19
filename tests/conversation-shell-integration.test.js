@@ -22,3 +22,15 @@ test('legacy group settings button is gated when shell is owned', () => {
   const legacy = readFileSync(join(root, 'assets/js/legacy/24-rim-architecture-rebuild-2026-11-05.js'), 'utf8');
   assert.match(legacy, /__RIM_CONVERSATION_SHELL_OWNED/);
 });
+
+test('back-to-list invalidates pending navigation and resets timeline for same-chat reopen', () => {
+  const openSurface = readFileSync(join(root, 'src/composition/conversation-open-surface.js'), 'utf8');
+  const timeline = readFileSync(join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
+  const service = readFileSync(join(root, 'src/application/conversation-open-service.js'), 'utf8');
+  assert.match(openSurface, /conversationOpen\.invalidate\(\)/);
+  assert.match(openSurface, /conversationNavigation\.invalidate\(\)/);
+  assert.match(openSurface, /rimResetConversationTimeline/);
+  assert.match(timeline, /win\.rimResetConversationTimeline = resetConversationTimeline/);
+  assert.match(service, /await this\.subscribeMessages\?\.\(\{ force: true \}\)/);
+  assert.match(timeline, /expectedConversationId = null/);
+});
