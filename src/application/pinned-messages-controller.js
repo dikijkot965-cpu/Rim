@@ -24,6 +24,7 @@ export class PinnedMessagesController {
     featureError = null,
     showModal = null,
     windowRef = globalThis.window,
+    documentRef = globalThis.document,
     logger = null
   } = {}) {
     this.client = client;
@@ -36,7 +37,12 @@ export class PinnedMessagesController {
     });
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
+    this.document = documentRef;
     this.logger = logger;
+    this.compactRefreshAt = 0;
+    this.compactConversationId = null;
+    this.compactMessageId = null;
+    this.compactLoading = false;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-pinned-action]');
       if (!button) return;
@@ -52,6 +58,76 @@ export class PinnedMessagesController {
     this.showModal(html);
     const root = this.window?.document?.getElementById?.('modalRoot');
     root?.addEventListener?.('click', this.handleModalAction);
+  }
+
+  async renderCompactBanner({ force = false } = {}) {
+    const conversation = this.getActiveConversation?.();
+    const user = this.getUser?.();
+    const messagesNode = this.document?.getElementById?.('messages');
+    if (!conversation?.id || !user?.id || !messagesNode?.parentNode) return Err(new Error('Нет контейнера для закреплённого сообщения.'));
+    const conversationId = String(conversation.id);
+    const now = Date.now();
+    if (this.compactLoading || (!force && this.compactConversationId === conversationId && now - this.compactRefreshAt < 5000)) {
+      return Ok({ skipped: true });
+    }
+    this.compactLoading = true;
+    this.compactConversationId = conversationId;
+    this.compactRefreshAt = now;
+    try {
+      const { data, error } = await this.client
+        .from('message_pins')
+        .select('message_id,chat_messages(body,sticker_id)')
+        .eq('user_id', user.id)
+        .eq('conversation_id', conversation.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) return Err(error);
+      if (String(this.getActiveConversation?.()?.id || '') !== conversationId) return Ok({ stale: true });
+      const previous = this.document?.getElementById?.('rimPinnedMessageBanner');
+      if (!data?.message_id) {
+        previous?.remove?.();
+        this.compactMessageId = null;
+        return Ok({ visible: false });
+      }
+      const messageId = String(data.message_id);
+      const preview = String(data.chat_messages?.body || data.chat_messages?.sticker_id || 'Вложение').replace(/\s+/g, ' ').trim().slice(0, 180);
+      if (previous && this.compactMessageId === messageId) {
+        const text = previous.querySelector?.('[data-rim-pinned-preview]');
+        if (text) text.textContent = preview;
+        return Ok({ visible: true, messageId, unchanged: true });
+      }
+      const button = this.document.createElement('button');
+      button.type = 'button';
+      button.id = 'rimPinnedMessageBanner';
+      button.className = 'rim-pinned-message-banner';
+      button.setAttribute('aria-label', 'Перейти к закреплённому сообщению');
+      const icon = this.document.createElement('span');
+      icon.className = 'rim-pinned-message-icon';
+      icon.textContent = '📌';
+      const copy = this.document.createElement('span');
+      copy.className = 'rim-pinned-message-copy';
+      const title = this.document.createElement('b');
+      title.textContent = 'Закреплённое сообщение';
+      const body = this.document.createElement('span');
+      body.dataset.rimPinnedPreview = '1';
+      body.textContent = preview;
+      copy.append(title, body);
+      const arrow = this.document.createElement('span');
+      arrow.className = 'rim-pinned-message-arrow';
+      arrow.textContent = '›';
+      button.append(icon, copy, arrow);
+      button.addEventListener('click', () => this.window?.jumpToMessage?.(messageId));
+      previous?.remove?.();
+      messagesNode.parentNode.insertBefore(button, messagesNode);
+      this.compactMessageId = messageId;
+      return Ok({ visible: true, messageId });
+    } catch (error) {
+      this.logger?.warn?.('pinned.compact_banner.failed', { conversationId, message: error?.message || String(error) });
+      return Err(error);
+    } finally {
+      this.compactLoading = false;
+    }
   }
 
   async open() {
