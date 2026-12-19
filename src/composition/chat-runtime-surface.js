@@ -72,6 +72,7 @@ export function bindChatRuntimeSurface({
     },
     client,
     getUser,
+    getActiveConversation,
     getMessages,
     logger
   });
