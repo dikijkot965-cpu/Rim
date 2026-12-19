@@ -1,6 +1,6 @@
 /**
  * Post-auth application bootstrap: hide auth screen, hydrate profile/settings/lists.
- * Classic bootstrap keeps a dual-bind shim until this controller owns initializeApp.
+ * The classic startup trampoline delegates here after the module-ready barrier.
  */
 export class AppBootstrapController {
   constructor({
