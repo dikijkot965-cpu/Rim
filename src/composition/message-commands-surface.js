@@ -34,6 +34,7 @@ export function bindMessageCommandsSurface({
   storage,
   getUser,
   getConversation,
+  getConversations,
   getReplyTarget,
   getMessages,
   setMessages,
@@ -348,11 +349,7 @@ export function bindMessageCommandsSurface({
   });
 
   const resolveMessageById = id => {
-    const rows = [
-      ...(getMessages?.() || []),
-      ...(win.messagesCache || []),
-      ...(win.__RIM_LEGACY_CONTEXT?.getMessages?.() || [])
-    ];
+    const rows = getMessages?.() || [];
     return rows.find(row => String(row.id) === String(id)) || null;
   };
 
@@ -390,7 +387,7 @@ export function bindMessageCommandsSurface({
 
   win.rimForwardChoose = id => {
     const activeId = getConversation?.()?.id;
-    const chatSource = win.__RIM_LEGACY_CONTEXT?.getConversations?.() || win.conversations || [];
+    const chatSource = getConversations?.() || [];
     const chats = (Array.isArray(chatSource) ? chatSource : []).filter(c => String(c.id) !== String(activeId));
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const list = chats.map(c => {
