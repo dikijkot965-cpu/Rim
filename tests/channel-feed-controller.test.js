@@ -578,3 +578,27 @@ test('channel feed controller requires its injected repository client', async ()
   assert.doesNotMatch(source, /__RIM_LEGACY_CONTEXT|window\?\.db|this\.window\?\.db/);
   assert.match(source, /this\.repository\?\.client/);
 });
+
+
+test('channel feed groups posts by date and exposes expanded reactions and post actions', async () => {
+  const documentRef = createDocument({ persistentQueries: true });
+  const shell = createShell({ posts: [
+    { id: 'post-a', author_id: 'owner-1', body: 'First day', created_at: '2026-01-05T08:15:00Z' },
+    { id: 'post-b', author_id: 'owner-1', body: 'Second day', created_at: '2026-01-06T09:30:00Z' }
+  ] });
+  const controller = new ChannelFeedController({
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  await controller.open('ch1');
+  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  assert.equal((html.match(/rim-cf-date-separator/g) || []).length, 2);
+  assert.match(html, /data-rim-cf-action="toggle-reactions"/);
+  assert.match(html, /data-rim-emoji-search/);
+  assert.match(html, /data-rim-cf-action="post-menu"/);
+  assert.match(html, /data-rim-cf-action="copy-post"/);
+  assert.match(html, /data-rim-cf-action="forward-post"/);
+  assert.match(html, /08:15|09:30/);
+  assert.ok((html.match(/data-rim-cf-action="react"/g) || []).length > 100);
+  controller.dispose();
+});
