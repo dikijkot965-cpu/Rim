@@ -113,6 +113,8 @@ test('runtime primary-proof enforcement is feature-gated and fails closed on key
   assert.match(runtime, /requirePrimaryDeviceLinkProof/);
   assert.match(runtime, /This local store does not own the primary E2E device key|Это локальное хранилище не владеет ключом основного E2E-устройства/);
   assert.match(app, /e2eDeviceLinkPrimaryProofEnabled === true/);
+  assert.match(app, /globalThis\.RIM_CONFIG\?\.e2eDeviceLinkPrimaryProofEnabled === true/);
+  assert.match(app, /dataset\?\.e2eDeviceLinkPrimaryProofEnabled === 'true'/);
   assert.match(app, /getDeviceLinkClient: \(\) => container\.get\('e2eDeviceLinkClient'\)/);
 });
 
