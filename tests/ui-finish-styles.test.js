@@ -47,5 +47,5 @@ test('public profile is a full-viewport page on mobile and desktop, not a compac
   const css = await readFile(new URL('../assets/css/rim-ui-finish.css', import.meta.url), 'utf8');
   assert.match(css, /\.modal-backdrop:has\(\.rim-public-profile\)[\s\S]*?padding:\s*0/);
   assert.match(css, /\.modal:has\(\.rim-public-profile\)[\s\S]*?width:\s*100%[\s\S]*?height:\s*100dvh[\s\S]*?max-height:\s*100dvh/);
-  assert.match(css, /#modalRoot \.rim-public-profile\{[\s\S]*?height:\s*100%[\s\S]*?max-height:\s*100%/);
+  assert.match(css, /#modalRoot \.rim-public-profile\s*\{[\s\S]*?height:\s*100%[\s\S]*?max-height:\s*100%/);
 });
