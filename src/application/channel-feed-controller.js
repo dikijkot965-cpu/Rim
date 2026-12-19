@@ -301,6 +301,13 @@ export class ChannelFeedController {
   }
 
   #onInput(event) {
+    const emojiSearch = event.target?.closest?.('[data-rim-emoji-search]');
+    if (emojiSearch && this.boundRoot?.contains?.(emojiSearch)) {
+      const term = String(emojiSearch.value || '').trim().toLocaleLowerCase('ru');
+      const post = emojiSearch.closest?.('.rim-cf-post');
+      for (const choice of post?.querySelectorAll?.('.rim-cf-emoji-grid [data-emoji]') || []) choice.hidden = !!term && !choice.dataset.emoji.toLocaleLowerCase('ru').includes(term);
+      return;
+    }
     const input = event.target?.closest?.('#rimChannelFeedSearch');
     if (!input || !this.boundRoot?.contains?.(input)) return;
     this.#filterFeedPosts(input.value);
