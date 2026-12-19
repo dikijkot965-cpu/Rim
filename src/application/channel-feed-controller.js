@@ -23,7 +23,7 @@ function escapeHtml(value) {
  */
 export function sanitizeChannelMediaUrl(value) {
   const raw = String(value ?? '').trim();
-  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return '';
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw) || raw.includes('\\')) return '';
 
   if (/^https?:\/\//i.test(raw)) {
     try {
