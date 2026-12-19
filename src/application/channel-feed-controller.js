@@ -503,6 +503,10 @@ export class ChannelFeedController {
     if (!user?.id || !postId || !body) return;
     if (Array.from(body).length > 2000) { this.#say('Комментарий не должен превышать 2000 символов.'); return; }
     const channel = this.feedState?.channel || this.channel;
+    if (['required', 'pending'].includes(String(channel?.e2e_mode || '').toLowerCase())) {
+      this.#say('Комментарии с открытым текстом отключены для E2E-канала.');
+      return;
+    }
     if (!(await this.#allowPlaintextChannelOperation(channel, user.id, 'comment'))) return;
     if (String(this.getUser?.()?.id || '') !== String(user.id)
       || String(this.activeChannelId || '') !== String(channel?.id || '')) {
