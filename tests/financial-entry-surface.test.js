@@ -237,6 +237,10 @@ test('RIM Market workspace wires catalogue, seller onboarding, product drafts an
   assert.match(financeSurface, /marketplaceService\.createProduct/);
   assert.match(financeSurface, /data-market-ship/);
   assert.match(financeSurface, /data-market-complete/);
+  assert.match(financeSurface, /data-market-admin-sellers/);
+  assert.match(financeSurface, /data-market-admin-products/);
+  assert.match(financeSurface, /marketplaceService\.listPendingSellers/);
+  assert.match(financeSurface, /marketplaceService\.moderateProduct/);
   assert.match(financeCss, /\.rim-market-product-grid/);
   assert.match(financeCss, /@media\(max-width:760px\)/);
 });
