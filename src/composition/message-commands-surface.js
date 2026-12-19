@@ -158,7 +158,6 @@ export function bindMessageCommandsSurface({
   });
 
   container?.value?.('messageCommands', messageCommands);
-  win.__RIM_MESSAGE_COMMANDS_OWNED = true;
 
   const report = result => reportMessageCommand(result, { notify, logger });
 
@@ -342,12 +341,9 @@ export function bindMessageCommandsSurface({
     logger
   });
   container?.value?.('replyTargets', replyTargets);
-  win.__RIM_REPLY_TARGET_OWNED = true;
   win.setReply = id => replyTargets.setReply(id);
   win.cancelReply = () => replyTargets.cancel();
   lifecycle?.add?.(() => {
-    win.__RIM_MESSAGE_COMMANDS_OWNED = false;
-    win.__RIM_REPLY_TARGET_OWNED = false;
     replyTargets.dispose?.();
   });
 
