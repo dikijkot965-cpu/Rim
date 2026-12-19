@@ -27,9 +27,12 @@ test('modular music mount replaces legacy markup and does not render twice on ta
   assert.match(source, /NavigationSectionController owns tab switching/);
 });
 
-test('legacy music navigation does not invoke its renderer when modular music owns the section', async () => {
-  const source = await read('../assets/js/legacy/21-rim-update-discovery-music.js');
-  assert.match(source, /name==='music'&&!window\.__RIM_MUSIC_OWNED/);
+test('historical music compatibility scripts are excluded from public builds', async () => {
+  const build = await read('../scripts/build-cloudflare.mjs');
+  const surface = await read('../src/composition/features-surface.js');
+  assert.match(build, /assets\/js\/legacy/);
+  assert.match(surface, /section\.replaceChildren\(music\.root\)/);
+  assert.doesNotMatch(surface, /__RIM_MUSIC_OWNED/);
 });
 
 test('feed has an obvious composer and renders channel-origin posts as community cards', async () => {
