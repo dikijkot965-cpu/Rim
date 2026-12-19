@@ -1,3 +1,14 @@
+# 2026-12-19 — New Year experience, reaction reliability and admin announcements
+
+- Persist the exact selected theme in `user_settings.theme_preference`, while retaining the legacy `theme` value for compatibility with the existing database constraint. The migration is applied to the production RIM Supabase project.
+- Make the locally stored theme authoritative over a stale in-memory default and restore the canonical server preference on sign-in, so New Year does not silently revert to Imperial.
+- Extend the winter visual layer across the finance workspace, announcement surfaces, and reaction controls.
+- Add a dedicated New Year reaction category with seasonal symbols and decorations. Tapping an already active reaction now removes it; reaction updates refresh the badges in place instead of reloading the conversation.
+- Keep the reaction picker open when a reaction request fails, show a visible error, and allow retry. Add regression tests for insertion, removal, database failures, picker catalog, and in-place refresh.
+- Add a superadmin notification campaign center with image upload, design presets, delivery mode, earliest delivery time, per-user repeat interval and limit, and pause/resume controls. Campaign and delivery tables use RLS; login claims run as invoker under per-user policies.
+- Seed one active New Year theme invitation. Each account receives its popup at most once, on its first app entry after the campaign becomes active.
+- Campaign timing and repeats are evaluated when a user enters RIM; this iteration does not run a background scheduler for users who remain continuously online.
+
 ## 2026-12-19 — Chat lifecycle, voice recording and reactions
 
 - Serialize Supabase Realtime channel teardown so reopening the same direct conversation cannot attach a new subscription while the previous channel with the same topic is still being removed.
