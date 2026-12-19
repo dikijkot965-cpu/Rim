@@ -12,7 +12,7 @@
 - Production migration `20261218194317_rim_public_group_directory_read_rpc` adds `rim_group_directory_list`, a SECURITY DEFINER projection that returns only public group ID, title, description, avatar path, creation time and the caller's membership bit.
 - The client repository now calls this RPC and does not SELECT from either table. Authenticated has no SELECT on `conversations`; `conversation_members` retains its pre-existing authenticated SELECT grant under RLS policy `Members can view conversation members`, whose predicate is `is_conversation_member(conversation_id)`. That policy was not changed and the catalogue does not query the table directly. No new table grants were added. Live checks confirmed anon EXECUTE=false and authenticated EXECUTE=true.
 - The RPC filters private, secret and pending/required E2E groups, requires `auth.uid()`, bounds search length, page size and offset, and pins an empty search_path.
-- Production migration parity: 212 applied / 212 local SQL sources / 212 exact matches. `db_push_allowed=false`.
+- Production migration parity: 214 applied / 214 local SQL sources / 214 exact matches. `db_push_allowed=false`.
 
 ## Group discovery continuation — 2026-12-18
 
@@ -26,7 +26,7 @@
 - Applied production migration `20261218193024_rim_public_group_secret_scope_guard`. The active `conversations_read_access` policy now allows public discovery only for non-private, non-secret groups outside pending/required E2E; existing members and creators retain their access.
 - Hardened `rim_group_join_public` with an independent secret/E2E check under row lock; group-ban enforcement and idempotent membership insertion remain intact. Catalog checks confirm anon EXECUTE=false and authenticated EXECUTE=true.
 - Production currently has no public secret groups and no public pending/required E2E groups. This was a preventive boundary correction, not evidence of an existing exposed secret group.
-- Migration ledger parity: 212/212/212; broad db push remains blocked.
+- Migration ledger parity: 214/214/214; broad db push remains blocked.
 
 - Custom bot runtime delivery reliability: the isolated runtime now tracks asynchronous `sendMessage` and `setMyCommands` bridge calls and waits for outstanding calls before acknowledging a queue update. Regression tests cover nested bridge calls and rejection propagation. This remains source-level only until the dedicated runtime host is provisioned; production currently has queued updates awaiting that host.
 ## Engineering continuation — 2026-12-18
@@ -35,7 +35,7 @@
 - Bot scheduling no longer combines the last and first pages in one poll. A short final page resets the cursor; the next tick starts from the first page. Unit coverage verifies the cursor boundary and duplicate-free rotation.
 - Root `npm run verify` now includes `npm run check:bot-runtime`, which syntax-checks `bot-runtime/server.mjs`.
 - Zlydia E2E scope hardening migration `20261218153228` and install-scoped statistics migration `20261218154535` are both applied and present in the executable migration set. PostgreSQL 17 integration exercised protected scopes and verified that ordinary-group statistics are collected only when Zlydia is installed.
-- Production Supabase migration history now reports 212 applied migrations; latest version is `20261218194317_rim_public_group_directory_read_rpc`. The active `conversations_read_access` policy now excludes secret and pending/required E2E groups from public discovery, while preserving member/creator access. The public-join RPC independently checks the same privacy boundary and group bans. The custom bot runtime host is still not provisioned.
+- Production Supabase migration history now reports 214 applied migrations; latest version is `20261219143747_rim_admin_notification_campaigns_v1`. The active `conversations_read_access` policy now excludes secret and pending/required E2E groups from public discovery, while preserving member/creator access. The public-join RPC independently checks the same privacy boundary and group bans. The custom bot runtime host is still not provisioned.
 - Final verification on application commit `36cc08514868a9b63e48ed4376c6ac30e2d6187b`: full build run 3462 passed (1,865/1,865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, architecture/syntax checks, Cloudflare build/package, Docker image build and container smoke tests). Platform-hardening run 775 passed; security SQL integration run 698 passed all 28 steps; Pages deployment run 3033 succeeded. Release publishing was skipped, as expected for a non-release commit. The Docker smoke test initially caught a missing `worker-utils.mjs` copy in the runtime image; the Dockerfile was corrected and the rerun passed.
 
 ## Security review — 2026-12-18
@@ -48,14 +48,14 @@
 ## Current production state — 2026-12-18
 
 - Zlydya engineering batch on `main`: owner profile editor is exposed from Settings with avatar preview; the Russian-first command runtime, moderation aliases, automatic reply-parent trigger, onboarding copy and group-analytics RPC are deployed under production migrations `20261218083541`, `20261218084124`, `20261218084224`, `20261218085319` and `20261218085334`. The analytics RPC is owner/admin-only and rejects pending/required E2E and secret groups. Separate profile/owner-navigation SQL remains under `supabase/archive/unapplied/` pending isolated validation and explicit deployment.
-- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 212 applied migrations / 212 local SQL sources / 212 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
+- Read-only Supabase migration-history verification confirmed production migrations `20261218085319_rim_zladen_russian_onboarding_copy` and `20261218085334_rim_zladen_group_analytics_rpc` are applied. The production ledger and module map were reconciled to 214 applied migrations / 214 local SQL sources / 214 exact matches. `db_push_allowed` remains false pending the separate live-schema replay and equivalence gate.
 
 - Telegram private bot: `telegram-channel-bridge` v15 is ACTIVE; `telegram-auth` v12. Private-chat image transport (JPG/PNG/WEBP/GIF, max 5 MiB) is implemented in source and its production migration 20261217123559 is applied. Edge Function v15 is deployed and ACTIVE; live linked-user acceptance remains outstanding. Video/audio/arbitrary documents and edit/delete synchronization remain unsupported. the latest five dispatch calls returned HTTP 200 with sent=0/failed=0. Production has zero active bot links and zero channel mappings, so linked-user acceptance remains outstanding.
 
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 212 applied production migrations; 212 local SQL sources; 212 exact version matches; db push blocked.
+- Production migration ledger: 214 applied production migrations; 214 local SQL sources; 214 exact version matches; db push blocked.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
 - Latest applied production migration: `20261218194317_rim_public_group_directory_read_rpc`; `db_push_allowed=false`.
 - E2E production backend: `rim-e2e-device-link` v3 and `rim-e2e-relay` v4 are ACTIVE with `verify_jwt=true`; both deployed entrypoints match `main` byte-for-byte. The primary-device approval-key migration is applied and the approval-key columns are present. Real two-account/device acceptance remains outstanding.
