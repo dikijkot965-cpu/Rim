@@ -3551,6 +3551,14 @@ body:not(.rim-app-ready) #app{display:none!important}
 @media(max-width:480px){#modalRoot .modal:has(.rim-settings-shell){width:calc(100vw - 20px);padding:14px}}
 
 
+/* Message gestures and forward composer. */
+#messages .message{touch-action:pan-y}
+#messages .message.rim-swipe-reply-confirmed{animation:rim-swipe-reply-confirm .42s ease}
+@keyframes rim-swipe-reply-confirm{0%{transform:translateX(0)}35%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+.rim-forward-composer{display:grid;gap:8px;margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}
+.rim-forward-caption-label{font-size:12px;color:var(--muted)}
+.rim-forward-caption{width:100%;min-height:62px;resize:vertical}
+
 /* RIM chat/profile polish — 2026-12-18 */
 .chat-head-info{cursor:pointer}
 .chat-head-info:focus-visible,#chatHeadAvatar[role="button"]:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:12px}
