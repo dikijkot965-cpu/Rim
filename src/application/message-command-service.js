@@ -217,13 +217,13 @@ export class MessageCommandService {
     }
     const policy = this.assertSendPolicy(targetConversation.id);
     if (!policy.ok) return policy;
-    const randomId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
+    const randomId = globalThis.crypto?.randomUUID?.() || ('00000000-0000-4000-8000-' + Math.floor(Math.random() * 0xffffffffffff).toString(16).padStart(12, '0'));
     const result = await this.sendText(rawBody, {
       fromOutbox: true,
       conversationId: String(targetConversation.id),
       conversationType: targetConversation.type,
       ...(targetConversation.type === 'group' ? { conversationIsPrivate: targetConversation.is_private } : {}),
-      outboxId: 'channel-forward-' + randomId,
+      outboxId: randomId,
       expectedUserId: String(user.id)
     });
     if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
