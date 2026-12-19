@@ -16,6 +16,22 @@ function resultValue(result, fallback) {
   return result.value ?? fallback;
 }
 
+function applyLatestMessage(chat, message) {
+  if (!chat || !message?.created_at) return false;
+  const incomingTime = new Date(message.created_at).getTime();
+  const currentTime = conversationActivityTime(chat);
+  if (!Number.isFinite(incomingTime)) return false;
+  const incomingId = String(message.id ?? '');
+  const currentId = String(chat._rimLastMessageId ?? '');
+  const isNewer = incomingTime > currentTime
+    || (incomingTime === currentTime && (!currentId || incomingId.localeCompare(currentId) > 0));
+  if (!isNewer) return false;
+  chat._rimLastMessageAt = message.created_at;
+  chat._rimLastMessageId = message.id || null;
+  chat._rimLastMessagePreview = messagePreview(message);
+  return true;
+}
+
 export class ConversationStateController {
   constructor({ repository, client, getConversations, getUser, getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }) {
     this.repository = repository;
@@ -47,9 +63,10 @@ export class ConversationStateController {
     if (!id) return;
     const chat = (this.getConversations?.() || []).find(row => String(row.id) === String(id));
     if (!chat) return;
-    chat._rimLastMessageAt = message?.created_at || new Date().toISOString();
-    chat._rimLastMessageId = message?.id || null;
-    chat._rimLastMessagePreview = messagePreview(message);
+    applyLatestMessage(chat, {
+      ...message,
+      created_at: message?.created_at || new Date().toISOString()
+    });
     this.sort();
     try { this.renderList?.(); } catch { /* ignore */ }
   }
@@ -81,9 +98,7 @@ export class ConversationStateController {
       for (const chat of rows) {
         const message = latest.get(String(chat.id));
         if (!message) continue;
-        chat._rimLastMessageAt = message.created_at;
-        chat._rimLastMessageId = message.id;
-        chat._rimLastMessagePreview = messagePreview(message);
+        applyLatestMessage(chat, message);
       }
       this.sort();
       try { this.renderList?.(); } catch { /* ignore */ }
@@ -169,9 +184,10 @@ export class ConversationStateController {
     if (!chat) return;
 
     if (event === 'INSERT') {
-      chat._rimLastMessageAt = message.created_at || new Date().toISOString();
-      chat._rimLastMessageId = message.id || null;
-      chat._rimLastMessagePreview = messagePreview(message);
+      applyLatestMessage(chat, {
+        ...message,
+        created_at: message.created_at || new Date().toISOString()
+      });
       if (String(message.sender_id) !== String(this.getUser?.()?.id) && String(this.getActiveConversation?.()?.id) !== String(chat.id)) {
         chat._rimUnreadCount = (Number(chat._rimUnreadCount) || 0) + 1;
       }
