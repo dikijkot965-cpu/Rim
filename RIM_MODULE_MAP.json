@@ -116,6 +116,7 @@
       "src/application/tabbar-controller.js",
       "src/application/telegram-auth-service.js",
       "src/application/typing-presence-controller.js",
+      "src/application/username-market-service.js",
       "src/application/viewport-controller.js",
       "src/application/voice-message-controller.js",
       "src/application/zladen-bot-service.js",
@@ -138,7 +139,8 @@
       "src/infrastructure/supabase/group-repository.js",
       "src/infrastructure/supabase/marketplace-repository.js",
       "src/infrastructure/supabase/message-repository.js",
-      "src/infrastructure/supabase/profile-repository.js"
+      "src/infrastructure/supabase/profile-repository.js",
+      "src/infrastructure/supabase/username-market-repository.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -226,12 +228,17 @@
       "tests/rim-mcp-oauth-bridge.test.js",
       "tests/sql/channel-securities-market.integration.sql",
       "tests/sql/public-group-discovery-privacy.integration.sql",
+      "tests/sql/username-market.integration.sql",
       "tests/typing-presence-transport-recovery.test.js",
+      "tests/username-market-migration.test.js",
+      "tests/username-market-service.test.js",
+      "tests/username-market-workspace-ui.test.js",
       "tests/username-marketplace-domain.test.js",
       "tests/youtube-music-catalog.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
+      "supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql",
       "supabase/migrations/20261209063034_rim_banking_directory_v1.sql",
       "supabase/migrations/20261209100623_rim_e2e_remove_legacy_direct_invitation_acceptance.sql",
       "supabase/migrations/20261209101443_rim_e2e_primary_device_link_proof.sql",
@@ -1222,7 +1229,7 @@
     "moderation_gate": "Only active, moderated products may be surfaced to RIN; draft and unmoderated listings are rejected."
   },
   "username_exchange_audit": {
-    "status": "audit_only_no_production_mutation",
+    "status": "staged_implementation_not_production_applied",
     "schema_sources": [
       "public.profiles.username",
       "public.channels.username",
@@ -1238,8 +1245,20 @@
       "system_bot_registry": 1
     },
     "cross_namespace_collision_groups": 2,
-    "blocker": "Global namespace collisions and profile-alias transfer semantics must be resolved before listing or purchase RPCs are enabled.",
-    "document": "docs/USERNAME_EXCHANGE_AUDIT.md"
+    "collision_handling": "Existing cross-namespace collisions are quarantined in rim_private.username_registry_conflicts and cannot be listed or claimed.",
+    "transfer_semantics": "User sellers must select a replacement handle; buyer Ledger transfer and profile-handle change are atomic. Platform inventory is superadmin-only and globally checked.",
+    "migration": "supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql",
+    "service": "src/application/username-market-service.js",
+    "repository": "src/infrastructure/supabase/username-market-repository.js",
+    "workspace": "Finance → Exchanges → Биржа имён",
+    "tests": [
+      "tests/username-market-migration.test.js",
+      "tests/username-market-service.test.js",
+      "tests/username-market-workspace-ui.test.js",
+      "tests/sql/username-market.integration.sql"
+    ],
+    "blocker": "Run isolated PostgreSQL 17 integration and revalidate the live schema before production migration apply.",
+    "document": "docs/RIM_USERNAME_MARKET.md"
   },
   "iteration_243": {
     "scope": "Local music library: File System Access API folder handles, explicit refresh and Android MediaStore bridge source",
