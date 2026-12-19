@@ -167,7 +167,7 @@ test('channel owner settings expose the Telegram-to-RIM bridge controls', () => 
 test('channel settings controller wires Telegram bridge create, toggle and delete actions', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
-  for (const action of ['telegram-bridge-create', 'telegram-bridge-toggle', 'telegram-bridge-delete']) assert.ok(source.includes(action));
+  for (const action of ['telegram-bridge-create', 'telegram-bridge-toggle', 'telegram-bridge-direction', 'telegram-bridge-delete']) assert.ok(source.includes(action));
   assert.match(source, /functions\?\.invoke/);
 });
 
