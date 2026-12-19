@@ -28,4 +28,5 @@ test('live lab reports telemetry persistence separately from Relay and decrypt s
   assert.ok(source.includes('onE2ELabAuditResult'));
   assert.ok(!source.includes("recordLabEvent('lab_test_received'"));
   assert.ok(!source.includes('runtime.dispose()'));
+  assert.ok(source.includes("el('button', 'Очистить журнал', 'action-btn')"));
 });
