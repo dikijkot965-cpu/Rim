@@ -1,3 +1,11 @@
+# 2026-12-19 — Collapse classic bootstrap UI implementations into fail-visible trampolines
+
+- Remove duplicate sign-in, sign-up and password-recovery network handlers from `rim-runtime-bootstrap.js`; `AuthFormController` is authoritative.
+- Remove duplicate profile lookup from the bootstrap; `ProfileRepository`/`ConversationSessionSurface` owns profile batching.
+- Replace classic message-key, composer sizing, reply, sticker, section-navigation and modal DOM implementations with explicit readiness-gated delegates.
+- Remove classic modal HTML construction with inline `onclick` handling; `ShellModalController` owns the modal root and restores globals on disposal.
+- Keep small fail-visible stubs so an unavailable modular surface produces an explicit status instead of silently running a second implementation.
+
 # 2026-12-19 — Remove auth/profile/appearance ownership flags and duplicate queries
 
 - Replace auth, sign-out, profile and appearance ownership-flag checks with direct function-identity delegation.
