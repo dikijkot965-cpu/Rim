@@ -586,8 +586,12 @@ async function handlePublishRimPost(user: any, body: Record<string, unknown>) {
       if (!Number.isSafeInteger(chatId) || chatId === 0) throw new Error("telegram_outbound_chat_id_invalid");
 
       if (post.image_path) {
+        const imagePath = String(post.image_path);
+        if (!imagePath.startsWith("channels/" + String(post.channel_id) + "/") || imagePath.includes("..") || imagePath.includes("\\\\")) {
+          throw new Error("telegram_outbound_media_path_invalid");
+        }
         const { data: signed, error: signedError } = await db.storage.from("chat-files")
-          .createSignedUrl(String(post.image_path), 120);
+          .createSignedUrl(imagePath, 120);
         if (signedError || !signed?.signedUrl) throw new Error("telegram_outbound_media_sign_failed");
         const isGif = String(post.image_path).toLowerCase().endsWith(".gif");
         const mediaResult = await telegram(isGif ? "sendAnimation" : "sendPhoto", {
