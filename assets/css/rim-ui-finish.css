@@ -184,3 +184,63 @@ textarea {
     border-radius: 10px;
   }
 }
+
+
+/* Primary navigation and conversation rows: clear state without changing layout. */
+#sidebar > .tabbar {
+  background: var(--panel);
+  border-bottom-color: var(--border);
+}
+
+#sidebar > .tabbar > button {
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 650;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+#sidebar > .tabbar > button[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--gold) 48%, var(--border));
+  background: color-mix(in srgb, var(--gold) 16%, var(--panel2));
+  color: var(--gold2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+}
+
+.chat-item {
+  min-width: 0;
+  transition: background-color .14s ease, border-color .14s ease;
+}
+
+.chat-item:not(.active):hover {
+  background: color-mix(in srgb, var(--panel2) 64%, transparent);
+}
+
+.chat-item:focus-visible {
+  outline: 2px solid var(--gold2);
+  outline-offset: -3px;
+}
+
+.chat-item-info,
+.chat-item-name,
+.chat-item-preview {
+  min-width: 0;
+}
+
+.chat-head-actions .icon-btn {
+  touch-action: manipulation;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.message a {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sidebar > .tabbar > button,
+  .chat-item {
+    transition: none;
+  }
+}

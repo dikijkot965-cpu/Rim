@@ -34,3 +34,10 @@ test('chat header exposes the disabled call placeholder before the overflow menu
   assert.match(html.slice(call, call + 320), /disabled/);
   assert.match(html.slice(call, call + 320), /aria-label="Звонки пока недоступны"/);
 });
+
+
+test('primary navigation is exposed as a labelled landmark with a current page', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<nav class="tabbar" aria-label="Основная навигация">/);
+  assert.match(html, /id="tabChats" aria-current="page"/);
+});
