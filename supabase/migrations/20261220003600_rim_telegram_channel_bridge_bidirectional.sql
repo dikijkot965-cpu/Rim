@@ -43,10 +43,15 @@ begin
   end if;
 
   if not exists (
-    select 1 from public.rim_telegram_channel_bridges b
-    where b.id = p_bridge_id and b.is_active = true and b.sync_rim_to_telegram = true
+    select 1
+    from public.rim_telegram_channel_bridges b
+    join public.channel_posts p on p.id = p_rim_post_id and p.channel_id = b.rim_channel_id
+    join public.channels c on c.id = b.rim_channel_id and c.owner_id = b.owner_id and c.e2e_mode = 'off'
+    where b.id = p_bridge_id
+      and b.is_active = true
+      and b.sync_rim_to_telegram = true
   ) then
-    raise exception 'telegram_bridge_inactive' using errcode = '42501';
+    raise exception 'telegram_bridge_post_scope_invalid' using errcode = '42501';
   end if;
 
   insert into public.rim_telegram_bridge_outbound_deliveries(bridge_id, rim_post_id, status)
