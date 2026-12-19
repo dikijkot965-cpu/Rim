@@ -326,7 +326,7 @@ export class ChannelFeedController {
         const target = form?.querySelector?.('[data-rim-cf-reply-target]');
         const preview = form?.querySelector?.('[data-rim-cf-reply-preview]');
         if (target) target.value = '';
-        if (preview) { preview.hidden = true; preview.textContent = ''; }
+        if (preview) { preview.hidden = true; const label = preview.querySelector?.('span'); if (label) label.textContent = ''; }
         break;
       }
       case 'load-older':
@@ -473,7 +473,8 @@ export class ChannelFeedController {
     if (target) target.value = String(comment.dataset.rimCommentId || '');
     if (preview) {
       const body = comment.querySelector?.('.rim-cf-comment-body')?.textContent || 'Комментарий';
-      preview.textContent = 'Ответ на: ' + String(body).trim().slice(0, 140);
+      const label = preview.querySelector?.('span');
+      if (label) label.textContent = 'Ответ на: ' + String(body).trim().slice(0, 140);
       preview.hidden = false;
     }
     const input = form.querySelector?.('input.field');
