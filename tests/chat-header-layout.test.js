@@ -154,3 +154,13 @@ test('winter theme cache keys and full application palette are published', () =>
   assert.match(finishCss, /@keyframes rimHolidayLights/);
   assert.match(finishCss, /rimSnowDrift/);
 });
+
+
+test('full-bleed chat focus hides the global RIM brand bar and shell enters focus before history loading', () => {
+  assert.match(baseCss, /#app\\.rim-chat-focus > \\.topbar\\s*\\{display:none!important\\}/);
+  assert.match(shellSource, /openMobileShell\\(\\)[\\s\\S]*?app\\?\\.classList\\?\\.add\\?\\.\\('rim-chat-focus'\\)/);
+  const openService = readFileSync(new URL('../src/application/conversation-open-service.js', import.meta.url), 'utf8');
+  assert.ok(openService.indexOf('applyAfterSelection(chat') < openService.indexOf('await this.loadMessages(chat)'));
+  const openSurface = readFileSync(new URL('../src/composition/conversation-open-surface.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(openSurface, /conversationShell\\?\\.applyAfterSelection\\?\\.\\(activeAfterOpen/);
+});
