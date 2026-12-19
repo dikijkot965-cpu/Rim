@@ -6,16 +6,17 @@
 set role authenticated;
 do $market$
 declare
-  seller_id uuid; v_product_id uuid; expensive_product_id uuid;
+  v_seller_id uuid; v_product_id uuid; expensive_product_id uuid;
   order_result jsonb; replay jsonb; v_order_id uuid; snapshot record;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
   seller_user constant uuid:='00000000-0000-4000-8000-000000000002';
   buyer_user constant uuid:='00000000-0000-4000-8000-000000000003';
 begin
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  seller_id:=public.rim_market_register_seller('Test Seller','Seller profile for isolated integration tests');
+  v_seller_id:=public.rim_market_register_seller('Test Seller','Seller profile for isolated integration tests');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
-  if not public.rim_market_admin_review_seller(seller_id,'active') then raise exception 'seller approval failed'; end if;
+  if (select count(*) from public.rim_market_admin_list_pending_sellers(20) s where s.seller_id=v_seller_id)<>1 then raise exception 'pending seller moderation queue is incomplete'; end if;
+  if not public.rim_market_admin_review_seller(v_seller_id,'active') then raise exception 'seller approval failed'; end if;
 
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
   v_product_id:=public.rim_market_create_product(
@@ -28,6 +29,7 @@ begin
     null,'TST',999999::bigint,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0::smallint,false
   );
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
+  if (select count(*) from public.rim_market_admin_list_pending_products(20) p where p.product_id in (v_product_id,expensive_product_id))<>2 then raise exception 'pending product moderation queue is incomplete'; end if;
   perform public.rim_market_admin_moderate_product(v_product_id,'active','approved');
   perform public.rim_market_admin_moderate_product(expensive_product_id,'active','approved');
 
