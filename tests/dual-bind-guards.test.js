@@ -38,8 +38,8 @@ test('legacy dual-binds respect modular ownership flags for chat info and shell 
 
 test('composition roots claim ownership flags for settings surface and chat audience', () => {
   const audience = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
-  assert.match(audience, /__RIM_CHAT_INFO_OWNED/);
-  assert.match(audience, /__RIM_PINNED_MESSAGES_OWNED/);
+  assert.match(audience, /win\\.openChatInfo = async/);
+  assert.match(audience, /win\\.openPinnedMessages = async/);
 
   const settings = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
   assert.match(settings, /__RIM_APPEARANCE_OWNED/);
