@@ -50,3 +50,49 @@ test('dashboardStats aggregates RPC payloads', async () => {
   assert.equal(result.value.stats.users_total, 10);
   assert.equal(result.value.series.length, 1);
 });
+
+test('notification campaign creation validates schedule and persists its presentation contract', async () => {
+  let payload = null;
+  const service = new AdminCommandService({
+    client: {
+      from(table) {
+        assert.equal(table, 'rim_admin_notification_campaigns');
+        return {
+          insert(value) { payload = value; return this; },
+          select() { return this; },
+          single: async () => ({ data: { id: 'campaign-1', ...payload }, error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.createNotificationCampaign({
+    title: 'Новогоднее оформление',
+    body: 'Выберите праздничную тему.',
+    design: 'aurora',
+    deliveryMode: 'popup',
+    startsAt: '2026-12-19T15:00:00.000Z',
+    repeatIntervalMinutes: 1440,
+    maxDeliveries: 2,
+    active: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(payload.created_by, 'admin-1');
+  assert.equal(payload.design, 'aurora');
+  assert.equal(payload.delivery_mode, 'popup');
+  assert.equal(payload.repeat_interval_minutes, 1440);
+  assert.equal(payload.max_deliveries, 2);
+});
+
+test('notification campaign management fails closed for non-admin users', async () => {
+  let touched = false;
+  const service = new AdminCommandService({
+    client: { from() { touched = true; throw new Error('must not query'); } },
+    getUser: () => ({ id: 'user-1' }),
+    canManage: () => false
+  });
+  const result = await service.listNotificationCampaigns();
+  assert.equal(result.ok, false);
+  assert.equal(touched, false);
+});
