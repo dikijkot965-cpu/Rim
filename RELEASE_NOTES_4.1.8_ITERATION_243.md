@@ -52,3 +52,7 @@ The repository has no Android/Gradle/Capacitor host project. The Kotlin bridge s
 ## Release gate — browser bundle rebuild
 
 This commit explicitly opts in to the verified release workflow. The generated browser bundle must be rebuilt from the current modular sources and published only after the full verification job succeeds.
+
+## Verified publication safety
+
+The publisher now compares every generated browser asset and its source inputs before reusing a verified build on a newer main commit. It may carry generated assets forward only when those inputs are unchanged; it preserves unrelated commits and refuses publication if any browser input moved.
