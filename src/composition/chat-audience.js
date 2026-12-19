@@ -38,7 +38,6 @@ export function bindChatAudience({
     logger
   });
   container?.value?.('chatInfo', chatInfo);
-  win.__RIM_CHAT_INFO_OWNED = true;
   win.openChatInfo = async () => {
     const result = await chatInfo.open();
     if (!result.ok && result.error?.message) notify?.(result.error.message);
@@ -49,7 +48,6 @@ export function bindChatAudience({
     if (!result.ok && result.error?.message) notify?.(result.error.message);
     return result;
   };
-  lifecycle?.add?.(() => { win.__RIM_CHAT_INFO_OWNED = false; });
 
   const pinnedMessages = new PinnedMessagesController({
     client,
