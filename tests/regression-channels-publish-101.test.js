@@ -7,8 +7,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('bootstrap channel load/create are stubs under ownership flags', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
   const surface = readFileSync(join(root, 'src/composition/channels-surface.js'), 'utf8');
-  assert.match(surface, /__RIM_CHANNEL_DIRECTORY_OWNED/);
-  assert.match(surface, /__RIM_CHANNEL_COMMANDS_OWNED/);
+  assert.match(surface, /win\.loadChannels/);
+  assert.match(surface, /win\.createChannel/);
+  assert.doesNotMatch(surface, /__RIM_CHANNEL_DIRECTORY_OWNED|__RIM_CHANNEL_COMMANDS_OWNED/);
   assert.doesNotMatch(boot, /from\("channels"\)\s*\.select\("\*"\)/);
 });
 test('channel feed exposes publish and react', () => {
