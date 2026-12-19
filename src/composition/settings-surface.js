@@ -54,7 +54,6 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('appearance', appearancePreferences);
-  win.__RIM_APPEARANCE_OWNED = true;
   win.applyTheme = () => appearancePreferences.applyTheme();
   win.applyLanguage = () => appearancePreferences.applyLanguage();
   win.changeTheme = value => appearancePreferences.changeTheme(value);
@@ -62,7 +61,6 @@ export function bindSettingsSurface({
   win.saveSettings = () => appearancePreferences.saveSettings();
   win.loadSettings = async () => appearancePreferences.loadFromServer();
   try { appearancePreferences.bootstrap(); } catch { /* ignore */ }
-  lifecycle?.add?.(() => { win.__RIM_APPEARANCE_OWNED = false; });
 
   const isE2EDeviceLinkEnabled = () => e2eRuntime?.requirePrimaryDeviceLinkProof === true;
   const requireE2EDeviceLinkEnabled = () => {
@@ -374,7 +372,6 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('profile', profileController);
-  win.__RIM_PROFILE_OWNED = true;
   win.openProfile = () => profileController.open();
   win.openUserProfile = userId => profileController.openPublicProfile(userId);
   win.openProfileById = win.openUserProfile;
@@ -396,7 +393,7 @@ export function bindSettingsSurface({
     return result;
   };
   win.saveProfileEnhanced = win.saveProfile;
-  lifecycle?.add?.(() => { win.__RIM_PROFILE_OWNED = false; profileController.dispose?.(); });
+  lifecycle?.add?.(() => { profileController.dispose?.(); });
 
   win.rimSavePrivacy = async () => privacySettings.saveFromDom({
     showOnline: !!doc.getElementById('rimOnline')?.checked,
