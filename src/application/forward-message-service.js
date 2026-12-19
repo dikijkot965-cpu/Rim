@@ -37,8 +37,7 @@ export class ForwardMessageService {
       const button = event.target?.closest?.('[data-rim-forward-action]');
       if (!button) return;
       if (button.dataset?.rimForwardAction === 'choose') {
-        const item = button.closest?.('[data-rim-forward-item]');
-        const hideSender = Boolean(item?.querySelector?.('#rimForwardHideSender')?.checked);
+        const hideSender = Boolean(this.document?.getElementById?.('rimForwardHideSender')?.checked);
         const caption = String(this.document?.getElementById?.('rimForwardCaption')?.value || '').trim().slice(0, 1000);
         this.window?.rimForwardMessage?.(button.dataset.messageId || '', button.dataset.conversationId || '', hideSender, caption);
       }
