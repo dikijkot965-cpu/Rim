@@ -636,7 +636,15 @@ export class MessageCommandService {
         userId: context.value.user.id,
         emoji: value
       });
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        const conversationId = context.value.conversation.id;
+        if (typeof this.refreshReactions === 'function') {
+          try { await this.refreshReactions(conversationId); }
+          catch { await this.refreshIfCurrent(conversationId); }
+        } else {
+          await this.refreshIfCurrent(conversationId);
+        }
+      }
       return result;
     });
   }
