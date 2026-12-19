@@ -200,7 +200,7 @@ export class VoiceMessageController {
         this.recordBtn.title = 'Остановить запись';
         this.recordBtn.setAttribute?.('aria-label', 'Остановить запись голосового сообщения');
       }
-      this.notify('Идёт запись. Нажмите ■ для остановки, затем отдельно подтвердите отправку.');
+      this.notify('Идёт запись. Нажмите ■ для предпрослушивания или «Отменить запись» для удаления.');
     } catch (error) {
       this.starting = false;
       this.recordStream?.getTracks?.().forEach(track => track.stop());
