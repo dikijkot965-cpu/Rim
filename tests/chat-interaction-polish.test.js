@@ -69,8 +69,11 @@ test('direct header strips information and pinned shortcuts while preserving sea
   const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
   assert.match(shell, /Информация о переписке/);
   assert.match(shell, /pinnedShortcut/);
-  assert.match(shell, /rim-chat-call-placeholder/);
+  assert.match(shell, /getEl\('rimChatCallPlaceholder'\)/);
+  assert.match(shell, /call\.disabled = true/);
   assert.match(shell, /rimChatMoreBtn/);
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /class="icon-btn rim-chat-call-placeholder"/);
   const css = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(css, /\.rim-msg-react-bar\{[\s\S]*?grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/);
   assert.match(css, /\.rim-msg-sheet-item\{[\s\S]*?min-height:46px/);
