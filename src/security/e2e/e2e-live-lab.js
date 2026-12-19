@@ -190,7 +190,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
     finally { setBusy(false); }
   });
   let onE2EMessage = () => {};
-  close.addEventListener('click', () => { void runtime.dispose(); windowRef.removeEventListener('rim:e2e-message', onE2EMessage); panel.remove(); style.remove(); });
+  close.addEventListener('click', () => { windowRef.removeEventListener('rim:e2e-message', onE2EMessage); panel.remove(); style.remove(); });
 
   onE2EMessage = event => {
     const detail = event?.detail || {};
