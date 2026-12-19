@@ -36,7 +36,7 @@ export class ImperialFeaturesController {
   }
 
   #user() {
-    return this.getUser?.() || this.window?.currentUser || null;
+    return this.getUser?.() || null;
   }
 
   async openBulletinBoard() {
