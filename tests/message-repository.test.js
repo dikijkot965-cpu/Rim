@@ -163,3 +163,37 @@ test('getAround loads a bounded chronological window around a search hit', async
   assert.ok(calls.some(row => row[0] === 'before' && row[1] === 'or' && /id\.lt\.m1/.test(row[2])));
   assert.ok(calls.some(row => row[0] === 'after' && row[1] === 'or' && /id\.gt\.m1/.test(row[2])));
 });
+
+
+test('message repository applies its configured timeout to write operations', async () => {
+  const stalled = () => new Promise(() => {});
+  const query = {
+    upsert() { return this; },
+    insert() { return this; },
+    update() { return this; },
+    delete() { return this; },
+    select() { return this; },
+    eq() { return this; },
+    maybeSingle: stalled,
+    single: stalled
+  };
+  const repository = new MessageRepository({ from: () => query }, { requestTimeoutMs: 5 });
+
+  const results = await Promise.all([
+    repository.insert({ sender_id: 'u1', conversation_id: 'c1', body: 'offline retry', client_message_id: 'stable-1' }),
+    repository.insert({ sender_id: 'u1', conversation_id: 'c1', body: 'ordinary message' }),
+    repository.update('m1', 'u1', 'edited', 'c1'),
+    repository.remove('m1', 'u1', 'c1'),
+    repository.react({ messageId: 'm1', userId: 'u1', emoji: '👍' })
+  ]);
+
+  for (const result of results) {
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /время ожидания/);
+  }
+});
+
+test('message repository falls back to the default timeout for invalid timeout configuration', async () => {
+  const repository = new MessageRepository({}, { requestTimeoutMs: 0 });
+  assert.equal(repository.requestTimeoutMs, 12000);
+});
