@@ -118,6 +118,7 @@ export class ChannelFeedController {
     this.keydownHandler = this.#onKeydown.bind(this);
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
+    this.mediaViewerReturnFocus = null;
     this.window?.addEventListener?.('keydown', this.keydownHandler);
     this.boundRoot = null;
   }
@@ -499,6 +500,7 @@ export class ChannelFeedController {
       type: String(node.tagName || '').toLowerCase() === 'video' ? 'video' : 'image'
     })).filter(item => item.url);
     const existing = items.findIndex(item => item.url === source);
+    this.mediaViewerReturnFocus = this.document?.activeElement || null;
     this.mediaViewerItems = items.length ? items : [{ url: source, alt, type }];
     if (existing < 0) this.mediaViewerItems.push({ url: source, alt, type });
     this.mediaViewerIndex = existing < 0 ? this.mediaViewerItems.length - 1 : existing;
@@ -546,13 +548,25 @@ export class ChannelFeedController {
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
     this.document?.body?.classList?.remove?.('rim-cf-viewer-open');
+    const returnFocus = this.mediaViewerReturnFocus;
+    this.mediaViewerReturnFocus = null;
+    returnFocus?.focus?.({ preventScroll: true });
   }
 
   #onKeydown(event) {
-    if (!this.boundRoot?.querySelector?.('.rim-cf-lightbox:not([hidden])')) return;
+    const viewer = this.boundRoot?.querySelector?.('.rim-cf-lightbox:not([hidden])');
+    if (!viewer) return;
     if (event.key === 'Escape') { event.preventDefault?.(); this.#closeMediaViewer(); }
     else if (event.key === 'ArrowRight') { event.preventDefault?.(); this.#moveMediaViewer(1); }
     else if (event.key === 'ArrowLeft') { event.preventDefault?.(); this.#moveMediaViewer(-1); }
+    else if (event.key === 'Tab') {
+      const focusable = [...(viewer.querySelectorAll?.('button:not([hidden]), video[controls]') || [])].filter(node => !node.disabled);
+      if (!focusable.length) { event.preventDefault?.(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && this.document?.activeElement === first) { event.preventDefault?.(); last.focus?.(); }
+      else if (!event.shiftKey && this.document?.activeElement === last) { event.preventDefault?.(); first.focus?.(); }
+    }
   }
 
   #onE2EMessage(event) {
