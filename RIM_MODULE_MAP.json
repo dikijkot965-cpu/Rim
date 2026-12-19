@@ -290,7 +290,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1838,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-19: 214 applied versions; repository contains 214 executable migration sources; all 214 version identifiers match. Latest version 20261219143747. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-20: 215 applied versions; repository contains 215 executable migration sources; all 215 version identifiers match. Latest version 20261219191823. Broad supabase db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -367,14 +367,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 214,
-      "repository_sources": 214,
-      "exact_matches": 214,
+      "applied": 215,
+      "repository_sources": 215,
+      "exact_matches": 215,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 0,
       "db_push_allowed": false,
-      "latest_version": "20261219143747"
+      "latest_version": "20261219191823"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1122,14 +1122,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 214,
-    "repository_sources": 214,
-    "exact_matches": 214,
+    "applied": 215,
+    "repository_sources": 215,
+    "exact_matches": 215,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 0,
     "db_push_allowed": false,
-    "latest_version": "20261219143747"
+    "latest_version": "20261219191823"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
