@@ -226,7 +226,8 @@ export function bindMessageTimelineSurface({
   lifecycle?.add?.(() => win.removeEventListener?.('online', onNetworkOnline));
 
   win.__RIM_MESSAGE_TIMELINE_OWNED = true;
-  win.rimLoadMessagesStable = loadAndMarkActiveTimeline;
+  // The modular opener owns mark-read separately; keep the stable loader side-effect free.
+  win.rimLoadMessagesStable = loadActiveTimeline;
   win.loadMessages = loadAndMarkActiveTimeline;
   const onE2EMessage = event => {
     const message = event?.detail?.message;
