@@ -1,3 +1,11 @@
+# 2026-12-19 — Remove auth/profile/appearance ownership flags and duplicate queries
+
+- Replace auth, sign-out, profile and appearance ownership-flag checks with direct function-identity delegation.
+- Remove `__RIM_AUTH_FORM_OWNED`, `__RIM_SESSION_LIFECYCLE_OWNED`, `__RIM_PROFILE_OWNED` and `__RIM_APPEARANCE_OWNED` publications.
+- Remove the classic profile and settings Supabase query implementations; modular `ProfileController` and `AppearancePreferencesService` are authoritative.
+- Keep explicit fail-visible bootstrap fallbacks when a modular entrypoint has not yet registered.
+- Update integration contracts to protect the new function-identity boundary.
+
 # 2026-12-19 — Retire classic application initialization body
 
 - Replace the classic `initializeApp` implementation with a readiness-gated trampoline to the modular `AppBootstrapController`.
