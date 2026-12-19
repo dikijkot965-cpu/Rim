@@ -22,7 +22,7 @@ test('application auth-state listeners are lifecycle-bound and unsubscribed', ()
 
 test('Zladen group picker never interpolates group IDs into inline JavaScript', () => {
   const start = app.indexOf('window.rimOpenZladenGroupPicker = async () => {');
-  const end = app.indexOf('\nif (legacy.getUser?.()?.id)', start);
+  const end = app.indexOf('\nif (legacy.getUser()?.id)', start);
   assert.ok(start >= 0 && end > start);
   const picker = app.slice(start, end);
   assert.doesNotMatch(picker, /onclick\s*=/i);
