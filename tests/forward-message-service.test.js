@@ -101,7 +101,7 @@ test('forward picker provides a caption and keeps sender visible by default', ()
   assert.match(html, /data-rim-forward-action="choose"/);
 });
 
-test('forward prepends caption and persists sender visibility preference', async () => {
+test('forward sends caption first and persists sender visibility preference', async () => {
   const insertedMessages = [];
   const target = { id: 'target-group', type: 'group', is_private: false };
   const client = {
