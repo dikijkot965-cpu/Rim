@@ -7,9 +7,11 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
+      - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/marketplace-service.test.js'
       - 'tests/marketplace-migration.test.js'
+      - 'tests/marketplace-escrow-migration.test.js'
       - 'src/application/marketplace-service.js'
       - 'src/infrastructure/supabase/marketplace-repository.js'
       - 'src/composition/financial-surface.js'
@@ -43,9 +45,11 @@ on:
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql'
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
+      - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/marketplace-service.test.js'
       - 'tests/marketplace-migration.test.js'
+      - 'tests/marketplace-escrow-migration.test.js'
       - 'src/application/marketplace-service.js'
       - 'src/infrastructure/supabase/marketplace-repository.js'
       - 'src/composition/financial-surface.js'
@@ -105,6 +109,9 @@ jobs:
       - name: Verify staged RIM Market migration and PostgreSQL fixture are present
         run: |
           test -s supabase/archive/unapplied/20261219120000_rim_market_v1.sql
+          test -s supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+          grep -q "rim_market_admin_resolve_dispute" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+          grep -q "settle_marketplace_escrow" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           test -s tests/sql/marketplace.integration.sql
           grep -q "rim_market_admin_list_pending_sellers" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
           grep -q "rim_market_place_order" supabase/archive/unapplied/20261219120000_rim_market_v1.sql
