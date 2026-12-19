@@ -623,7 +623,7 @@ test('channel administrators receive scoped controls but not owner-only settings
 
 
 test('channel media posts render an accessible viewer and gallery navigation', async () => {
-  const documentRef = createDocument();
+  const documentRef = createDocument({ persistentQueries: true });
   const shell = createShell({ posts: [
     { id: 'media-a', author_id: 'owner-1', body: 'Фото', created_at: '2026-01-05T08:15:00Z', media_items: [
       { kind: 'photo', mime_type: 'image/jpeg', media_url: 'https://cdn.example.test/a.jpg', file_name: 'a.jpg' },
