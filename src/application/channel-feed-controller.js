@@ -491,6 +491,13 @@ export class ChannelFeedController {
     const replyToCommentId = String(form.querySelector?.('[data-rim-cf-reply-target]')?.value || '').trim() || null;
     if (!user?.id || !postId || !body) return;
     if (Array.from(body).length > 2000) { this.#say('Комментарий не должен превышать 2000 символов.'); return; }
+    const channel = this.feedState?.channel || this.channel;
+    if (!(await this.#allowPlaintextChannelOperation(channel, user.id, 'comment'))) return;
+    if (String(this.getUser?.()?.id || '') !== String(user.id)
+      || String(this.activeChannelId || '') !== String(channel?.id || '')) {
+      this.#say('Отправка отменена: аккаунт или канал изменился.');
+      return;
+    }
     const client = this.repository?.client;
     if (!client) { this.#say('Нет подключения к базе.'); return; }
     const submit = form.querySelector?.('button[type="submit"]');
