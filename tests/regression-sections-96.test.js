@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('showSection hides more and tools sections', () => {
-  const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
-  assert.match(boot, /moreSection/);
-  assert.match(boot, /toolsSection/);
-  assert.match(boot, /function showSection/);
+  const navigation = readFileSync(join(root, 'src/application/navigation-pages-controller.js'), 'utf8');
+  assert.match(navigation, /openMore\(\)/);
+  assert.match(navigation, /openTools\(\)/);
+  assert.match(navigation, /moreSection/);
+  assert.match(navigation, /toolsSection/);
 });
 test('tab order is more then tools', () => {
   const tab = readFileSync(join(root, 'src/application/tabbar-controller.js'), 'utf8');
