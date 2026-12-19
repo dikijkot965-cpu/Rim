@@ -11,6 +11,7 @@ const mediaHelpers = await readFile(new URL('../supabase/functions/telegram-chan
 const privateMediaMigration = await readFile(new URL('../supabase/migrations/20261217123559_rim_telegram_private_image_bridge.sql', import.meta.url), 'utf8');
 const historyMediaMigration = await readFile(new URL('../supabase/migrations/20261217125005_rim_telegram_bot_read_history_attachment_semantics.sql', import.meta.url), 'utf8');
 const bidirectionalMigration = await readFile(new URL('../supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql', import.meta.url), 'utf8');
+const bidirectionalMigration = await readFile(new URL('../supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql', import.meta.url), 'utf8');
 
 test('Telegram bridge migration keeps bridge and delivery state private', () => {
   assert.match(migration, /enable row level security/i);
@@ -186,6 +187,21 @@ test('Telegram bridge distinguishes Telegram network and timeout failures', () =
   assert.match(edge, /telegram_network_unreachable/);
   assert.match(edge, /telegram_api_timeout/);
   assert.match(edge, /telegram_api_unavailable/);
+});
+
+test('Telegram bridge supports idempotent RIM-to-Telegram delivery with service-only state', () => {
+  assert.match(bidirectionalMigration, /sync_rim_to_telegram boolean not null default true/i);
+  assert.match(bidirectionalMigration, /rim_telegram_bridge_outbound_deliveries/i);
+  assert.match(bidirectionalMigration, /unique index if not exists rim_telegram_bridge_outbound_unique/i);
+  assert.match(bidirectionalMigration, /create or replace function public\.rim_telegram_bridge_claim_outbound/i);
+  assert.match(bidirectionalMigration, /create or replace function public\.rim_telegram_bridge_finish_outbound/i);
+  assert.match(bidirectionalMigration, /grant execute on function public\.rim_telegram_bridge_claim_outbound[\s\S]*to service_role/i);
+  assert.match(edge, /async function handlePublishRimPost/);
+  assert.match(edge, /action === "publish_rim_post"/);
+  assert.match(edge, /sendAnimation/);
+  assert.match(edge, /sendPhoto/);
+  assert.match(edge, /rim_telegram_bridge_claim_outbound/);
+  assert.match(edge, /rim_telegram_bridge_finish_outbound/);
 });
 
 test('Telegram bridge supports idempotent RIM-to-Telegram delivery with service-only state', () => {
