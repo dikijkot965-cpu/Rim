@@ -76,6 +76,7 @@ export function bindAdminSurface({
     else if (action === 'load-stats') void win.rimLoadStats?.();
     else if (action === 'load-e2e') void win.rimLoadE2EDiagnostics?.();
     else if (action === 'run-system-diagnostics') void win.rimRunSystemDiagnostics?.();
+    else if (action === 'load-system-diagnostics') void win.rimLoadSystemDiagnosticsHistory?.();
     else if (action === 'finance-open') void win.rimOpenImperialFinance?.();
     else if (action === 'rin-limits-load') void win.rimAdminLoadRinLimits?.();
     else if (action === 'rin-limits-save') void win.rimAdminSaveRinLimits?.();
@@ -286,6 +287,40 @@ export function bindAdminSurface({
       return null;
     } finally {
       if (button) button.disabled = false;
+    }
+  };
+
+  win.rimLoadSystemDiagnosticsHistory = async () => {
+    const out = doc.getElementById('rimSystemDiagnosticsHistory');
+    if (!out) return;
+    await imperialSession.loadRole?.();
+    if (!imperialSession.isImperator()) { out.textContent = 'Доступ закрыт.'; return; }
+    if (!client?.functions?.invoke) { out.textContent = 'Supabase Edge Functions недоступны.'; return; }
+    out.textContent = 'Загрузка сохранённых запусков…';
+    try {
+      const { data, error } = await client.functions.invoke('rim-auto-lab', { body: { action: 'list' } });
+      if (error) throw new Error(error.message || 'Не удалось загрузить историю диагностики.');
+      const runs = data?.result?.runs;
+      if (!data?.ok || !Array.isArray(runs)) throw new Error(data?.error || 'Лаборатория вернула некорректную историю.');
+      out.replaceChildren();
+      if (!runs.length) { out.textContent = 'Сохранённых запусков пока нет.'; return runs; }
+      for (const run of runs) {
+        const row = doc.createElement('div');
+        row.className = 'rim-admin-user';
+        const title = doc.createElement('b');
+        title.textContent = `${String(run.status || 'unknown').toUpperCase()} · ${String(run.created_at || '')}`;
+        const summary = doc.createElement('small');
+        summary.textContent = `Проверок: ${run.summary?.total ?? 0}; успешно: ${run.summary?.passed ?? 0}; предупреждений: ${run.summary?.warnings ?? 0}; ошибок: ${run.summary?.errors ?? 0}`;
+        const id = doc.createElement('small');
+        id.textContent = `ID: ${String(run.id || '')}`;
+        row.append(title, summary, id);
+        out.append(row);
+      }
+      return runs;
+    } catch (error) {
+      out.textContent = `Не удалось загрузить историю: ${error?.message || error}`;
+      logger?.warn?.('admin.system_diagnostics.history_failed', { message: String(error?.message || error).slice(0, 180) });
+      return null;
     }
   };
 
@@ -607,7 +642,9 @@ export function bindAdminSurface({
         <h3>Системная лаборатория · автоматическая диагностика</h3>
         <p class="feature-small">Read-only проверка доступности основных таблиц и целостности системного бота. Не выполняет эксплуатацию уязвимостей и не заменяет аудит безопасности. Каждый запуск сохраняется в журнале диагностики.</p>
         <button class="action-btn" type="button" data-rim-admin-action="run-system-diagnostics">Запустить диагностику</button>
+        <button class="action-btn" type="button" data-rim-admin-action="load-system-diagnostics">История запусков</button>
         <div id="rimSystemDiagnostics" style="margin-top:8px">Запусков пока нет или журнал ещё не загружен.</div>
+        <div id="rimSystemDiagnosticsHistory" style="margin-top:8px">История ещё не загружена.</div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Лаборатория E2E · автоматическая диагностика</h3>
