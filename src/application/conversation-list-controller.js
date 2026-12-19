@@ -72,20 +72,15 @@ export class ConversationListController {
       if (!result.ok) throw result.error;
 
       this.setConversations(result.value);
-      // Resolve last-message activity before the first visible paint. Painting
-      // created_at order and sorting again after async hydration caused chats
-      // to jump around during startup.
-      if (typeof this.hydrateActivity === 'function') {
-        try { await this.hydrateActivity(); }
-        catch (error) { this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) }); }
-        if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      }
-      // The keyed modular renderer is the only supported list renderer.
+      // The repository returns a globally sorted list using persisted
+      // last_message_at before any preview hydration. Paint immediately.
       this.paintList();
 
       // Favorites is a first-party virtual row, not a database conversation.
       // It is inserted after the canonical modular list render.
       this.ensureFavoritesRow();
+      // Preview hydration is enrichment only; it must never delay or reorder
+      // the initial list against the persisted activity watermark.
       if (typeof this.hydrateActivity === 'function') {
         void Promise.resolve(this.hydrateActivity()).catch(error => {
           this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
