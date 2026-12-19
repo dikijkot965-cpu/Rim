@@ -502,3 +502,54 @@ body[data-theme="new-year"] .empty-state{
   box-shadow:0 12px 32px rgba(0,0,0,.2);
 }
 body[data-theme="new-year"] .chat-head-call-group{box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 18px rgba(216,183,110,.08)}
+
+/* Seasonal component accents across social, settings and administrative surfaces. */
+body[data-theme="new-year"] #chatHeadAvatar,
+body[data-theme="new-year"] .avatar,
+body[data-theme="new-year"] .chat-item-avatar,
+body[data-theme="new-year"] .rim-avatar{
+  border:2px solid rgba(245,223,166,.7);
+  box-shadow:0 0 0 3px rgba(32,101,83,.24),0 4px 14px rgba(0,0,0,.2);
+}
+body[data-theme="new-year"] .rim-settings-card,
+body[data-theme="new-year"] .rim-group-directory-card,
+body[data-theme="new-year"] .rim-profile-section,
+body[data-theme="new-year"] .rim-info-card,
+body[data-theme="new-year"] .rim-finance-card,
+body[data-theme="new-year"] .rim-page-card{
+  border-color:rgba(239,213,158,.24);
+  background:linear-gradient(145deg,rgba(20,54,67,.96),rgba(16,38,59,.98));
+  box-shadow:0 8px 24px rgba(0,0,0,.16);
+}
+body[data-theme="new-year"] .rim-settings-card-title .rim-settings-icon,
+body[data-theme="new-year"] .rim-page-head,
+body[data-theme="new-year"] .rim-section-heading{
+  color:#f5dfa6;
+}
+body[data-theme="new-year"] .badge,
+body[data-theme="new-year"] .unread-badge,
+body[data-theme="new-year"] .notification-badge{
+  border:1px solid rgba(255,230,190,.34);
+  background:linear-gradient(135deg,#a33f50,#773348);
+  color:#fff5e8;
+}
+body[data-theme="new-year"] .rim-settings-link,
+body[data-theme="new-year"] .rim-settings-actions button,
+body[data-theme="new-year"] .rim-profile-tool{
+  border-color:rgba(239,213,158,.24);
+  background:linear-gradient(145deg,#173b4c,#142e45);
+}
+body[data-theme="new-year"] .rim-settings-control select,
+body[data-theme="new-year"] .rim-settings-control input,
+body[data-theme="new-year"] .rim-settings-control textarea{
+  border-color:rgba(239,213,158,.26);
+  background:#10283b;color:#f3f8ff;
+}
+body[data-theme="new-year"] .rim-settings-control select:focus,
+body[data-theme="new-year"] .rim-settings-control input:focus,
+body[data-theme="new-year"] .rim-settings-control textarea:focus{
+  border-color:#e6c77e;box-shadow:0 0 0 3px rgba(230,199,126,.13);
+}
+body[data-theme="new-year"] .topbar .icon-btn,
+body[data-theme="new-year"] .chat-head .icon-btn{color:#f3f8ff}
+body[data-theme="new-year"] .rim-seasonal-sticker{border-color:rgba(245,223,166,.38)}
