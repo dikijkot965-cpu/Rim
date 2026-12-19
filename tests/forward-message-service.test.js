@@ -83,3 +83,20 @@ test('forward refuses malformed E2E scope result before plaintext insert', async
   assert.match(result.error.message, /подтвердить режим E2E/i);
   assert.equal(getInsertCalls(), 0);
 });
+
+test('forward picker provides a caption and keeps sender visible by default', () => {
+  let html = '';
+  const root = { addEventListener() {} };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const service = new ForwardMessageService({
+    client: {}, getUser: () => ({ id: 'u1' }), getMessages: () => [],
+    getConversations: () => [{ id: 'c2', type: 'direct', other_profile: { display_name: 'Peer' } }],
+    getActiveConversation: () => ({ id: 'c1' }), documentRef: document,
+    showModal: value => { html = value; }, windowRef: { document }
+  });
+  service.chooseTarget('m1');
+  assert.match(html, /id="rimForwardCaption"/);
+  assert.match(html, /id="rimForwardHideSender"/);
+  assert.match(html, /По умолчанию имя автора сохраняется/);
+  assert.match(html, /data-rim-forward-action="choose"/);
+});
