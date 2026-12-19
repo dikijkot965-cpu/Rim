@@ -6,7 +6,7 @@
 - Separate the disabled call placeholder into its own bordered action island, visually distinct from conversation search and overflow.
 - Treat Back to chats as a navigation boundary: invalidate pending open tokens, invalidate the conversation coordinator and detach the message timeline subscription.
 - Force a fresh realtime subscription on every explicit conversation open and bind the history load to the expected conversation ID, preventing a previously active same-DM runtime from being reused.
-- Publish a complete New Year application palette with midnight blue, pine green, cranberry and warm gold; seasonal garland, animated snowfall, twinkling decorations, themed profile and message surfaces, and an expanded seasonal sticker set.
+- Publish a complete New Year application palette with midnight blue, pine green, cranberry and warm gold; seasonal garland, animated snowfall, twinkling decorations, themed profile and message surfaces, an original vector winter-night wallpaper, and an expanded seasonal sticker set.
 - Expose the New Year theme during registration, bump CSS and JavaScript cache keys, and add regression tests for all five reported defects.
 
 ## Unreleased — RIM Market v1 workspace and server foundation — 2026-12-19
