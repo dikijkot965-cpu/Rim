@@ -89,6 +89,28 @@ export class VoiceMessageController {
     return button;
   }
 
+  setRecordingCancelButton(visible) {
+    const doc = this.document;
+    const existing = doc?.getElementById?.('rimVoiceCancelBtn');
+    if (!visible) {
+      existing?.remove?.();
+      return null;
+    }
+    if (existing) return existing;
+    const input = doc?.getElementById?.('messageInput');
+    const composer = input?.closest?.('.composer') || input?.parentElement;
+    if (!doc?.createElement || !composer?.appendChild) return null;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.id = 'rimVoiceCancelBtn';
+    button.className = 'action-btn rim-voice-cancel-recording';
+    button.textContent = 'Отменить запись';
+    button.setAttribute?.('aria-label', 'Отменить запись голосового сообщения');
+    button.addEventListener?.('click', () => this.cancelRecording());
+    composer.appendChild(button);
+    return button;
+  }
+
   async toggleRecording() {
     if (this.disposed || this.sending || this.starting) return;
     if (this.recorder && this.recorder.state === 'recording') {
@@ -118,6 +140,7 @@ export class VoiceMessageController {
         userId: String(contextUser.id),
         conversationId: String(contextConversation.id)
       };
+      this.setRecordingCancelButton(true);
       const stream = await this.mediaDevices.getUserMedia({ audio: true });
       // Permission prompts are asynchronous. If the user cancelled while the
       // prompt was open, never resurrect the recorder when it eventually resolves.
@@ -147,6 +170,7 @@ export class VoiceMessageController {
         this.recordStream = null;
         this.recorder = null;
         this.recordChunks = [];
+        this.setRecordingCancelButton(false);
         this.recordBtn?.classList?.remove?.('recording');
         if (this.recordBtn) {
           this.recordBtn.textContent = '🎙';
@@ -183,6 +207,7 @@ export class VoiceMessageController {
       this.recordStream = null;
       this.recorder = null;
       this.recordContext = null;
+      this.setRecordingCancelButton(false);
       this.notify('Не удалось начать запись: ' + (error?.message || error));
     }
   }
@@ -272,6 +297,7 @@ export class VoiceMessageController {
       this.recordStream?.getTracks?.().forEach(track => track.stop());
       this.recordStream = null;
       this.recordContext = null;
+      this.setRecordingCancelButton(false);
       this.recordBtn?.classList?.remove?.('recording');
       if (this.recordBtn) {
         this.recordBtn.textContent = '🎙';
