@@ -23,7 +23,7 @@ test('module readiness propagates app bundle and split-chunk failures instead of
 test('module readiness also captures rejected application chunk imports before the app is marked ready', () => {
   assert.ok(bootstrap.includes("window.addEventListener('unhandledrejection'"));
   assert.ok(bootstrap.includes("window.__RIM_APP_MODULES_READY_STATE !== 'loading'"));
-  assert.ok(bootstrap.includes("stack.includes('rim-app.bundle.js')"));
+  assert.ok(bootstrap.includes("source.includes('rim-app.bundle.js')"));
   assert.ok(bootstrap.includes("window.__rimFailAppModules(reason instanceof Error"));
 });
 
