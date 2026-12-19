@@ -36,6 +36,7 @@ as $$
 declare
   v_inserted integer := 0;
   v_status text;
+  v_updated_at timestamptz;
 begin
   if p_bridge_id is null or p_rim_post_id is null then
     raise exception 'invalid_telegram_outbound_claim' using errcode = '22023';
@@ -53,7 +54,7 @@ begin
   on conflict (bridge_id, rim_post_id) do nothing;
   get diagnostics v_inserted = row_count;
 
-  select status into v_status
+  select status, updated_at into v_status, v_updated_at
   from public.rim_telegram_bridge_outbound_deliveries
   where bridge_id = p_bridge_id and rim_post_id = p_rim_post_id
   for update;
@@ -61,7 +62,7 @@ begin
   if v_inserted = 1 then
     return true;
   end if;
-  if v_status = 'failed' then
+  if v_status = 'failed' or (v_status = 'pending' and v_updated_at < now() - interval '2 minutes') then
     update public.rim_telegram_bridge_outbound_deliveries
     set status = 'pending', attempts = attempts + 1, last_error = null, updated_at = now()
     where bridge_id = p_bridge_id and rim_post_id = p_rim_post_id;
@@ -85,7 +86,8 @@ set search_path = pg_catalog, public
 as $$
 begin
   if p_bridge_id is null or p_rim_post_id is null or p_success is null
-     or (p_telegram_message_id is not null and p_telegram_message_id <= 0)
+     or (p_success and (p_telegram_message_id is null or p_telegram_message_id <= 0))
+     or (not p_success and p_telegram_message_id is not null and p_telegram_message_id <= 0)
      or (p_error is not null and char_length(p_error) > 1000) then
     raise exception 'invalid_telegram_outbound_result' using errcode = '22023';
   end if;
