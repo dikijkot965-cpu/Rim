@@ -7,7 +7,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('bootstrap theme changes dual-bind to appearance owner', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
-  assert.match(boot, /__RIM_APPEARANCE_OWNED.*changeTheme/s);
+  const settings = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
+  assert.match(settings, /win\.changeTheme = value => appearancePreferences\.changeTheme\(value\)/);
+  assert.match(boot, /window\.changeTheme!==changeTheme/);
   assert.match(boot, /Модуль оформления ещё загружается/);
   assert.match(boot, /__RIM_BACK_TO_CHATS_OWNED|function backToChats/);
   const lines = boot.split(/\n/).length;
