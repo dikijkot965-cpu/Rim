@@ -40,3 +40,12 @@ test('module failure messages are rendered as text nodes rather than interpolate
   assert.doesNotMatch(bootstrap, /onclick="location\.reload\(\)"/);
 });
 
+
+
+test('auth callback startup rejection is handled and rendered instead of becoming an unhandled promise', () => {
+  assert.ok(bootstrap.includes('function reportRimStartupFailure(error)'));
+  assert.ok(bootstrap.includes('setTimeout(()=>{void initializeApp().catch(reportRimStartupFailure);},0)'));
+  assert.ok(bootstrap.includes("notice.dataset.rimStartupFailure = 'true'"));
+  assert.ok(bootstrap.includes("catch(error){reportRimStartupFailure(error);}"));
+  assert.equal(bootstrap.includes('setTimeout(()=>initializeApp(),0)'), false);
+});
