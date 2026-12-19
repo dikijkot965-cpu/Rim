@@ -72,5 +72,5 @@ test('bond obligation RPCs are authenticated and user cashflows are scoped to au
   assert.match(bondSql,/revoke all on rim_private\.channel_bond_coupons[\s\S]*?from public,anon,authenticated/);
 });
 test('PostgreSQL fixture covers coupon payout, principal redemption, maturity closure and idempotency',()=>{
-  for(const token of ['20261220150000_rim_channel_securities_bond_lifecycle_v1.sql','security-bond-buy-01','rim_security_admin_process_bond_obligations','coupon_total<>4930','redemption_total<>20000',"order_status<>'expired'",'instrument_status<>'+'matured'])assert.ok(integration.includes(token),'missing '+token);
+  for(const token of ['20261220150000_rim_channel_securities_bond_lifecycle_v1.sql','security-bond-buy-01','rim_security_admin_process_bond_obligations','coupon_total<>4930','redemption_total<>20000',"order_status<>'expired'","instrument_status<>'matured'"])assert.ok(integration.includes(token),'missing '+token);
 });
