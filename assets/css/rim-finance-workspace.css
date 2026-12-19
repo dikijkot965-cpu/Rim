@@ -87,3 +87,25 @@
 @media(max-width:760px){.rim-security-workspace .rim-exchange-lower{grid-template-columns:1fr}.rim-security-quote small{width:100%;margin-left:0}}
 
 .rim-security-quote [data-security-instrument-meta]{flex-basis:100%;margin-left:0;color:#d4deea;font-size:10px;line-height:1.45}
+
+
+/* RIM Market v1 workspace */
+.rim-market-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.35fr) auto;align-items:end;gap:12px;margin:18px 0}
+.rim-market-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:18px;align-items:start}
+.rim-market-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.rim-market-product-card,.rim-market-order{min-width:0;border:1px solid var(--rim-finance-border,rgba(130,145,170,.22));border-radius:16px;background:var(--rim-finance-card,rgba(255,255,255,.035));overflow:hidden}
+.rim-market-product-card>img{display:block;width:100%;height:150px;object-fit:cover;background:rgba(120,130,150,.08)}
+.rim-market-product-copy{display:grid;gap:8px;padding:13px}
+.rim-market-product-copy>small{color:var(--rim-finance-muted,#8d98a9);font-size:12px}
+.rim-market-product-copy h4,.rim-market-product-copy p{margin:0}
+.rim-market-product-copy p{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rim-market-product-copy>strong{font-size:19px}
+.rim-market-buy-row{display:flex;gap:8px;align-items:center}
+.rim-market-buy-row input{width:72px;min-width:0}
+.rim-market-buy-row button{flex:1}
+.rim-market-seller-column{display:grid;gap:14px;min-width:0}
+.rim-market-order{display:grid;gap:6px;padding:12px;margin:8px 0}
+.rim-market-order small{color:var(--rim-finance-muted,#8d98a9)}
+.rim-market-order button{justify-self:start}
+@media(max-width:760px){.rim-market-search{grid-template-columns:1fr}.rim-market-layout{grid-template-columns:1fr}.rim-market-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rim-market-product-card>img{height:120px}}
+@media(max-width:420px){.rim-market-product-grid{grid-template-columns:1fr}}
