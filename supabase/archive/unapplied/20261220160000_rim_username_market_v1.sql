@@ -255,6 +255,32 @@ begin
  limit p_limit;
 end;$username_market_listings$;
 
+create or replace function public.rim_username_market_my_listings(p_limit integer default 50)
+returns table(listing_id uuid,handle text,price_minor_units bigint,currency_code text,is_platform_listing boolean,created_at timestamptz,expires_at timestamptz)
+language plpgsql security definer
+set search_path=pg_catalog,auth,public,rim_private
+as $username_market_my_listings$
+begin
+ if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
+ if p_limit is null or p_limit not between 1 and 100 then raise exception 'invalid_listing_limit' using errcode='22023'; end if;
+ perform rim_private.expire_username_market_listings(100);
+ return query
+ select l.id,l.handle,l.price_minor_units,l.currency_code,l.is_platform_listing,l.created_at,l.expires_at
+ from rim_private.username_market_listings l
+ join rim_private.username_registry r on r.handle=l.handle and r.status='listed' and r.entity_type='listing' and r.entity_id=l.id
+ where l.seller_user_id=auth.uid() and l.status='active' and l.expires_at>clock_timestamp()
+ order by l.created_at desc limit p_limit;
+end;$username_market_my_listings$;
+
+create or replace function public.rim_username_market_can_admin()
+returns boolean language sql stable security definer
+set search_path=pg_catalog,auth,public
+as $username_market_can_admin$
+ select auth.uid() is not null and exists(
+  select 1 from public.app_user_roles where user_id=auth.uid() and role='superadmin'
+ );
+$username_market_can_admin$;
+
 create or replace function public.rim_username_market_create_listing(
  p_handle text,p_replacement_handle text,p_price_minor_units bigint,p_currency_code text
 ) returns jsonb language plpgsql security definer
@@ -403,11 +429,15 @@ begin
 end;$username_market_cancel$;
 
 revoke all on function public.rim_username_market_listings(text,text,integer) from public,anon,authenticated;
+revoke all on function public.rim_username_market_my_listings(integer) from public,anon,authenticated;
+revoke all on function public.rim_username_market_can_admin() from public,anon,authenticated;
 revoke all on function public.rim_username_market_create_listing(text,text,bigint,text) from public,anon,authenticated;
 revoke all on function public.rim_username_market_admin_list_unclaimed(text,bigint,text) from public,anon,authenticated;
 revoke all on function public.rim_username_market_buy(uuid,text) from public,anon,authenticated;
 revoke all on function public.rim_username_market_cancel_listing(uuid) from public,anon,authenticated;
 grant execute on function public.rim_username_market_listings(text,text,integer) to authenticated;
+grant execute on function public.rim_username_market_my_listings(integer) to authenticated;
+grant execute on function public.rim_username_market_can_admin() to authenticated;
 grant execute on function public.rim_username_market_create_listing(text,text,bigint,text) to authenticated;
 grant execute on function public.rim_username_market_admin_list_unclaimed(text,bigint,text) to authenticated;
 grant execute on function public.rim_username_market_buy(uuid,text) to authenticated;
