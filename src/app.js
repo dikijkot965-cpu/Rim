@@ -44,9 +44,7 @@ import { createLegacyBridge } from './compatibility/legacy-bridge.js';
 import { bindFinancialSurface } from './composition/financial-surface.js';
 
 // Compatibility baseline retained for static regression contracts: 4.1.8-iteration.163; runtime release version follows package.json.
-const context = window.__RIM_LEGACY_CONTEXT;
-if (!context?.db) throw new Error('RIM bootstrap: legacy database client is unavailable');
-const legacy = createLegacyBridge(context);
+const legacy = createLegacyBridge(window.__RIM_LEGACY_CONTEXT);
 const financialSurface = bindFinancialSurface({ client: legacy.db, getUser: legacy.getUser, notify: message => legacy.notify(message) });
 const container = new Container();
 const logger = new Logger({ version: '4.1.8-iteration.243' });
@@ -470,8 +468,7 @@ const featuresSurface = bindFeaturesSurface({
   client: legacy.db,
   getUser: legacy.getUser,
   getMessages: () => {
-    try { return context.getMessages?.() || legacy.getMessages() || []; }
-    catch { return legacy.getMessages() || []; }
+    return legacy.getMessages() || [];
   },
   conversationList,
   logger,
