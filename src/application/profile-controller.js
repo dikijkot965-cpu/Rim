@@ -293,7 +293,7 @@ export class ProfileController {
             <button class="rim-profile-tool" type="button" data-rim-profile-action="secret-chat" data-user-id="${escapeHtml(data.id)}"><span aria-hidden="true">🔒</span><b>Секретный чат</b></button>
             <button class="rim-profile-tool" type="button" data-rim-profile-action="add-to-group" data-user-id="${escapeHtml(data.id)}" data-username="${escapeHtml(data.username || '')}"><span aria-hidden="true">＋</span><b>Добавить в группу</b></button>
           </section>
-        </article>
+        </article>`);
       const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
         || this.document?.querySelector?.('#modalRoot .modal');
       if (modal !== this.boundModal) {
