@@ -1305,6 +1305,22 @@ export class ChannelFeedController {
           .then(({ error: pushError, data }) => {
             if (pushError || data?.error) this.logger?.warn?.('channels.push.delivery.failed', { message: String(pushError?.message || data?.error || 'unknown') });
           }).catch(pushError => this.logger?.warn?.('channels.push.delivery.failed', { message: String(pushError?.message || pushError) }));
+        // A linked Telegram destination receives the same RIM-authored post.
+        // The Edge Function checks ownership, E2E state and its idempotent
+        // outbound ledger; mirror failures never roll back the RIM publication.
+        void client.functions.invoke('telegram-channel-bridge', {
+          body: { action: 'publish_rim_post', post_id: createdPost.id }
+        }).then(({ error: mirrorError, data }) => {
+          if (mirrorError || data?.error || Number(data?.failed || 0) > 0) {
+            this.logger?.warn?.('channels.telegram_bridge.outbound.failed', {
+              postId: String(createdPost.id),
+              message: String(mirrorError?.message || data?.error || 'telegram_delivery_failed')
+            });
+            this.notify?.('Публикация добавлена в RIM, но её копию в Telegram доставить не удалось.');
+          }
+        }).catch(mirrorError => this.logger?.warn?.('channels.telegram_bridge.outbound.failed', {
+          postId: String(createdPost.id), message: String(mirrorError?.message || mirrorError)
+        }));
       }
     } catch (pushError) {
       this.logger?.warn?.('channels.push.delivery.failed', { message: String(pushError?.message || pushError) });
