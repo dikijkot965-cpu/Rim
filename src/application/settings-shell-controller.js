@@ -124,19 +124,28 @@ export class SettingsShellController {
     modal.querySelectorAll?.('[data-rim-settings-action]')?.forEach?.(node => {
       node.addEventListener('click', event => {
         const action = node.getAttribute('data-rim-settings-action');
-        if (action === 'done') this.window?.closeModal?.();
-        else if (action === 'profile') this.window?.openProfile?.();
-        else if (action === 'save-privacy') this.window?.rimSavePrivacy?.();
-        else if (action === 'blocks') this.window?.rimOpenBlocks?.();
-        else if (action === 'notifications') this.window?.openNotificationSettings?.();
-        else if (action === 'recovery-codes') this.window?.rimGenerateRecoveryCodes?.();
-        else if (action === 'recovery-phrase') this.window?.rimGenerateRecoveryPhrase?.();
-        else if (action === 'device-lock') this.window?.rimOpenDeviceLockSettings?.();
-        else if (action === 'e2e-devices') this.window?.rimOpenE2EDeviceLinkSettings?.();
-        else if (action === 'telegram-bot') this.window?.rimOpenTelegramBotSettings?.();
-        else if (action === 'mcp') this.window?.rimOpenMCPSettings?.();
-        else if (action === 'seed-only') this.window?.rimOpenSeedOnlySettings?.();
-        else if (action === 'zladen-profile') { this.window?.closeModal?.(); this.window?.rimOpenZladenSettings?.(); }
+        if (action === 'done') {
+          try { delete this.window.__rimSettingsReturn; } catch { this.window.__rimSettingsReturn = null; }
+          this.window?.closeModal?.();
+        } else {
+          // Child settings screens replace the current modal. Remember the
+          // parent settings shell so closing the child returns here, not to Chats.
+          if (['profile','blocks','notifications','recovery-codes','recovery-phrase','device-lock','e2e-devices','telegram-bot','mcp','seed-only','zladen-profile'].includes(action)) {
+            this.window.__rimSettingsReturn = () => this.open();
+          }
+          if (action === 'profile') this.window?.openProfile?.();
+          else if (action === 'save-privacy') this.window?.rimSavePrivacy?.();
+          else if (action === 'blocks') this.window?.rimOpenBlocks?.();
+          else if (action === 'notifications') this.window?.openNotificationSettings?.();
+          else if (action === 'recovery-codes') this.window?.rimGenerateRecoveryCodes?.();
+          else if (action === 'recovery-phrase') this.window?.rimGenerateRecoveryPhrase?.();
+          else if (action === 'device-lock') this.window?.rimOpenDeviceLockSettings?.();
+          else if (action === 'e2e-devices') this.window?.rimOpenE2EDeviceLinkSettings?.();
+          else if (action === 'telegram-bot') this.window?.rimOpenTelegramBotSettings?.();
+          else if (action === 'mcp') this.window?.rimOpenMCPSettings?.();
+          else if (action === 'seed-only') this.window?.rimOpenSeedOnlySettings?.();
+          else if (action === 'zladen-profile') this.window?.rimOpenZladenSettings?.();
+        }
         event.preventDefault?.();
       });
     });
