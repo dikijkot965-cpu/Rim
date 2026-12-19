@@ -34,6 +34,16 @@ Deno.serve(async req => {
     if (new TextEncoder().encode(raw).length > 2048) return json({ error: "request_too_large" }, 413);
     let body: Record<string, unknown>;
     try { body = JSON.parse(raw); } catch { return json({ error: "invalid_json" }, 400); }
+    if (body.action === "list") {
+      const { data, error } = await db.from("rim_system_diagnostics_runs")
+        .select("id,status,summary,checks,duration_ms,created_at")
+        .order("created_at", { ascending: false }).limit(20);
+      if (error) {
+        console.error("auto_lab.history_failed", error.message);
+        return json({ error: "diagnostic_history_failed" }, 500);
+      }
+      return json({ ok: true, result: { runs: Array.isArray(data) ? data : [] } });
+    }
     if (body.action !== "run") return json({ error: "invalid_action" }, 400);
     const checks: Array<Record<string, unknown>> = [];
     for (const [table, label] of TABLES) {
