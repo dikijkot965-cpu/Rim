@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseE2ELabMarker } from '../src/security/e2e/e2e-live-lab.js';
+import { parseE2ELabMarker } from '../src/security/e2e/e2e-lab-marker.js';
 
 test('E2E live lab only accepts complete synthetic markers with a UUID run ID', () => {
   assert.deepEqual(parseE2ELabMarker('RIM_E2E_LAB_TEST:12345678-1234-4234-8234-123456789abc:direct'), {
@@ -16,9 +16,16 @@ test('E2E live lab only accepts complete synthetic markers with a UUID run ID', 
 
 test('live lab reports telemetry persistence separately from Relay and decrypt success', () => {
   const source = readFileSync(new URL('../src/security/e2e/e2e-live-lab.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.ok(source.includes('const startPersisted = await recordLabEvent'));
   assert.ok(source.includes('const sentPersisted = await recordLabEvent'));
   assert.ok(source.includes('const auditPersisted = startPersisted && sentPersisted'));
   assert.ok(source.includes('Результат не сохранён в диагностическом журнале.'));
   assert.ok(source.includes('получатель расшифровал сообщение, но журнал не подтвердил сохранение результата.'));
+  assert.ok(app.includes("parseE2ELabMarker(message.body || message.content || '')"));
+  assert.ok(app.includes("e2eDiagnostics.record('lab_test_received'"));
+  assert.ok(app.includes('rim:e2e-lab-audit-result'));
+  assert.ok(source.includes('onE2ELabAuditResult'));
+  assert.ok(!source.includes("recordLabEvent('lab_test_received'"));
+  assert.ok(!source.includes('runtime.dispose()'));
 });
