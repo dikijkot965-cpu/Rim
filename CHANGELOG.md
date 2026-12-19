@@ -1,3 +1,11 @@
+## 2026-12-20 — Telegram channel bridge hardening
+
+- Corrected RIM → Telegram destination lookup: an authorized channel administrator now resolves mappings owned by the channel's current owner, rather than incorrectly searching for mappings owned by the acting administrator. Ownership transfers do not continue using stale mappings.
+- Hardened the outbound claim RPC so a bridge can only claim a post belonging to its mapped channel, whose current owner still matches the bridge owner, and whose E2E mode is off.
+- Split Telegram captions and message chunks by Unicode code point to avoid cutting surrogate pairs at the 1,024/3,800-character boundaries.
+- Added contract tests for administrator publishing, current-owner mapping scope, cross-channel claim rejection, E2E exclusion and Unicode-safe chunking.
+- These are source changes only. The bidirectional bridge migration remains pending production application and the updated Edge Function remains pending deployment. RIM → Telegram currently supports text, photos and GIF animations; video and arbitrary multi-attachment publishing are not yet supported.
+
 ## 2026-12-20 — Conversation ordering and Zlydya reply validation
 
 - Initial conversation-list paint now uses the repository's persisted activity sort and does not await message-preview hydration. Preview hydration is background-only.
