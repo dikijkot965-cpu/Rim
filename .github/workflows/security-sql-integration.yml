@@ -151,6 +151,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_e2e_diagnostics_policy_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/e2e-diagnostics-policy-consolidation.integration.sql
+      - name: Verify read-only security lab RPC grants and saved-history RLS
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_security_lab_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_security_lab_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/security-lab-snapshot.integration.sql
 
       - name: Verify legacy E2E device directory is read-only to API roles
         env:
