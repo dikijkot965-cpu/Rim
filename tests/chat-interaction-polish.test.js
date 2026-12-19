@@ -8,7 +8,12 @@ import { ProfileController } from '../src/application/profile-controller.js';
 
 test('reaction upsert targets the live composite unique index', async () => {
   let options;
-  const repo = new MessageRepository({ from: () => ({ upsert: async (_row, value) => { options = value; return { error: null }; } }) });
+  const repo = new MessageRepository({ from: () => ({
+    select() { return this; },
+    eq() { return this; },
+    maybeSingle: async () => ({ data: null, error: null }),
+    upsert: async (_row, value) => { options = value; return { error: null }; }
+  }) });
   const result = await repo.react({ messageId: 'm1', userId: 'u1', emoji: '👍' });
   assert.equal(result.ok, true);
   assert.deepEqual(options, { onConflict: 'message_id,user_id,emoji' });
