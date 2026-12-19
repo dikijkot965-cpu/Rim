@@ -207,7 +207,7 @@ jobs:
               # SQL migrations, tests and docs may advance independently; do not
               # discard them or force-push over them.
               if ! git diff --quiet "$GITHUB_SHA" "$REMOTE_MAIN" -- \
-                src/ assets/js/legacy/ assets/js/core/ assets/js/rim-runtime-bootstrap.js \
+                src/ assets/js/ \
                 index.html package.json package-lock.json RIM_MODULE_MAP.json scripts/; then
                 echo "Refusing to publish stale browser assets: JavaScript build inputs changed after $GITHUB_SHA." >&2
                 exit 1
