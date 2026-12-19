@@ -3714,3 +3714,13 @@ body.rim-cf-viewer-open{overflow:hidden}
 .rim-cf-emoji-grid button[hidden]{display:none}
 .rim-cf-emoji-results{min-height:1em;color:var(--muted,#888);font-size:11px}
 @media(max-width:520px){.rim-cf-reaction-picker{max-width:calc(100vw - 42px)}.rim-cf-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+
+/* Channel settings: compact section navigation and explicit exit affordance. */
+.rim-cs-tabs{display:flex;gap:7px;overflow-x:auto;padding:8px 0 12px;margin:0 0 12px;scrollbar-width:none;border-bottom:1px solid var(--border)}
+.rim-cs-tabs::-webkit-scrollbar{display:none}
+.rim-cs-tabs button{flex:none;border:1px solid var(--border);border-radius:999px;background:var(--panel2);color:var(--text);padding:8px 12px;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+.rim-cs-tabs button.is-active{background:var(--gold);border-color:var(--gold);color:#17130d;font-weight:700}
+.rim-cs-close{margin-left:auto;align-self:flex-start;border:1px solid var(--border);border-radius:50%;width:36px;height:36px;background:var(--panel2);color:var(--text);font-size:23px;line-height:1;cursor:pointer;flex:none}
+.rim-channel-settings [data-rim-cs-panel][hidden]{display:none!important}
+.rim-channel-settings .rim-cs-header{display:flex;align-items:flex-start;gap:10px}
