@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const migration=await readFile(new URL('../supabase/archive/unapplied/20261219120000_rim_market_v1.sql',import.meta.url),'utf8');
+const integration=await readFile(new URL('./sql/marketplace.integration.sql',import.meta.url),'utf8');
+
+test('marketplace migration stays staged and uses existing ledger transfer',()=>{
+  assert.match(migration,/create table if not exists rim_private\.marketplace_products/);
+  assert.match(migration,/public\.rim_finance_transfer\(v_seller_user,v_product\.currency_code,v_total::bigint,'market-order-'\|\|p_idempotency_key\)/);
+  assert.match(migration,/pg_advisory_xact_lock/);
+  assert.match(migration,/for update of p/);
+  assert.match(migration,/revoke all on rim_private\.marketplace_sellers/);
+  assert.match(migration,/grant execute on function public\.rim_market_place_order/);
+  assert.doesNotMatch(migration,/grant (select|insert|update|delete) on rim_private\.marketplace_(products|orders) to authenticated/i);
+});
+
+test('marketplace migration enforces moderation, safe catalogue and verified purchase reviews',()=>{
+  assert.match(migration,/status='active' and p\.age_restriction=0 and not p\.requires_age_verification/);
+  assert.match(migration,/market_admin_required/);
+  assert.match(migration,/completed_purchase_required/);
+  assert.match(migration,/marketplace_order_buyer_idempotency/);
+  assert.match(migration,/marketplace_order_state_timestamps/);
+});
+
+test('PostgreSQL integration fixture exercises atomic checkout, idempotency and order lifecycle',()=>{
+  for(const token of ['rim_market_place_order','market-order-test-001','rim_market_seller_ship_order','rim_market_complete_order','rim_market_create_review','marketplace private tables are directly exposed'])assert.ok(integration.includes(token),'missing '+token);
+});
