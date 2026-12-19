@@ -21,13 +21,13 @@ No table rows, message bodies, ciphertext, user identifiers, passwords, tokens o
 - Edge Function: `rim-security-lab`, JWT verification enabled.
 - Only the configured RIM owner or a `superadmin` may run or list audits.
 - The service-role Edge Function invokes the fixed catalog snapshot RPC and inserts the result.
-- Audit history has RLS enabled. Authenticated users receive read access only through the superadmin policy; clients cannot insert or modify audit rows.
+- Audit history has RLS enabled. Authenticated users receive read access only through the superadmin policy; clients cannot insert or modify audit rows. The persisted row contains both aggregate summary and the full bounded check list; the Imperial Panel history view expands the saved checks.
 - Every run returns a persisted run ID. A failed insert is a failed run.
 
 ## E2E live-lab event records
-The E2E live lab records `lab_test_started`, `lab_test_sent`, `lab_test_received`, and `lab_test_failed` in `rim_e2e_diagnostics`. Only a random run ID, scope type, bounded counts and operational status are stored. The synthetic marker is encrypted by Signal and is not stored in telemetry.
+The E2E live lab records `lab_test_started`, `lab_test_sent`, `lab_test_received`, and `lab_test_failed` in `rim_e2e_diagnostics`. For these events, metadata is allow-listed to the random `runId` and `scopeType`; `conversation_id` is null. The diagnostic row still contains the authenticated `user_id` for ownership, numeric device slot, event/status, technical code, latency and protocol. It does not store peer UUIDs, conversation UUIDs, recipient IDs, synthetic text, message bodies, ciphertext, keys or tokens.
 
-The receive handler accepts only the exact `RIM_E2E_LAB_TEST:<run-id>:<scope>` marker. Ordinary incoming E2E messages no longer produce false-positive test results or appear in the lab panel. The Imperial Panel groups events by run ID and distinguishes Relay acceptance from recipient-confirmed decryption.
+The receive handler accepts only the exact `RIM_E2E_LAB_TEST:<run-id>:<scope>` marker. Ordinary incoming E2E messages do not produce false-positive test results or appear in the lab panel. The Imperial Panel groups events by run ID and distinguishes Relay acceptance from recipient-confirmed decryption. The live transport check may continue if telemetry insertion fails, but the UI explicitly marks the result as not durably audited; transport success is not presented as a persisted audit result.
 
 ## Validation
 - Unit/source contract: `tests/security-lab.test.js`, `tests/e2e-live-lab-persistence.test.js`, and `tests/e2e-diagnostics-reporter.test.js`.
