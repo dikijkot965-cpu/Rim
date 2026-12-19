@@ -273,3 +273,9 @@
 - Stage ACT/365 coupon schedules with fixed record dates, issuer-funded internal Ledger payments, retryable underfunded obligations, and automatic pg_cron processing when the extension is installed.
 - Add maturity principal redemption, immutable bond terms, order/hold release at maturity, and a balanced securities-ledger burn of outstanding units.
 - Expose holder cashflow history and admin obligation processing in the securities workspace. The migration remains under `supabase/archive/unapplied`; it is not production-applied.
+
+## RIM Username Market — 2026-12-19
+
+- Add a global username registry spanning profiles, channels and bot namespaces, with quarantine for pre-existing collisions and reserved platform handles.
+- Add atomic user-to-user and platform-inventory username listings settled through the internal Ledger, idempotent purchases, cancellation and expiry processing.
+- Add the Finance → Exchanges → Биржа имён workspace with browse, personal listings, user listing and superadmin inventory forms. The migration remains staged and is not production-applied.
