@@ -55,6 +55,32 @@
 - Responsive marketplace workspace styles.
 - Service, migration-contract and PostgreSQL integration tests, wired into the financial integration workflow.
 
+## Live Supabase inspection
+
+The connected production database was identified by its schema, not by guessing from project names: **Императорский Мессенджер**, PostgreSQL 17.11, healthy.
+
+- Applied finance migrations include the Ledger, currency catalogue, exchange engine, bank directory/admin and cash requests.
+- The live database contains the expected private financial tables: currencies, accounts, transactions, entries, holds, exchange markets/orders/trades, banks, deposit/loan product definitions and cash requests.
+- These private financial tables have RLS enabled and no direct `anon` or `authenticated` table privileges; the application accesses them through RPCs.
+- The live `rim_finance_transfer` RPC checks active sender/recipient accounts and available balance after active holds, uses an idempotency key up to 200 characters, and returns `transaction_id`. The Market v1 checkout calls this existing function rather than writing balances itself.
+- The admin role table uses a `role` column; the current admin role vocabulary includes `superadmin`. Market moderation checks `admin` or `superadmin`.
+- The live migration history does **not** contain the channel-securities migration or RIM Market migration. Corresponding tables and RPCs are not live yet.
+
+### Existing Supabase warnings (not introduced by this work)
+
+The live Supabase issue scan reports:
+- Leaked-password protection is disabled.
+- 105 public `SECURITY DEFINER` functions are executable by authenticated users.
+- `pg_net` is installed in the public schema.
+
+These are existing platform-wide findings, not claims that the Market migration created them. They need a separate, carefully scoped security-hardening pass; changing all existing RPC permissions in this iteration would be unsafe.
+
+### Production activation decision
+
+No production DDL was applied. The Market v1 checkout currently transfers funds directly to the seller and does not provide escrow, refunds or chargebacks; activating it against live users before those buyer-protection controls exist would be premature. The channel-securities migration also remains staged because automatic bond coupon servicing and maturity redemption are not complete.
+
+The frontend Pages deployment succeeded after the workspace was added, but the live database does not yet expose the Market RPCs. The UI therefore reports that the server-side Market is not activated until a reviewed production migration is applied.
+
 ## Explicit non-deployment boundary
 
 - RIM Market migration remains at `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`.
