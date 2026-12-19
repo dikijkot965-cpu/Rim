@@ -1,3 +1,9 @@
+# 2026-12-19 — Centralize the legacy runtime context read
+
+- Make `src/app.js` the only source module that reads `window.__RIM_LEGACY_CONTEXT`, passing it directly to the strict bridge constructor.
+- Replace the remaining feature-surface direct context read for message state with the typed adapter's `getMessages()` port.
+- Remove stale source comments that directed modules back to the global context object.
+
 # 2026-12-19 — Remove shell composition fallbacks to the global legacy context
 
 - Use the required injected Supabase client and `getUser` port for AuthFormController and ImperialFeaturesController; remove `__RIM_LEGACY_CONTEXT`/container/global fallback chains.
