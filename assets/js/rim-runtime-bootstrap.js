@@ -332,5 +332,7 @@ window.__rimMirrorLegacyState=__rimMirrorState;
 window.__RIM_SET_CURRENT_USER=user=>{currentUser=user||null;window.currentUser=currentUser;try{window.__rimMirrorLegacyState?.();}catch(_){}};
 
 function rimOpenAttachSheet(){if(typeof window.rimOpenAttachSheet==='function'&&window.rimOpenAttachSheet!==rimOpenAttachSheet)return window.rimOpenAttachSheet();toast('Модуль вложений ещё загружается.');}
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('rimAttachBtn')?.addEventListener('click',rimOpenAttachSheet);document.getElementById('rimVoiceBtn')?.addEventListener('click',()=>{if(typeof window.rimStartVoiceMessage==='function')window.rimStartVoiceMessage();else toast('Запись голосовых скоро будет доступна.');});});
+// ComposerChromeController owns attach and microphone click listeners.
+// Do not bind a second mic listener here: two toggles per tap can stop and
+// immediately restart MediaRecorder on the same user gesture.
 window.rimOpenAttachSheet=rimOpenAttachSheet;
