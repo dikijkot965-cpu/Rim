@@ -188,7 +188,6 @@ export function bindConversationOpenSurface({
 
   
   const appEl = () => documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
-  const prevBack = win.backToChats;
   win.__RIM_BACK_TO_CHATS_OWNED = true;
   win.backToChats = (...a) => {
     // Back to the list is a navigation boundary: invalidate pending opens and
@@ -204,7 +203,9 @@ export function bindConversationOpenSurface({
       logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message });
     }
     try { appEl()?.classList.remove('rim-chat-focus'); } catch {}
-    return typeof prevBack === 'function' ? prevBack(...a) : undefined;
+    try { documentRef?.getElementById?.('chatWindow')?.classList.remove('mobile-active'); } catch { /* detached shell */ }
+    try { documentRef?.getElementById?.('sidebar')?.classList.remove('mobile-hidden'); } catch { /* detached shell */ }
+    return true;
   };
   // After modular open, focus chat chrome
   const markFocus = () => { try { appEl()?.classList.add('rim-chat-focus'); } catch {} };
