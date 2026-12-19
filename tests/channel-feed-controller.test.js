@@ -595,6 +595,9 @@ test('channel feed groups posts by date and exposes expanded reactions and post 
   assert.equal((html.match(/rim-cf-date-separator/g) || []).length, 2);
   assert.match(html, /data-rim-cf-action="toggle-reactions"/);
   assert.match(html, /data-rim-emoji-search/);
+  assert.match(html, /data-rim-cf-action="emoji-category"/);
+  assert.match(html, /data-category="hearts"/);
+  assert.match(html, /Найти эмодзи или название/);
   assert.match(html, /data-rim-cf-action="post-menu"/);
   assert.match(html, /data-rim-cf-action="copy-post"/);
   assert.match(html, /data-rim-cf-action="forward-post"/);
