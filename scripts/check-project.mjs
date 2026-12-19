@@ -495,6 +495,7 @@ if (!fs.existsSync(mapPath)) {
           missing_sources: ledger.applied_migrations_missing_local_source,
           duplicate_local_versions: (ledger.duplicate_local_versions || []).length,
           unregistered_local_versions: (ledger.unregistered_local_versions || []).length,
+          pending_local_versions: (ledger.pending_local_migrations || []).length,
           db_push_allowed: ledger.db_push_allowed
         };
         for (const [key, value] of Object.entries(expected)) {
