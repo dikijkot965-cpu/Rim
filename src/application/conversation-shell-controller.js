@@ -60,9 +60,11 @@ export class ConversationShellController {
         event.stopPropagation?.();
         return;
       }
-      const target = event.target?.closest?.('#chatHeadAvatar, #chatHeadName')
-        || (['chatHeadAvatar', 'chatHeadName'].includes(event.target?.id) ? event.target : null);
-      if (!target || this.activeConversation?.type !== 'direct') return;
+      if (this.activeConversation?.type !== 'direct') return;
+      // The whole identity/header surface is a profile target, not only the
+      // avatar and title. Keep actual controls (search, call, overflow, back)
+      // isolated so a tap on them never opens the profile.
+      if (event.target?.closest?.('button,a,input,textarea,select,[data-rim-header-action]')) return;
       const peer = this.activeConversation.other_profile || this.activeConversation.peer_profile || this.activeConversation.other_user || null;
       const userId = peer?.id || this.activeConversation.peer_user_id || this.activeConversation.other_user_id;
       if (userId) this.window?.openUserProfile?.(String(userId));
