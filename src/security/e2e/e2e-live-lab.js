@@ -3,7 +3,12 @@
  * Available only with ?rim-e2e-lab=1; never exposes tokens or private keys.
  * Device enrollment and sending are explicit user actions, not startup behavior.
  */
-export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => null, runtime, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
+export function parseE2ELabMarker(value) {
+  const match = /^RIM_E2E_LAB_TEST:([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}):(direct|group|private_channel)$/i.exec(String(value || '').trim());
+  return match ? { runId: match[1], scopeType: match[2] } : null;
+}
+
+export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => null, runtime, diagnostics = null, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   if (!windowRef?.location?.search || !new URLSearchParams(windowRef.location.search).has('rim-e2e-lab')) return () => {};
   if (!client?.auth?.getSession || !client?.functions?.invoke || !runtime || !documentRef?.body) return () => {};
   if (documentRef.getElementById('rim-e2e-live-lab')) return () => {};
@@ -46,6 +51,17 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
 
   let busy = false;
   let currentUserId = '';
+  const recordLabEvent = async (eventName, payload) => {
+    if (typeof diagnostics?.record !== 'function') return false;
+    try {
+      const saved = await diagnostics.record(eventName, payload);
+      if (!saved) log(`Предупреждение: событие ${eventName} не удалось сохранить в диагностический журнал.`);
+      return saved === true;
+    } catch {
+      log(`Предупреждение: ошибка сохранения события ${eventName}.`);
+      return false;
+    }
+  };
   const log = message => {
     const stamp = new Date().toLocaleTimeString();
     output.textContent = `${stamp}  ${String(message)}\n${output.textContent}`.slice(0, 12000);
@@ -115,6 +131,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
   send.addEventListener('click', async () => {
     if (busy) return;
     setBusy(true);
+    let testRunId = null, testConversationId = null, testScopeType = null;
     try {
       const senderId = await getAuthenticatedUser();
       const targetId = recipient.value.trim();
@@ -123,8 +140,6 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       if (!['direct', 'group', 'private_channel'].includes(selectedScope)) throw new Error('Выбран неподдерживаемый тип E2E-области.');
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) throw new Error('Укажи корректный UUID E2E-переписки.');
       if (selectedScope === 'direct' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) throw new Error('Для личного теста укажи UUID второго аккаунта.');
-      if (!runtime.client || runtime.userId !== senderId || !['relay-connected-unverified', 'relay-verified'].includes(runtime.state)) throw new Error('Сначала запусти SDK и подключи Relay на этом аккаунте. У получателя должно быть зарегистрировано совместимое устройство с опубликованными prekeys; он может быть офлайн.');
-
       const table = selectedScope === 'private_channel' ? 'channels' : 'conversations';
       const fields = selectedScope === 'private_channel' ? 'id,is_public,e2e_mode' : 'id,type,is_private,is_secret,e2e_mode';
       const { data: scope, error: scopeError } = await client.from(table).select(fields).eq('id', conversationId).maybeSingle();
@@ -133,7 +148,6 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       if (selectedScope === 'direct' && (scope.type !== 'direct' || scope.is_secret !== true || scope.e2e_mode !== 'required')) throw new Error('Нужен уже активированный секретный личный чат с e2e_mode=required.');
       if (selectedScope === 'group' && (scope.type !== 'group' || scope.is_private !== true || scope.e2e_mode !== 'required')) throw new Error('Нужна уже активированная приватная группа с e2e_mode=required.');
       if (selectedScope === 'private_channel' && (scope.is_public !== false || scope.e2e_mode !== 'required')) throw new Error('Нужен уже активированный закрытый канал с e2e_mode=required.');
-
       const membershipTable = selectedScope === 'private_channel' ? 'channel_members' : 'conversation_members';
       const membershipKey = selectedScope === 'private_channel' ? 'channel_id' : 'conversation_id';
       const { data: members, error: memberError } = await client.from(membershipTable).select('user_id').eq(membershipKey, conversationId);
@@ -141,23 +155,31 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       const memberIds = [...new Set((members || []).map(row => String(row.user_id || '')).filter(Boolean))];
       if (memberIds.length < 2 || !memberIds.includes(senderId)) throw new Error('Не удалось подтвердить полный состав участников. Отправка отменена.');
       if (selectedScope === 'direct' && (memberIds.length !== 2 || !memberIds.includes(targetId))) throw new Error('Личный диалог не содержит ровно эти два аккаунта. Отправка отменена.');
-
-      const testText = `RIM E2E LIVE TEST ${selectedScope} ${new Date().toISOString()} ${windowRef.crypto.randomUUID()}`;
-      log(`Отправляю первое E2E-сообщение без предварительного challenge/ACK. Участников: ${memberIds.length}; область: ${selectedScope}.`);
-      log('SDK самостоятельно использует опубликованные prekeys для установления зашифрованной сессии. Отдельная проверка отпечатка не блокирует отправку.');
+      testRunId = windowRef.crypto.randomUUID();
+      testConversationId = conversationId;
+      testScopeType = selectedScope;
+      await recordLabEvent('lab_test_started', { status: 'info', code: 'lab_test_started', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, participantCount: memberIds.length } });
+      if (!runtime.client || runtime.userId !== senderId || !['relay-connected-unverified', 'relay-verified'].includes(runtime.state)) throw new Error('Сначала запусти SDK и подключи Relay на этом аккаунте. У получателя должно быть зарегистрировано совместимое устройство с опубликованными prekeys; он может быть офлайн.');
+      const testText = `RIM_E2E_LAB_TEST:${testRunId}:${selectedScope}`;
+      log(`Запуск E2E-испытания ${testRunId}. Участников: ${memberIds.length}; область: ${selectedScope}.`);
+      log('Синтетическое содержимое шифруется Signal SDK. В журнале сохраняются только ID запуска и технический результат.');
       const result = selectedScope === 'direct'
         ? await runtime.sendDirect(targetId, testText, { conversationId, clientMessageId: windowRef.crypto.randomUUID() })
         : await runtime.sendGroup(memberIds, testText, { conversationId, scopeType: selectedScope, clientMessageId: windowRef.crypto.randomUUID() });
       if (!result?.messageId) throw new Error('Relay не вернул ID принятого сообщения.');
-      if (selectedScope === 'direct') {
-        log(`Зашифрованный личный тест отправлен. Relay message ID: ${result.messageId}. Локальная запись: ${result.localPersisted ? 'сохранена' : 'не подтверждена'}.`);
-      } else {
-        log(`Групповая E2E-рассылка: принято ${result.acceptedRecipientCount}, ошибок ${result.failedRecipientCount}. ID: ${result.messageId}.`);
-        for (const failure of result.failedRecipients || []) log(`ОШИБКА доставки участнику ${failure.recipient}: ${failure.error}`);
+      const failedCount = Number(result.failedRecipientCount || 0);
+      await recordLabEvent('lab_test_sent', { status: failedCount ? 'warning' : 'success', code: failedCount ? 'lab_delivery_partial' : 'lab_envelope_accepted', conversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: selectedScope, acceptedRecipientCount: Number(result.acceptedRecipientCount ?? 1), failedRecipientCount: failedCount } });
+      if (selectedScope === 'direct') log(`Зашифрованный тест отправлен. Relay ID: ${result.messageId}. Локальная запись: ${result.localPersisted ? 'сохранена' : 'не подтверждена'}.`);
+      else log(`Групповая E2E-рассылка: принято ${result.acceptedRecipientCount}, ошибок ${failedCount}. ID: ${result.messageId}.`);
+      status.textContent = failedCount ? 'Состояние: частичная E2E-доставка; проверь журнал и не повторяй автоматически.' : 'Состояние: конверт принят Relay; ожидается подтверждённая расшифровка на устройстве получателя.';
+    } catch (error) {
+      if (testRunId) {
+        const code = typeof error?.code === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(error.code) ? error.code : 'lab_test_failed';
+        await recordLabEvent('lab_test_failed', { status: 'error', code, conversationId: testConversationId, deviceId: runtime.deviceId || 1, metadata: { runId: testRunId, scopeType: testScopeType || 'unknown' } });
       }
-      status.textContent = result.failedRecipientCount ? 'Состояние: частичная E2E-доставка; проверь журнал и не повторяй автоматически.' : 'Состояние: E2E-тест отправлен; ожидается расшифровка на устройствах участников.';
-    } catch (error) { status.textContent = `Ошибка теста: ${error.message}`; log(`ОШИБКА теста: ${error.message}`); }
-    finally { setBusy(false); }
+      status.textContent = `Ошибка теста: ${error.message}`;
+      log(`ОШИБКА теста: ${error.message}`);
+    } finally { setBusy(false); }
   });
 
   stop.addEventListener('click', async () => {
@@ -173,10 +195,14 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
   onE2EMessage = event => {
     const detail = event?.detail || {};
     const message = detail.message || {};
-    if (detail.eventName === 'received') {
-      log(`ПОЛУЧЕНО И РАСШИФРОВАНО: ${String(message.body || '').slice(0, 500)}`);
-      status.textContent = 'Состояние: входящее E2E-сообщение расшифровано SDK.';
-    }
+    if (detail.eventName !== 'received') return;
+    const marker = parseE2ELabMarker(message.body || message.content || '');
+    if (!marker) return;
+    const messageConversationId = String(message.conversationId || message.conversation_id || '');
+    if (messageConversationId && conversation.value.trim() && messageConversationId !== conversation.value.trim()) return;
+    void recordLabEvent('lab_test_received', { status: 'success', code: 'lab_test_decrypted', conversationId: messageConversationId || conversation.value.trim() || null, deviceId: runtime.deviceId || 1, metadata: { runId: marker.runId, scopeType: marker.scopeType } });
+    log(`ПОЛУЧЕНО И РАСШИФРОВАНО тестовое сообщение. Запуск: ${marker.runId}.`);
+    status.textContent = 'Состояние: получатель подтвердил расшифровку синтетического E2E-теста.';
   };
   windowRef.addEventListener('rim:e2e-message', onE2EMessage);
   void getAuthenticatedUser().then(async userId => {
