@@ -154,10 +154,11 @@ export class ForwardMessageService {
       if (typeof scope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E целевой переписки; пересылка остановлена.'));
       if (scope.value.enabled || scope.value.pendingActivation === true) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
 
+      const captionText = String(caption || '').trim().slice(0, 1000);
       const payload = {
         conversation_id: conversationId,
         sender_id: user.id,
-        body: [String(caption || '').trim().slice(0, 1000), source.body || ''].filter(Boolean).join('\n\n'),
+        body: source.body || '',
         sticker_id: source.sticker_id || null,
         forwarded_from_user_id: source.forwarded_from_user_id || source.sender_id,
         forwarded_from_message_id: source.forwarded_from_message_id || source.id,
@@ -179,7 +180,18 @@ export class ForwardMessageService {
       };
 
       let insertedMessageId = null;
+      let captionMessageId = null;
       try {
+        if (captionText) {
+          const { data: captionData, error: captionError } = await this.client
+            .from('chat_messages')
+            .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText })
+            .select('id')
+            .single();
+          if (captionError) throw captionError;
+          if (!captionData?.id) throw new Error('Не удалось подтвердить отправку подписи к пересылке.');
+          captionMessageId = captionData.id;
+        }
         if (source.image_path) {
           payload.image_path = await clonePath(source.image_path, source.image_path);
         }
@@ -232,7 +244,7 @@ export class ForwardMessageService {
         return Ok(data);
       } catch (error) {
         // A failed attachment read/copy must not leave a partially forwarded message.
-        // Delete is constrained to the message just created by this authenticated sender.
+        // Delete is constrained to the rows just created by this authenticated sender.
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
@@ -252,6 +264,25 @@ export class ForwardMessageService {
             this.logger?.error?.('message.forward.rollback.failed', {
               messageId: String(insertedMessageId),
               message: cleanupError?.message || String(cleanupError)
+            });
+          }
+        }
+        if (captionMessageId) {
+          try {
+            const { data: deletedCaption, error: captionCleanupError } = await this.client
+              .from('chat_messages')
+              .delete()
+              .eq('id', captionMessageId)
+              .eq('sender_id', user.id)
+              .select('id')
+              .maybeSingle();
+            if (captionCleanupError || String(deletedCaption?.id || '') !== String(captionMessageId)) {
+              throw captionCleanupError || new Error('Не удалось подтвердить удаление подписи.');
+            }
+          } catch (captionCleanupError) {
+            this.logger?.error?.('message.forward.caption_rollback.failed', {
+              messageId: String(captionMessageId),
+              message: captionCleanupError?.message || String(captionCleanupError)
             });
           }
         }
