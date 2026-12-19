@@ -48,6 +48,11 @@ test('production migration ledger separates applied sources from explicitly pend
   assert.equal(moduleLedger.unregistered_local_versions, pendingVersions.length);
   assert.equal(moduleLedger.pending_local_versions, pendingVersions.length);
   assert.equal(moduleLedger.db_push_allowed, false);
+  assert.deepEqual(moduleMap.production_migration_ledger, moduleLedger);
+  assert.equal(moduleLedger.latest_version, ledger.migrations.map(item => item.version).sort().at(-1));
+  for (const migration of pending) {
+    assert.ok(moduleMap.layers.database.includes(migration.source_path), `pending migration must be visible in the architecture map: ${migration.version}`);
+  }
 
   const statusLine = currentStatus.match(/^- Production migration ledger: (\d+) applied production migrations; (\d+) local SQL sources; (\d+) exact version matches; db push (blocked|allowed)\.$/m);
   assert.ok(statusLine, 'current status must contain the canonical migration ledger line');
