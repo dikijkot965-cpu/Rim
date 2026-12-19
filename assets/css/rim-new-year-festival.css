@@ -323,3 +323,54 @@ body[data-theme="new-year"] .rim-message-reaction[data-emoji="🟡"]{
   body[data-theme="new-year"] .rim-message-reaction{animation:none!important}
   body[data-theme="new-year"] .rim-emoji-choice{transition:none!important}
 }
+
+/* Campaign composer and polished one-time winter invitation. */
+.rim-admin-notification-center{border:1px solid rgba(198,166,105,.28);background:linear-gradient(145deg,rgba(23,44,63,.98),rgba(15,29,46,.98))}
+.rim-admin-notification-center .rim-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rim-admin-notification-center .field{min-width:0}
+.rim-admin-notification-list{display:grid;gap:8px;margin-top:12px}
+.rim-admin-notification-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid rgba(211,226,239,.16);border-radius:11px;background:rgba(6,21,35,.38)}
+.rim-admin-notification-row>div{min-width:0;display:grid;gap:5px}
+.rim-admin-notification-row b{font-size:12px;overflow-wrap:anywhere}
+.rim-admin-notification-row small{color:var(--muted);font-size:10px}
+.rim-holiday-announcement{
+  position:relative;overflow:hidden;padding:clamp(20px,5vw,34px);
+  border:1px solid rgba(244,220,166,.55);border-radius:22px;
+  color:#f2f7fb;text-align:center;
+  background:
+    radial-gradient(ellipse at 50% -5%,rgba(113,169,193,.3),transparent 52%),
+    radial-gradient(ellipse at 0% 100%,rgba(30,119,84,.34),transparent 45%),
+    linear-gradient(155deg,#102d42,#0d1d32 74%,#172b43);
+  box-shadow:0 24px 80px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.1);
+}
+.rim-holiday-announcement::before,.rim-holiday-announcement::after{
+  content:"";position:absolute;pointer-events:none;inset:10px;border:1px solid rgba(242,220,174,.16);border-radius:16px
+}
+.rim-holiday-announcement::after{
+  inset:0;border:0;border-radius:0;opacity:.5;
+  background-image:radial-gradient(2px 2px at 15% 24%,#fff 98%,transparent),radial-gradient(2px 2px at 83% 18%,#f7dfa8 98%,transparent),radial-gradient(1.5px 1.5px at 74% 77%,#fff 98%,transparent);
+  background-size:190px 150px;animation:rimFestivalSnow 16s linear infinite
+}
+.rim-holiday-announcement>*{position:relative;z-index:1}
+.rim-holiday-announcement-kicker{color:#f4dca8;font-size:9px;font-weight:900;letter-spacing:.24em}
+.rim-holiday-announcement-art{padding:24px 0 12px;font-size:clamp(36px,9vw,62px);filter:drop-shadow(0 8px 18px rgba(0,0,0,.3))}
+.rim-holiday-announcement h2{margin:8px 0 12px;color:#ffedc5;font:800 clamp(22px,5vw,32px)/1.15 Georgia,serif;text-shadow:0 3px 20px rgba(242,220,174,.24)}
+.rim-holiday-announcement p{max-width:480px;margin:0 auto;color:#e0ebf2;font-size:14px;line-height:1.75;white-space:normal}
+.rim-holiday-announcement-signoff{margin-top:22px;color:#e7d4a9;font-size:10px;letter-spacing:.06em}
+.rim-holiday-announcement-image{display:block;width:min(100%,420px);max-height:210px;object-fit:cover;margin:18px auto;border:1px solid rgba(244,220,166,.4);border-radius:15px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.rim-holiday-announcement .modal-actions{justify-content:center;margin-top:20px}
+.rim-holiday-announcement .primary-btn{min-width:190px;border:1px solid #fff0c8;background:linear-gradient(135deg,#f6e5b7,#c8a667);color:#183349}
+.rim-holiday-announcement--aurora{background:radial-gradient(ellipse at 50% 0%,rgba(79,170,148,.32),transparent 55%),linear-gradient(155deg,#0d3440,#10243a 76%,#182746)}
+.rim-holiday-announcement--imperial{background:radial-gradient(ellipse at 50% 0%,rgba(199,156,76,.22),transparent 54%),linear-gradient(155deg,#2c1e19,#15283b)}
+.rim-holiday-announcement--minimal{background:linear-gradient(155deg,#1b3144,#102438)}
+.rim-holiday-toast{
+  position:fixed;z-index:100000;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:min(92vw,480px);padding:14px 17px;
+  border:1px solid rgba(244,220,166,.48);border-radius:14px;
+  background:linear-gradient(135deg,#173b45,#172c45);color:#fff1cf;
+  box-shadow:0 12px 38px rgba(0,0,0,.38);font-size:13px;line-height:1.55;
+  animation:rimHolidayToastIn .28s ease-out both
+}
+@keyframes rimHolidayToastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:480px){.rim-admin-notification-center .rim-page-grid{grid-template-columns:1fr}.rim-admin-notification-row{align-items:flex-start;flex-direction:column}.rim-holiday-announcement{padding:23px 17px}}
+@media(prefers-reduced-motion:reduce){.rim-holiday-announcement::after,.rim-holiday-toast{animation:none!important}}
