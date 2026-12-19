@@ -18,6 +18,7 @@ test('backToChats closes the chat shell and returns through canonical section na
     }
   };
   const windowRef = {
+    backToChats: () => calls.push('legacy-back'),
     showSection: section => calls.push('section:' + section),
     rimResetConversationTimeline: () => calls.push('timeline:reset')
   };
@@ -39,6 +40,7 @@ test('backToChats closes the chat shell and returns through canonical section na
   });
 
   assert.equal(windowRef.backToChats(), true);
+  assert.ok(!calls.includes('legacy-back'));
   assert.ok(calls.includes('timeline:reset'));
   assert.ok(calls.includes('shell:close'));
   assert.ok(calls.includes('section:chats'));
