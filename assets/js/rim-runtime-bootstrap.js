@@ -185,7 +185,7 @@ function filterChats(){const q=(document.getElementById('chatSearch')?.value||''
    OPEN CONVERSATION
 ===================================================== */
 
-async function openConversation(id){if(typeof window.__RIM_MODULAR_OPEN_IMPL==='function')return window.__RIM_MODULAR_OPEN_IMPL(id);if(typeof window.openConversation==='function'&&window.openConversation!==openConversation)return window.openConversation(id);toast('Модуль открытия чата ещё загружается.');}
+async function openConversation(id){if(typeof window.openConversation==='function'&&window.openConversation!==openConversation)return window.openConversation(id);toast('Модуль открытия чата ещё загружается.');}
 
 function backToChats(){if(typeof window.backToChats==='function'&&window.backToChats!==backToChats)return window.backToChats();try{document.getElementById('app')?.classList.remove('rim-chat-focus');}catch(_){}document.getElementById("chatWindow")?.classList.remove("mobile-active");document.getElementById("sidebar")?.classList.remove("mobile-hidden");}
 
