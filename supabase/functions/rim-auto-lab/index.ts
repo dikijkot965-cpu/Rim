@@ -24,7 +24,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const started = Date.now();
   try {
-    const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!jwt) return json({ error: "unauthorized" }, 401);
     const { data: auth, error: authError } = await db.auth.getUser(jwt);
     if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
@@ -61,8 +61,11 @@ Deno.serve(async req => {
     const duration = Math.max(0, Date.now() - started);
     const summary = { total: checks.length, passed: checks.filter(x => x.status === "ok").length, warnings, errors, duration_ms: duration, scope: "read-only; E2E excluded" };
     const saved = await db.from("rim_system_diagnostics_runs").insert({ initiated_by: auth.user.id, status, summary, checks, duration_ms: duration }).select("id,created_at").single();
-    if (saved.error) console.error("auto_lab.persist_failed", saved.error.message);
-    return json({ ok: true, result: { status, summary, checks, run_id: saved.data?.id || null, created_at: saved.data?.created_at || new Date().toISOString() } });
+    if (saved.error || !saved.data?.id) {
+      console.error("auto_lab.persist_failed", saved.error?.message || "missing_persisted_run_id");
+      return json({ error: "diagnostic_persist_failed" }, 500);
+    }
+    return json({ ok: true, result: { status, summary, checks, run_id: saved.data.id, created_at: saved.data.created_at, persisted: true } });
   } catch (error) {
     console.error("auto_lab.failed", error instanceof Error ? error.message : "unknown");
     return json({ error: "diagnostics_failed" }, 500);
