@@ -125,3 +125,45 @@ test('pinned message actions dispatch opaque IDs through data attributes', async
   dispatch('jump'); dispatch('unpin'); dispatch('close');
   assert.equal(jumped, hostileId); assert.equal(unpinned, hostileId); assert.equal(refreshed, 1); assert.equal(closed, 1);
 });
+
+test('compact banner shows the latest pinned message and jumps to its source', async () => {
+  let inserted = null;
+  let jumped = null;
+  const messagesNode = { parentNode: { insertBefore(node, before) { inserted = { node, before }; } } };
+  const doc = {
+    getElementById(id) { return id === 'messages' ? messagesNode : null; },
+    createElement() {
+      const node = {
+        dataset: {}, children: [], listeners: {},
+        setAttribute() {},
+        append(...items) { this.children.push(...items); },
+        addEventListener(type, handler) { this.listeners[type] = handler; },
+        querySelector(selector) { return selector === '[data-rim-pinned-preview]' ? this.preview : null; },
+        remove() { this.removed = true; }
+      };
+      return node;
+    }
+  };
+  const client = {
+    from(table) {
+      assert.equal(table, 'message_pins');
+      const query = {
+        select() { return query; }, eq() { return query; }, order() { return query; }, limit() { return query; },
+        maybeSingle: async () => ({ data: { message_id: 'm-latest', chat_messages: { body: 'Основное сообщение' } }, error: null })
+      };
+      return query;
+    }
+  };
+  const ctrl = new PinnedMessagesController({
+    client, getUser: () => ({ id: 'u1' }), getActiveConversation: () => ({ id: 'c1' }),
+    documentRef: doc, windowRef: { jumpToMessage: id => { jumped = id; } }
+  });
+  const result = await ctrl.renderCompactBanner({ force: true });
+  assert.equal(result.ok, true);
+  assert.equal(inserted.before, messagesNode);
+  assert.equal(inserted.node.id, 'rimPinnedMessageBanner');
+  assert.equal(inserted.node.children[1].children[0].textContent, 'Закреплённое сообщение');
+  assert.equal(inserted.node.children[1].children[1].textContent, 'Основное сообщение');
+  inserted.node.listeners.click();
+  assert.equal(jumped, 'm-latest');
+});
