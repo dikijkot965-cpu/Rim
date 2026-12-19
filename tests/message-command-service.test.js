@@ -780,3 +780,21 @@ test('reaction failures are returned to the picker without a conversation reload
   assert.equal(result.error.message, 'network unavailable');
   assert.equal(state.reloads, 0);
 });
+
+
+test('targeted text send validates target and enforces the per-chat send policy', async () => {
+  const { service } = fixture();
+  let sent = null;
+  service.sendText = async (body, options) => { sent = { body, options }; return Ok({ id: 'sent-1' }); };
+  const target = { id: 'target-chat', type: 'group', is_private: false };
+  const result = await service.sendTextToConversation('Forwarded channel post', target);
+  assert.equal(result.ok, true);
+  assert.equal(sent.body, 'Forwarded channel post');
+  assert.equal(sent.options.fromOutbox, true);
+  assert.equal(sent.options.conversationId, 'target-chat');
+  assert.equal(sent.options.conversationType, 'group');
+  assert.equal(sent.options.conversationIsPrivate, false);
+  assert.equal(service.sendTimestampsByConversation.get('target-chat')?.length, 1);
+  assert.equal((await service.sendTextToConversation('x', { id: 'bad', type: 'channel' })).ok, false);
+  assert.equal((await service.sendTextToConversation('x', { id: 'private-group', type: 'group' })).ok, false);
+});
