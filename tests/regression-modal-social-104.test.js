@@ -27,9 +27,10 @@ test('bootstrap modal and direct-chat are dual-bound stubs', () => {
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   const social = readFileSync(join(root, 'src/composition/social-surface.js'), 'utf8');
   assert.match(shell, /shellModal\.bindGlobals\(\)/);
-  assert.match(social, /__RIM_DIRECT_CHAT_OWNED/);
+  assert.match(social, /win\.startChatWith = async/);
   assert.match(boot, /async function openConversation/);
-  assert.match(boot, /Модуль модальных окон ещё не готов/);
+  assert.match(boot, /async function openConversation\(id\)/);
+  assert.match(boot, /window\.openConversation!==openConversation/);
   assert.doesNotMatch(boot, /modal-backdrop.*onclick=/);
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
