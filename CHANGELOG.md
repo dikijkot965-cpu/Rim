@@ -1,3 +1,10 @@
+# 2026-12-19 — New Year festival visual polish
+
+- Add a dedicated final CSS layer for the New Year theme, loaded after the shared UI finish sheet so its seasonal presentation is deterministic.
+- Refine the midnight winter palette with pine/aurora gradients, animated multicolor garland lights, layered snowfall, warm gold accents, and coordinated chat, composer, modal and sticker surfaces.
+- Improve seasonal sticker affordances and interaction feedback; retain the existing sticker-send pipeline and theme preference contract.
+- Respect `prefers-reduced-motion` and keep the decoration layers pointer-transparent so they do not intercept app interactions.
+
 # 2026-12-19 — Remove the last read-side user global fallback
 
 - Make `ImperialFeaturesController` rely exclusively on its injected `getUser` port; `window.currentUser` remains only a write-through mirror for the remaining classic shell.
