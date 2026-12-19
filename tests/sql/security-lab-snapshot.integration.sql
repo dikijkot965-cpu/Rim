@@ -24,7 +24,7 @@ create table public.rim_e2e_diagnostics(
  metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
 );
 insert into auth.users(id) values('50000000-0000-4000-8000-000000000001');
-\ir ../../supabase/migrations/20261220000000_rim_security_audit_lab_and_e2e_lab_events.sql
+\ir ../../supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql
 
 insert into public.rim_e2e_diagnostics(user_id,event,status,metadata) values
 ('50000000-0000-4000-8000-000000000001','lab_test_started','ok','{"runId":"12345678-1234-4234-8234-123456789abc","scopeType":"direct"}'),
