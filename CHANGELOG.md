@@ -1,3 +1,8 @@
+# 2026-12-19 — Guard repository and message-state injection
+
+- Add regression coverage proving ChannelFeedController cannot fall back to `window.db` or `__RIM_LEGACY_CONTEXT`.
+- Add regression coverage proving message action lookup uses only injected message and conversation getters, not mirrored window caches.
+
 # 2026-12-19 — Remove message and channel feed context fallbacks
 
 - Inject `getConversations` into `bindMessageCommandsSurface`; remove duplicate reads from `window.messagesCache`, `window.conversations` and `window.__RIM_LEGACY_CONTEXT`.
