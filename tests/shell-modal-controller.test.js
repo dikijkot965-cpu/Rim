@@ -60,3 +60,16 @@ test('global modal functions delegate to the controller', () => {
   assert.equal(windowRef.showModal('<p>Dialog</p>'), true);
   assert.equal(windowRef.closeModal(), true);
 });
+
+
+test('closing a nested modal restores its parent settings shell asynchronously', async () => {
+  const { controller, windowRef, root } = createHarness();
+  let restored = 0;
+  windowRef.__rimSettingsReturn = () => { restored++; };
+  controller.show('<p>Nested settings</p>');
+  assert.equal(controller.close(), true);
+  assert.equal(root.innerHTML, '');
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.equal(restored, 1);
+  assert.equal(windowRef.__rimSettingsReturn, undefined);
+});
