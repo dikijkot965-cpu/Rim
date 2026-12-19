@@ -87,13 +87,13 @@ test('stored theme is authoritative over a stale in-memory imperial default', ()
 });
 
 
-test('exact theme preference migration stays staged until production history is updated', () => {
+test('exact theme preference migration source matches applied production version', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const productionPath = join(root, 'supabase/migrations/20261219143743_rim_exact_theme_preference_v1.sql');
   const staged = join(root, 'supabase/staged/rim-exact-theme-preference-v1.sql');
-  const productionPath = join(root, 'supabase', 'migrations', ['20261219131500', 'rim_exact_theme_preference.sql'].join('_'));
-  assert.equal(existsSync(staged), true);
-  assert.equal(existsSync(productionPath), false);
-  const sql = readFileSync(staged, 'utf8');
+  assert.equal(existsSync(productionPath), true);
+  assert.equal(existsSync(staged), false);
+  const sql = readFileSync(productionPath, 'utf8');
   assert.match(sql, /add column if not exists theme_preference text/);
   assert.match(sql, /'new-year'/);
 });
