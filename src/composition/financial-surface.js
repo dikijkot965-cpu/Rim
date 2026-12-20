@@ -772,12 +772,15 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         : item.status === 'active'
           ? '<small>Досрочное закрытие не предусмотрено условиями. Дата погашения: ' + escapeHTML(maturity) + '</small>'
           : '';
+      const earlyTerm = item.early_withdrawal_allowed === true
+        ? 'разрешено · штраф ' + escapeHTML(item.early_withdrawal_penalty_basis_points || 0) + ' б.п.'
+        : 'не предусмотрено';
       return '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
         '</strong><small>' + escapeHTML(item.bank_name) + ' · ' + escapeHTML(status) + '</small></div>' +
         '<div class="rim-finance-balance">' + escapeHTML(money(item.principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
         '<div class="rim-finance-account-meta">Срок до: ' + escapeHTML(maturity) +
         ' · Начисленные проценты: ' + escapeHTML(money(item.accrued_interest_minor_units,item.fraction_digits,item.currency_code)) +
-        '</div>' + close + '</article>';
+        ' · Досрочное закрытие: ' + earlyTerm + '</div>' + close + '</article>';
     }).join('') : '<div class="rim-finance-empty">Открытых вкладов пока нет.</div>';
     if (applicationTarget) applicationTarget.innerHTML = applicationRows.length ? applicationRows.map(item => {
       const status = { pending:'На рассмотрении', approved:'Одобрена', declined:'Отклонена' }[item.application_status] || item.application_status;
