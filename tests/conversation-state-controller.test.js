@@ -350,3 +350,56 @@ test('activity hydration batches all chats and deterministically selects the new
   assert.equal(chats[204]._rimLastMessagePreview, 'newest tie');
   assert.equal(renders, 1);
 });
+
+
+test('direct-chat activity hydration records peer read state for sidebar ticks', async () => {
+  const chats = [{ id: 'dm-1', type: 'direct', last_message_at: '2026-12-20T09:00:00Z' }];
+  const tables = [];
+  const client = {
+    from(table) {
+      tables.push(table);
+      if (table === 'chat_messages') {
+        const query = {
+          select() { return query; },
+          in() { return query; },
+          order() { return query; },
+          limit() {
+            return Promise.resolve({
+              data: [{
+                id: 'outgoing-1', conversation_id: 'dm-1', sender_id: 'me',
+                body: 'Последнее сообщение', created_at: '2026-12-20T10:00:00Z'
+              }],
+              error: null
+            });
+          }
+        };
+        return query;
+      }
+      if (table === 'conversation_read_state') {
+        const query = {
+          select() { return query; },
+          neq(column, value) { assert.equal(column, 'user_id'); assert.equal(value, 'me'); return query; },
+          in(column, ids) {
+            assert.equal(column, 'conversation_id');
+            assert.deepEqual(ids, ['dm-1']);
+            return Promise.resolve({
+              data: [{ conversation_id: 'dm-1', last_read_at: '2026-12-20T10:01:00Z' }],
+              error: null
+            });
+          }
+        };
+        return query;
+      }
+      throw new Error('unexpected table ' + table);
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.deepEqual(tables, ['chat_messages', 'conversation_read_state']);
+  assert.equal(chats[0]._rimLastMessageSenderId, 'me');
+  assert.equal(chats[0]._rimLastMessageRead, true);
+  assert.equal(chats[0]._rimLastMessagePreview, 'Последнее сообщение');
+});
