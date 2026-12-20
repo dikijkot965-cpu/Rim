@@ -364,9 +364,14 @@ export class ChannelFeedController {
     if (!state) return;
     const term = String(value || '').trim();
     const epoch = ++this.searchRequestEpoch;
+    state.searchQuery = term;
     const list = this.boundRoot?.querySelector?.('.rim-cf-post-list');
     const status = this.boundRoot?.querySelector?.('.rim-cf-search-results');
     if (!list) return;
+    const olderButton = this.boundRoot?.querySelector?.('.rim-cf-load-older');
+    const endMarker = this.boundRoot?.querySelector?.('.rim-cf-end');
+    if (olderButton) olderButton.hidden = !!term;
+    if (endMarker) endMarker.hidden = !!term;
 
     const renderOriginal = () => renderChannelPublicationList({
       posts: state.posts,
@@ -394,7 +399,7 @@ export class ChannelFeedController {
     if (status) status.textContent = 'Ищем по публикациям канала…';
     try {
       const result = await this.repository.searchPosts(state.channel.id, term, { limit: 50 });
-      if (epoch !== this.searchRequestEpoch || state !== this.feedState || !list.isConnected) return;
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState || String(this.activeChannelId) !== String(state.channel.id) || !list.isConnected) return;
       if (!result?.ok) throw result?.error || new Error('Поиск публикаций не выполнен.');
       const posts = Array.isArray(result.value) ? result.value : [];
       if (!posts.length) {
@@ -420,7 +425,7 @@ export class ChannelFeedController {
       });
       if (status) status.textContent = 'Найдено публикаций: ' + posts.length + (posts.length === 50 ? ' · показаны первые 50' : '');
     } catch (error) {
-      if (epoch !== this.searchRequestEpoch || state !== this.feedState) return;
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState || String(this.activeChannelId) !== String(state.channel.id)) return;
       if (status) status.textContent = 'Ошибка поиска. Попробуйте ещё раз.';
       this.logger?.warn?.('channels.search.failed', { message: error?.message || String(error) });
     }
@@ -810,6 +815,7 @@ export class ChannelFeedController {
     }
 
     const epoch = ++this.requestEpoch;
+    this.searchRequestEpoch += 1;
     this.activeChannelId = channelId;
     // A previous channel's pending pagination must not lock this channel.
     this.loadingOlderPosts = false;
