@@ -403,3 +403,51 @@ test('direct-chat activity hydration records peer read state for sidebar ticks',
   assert.equal(chats[0]._rimLastMessageRead, true);
   assert.equal(chats[0]._rimLastMessagePreview, 'Последнее сообщение');
 });
+
+
+test('saturated activity batch resolves a quiet chat omitted by a busy conversation', async () => {
+  const chats = [
+    { id: 'busy', type: 'group', last_message_at: '2026-12-01T00:00:00Z' },
+    { id: 'quiet', type: 'group', last_message_at: '2026-11-01T00:00:00Z' }
+  ];
+  let fallbackCalls = 0;
+  const client = {
+    from(table) {
+      assert.equal(table, 'chat_messages');
+      const query = {
+        select() { return query; },
+        in() { return query; },
+        order() { return query; },
+        limit(value) {
+          assert.equal(value, 100);
+          return Promise.resolve({
+            data: Array.from({ length: 100 }, (_, index) => ({
+              id: 'busy-' + index, conversation_id: 'busy', sender_id: 'peer',
+              body: 'Busy message ' + index, created_at: new Date(Date.parse('2026-12-20T10:00:00Z') - index * 1000).toISOString()
+            })),
+            error: null
+          });
+        }
+      };
+      return query;
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {
+      async getLatestMessage(id) {
+        fallbackCalls++;
+        assert.equal(id, 'quiet');
+        return Ok({
+          id: 'quiet-latest', conversation_id: 'quiet', sender_id: 'peer',
+          body: 'Quiet conversation latest', created_at: '2026-12-19T10:00:00Z'
+        });
+      }
+    },
+    client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.equal(fallbackCalls, 1);
+  assert.equal(chats[1]._rimLastMessageId, 'quiet-latest');
+  assert.equal(chats[1]._rimLastMessagePreview, 'Quiet conversation latest');
+});
