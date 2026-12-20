@@ -128,7 +128,8 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/composition/feed-surface.js"
+      "src/composition/feed-surface.js",
+      "src/infrastructure/supabase/channel-feed-repository.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
@@ -209,6 +210,7 @@
       "tests/central-bank-policy-migration-contract.test.js",
       "tests/central-bank-policy-service.test.js",
       "tests/central-bank-policy.test.js",
+      "tests/channel-admin-action-log.test.js",
       "tests/channel-feed-search.test.js",
       "tests/channel-media-renderer.test.js",
       "tests/channel-publication-renderer.test.js",
@@ -304,7 +306,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 2056,
+    "node_tests": 2057,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies: 216 applied versions; repository contains 219 versioned SQL sources; 216 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -487,7 +489,8 @@
     "platform_hardening_ci": "Passed on 2026-12-17: run 50057156587; architecture, syntax, unit and contract checks; no failures.",
     "signal_relay_tests": 6,
     "required_browser_smoke_tests": 3,
-    "channel_publication_surface": "ChannelFeedController delegates complete publication-card markup to pure channel-publication-renderer.js; channel search uses channel-scoped Supabase ilike over full history, bounded to 50 results and enriched with profiles/reactions. Feed lifecycle and authorization remain in controller/repository boundaries."
+    "channel_publication_surface": "ChannelFeedController delegates complete publication-card markup to pure channel-publication-renderer.js; channel search uses channel-scoped Supabase ilike over full history, bounded to 50 results and enriched with profiles/reactions. Feed lifecycle and authorization remain in controller/repository boundaries.",
+    "channel_admin_audit": "Append-only channel_admin_action_log with channel-manager RLS; UI exposes manager-only audit tab; client records pin/unpin, join request decisions, scheduled publish/cancel and post edit/delete actions."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
