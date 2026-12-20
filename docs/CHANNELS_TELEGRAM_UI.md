@@ -122,3 +122,8 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Settings remain a separate modal/controller surface. Audience management includes role-aware subscriber/admin lists, search/filter, join-request review, invitations and moderation actions.
 - Polls, scheduled publication queue, in-channel publication search and channel media/link galleries are wired to the existing repository methods. Search uses a channel-scoped Supabase query across publication history (up to 50 results per request), then enriches result cards with author profiles and reactions. One-character terms remain local to the already loaded feed to avoid excessive requests.
 - Media URLs are sanitized at both rendering and viewer boundaries; filenames and captions are escaped. Database RLS/RPC policies remain the authorization source of truth.
+
+
+### Channel administration audit
+
+The manager-only **Журнал действий** tab reads `channel_admin_action_log`, an append-only channel-scoped table. RLS allows reads only to channel managers and inserts only when `actor_id = auth.uid()` and the actor can manage that channel. Authenticated users cannot update or delete audit rows. The client records successful post pin/unpin, edit/delete, join-request decisions and scheduled publish/cancel actions. This is a user-attributed application audit trail, not a tamper-proof database trigger log.
