@@ -11,3 +11,14 @@
 
 ## Проверки
 Добавлены regression-тесты для cache-first открытия, фоновых декораций, профилей и публикации Realtime. Полный CI, браузерные E2E и Android Gradle build ожидают результата GitHub Actions. Ручное двухаккаунтное испытание остаётся обязательным.
+
+
+## Автоматическая проверка релизного кандидата
+
+- npm run verify: 2 072 теста пройдены, 0 ошибок.
+- Signal Relay integration: 6 тестов пройдены, 0 ошибок.
+- Обязательные browser smoke tests пройдены.
+- Architecture and syntax checks пройдены.
+- Изолированный bot-runtime image собран и прошёл smoke test.
+- Архив исходного проекта собран и проверен.
+- GitHub Pages build/deploy прошёл успешно.
