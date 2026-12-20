@@ -323,6 +323,7 @@ create or replace function public.rim_bank_my_deposits()
 returns table(
   contract_id uuid,bank_id uuid,bank_name text,product_id uuid,product_name text,currency_code text,
   fraction_digits smallint,principal_minor_units bigint,status text,opened_at timestamptz,maturity_at timestamptz,
+  early_withdrawal_allowed boolean,early_withdrawal_penalty_basis_points integer,
   accrued_interest_minor_units bigint,penalty_minor_units bigint,payout_minor_units bigint
 ) language plpgsql stable security definer
 set search_path = pg_catalog, auth, rim_private
@@ -330,8 +331,8 @@ as $$
 begin
   if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
   return query select d.id,d.bank_id,b.name,d.product_id,p.name,d.currency_code,c.fraction_digits,
-    d.principal_minor_units,d.status,d.opened_at,d.maturity_at,d.accrued_interest_minor_units,
-    d.penalty_minor_units,d.payout_minor_units
+    d.principal_minor_units,d.status,d.opened_at,d.maturity_at,d.early_withdrawal_allowed,
+    d.early_withdrawal_penalty_basis_points,d.accrued_interest_minor_units,d.penalty_minor_units,d.payout_minor_units
   from rim_private.bank_deposit_contracts d
   join rim_private.banks b on b.id=d.bank_id
   join rim_private.bank_deposit_products p on p.id=d.product_id
