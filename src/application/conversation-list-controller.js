@@ -245,6 +245,17 @@ export class ConversationListController {
   conversationTitle(chat) {
     if (!chat) return 'Переписка';
     const peer = chat.other_profile || chat.peer_profile || null;
+    if (chat.type === 'direct') {
+      const hasPeerIdentity = Boolean(peer?.display_name?.trim() || peer?.username?.trim());
+      const explicitTitle = String(chat.title || '').trim();
+      const genericTitles = new Set(['Личные сообщения', 'Личная переписка', 'Переписка']);
+      // Paint the row immediately without presenting a generic label as if it
+      // were the peer's real name. A cached/explicit identity remains stable;
+      // only genuinely unresolved first-load rows show this neutral placeholder.
+      if (!hasPeerIdentity && (!explicitTitle || genericTitles.has(explicitTitle))) {
+        return 'Загрузка собеседника…';
+      }
+    }
     return displayConversationTitle(chat, peer);
   }
 
