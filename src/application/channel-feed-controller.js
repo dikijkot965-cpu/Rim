@@ -275,6 +275,7 @@ export class ChannelFeedController {
         if (['members','admins'].includes(this.feedState.activeTab)) void this.#ensureRoster();
         if (this.feedState.activeTab === 'requests') void this.#ensureJoinRequests();
         if (this.feedState.activeTab === 'scheduled') void this.#ensureScheduledPosts();
+        if (this.feedState.activeTab === 'audit') void this.#ensureAdminActionLog();
         break;
       }
       case 'review-request':
@@ -648,6 +649,7 @@ export class ChannelFeedController {
     else if (active === 'about') content = `${profileDetailsHtml}${manager?`<section class="rim-cf-admin-metrics"><h3>Статистика за 30 дней</h3><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><p>Показатели основаны на сохранённых дневных агрегатах. Если статистика ещё не собиралась, значения будут нулевыми.</p></section>`:''}`;
     else if (active === 'members' || active === 'admins') { const rows=(state.roster||[]).filter(row=>active==='members'||['owner','admin','moderator'].includes(String(row.role||'').toLowerCase())); content=manager?`<section class="rim-cf-info-card"><h3>${active==='admins'?'Админ-команда канала':'Подписчики канала'}</h3><p>${state.rosterLoading?'Загружаем список…':state.rosterError?'Не удалось загрузить список участников. Проверьте права доступа.':`${rows.length} записей загружено`}</p>${rows.map(row=>{const profile=row.profile||{};const name=escapeHtml(profile.display_name||profile.username||'Участник');const role=escapeHtml(row.role||'subscriber');const avatar=profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>';return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${avatar}</div><div class="rim-cf-member-copy"><b>${name}</b><small>${role} · ${formatWhen(row.joined_at)}</small></div>${String(row.user_id)!==String(channel.owner_id)&&String(row.user_id)!==String(userId)?`<button type="button" data-rim-cf-action="moderate-member" data-channel-id="${id}" data-user-id="${escapeHtml(row.user_id)}" data-moderation="kick">Удалить</button>`:''}</div>`}).join('')||'<div class="rim-cf-empty">Список пуст или недоступен.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
+    else if (active === 'audit') { const rows=state.adminActionLog||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Журнал действий</h3><span>${state.auditLoading?'Загрузка…':rows.length}</span></div>${state.auditError?'<div class="rim-cf-empty">Не удалось загрузить журнал.</div>':rows.map(row=>{const profile=row.profile||{};return `<article class="rim-cf-audit-row"><div><b>${escapeHtml(profile.display_name||profile.username||'Администратор')}</b><span>${escapeHtml(row.action)}</span></div><small>${escapeHtml(row.target_type||'—')} ${escapeHtml(row.target_id||'')} · ${formatWhen(row.created_at)}</small></article>`}).join('')||'<div class="rim-cf-empty">Действий пока нет.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
     return `<section class="rim-cf-hero"><div class="rim-cf-hero-cover"></div><div class="rim-cf-hero-main"><div class="rim-cf-hero-avatar">${avatar}</div><div class="rim-cf-hero-title"><h1>${escapeHtml(channel.title)}</h1><span>${channel.is_public?'Публичный канал':'Частный канал'}${channel.username?' · @'+escapeHtml(channel.username):''}</span></div><div class="rim-cf-hero-count"><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>подписчиков</span></div></div>${channel.description?`<p class="rim-cf-hero-description">${escapeHtml(channel.description)}</p>`:''}<div class="rim-cf-hero-actions">${joinHtml}${e2eButton}${manager?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="invite">Пригласить</button>':''}${channel.discussion_conversation_id?'<button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="discussion">Обсуждение</button>':''}</div></section>${searchBar}${managerPanel}${tabHtml}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div>`;
   }
@@ -995,6 +997,7 @@ export class ChannelFeedController {
       }
       const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
       if (main) main.innerHTML = this.#renderEnrichedFeed(state);
+      await this.#recordAdminAction(nextPinned ? 'post.pin' : 'post.unpin', 'post', postId);
       this.#say(nextPinned ? 'Публикация закреплена.' : 'Публикация откреплена.');
     } catch (error) {
       this.logger?.warn?.('channels.feed.pin.failed', { message: error?.message || String(error) });
@@ -1112,6 +1115,34 @@ export class ChannelFeedController {
     const main=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(main)main.innerHTML=this.#renderEnrichedFeed(state);
   }
 
+  async #ensureAdminActionLog() {
+    const state = this.feedState;
+    if (!state || !state.manager || state.auditLoaded || state.auditLoading) return;
+    state.auditLoading = true;
+    const result = await this.repository.getAdminActionLog?.(state.channel.id);
+    if (this.feedState !== state) return;
+    state.auditLoading = false;
+    state.auditLoaded = true;
+    if (result?.ok) state.adminActionLog = result.value || [];
+    else {
+      state.auditError = true;
+      this.logger?.warn?.('channels.audit.load.failed', { message: result?.error?.message || 'unsupported' });
+    }
+    const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
+    if (main) main.innerHTML = this.#renderEnrichedFeed(state);
+  }
+
+  async #recordAdminAction(action, targetType = '', targetId = '', details = {}) {
+    const state = this.feedState;
+    if (!state?.manager || !state.userId || !this.repository.logAdminAction) return;
+    const result = await this.repository.logAdminAction(state.channel.id, state.userId, action, targetType, targetId, details);
+    if (!result?.ok) this.logger?.warn?.('channels.audit.write.failed', { action, message: result?.error?.message || 'unknown' });
+    if (state.auditLoaded && result?.ok) {
+      state.auditLoaded = false;
+      if (state.activeTab === 'audit') void this.#ensureAdminActionLog();
+    }
+  }
+
   async #ensureScheduledPosts() {
     const state=this.feedState; if(!state||state.scheduledLoaded||state.scheduledLoading||!state.manager)return;
     state.scheduledLoading=true; const result=await this.repository.getScheduledPosts(state.channel.id);
@@ -1124,6 +1155,7 @@ export class ChannelFeedController {
     const state=this.feedState;if(!state?.manager)return;
     const result=await this.repository.reviewJoinRequest(requestId,decision);
     if(!result.ok){this.#say('Не удалось обработать заявку: '+(result.error?.message||''));return;}
+    await this.#recordAdminAction('join_request.' + decision, 'join_request', requestId);
     state.requestsLoaded=false;state.profileDetails.pendingCount=Math.max(0,Number(state.profileDetails.pendingCount||0)-1);
     await this.#ensureJoinRequests();this.#say(decision==='approved'?'Заявка принята.':'Заявка отклонена.');
   }
@@ -1175,6 +1207,7 @@ export class ChannelFeedController {
   async cancelScheduledPost(id) {
     const state=this.feedState;if(!state?.manager)return;const result=await this.repository.cancelScheduledPost(id);
     if(!result.ok){this.#say(result.error?.message||'Не удалось отменить публикацию.');return;}
+    await this.#recordAdminAction('scheduled_post.cancel', 'scheduled_post', id);
     state.scheduledLoaded=false;await this.#ensureScheduledPosts();this.#say('Публикация отменена.');
   }
 
@@ -1187,6 +1220,7 @@ export class ChannelFeedController {
     }
     const result=await this.repository.publishScheduledPost(id);
     if(!result.ok){this.#say(result.error?.message||'Не удалось опубликовать запись.');return;}
+    await this.#recordAdminAction('scheduled_post.publish_now', 'scheduled_post', id);
     state.scheduledLoaded=false;await this.#ensureScheduledPosts();this.#say('Публикация опубликована.');
   }
 
@@ -1194,12 +1228,13 @@ export class ChannelFeedController {
     const state=this.feedState;if(!state?.manager)return;const post=state.posts.find(x=>String(x.id)===String(postId));if(!post)return;
     const next=this.window?.prompt?.('Изменить текст публикации:',post.body||'');if(next===null||next===undefined)return;
     const result=await this.repository.updatePost(postId,next);if(!result.ok){this.#say(result.error?.message||'Не удалось изменить публикацию.');return;}
-    post.body=result.value.body;post.edited_at=result.value.edited_at;const main=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(main)main.innerHTML=this.#renderEnrichedFeed(state);this.#say('Публикация изменена.');
+    post.body=result.value.body;post.edited_at=result.value.edited_at;await this.#recordAdminAction('post.edit', 'post', postId);const main=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(main)main.innerHTML=this.#renderEnrichedFeed(state);this.#say('Публикация изменена.');
   }
 
   async deletePost(postId) {
     const state=this.feedState;if(!state?.manager)return;if(!this.window?.confirm?.('Удалить публикацию?'))return;
     const result=await this.repository.deletePost(postId);if(!result.ok){this.#say(result.error?.message||'Не удалось удалить публикацию.');return;}
+    await this.#recordAdminAction('post.delete', 'post', postId);
     state.posts=state.posts.filter(x=>String(x.id)!==String(postId));state.pinnedPosts=state.pinnedPosts.filter(x=>String(x.id)!==String(postId));const main=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(main)main.innerHTML=this.#renderEnrichedFeed(state);this.#say('Публикация удалена.');
   }
 
