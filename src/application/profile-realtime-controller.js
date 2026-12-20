@@ -61,7 +61,8 @@ export class ProfileRealtimeController {
       let channel;
       try {
         channel = this.client.channel(value.topic).on('postgres_changes', {
-          event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=in.(' + value.chunk.join(',') + ')'
+          event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=in.(' + value.chunk.join(',') + ')',
+          select: ['id','username','display_name','avatar_url','avatar_path','bio','name_color','cover_path','profile_visibility','show_online']
         }, payload => {
           if (this.disposed || this.channels.get(key) !== channel) return;
           const profile = normalizePublicProfile(payload?.new);
