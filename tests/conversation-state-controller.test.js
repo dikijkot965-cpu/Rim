@@ -451,3 +451,37 @@ test('saturated activity batch resolves a quiet chat omitted by a busy conversat
   assert.equal(chats[1]._rimLastMessageId, 'quiet-latest');
   assert.equal(chats[1]._rimLastMessagePreview, 'Quiet conversation latest');
 });
+
+
+test('peer read-state realtime events refresh direct-chat preview ticks', async () => {
+  const handlers = [];
+  const client = {
+    channel(name) {
+      const entry = { name, filter: null, handler: null };
+      handlers.push(entry);
+      return {
+        on(_type, filter, handler) { entry.filter = filter; entry.handler = handler; return this; },
+        subscribe() { return this; }
+      };
+    },
+    async removeChannel() {}
+  };
+  const chats = [{ id: 'dm-1', type: 'direct' }];
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  const calls = [];
+  controller.refreshUnread = ids => { calls.push(['unread', ids]); return Promise.resolve(); };
+  controller.hydrateActivity = ids => { calls.push(['hydrate', ids]); return Promise.resolve(); };
+  await controller.startRealtime();
+  const readSubscription = handlers.find(entry => entry.filter?.table === 'conversation_read_state');
+  assert.ok(readSubscription);
+  assert.equal(readSubscription.filter.filter, undefined, 'peer read rows must not be excluded by a user_id filter');
+  readSubscription.handler({ new: { conversation_id: 'dm-1', user_id: 'peer', last_read_at: '2026-12-20T10:00:00Z' } });
+  assert.deepEqual(calls, [['hydrate', ['dm-1']]]);
+  calls.length = 0;
+  readSubscription.handler({ new: { conversation_id: 'dm-1', user_id: 'me', last_read_at: '2026-12-20T10:00:00Z' } });
+  assert.deepEqual(calls, [['unread', ['dm-1']], ['hydrate', ['dm-1']]]);
+  await controller.stopRealtime();
+});
