@@ -115,6 +115,12 @@ export class ChannelFeedController {
     const optionIndex = actionEl.dataset.optionIndex;
     const emoji = actionEl.dataset.emoji;
 
+    if (this.channel?.telegram_settings?.protect_content === true && ['copy-post', 'share-post', 'forward-post'].includes(action)) {
+      this.#say('Владелец канала запретил копирование и пересылку публикаций.');
+      event.preventDefault?.();
+      return;
+    }
+
     switch (action) {
       case 'close':
         this.close();
