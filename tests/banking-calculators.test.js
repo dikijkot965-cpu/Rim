@@ -38,8 +38,12 @@ test('daily deposit compounding is deterministic and term bounds are enforced', 
   assert.throws(() => calculateDepositMaturity(product, 1000n, 31), /between 0 and 30/);
 });
 
-test('loan products fail closed when early principal repayment is requested but not implemented', () => {
-  assert.throws(() => loan({ earlyRepaymentAllowed:true }), /not available in the current loan engine/);
+test('loan products preserve server-backed early payoff permission while scheduled amortization remains deterministic', () => {
+  const product = loan({ earlyRepaymentAllowed:true });
+  assert.equal(product.earlyRepaymentAllowed,true);
+  const schedule = calculateLoanSchedule(product,120000n,'2027-01-15T00:00:00.000Z');
+  assert.equal(schedule.installments.length,12);
+  assert.equal(schedule.installments.at(-1).remainingPrincipalMinorUnits,0n);
 });
 
 test('annuity loan schedule amortizes principal and reconciles every installment', () => {
