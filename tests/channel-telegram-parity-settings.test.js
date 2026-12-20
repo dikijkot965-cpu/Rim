@@ -5,7 +5,7 @@ import { renderChannelSettingsShell } from '../src/application/channel-settings-
 import { renderChannelPublicationList } from '../src/application/channel-publication-renderer.js';
 import { ChannelCommandService } from '../src/application/channel-command-service.js';
 
-test('channel settings expose Telegram-style publication controls only to managers', () => {
+test('channel settings expose Telegram-style publication controls only to managers', async () => {
   const manager = renderChannelSettingsShell({ id: 'c1', title: 'RIM' }, { canManageRoles: true });
   assert.match(manager, /data-rim-cs-tab="publication"/);
   assert.match(manager, /id="rimChProtectContent"/);
