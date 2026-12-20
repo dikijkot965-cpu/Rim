@@ -314,5 +314,7 @@ test('a timed-out history refresh falls back to the remembered direct-message sn
   f.controller.repository.getLatest = () => new Promise(() => {});
   const rows = await f.controller.loadLatest();
   assert.equal(rows[0].id, 'm1');
-  assert.equal(f.controller.offlineFallback, true);
+  assert.equal(f.controller.offlineFallback, false, 'cached history should return before network timeout');
+  await new Promise(resolve => setTimeout(resolve, 130));
+  assert.equal(f.controller.offlineFallback, true, 'background timeout should mark the cached view as offline');
 });
