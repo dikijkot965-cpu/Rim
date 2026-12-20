@@ -41,6 +41,7 @@ export class ConversationStateController {
     this.client = client;
     this.getConversations = getConversations;
     this.getUser = getUser;
+    this.getPreferences = getPreferences;
     this.getActiveConversation = getActiveConversation;
     this.getMessages = getMessages;
     this.renderList = renderList;
@@ -139,10 +140,11 @@ export class ConversationStateController {
       // only for the current user's own latest message. Read the peer cursor
       // in bounded batches; failure degrades to a single sent tick, never to
       // a fabricated "read" state.
-      const directIds = eligibleRows
+      const showReadReceipts = this.getPreferences?.()?.showRead !== false;
+      const directIds = showReadReceipts ? eligibleRows
         .filter(chat => chat.type === 'direct' && latest.get(String(chat.id))?.sender_id != null
           && String(latest.get(String(chat.id)).sender_id) === userId)
-        .map(chat => String(chat.id));
+        .map(chat => String(chat.id)) : [];
       const peerReadAt = new Map();
       for (let offset = 0; offset < directIds.length; offset += 200) {
         const batch = directIds.slice(offset, offset + 200);
@@ -183,7 +185,7 @@ export class ConversationStateController {
         chat._rimLastMessageCreatedAt = message.created_at;
         chat._rimLastMessageId = message.id || null;
         chat._rimLastMessageSenderId = message.sender_id || null;
-        chat._rimLastMessageRead = String(message.sender_id || '') === userId
+        chat._rimLastMessageRead = showReadReceipts && String(message.sender_id || '') === userId
           && (peerReadAt.get(String(chat.id)) || 0) >= incomingTime;
         chat._rimLastMessagePreview = messagePreview(message);
       }
