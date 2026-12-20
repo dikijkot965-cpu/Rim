@@ -16,6 +16,8 @@ test('getReactionCategory groups supported emoji and falls back to symbols', () 
   assert.equal(getReactionCategory('🍕'), 'food');
   assert.equal(getReactionCategory('🌹'), 'nature');
   assert.equal(getReactionCategory('⚽'), 'activity');
+  assert.equal(getReactionCategory('🏀'), 'activity');
+  assert.equal(getReactionCategory('🏆'), 'activity');
   assert.equal(getReactionCategory('🚀'), 'travel');
   assert.equal(getReactionCategory('👑'), 'symbols');
 });
