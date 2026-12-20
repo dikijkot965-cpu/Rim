@@ -366,7 +366,7 @@ export class ConversationListController {
   }
 
   formatLastMessageTime(chat) {
-    const raw = chat?._rimLastMessageAt || chat?.last_message_at || chat?.created_at;
+    const raw = chat?._rimLastMessageCreatedAt || chat?._rimLastMessageAt || chat?.last_message_at || chat?.created_at;
     if (!raw) return '';
     const date = new Date(raw);
     if (!Number.isFinite(date.getTime())) return '';
