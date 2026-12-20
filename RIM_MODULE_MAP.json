@@ -306,7 +306,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 2057,
+    "node_tests": 2058,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies: 216 applied versions; repository contains 219 versioned SQL sources; 216 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
