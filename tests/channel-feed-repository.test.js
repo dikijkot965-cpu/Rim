@@ -299,3 +299,23 @@ test('channel assets gallery returns video and sticker media items, not only ima
   assert.deepEqual(result.value.media.map(item => item.kind), ['video', 'sticker']);
   assert.equal(result.value.media[0].media_url, 'https://example.com/channels/ch1/clip.mp4');
 });
+
+
+test('channel shell remains available when avatar signing rejects', async () => {
+  const client = createClient({
+    channel: {
+      id: 'ch-avatar-failure', title: 'Канал без аватара', owner_id: 'owner',
+      avatar_path: 'broken/avatar.png'
+    },
+    membership: { role: 'member' },
+    posts: [{ id: 'p1', author_id: 'owner', body: 'Текст канала', created_at: '2026-12-20T10:00:00Z' }]
+  });
+  client.storage.from = () => ({
+    createSignedUrl: async () => { throw new Error('Storage unavailable'); },
+    createSignedUrls: async () => ({ data: [], error: null })
+  });
+  const result = await new ChannelFeedRepository(client).getShell('ch-avatar-failure', 'u1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.avatarUrl, '');
+  assert.equal(result.value.posts[0].body, 'Текст канала');
+});
