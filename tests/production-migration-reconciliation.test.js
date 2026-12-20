@@ -12,7 +12,8 @@ test('production migration ledger and repository sources agree on the latest app
   const expected = [
     ['20261219143743', 'rim_exact_theme_preference_v1', 'supabase/migrations/20261219143743_rim_exact_theme_preference_v1.sql'],
     ['20261219143747', 'rim_admin_notification_campaigns_v1', 'supabase/migrations/20261219143747_rim_admin_notification_campaigns_v1.sql'],
-    ['20261219191823', 'rim_security_audit_lab_and_e2e_lab_events', 'supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql']
+    ['20261219191823', 'rim_security_audit_lab_and_e2e_lab_events', 'supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql'],
+    ['20261220053400', 'rim_channel_comment_replies', 'supabase/migrations/20261220053400_rim_channel_comment_replies.sql']
   ];
 
   const pending = ledger.pending_local_migrations || [];
@@ -28,7 +29,7 @@ test('production migration ledger and repository sources agree on the latest app
   }
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.equal(ledger.db_push_allowed, false);
-  for (const version of ['20261220003600', '20261220003630', '20261220120000', '20261220130000']) {
+  for (const version of ['20261220003600', '20261220120000', '20261220130000']) {
     const pending = ledger.pending_local_migrations.find(item => item.version === version);
     assert.equal(pending?.source_status, 'pending');
     assert.equal(existsSync(join(root, pending.source_path)), true);
