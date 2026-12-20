@@ -68,6 +68,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   let securityMarketsCache = [], securityChannelsCache = [], activeSecurityMarketId = null, securityQuoteUnsubscribe = null, securitySubscribedMarketId = null;
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
   let depositProductsCache = [], loanProductsCache = [], bankLoansCache = [], bankLoanInstallmentsCache = new Map(), bankLoanPayoffQuotesCache = new Map();
+  let bankContractsAvailable = null;
   let marketplaceProductsCache = [], marketplaceQuery = '', marketplaceCategory = null;
   let usernameMarketQuery='',usernameMarketCurrency=null;
 
@@ -682,8 +683,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (loanContractSelect) loanContractSelect.innerHTML = loanOptions;
     const depositOpenButton = overlay.querySelector('[data-deposit-open-submit]');
     const loanApplyButton = overlay.querySelector('[data-loan-apply-submit]');
-    if (depositOpenButton) depositOpenButton.disabled = !activeDeposits.length;
-    if (loanApplyButton) loanApplyButton.disabled = !activeLoans.length;
+    if (depositOpenButton) depositOpenButton.disabled = !activeDeposits.length || bankContractsAvailable !== true;
+    if (loanApplyButton) loanApplyButton.disabled = !activeLoans.length || bankContractsAvailable !== true;
     depositSelect.disabled = !activeDeposits.length;
     loanSelect.disabled = !activeLoans.length;
     overlay.querySelector('[data-deposit-preview-submit]').disabled = !activeDeposits.length;
@@ -717,7 +718,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       '<div class="rim-finance-balance">' + escapeHTML(money(result.maturityMinorUnits,product.fraction_digits,product.currency_code)) + '</div>' +
       '<div class="rim-finance-account-meta">Начисленные проценты: ' + escapeHTML(money(result.interestMinorUnits,product.fraction_digits,product.currency_code)) +
       ' · Первоначальная сумма: ' + escapeHTML(money(result.principalMinorUnits,product.fraction_digits,product.currency_code)) + '</div>' +
-      '<small>Расчётная модель, не банковский договор. Фактическое начисление возможно только после запуска депозитного сервиса.</small>';
+      '<small>Расчётная модель, не банковский договор. Фактическое открытие и начисление выполняются сервером после установки банковской миграции.</small>';
   }
 
   function showLoanPreview(data) {
@@ -749,7 +750,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       (schedule.installments.length > 12
         ? '<details class="rim-finance-full-schedule"><summary>Показать весь график · ' + escapeHTML(schedule.installments.length) + ' платежей</summary><div class="rim-finance-table-wrap">' + tableHead + fullRows + '</tbody></table></div></details>'
         : '') +
-      '<small>Расчётная модель по условиям продукта. Не является одобрением кредита или договором; выдача и погашение договоров пока отключены.</small>';
+      '<small>Расчётный график не является одобрением или договором. Заявка, выдача, платежи и досрочное погашение проводятся отдельными серверными операциями.</small>';
   }
 
   function renderMyBankContracts(deposits, applications, loans) {
@@ -854,6 +855,23 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       bankingService.listMyLoanApplications(),
       bankingService.listMyLoans()
     ]);
+    const contractError = [deposits,applications,loans].find(result => !result.ok)?.error;
+    if (contractError) {
+      const message = String(contractError.message || contractError);
+      if (/PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message)) {
+        bankContractsAvailable = false;
+        const unavailable = '<div class="rim-finance-empty">Серверные договоры вкладов и кредитов ещё не установлены в этой базе. Интерфейс подключён, но операции отключены до установки проверенной миграции.</div>';
+        ['[data-bank-my-deposits]','[data-bank-my-applications]','[data-bank-my-loans]','[data-bank-loan-applications]']
+          .forEach(selector => { const target = overlay.querySelector(selector); if (target) target.innerHTML = unavailable; });
+        renderBankProducts(depositProductsCache,loanProductsCache);
+        setStatus('Банковские договоры не включены в текущей базе данных. Никаких операций не имитируем.',true);
+        return;
+      }
+      setStatus('Не удалось загрузить банковские договоры: ' + message,true);
+      return;
+    }
+    bankContractsAvailable = true;
+    renderBankProducts(depositProductsCache,loanProductsCache);
     if (deposits.ok && applications.ok && loans.ok) {
       const loanRows = Array.isArray(loans.value) ? loans.value : [];
       bankLoanInstallmentsCache.clear();
