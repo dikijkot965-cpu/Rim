@@ -202,7 +202,7 @@ export class ChannelFeedController {
               picker.dataset.ready = '1';
             }
             this.#filterReactionChoices(picker);
-            picker.querySelector?.('[data-rim-emoji-search]')?.focus?.();
+            // Keep the picker keyboard-neutral: searching is optional, not the default action.
           }
         }
         break;
