@@ -289,12 +289,12 @@ test('message action sheet toolbar exposes copy, forward and owner delete with r
 
 test('opening the full reaction picker does not autofocus search', () => {
   const source = fs.readFileSync(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /picker\\?\\.querySelector\\?\\.\\('\[data-rim-emoji-search\\]'\\)\\?\\.focus/);
+  assert.doesNotMatch(source, /picker\?\.querySelector\?\.\('\[data-rim-emoji-search\]'\)\?\.focus/);
 });
 
 test('message action sheet and emoji grid retain compact mobile dimensions', () => {
   const styles = fs.readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
-  assert.match(styles, /\\.rim-msg-sheet-panel\\{max-height:min\\(64dvh,520px\\)/);
-  assert.match(styles, /\\.rim-msg-react\\{flex:0 0 34px;width:34px;height:34px/);
-  assert.match(styles, /\\.rim-emoji-grid\\{grid-template-columns:repeat\\(9,minmax\\(0,1fr\\)\\);gap:2px;max-height:140px/);
+  assert.match(styles, /\.rim-msg-sheet-panel\{max-height:min\(64dvh,520px\)/);
+  assert.match(styles, /\.rim-msg-react\{flex:0 0 34px;width:34px;height:34px/);
+  assert.match(styles, /\.rim-emoji-grid\{grid-template-columns:repeat\(9,minmax\(0,1fr\)\);gap:2px;max-height:140px/);
 });
