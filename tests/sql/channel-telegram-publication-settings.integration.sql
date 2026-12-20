@@ -139,7 +139,7 @@ begin
   if (select count(*) from public.channel_admin_action_log where action='telegram_settings_updated') <> 3 then
     raise exception 'admin_action_log_not_recorded';
   end if;
-  if not has_function_privilege('anon','public.rim_channel_update_telegram_settings(uuid,boolean,boolean,text,text[])','EXECUTE') is false then
+  if has_function_privilege('anon','public.rim_channel_update_telegram_settings(uuid,boolean,boolean,text,text[])','EXECUTE') then
     raise exception 'anonymous_role_must_not_execute_settings_rpc';
   end if;
 end $$;
