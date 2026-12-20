@@ -515,3 +515,16 @@ test('activity hydration does not query peer read cursors when receipts are disa
   assert.deepEqual(tables, ['chat_messages']);
   assert.equal(chats[0]._rimLastMessageRead, false);
 });
+
+
+test('legacy preview hydration never queries device-local E2E conversations', async () => {
+  let queried = false;
+  const controller = new ConversationStateController({
+    repository: {}, client: { from() { queried = true; throw new Error('must not query'); } },
+    getConversations: () => [{ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' }],
+    getUser: () => ({ id: 'me' }), getActiveConversation: () => null,
+    getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.equal(queried, false);
+});
