@@ -28,6 +28,8 @@ function applyLatestMessage(chat, message) {
   if (!isNewer) return false;
   chat._rimLastMessageAt = message.created_at;
   chat._rimLastMessageId = message.id || null;
+  chat._rimLastMessageSenderId = message.sender_id || null;
+  chat._rimLastMessageRead = false;
   chat._rimLastMessagePreview = messagePreview(message);
   return true;
 }
@@ -106,6 +108,37 @@ export class ConversationStateController {
           }
         }
       }
+      // Read ticks in the sidebar are meaningful only for direct chats and
+      // only for the current user's own latest message. Read the peer cursor
+      // in bounded batches; failure degrades to a single sent tick, never to
+      // a fabricated "read" state.
+      const directIds = eligibleRows
+        .filter(chat => chat.type === 'direct' && latest.get(String(chat.id))?.sender_id != null
+          && String(latest.get(String(chat.id)).sender_id) === userId)
+        .map(chat => String(chat.id));
+      const peerReadAt = new Map();
+      for (let offset = 0; offset < directIds.length; offset += 200) {
+        const batch = directIds.slice(offset, offset + 200);
+        try {
+          const { data, error } = await this.client.from('conversation_read_state')
+            .select('conversation_id,last_read_at')
+            .neq('user_id', userId)
+            .in('conversation_id', batch);
+          if (error) throw error;
+          for (const state of data || []) {
+            const value = Date.parse(state.last_read_at || '') || 0;
+            const key = String(state.conversation_id);
+            if (value > (peerReadAt.get(key) || 0)) peerReadAt.set(key, value);
+          }
+        } catch (error) {
+          this.logger?.warn?.('conversations.preview.read_receipts.failed', {
+            message: error?.message || String(error)
+          });
+          break;
+        }
+        if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+      }
+
       for (const chat of eligibleRows) {
         const message = latest.get(String(chat.id));
         if (!message) continue;
@@ -122,6 +155,8 @@ export class ConversationStateController {
         if (!chat.last_message_at) chat._rimLastMessageAt = message.created_at;
         chat._rimLastMessageId = message.id || null;
         chat._rimLastMessageSenderId = message.sender_id || null;
+        chat._rimLastMessageRead = String(message.sender_id || '') === userId
+          && (peerReadAt.get(String(chat.id)) || 0) >= incomingTime;
         chat._rimLastMessagePreview = messagePreview(message);
       }
       if (token === this.activityRefreshToken && String(this.getUser?.()?.id ?? '') === userId) {
@@ -227,6 +262,8 @@ export class ConversationStateController {
           || !(this.getConversations?.() || []).some(row => String(row.id) === String(chat.id))) return;
         chat._rimLastMessageAt = latest?.created_at || null;
         chat._rimLastMessageId = latest?.id || null;
+        chat._rimLastMessageSenderId = latest?.sender_id || null;
+        chat._rimLastMessageRead = false;
         chat._rimLastMessagePreview = latest ? messagePreview(latest) : '';
       }
     }
@@ -258,6 +295,9 @@ export class ConversationStateController {
           || String(this.getUser?.()?.id ?? '') !== userId) return;
         const conversationId = payload?.new?.conversation_id || payload?.old?.conversation_id;
         this.refreshUnread(conversationId ? [conversationId] : null).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
+        if (conversationId) {
+          this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
+        }
       })
       .subscribe();
   }
