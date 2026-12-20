@@ -401,7 +401,9 @@ begin
   select id into v_bank_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='liability';
   select id into v_expense_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='expense';
   select id into v_income_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='income';
-  perform id from rim_private.financial_accounts where id in (v_user_account,v_bank_account,v_expense_account,v_income_account) order by id for update;
+  -- The borrower account is the only account whose balance participates in
+  -- concurrent availability checks. Ledger output accounts need no mutex.
+  perform 1 from rim_private.financial_accounts where id=v_user_account for update;
   insert into rim_private.financial_transactions(actor_user_id,idempotency_key,request_hash,transaction_type,description)
     values(v_actor,p_idempotency_key,v_hash,'adjustment','Bank deposit closed')
     on conflict(actor_user_id,idempotency_key) do nothing returning id into v_tx;
@@ -758,7 +760,8 @@ begin
   select id into v_user_account from rim_private.financial_accounts where owner_type='user' and owner_id=v_actor and currency_code=v_contract.currency_code and account_type='liability';
   select id into v_bank_asset_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='asset';
   select id into v_bank_income_account from rim_private.financial_accounts where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='income';
-  perform id from rim_private.financial_accounts where id in (v_user_account,v_bank_asset_account,v_bank_income_account) order by id for update;
+  -- Only the borrower balance participates in the availability check.
+  perform 1 from rim_private.financial_accounts where id=v_user_account for update;
   select coalesce(sum(case when side='credit' then amount_minor_units else -amount_minor_units end),0)
     into v_balance from rim_private.financial_entries where account_id=v_user_account;
   select coalesce(sum(amount_minor_units),0) into v_reserved from rim_private.financial_holds
@@ -938,8 +941,7 @@ begin
     where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='asset';
   select id into v_bank_income_account from rim_private.financial_accounts
     where owner_type='bank' and owner_id=v_contract.bank_id and currency_code=v_contract.currency_code and account_type='income';
-  perform id from rim_private.financial_accounts
-    where id in (v_user_account,v_bank_asset_account,v_bank_income_account) order by id for update;
+  perform 1 from rim_private.financial_accounts where id=v_user_account for update;
   select coalesce(sum(case when side='credit' then amount_minor_units else -amount_minor_units end),0)
     into v_balance from rim_private.financial_entries where account_id=v_user_account;
   select coalesce(sum(amount_minor_units),0) into v_reserved from rim_private.financial_holds
