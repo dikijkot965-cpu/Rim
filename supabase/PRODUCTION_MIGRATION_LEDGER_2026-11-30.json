@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-20T05:35:32.009Z",
+  "captured_at": "2026-12-20T09:14:32Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 217,
+  "production_applied_migration_count": 219,
   "repository_migration_file_count": 220,
-  "exact_version_matches": 217,
+  "exact_version_matches": 219,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Migration histories are reconciled; db push remains blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.",
+  "db_push_block_reason": "One local migration remains unapplied (bidirectional Telegram channel bridge); full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are still required before enabling db push.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1311,6 +1311,18 @@
       "name": "rim_channel_admin_action_log",
       "source_path": "supabase/migrations/20261220070647_rim_channel_admin_action_log.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20261220091424",
+      "name": "rim_zladen_instruction_reply_order",
+      "source_path": "supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261220091432",
+      "name": "rim_conversation_activity_monotonic",
+      "source_path": "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1330,16 +1342,12 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
-    "20261220003600",
-    "20261220120000",
-    "20261220130000"
+    "20261220003600"
   ],
   "unregistered_local_migration_versions": [
-    "20261220003600",
-    "20261220120000",
-    "20261220130000"
+    "20261220003600"
   ],
-  "pending_local_migration_count": 3,
+  "pending_local_migration_count": 1,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1347,20 +1355,6 @@
       "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "source_status": "pending",
       "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
-    },
-    {
-      "version": "20261220120000",
-      "name": "rim_zladen_instruction_and_reply_order",
-      "source_path": "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
-      "source_status": "pending",
-      "reason": "Separate Zlydya instruction/reply-order workstream; present in the repository but not applied to production."
-    },
-    {
-      "version": "20261220130000",
-      "name": "rim_conversation_activity_monotonic",
-      "source_path": "supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql",
-      "source_status": "pending",
-      "reason": "Monotonic chat activity watermark and backfill; staged pending isolated replay and production schema equivalence checks."
     }
   ]
 }
