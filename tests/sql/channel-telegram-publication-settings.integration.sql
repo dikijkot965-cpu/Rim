@@ -117,7 +117,19 @@ begin
     if sqlerrm='expected_reaction_disabled' then raise; end if;
     if sqlerrm not like '%channel_reactions_disabled%' then raise; end if;
   end;
-end $$;
+end $;
+
+-- Calling the RPC with omitted optional arguments must retain the documented defaults.
+select public.rim_channel_update_telegram_settings('10000000-0000-0000-0000-000000000001');
+do $
+begin
+  if not exists(select 1 from public.channel_telegram_settings
+    where channel_id='10000000-0000-0000-0000-000000000001'
+      and protect_content=false and show_author_signatures=true
+      and reaction_mode='all' and allowed_reactions @> array['👍','❤️','🔥','👏','🎉']) then
+    raise exception 'publication_settings_rpc_defaults_not_preserved';
+  end if;
+end $;
 reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
@@ -145,7 +157,7 @@ reset role;
 
 do $$
 begin
-  if (select count(*) from public.channel_admin_action_log where action='telegram_settings_updated') <> 3 then
+  if (select count(*) from public.channel_admin_action_log where action='telegram_settings_updated') <> 4 then
     raise exception 'admin_action_log_not_recorded';
   end if;
   if has_function_privilege('anon','public.rim_channel_update_telegram_settings(uuid,boolean,boolean,text,text[])','EXECUTE') then
