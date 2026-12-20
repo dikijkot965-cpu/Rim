@@ -50,6 +50,7 @@ export class ChannelFeedController {
       else console.info(String(message ?? 'Неизвестная ошибка'));
     });
     this.requestEpoch = 0;
+    this.searchRequestEpoch = 0;
     this.activeChannelId = null;
     this.clickHandler = this.#onClick.bind(this);
     this.submitHandler = this.#onSubmit.bind(this);
@@ -340,7 +341,7 @@ export class ChannelFeedController {
     }
     const input = event.target?.closest?.('#rimChannelFeedSearch');
     if (!input || !this.boundRoot?.contains?.(input)) return;
-    this.#filterFeedPosts(input.value);
+    void this.#searchFeedPosts(input.value);
   }
 
   #filterReactionChoices(picker) {
@@ -356,6 +357,73 @@ export class ChannelFeedController {
     }
     const status = picker?.querySelector?.('.rim-cf-emoji-results');
     if (status) status.textContent = term || category !== 'all' ? 'Найдено: ' + visible : '';
+  }
+
+  async #searchFeedPosts(value) {
+    const state = this.feedState;
+    if (!state) return;
+    const term = String(value || '').trim();
+    const epoch = ++this.searchRequestEpoch;
+    const list = this.boundRoot?.querySelector?.('.rim-cf-post-list');
+    const status = this.boundRoot?.querySelector?.('.rim-cf-search-results');
+    if (!list) return;
+
+    const renderOriginal = () => renderChannelPublicationList({
+      posts: state.posts,
+      channel: state.channel,
+      avatar: state.avatarUrl ? '<img src="' + escapeHtml(state.avatarUrl) + '" alt="" loading="eager">' : '<span>⚜</span>',
+      profileById: state.profileById,
+      reactions: state.reactions,
+      userId: state.userId,
+      manager: state.manager,
+      joined: state.joined
+    });
+
+    if (!term) {
+      list.innerHTML = renderOriginal();
+      if (status) status.textContent = '';
+      return;
+    }
+
+    if (term.length < 2 || typeof this.repository.searchPosts !== 'function') {
+      list.innerHTML = renderOriginal();
+      this.#filterFeedPosts(term);
+      return;
+    }
+
+    if (status) status.textContent = 'Ищем по публикациям канала…';
+    try {
+      const result = await this.repository.searchPosts(state.channel.id, term, { limit: 50 });
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState || !list.isConnected) return;
+      if (!result?.ok) throw result?.error || new Error('Поиск публикаций не выполнен.');
+      const posts = Array.isArray(result.value) ? result.value : [];
+      if (!posts.length) {
+        list.innerHTML = '<div class="rim-cf-empty"><b>Ничего не найдено</b><span>Измените поисковый запрос.</span></div>';
+        if (status) status.textContent = 'Найдено публикаций: 0';
+        return;
+      }
+      const enrichment = await this.repository.getEnrichment({
+        postIds: posts.map(post => post.id),
+        authorIds: posts.map(post => post.author_id)
+      });
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState || !list.isConnected) return;
+      if (!enrichment?.ok) throw enrichment?.error || new Error('Не удалось загрузить данные найденных публикаций.');
+      list.innerHTML = renderChannelPublicationList({
+        posts,
+        channel: state.channel,
+        avatar: state.avatarUrl ? '<img src="' + escapeHtml(state.avatarUrl) + '" alt="" loading="eager">' : '<span>⚜</span>',
+        profileById: enrichment.value.profileById,
+        reactions: enrichment.value.reactions,
+        userId: state.userId,
+        manager: state.manager,
+        joined: state.joined
+      });
+      if (status) status.textContent = 'Найдено публикаций: ' + posts.length + (posts.length === 50 ? ' · показаны первые 50' : '');
+    } catch (error) {
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState) return;
+      if (status) status.textContent = 'Ошибка поиска. Попробуйте ещё раз.';
+      this.logger?.warn?.('channels.search.failed', { message: error?.message || String(error) });
+    }
   }
 
   #filterFeedPosts(value) {
@@ -566,7 +634,7 @@ export class ChannelFeedController {
     let content = '';
     const e2ePending = channel.e2e_mode === 'pending';
     const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="${e2ePending ? 'Завершите настройку E2E, чтобы публиковать сообщения.' : 'Что нового у канала?'}" ${e2ePending ? 'disabled' : ''}></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish" ${e2ePending ? 'disabled' : ''}>${e2ePending ? 'Ожидает настройки E2E' : 'Опубликовать'}</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">${e2ePending ? 'Вложения заблокированы до завершения настройки E2E.' : 'Можно прикрепить одно изображение до 10 МБ.'}</div></section>` : '';
-    if (active === 'posts') content = `${composerHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div>${postsHtml}${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}`;
+    if (active === 'posts') content = `${composerHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}`;
     else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>{const url=sanitizeChannelMediaUrl(item.media_url);if(!url)return '';const safeUrl=escapeHtml(url);const video=String(item.mime_type||'').toLowerCase().startsWith('video/')||['video','animation','video_note'].includes(String(item.kind||''));const media=video?`<video src="${safeUrl}" muted playsinline preload="metadata"></video><i>▶</i>`:`<img src="${safeUrl}" alt="Медиа канала" loading="lazy">`;return `<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${safeUrl}" data-media-alt="Медиа канала" data-media-type="${video?'video':'image'}">${media}<span>${formatWhen(item.created_at)}</span></button>`}).filter(Boolean).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
     else if (active === 'about') content = `${profileDetailsHtml}${manager?`<section class="rim-cf-admin-metrics"><h3>Статистика за 30 дней</h3><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><p>Показатели основаны на сохранённых дневных агрегатах. Если статистика ещё не собиралась, значения будут нулевыми.</p></section>`:''}`;
