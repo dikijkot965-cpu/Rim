@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-20T09:14:32Z",
+  "captured_at": "2026-12-20T11:25:34Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 219,
-  "repository_migration_file_count": 220,
-  "exact_version_matches": 219,
+  "production_applied_migration_count": 220,
+  "repository_migration_file_count": 221,
+  "exact_version_matches": 220,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1322,6 +1322,12 @@
       "version": "20261220091432",
       "name": "rim_conversation_activity_monotonic",
       "source_path": "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261220112534",
+      "name": "rim_profile_realtime_publication",
+      "source_path": "supabase/migrations/20261220112534_rim_profile_realtime_publication.sql",
       "source_status": "present"
     }
   ],

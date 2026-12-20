@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.245",
+  "version": "4.1.8-iteration.246",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -108,6 +108,7 @@
       "src/application/pinned-messages-controller.js",
       "src/application/privacy-settings-service.js",
       "src/application/profile-controller.js",
+      "src/application/profile-realtime-controller.js",
       "src/application/read-receipt-controller.js",
       "src/application/recovery-codes-service.js",
       "src/application/reply-target-controller.js",
@@ -388,14 +389,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 219,
-      "repository_sources": 220,
-      "exact_matches": 219,
+      "applied": 220,
+      "repository_sources": 221,
+      "exact_matches": 220,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 1,
       "db_push_allowed": false,
-      "latest_version": "20261220091432",
+      "latest_version": "20261220112534",
       "pending_local_versions": 1
     },
     "latest_ci": {
