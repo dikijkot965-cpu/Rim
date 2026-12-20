@@ -43,19 +43,19 @@ create table public.channel_admin_action_log (
 
 create or replace function public.app_can_manage_channel(p_channel_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $fn$
   select exists(select 1 from public.channels c where c.id=p_channel_id and c.owner_id=auth.uid())
     or exists(select 1 from public.channel_members cm where cm.channel_id=p_channel_id and cm.user_id=auth.uid() and cm.role in ('admin','moderator'))
-$;
+$fn$;
 
 create or replace function public.app_can_view_channel(p_channel_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $fn$
   select exists(select 1 from public.channels c where c.id=p_channel_id and (
     c.is_public or c.owner_id=auth.uid()
     or exists(select 1 from public.channel_members cm where cm.channel_id=p_channel_id and cm.user_id=auth.uid())
   ))
-$;
+$fn$;
 
 grant usage on schema public,auth to authenticated;
 grant execute on function auth.uid() to authenticated;
