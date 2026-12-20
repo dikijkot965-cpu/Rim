@@ -161,6 +161,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/telegram-private-image-bridge.integration.sql
 
+      - name: Verify bidirectional Telegram channel bridge claims, retries, E2E scope and comment replies
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_telegram_bidirectional_bridge_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_telegram_bidirectional_bridge_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/telegram-channel-bridge-outbound-and-comment-replies.integration.sql
+
       - name: Verify E2E diagnostics policy consolidation and visibility
         env:
           PGPASSWORD: postgres
