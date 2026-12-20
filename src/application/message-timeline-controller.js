@@ -59,7 +59,19 @@ export class MessageTimelineController {
     const sequenceAtStart = this.realtimeSequence;
     const result = await this.repository.getLatest(conversation.id, { limit: this.pageSize });
     if (!result.ok) {
-      const cached = await this.offlineCache?.read?.(this.getUser?.()?.id, conversation);
+      let cached = null;
+      let cacheTimer = null;
+      try {
+        const cacheRead = Promise.resolve(this.offlineCache?.read?.(this.getUser?.()?.id, conversation));
+        cached = await Promise.race([
+          cacheRead,
+          new Promise(resolve => { cacheTimer = setTimeout(() => resolve(null), 1500); })
+        ]);
+      } catch (cacheError) {
+        this.logger?.warn?.('messages.offline_cache.read.failed', { conversationId: conversation.id, message: cacheError?.message || String(cacheError) });
+      } finally {
+        if (cacheTimer != null) clearTimeout(cacheTimer);
+      }
       if (!cached?.length) throw result.error;
       if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
       this.setMessages(cached);
