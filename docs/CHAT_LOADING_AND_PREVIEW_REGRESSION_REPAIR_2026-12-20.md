@@ -19,7 +19,7 @@ This preserves the existing request-generation, account-scoping, offline-cache a
 
 ConversationListController.load previously awaited direct-peer resolution before publishing and painting the list. Favorites could therefore be the only visible row while a peer query was pending.
 
-The list now publishes and paints the membership-scoped conversations immediately after listForUser resolves. Existing peer identities are retained from the previous projection. Direct-peer resolution, avatar enrichment and other decoration continue asynchronously and repaint only if the originating account/load/render tokens remain current.
+The list now publishes and paints the membership-scoped conversations immediately after listForUser resolves. Existing peer identities are retained from the previous projection. Genuinely unresolved direct chats use a neutral «Загрузка собеседника…» placeholder rather than a misleading generic title. Direct-peer resolution, avatar enrichment and other decoration continue asynchronously and repaint only if the originating account/load/render tokens remain current.
 
 ## Sidebar preview projection
 
@@ -40,7 +40,7 @@ The action sheet continues to use the existing action service and includes reply
 
 ## Channel feed resilience
 
-ChannelFeedRepository treats membership and the main publication query as required. Polls, pinned-post projection and aggregate counts are secondary panels; their failures now return an otherwise usable feed with empty/default secondary data and explicit degraded-component metadata. Avatar, media-signing and rejected optional-panel query failures remain non-fatal to publication text. ChannelFeedController records degraded-panel diagnostics.
+ChannelFeedRepository treats membership and the main publication query as required. Polls, pinned-post projection and aggregate counts are secondary panels; both PostgREST errors and rejected query promises now return an otherwise usable feed with empty/default secondary data and explicit degraded-component metadata. Avatar, media-signing and rejected optional-panel query failures remain non-fatal to publication text. ChannelFeedController records degraded-panel diagnostics.
 
 ## Repository branch and PR review
 
@@ -59,7 +59,9 @@ No unrelated finance, RIN, or E2E branch was merged into the chat repair.
 - src/application/message-list-renderer.js
 - tests/message-list-renderer.test.js
 - src/application/conversation-list-controller.js
+- src/composition/conversation-session-surface.js
 - tests/conversation-list-controller.test.js
+- tests/conversation-list-load-integration.test.js
 - assets/css/rim.css
 - src/application/conversation-state-controller.js
 - tests/conversation-state-controller.test.js
@@ -79,15 +81,26 @@ Regression tests were added for:
 - peer read-cursor hydration;
 - saturated activity-batch fallback;
 - channel feed availability when the optional poll query fails;
-- channel avatar signing rejection (existing targeted regression).
+- channel avatar signing rejection;
+- optional channel-poll query errors and rejected query promises;
+- showRead privacy preference and peer read-state Realtime refresh;
+- E2E legacy hydration and Realtime isolation.
 
-GitHub Actions build and verification workflows were triggered on main. At the time this document was written, the latest workflow status was pending. No local npm test, build, browser E2E or production deployment is claimed.
+GitHub Actions validation completed successfully on final runtime-code commit afd97ff41f5bcdf80ff847b026e738c0984c5d98:
+- RIM build and verification: success — browser smoke tests, architecture/syntax checks, isolated bot runtime image, full unit/regression suite, Signal relay integration tests and source packaging all passed.
+- RIM platform hardening verification: success.
+- GitHub Pages build and deployment: success.
+- Release publication was skipped because this was a bug-fix commit, not a new immutable release. No Cloudflare production deploy is claimed.
+- The documentation-only follow-up commit dace2dc648fc55468ad673863c0623485cb69359 triggered another build and Pages run; those runs were in progress when this report was updated.
+- No local npm commands or authenticated two-account manual UI test are claimed.
 
-## Production schema verification\n\nThe active RIM application Supabase project was checked read-only (not the separate RIM Studio project). The live schema contains conversations, chat_messages, conversation_read_state, channels, channel_members, channel_posts and channel_polls; the channel query columns used by the feed repository exist. Relevant migrations are applied through 20261220112534, including the monotonic conversation activity watermark, channel pinned-post fields and direct-chat read-receipt RLS. No SQL migration was required or applied for this repair.\n\n## Remaining verification
+## Production schema verification
 
-1. Confirm all targeted tests pass in GitHub Actions.
-2. Run the full repository test/build workflow and inspect failures rather than treating queued status as success.
-3. Exercise repeated open/close/reopen of the same direct chat in a real browser, including switching to a second chat and back.
-4. Exercise a channel with avatar storage failure and a channel where optional polls are unavailable.
-5. Confirm read ticks against two real accounts and the deployed conversation_read_state RLS policy; Realtime now subscribes to visible read-state changes without a user_id filter and locally ignores conversations outside the user's membership projection. Verify that showRead=false suppresses ticks and the peer-cursor query.
-6. Confirm the final Pages/Cloudflare artifact contains the updated CSS and JS chunks.
+The active RIM application Supabase project was checked read-only (not the separate RIM Studio project). The live schema contains conversations, chat_messages, conversation_read_state, channels, channel_members, channel_posts and channel_polls; the channel query columns used by the feed repository exist. Relevant migrations are applied through 20261220112534, including the monotonic conversation activity watermark, channel pinned-post fields and direct-chat read-receipt RLS. No SQL migration was required or applied for this repair.
+
+## Remaining verification
+
+1. Exercise repeated open/close/reopen of the same direct chat with authenticated accounts in a real browser, including switching to another chat and back.
+2. Exercise a channel with avatar storage failure and a channel where an optional panel query rejects.
+3. Confirm peer read ticks with two authenticated accounts in the deployed client. The live RLS policy and Realtime publication were inspected, but this exact UI scenario was not manually performed.
+4. Confirm the final documentation-only Pages deployment completes; the runtime-code Pages deployment already succeeded.
