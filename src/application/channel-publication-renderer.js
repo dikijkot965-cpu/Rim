@@ -48,7 +48,7 @@ export function renderChannelPublicationList({
     const allowedReactions = Array.isArray(channel?.telegram_settings?.allowed_reactions) ? channel.telegram_settings.allowed_reactions : DEFAULT_REACTIONS;
     const visibleReactionEmoji = reactionMode === 'none' ? [] : [...new Set([...(reactionMode === 'limited' ? allowedReactions : [...rx.map(row => String(row.emoji || '')), ...DEFAULT_REACTIONS])].filter(Boolean))].slice(0, 20);
 
-    const reactionButtons = e2ePost ? '' : visibleReactionEmoji.map(emoji => {
+    const reactionButtons = e2ePost || reactionMode === 'none' ? '' : visibleReactionEmoji.map(emoji => {
       const count = rx.filter(row => row.emoji === emoji).length;
       const mine = rx.some(row => row.emoji === emoji && String(row.user_id) === String(userId));
       const safeEmoji = escapeHtml(emoji);
