@@ -132,3 +132,11 @@ Conversation list projections, read cursors and Realtime callbacks are user-scop
 Read-receipt cursors currently represent a single peer and are therefore rendered only for direct conversations. They must not be interpreted as proof that all members of a group or channel have read a message. The database model must provide per-member receipt state before group-wide receipt semantics are introduced.
 
 RIN trigger processing follows the same least-read principle: the Edge Function validates the installed personal direct-chat scope and obtains a database idempotency claim before selecting message content. Shared conversations remain on the explicit consent-gated analysis path. Request bodies are bounded to 1 MiB before action processing.
+
+
+## Channel presentation modules
+
+- `src/application/channel-tab-policy.js` owns the pure channel-tab visibility policy, stale-state normalization, accessible tab markup and keyboard navigation. The controller delegates tab policy rather than owning the tab catalogue.
+- `src/application/channel-media-renderer.js` owns safe attachment markup for channel posts. It depends only on the shared HTML escaping and media URL policy helpers.
+- `ChannelFeedController` remains the lifecycle/orchestration boundary for loading, event delegation, lazy enrichment and server-authorized mutations. New presentation responsibilities should be extracted as bounded pure modules before the controller grows further.
+- UI role checks are defense in depth; Supabase RLS and server-side RPC checks remain authoritative.

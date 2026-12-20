@@ -4,7 +4,7 @@ import { renderChannelPostMedia } from '../src/application/channel-media-rendere
 
 test('renders image attachments with escaped labels and accessible open controls', () => {
   const html = renderChannelPostMedia({
-    media_items: [{ kind: 'photo', mime_type: 'image/webp', media_url: 'https://cdn.example.test/photo.webp', file_name: '<photo>.webp', emoji: '📷' }]
+    media_items: [{ kind: 'photo', mime_type: 'image/webp', media_url: 'https://cdn.example.test/photo.webp', file_name: '<photo>.webp' }]
   });
   assert.match(html, /rim-cf-post-media/);
   assert.match(html, /data-rim-cf-action="open-media"/);

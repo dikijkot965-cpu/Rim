@@ -42,10 +42,15 @@ test('Telegram-style channel feed includes channel search and delegated filterin
 
 test('channel feed preserves Telegram-style navigation and moderation surfaces', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const [source, tabPolicy] = await Promise.all([
+    readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/application/channel-tab-policy.js', import.meta.url), 'utf8')
+  ]);
   for (const token of ['Публикации', 'Медиа', 'Ссылки', 'О канале', 'Подписчики', 'Администраторы', 'Заявки', 'Отложенные']) {
-    assert.ok(source.includes(token), 'missing channel section: ' + token);
+    assert.ok(tabPolicy.includes(token), 'missing channel section: ' + token);
   }
+  assert.match(tabPolicy, /role="tablist"/);
+  assert.match(tabPolicy, /aria-selected=/);
   for (const action of ['pin', 'edit-post', 'delete-post', 'comments', 'review-request', 'publish-scheduled']) {
     assert.ok(source.includes("case '" + action + "'"), 'missing feed action: ' + action);
   }
