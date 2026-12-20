@@ -319,7 +319,10 @@ export class ConversationListController {
     list.innerHTML = rows.map(chat => {
       const active = String(chat.id) === String(activeId) ? 'active' : '';
       const title = escapeHtml(this.conversationTitle(chat));
-      const preview = escapeHtml(conversationSubtitle(chat) || (chat.type === 'channel' ? (chat.username ? '@' + chat.username : 'Канал') : chat.type === 'group' ? 'Групповая беседа' : 'Переписка'));
+      const preview = escapeHtml(chat._rimLastMessagePreview || chat.last_message_preview || conversationSubtitle(chat) || (chat.type === 'channel' ? (chat.username ? '@' + chat.username : 'Канал') : chat.type === 'group' ? 'Групповая беседа' : 'Переписка'));
+      const time = escapeHtml(this.formatLastMessageTime(chat));
+      const ticks = escapeHtml(this.lastMessageTicks(chat));
+      const tickState = ticks === '✓✓' ? 'read' : ticks === '✓' ? 'sent' : '';
       const id = escapeHtml(chat.id);
       const glyph = chat.type === 'group' ? '♧' : chat.type === 'channel' ? '◉' : '⚜';
       const entityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
@@ -327,8 +330,8 @@ export class ConversationListController {
       return `<div class="chat-item ${active}${isSecret ? ' rim-secret-chat' : ''}" data-conversation-id="${id}" data-rim-entity-kind="${entityKind}" data-rim-e2e="${isSecret ? 'required' : 'off'}" role="button" tabindex="0" aria-label="${isSecret ? 'Секретный чат с E2E: ' : ''}${title}">
         <div class="avatar">${glyph}</div>
         <div class="chat-item-info">
-          <div class="chat-item-name">${title}</div>
-          <div class="chat-item-preview">${preview}</div>
+          <div class="chat-item-name" data-rim-time="${time}">${title}</div>
+          <div class="chat-item-preview" data-rim-ticks="${ticks}" data-rim-ticks-state="${tickState}">${preview}</div>
         </div>
         ${isSecret ? '<span class="rim-secret-chat-indicator" role="img" aria-label="Сквозное шифрование включено" title="Секретный чат · сквозное шифрование">🔒</span>' : ''}
       </div>`;
