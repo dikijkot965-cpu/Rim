@@ -82,7 +82,7 @@ insert into public.conversation_members(conversation_id,user_id) values
  ('10000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000001'),
  ('10000000-0000-4000-8000-000000000004','90000000-0000-4000-8000-000000000001');
 
-\ir ../../supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql
+\ir ../../supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql
 
 do $assert_instruction$
 declare
