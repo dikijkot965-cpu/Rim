@@ -36,7 +36,7 @@ function applyLatestMessage(chat, message) {
 }
 
 export class ConversationStateController {
-  constructor({ repository, client, getConversations, getUser, getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }) {
+  constructor({ repository, client, getConversations, getUser, getPreferences = () => ({}), getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }) {
     this.repository = repository;
     this.client = client;
     this.getConversations = getConversations;
