@@ -4,6 +4,7 @@ import { formatWhen } from './channel-feed-formatters.js';
 import { escapeHtml, getReactionCategory, sum } from './channel-feed-render-utils.js';
 import { getChannelTabFocusIndex, isChannelTabAvailable, normalizeChannelTab, renderChannelTabs } from './channel-tab-policy.js';
 import { renderChannelPublicationList } from './channel-publication-renderer.js';
+import { renderChannelPostMedia } from './channel-media-renderer.js';
 export { isCommentSwipeReplyGesture, sanitizeChannelMediaUrl };
 
 const REACTION_PICKER_EMOJI = '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 😉 😊 🥰 😍 🤩 😘 😋 😜 🤪 🤗 🤔 🫡 😐 😬 🙄 😏 😒 🥹 😔 😴 🤒 🤢 🤮 🥵 🥶 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😨 😰 😢 😭 😱 😤 😡 😠 🤬 😈 💀 ☠️ 💩 🤡 👻 👽 🤖 🎃 😺 😸 😹 😻 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💯 💢 💥 💫 💦 💨 💬 💭 👋 ✋ 👌 🤌 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 🫵 👍 👎 ✊ 👊 👏 🙌 🤲 🙏 💪 🧠 👀 👁️ 👅 👄 🫦 🐶 🐱 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐷 🐸 🐵 🐔 🐧 🦆 🦅 🦉 🐺 🦄 🐝 🦋 🐞 🐢 🐍 🦎 🦖 🐙 🦑 🦀 🐠 🐟 🐬 🐳 🦈 🐘 🦒 🦘 🐎 🐕 🐈 🐇 🐉 🐲 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🍄 💐 🌷 🪷 🌹 🌺 🌸 🌼 🌻 🌞 🌝 🌙 🌎 🪐 ⭐ 🌟 ✨ ⚡ ☄️ 🔥 🌪️ 🌈 ☀️ ☁️ 🌧️ ❄️ ☃️ 💧 ☔ 🌊 🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🍅 🍆 🥑 🥦 🥒 🌶️ 🌽 🥕 🧄 🧅 🥔 🍞 🥨 🧀 🥚 🍳 🥞 🧇 🥓 🍔 🍟 🍕 🌮 🌯 🥗 🍝 🍜 🍣 🍱 🥟 🍙 🍚 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍭 🍬 🍫 🍿 🍩 🍪 ☕ 🍵 🧃 🥤 🧋 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧊 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏓 🏸 🥅 🎣 🥊 🥋 🛹 🛼 🏆 🥇 🥈 🥉 🏅 🎖️ 🎫 🎟️ 🎪 🎭 🎨 🎵 🎶 🎤 🎧 🎷 🎸 🎹 🎺 🎻 🥁 🎬 🎮 🕹️ 🎲 🧩 🎯 🚗 🚕 🚌 🚓 🚑 🚒 🚲 🛴 🚨 🚦 🛑 ⛵ 🚤 🚢 ✈️ 🛫 🛬 🚁 🚀 🛸 🧳 ⌛ ⏳ ⌚ ⏰ 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 🔶 🔷 💠 ☮️ ☯️ ⚜️ ♻️ ✅ ❌ ❗ ❓ 🎉 🎊 🎈 🎁 🧧 🎀 🪄 🧨 🧿 🔮 👑 💎 💍 🏵️ 🪙 💰 💸 💳 📈 📉 📊 🔧 🔨 ⚙️ 🛠️ 🧰 🛡️ ⚔️ 🧪 🧬 🔬 🔭 💉 💊 🩹 🩺 🛏️ 🛋️ 🪑 🚿 🛁 🧴 🧹 🧺 🧻 🧼 🫧 🪥 🧽 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 📹 📺 💡 🔦 📚 📖 📰 ✉️ 📦 ✏️ 📝 📅 📌 📎 🔒 🔑 🗿'.split(' ');
