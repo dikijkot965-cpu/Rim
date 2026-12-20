@@ -237,6 +237,9 @@ begin
     raise exception 'invalid_deposit_request' using errcode='22023';
   end if;
   v_hash:=md5(concat_ws('|','bank-deposit-open',p_product_id::text,p_amount_minor_units::text));
+  -- Serialize only retries sharing this actor/key; different customers can open
+  -- deposits on the same product concurrently.
+  perform pg_advisory_xact_lock(hashtextextended('bank-deposit-open:' || v_actor::text || ':' || p_idempotency_key,0));
   select * into v_existing from rim_private.financial_transactions
     where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
   if found then
@@ -245,23 +248,11 @@ begin
     if v_contract is not null then return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true); end if;
     raise exception 'idempotent_deposit_incomplete' using errcode='55000';
   end if;
-  -- Lock the product row before the second idempotency read. Concurrent retries
-  -- that waited behind the original command must see its committed transaction,
-  -- even if the product was paused immediately afterwards.
+  -- A shared product lock prevents concurrent pause/retire updates without
+  -- serializing unrelated customers opening the same active product.
   select p.* into v_product from rim_private.bank_deposit_products p
-    where p.id=p_product_id for update;
+    where p.id=p_product_id for share;
   if not found then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
-  select * into v_existing from rim_private.financial_transactions
-    where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
-  if found then
-    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    select id,status into v_contract,v_contract_status from rim_private.bank_deposit_contracts
-      where opening_transaction_id=v_existing.id;
-    if v_contract is not null then
-      return jsonb_build_object('contract_id',v_contract,'status',v_contract_status,'replayed',true);
-    end if;
-    raise exception 'idempotent_deposit_incomplete' using errcode='55000';
-  end if;
   if v_product.status<>'active' then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
   perform 1 from rim_private.banks where id=v_product.bank_id and status='active' for share;
   if not found then raise exception 'deposit_product_not_available' using errcode='P0002'; end if;
@@ -269,7 +260,7 @@ begin
     raise exception 'deposit_amount_outside_product_limits' using errcode='22023';
   end if;
   select * into v_currency from rim_private.financial_currencies
-    where currency_code=v_product.currency_code and status='active' and allow_transfers for update;
+    where currency_code=v_product.currency_code and status='active' and allow_transfers for share;
   if not found then raise exception 'deposit_currency_not_available' using errcode='55000'; end if;
   insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
     values('user',v_actor,v_product.currency_code,'liability')
@@ -281,7 +272,9 @@ begin
     where owner_type='user' and owner_id=v_actor and currency_code=v_product.currency_code and account_type='liability';
   select id into v_bank_account from rim_private.financial_accounts
     where owner_type='bank' and owner_id=v_product.bank_id and currency_code=v_product.currency_code and account_type='liability';
-  perform id from rim_private.financial_accounts where id in (v_user_account,v_bank_account) order by id for update;
+  -- Only the borrower balance is read for an availability decision. The bank
+  -- liability account is append-only ledger output, not a shared mutex.
+  perform 1 from rim_private.financial_accounts where id=v_user_account for update;
   select coalesce(sum(case when side='credit' then amount_minor_units else -amount_minor_units end),0)
     into v_balance from rim_private.financial_entries where account_id=v_user_account;
   select coalesce(sum(amount_minor_units),0) into v_reserved from rim_private.financial_holds
@@ -462,32 +455,27 @@ begin
     raise exception 'invalid_loan_application' using errcode='22023';
   end if;
   v_hash:=md5(concat_ws('|','bank-loan-application',p_product_id::text,p_amount_minor_units::text,p_first_due_at::text));
+  perform pg_advisory_xact_lock(hashtextextended('bank-loan-application:' || v_actor::text || ':' || p_idempotency_key,0));
   select * into v_existing from rim_private.bank_loan_applications
     where applicant_user_id=v_actor and idempotency_key=p_idempotency_key;
   if found then
     if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
     return v_existing.id;
   end if;
-  -- Serialize duplicate submissions on the product row, then recheck the
-  -- idempotency record before evaluating mutable catalogue availability.
+  -- Shared product access preserves catalogue status while allowing unrelated
+  -- applications for the same product to proceed concurrently.
   select p.* into v_product from rim_private.bank_loan_products p
-    where p.id=p_product_id for update;
+    where p.id=p_product_id for share;
   if not found then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
-  select * into v_existing from rim_private.bank_loan_applications
-    where applicant_user_id=v_actor and idempotency_key=p_idempotency_key;
-  if found then
-    if v_existing.request_hash<>v_hash then raise exception 'idempotency_key_payload_mismatch' using errcode='22023'; end if;
-    return v_existing.id;
-  end if;
   if v_product.status<>'active' then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
   perform 1 from rim_private.banks where id=v_product.bank_id and status='active' for share;
   if not found then raise exception 'loan_product_not_available' using errcode='P0002'; end if;
   if p_amount_minor_units not between v_product.minimum_principal_minor_units and v_product.maximum_principal_minor_units then
     raise exception 'loan_amount_outside_product_limits' using errcode='22023';
   end if;
-  if not exists(select 1 from rim_private.financial_currencies where currency_code=v_product.currency_code and status='active') then
-    raise exception 'loan_currency_not_available' using errcode='55000';
-  end if;
+  perform 1 from rim_private.financial_currencies
+    where currency_code=v_product.currency_code and status='active' for share;
+  if not found then raise exception 'loan_currency_not_available' using errcode='55000'; end if;
 
   insert into rim_private.bank_loan_applications(bank_id,product_id,applicant_user_id,currency_code,
     requested_principal_minor_units,annual_rate_basis_points,term_months,repayment_method,early_repayment_allowed,
