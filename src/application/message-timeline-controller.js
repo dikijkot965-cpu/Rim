@@ -237,6 +237,7 @@ export class MessageTimelineController {
       const existing = new Set(currentRows.map(row => String(row.id)));
       const older = result.value.filter(row => !existing.has(String(row.id)));
       const merged = await this.mergeLocalRows([...older, ...currentRows], conversation);
+      if (!this.isRequestCurrent(conversation, generation, userId)) return [];
       this.setMessages(merged);
       this.hasOlder = result.value.length === this.pageSize;
       await this.render();
