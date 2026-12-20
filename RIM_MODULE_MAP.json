@@ -301,7 +301,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 1838,
+    "node_tests": 2051,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies: 216 applied versions; repository contains 219 versioned SQL sources; 216 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
@@ -483,7 +483,8 @@
     "mcp_postgres17": "Passed PostgreSQL 17 MCP integration and Deno type-check workflow 48231501868. Production migration 20261209045346_rim_mcp_v1 applied. Both Edge Functions are ACTIVE v1: rim-mcp verify_jwt=false (custom hashed bearer token validation); rim-mcp-manage verify_jwt=true (Supabase JWT). Catalog: 3 RLS tables, 5 service_role-only helper RPCs, zero anon/authenticated helper EXECUTE, zero direct API table grants; no tokens or audit rows seeded.",
     "platform_hardening_ci": "Passed on 2026-12-17: run 50057156587; architecture, syntax, unit and contract checks; no failures.",
     "signal_relay_tests": 6,
-    "required_browser_smoke_tests": 3
+    "required_browser_smoke_tests": 3,
+    "channel_publication_surface": "Channel feed includes post renderer, contextual actions, reactions, threaded comments, keyboard-accessible media viewer, settings controller, manager roster, polls, scheduled queue, local feed search and media/link gallery. Server-side RLS/RPC remains authoritative."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -1136,15 +1137,15 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 215,
+    "applied": 216,
     "repository_sources": 219,
-    "exact_matches": 215,
+    "exact_matches": 216,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 4,
+    "unregistered_local_versions": 3,
     "db_push_allowed": false,
-    "latest_version": "20261219191823",
-    "pending_local_versions": 4
+    "latest_version": "20261220053400",
+    "pending_local_versions": 3
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
