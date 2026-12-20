@@ -239,11 +239,12 @@ test('channel feed renders manager shortcuts and separates manager metrics from 
 
 test('channel composer supports image attachment and admin post edit/delete/share actions', () => {
   const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const renderer = fs.readFileSync(new URL('../src/application/channel-publication-renderer.js', import.meta.url), 'utf8');
   assert.match(source, /rimChannelPostMedia/);
   assert.match(source, /storage\.from\('chat-files'\)\.upload/);
-  assert.match(source, /data-rim-cf-action="edit-post"/);
-  assert.match(source, /data-rim-cf-action="delete-post"/);
-  assert.match(source, /data-rim-cf-action="share-post"/);
+  assert.match(renderer, /data-rim-cf-action="edit-post"/);
+  assert.match(renderer, /data-rim-cf-action="delete-post"/);
+  assert.match(renderer, /data-rim-cf-action="share-post"/);
 });
 
 test('channel admin tabs load actual requests and scheduled queue actions', () => {
