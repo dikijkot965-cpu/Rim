@@ -835,7 +835,12 @@ export class ChannelFeedController {
       }
       if (!shellResult.ok) throw shellResult.error;
 
-      let { channel, membership, posts, polls, pinnedPosts = [], avatarUrl, hasMorePosts = false, memberCount = 0, managerCount = 0 } = shellResult.value;
+      let { channel, membership, posts, polls, pinnedPosts = [], avatarUrl, hasMorePosts = false, memberCount = 0, managerCount = 0, degraded = [] } = shellResult.value;
+      for (const item of degraded) {
+        this.logger?.warn?.('channels.feed.optional_panel.unavailable', {
+          channelId, component: item?.component || 'unknown', message: item?.message || ''
+        });
+      }
       // Keep the database cursor separate from the merged local E2E history.
       const paginationCursor = Array.isArray(posts) ? posts.at(-1) || null : null;
       if ((channel.e2e_mode === 'pending' || channel.e2e_mode === 'required') && this.e2eRuntime?.startIncoming) {
