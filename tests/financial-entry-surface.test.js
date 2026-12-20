@@ -51,6 +51,8 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-bank-loan-products/);
   assert.match(financeSurface, /bankingService\.listDepositProducts/);
   assert.match(financeSurface, /bankingService\.listLoanProducts/);
+  assert.match(financeSurface, /deposits\.ok \? deposits\.value/);
+  assert.match(financeSurface, /loans\.ok \? loans\.value/);
   assert.match(financeSurface, /bankingService\.createBank/);
   assert.match(financeSurface, /data-deposit-open/);
   assert.match(financeSurface, /bankingService\.openDeposit/);
