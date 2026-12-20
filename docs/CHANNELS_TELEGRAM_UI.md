@@ -86,3 +86,12 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - The tab strip uses the ARIA tablist/tab pattern, exposes a single selected tab, and supports ArrowLeft/ArrowRight/Home/End keyboard navigation.
 - This is presentation-level defense in depth only. It does not replace server-side authorization; Supabase RLS and RPC checks remain authoritative.
 - No database schema, production data or Edge Function was changed.
+
+
+## Media renderer extraction
+
+- Channel post attachments are rendered by the pure `channel-media-renderer.js` module, separate from the feed lifecycle controller.
+- The renderer supports photo, video, audio/voice, sticker and document attachment presentation, and preserves text posts when signed media is unavailable.
+- Attachment URLs still pass through the existing HTTP(S)/same-origin URL policy; names and labels are escaped before markup generation.
+- Invalid, negative or non-finite file sizes are omitted instead of producing misleading `NaN КБ` labels.
+- Unit coverage exercises media types, escaping, unsafe URL rejection, legacy single-image fallback and malformed file metadata.

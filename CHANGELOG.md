@@ -528,3 +528,6 @@
 - Added fail-closed handling for stale or unauthorized manager-tab state and guarded tab activation in the channel feed controller.
 - Added accessible tab semantics and ArrowLeft/ArrowRight/Home/End navigation without changing the existing Supabase channel data contract.
 - Added isolated unit tests for role-dependent tab visibility, invalid state normalization, rendered accessibility attributes and keyboard navigation.
+
+
+- Extracted channel attachment markup into a pure media renderer with focused tests for safe URLs, escaped labels, native media controls and malformed metadata.
