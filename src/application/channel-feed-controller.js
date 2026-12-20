@@ -1119,7 +1119,12 @@ export class ChannelFeedController {
     const state = this.feedState;
     if (!state || !state.manager || state.auditLoaded || state.auditLoading) return;
     state.auditLoading = true;
-    const result = await this.repository.getAdminActionLog?.(state.channel.id);
+    let result;
+    try {
+      result = await this.repository.getAdminActionLog?.(state.channel.id);
+    } catch (error) {
+      result = { ok: false, error };
+    }
     if (this.feedState !== state) return;
     state.auditLoading = false;
     state.auditLoaded = true;
@@ -1135,11 +1140,16 @@ export class ChannelFeedController {
   async #recordAdminAction(action, targetType = '', targetId = '', details = {}) {
     const state = this.feedState;
     if (!state?.manager || !state.userId || !this.repository.logAdminAction) return;
-    const result = await this.repository.logAdminAction(state.channel.id, state.userId, action, targetType, targetId, details);
-    if (!result?.ok) this.logger?.warn?.('channels.audit.write.failed', { action, message: result?.error?.message || 'unknown' });
-    if (state.auditLoaded && result?.ok) {
-      state.auditLoaded = false;
-      if (state.activeTab === 'audit') void this.#ensureAdminActionLog();
+    try {
+      const result = await this.repository.logAdminAction(state.channel.id, state.userId, action, targetType, targetId, details);
+      if (!result?.ok) this.logger?.warn?.('channels.audit.write.failed', { action, message: result?.error?.message || 'unknown' });
+      if (state.auditLoaded && result?.ok) {
+        state.auditLoaded = false;
+        if (state.activeTab === 'audit') void this.#ensureAdminActionLog();
+      }
+    } catch (error) {
+      // Audit is secondary: a successful channel action must not be reported as failed.
+      this.logger?.warn?.('channels.audit.write.failed', { action, message: error?.message || String(error) });
     }
   }
 
