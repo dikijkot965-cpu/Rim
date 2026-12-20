@@ -230,6 +230,37 @@ export class ChannelFeedRepository {
     return Ok(members.map(row => ({ ...row, profile: profiles.get(String(row.user_id)) || {} })));
   }
 
+  async getAdminActionLog(channelId, { limit = 50 } = {}) {
+    if (!channelId) return Err(new Error('Channel audit requires a channel id.'));
+    const result = await this.client.from('channel_admin_action_log')
+      .select('id,channel_id,actor_id,action,target_type,target_id,details,created_at')
+      .eq('channel_id', channelId)
+      .order('created_at', { ascending: false }).order('id', { ascending: false })
+      .limit(clamp(limit, 1, 100, 50));
+    if (result.error) return Err(result.error);
+    const rows = Array.isArray(result.data) ? result.data : [];
+    const ids = unique(rows.map(row => row.actor_id).filter(Boolean));
+    const profiles = ids.length
+      ? await this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', ids)
+      : { data: [], error: null };
+    if (profiles.error) return Err(profiles.error);
+    const byId = new Map((profiles.data || []).map(profile => [String(profile.id), profile]));
+    return Ok(rows.map(row => ({ ...row, profile: byId.get(String(row.actor_id)) || {} })));
+  }
+
+  async logAdminAction(channelId, actorId, action, targetType = '', targetId = '', details = {}) {
+    const safeDetails = details && typeof details === 'object' && !Array.isArray(details) ? details : {};
+    if (!channelId || !actorId || !/^[a-z][a-z0-9_.-]{0,79}$/.test(String(action || ''))) {
+      return Err(new Error('Invalid channel audit event.'));
+    }
+    const result = await this.client.from('channel_admin_action_log').insert({
+      channel_id: channelId, actor_id: actorId, action: String(action),
+      target_type: String(targetType || '').slice(0, 40), target_id: String(targetId || '').slice(0, 160),
+      details: safeDetails
+    }).select('id').single();
+    return result.error ? Err(result.error) : Ok(result.data);
+  }
+
   async searchPosts(channelId, query, { limit = 50 } = {}) {
     const term = String(query ?? '').trim();
     if (!channelId) return Err(new Error('Channel search requires a channel id.'));
