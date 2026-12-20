@@ -426,3 +426,15 @@ test('unresolved direct chats use a neutral placeholder until peer identity is a
     id: 'dm-2', type: 'direct', title: 'Явное название'
   }), 'Явное название');
 });
+
+
+test('sidebar read ticks honor the user privacy preference', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    getPreferences: () => ({ showRead: false }), avatarUrlFor: async () => null,
+    logger: { warn() {} }, documentRef: { getElementById: () => null }, windowRef: {}
+  });
+  assert.equal(controller.lastMessageTicks({
+    id: 'dm-1', type: 'direct', _rimLastMessageSenderId: 'me', _rimLastMessageRead: true
+  }), '');
+});
