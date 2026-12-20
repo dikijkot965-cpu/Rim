@@ -62,7 +62,7 @@ export class ProfileRealtimeController {
       try {
         channel = this.client.channel(value.topic).on('postgres_changes', {
           event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=in.(' + value.chunk.join(',') + ')',
-          select: ['id','username','display_name','avatar_url','avatar_path','bio','name_color','cover_path','profile_visibility','show_online']
+          select: [...PUBLIC_PROFILE_FIELDS]
         }, payload => {
           if (this.disposed || this.channels.get(key) !== channel) return;
           const profile = normalizePublicProfile(payload?.new);
@@ -81,6 +81,7 @@ export class ProfileRealtimeController {
     const updateConversation = chat => {
       if (!chat || peerIdFor(chat) !== id) return false;
       const merged = { ...(chat.other_profile || chat.peer_profile || chat.other_user || {}), ...profile };
+      delete merged.last_seen_at;
       chat.other_profile = merged;
       if (chat.peer_profile) chat.peer_profile = merged;
       if (chat.other_user) chat.other_user = merged;

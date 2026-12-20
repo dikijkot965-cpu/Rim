@@ -5,7 +5,7 @@ const ownId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const peerId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 function fixture(){
  const handlers=[],channels=[],calls=[];
- const chat={id:'dm-1',type:'direct',other_profile:{id:peerId,display_name:'Старое имя',username:'old_name'}};
+ const chat={id:'dm-1',type:'direct',other_profile:{id:peerId,display_name:'Старое имя',username:'old_name',last_seen_at:'2026-12-20T10:00:00Z'}};
  const windowRef={addEventListener(){},removeEventListener(){},dispatchEvent(e){calls.push('event:'+e.type);},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},__rimMessageListRenderer:{updateProfile(p){calls.push('message-profile:'+p.display_name);}}};
  const client={channel(topic){const item={topic,on(_e,filter,handler){item.filter=filter;handlers.push(handler);return item;},subscribe(){return item;}};channels.push(item);return item;},async removeChannel(){}};
  const list={async refresh(options){calls.push('list-refresh:'+String(options.resolvePeers));}};
