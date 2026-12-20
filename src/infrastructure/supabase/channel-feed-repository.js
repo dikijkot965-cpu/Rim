@@ -6,9 +6,8 @@ const DEFAULT_COMMENT_LIMIT = 100;
 const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
 
 export function escapeChannelSearchPattern(value) {
-  return String(value ?? '').trim().replace(/[\\%_]/g, '\\const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;');
+  return String(value ?? '').trim().replace(/[\\%_]/g, '\\$&');
 }
-
 async function signPostMedia(client, posts) {
   const paths = [...new Set((posts || []).flatMap(post => [
     post?.image_path,
