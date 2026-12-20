@@ -81,11 +81,25 @@ export class ConversationListController {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
-      this.setConversations(result.value);
+      // Keep the previous peer identity available as a fallback while the
+      // authoritative batch lookup is pending. Do not publish the new list
+      // projection until its direct-chat identities have been enriched: other
+      // realtime/render callbacks may run during this await.
+      const previousById = new Map((this.getConversations?.() || []).map(chat => [String(chat.id), chat]));
+      for (const chat of result.value || []) {
+        if (chat?.type !== 'direct' || chat.other_profile || chat.peer_profile) continue;
+        const previous = previousById.get(String(chat.id));
+        const peer = previous?.other_profile || previous?.peer_profile;
+        if (peer) {
+          chat.other_profile = peer;
+          if (previous?.peer_profile) chat.peer_profile = peer;
+        }
+      }
       // Resolve identity before first paint: generic or stale titles must not flash.
       const renderToken = ++this.renderToken;
       await this.resolveDirectPeers(result.value, userId, renderToken);
       if (sequence !== this.loadSequence || renderToken !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+      this.setConversations(result.value);
       this.paintList();
 
       // Favorites is a first-party virtual row, not a database conversation.

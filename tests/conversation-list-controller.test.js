@@ -341,3 +341,36 @@ test('load paints persisted activity order without waiting for preview hydration
   assert.equal(hydrationStarted, true, 'preview enrichment should start after first paint');
   finishHydration();
 });
+
+
+test('new conversation projection is not published until direct-peer identities are resolved', async () => {
+  let releasePeers;
+  let stored = [{ id: 'dm-1', type: 'direct', other_profile: { id: 'peer-1', display_name: 'Старое имя' } }];
+  let paintSaw = null;
+  const next = [{ id: 'dm-1', type: 'direct', title: 'Личная переписка' }];
+  const controller = new ConversationListController({
+    repository: {
+      async listForUser() { return { ok: true, value: next }; },
+      getDirectPeers() { return new Promise(resolve => { releasePeers = resolve; }); }
+    },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => ({ id: 'account-a' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: {}
+  });
+  controller.paintList = () => { paintSaw = stored[0]?.other_profile?.display_name || null; };
+  controller.ensureFavoritesRow = () => {};
+  controller.refresh = async () => {};
+  const pending = controller.load();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(stored[0].other_profile.display_name, 'Старое имя', 'the unresolved new projection must not replace the visible one');
+  assert.equal(paintSaw, null);
+  releasePeers({ ok: true, value: { 'dm-1': { id: 'peer-1', display_name: 'Актуальное имя', username: 'current' } } });
+  await pending;
+  assert.equal(stored[0].other_profile.display_name, 'Актуальное имя');
+  assert.equal(paintSaw, 'Актуальное имя');
+});
