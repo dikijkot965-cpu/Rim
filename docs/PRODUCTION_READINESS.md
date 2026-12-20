@@ -243,7 +243,7 @@ This addendum supersedes older migration-count and deployment snapshots above wh
 
 - GitHub repository: `dikijkot965-cpu/Rim`; default branch `main`.
 - Branch inventory: 105 branch refs (100 on page 1, 5 on page 2); pull-request inventory: 97 PRs including closed and open. Release inventory: 37 published releases and 37 matching tag refs. This is a ref/metadata inventory, not a semantic line-by-line review of every file on every branch.
-- Current `main` HEAD: `3f69d954663f4858655ca2898f54af3221b8ec7d`; release `v4.1.8-iteration.246`.
+- Main source HEAD immediately before this documentation reconciliation: `3f69d954663f4858655ca2898f54af3221b8ec7d`; the production-evidence reconciliation itself is committed on `main` as `8dad424725c1185607bcb0d1125fa0f22b60b847`. Release: `v4.1.8-iteration.246`.
 - RIM build and verification run 4502 succeeded on application commit `aa6b736120eeefc5a6a2c337777de5b9340b6328` (job `verify-build-package` and `publish-main` both succeeded). Pages build/deployment run `50620381157` succeeded for current `main` HEAD. This proves the configured CI and Pages publication workflows completed; it does not prove Android-device acceptance or every live user journey.
 - Open PR #98 (Telegram publication controls) is 47 commits ahead and 39 behind `main`; it is not safe to merge wholesale. Its migration `20261220153000` is not in the live migration ledger. Open PR #93 is 54 commits ahead and 2,095 behind; do not merge the branch wholesale.
 
