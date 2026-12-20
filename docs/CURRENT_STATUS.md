@@ -810,3 +810,6 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - E2E FK hot-path indexes: migration `20261218091145` adds covering indexes for diagnostics conversation, key-change device/user, prekey target-user and scope-package sender-device foreign keys. Isolated PostgreSQL integration passed.
 
 - RIN/Telegram FK indexes: migration `20261218091613` adds indexes for owner/actor/conversation/user references across RIN and Telegram integration tables. Isolated PostgreSQL integration passed.
+
+
+- Channel administration audit: production table `channel_admin_action_log` deployed with append-only grants and channel-manager RLS; manager-only audit tab and action recording added in the application. This records client-confirmed actions and is not represented as a tamper-proof trigger-based audit.
