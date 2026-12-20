@@ -307,3 +307,44 @@ test('activity hydration enriches previews without reordering persisted conversa
   assert.equal(chats[0].last_message_at, '2026-12-01T10:00:00Z');
   assert.equal(chats[0]._rimLastMessagePreview, 'Preview hydrated');
 });
+
+
+test('activity hydration batches all chats and deterministically selects the newest message', async () => {
+  const chats = Array.from({ length: 205 }, (_, i) => ({ id: 'c' + i, created_at: '2026-01-01T00:00:00Z' }));
+  const batches = [];
+  let renders = 0;
+  const client = {
+    from(table) {
+      assert.equal(table, 'chat_messages');
+      const state = { ids: [], orders: [] };
+      const q = {
+        select() { return this; },
+        in(_column, ids) { state.ids = ids; return this; },
+        order(column, options) { state.orders.push([column, options]); return this; },
+        limit() { return this; },
+        then(resolve) {
+          batches.push(state);
+          const data = state.ids.includes('c204')
+            ? [
+                { id: 'm-z', conversation_id: 'c204', sender_id: 'peer', body: 'newest tie', created_at: '2026-12-20T10:00:00Z' },
+                { id: 'm-a', conversation_id: 'c204', sender_id: 'peer', body: 'older tie', created_at: '2026-12-20T10:00:00Z' }
+              ]
+            : [];
+          return Promise.resolve({ data, error: null }).then(resolve);
+        }
+      };
+      return q;
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() { renders++; }, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.equal(batches.length, 2);
+  assert.deepEqual(batches.map(batch => batch.ids.length), [200, 5]);
+  assert.deepEqual(batches[0].orders.map(row => row[0]), ['created_at', 'id']);
+  assert.equal(chats[204]._rimLastMessageId, 'm-z');
+  assert.equal(chats[204]._rimLastMessagePreview, 'newest tie');
+  assert.equal(renders, 1);
+});
