@@ -101,7 +101,7 @@ test('Zlydia scope hardening is reconciled with the production migration ledger 
   assert.equal(moduleMap.production_migration_ledger.applied, ledger.production_applied_migration_count);
   assert.equal(moduleMap.production_migration_ledger.repository_sources, ledger.repository_migration_file_count);
   assert.equal(moduleMap.production_migration_ledger.exact_matches, ledger.exact_version_matches);
-  assert.equal(moduleMap.production_migration_ledger.latest_version, '20261219191823');
+  assert.equal(moduleMap.production_migration_ledger.latest_version, '20261220053400');
   const directoryMigration = ledger.migrations.find(item => item.version === '20261218194317');
   assert.ok(directoryMigration, 'the production ledger must include the public group directory RPC migration');
   assert.equal(directoryMigration.source_status, 'present');
