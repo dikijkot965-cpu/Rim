@@ -104,19 +104,24 @@ export class ChannelFeedRepository {
       this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator'])
     ]);
 
+    // Membership and the publication timeline are required to establish
+    // access and render the channel. Secondary panels (polls, pinned posts,
+    // aggregate counters) must not make an otherwise readable channel fail.
     if (membershipResult.error) return Err(membershipResult.error);
     if (postsResult.error) return Err(postsResult.error);
-    if (pollsResult.error) return Err(pollsResult.error);
-    if (pinnedResult.error) return Err(pinnedResult.error);
-    if (membersCountResult.error) return Err(membersCountResult.error);
-    if (managersCountResult.error) return Err(managersCountResult.error);
-    // Avatar failure is non-fatal for the shell.
+    const degraded = [];
+    if (pollsResult.error) degraded.push({ component: 'polls', message: pollsResult.error.message || String(pollsResult.error) });
+    if (pinnedResult.error) degraded.push({ component: 'pinned-posts', message: pinnedResult.error.message || String(pinnedResult.error) });
+    if (membersCountResult.error) degraded.push({ component: 'member-count', message: membersCountResult.error.message || String(membersCountResult.error) });
+    if (managersCountResult.error) degraded.push({ component: 'manager-count', message: managersCountResult.error.message || String(managersCountResult.error) });
+    // Avatar and media signing failures are non-fatal for publication text.
     const avatarUrl = avatarResult?.data?.signedUrl || '';
 
     const membership = membershipResult.data || null;
     const posts = Array.isArray(postsResult.data) ? postsResult.data : [];
-    const polls = Array.isArray(pollsResult.data) ? pollsResult.data : [];
-    await signPostMedia(this.client, [...posts, ...(Array.isArray(pinnedResult.data) ? pinnedResult.data : [])]);
+    const polls = !pollsResult.error && Array.isArray(pollsResult.data) ? pollsResult.data : [];
+    const pinnedPosts = !pinnedResult.error && Array.isArray(pinnedResult.data) ? pinnedResult.data : [];
+    await signPostMedia(this.client, [...posts, ...pinnedPosts]);
 
     return Ok({
       channel,
@@ -124,9 +129,10 @@ export class ChannelFeedRepository {
       posts,
       hasMorePosts: posts.length === this.postLimit,
       polls,
-      pinnedPosts: Array.isArray(pinnedResult.data) ? pinnedResult.data : [],
-      memberCount: membersCountResult.count || 0,
-      managerCount: managersCountResult.count || 0,
+      pinnedPosts,
+      degraded,
+      memberCount: !membersCountResult.error ? (membersCountResult.count || 0) : 0,
+      managerCount: !managersCountResult.error ? (managersCountResult.count || 0) : 0,
       avatarUrl,
       joined: !!membership,
       role: membership?.role || ''
