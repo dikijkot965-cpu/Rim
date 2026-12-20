@@ -415,3 +415,12 @@
 .rim-cf-audit-row>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .rim-cf-audit-row>div span{font-size:12px;color:var(--text-secondary,#9b9b9b);overflow-wrap:anywhere}
 .rim-cf-audit-row small{color:var(--text-secondary,#9b9b9b);font-size:11px}
+
+/* Telegram channel publication controls. */
+.rim-cs-publication-card .rim-cs-choice{display:flex;align-items:flex-start;gap:12px;padding:12px 10px;border:1px solid rgba(126,157,181,.18);border-radius:10px;margin:9px 0;background:rgba(25,42,56,.42)}
+.rim-cs-publication-card .rim-cs-choice input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:#3390ec}
+.rim-cs-publication-card .rim-cs-choice span{display:grid;gap:4px;min-width:0}
+.rim-cs-publication-card .rim-cs-choice b{font-size:14px;color:#e8eef4}
+.rim-cs-publication-card .rim-cs-choice small{font-size:12px;line-height:1.45;color:#91a5b6}
+.rim-cs-publication-card>label:not(.rim-cs-choice){display:block;margin:14px 0 6px;color:#c7d4df;font-size:13px;font-weight:600}
+.rim-cs-publication-card .rim-cs-primary-action{margin-top:14px}
