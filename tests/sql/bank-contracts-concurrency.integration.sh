@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "\${PGHOST:=127.0.0.1}"
-: "\${PGUSER:=postgres}"
-: "\${PGDATABASE:=rim_bank_contracts_test}"
-: "\${PGPASSWORD:=postgres}"
+: "${PGHOST:=127.0.0.1}"
+: "${PGUSER:=postgres}"
+: "${PGDATABASE:=rim_bank_contracts_test}"
+: "${PGPASSWORD:=postgres}"
 export PGPASSWORD
 
 PSQL=(psql --no-psqlrc --host "$PGHOST" --username "$PGUSER" --dbname "$PGDATABASE" --set ON_ERROR_STOP=1)
 
 # The disposable test DB already has the production financial core and staged bank-contract SQL.
 # A test-only delay trigger holds the product/account locks long enough for a second session to race.
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 insert into auth.users(id)
 values ('00000000-0000-4000-8000-000000000004')
 on conflict(id) do nothing;
@@ -71,7 +71,7 @@ before insert on rim_private.financial_transactions
 for each row execute function public.rim_test_delay_bank_deposit();
 SQL
 
-fixture=$("\${PSQL[@]}" --tuples-only --no-align --command \
+fixture=$("${PSQL[@]}" --tuples-only --no-align --command \
   "select bank_id::text || '|' || product_id::text || '|' || user_id::text from public.rim_test_bank_contract_concurrency_fixture")
 IFS='|' read -r bank_id product_id user_id <<< "$fixture"
 if [[ -z "$bank_id" || -z "$product_id" || -z "$user_id" ]]; then
@@ -81,7 +81,7 @@ fi
 
 run_deposit() {
   local key="$1"
-  "\${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','\${user_id}',true); select public.rim_bank_open_deposit('\${product_id}',1000,'\${key}'); commit;"
+  "${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','${user_id}',true); select public.rim_bank_open_deposit('${product_id}',1000,'${key}'); commit;"
 }
 
 # Same payload + same key in two sessions must create one contract and replay once.
@@ -105,7 +105,7 @@ fi
 
 # Replenish the wallet. Two different keys race for the same 1,000-unit balance:
 # exactly one must post; the other must fail with insufficient_available_balance.
-"\${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true); select public.rim_finance_issue_to_user('\${user_id}','QTE',1000,'concurrency-issue-0002'); commit;" >/tmp/rim-bank-concurrency-reissue.log 2>&1
+"${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true); select public.rim_finance_issue_to_user('${user_id}','QTE',1000,'concurrency-issue-0002'); commit;" >/tmp/rim-bank-concurrency-reissue.log 2>&1
 
 run_deposit "concurrent-distinct-key-a-0001" >/tmp/rim-bank-concurrency-distinct-a.log 2>&1 &
 distinct_a=$!
@@ -125,15 +125,18 @@ else
   grep -q 'insufficient_available_balance' /tmp/rim-bank-concurrency-distinct-b.log
 fi
 
-"\${PSQL[@]}" <<SQL
-do \$assert\$
+"${PSQL[@]}" <<'SQL'
+do $assert$
 declare
   v_contracts bigint;
   v_transactions bigint;
   v_balance bigint;
-  v_user uuid := '\${user_id}'::uuid;
-  v_bank uuid := '\${bank_id}'::uuid;
+  v_user uuid;
+  v_bank uuid;
 begin
+  select user_id,bank_id into v_user,v_bank
+    from public.rim_test_bank_contract_concurrency_fixture limit 1;
+
   select count(*) into v_contracts
     from rim_private.bank_deposit_contracts
     where bank_id=v_bank and user_id=v_user;
@@ -156,7 +159,7 @@ begin
     where a.owner_type='user' and a.owner_id=v_user and a.currency_code='QTE' and a.account_type='liability';
   if v_balance<>0 then raise exception 'concurrent deposits left wallet balance %, expected 0',v_balance; end if;
 end
-\$assert\$;
+$assert$;
 drop trigger rim_test_delay_bank_deposit on rim_private.financial_transactions;
 drop function public.rim_test_delay_bank_deposit();
 drop table public.rim_test_bank_contract_concurrency_fixture;
