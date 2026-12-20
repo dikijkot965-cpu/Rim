@@ -343,10 +343,10 @@ test('load paints persisted activity order without waiting for preview hydration
 });
 
 
-test('new conversation projection is not published until direct-peer identities are resolved', async () => {
+test('conversation list paints immediately with cached peer identity and enriches it asynchronously', async () => {
   let releasePeers;
   let stored = [{ id: 'dm-1', type: 'direct', other_profile: { id: 'peer-1', display_name: 'Старое имя' } }];
-  let paintSaw = null;
+  const paintedNames = [];
   const next = [{ id: 'dm-1', type: 'direct', title: 'Личная переписка' }];
   const controller = new ConversationListController({
     repository: {
@@ -361,16 +361,15 @@ test('new conversation projection is not published until direct-peer identities 
     documentRef: { getElementById: () => null },
     windowRef: {}
   });
-  controller.paintList = () => { paintSaw = stored[0]?.other_profile?.display_name || null; };
+  controller.paintList = () => { paintedNames.push(stored[0]?.other_profile?.display_name || 'нет имени'); };
   controller.ensureFavoritesRow = () => {};
   controller.refresh = async () => {};
-  const pending = controller.load();
-  await Promise.resolve();
-  await Promise.resolve();
-  assert.equal(stored[0].other_profile.display_name, 'Старое имя', 'the unresolved new projection must not replace the visible one');
-  assert.equal(paintSaw, null);
+  const result = await controller.load();
+  assert.equal(result.length, 1);
+  assert.equal(stored[0].other_profile.display_name, 'Старое имя');
+  assert.deepEqual(paintedNames, ['Старое имя'], 'the complete list paints without waiting for the peer query');
   releasePeers({ ok: true, value: { 'dm-1': { id: 'peer-1', display_name: 'Актуальное имя', username: 'current' } } });
-  await pending;
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(stored[0].other_profile.display_name, 'Актуальное имя');
-  assert.equal(paintSaw, 'Актуальное имя');
+  assert.deepEqual(paintedNames, ['Старое имя', 'Актуальное имя']);
 });
