@@ -67,7 +67,7 @@ export class ChannelFeedRepository {
 
     const channel = channelResult.data;
 
-    const [membershipResult, postsResult, pollsResult, pinnedResult, avatarResult, membersCountResult, managersCountResult] = await Promise.all([
+    const [membershipResult, postsResult, pollsResult, pinnedResult, avatarResult, membersCountResult, managersCountResult, telegramSettingsResult] = await Promise.all([
       this.client
         .from('channel_members')
         .select('role')
