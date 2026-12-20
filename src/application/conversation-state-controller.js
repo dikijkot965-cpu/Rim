@@ -315,15 +315,26 @@ export class ConversationStateController {
         this.applyMessageEvent(payload, userId).catch(error => this.logger?.warn?.('chat.list.realtime.failed', { message: error?.message }));
       })
       .subscribe();
+    // Sidebar read ticks depend on the peer's cursor, not only this
+    // account's cursor. Subscribe to visible read-state changes and locally
+    // accept only conversations in the current membership projection.
+    // Supabase Realtime still applies the table's RLS policies.
     this.readStateChannel = this.client.channel('rim-conversation-read-cursor-' + userId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state', filter: 'user_id=eq.' + userId }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
-        const conversationId = payload?.new?.conversation_id || payload?.old?.conversation_id;
-        this.refreshUnread(conversationId ? [conversationId] : null).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
-        if (conversationId) {
-          this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
+        const row = payload?.new || payload?.old;
+        const conversationId = row?.conversation_id;
+        if (!conversationId) return;
+        const knownConversation = (this.getConversations?.() || []).some(chat =>
+          chat?._rimEntityKind !== 'channel' && chat?.type !== 'channel'
+          && String(chat?.id ?? '') === String(conversationId)
+        );
+        if (!knownConversation) return;
+        if (String(row?.user_id ?? '') === userId) {
+          this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
         }
+        this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
       })
       .subscribe();
   }
