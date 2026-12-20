@@ -573,7 +573,11 @@ export class MessageListRenderer {
     const pending = typeof this.getOutboxMessages === 'function' ? (this.getOutboxMessages() || []) : [];
     const messages = [...serverMessages, ...pending];
     const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 100;
-    const contextKey = JSON.stringify([user?.id || null, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
+    const conversationId = this.getActiveConversation?.()?.id ?? null;
+    // The render cache is scoped to the selected conversation as well as the
+    // account/read-receipt context. Message IDs may be identical in local E2E
+    // stores or test/offline projections; never reuse another chat's DOM.
+    const contextKey = JSON.stringify([user?.id || null, conversationId, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
 
     if (!messages.length) {
       this.renderSequence = sequence;
@@ -587,8 +591,22 @@ export class MessageListRenderer {
 
     const ids = messages.map(message => String(message?.id ?? ''));
     const signatures = messages.map(message => this.#messageSignature(message));
+    // Other UI code may replace #messages with a loading/error placeholder
+    // while this renderer still holds an unchanged model snapshot. Verify the
+    // actual DOM before taking the no-op/append fast path; otherwise reopening
+    // the same DM leaves "Открываем переписку…" permanently on screen.
+    const renderedNodes = typeof box.querySelectorAll === 'function'
+      ? Array.from(box.querySelectorAll('.message[data-id]') || [])
+      : null;
+    const domMatchesCache = renderedNodes === null || (
+      renderedNodes.length === this.renderedMessageIds.length
+      && this.renderedMessageIds.every((id, index) =>
+        String(renderedNodes[index]?.dataset?.id ?? '') === id
+      )
+    );
     const canAppend = this.hasRenderedTimeline
       && this.renderedContextKey === contextKey
+      && domMatchesCache
       && typeof box.insertAdjacentHTML === 'function'
       && this.renderedMessageIds.length > 0
       && ids.length >= this.renderedMessageIds.length
