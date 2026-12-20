@@ -203,7 +203,15 @@ export class ConversationListController {
         const fallback = chat.type === 'direct' ? (peer?.username ? `@${peer.username}` : 'Личная переписка') : 'Групповая беседа';
         const value = recent ? String(recent).replace(/\s+/g, ' ').trim().slice(0, 100) : fallback;
         if (preview.textContent !== value) preview.textContent = value;
+        const ticks = this.lastMessageTicks(chat);
+        if (preview.dataset) {
+          preview.dataset.rimTicks = ticks;
+          preview.dataset.rimTicksState = ticks === '✓✓' ? 'read' : ticks === '✓' ? 'sent' : '';
+        }
       }
+      const time = this.formatLastMessageTime(chat);
+      if (name?.dataset) name.dataset.rimTime = time;
+      if (name?.setAttribute) name.setAttribute('title', time ? 'Последнее сообщение: ' + time : title);
 
       const isSecret = chat.is_secret === true || chat.e2e_mode === 'required';
       node.classList?.toggle('rim-secret-chat', isSecret);
@@ -347,6 +355,26 @@ export class ConversationListController {
     return row;
   }
 
+  formatLastMessageTime(chat) {
+    const raw = chat?._rimLastMessageAt || chat?.last_message_at || chat?.created_at;
+    if (!raw) return '';
+    const date = new Date(raw);
+    if (!Number.isFinite(date.getTime())) return '';
+    const now = new Date();
+    const sameDay = date.getFullYear() === now.getFullYear()
+      && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+    return new Intl.DateTimeFormat('ru-RU', sameDay
+      ? { hour: '2-digit', minute: '2-digit' }
+      : { day: '2-digit', month: '2-digit' }).format(date);
+  }
+
+  lastMessageTicks(chat) {
+    const userId = String(this.getUser?.()?.id ?? '');
+    if (chat?.type !== 'direct' || !userId
+      || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
+    return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
+  }
+
   updateConversationRow(node, chat, activeId) {
     const id = String(chat.id);
     node.dataset.conversationId = id;
@@ -376,6 +404,14 @@ export class ConversationListController {
     const subtitle = node.querySelector?.('.chat-item-preview');
     if (name && name.textContent !== title) name.textContent = title;
     if (subtitle && subtitle.textContent !== preview) subtitle.textContent = preview;
+    const time = this.formatLastMessageTime(chat);
+    if (name?.dataset) name.dataset.rimTime = time;
+    if (name?.setAttribute) name.setAttribute('title', time ? 'Последнее сообщение: ' + time : title);
+    const ticks = this.lastMessageTicks(chat);
+    if (subtitle?.dataset) {
+      subtitle.dataset.rimTicks = ticks;
+      subtitle.dataset.rimTicksState = ticks === '✓✓' ? 'read' : ticks === '✓' ? 'sent' : '';
+    }
   }
 
   bindListEvents(list) {
