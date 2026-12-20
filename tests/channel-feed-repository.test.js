@@ -12,6 +12,7 @@ function createClient({
   profiles = [],
   comments = [],
   failTable = null,
+  throwTable = null,
   signedUrl = null
 } = {}) {
   const calls = [];
@@ -33,6 +34,7 @@ function createClient({
       }
     },
     from(table) {
+      if (table === throwTable) throw new Error(`${table} rejected`);
       const state = { table, filters: [], orders: [], inFilters: [] };
       const query = {
         select(columns) { state.columns = columns; return this; },
@@ -329,6 +331,21 @@ test('channel shell keeps core posts visible when optional polls query fails', a
     failTable: 'channel_polls'
   });
   const result = await new ChannelFeedRepository(client).getShell('ch-optional-panel', 'member-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.posts[0].body, 'Основной текст');
+  assert.deepEqual(result.value.polls, []);
+  assert.ok(result.value.degraded.some(item => item.component === 'polls'));
+});
+
+
+test('channel shell keeps core posts visible when an optional query rejects', async () => {
+  const client = createClient({
+    channel: { id: 'ch-optional-reject', title: 'Основная лента', owner_id: 'owner' },
+    membership: { role: 'member' },
+    posts: [{ id: 'p-core', author_id: 'owner', body: 'Основной текст', created_at: '2026-12-20T10:00:00Z' }],
+    throwTable: 'channel_polls'
+  });
+  const result = await new ChannelFeedRepository(client).getShell('ch-optional-reject', 'member-1');
   assert.equal(result.ok, true);
   assert.equal(result.value.posts[0].body, 'Основной текст');
   assert.deepEqual(result.value.polls, []);
