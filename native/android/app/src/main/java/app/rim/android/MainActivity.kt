@@ -110,8 +110,9 @@ class MainActivity : Activity() {
         }
         val lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (Build.VERSION.SDK_INT >= 30) {
-            val appearance = if (lightBackground) lightBarFlags else 0
-            window.insetsController?.setSystemBarsAppearance(appearance, lightBarFlags)
+            val appearanceMask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            val appearance = if (lightBackground) appearanceMask else 0
+            window.insetsController?.setSystemBarsAppearance(appearance, appearanceMask)
         } else {
             val currentFlags = window.decorView.systemUiVisibility
             window.decorView.systemUiVisibility = if (lightBackground) currentFlags or lightBarFlags else currentFlags and lightBarFlags.inv()

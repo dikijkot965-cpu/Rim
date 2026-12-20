@@ -15,7 +15,7 @@ test('Android system navigation bar follows the active RIM theme and disables fo
  assert.match(native,/Color\.TRANSPARENT/);
  assert.match(native,/decorView\.setBackgroundColor\(color\)/);
  assert.match(native,/navigationBarDividerColor = color/);
- assert.match(native,/setSystemBarsAppearance\(appearance, lightBarFlags\)/);
+ assert.match(native,/setSystemBarsAppearance\(appearance, appearanceMask\)/);
  assert.match(manifest,/Theme\.Material\.NoActionBar/);
  assert.doesNotMatch(manifest,/Theme\.Material\.Light\.NoActionBar/);
  assert.match(appearance,/RIMNativeTheme\?\.setSystemBars/);
