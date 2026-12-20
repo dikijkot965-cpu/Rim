@@ -116,7 +116,10 @@ export class ConversationStateController {
         // Do not let a delayed hydration overwrite a newer Realtime preview.
         if (!Number.isFinite(incomingTime) || incomingTime < currentTime
           || (incomingTime === currentTime && currentId && incomingId.localeCompare(currentId) < 0)) continue;
-        chat._rimLastMessageAt = message.created_at;
+        // last_message_at is the repository's persisted ordering watermark.
+        // Hydrating a preview must not replace it with a message timestamp and
+        // reorder the sidebar while the list is being enriched.
+        if (!chat.last_message_at) chat._rimLastMessageAt = message.created_at;
         chat._rimLastMessageId = message.id || null;
         chat._rimLastMessageSenderId = message.sender_id || null;
         chat._rimLastMessagePreview = messagePreview(message);

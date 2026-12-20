@@ -8,6 +8,7 @@ import android.util.Log
 import android.os.Bundle
 import android.os.Build
 import android.view.View
+import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -95,15 +96,26 @@ class MainActivity : Activity() {
     }
 
     private fun applySystemBars(color: Int, lightBackground: Boolean) {
+        // Android 15 enforces edge-to-edge for targetSdk 35. The navigation bar
+        // is transparent there, so the decor/window background must match the
+        // active RIM theme or the exposed system-bar strip falls back to the
+        // manifest's default (light) window background.
+        window.decorView.setBackgroundColor(color)
         window.statusBarColor = color
         window.navigationBarColor = if (Build.VERSION.SDK_INT >= 35) Color.TRANSPARENT else color
+        if (Build.VERSION.SDK_INT >= 28) window.navigationBarDividerColor = color
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
             window.isStatusBarContrastEnforced = false
         }
         val lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val currentFlags = window.decorView.systemUiVisibility
-        window.decorView.systemUiVisibility = if (lightBackground) currentFlags or lightBarFlags else currentFlags and lightBarFlags.inv()
+        if (Build.VERSION.SDK_INT >= 30) {
+            val appearance = if (lightBackground) lightBarFlags else 0
+            window.insetsController?.setSystemBarsAppearance(appearance, lightBarFlags)
+        } else {
+            val currentFlags = window.decorView.systemUiVisibility
+            window.decorView.systemUiVisibility = if (lightBackground) currentFlags or lightBarFlags else currentFlags and lightBarFlags.inv()
+        }
         if (::webView.isInitialized) webView.setBackgroundColor(color)
     }
 

@@ -136,6 +136,7 @@ test('hydrateActivity excludes channel entities and updates only eligible conver
   ];
   let requestedIds = null;
   let queriedTable = null;
+  const requestedOrderColumns = [];
   const client = {
     from(table) {
       queriedTable = table;
@@ -147,12 +148,12 @@ test('hydrateActivity excludes channel entities and updates only eligible conver
           return this;
         },
         order(column, options) {
-          assert.equal(column, 'created_at');
+          requestedOrderColumns.push(column);
           assert.deepEqual(options, { ascending: false });
           return this;
         },
         async limit(count) {
-          assert.equal(count, 50);
+          assert.equal(count, 100);
           return {
             data: [
               { id: 'm-group', conversation_id: 'group-1', body: 'Группа', created_at: '2026-12-01T10:00:00Z' },
@@ -174,6 +175,7 @@ test('hydrateActivity excludes channel entities and updates only eligible conver
 
   assert.equal(queriedTable, 'chat_messages');
   assert.deepEqual(requestedIds, ['group-1', 'direct-1']);
+  assert.deepEqual(requestedOrderColumns, ['created_at', 'id']);
   const chatsById = new Map(chats.map(chat => [chat.id, chat]));
   assert.equal(chatsById.get('group-1')._rimLastMessageId, 'm-group');
   assert.equal(chatsById.get('channel-1')._rimLastMessageId, undefined);
