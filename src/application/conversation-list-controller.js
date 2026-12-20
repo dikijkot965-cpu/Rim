@@ -87,12 +87,15 @@ export class ConversationListController {
       // authoritative batch lookup is pending. Do not publish the new list
       // projection until its direct-chat identities have been enriched: other
       // realtime/render callbacks may run during this await.
+      const hasPeerIdentity = peer => Boolean(peer?.display_name?.trim() || peer?.username?.trim());
       const previousById = new Map((this.getConversations?.() || []).map(chat => [String(chat.id), chat]));
       for (const chat of result.value || []) {
-        if (chat?.type !== 'direct' || chat.other_profile || chat.peer_profile) continue;
+        if (chat?.type !== 'direct'
+            || hasPeerIdentity(chat.other_profile) || hasPeerIdentity(chat.peer_profile)) continue;
         const previous = previousById.get(String(chat.id));
-        const peer = previous?.other_profile || previous?.peer_profile;
-        if (peer) {
+        const peer = hasPeerIdentity(previous?.other_profile)
+          ? previous.other_profile : previous?.peer_profile;
+        if (hasPeerIdentity(peer)) {
           chat.other_profile = peer;
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
@@ -102,7 +105,7 @@ export class ConversationListController {
       // stays in the background so a slow profile lookup cannot blank the list.
       const renderToken = ++this.renderToken;
       const needsPeerIdentity = (result.value || []).some(chat =>
-        chat?.type === 'direct' && !chat.other_profile && !chat.peer_profile
+        chat?.type === 'direct' && !hasPeerIdentity(chat.other_profile) && !hasPeerIdentity(chat.peer_profile)
       );
       if (needsPeerIdentity) {
         await this.resolveDirectPeers(result.value, userId, renderToken);
