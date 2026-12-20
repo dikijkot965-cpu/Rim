@@ -274,7 +274,7 @@
       "supabase/migrations/20261219143747_rim_admin_notification_campaigns_v1.sql",
       "supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql",
       "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
-      "supabase/migrations/20261220003630_rim_channel_comment_replies.sql",
+      "supabase/migrations/20261220053400_rim_channel_comment_replies.sql",
       "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
       "supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql",
       "supabase/staged/central-bank-policy-v1.sql"

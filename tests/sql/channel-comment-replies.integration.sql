@@ -8,7 +8,7 @@ create table public.channel_post_comments (
   body text not null default ''
 );
 
-\ir ../../supabase/migrations/20261220003630_rim_channel_comment_replies.sql
+\ir ../../supabase/migrations/20261220053400_rim_channel_comment_replies.sql
 
 do $$
 declare

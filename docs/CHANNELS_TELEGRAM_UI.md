@@ -102,7 +102,7 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - The pending additive migration for threaded channel comments now validates that reply targets belong to the same post, rejects direct self-replies and detects longer reply cycles through a recursive parent-chain check.
 - The recursive query uses `UNION` rather than `UNION ALL`, so repeated rows terminate even if malformed historical data already contains a cycle.
 - The migration is additive: one nullable self-reference, one partial index and one invoker trigger. It does not relax or replace the existing channel-comment RLS policies.
-- Production rollout remains gated on migration parity review; no production schema was changed by this source update.
+- Applied to the connected production Supabase project as migration `20261220053400_rim_channel_comment_replies`; the column, trigger function, trigger and partial index were all verified after deployment.
 
 
 ## Threaded-comment migration integration coverage

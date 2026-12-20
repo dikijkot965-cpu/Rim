@@ -533,3 +533,11 @@
 - Extracted channel attachment markup into a pure media renderer with focused tests for safe URLs, escaped labels, native media controls and malformed metadata.
 
 - Added isolated PostgreSQL 17 coverage for channel comment threading constraints, including cross-post references, self-links, longer cycles and parent deletion behavior.
+
+
+## Supabase channel comment replies — production migration — 2026-12-20
+
+- Applied the additive threaded-comment migration to the connected RIM production Supabase project as `20261220053400_rim_channel_comment_replies`.
+- Verified that `channel_post_comments.reply_to_comment_id`, the reply guard function, the trigger and the partial reply index all exist after deployment.
+- Renamed the repository migration file to the exact version recorded by Supabase and updated all test, workflow and module-map references to preserve migration-ledger parity.
+- No existing comments were rewritten or deleted; the new reference is nullable and parent deletion detaches replies with `ON DELETE SET NULL`.

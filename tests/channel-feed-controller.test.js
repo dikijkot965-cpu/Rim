@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ChannelFeedController, isCommentSwipeReplyGesture, sanitizeChannelMediaUrl } from '../src/application/channel-feed-controller.js';
 import { Ok, Err } from '../src/core/result.js';
-const commentReplyMigration = await fs.promises.readFile(new URL('../supabase/migrations/20261220003630_rim_channel_comment_replies.sql', import.meta.url), 'utf8');
+const commentReplyMigration = await fs.promises.readFile(new URL('../supabase/migrations/20261220053400_rim_channel_comment_replies.sql', import.meta.url), 'utf8');
 
 function createShell(overrides = {}) {
   return {
