@@ -531,3 +531,5 @@
 
 
 - Extracted channel attachment markup into a pure media renderer with focused tests for safe URLs, escaped labels, native media controls and malformed metadata.
+
+- Added isolated PostgreSQL 17 coverage for channel comment threading constraints, including cross-post references, self-links, longer cycles and parent deletion behavior.

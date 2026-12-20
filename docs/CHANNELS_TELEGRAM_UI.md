@@ -103,3 +103,10 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - The recursive query uses `UNION` rather than `UNION ALL`, so repeated rows terminate even if malformed historical data already contains a cycle.
 - The migration is additive: one nullable self-reference, one partial index and one invoker trigger. It does not relax or replace the existing channel-comment RLS policies.
 - Production rollout remains gated on migration parity review; no production schema was changed by this source update.
+
+
+## Threaded-comment migration integration coverage
+
+- Added an isolated PostgreSQL 17 integration scenario for the pending reply migration.
+- The scenario verifies normal nested replies, same-post enforcement, self-reply rejection, longer-cycle rejection and `ON DELETE SET NULL` behavior.
+- The test runs against a disposable database in CI; it does not touch the connected production Supabase project.

@@ -234,6 +234,7 @@
       "tests/non-e2e-hardening-contract.test.js",
       "tests/own-presence-controller.test.js",
       "tests/rim-mcp-oauth-bridge.test.js",
+      "tests/sql/channel-comment-replies.integration.sql",
       "tests/sql/channel-securities-market.integration.sql",
       "tests/sql/public-group-discovery-privacy.integration.sql",
       "tests/sql/username-market.integration.sql",
