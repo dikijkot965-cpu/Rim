@@ -27,6 +27,7 @@ function applyLatestMessage(chat, message) {
     || (incomingTime === currentTime && (!currentId || incomingId.localeCompare(currentId) > 0));
   if (!isNewer) return false;
   chat._rimLastMessageAt = message.created_at;
+  chat._rimLastMessageCreatedAt = message.created_at;
   chat._rimLastMessageId = message.id || null;
   chat._rimLastMessageSenderId = message.sender_id || null;
   chat._rimLastMessageRead = false;
@@ -179,6 +180,7 @@ export class ConversationStateController {
         // Hydrating a preview must not replace it with a message timestamp and
         // reorder the sidebar while the list is being enriched.
         if (!chat.last_message_at) chat._rimLastMessageAt = message.created_at;
+        chat._rimLastMessageCreatedAt = message.created_at;
         chat._rimLastMessageId = message.id || null;
         chat._rimLastMessageSenderId = message.sender_id || null;
         chat._rimLastMessageRead = String(message.sender_id || '') === userId
@@ -287,6 +289,7 @@ export class ConversationStateController {
         if (String(this.getUser?.()?.id ?? '') !== userId
           || !(this.getConversations?.() || []).some(row => String(row.id) === String(chat.id))) return;
         chat._rimLastMessageAt = latest?.created_at || null;
+        chat._rimLastMessageCreatedAt = latest?.created_at || null;
         chat._rimLastMessageId = latest?.id || null;
         chat._rimLastMessageSenderId = latest?.sender_id || null;
         chat._rimLastMessageRead = false;
