@@ -232,6 +232,9 @@ export class ChannelSettingsController {
       case 'save':
         this.window?.rimSaveChannelSettings?.();
         break;
+      case 'save-publication':
+        this.window?.rimSaveChannelTelegramSettings?.();
+        break;
       case 'close':
         this.window?.closeModal?.();
         break;
