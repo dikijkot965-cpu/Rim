@@ -85,7 +85,8 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /calculateDepositMaturity/);
   assert.match(financeSurface, /calculateLoanSchedule/);
   assert.match(financeSurface, /depositProductsCache\.filter\(item => item\.product_status === 'active'\)/);
-  assert.match(financeSurface, /loanProductsCache\.filter\(item => item\.product_status === 'active' && item\.early_repayment_allowed !== true\)/);
+  assert.match(financeSurface, /loanProductsCache\.filter\(item => item\.product_status === 'active'\)/);
+  assert.doesNotMatch(financeSurface, /unsupportedLegacyLoans/);
   assert.match(financeSurface, /data-deposit-preview/);
   assert.match(financeSurface, /data-loan-preview/);
   assert.match(financeSurface, /data-deposit-preview-result/);
