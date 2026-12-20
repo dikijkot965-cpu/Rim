@@ -32,7 +32,7 @@ test('protected channel publications hide built-in copy and forwarding actions',
   });
   assert.doesNotMatch(html, /data-rim-cf-action="copy-post"/);
   assert.doesNotMatch(html, /data-rim-cf-action="forward-post"/);
-  assert.match(html, /запретил копирование и пересылку/);
+  assert.match(html, /Пересылка и копирование отключены владельцем канала/);
 });
 
 test('channel reaction modes are reflected in the publication renderer', () => {
