@@ -96,7 +96,9 @@ export class ChannelFeedRepository {
         .order('id', { ascending: false })
         .limit(5),
       channel.avatar_path
-        ? this.client.storage.from('avatars').createSignedUrl(channel.avatar_path, 1800)
+        ? Promise.resolve()
+          .then(() => this.client.storage.from('avatars').createSignedUrl(channel.avatar_path, 1800))
+          .catch(() => ({ data: null, error: null }))
         : Promise.resolve({ data: null, error: null }),
       this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId),
       this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator'])
