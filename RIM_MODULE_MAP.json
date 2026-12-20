@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.244",
+  "version": "4.1.8-iteration.245",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -247,7 +247,11 @@
       "tests/username-market-service.test.js",
       "tests/username-market-workspace-ui.test.js",
       "tests/username-marketplace-domain.test.js",
-      "tests/youtube-music-catalog.test.js"
+      "tests/youtube-music-catalog.test.js",
+      "tests/zladen-instruction-migration.test.js",
+      "tests/sql/zladen-instruction-reply-order.integration.sql",
+      "tests/sql/conversation-activity.integration.sql",
+      "tests/zladen-e2e-scope-guard.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -279,8 +283,8 @@
       "supabase/migrations/20261219191823_rim_security_audit_lab_and_e2e_lab_events.sql",
       "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "supabase/migrations/20261220053400_rim_channel_comment_replies.sql",
-      "supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql",
-      "supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql",
+      "supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql",
+      "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
       "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
@@ -384,15 +388,15 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 217,
+      "applied": 219,
       "repository_sources": 220,
-      "exact_matches": 217,
+      "exact_matches": 219,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 3,
+      "unregistered_local_versions": 1,
       "db_push_allowed": false,
-      "latest_version": "20261220070647",
-      "pending_local_versions": 3
+      "latest_version": "20261220091432",
+      "pending_local_versions": 1
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1142,15 +1146,15 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 217,
+    "applied": 219,
     "repository_sources": 220,
-    "exact_matches": 217,
+    "exact_matches": 219,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 3,
+    "unregistered_local_versions": 1,
     "db_push_allowed": false,
-    "latest_version": "20261220070647",
-    "pending_local_versions": 3
+    "latest_version": "20261220091432",
+    "pending_local_versions": 1
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
