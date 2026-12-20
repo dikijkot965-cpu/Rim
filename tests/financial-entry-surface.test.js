@@ -48,6 +48,9 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /data-finance-bank-list/);
   assert.match(financeSurface, /data-finance-bank-select/);
   assert.match(financeSurface, /data-bank-deposit-products/);
+  assert.match(financeSurface, /item\.early_withdrawal_allowed === true/);
+  assert.match(financeSurface, /maturityReached/);
+  assert.match(financeSurface, /Досрочное закрытие не предусмотрено условиями/);
   assert.match(financeSurface, /data-bank-loan-products/);
   assert.match(financeSurface, /bankingService\.listDepositProducts/);
   assert.match(financeSurface, /bankingService\.listLoanProducts/);
