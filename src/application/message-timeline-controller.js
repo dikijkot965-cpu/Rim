@@ -43,6 +43,12 @@ export class MessageTimelineController {
 
   clearMemoryCache() { this.memoryTimelineCache.clear(); }
 
+  isRequestCurrent(conversation, generation, userId) {
+    return generation === this.generation
+      && String(this.getConversation()?.id ?? '') === String(conversation?.id ?? '')
+      && String(this.getUser?.()?.id ?? '') === String(userId ?? '');
+  }
+
   get loadingOlder() {
     const activeId = this.getConversation()?.id;
     return activeId != null && this.loadingOlderConversationIds.has(String(activeId));
@@ -73,7 +79,7 @@ export class MessageTimelineController {
         timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
       })]);
     } finally { if (timer != null) clearTimeout(timer); }
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    if (!this.isRequestCurrent(conversation, generation, userId)) return;
     const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось обновить историю переписки.') };
     if (!result?.ok) {
       this.offlineFallback = true;
@@ -82,7 +88,7 @@ export class MessageTimelineController {
       return;
     }
     const rows = await this.mergeLocalRows(this.applyJournal(result.value, sequenceAtStart), conversation);
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    if (!this.isRequestCurrent(conversation, generation, userId)) return;
     this.offlineFallback = false;
     this.setMessages(rows);
     this.rememberRows(conversation, rows, userId);
@@ -122,7 +128,7 @@ export class MessageTimelineController {
       } finally { if (timer != null) clearTimeout(timer); }
     }
     if (cached?.length) {
-      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+      if (!this.isRequestCurrent(conversation, generation, userId)) return;
       this.setMessages(cached); this.hasOlder = false; this.offlineFallback = false;
       this.rememberRows(conversation, cached, userId);
       await this.render();
@@ -151,16 +157,16 @@ export class MessageTimelineController {
         } finally { if (timer != null) clearTimeout(timer); }
       }
       if (!cached?.length) throw result.error;
-      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+      if (!this.isRequestCurrent(conversation, generation, userId)) return;
       this.setMessages(cached); this.hasOlder = false; this.offlineFallback = true;
       this.rememberRows(conversation, cached, userId);
       await this.render();
       return cached;
     }
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    if (!this.isRequestCurrent(conversation, generation, userId)) return;
     this.offlineFallback = false;
     const rows = await this.mergeLocalRows(this.applyJournal(result.value, sequenceAtStart), conversation);
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    if (!this.isRequestCurrent(conversation, generation, userId)) return;
     this.setMessages(rows); this.rememberRows(conversation, rows, userId);
     this.hasOlder = result.value.length === this.pageSize;
     await this.render();
@@ -176,12 +182,13 @@ export class MessageTimelineController {
     const conversation = this.getConversation();
     if (!conversation?.id || !target?.id) return [];
     const generation = ++this.generation;
+    const userId = String(this.getUser?.()?.id ?? '');
     this.hasOlder = false;
     const e2eDirect = conversation.type === 'direct' && (conversation.is_secret === true || conversation.e2e_mode === 'required');
     const e2ePrivateGroup = conversation.type === 'group' && conversation.is_private === true && conversation.e2e_mode === 'required';
     if (target._rimLocalOnly === true && (e2eDirect || e2ePrivateGroup) && typeof this.loadLocalMessages === 'function') {
       const localRows = await this.loadLocalMessages(conversation, { limit: 5000 });
-      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
+      if (!this.isRequestCurrent(conversation, generation, userId)) return [];
       const merged = mergeRimE2ETimelineMessages([], localRows || [], this.getUser?.()?.id || '');
       const index = merged.findIndex(row => String(row.id) === String(target.id));
       if (index < 0) return [];
@@ -194,9 +201,9 @@ export class MessageTimelineController {
     }
     const result = await this.repository.getAround(conversation.id, target, { limit: Math.max(10, Math.floor(this.pageSize / 2)) });
     if (!result.ok) throw result.error;
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
+    if (!this.isRequestCurrent(conversation, generation, userId)) return [];
     const rows = await this.mergeLocalRows(result.value.rows || [], conversation);
-    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
+    if (!this.isRequestCurrent(conversation, generation, userId)) return [];
     this.setMessages(rows);
     this.hasOlder = result.value.hasOlder === true;
     await this.render();
@@ -217,13 +224,14 @@ export class MessageTimelineController {
 
     this.loadingOlderConversationIds.add(conversationId);
     const generation = this.generation;
+    const userId = String(this.getUser?.()?.id ?? '');
     const box = this.documentRef?.getElementById?.('messages');
     const oldHeight = box?.scrollHeight || 0;
     const oldTop = box?.scrollTop || 0;
     try {
       const result = await this.repository.getBefore(conversationId, cursor, { limit: this.pageSize });
       if (!result.ok) throw result.error;
-      if (generation !== this.generation || String(this.getConversation()?.id) !== conversationId) return [];
+      if (!this.isRequestCurrent(conversation, generation, userId)) return [];
       // Re-read after the await: Realtime may have changed the timeline while the older page was loading.
       const currentRows = this.getMessages() || rows;
       const existing = new Set(currentRows.map(row => String(row.id)));
@@ -235,7 +243,7 @@ export class MessageTimelineController {
       void this.persistOfflineRows(merged, conversation).catch(error => {
         this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) });
       });
-      if (box && String(this.getConversation()?.id) === conversationId) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
+      if (box && this.isRequestCurrent(conversation, generation, userId)) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
       return older;
     } finally {
       this.loadingOlderConversationIds.delete(conversationId);
@@ -259,11 +267,12 @@ export class MessageTimelineController {
 
   async refreshLocalMessages(conversationId = this.getConversation()?.id) {
     const conversation = this.getConversation();
+    const userId = String(this.getUser?.()?.id ?? '');
     const e2eDirect = conversation?.type === 'direct' && (conversation?.is_secret === true || conversation?.e2e_mode === 'required');
     const e2ePrivateGroup = conversation?.type === 'group' && conversation?.is_private === true && conversation?.e2e_mode === 'required';
     if (!conversation?.id || String(conversation.id) !== String(conversationId) || !(e2eDirect || e2ePrivateGroup)) return [];
     const merged = await this.mergeLocalRows(this.getMessages() || [], conversation);
-    if (String(this.getConversation()?.id) !== String(conversationId)) return [];
+    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return [];
     this.setMessages(merged);
     await this.render();
     return merged;
@@ -296,39 +305,45 @@ export class MessageTimelineController {
 
   async subscribe({ force = false } = {}) {
     const conversation = this.getConversation();
-    if (!conversation?.id || (!force && this.channelId === String(conversation.id))) return;
+    const userId = String(this.getUser?.()?.id ?? '');
+    if (!conversation?.id || (!force && this.channelId === String(conversation.id) && this.channelUserId === userId)) return;
     const conversationId = String(conversation.id);
     const request = ++this.subscribeRequestSequence;
     await this.detachSubscription();
-    // A newer navigation may have requested another subscription while the old
-    // channel was being removed. Never attach a channel for a stale selection.
-    if (request !== this.subscribeRequestSequence || String(this.getConversation()?.id) !== conversationId) return;
+    // A newer navigation or account switch may have won while the previous
+    // channel was being removed. Bind only the still-current account/chat pair.
+    if (request !== this.subscribeRequestSequence
+      || String(this.getConversation()?.id) !== conversationId
+      || String(this.getUser?.()?.id ?? '') !== userId) return;
     this.channelId = conversationId;
+    this.channelUserId = userId;
     const subscriptionGeneration = this.subscriptionEpoch;
     this.channel = this.repository.client.channel(`rim-message-timeline-${conversation.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages', filter: `conversation_id=eq.${conversation.id}` }, payload => {
-        if (subscriptionGeneration !== this.subscriptionEpoch || this.channelId !== String(conversation.id)) return;
+        if (subscriptionGeneration !== this.subscriptionEpoch || this.channelId !== String(conversation.id)
+          || this.channelUserId !== String(this.getUser?.()?.id ?? '')) return;
         this.applyRealtime(payload).catch(error => this.logger?.warn?.('messages.realtime.apply.failed', { message: error?.message }));
       })
       .subscribe(status => {
-        if (subscriptionGeneration !== this.subscriptionEpoch || this.channelId !== String(conversation.id)) return;
+        if (subscriptionGeneration !== this.subscriptionEpoch || this.channelId !== String(conversation.id)
+          || this.channelUserId !== String(this.getUser?.()?.id ?? '')) return;
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') this.logger?.warn?.('messages.realtime.status', { status, conversationId: conversation.id });
-        if (status === 'SUBSCRIBED') this.catchUp(conversation.id).catch(error => this.logger?.warn?.('messages.realtime.catchup.failed', { message: error?.message }));
+        if (status === 'SUBSCRIBED') this.catchUp(conversation.id, userId).catch(error => this.logger?.warn?.('messages.realtime.catchup.failed', { message: error?.message }));
       });
   }
 
-  async catchUp(conversationId) {
-    if (String(this.getConversation()?.id) !== String(conversationId)) return;
+  async catchUp(conversationId, userId = String(this.getUser?.()?.id ?? '')) {
+    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
     const sequenceAtStart = this.realtimeSequence;
     const result = await this.repository.getLatest(conversationId, { limit: this.pageSize });
     if (!result.ok) throw result.error;
-    if (String(this.getConversation()?.id) !== String(conversationId)) return;
+    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
     const current = this.getMessages() || [];
     const byId = new Map(current.map(row => [String(row.id), row]));
     for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
     const merged = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
-    if (String(this.getConversation()?.id) !== String(conversationId)) return;
+    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
     this.setMessages(withLocal);
     this.rememberRows(this.getConversation(), withLocal);
     await this.render();
@@ -339,6 +354,7 @@ export class MessageTimelineController {
     const channel = this.channel;
     this.channel = null;
     this.channelId = null;
+    this.channelUserId = null;
 
     // Teardown is serialized. A second open of the same DM must not create a
     // new channel with the same topic while the previous removeChannel is still
