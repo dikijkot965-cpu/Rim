@@ -128,7 +128,11 @@ test('timeline appends only the new message and reuses cached sender profiles', 
     insertAdjacentHTML(position, value) { assert.equal(position, 'beforeend'); appendWrites += 1; html += value; },
     scrollHeight: 100, scrollTop: 0, clientHeight: 200,
     addEventListener() {}, removeEventListener() {}, contains() { return true; },
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+      if (selector !== '.message[data-id]') return [];
+      return [...html.matchAll(/<article class="message[^"]*"[^>]*data-id="([^"]+)"/g)]
+        .map(match => ({ dataset: { id: match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&') } }));
+    }
   };
   const documentRef = { getElementById: id => id === 'messages' ? box : null };
   const client = {
@@ -297,4 +301,67 @@ test('message action sheet and emoji grid retain compact mobile dimensions', () 
   assert.match(styles, /\.rim-msg-sheet-panel\{max-height:min\(64dvh,520px\)/);
   assert.match(styles, /\.rim-msg-react\{flex:0 0 34px;width:34px;height:34px/);
   assert.match(styles, /\.rim-emoji-grid\{grid-template-columns:repeat\(9,minmax\(0,1fr\)\);gap:2px;max-height:140px/);
+});
+
+
+test('reopening the same conversation repaints after the host inserts a loading placeholder', async () => {
+  let html = '';
+  const box = {
+    get innerHTML() { return html; },
+    set innerHTML(value) { html = value; },
+    insertAdjacentHTML(_position, value) { html += value; },
+    scrollHeight: 100, scrollTop: 0, clientHeight: 100,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll(selector) {
+      if (selector !== '.message[data-id]') return [];
+      return [...html.matchAll(/<article class="message[^"]*"[^>]*data-id="([^"]+)"/g)]
+        .map(match => ({ dataset: { id: match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&') } }));
+    }
+  };
+  const messages = [{ id: 'same-message', sender_id: 'u1', body: 'История должна вернуться', created_at: '2026-01-01T10:00:00Z' }];
+  const renderer = new MessageListRenderer({
+    client: { storage: { from() { return { createSignedUrl: async () => ({ data: null }) }; } } },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => messages,
+    getActiveConversation: () => ({ id: 'same-dm' }),
+    documentRef: { getElementById: id => id === 'messages' ? box : null },
+    windowRef: {}
+  });
+  await renderer.render();
+  assert.match(html, /История должна вернуться/);
+  html = '<div class="rim-msg-loading">Открываем переписку…</div>';
+  await renderer.render();
+  assert.match(html, /История должна вернуться/);
+  assert.doesNotMatch(html, /rim-msg-loading/);
+  renderer.dispose();
+});
+
+test('renderer cache is scoped to the active conversation', async () => {
+  let active = { id: 'chat-a' };
+  let html = '';
+  const box = {
+    get innerHTML() { return html; }, set innerHTML(value) { html = value; },
+    insertAdjacentHTML(_position, value) { html += value; },
+    scrollHeight: 100, scrollTop: 0, clientHeight: 100,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll(selector) {
+      if (selector !== '.message[data-id]') return [];
+      return [...html.matchAll(/<article class="message[^"]*"[^>]*data-id="([^"]+)"/g)]
+        .map(match => ({ dataset: { id: match[1] } }));
+    }
+  };
+  const messages = [{ id: 'same-id', sender_id: 'u1', body: 'Первый чат', created_at: '2026-01-01T10:00:00Z' }];
+  const renderer = new MessageListRenderer({
+    client: { storage: { from() { return { createSignedUrl: async () => ({ data: null }) }; } } },
+    getUser: () => ({ id: 'u1' }), getMessages: () => messages,
+    getActiveConversation: () => active,
+    documentRef: { getElementById: id => id === 'messages' ? box : null }, windowRef: {}
+  });
+  await renderer.render();
+  active = { id: 'chat-b' };
+  messages[0] = { ...messages[0], body: 'Второй чат' };
+  await renderer.render();
+  assert.match(html, /Второй чат/);
+  assert.doesNotMatch(html, /Первый чат/);
+  renderer.dispose();
 });
