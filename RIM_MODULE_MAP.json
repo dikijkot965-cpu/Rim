@@ -128,8 +128,7 @@
       "src/application/zladen-bot-service.js",
       "src/application/zladen-group-console-controller.js",
       "src/application/zladen-settings-controller.js",
-      "src/composition/feed-surface.js",
-      "src/infrastructure/supabase/channel-feed-repository.js"
+      "src/composition/feed-surface.js"
     ],
     "infrastructure": [
       "src/infrastructure/supabase/banking-repository.js",
@@ -308,7 +307,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 2058,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies: 216 applied versions; repository contains 219 versioned SQL sources; 216 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies and rim_channel_admin_action_log: 217 applied versions; repository contains 220 versioned SQL sources; 217 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -1143,14 +1142,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 216,
-    "repository_sources": 219,
-    "exact_matches": 216,
+    "applied": 217,
+    "repository_sources": 220,
+    "exact_matches": 217,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 3,
     "db_push_allowed": false,
-    "latest_version": "20261220053400",
+    "latest_version": "20261220070647",
     "pending_local_versions": 3
   },
   "channel_assets_marketplace": {
