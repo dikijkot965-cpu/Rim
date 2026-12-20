@@ -78,6 +78,8 @@ test('database migration secures settings writes and enforces reaction restricti
   const sql = await readFile(new URL('../supabase/migrations/20261220153000_rim_telegram_channel_publication_controls.sql', import.meta.url), 'utf8');
   assert.match(sql, /create table if not exists public\.channel_telegram_settings/);
   assert.match(sql, /rim_channel_update_telegram_settings/);
+  assert.match(sql, /p_show_author_signatures boolean default true/);
+  assert.match(sql, /coalesce\(p_show_author_signatures,true\)/);
   assert.match(sql, /channel_admin_permission_required/);
   assert.match(sql, /rim_guard_channel_reaction_settings/);
   assert.match(sql, /before insert or update of emoji,post_id on public\.channel_reactions/);
