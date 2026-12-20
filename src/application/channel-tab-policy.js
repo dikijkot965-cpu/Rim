@@ -15,7 +15,8 @@ const MANAGER_TABS = Object.freeze([
   Object.freeze({ key: 'members', label: 'Подписчики' }),
   Object.freeze({ key: 'admins', label: 'Администраторы' }),
   Object.freeze({ key: 'requests', label: 'Заявки' }),
-  Object.freeze({ key: 'scheduled', label: 'Отложенные' })
+  Object.freeze({ key: 'scheduled', label: 'Отложенные' }),
+  Object.freeze({ key: 'audit', label: 'Журнал действий' })
 ]);
 
 export function getChannelTabs({ manager = false } = {}) {
