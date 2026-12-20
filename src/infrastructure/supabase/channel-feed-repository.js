@@ -5,6 +5,11 @@ const DEFAULT_POLL_LIMIT = 20;
 const DEFAULT_COMMENT_LIMIT = 100;
 const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
 
+// Secondary channel panels must degrade on both PostgREST errors and rejected
+// network/query promises. Keep the required membership + post timeline strict.
+const safeOptionalQuery = build => Promise.resolve().then(build)
+  .catch(error => ({ data: null, error }));
+
 export function escapeChannelSearchPattern(value) {
   return String(value ?? '').trim().replace(/[\\%_]/g, '\\$&');
 }
@@ -81,27 +86,27 @@ export class ChannelFeedRepository {
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(this.postLimit),
-      this.client
+      safeOptionalQuery(() => this.client
         .from('channel_polls')
         .select('id,channel_id,question,options,is_closed,created_at')
         .eq('channel_id', channelId)
         .order('created_at', { ascending: false })
-        .limit(this.pollLimit),
-      this.client
+        .limit(this.pollLimit)),
+      safeOptionalQuery(() => this.client
         .from('channel_posts')
         .select('id,channel_id,author_id,body,image_path,media_items,created_at,edited_at,is_pinned,pinned_at,pinned_by')
         .eq('channel_id', channelId)
         .eq('is_pinned', true)
         .order('pinned_at', { ascending: false })
         .order('id', { ascending: false })
-        .limit(5),
+        .limit(5)),
       channel.avatar_path
         ? Promise.resolve()
           .then(() => this.client.storage.from('avatars').createSignedUrl(channel.avatar_path, 1800))
           .catch(() => ({ data: null, error: null }))
         : Promise.resolve({ data: null, error: null }),
-      this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId),
-      this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator'])
+      safeOptionalQuery(() => this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId)),
+      safeOptionalQuery(() => this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator']))
     ]);
 
     // Membership and the publication timeline are required to establish
