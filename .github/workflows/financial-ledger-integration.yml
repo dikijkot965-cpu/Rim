@@ -28,6 +28,9 @@ on:
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
+      - 'supabase/staged/bank-contracts-v1.sql'
+      - 'tests/sql/bank-contracts.integration.sql'
+      - 'tests/banking-contracts-migration-contract.test.js'
       - 'supabase/staged/central-bank-policy-v1.sql'
       - 'tests/bank-deposit-contract-migration.test.js'
       - 'tests/bank-loan-contract-migration.test.js'
@@ -146,6 +149,18 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/financial-core-ledger.integration.sql
 
+
+      - name: Exercise staged bank contract lifecycle on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_bank_contracts_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_bank_contracts_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/financial-core-ledger.integration.sql
+          psql --host 127.0.0.1 --username postgres --dbname rim_bank_contracts_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/bank-contracts.integration.sql
 
       - name: Exercise owner-issued currency lifecycle on isolated PostgreSQL 17
         env:
