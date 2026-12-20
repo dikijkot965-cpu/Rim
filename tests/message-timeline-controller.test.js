@@ -387,3 +387,50 @@ test('Realtime subscription is rebound for a new account even when the conversat
   assert.equal(removed, 1);
   assert.equal(f.controller.channelUserId, 'account-b');
 });
+
+
+test('a stale history failure after account switch is ignored instead of surfacing in the new session', async () => {
+  let user = { id: 'account-a' };
+  let release;
+  let rows = [];
+  const conversation = { id: 'same-conversation', type: 'direct' };
+  const controller = new MessageTimelineController({
+    repository: { async getLatest() { return new Promise(resolve => { release = resolve; }); } },
+    getConversation: () => conversation,
+    getMessages: () => rows,
+    setMessages: value => { rows = value; },
+    getUser: () => user,
+    render: async () => {},
+    logger: { warn() {} }
+  });
+  const pending = controller.loadLatest();
+  await Promise.resolve();
+  user = { id: 'account-b' };
+  release({ ok: false, error: new Error('permission denied for account A') });
+  await assert.doesNotReject(pending);
+  assert.deepEqual(rows, []);
+});
+
+test('E2E local-history refresh cannot commit after account changes during local-store read', async () => {
+  let user = { id: 'account-a' };
+  let release;
+  let rows = [{ id: 'old', conversation_id: 'secret', body: 'old' }];
+  const conversation = { id: 'secret', type: 'direct', is_secret: true, e2e_mode: 'required' };
+  const controller = new MessageTimelineController({
+    repository: {},
+    getConversation: () => conversation,
+    getMessages: () => rows,
+    setMessages: value => { rows = value; },
+    getUser: () => user,
+    loadLocalMessages: () => new Promise(resolve => { release = resolve; }),
+    render: async () => {},
+    logger: { warn() {} }
+  });
+  const pending = controller.refreshLocalMessages('secret');
+  await Promise.resolve();
+  user = { id: 'account-b' };
+  release([{ messageId: 'private-a', conversationId: 'secret', senderId: 'account-a', body: 'private A', timestamp: Date.now() }]);
+  const result = await pending;
+  assert.deepEqual(result, []);
+  assert.deepEqual(rows, [{ id: 'old', conversation_id: 'secret', body: 'old' }]);
+});
