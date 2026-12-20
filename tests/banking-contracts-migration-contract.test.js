@@ -23,7 +23,7 @@ test('bank product locks are shared and idempotency mutexes are scoped to a requ
   const body = name => {
     const start = sql.indexOf('create or replace function public.' + name);
     assert.ok(start >= 0,name + ' missing');
-    const end = sql.indexOf('\\n$;',start);
+    const end = sql.indexOf('\\n$$;',start);
     assert.ok(end > start,name + ' terminator missing');
     return sql.slice(start,end);
   };
