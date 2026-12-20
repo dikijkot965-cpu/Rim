@@ -76,3 +76,13 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Comment writes continue through the existing Supabase RLS boundary and are blocked in channels whose E2E mode is required or pending.
 - The reaction overflow control is now `🙌`; users can also enter a supported emoji sequence from the device keyboard instead of being limited to the curated grid.
 - These source changes require the pending `20261220003630_rim_channel_comment_replies.sql` migration before comment threading is available in production.
+
+
+## Modular tab policy and keyboard accessibility
+
+- Channel tab availability is now defined in the pure `src/application/channel-tab-policy.js` module rather than duplicated inside the large feed controller.
+- Public tabs are always available; member, admin, join-request and scheduled-publication tabs are exposed only to channel owners and administrators.
+- The renderer normalizes stale or forged UI state to the public publications tab. The click handler independently rejects unavailable tabs before changing the active view.
+- The tab strip uses the ARIA tablist/tab pattern, exposes a single selected tab, and supports ArrowLeft/ArrowRight/Home/End keyboard navigation.
+- This is presentation-level defense in depth only. It does not replace server-side authorization; Supabase RLS and RPC checks remain authoritative.
+- No database schema, production data or Edge Function was changed.

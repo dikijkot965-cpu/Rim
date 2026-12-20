@@ -520,3 +520,11 @@
 - Add a global username registry spanning profiles, channels and bot namespaces, with quarantine for pre-existing collisions and reserved platform handles.
 - Add atomic user-to-user and platform-inventory username listings settled through the internal Ledger, idempotent purchases, cancellation and expiry processing.
 - Add the Finance → Exchanges → Биржа имён workspace with browse, personal listings, user listing and superadmin inventory forms. The migration remains staged and is not production-applied.
+
+
+## Channel UI modularization — 2026-12-20
+
+- Extracted channel tab visibility, state normalization, accessible rendering and keyboard focus policy into the pure `channel-tab-policy` module.
+- Added fail-closed handling for stale or unauthorized manager-tab state and guarded tab activation in the channel feed controller.
+- Added accessible tab semantics and ArrowLeft/ArrowRight/Home/End navigation without changing the existing Supabase channel data contract.
+- Added isolated unit tests for role-dependent tab visibility, invalid state normalization, rendered accessibility attributes and keyboard navigation.
