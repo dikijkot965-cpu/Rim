@@ -21,8 +21,8 @@ android {
         applicationId = "app.rim.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "4.1.8-android.3"
+        versionCode = 2
+        versionName = "4.1.8-android.4"
         buildConfigField("String", "RIM_BASE_URL", "\"$escapedRimUrl\"")
     }
     buildFeatures { buildConfig = true }

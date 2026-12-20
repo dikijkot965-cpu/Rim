@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 246 (client source); Android host 4.1.8-android.3
+RIM 4.1.8 — Iteration 247 (client source); Android host 4.1.8-android.4
 
 - Added a standalone Android Gradle application under native/android/app.
 - WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
