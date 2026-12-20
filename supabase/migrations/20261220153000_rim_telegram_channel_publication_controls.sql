@@ -87,7 +87,7 @@ begin
   insert into public.channel_admin_action_log(channel_id,actor_id,action,target_type,target_id,details)
   values(p_channel_id,auth.uid(),'telegram_settings_updated','channel',p_channel_id::text,
     jsonb_build_object('protect_content',coalesce(p_protect_content,false),
-      'show_author_signatures',coalesce(p_show_author_signatures,false),
+      'show_author_signatures',coalesce(p_show_author_signatures,true),
       'reaction_mode',p_reaction_mode,'allowed_reactions',v_reactions));
   select jsonb_build_object(
     'protect_content',s.protect_content,
