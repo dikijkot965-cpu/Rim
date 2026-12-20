@@ -206,12 +206,19 @@ export class MessageListRenderer {
     if (!msg || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
     if (event.target?.closest?.('a,button,input,textarea,img')) return;
-    const selectableText = Boolean(event.target?.closest?.('.message-body'));
     this.#clearPointerGesture();
     this.pointerStart = { x: event.clientX, y: event.clientY, id: msg.dataset.id, node: msg, pointerId: event.pointerId };
-    if (event.pointerType !== 'mouse' && !selectableText) {
+    if (event.pointerType !== 'mouse') {
       this.longPressTimer = setTimeout(() => {
         if (!this.pointerStart || this.pointerStart.id !== msg.dataset.id) return;
+        // A genuine text selection keeps its native browser behavior; a plain
+        // long-press on the message body opens the same action sheet as desktop.
+        const selection = this.window?.getSelection?.();
+        if (String(selection || '').trim()) {
+          this.pointerStart = null;
+          this.longPressTimer = null;
+          return;
+        }
         this.suppressClickUntil = Date.now() + 500;
         this.#openMessageSheet(msg.dataset.id, msg);
         this.pointerStart = null;
