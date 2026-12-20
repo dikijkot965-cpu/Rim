@@ -79,7 +79,11 @@ export class ConversationStateController {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
     if (!userId || !this.client) return;
-    const eligibleRows = rows.filter(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel');
+    // Legacy chat_messages previews/read cursors are not authoritative for
+    // device-local E2E conversations. Keep their encrypted/local projection
+    // out of this plaintext hydration path.
+    const eligibleRows = rows.filter(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel'
+      && row?.is_secret !== true && row?.e2e_mode !== 'required');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
     if (!ids.length) return;
