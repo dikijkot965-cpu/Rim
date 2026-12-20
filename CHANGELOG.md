@@ -1,3 +1,11 @@
+## 2026-12-20 — Staged bank deposit and loan contract API
+
+- Added validated BankingService commands and Supabase RPC adapters for deposit opening/closure, loan applications and review, installment reads, repayments and eligible early payoff.
+- Added the staged-only bank contract SQL proposal and a separate PostgreSQL 17 lifecycle fixture; the proposal is not promoted into executable production migrations.
+- Added application and migration-contract regression tests for canonical integer minor units, signed-bigint bounds, ISO dates, idempotency, RLS, authenticated RPC grants and bank review separation.
+- Documented the deployment boundary and remaining customer-workspace integration in `docs/FINANCIAL_BANK_CONTRACTS_STAGED.md`.
+- No production database mutation or deployment is included.
+
 ## 2026-12-20 — Chat loading, preview and message-action regressions
 
 - Fixed a stale DOM-render cache in MessageListRenderer: when the timeline host was replaced by a loading placeholder, unchanged message IDs/signatures could make the renderer incorrectly skip repainting. The cache now includes the active conversation ID and verifies that the rendered message DOM still matches its cached IDs before using the no-op/append path.
