@@ -98,9 +98,13 @@ export class ConversationStateController {
       for (const chat of rows) {
         const message = latest.get(String(chat.id));
         if (!message) continue;
-        applyLatestMessage(chat, message);
+        const incomingTime = new Date(message.created_at || 0).getTime();
+        // last_message_at from the repository is the canonical list-order watermark.
+        // Hydration only fills a preview; it must not move rows after first paint.
+        if (!Number.isFinite(incomingTime) || incomingTime < conversationActivityTime(chat)) continue;
+        chat._rimLastMessageId = message.id || chat._rimLastMessageId || null;
+        chat._rimLastMessagePreview = messagePreview(message);
       }
-      this.sort();
       try { this.renderList?.(); } catch { /* ignore */ }
     } catch (error) {
       this.logger?.warn?.('conversations.activity.hydrate.failed', { message: error?.message });
