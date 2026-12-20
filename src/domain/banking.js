@@ -100,7 +100,7 @@ export function createLoanProduct({
   if (!['annuity', 'equal_principal'].includes(repaymentMethod)) throw new TypeError('Unsupported loan repayment method.');
   integer(originationFeeBasisPoints, 'Origination fee', 0, 9_999);
   if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
-  if (earlyRepaymentAllowed) throw new RangeError('Early principal repayment is not available in the current loan engine.');
+  if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
   integer(lateFeeBasisPoints, 'Late fee', 0, 10_000);
   const maximumLateFee = nonNegative(maximumLateFeeMinorUnits, 'Maximum late fee');
   if (!['draft', 'active', 'paused', 'retired'].includes(status)) throw new TypeError('Unsupported loan product status.');
