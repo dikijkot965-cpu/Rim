@@ -9,7 +9,7 @@ test('channel settings expose Telegram-style publication controls only to manage
   const manager = renderChannelSettingsShell({ id: 'c1', title: 'RIM' }, { canManageRoles: true });
   assert.match(manager, /data-rim-cs-tab="publication"/);
   assert.match(manager, /id="rimChProtectContent"/);
-  assert.match(manager, /id="rimChAuthorSignatures"/);
+  assert.match(manager, /id="rimChAuthorSignatures" type="checkbox" checked/);
   assert.match(manager, /id="rimChReactionMode"/);
   assert.match(manager, /id="rimChAllowedReactions"/);
   assert.match(manager, /data-rim-cs-action="save-publication"/);
