@@ -258,6 +258,7 @@ test('conversation list load does not wait for background peer enrichment', asyn
   const result = await controller.load();
   assert.equal(result.length, 1);
   assert.equal(stored[0].id, 'c1');
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(typeof finishRefresh, 'function');
   finishRefresh();
 });
