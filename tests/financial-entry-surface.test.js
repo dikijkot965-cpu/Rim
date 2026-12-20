@@ -71,9 +71,14 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /credit_manager/);
   assert.match(financeSurface, /data-bank-governance/);
   assert.match(financeSurface, /data-bank-member-add/);
-  assert.match(financeSurface, /bankingService\\.addMember/);
-  assert.match(financeSurface, /bankingService\\.listMembers/);
-  assert.match(financeSurface, /bankingService\\.getAudit/);
+  assert.match(financeSurface, /bankingService\.addMember/);
+  assert.match(financeSurface, /bankingService\.listMembers/);
+  assert.match(financeSurface, /bankingService\.getAudit/);
+  assert.match(financeSurface, /bankingService\.getLoanPayoffQuote/);
+  assert.match(financeSurface, /bankingService\.payoffLoan/);
+  assert.match(financeSurface, /data-bank-loan-payoff/);
+  assert.match(financeSurface, /bankContractsAvailable !== true/);
+  assert.match(financeSurface, /Разрешить досрочное погашение/);
   assert.match(financeSurface, /refreshBankGovernance/);
   assert.match(financeSurface, /availableBanks = banks\.filter/);
   assert.doesNotMatch(financeSurface, /Договоры пока не открываются/);
