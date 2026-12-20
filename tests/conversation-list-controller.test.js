@@ -373,3 +373,36 @@ test('conversation list paints immediately with cached peer identity and enriche
   assert.equal(stored[0].other_profile.display_name, 'Актуальное имя');
   assert.deepEqual(paintedNames, ['Старое имя', 'Актуальное имя']);
 });
+
+
+test('direct-chat preview shows last-message time and one or two read ticks', async () => {
+  const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
+  const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
+  const row = new FakeNode();
+  row.children = [name, preview];
+  row.dataset.conversationId = 'dm-1';
+  const chat = {
+    id: 'dm-1', type: 'direct', title: 'Анна',
+    _rimLastMessagePreview: 'Последнее сообщение',
+    _rimLastMessageAt: '2026-12-20T10:15:00.000Z',
+    _rimLastMessageSenderId: 'me',
+    _rimLastMessageRead: true
+  };
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [chat], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => ({ querySelectorAll: () => [row] }) }
+  });
+  await controller.refresh();
+  assert.equal(preview.textContent, 'Последнее сообщение');
+  assert.equal(preview.dataset.rimTicks, '✓✓');
+  assert.equal(preview.dataset.rimTicksState, 'read');
+  assert.ok(name.dataset.rimTime, 'last message time should be populated');
+  chat._rimLastMessageRead = false;
+  await controller.refresh();
+  assert.equal(preview.dataset.rimTicks, '✓');
+  assert.equal(preview.dataset.rimTicksState, 'sent');
+  chat._rimLastMessageSenderId = 'peer';
+  await controller.refresh();
+  assert.equal(preview.dataset.rimTicks, '');
+});
