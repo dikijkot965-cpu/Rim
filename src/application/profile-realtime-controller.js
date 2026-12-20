@@ -1,4 +1,4 @@
-const PUBLIC_PROFILE_FIELDS = Object.freeze(['id','username','display_name','avatar_url','avatar_path','bio','name_color','cover_path','profile_visibility','show_online','last_seen_at']);
+const PUBLIC_PROFILE_FIELDS = Object.freeze(['id','username','display_name','avatar_url','avatar_path','bio','name_color','cover_path','profile_visibility','show_online']);
 function normalizePublicProfile(row) {
   if (!row?.id) return null;
   const profile = {};

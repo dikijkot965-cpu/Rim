@@ -20,10 +20,10 @@ test('profile realtime subscribes to own profile and visible chat peers',async()
 });
 test('profile UPDATE refreshes chat names, active header, message names and avatars',async()=>{
  const f=fixture();await f.controller.sync();
- f.handlers[0]({new:{id:peerId,display_name:'Новое имя',username:'new_name',avatar_path:'peer/avatar.webp',bio:'Обновлено',name_color:'#abcdef'}});
+ f.handlers[0]({new:{id:peerId,display_name:'Новое имя',username:'new_name',avatar_path:'peer/avatar.webp',bio:'Обновлено',name_color:'#abcdef',last_seen_at:'2026-12-20T11:00:00Z'}});
  await Promise.resolve();
  assert.equal(f.chat.other_profile.display_name,'Новое имя');assert.equal(f.chat.other_profile.username,'new_name');
- assert.equal(f.chat.other_profile.avatar_path,'peer/avatar.webp');assert.ok(f.calls.includes('header-refresh'));
+ assert.equal(f.chat.other_profile.avatar_path,'peer/avatar.webp');assert.equal('last_seen_at' in f.chat.other_profile,false);assert.ok(f.calls.includes('header-refresh'));
  assert.ok(f.calls.includes('message-profile:Новое имя'));assert.ok(f.calls.includes('list-refresh:false'));
  await f.controller.dispose();
 });
