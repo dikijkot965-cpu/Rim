@@ -11,6 +11,21 @@ Two connected Supabase projects were visible. They were not interchangeable:
 
 The messenger database was identified by its applied migration history, not by project name alone. No write operation was issued to either project.
 
+## Repository-to-live migration comparison
+
+A version comparison was made between the repository's executable `supabase/migrations/*.sql` files and the live messenger migration history:
+
+- Repository executable migration files: **221**.
+- Live applied migrations: **220**.
+- Applied live versions missing from the repository: **0**.
+- Repository versions not yet applied live: **1**.
+
+The single pending repository migration is:
+
+`20261220003600_rim_telegram_channel_bridge_bidirectional.sql`
+
+It adds the RIM-to-Telegram outbound delivery ledger and service-role-only claim/finish RPCs. The migration is not present in the live history. It was not applied during this audit; its associated Edge Function rollout and end-to-end behavior must be checked before promotion.
+
 ## Applied financial migrations
 
 The messenger project's migration history includes:
