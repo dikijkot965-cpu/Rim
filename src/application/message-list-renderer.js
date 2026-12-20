@@ -349,7 +349,7 @@ export class MessageListRenderer {
       if (openPicker) {
         const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
         picker?.classList?.toggle?.('hidden');
-        if (!picker?.classList?.contains?.('hidden')) picker?.querySelector?.('[data-rim-emoji-search]')?.focus?.();
+        // Search is optional. Opening the picker must not summon the mobile keyboard.
         return;
       }
       const customSend = event.target?.closest?.('[data-rim-emoji-custom-send]');
