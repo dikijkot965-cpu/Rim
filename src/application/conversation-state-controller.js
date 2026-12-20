@@ -74,38 +74,56 @@ export class ConversationStateController {
   async hydrateActivity(conversationIds = null) {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
-    if (!userId) return;
+    if (!userId || !this.client) return;
     const eligibleRows = rows.filter(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
-    if (!ids.length || !this.client) return;
+    if (!ids.length) return;
     const token = ++this.activityRefreshToken;
     try {
-      // Newest messages across the membership set; derive per-chat last activity client-side.
-      const { data, error } = await this.client
-        .from('chat_messages')
-        .select('id,conversation_id,body,image_path,sticker_id,created_at')
-        .in('conversation_id', ids.slice(0, 200))
-        .order('created_at', { ascending: false })
-        .limit(Math.min(500, Math.max(50, ids.length * 3)));
-      if (error) throw error;
-      if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+      // Query every membership batch. A single global LIMIT silently omitted
+      // previews for older chats when an account had many conversations.
       const latest = new Map();
-      for (const message of data || []) {
-        const key = String(message.conversation_id);
-        if (!latest.has(key)) latest.set(key, message);
+      for (let offset = 0; offset < ids.length; offset += 200) {
+        const batch = ids.slice(offset, offset + 200);
+        const { data, error } = await this.client
+          .from('chat_messages')
+          .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
+          .in('conversation_id', batch)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(Math.min(1000, Math.max(100, batch.length * 5)));
+        if (error) throw error;
+        if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+        for (const message of data || []) {
+          const key = String(message.conversation_id);
+          const current = latest.get(key);
+          const incomingTime = Date.parse(message.created_at || '') || 0;
+          const currentTime = Date.parse(current?.created_at || '') || 0;
+          if (!current || incomingTime > currentTime
+            || (incomingTime === currentTime && String(message.id || '').localeCompare(String(current.id || '')) > 0)) {
+            latest.set(key, message);
+          }
+        }
       }
-      for (const chat of rows) {
+      for (const chat of eligibleRows) {
         const message = latest.get(String(chat.id));
         if (!message) continue;
-        const incomingTime = new Date(message.created_at || 0).getTime();
-        // last_message_at from the repository is the canonical list-order watermark.
-        // Hydration only fills a preview; it must not move rows after first paint.
-        if (!Number.isFinite(incomingTime) || incomingTime < conversationActivityTime(chat)) continue;
-        chat._rimLastMessageId = message.id || chat._rimLastMessageId || null;
+        const incomingTime = Date.parse(message.created_at || '') || 0;
+        const currentTime = conversationActivityTime(chat);
+        const currentId = String(chat._rimLastMessageId || '');
+        const incomingId = String(message.id || '');
+        // Do not let a delayed hydration overwrite a newer Realtime preview.
+        if (!Number.isFinite(incomingTime) || incomingTime < currentTime
+          || (incomingTime === currentTime && currentId && incomingId.localeCompare(currentId) < 0)) continue;
+        chat._rimLastMessageAt = message.created_at;
+        chat._rimLastMessageId = message.id || null;
+        chat._rimLastMessageSenderId = message.sender_id || null;
         chat._rimLastMessagePreview = messagePreview(message);
       }
-      try { this.renderList?.(); } catch { /* ignore */ }
+      if (token === this.activityRefreshToken && String(this.getUser?.()?.id ?? '') === userId) {
+        try { this.renderList?.(); } catch { /* ignore */ }
+      }
     } catch (error) {
       this.logger?.warn?.('conversations.activity.hydrate.failed', { message: error?.message });
     }
