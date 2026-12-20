@@ -95,28 +95,35 @@ export class ConversationListController {
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
       }
-      // Resolve identity before first paint: generic or stale titles must not flash.
+      // Publish and paint the complete membership list before peer/profile,
+      // avatar and preview enrichment. A slow peer lookup must never leave the
+      // sidebar showing only Favorites or a spinner.
       const renderToken = ++this.renderToken;
-      await this.resolveDirectPeers(result.value, userId, renderToken);
-      if (sequence !== this.loadSequence || renderToken !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.setConversations(result.value);
       this.paintList();
-
-      // Favorites is a first-party virtual row, not a database conversation.
-      // It is inserted after the canonical modular list render.
       this.ensureFavoritesRow();
-      // Preview hydration is enrichment only; it must never delay or reorder
-      // the initial list against the persisted activity watermark.
+
+      // Latest-message text and time are independent of peer identity. Hydrate
+      // them immediately in parallel with the direct-peer lookup.
       if (typeof this.hydrateActivity === 'function') {
         void Promise.resolve(this.hydrateActivity()).catch(error => {
           this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
         });
       }
-      // The list is already usable. Peer/profile and avatar enrichment is a
-      // background task and must not keep the caller's navigation/load promise
-      // pending while signed URLs or profile reads are slow.
       try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
-      void this.refresh({ resolvePeers: false }).catch(error => this.logger?.warn?.('chat.list.refresh.failed', { message: error?.message || String(error) }));
+
+      // Enrichment is intentionally detached from the initial load promise.
+      // Existing identities were copied from the previous projection above,
+      // so only genuinely unresolved peers can change their visible label.
+      void Promise.resolve()
+        .then(() => this.resolveDirectPeers(result.value, userId, renderToken))
+        .then(() => {
+          if (sequence !== this.loadSequence || renderToken !== this.renderToken
+            || String(this.getUser?.()?.id ?? '') !== userId) return;
+          this.paintList();
+          return this.refresh({ resolvePeers: false });
+        })
+        .catch(error => this.logger?.warn?.('chat.list.enrichment.failed', { message: error?.message || String(error) }));
       return result.value;
     } catch (error) {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
