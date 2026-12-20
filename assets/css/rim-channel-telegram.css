@@ -409,3 +409,9 @@
 /* Keep vertical page scrolling native while reserving horizontal comment swipes for reply gestures. */
 .rim-cf-comment{touch-action:pan-y}
 .rim-cf-comment-reply-target{outline:2px solid rgba(99,181,232,.55);outline-offset:2px;border-radius:10px}
+
+/* Channel administrator audit trail */
+.rim-cf-audit-row{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border-bottom:1px solid var(--border,rgba(255,255,255,.08))}
+.rim-cf-audit-row>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rim-cf-audit-row>div span{font-size:12px;color:var(--text-secondary,#9b9b9b);overflow-wrap:anywhere}
+.rim-cf-audit-row small{color:var(--text-secondary,#9b9b9b);font-size:11px}
