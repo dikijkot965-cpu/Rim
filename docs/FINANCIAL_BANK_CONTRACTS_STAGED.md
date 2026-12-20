@@ -59,11 +59,14 @@ node --test tests/banking-contract-service.test.js tests/banking-contracts-migra
 The PostgreSQL lifecycle fixture is run by GitHub Actions through:
 
 ```bash
-psql --set ON_ERROR_STOP=1 --file tests/sql/financial-core-ledger.integration.sql
-psql --set ON_ERROR_STOP=1 --file tests/sql/bank-contracts.integration.sql
+createdb --host 127.0.0.1 --username postgres rim_bank_contracts_test
+psql --host 127.0.0.1 --username postgres --dbname rim_bank_contracts_test \
+  --set ON_ERROR_STOP=1 --file tests/sql/financial-core-ledger.integration.sql
+psql --host 127.0.0.1 --username postgres --dbname rim_bank_contracts_test \
+  --set ON_ERROR_STOP=1 --file tests/sql/bank-contracts.integration.sql
 ```
 
-Both commands must run only against a fresh disposable test database. The second fixture includes the staged SQL file.
+Set `PGPASSWORD` or use another approved local PostgreSQL authentication method. These commands must run only against a fresh disposable PostgreSQL 17 database. The second fixture includes the staged SQL file.
 
 ## Deployment boundary and remaining work
 
