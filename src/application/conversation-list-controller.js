@@ -395,7 +395,7 @@ export class ConversationListController {
 
   lastMessageTicks(chat) {
     const userId = String(this.getUser?.()?.id ?? '');
-    if (this.getPreferences?.()?.showRead === false) return '';
+    if (this.getPreferences?.()?.showRead === false || chat?.is_secret === true || chat?.e2e_mode === 'required') return '';
     if (chat?.type !== 'direct' || !userId
       || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
