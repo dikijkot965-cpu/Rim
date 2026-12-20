@@ -615,6 +615,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const role = selectedBank?.member_role;
     const canManageDeposits = ['owner','chair','director'].includes(role);
     const canManageLoans = ['owner','chair','director','credit_manager'].includes(role);
+    const canChangeProductStatus = ['owner','chair','director'].includes(role);
     const canViewMembers = ['owner','chair','director','analyst','auditor'].includes(role);
     const canViewAudit = ['owner','chair','director','auditor'].includes(role);
     const canViewGovernance = canViewMembers || canViewAudit;
@@ -637,8 +638,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (bankCreateForm) bankCreateForm.hidden = !!role;
     const rate = value => (Number(value || 0) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     const statusAction = (item, type) => {
-      const canManage = type === 'loan' ? canManageLoans : canManageDeposits;
-      if (!canManage || item.product_status === 'retired') return '';
+      if (!canChangeProductStatus || item.product_status === 'retired') return '';
       const next = item.product_status === 'active' ? 'paused' : 'active';
       const label = next === 'active' ? 'Опубликовать' : 'Приостановить';
       const disabled = next === 'active' && !bankIsActive ? ' disabled title="Банк должен иметь статус «Действует»"' : '';
