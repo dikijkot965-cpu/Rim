@@ -20,7 +20,7 @@ export function getReactionCategory(emoji) {
   if (cp >= 0x1F400 && cp <= 0x1F43F || cp >= 0x1F980 && cp <= 0x1F9AE) return 'animals';
   if (cp >= 0x1F300 && cp <= 0x1F32C || cp >= 0x1F330 && cp <= 0x1F335 || ['🌹','🌷','🌸','🌼','🌻','🌺','🍀','🌿','🎄','🌲'].includes(emoji)) return 'nature';
   if (cp >= 0x1F32D && cp <= 0x1F37F || cp >= 0x1F950 && cp <= 0x1F96F) return 'food';
-  if (cp >= 0x1F3A0 && cp <= 0x1F3FF) return 'activity';
+  if (cp >= 0x1F3A0 && cp <= 0x1F3FF || ['⚽','⚾','🏀','🏈','🎾','🏐','🏉','🥏','🎱','🏓','🏸','🏒','🏑','🥍','🏏','🥅','⛳','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','⛸️','🥌','🎿','⛷️','🏂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏆','🥇','🥈','🥉','🏅','🎖️'].includes(emoji)) return 'activity';
   if (cp >= 0x1F680 && cp <= 0x1F6FF) return 'travel';
   return 'symbols';
 }
