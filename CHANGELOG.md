@@ -1,3 +1,12 @@
+## 2026-12-20 — Modular channel publication cards and channel feature audit
+
+- Extracted complete channel publication-card markup into the pure `channel-publication-renderer.js` module; the feed controller now owns lifecycle/state while the renderer owns card presentation.
+- Preserved publication dates, author identity, media attachments, reaction counts and picker, comment/reply entry, pinned state and contextual actions.
+- Escaped reaction emoji before inserting them into HTML attributes and text nodes; added regression coverage for hostile strings and E2E-only restrictions.
+- Corrected sports emoji categorization so common symbols such as ⚽, 🏀 and 🏆 appear in the activity category.
+- Reconciled production migration documentation and regression contracts with the live 216-migration ledger; the channel comment-reply migration is applied, while three unrelated migrations remain pending.
+- Channel search is explicitly scoped to publications already loaded in the feed; server-wide full-text search remains a separate follow-up, not a claimed completed capability.
+
 ## 2026-12-20 — Channel Feed rendering helper extraction
 
 - Extracted HTML escaping, reaction categorization and aggregation into a pure application helper module.
