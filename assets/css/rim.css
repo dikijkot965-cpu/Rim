@@ -3700,9 +3700,9 @@ body[data-theme="new-year"] .sticker-choice.rim-seasonal-sticker:active{transfor
 .rim-cf-post-context button{padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:12px}
 .rim-cf-post-context button:active,.rim-cf-post-context button:hover{background:var(--panel2)}
 .rim-cf-post-context button.is-danger{color:var(--danger)}
-.rim-cf-reactions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rim-cf-reactions{position:relative;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .rim-cf-reaction-more{min-width:31px;height:28px;border:1px solid var(--border);border-radius:15px;background:var(--panel2);color:var(--gold2);font-size:15px}
-.rim-cf-reaction-picker{flex:1 0 100%;margin-top:8px;padding:9px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}
+.rim-cf-reaction-picker{position:absolute;left:0;bottom:calc(100% + 8px);z-index:20;width:min(300px,calc(100vw - 32px));max-height:min(42dvh,320px);overflow:auto;overscroll-behavior:contain;flex:none;margin:0;padding:9px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);box-shadow:0 12px 32px #0007}
 .rim-cf-emoji-search{width:100%;margin-bottom:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font-size:12px}
 .rim-cf-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:210px;overflow:auto;overscroll-behavior:contain}
 .rim-cf-emoji-grid button{min-width:0;min-height:34px;border:0;border-radius:8px;background:transparent;font-size:21px}
