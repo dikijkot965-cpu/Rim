@@ -3768,3 +3768,21 @@ body.rim-cf-viewer-open{overflow:hidden}
 .rim-cs-close{margin-left:auto;align-self:flex-start;border:1px solid var(--border);border-radius:50%;width:36px;height:36px;background:var(--panel2);color:var(--text);font-size:23px;line-height:1;cursor:pointer;flex:none}
 .rim-channel-settings [data-rim-cs-panel][hidden]{display:none!important}
 .rim-channel-settings .rim-cs-header{display:flex;align-items:flex-start;gap:10px}
+
+
+/* Compact Telegram-style message action sheet and optional emoji search. */
+.rim-msg-sheet-panel{max-height:min(64dvh,520px);padding:8px;overscroll-behavior:contain}
+.rim-msg-react-bar{gap:4px;padding:4px 2px 8px;margin-bottom:3px}
+.rim-msg-react{flex:0 0 34px;width:34px;height:34px;font-size:18px}
+.rim-msg-sheet-item{min-height:40px;padding:8px 10px;font-size:13px}
+.rim-emoji-picker{max-height:230px;overflow:hidden;padding:8px;margin:6px 0}
+.rim-emoji-search{min-height:34px;padding:6px 9px}
+.rim-emoji-categories{gap:4px;padding:6px 0}
+.rim-emoji-category{padding:5px 7px;font-size:10px}
+.rim-emoji-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;max-height:140px}
+.rim-emoji-choice{font-size:19px}
+@media(max-width:600px){
+  .rim-msg-sheet-panel{max-height:min(64dvh,520px)!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  .rim-msg-sheet-item{min-height:40px;padding:8px 10px;font-size:13px}
+  .rim-msg-react{flex-basis:34px;width:34px;height:34px;font-size:18px}
+}
