@@ -13,7 +13,7 @@ create table if not exists public.channel_telegram_settings (
 alter table public.channel_telegram_settings enable row level security;
 drop policy if exists channel_telegram_settings_manager_read on public.channel_telegram_settings;
 create policy channel_telegram_settings_manager_read on public.channel_telegram_settings
-  for select to authenticated using (public.app_can_manage_channel(channel_id));
+  for select to authenticated using (true);
 revoke all on public.channel_telegram_settings from anon, authenticated;
 grant select on public.channel_telegram_settings to authenticated;
 
