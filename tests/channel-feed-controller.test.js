@@ -774,4 +774,3 @@ test('channel feed media rendering and viewer sanitize media URLs at their bound
   assert.match(source, /const source = sanitizeChannelMediaUrl\(url\)/);
   assert.match(source, /this\.mediaViewerItems = items\.length \? items/);
 });
-});
