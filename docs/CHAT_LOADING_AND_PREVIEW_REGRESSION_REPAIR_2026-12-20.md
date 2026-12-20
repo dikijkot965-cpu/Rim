@@ -30,7 +30,7 @@ ConversationStateController now:
 - refreshes preview read state when the read-state Realtime channel changes;
 - resolves conversations omitted by a saturated global latest-message batch using the repository's per-conversation latest-message method.
 
-ConversationListController exposes the actual message creation time at the upper-right of the title row and one/two read ticks at the lower-right of the preview row. Peer read cursors are projected from conversation_read_state; one tick means sent/unread, two ticks mean read. The existing showRead privacy preference suppresses the sidebar ticks and avoids the peer-cursor query. Group/channel rows do not claim direct-message read receipts. Read-state Realtime events are accepted only for conversations in the current membership projection, allowing peer reads to refresh the two-tick state.
+ConversationListController exposes the actual message creation time at the upper-right of the title row and one/two read ticks at the lower-right of the preview row. Peer read cursors are projected from conversation_read_state; one tick means sent/unread, two ticks mean read. The existing showRead privacy preference suppresses the sidebar ticks and avoids the peer-cursor query. Group/channel rows do not claim direct-message read receipts. Read-state Realtime events are accepted only for conversations in the current membership projection, allowing peer reads to refresh the two-tick state. The production RIM database has RLS enabled on conversation_read_state; its SELECT policy limits peer read-state visibility to direct-conversation members, and the table is present in supabase_realtime. Device-local E2E chats are excluded from legacy plaintext hydration and legacy Realtime message projection.
 
 ## Message action sheet
 
@@ -40,7 +40,7 @@ The action sheet continues to use the existing action service and includes reply
 
 ## Channel feed resilience
 
-ChannelFeedRepository treats membership and the main publication query as required. Polls, pinned-post projection and aggregate counts are secondary panels; their failures now return an otherwise usable feed with empty/default secondary data and explicit degraded-component metadata. Avatar and media signing failures remain non-fatal to publication text. ChannelFeedController records degraded-panel diagnostics.
+ChannelFeedRepository treats membership and the main publication query as required. Polls, pinned-post projection and aggregate counts are secondary panels; their failures now return an otherwise usable feed with empty/default secondary data and explicit degraded-component metadata. Avatar, media-signing and rejected optional-panel query failures remain non-fatal to publication text. ChannelFeedController records degraded-panel diagnostics.
 
 ## Repository branch and PR review
 
@@ -83,7 +83,7 @@ Regression tests were added for:
 
 GitHub Actions build and verification workflows were triggered on main. At the time this document was written, the latest workflow status was pending. No local npm test, build, browser E2E or production deployment is claimed.
 
-## Remaining verification
+## Production schema verification\n\nThe active RIM application Supabase project was checked read-only (not the separate RIM Studio project). The live schema contains conversations, chat_messages, conversation_read_state, channels, channel_members, channel_posts and channel_polls; the channel query columns used by the feed repository exist. Relevant migrations are applied through 20261220112534, including the monotonic conversation activity watermark, channel pinned-post fields and direct-chat read-receipt RLS. No SQL migration was required or applied for this repair.\n\n## Remaining verification
 
 1. Confirm all targeted tests pass in GitHub Actions.
 2. Run the full repository test/build workflow and inspect failures rather than treating queued status as success.
