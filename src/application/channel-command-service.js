@@ -311,6 +311,37 @@ export class ChannelCommandService {
     });
   }
 
+  async saveTelegramSettings({ protectContent = false, showAuthorSignatures = false, reactionMode = 'all', allowedReactions = [] } = {}) {
+    const user = this.#requireUser();
+    if (!user.ok) return user;
+    const channel = this.getChannel?.() || null;
+    if (!channel?.id) return Err(new Error('Канал не выбран.'));
+    const mode = String(reactionMode || 'all');
+    if (!['all', 'limited', 'none'].includes(mode)) return Err(new Error('Неизвестный режим реакций.'));
+    const reactions = [...new Set((Array.isArray(allowedReactions) ? allowedReactions : [])
+      .map(value => String(value || '').trim()).filter(Boolean))];
+    if (reactions.length > 20 || reactions.some(value => value.length > 16 || !/[\\p{Extended_Pictographic}\\p{Regional_Indicator}]/u.test(value))) {
+      return Err(new Error('Укажите не более 20 корректных эмодзи длиной до 16 символов.'));
+    }
+    if (mode === 'limited' && reactions.length === 0) return Err(new Error('Для выбранных реакций укажите хотя бы один эмодзи.'));
+
+    return this.exclusive(`channel-telegram-settings:${channel.id}`, async () => {
+      const { data, error } = await this.client.rpc('rim_channel_update_telegram_settings', {
+        p_channel_id: channel.id,
+        p_protect_content: protectContent === true,
+        p_show_author_signatures: showAuthorSignatures === true,
+        p_reaction_mode: mode,
+        p_allowed_reactions: reactions.length ? reactions : ['👍', '❤️', '🔥', '👏', '🎉']
+      });
+      if (error) return Err(error);
+      if (!data || typeof data !== 'object') return Err(new Error('Сервер не вернул сохранённые параметры публикаций.'));
+      const next = { ...channel, telegram_settings: data };
+      await this.#runUiEffect('telegram_settings.state', () => this.setChannel?.(next), { channelId: channel.id });
+      await this.#runUiEffect('telegram_settings.refresh', () => this.reopenSettings(), { channelId: channel.id });
+      return Ok(data);
+    });
+  }
+
   async changeAvatar(file) {
     const user = this.#requireUser();
     if (!user.ok) return user;
