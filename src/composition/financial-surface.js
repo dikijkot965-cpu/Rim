@@ -1322,33 +1322,6 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
         }), decision === 'approve' ? 'Заявка одобрена, выдача отражена в Ledger.' : 'Заявка отклонена.');
         return;
       }
-      const loanScheduleButton = event.target.closest('[data-bank-loan-schedule]');
-      if (loanScheduleButton) {
-        if (!bankingService) { setStatus('Банковский RPC недоступен.', true); return; }
-        const contractId = loanScheduleButton.dataset.bankLoanSchedule;
-        const target = overlay.querySelector('[data-bank-loan-schedule-output="' + contractId + '"]');
-        if (!target) return;
-        target.hidden = false;
-        target.textContent = 'Загружаем график…';
-        void (async () => {
-          const result = await bankingService.listLoanInstallments(contractId);
-          if (!result.ok) { target.textContent = result.error?.message || 'Не удалось загрузить график.'; return; }
-          const rows = Array.isArray(result.value) ? result.value : [];
-          target.innerHTML = rows.length ? '<div class="rim-finance-table-wrap"><table class="rim-finance-schedule"><thead><tr><th>№</th><th>Срок</th><th>Основной долг</th><th>Проценты</th><th>Оплачено</th><th>Статус</th></tr></thead><tbody>' +
-            rows.map(item => {
-              const principal = BigInt(item.principal_due_minor_units || 0);
-              const interest = BigInt(item.interest_due_minor_units || 0);
-              const paid = BigInt(item.principal_paid_minor_units || 0) + BigInt(item.interest_paid_minor_units || 0) + BigInt(item.late_fee_paid_minor_units || 0);
-              const contract = bankLoansCache.find(row => row.contract_id === contractId);
-              const digits = Number(contract?.fraction_digits ?? 2);
-              const currency = contract?.currency_code || '';
-              return '<tr><td>' + escapeHTML(item.sequence) + '</td><td>' + escapeHTML(item.due_at) +
-                '</td><td>' + escapeHTML(money(principal,digits,currency)) + '</td><td>' + escapeHTML(money(interest,digits,currency)) +
-                '</td><td>' + escapeHTML(money(paid,digits,currency)) + '</td><td>' + escapeHTML(item.installment_status) + '</td></tr>';
-            }).join('') + '</tbody></table></div>' : '<div class="rim-finance-empty">График пуст.</div>';
-        })();
-        return;
-      }
       const usernameBuy=event.target.closest('[data-username-market-buy]');
       if(usernameBuy&&usernameMarketService){void run(()=>usernameMarketService.buy({listingId:usernameBuy.dataset.usernameMarketBuy,idempotencyKey:makeKey('username-market-buy')}),'Username передан покупателю; расчёт завершён через Ledger.');return;}
       const usernameCancel=event.target.closest('[data-username-market-cancel]');
