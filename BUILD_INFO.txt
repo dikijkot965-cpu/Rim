@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 245 (client source); Android host 4.1.8-android.2
+RIM 4.1.8 — Iteration 246 (client source); Android host 4.1.8-android.3
 
 - Added a standalone Android Gradle application under native/android/app.
 - WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
@@ -9,3 +9,7 @@ RIM 4.1.8 — Iteration 245 (client source); Android host 4.1.8-android.2
 - Web build/verification run 50130840157, platform hardening run 50130840327 and Pages deployment run 50130838141 succeeded.
 - The next APK workflow adds Android 15 emulator install/launch smoke validation.
 - APK is an unsigned debug build for testing; release signing, OAuth callback validation and physical-device acceptance remain separate release gates.
+
+- Direct-message history uses a per-account cache-first timeline; network-backed reactions, attachment URL resolution and read receipts run after the initial message paint.
+- Public profile changes are propagated to connected clients through Supabase Realtime; production publication migration 20261220112534 is applied.
+- Android system navigation colors follow the active RIM theme through the native WebView bridge.
