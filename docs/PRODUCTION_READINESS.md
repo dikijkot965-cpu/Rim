@@ -233,3 +233,40 @@ The live production Edge Function is ACTIVE v17, and its 59,606-byte entrypoint 
 - E2E FK hot-path indexes: production migration `20261218091145` covers five previously unindexed foreign keys on E2E diagnostics, key-change events, prekey-fetch limits and scope-key packages. The isolated PostgreSQL 17 test applies the migration twice and verifies every index is valid.
 
 - RIN/Telegram FK indexes: production migration `20261218091613` covers 13 previously unindexed foreign keys across RIN and Telegram integration tables. The isolated PostgreSQL 17 test applies the migration twice and verifies each index is valid.
+
+
+## Production verification addendum — 2026-12-20 18:09 (+05:00)
+
+This addendum supersedes older migration-count and deployment snapshots above where they conflict.
+
+### Repository and release evidence
+
+- GitHub repository: `dikijkot965-cpu/Rim`; default branch `main`.
+- Branch inventory: 105 branch refs (100 on page 1, 5 on page 2); pull-request inventory: 97 PRs including closed and open. Release inventory: 37 published releases and 37 matching tag refs. This is a ref/metadata inventory, not a semantic line-by-line review of every file on every branch.
+- Current `main` HEAD: `3f69d954663f4858655ca2898f54af3221b8ec7d`; release `v4.1.8-iteration.246`.
+- RIM build and verification run 4502 succeeded on application commit `aa6b736120eeefc5a6a2c337777de5b9340b6328` (job `verify-build-package` and `publish-main` both succeeded). Pages build/deployment run `50620381157` succeeded for current `main` HEAD. This proves the configured CI and Pages publication workflows completed; it does not prove Android-device acceptance or every live user journey.
+- Open PR #98 (Telegram publication controls) is 47 commits ahead and 39 behind `main`; it is not safe to merge wholesale. Its migration `20261220153000` is not in the live migration ledger. Open PR #93 is 54 commits ahead and 2,095 behind; do not merge the branch wholesale.
+
+### Live Supabase production evidence
+
+- The active RIM application project is `xxvcsaomkyknudoaixbs` (`Императорский Мессенджер`). A separate project `rmfjdzlybnuxywnqhcaj` is RIM Studio and must not be confused with the messenger database.
+- Read-only live catalog verification at this snapshot: 220 rows in `supabase_migrations.schema_migrations`; latest version `20261220112534`; 213 public tables; all 213 have RLS enabled.
+- Repository parity: 221 migration SQL files; 220 applied versions have exact local sources; 0 applied versions are missing a local source; one pending local migration is `20261220003600_rim_telegram_channel_bridge_bidirectional.sql`. The migration ledger `supabase/PRODUCTION_MIGRATION_LEDGER_2026-11-30.json` records this same 220/221 state. Broad `supabase db push` remains prohibited.
+- Supabase issue scan returned no critical-severity findings. Warnings include leaked-password protection disabled, `pg_net` in the `public` schema, two multiple-permissive-policy findings on admin notification tables, and 105 authenticated-executable `SECURITY DEFINER` functions. These are review findings, not proof that all 105 functions are vulnerable. The live catalog reports 193 public SECURITY DEFINER functions, 105 executable by `authenticated`, and zero executable by `anon`; all 213 public tables have RLS. Each callable privileged function still requires semantic authorization review.
+- No production SQL, policy, Auth configuration, or data was modified during this audit.
+
+### Edge Function source/deployment comparison
+
+Exact byte-for-byte source matches were verified for the deployed functions and files checked: `rim-rin` (v17, `index.ts` and `feedback.js`), `rim-e2e-device-link` (v3), `rim-e2e-relay` (v4), `rim-account-security` (v17, including `recovery-words.ts`), `telegram-auth` (v12), `rim-zladen` (v5), and `rim-push` (v11). `telegram-channel-bridge` v16 has an exact match for `telegram-media.js`, but its deployed `index.ts` does **not** match `main`: the deployed source is 730 lines and lacks the outbound RIM-post publication/delivery path present in the 871-line mainline source. The mainline handler depends on the pending migration `20261220003600` and its claim/finish RPCs. Do not deploy the mainline bridge source until that migration has passed isolated PostgreSQL replay and bridge integration tests, then apply the reviewed migration and deploy the matching function source as one controlled rollout.
+
+### Release blockers still open
+
+1. Apply and verify the pending Telegram bridge migration only after isolated replay and integration validation; then deploy the matching Edge Function source.
+2. Review the 105 authenticated-executable SECURITY DEFINER functions individually; do not bulk-revoke grants or change function security mode based only on the advisor warning.
+3. Enable leaked-password protection through the supported Supabase Auth configuration after confirming the product's password UX and rollout impact.
+4. Resolve the `pg_net` schema advisory and the two multiple-permissive-policy findings through reviewed migrations, not ad-hoc production SQL.
+5. Complete real two-account/two-device E2E acceptance, Android WebView storage/recovery and physical-device/emulator acceptance.
+6. Run measured capacity tests before claiming the 10,000-concurrent-user target.
+7. Revalidate open feature PRs against current `main`; do not merge highly diverged snapshots.
+
+Status: source tree is buildable and the current Pages publication workflow succeeded. This is **not** a production-readiness sign-off for all functionality or operational targets.

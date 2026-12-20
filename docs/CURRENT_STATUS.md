@@ -1,8 +1,8 @@
 ## Production migration reconciliation — 2026-12-20
 
-- Live Supabase `schema_migrations`: **219 applied migrations**.
-- Repository `supabase/migrations`: **220 versioned SQL sources** (219 applied, 1 explicitly pending).
-- Applied-version parity: **219/219**; missing applied sources: **0**; pending local migrations: **1**.
+- Live Supabase `schema_migrations`: **220 applied migrations**.
+- Repository `supabase/migrations`: **221 versioned SQL sources** (220 applied, 1 explicitly pending).
+- Applied-version parity: **220/220**; missing applied sources: **0**; pending local migrations: **1**.
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
@@ -11,6 +11,7 @@
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
 - `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
 - `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
+- `20261220112534_rim_profile_realtime_publication.sql` is applied to production and is the latest version in the live migration ledger (220 applied versions total).
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
