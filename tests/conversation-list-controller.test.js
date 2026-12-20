@@ -409,3 +409,20 @@ test('direct-chat preview shows last-message time and one or two read ticks', as
   await controller.refresh();
   assert.equal(preview.dataset.rimTicks, '');
 });
+
+
+test('unresolved direct chats use a neutral placeholder until peer identity is available', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => null }, windowRef: {}
+  });
+  assert.equal(controller.conversationTitle({ id: 'dm-1', type: 'direct', title: 'Личные сообщения' }), 'Загрузка собеседника…');
+  assert.equal(controller.conversationTitle({
+    id: 'dm-1', type: 'direct', title: 'Личные сообщения',
+    other_profile: { id: 'peer', display_name: 'Актуальное имя' }
+  }), 'Актуальное имя');
+  assert.equal(controller.conversationTitle({
+    id: 'dm-2', type: 'direct', title: 'Явное название'
+  }), 'Явное название');
+});
