@@ -1,3 +1,11 @@
+## 2026-12-20 — Channel administration audit
+
+- Added `channel_admin_action_log` as an append-only, channel-scoped audit table with RLS: channel managers can read, authenticated actors can insert only as themselves, and client roles cannot update or delete records.
+- Added the manager-only **Журнал действий** tab and profile-enriched audit entries.
+- Recorded successful pin/unpin, post edit/delete, join-request decisions and scheduled publish/cancel operations.
+- Audit failures are non-blocking: a failed log write does not turn an already successful channel mutation into a reported failure.
+- Production migration `20261220070647` was applied and the migration ledger reconciled.
+
 ## 2026-12-20 — Modular channel publication cards and channel feature audit
 
 - Extracted complete channel publication-card markup into the pure `channel-publication-renderer.js` module; the feed controller now owns lifecycle/state while the renderer owns card presentation.
