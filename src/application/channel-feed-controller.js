@@ -200,7 +200,12 @@ export class ChannelFeedController {
           if (!picker.hidden) {
             const grid = picker.querySelector?.('.rim-cf-emoji-grid');
             if (grid && picker.dataset.ready !== '1') {
-              grid.innerHTML = REACTION_PICKER_EMOJI.map(item => {
+              const reactionSettings = this.channel?.telegram_settings || {};
+              const allowed = Array.isArray(reactionSettings.allowed_reactions) ? reactionSettings.allowed_reactions : [];
+              const reactionChoices = reactionSettings.reaction_mode === 'limited'
+                ? [...new Set(allowed)]
+                : REACTION_PICKER_EMOJI;
+              grid.innerHTML = reactionChoices.map(item => {
                 const category = getReactionCategory(item);
                 const terms = REACTION_SEARCH_TERMS[item] || '';
                 return '<button type="button" data-rim-cf-action="react" data-post-id="' + escapeHtml(postId) + '" data-emoji="' + escapeHtml(item) + '" data-emoji-category="' + category + '" data-emoji-search="' + escapeHtml(terms) + '" aria-label="Реакция ' + escapeHtml(item) + (terms ? ', ' + escapeHtml(terms) : '') + '">' + escapeHtml(item) + '</button>';
