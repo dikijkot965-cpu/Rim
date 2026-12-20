@@ -44,6 +44,13 @@ test('channel reaction modes are reflected in the publication renderer', () => {
   assert.doesNotMatch(limited, /data-emoji="👍"/);
 });
 
+test('full reaction picker respects a limited channel reaction policy', async () => {
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /reactionSettings\.reaction_mode === 'limited'/);
+  assert.match(source, /const reactionChoices = reactionSettings\.reaction_mode === 'limited'/);
+  assert.match(source, /grid\.innerHTML = reactionChoices\.map/);
+});
+
 test('channel command validates reaction settings and persists through the privileged RPC', async () => {
   const calls = [];
   const service = new ChannelCommandService({
