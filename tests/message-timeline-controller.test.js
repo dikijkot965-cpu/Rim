@@ -270,3 +270,19 @@ test('latest history renders without waiting for offline IndexedDB persistence',
   assert.equal(typeof releaseCacheRead, 'function');
   releaseCacheRead([]);
 });
+
+
+test('a stalled offline-cache read cannot leave a failed history load spinning forever', async () => {
+  const controller = new MessageTimelineController({
+    repository: { async getLatest() { return { ok: false, error: new Error('network unavailable') }; } },
+    getConversation: () => ({ id: 'c1', type: 'direct' }),
+    getMessages: () => [],
+    setMessages() {},
+    render: async () => {},
+    offlineCache: { read: () => new Promise(() => {}) },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn() {} }
+  });
+
+  await assert.rejects(controller.loadLatest(), /network unavailable/);
+});
