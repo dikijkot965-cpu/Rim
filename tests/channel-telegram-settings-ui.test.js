@@ -35,7 +35,8 @@ test('Telegram-style channel feed includes channel search and delegated filterin
   const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(source, /data-rim-cf-action="search-toggle"/);
   assert.match(source, /id="rimChannelFeedSearch"/);
-  assert.match(source, /#filterFeedPosts\(input\.value\)/);
+  assert.match(source, /#searchFeedPosts\(input\.value\)/);
+  assert.match(source, /#filterFeedPosts\(term\)/);
   assert.match(source, /addEventListener\?\.\('input', this\.inputHandler\)/);
   assert.match(source, /rim-cf-search-results/);
 });
