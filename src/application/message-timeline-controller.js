@@ -54,11 +54,14 @@ export class MessageTimelineController {
     return activeId != null && this.loadingOlderConversationIds.has(String(activeId));
   }
 
-  async persistOfflineRows(rows, conversation = this.getConversation()) {
+  async persistOfflineRows(rows, conversation = this.getConversation(), expectedUserId = this.getUser?.()?.id) {
     if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
-    const userId = this.getUser?.()?.id;
-    if (!userId) return false;
+    const userId = String(expectedUserId ?? '');
+    if (!userId || String(this.getUser?.()?.id ?? '') !== userId) return false;
     const existing = await this.offlineCache.read(userId, conversation);
+    // The cache is account-scoped. Never persist rows into a different
+    // account's namespace if an auth transition happens during IndexedDB IO.
+    if (String(this.getUser?.()?.id ?? '') !== userId) return false;
     const byId = new Map();
     for (const row of [...(existing || []), ...(rows || [])]) {
       if (row?.id != null) byId.set(String(row.id), row);
@@ -94,7 +97,7 @@ export class MessageTimelineController {
     this.rememberRows(conversation, rows, userId);
     this.hasOlder = result.value.length === this.pageSize;
     await this.render();
-    void this.persistOfflineRows(rows, conversation).catch(error => this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) }));
+    void this.persistOfflineRows(rows, conversation, userId).catch(error => this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) }));
   }
 
   async loadLatest() {
@@ -174,7 +177,7 @@ export class MessageTimelineController {
     await this.render();
     // Offline cache is an optimization, never a prerequisite for showing server history.
     // A stalled IndexedDB transaction must not leave the chat on its loading screen.
-    void this.persistOfflineRows(rows, conversation).catch(error => {
+    void this.persistOfflineRows(rows, conversation, userId).catch(error => {
       this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) });
     });
     return rows;
@@ -209,7 +212,7 @@ export class MessageTimelineController {
     this.setMessages(rows);
     this.hasOlder = result.value.hasOlder === true;
     await this.render();
-    void this.persistOfflineRows(rows, conversation).catch(error => {
+    void this.persistOfflineRows(rows, conversation, userId).catch(error => {
       this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) });
     });
     return rows;
@@ -243,7 +246,7 @@ export class MessageTimelineController {
       this.setMessages(merged);
       this.hasOlder = result.value.length === this.pageSize;
       await this.render();
-      void this.persistOfflineRows(merged, conversation).catch(error => {
+      void this.persistOfflineRows(merged, conversation, userId).catch(error => {
         this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) });
       });
       if (box && this.isRequestCurrent(conversation, generation, userId)) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
