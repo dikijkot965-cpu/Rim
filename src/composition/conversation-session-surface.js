@@ -32,11 +32,16 @@ export function bindConversationSessionSurface({
 } = {}) {
   const win = windowRef;
 
+  const getPrivacyPreferences = () => {
+    try { return JSON.parse(win.localStorage?.getItem?.('rim_privacy_preferences_v1') || '{}'); }
+    catch { return {}; }
+  };
   const conversationList = new ConversationListController({
     repository,
     getConversations,
     setConversations,
     getUser,
+    getPreferences: getPrivacyPreferences,
     getActiveConversation,
     avatarUrlFor,
     logger,
@@ -70,6 +75,7 @@ export function bindConversationSessionSurface({
     client,
     getConversations,
     getUser,
+    getPreferences: getPrivacyPreferences,
     getActiveConversation,
     getMessages,
     renderList: () => win.renderConversationList?.(),
