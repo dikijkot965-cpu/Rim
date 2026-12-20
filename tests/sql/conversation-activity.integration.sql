@@ -48,7 +48,7 @@ update public.conversations
 set last_message_at = null
 where id = '10000000-0000-4000-8000-000000000002';
 
-\ir ../../supabase/migrations/20261220130000_rim_conversation_activity_monotonic.sql
+\ir ../../supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql
 
 do $assert_backfill$
 begin
