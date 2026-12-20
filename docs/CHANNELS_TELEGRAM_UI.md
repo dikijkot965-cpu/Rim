@@ -75,7 +75,7 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Reply references are stored in `channel_post_comments.reply_to_comment_id`; the migration trigger rejects cross-post reply targets.
 - Comment writes continue through the existing Supabase RLS boundary and are blocked in channels whose E2E mode is required or pending.
 - The reaction overflow control is now `🙌`; users can also enter a supported emoji sequence from the device keyboard instead of being limited to the curated grid.
-- These source changes require the pending `20261220003630_rim_channel_comment_replies.sql` migration before comment threading is available in production.
+- Production migration `20261220053400_rim_channel_comment_replies` is applied and verified; threaded replies are backed by the live schema guard.
 
 
 ## Modular tab policy and keyboard accessibility
@@ -110,3 +110,15 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Added an isolated PostgreSQL 17 integration scenario for the pending reply migration.
 - The scenario verifies normal nested replies, same-post enforcement, self-reply rejection, longer-cycle rejection and `ON DELETE SET NULL` behavior.
 - The test runs against a disposable database in CI; it does not touch the connected production Supabase project.
+
+
+## Unified channel feature audit — 2026-12-20
+
+- Publication cards render text, edited/pinned state, author identity, media attachments, reactions, poll summaries and comment entry points through the existing channel feed read model.
+- Context actions include copy text, copy link, forward, pin/unpin, edit and delete. Manager-only operations continue through the existing command/repository boundaries.
+- Reaction selection supports curated categories, searchable emoji and keyboard-entered emoji; reaction counts and the caller's selected state are derived from the channel reaction rows.
+- Comments are lazy-loaded, profile-enriched and threaded with reply previews. The production trigger rejects cross-post targets and reply cycles; E2E-required/pending private channels remain fail-closed for plaintext comments.
+- The media viewer builds a channel-scoped gallery from rendered media, supports previous/next, Escape and arrow-key navigation, traps keyboard focus and restores focus on close.
+- Settings remain a separate modal/controller surface. Audience management includes role-aware subscriber/admin lists, search/filter, join-request review, invitations and moderation actions.
+- Polls, scheduled publication queue, in-channel publication search and channel media/link galleries are wired to the existing repository methods. Search currently filters the publications already loaded in the feed; it is not an unbounded server-side full-text search.
+- Media URLs are sanitized at both rendering and viewer boundaries; filenames and captions are escaped. Database RLS/RPC policies remain the authorization source of truth.
