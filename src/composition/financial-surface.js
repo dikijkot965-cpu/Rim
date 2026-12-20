@@ -959,9 +959,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       bankingService.listDepositProducts(activeBankId),
       bankingService.listLoanProducts(activeBankId)
     ]);
-    if (!deposits.ok) { setStatus('Не удалось загрузить вклады: ' + (deposits.error?.message || 'RPC error'), true); return; }
-    if (!loans.ok) { setStatus('Не удалось загрузить кредиты: ' + (loans.error?.message || 'RPC error'), true); return; }
-    renderBankProducts(deposits.value || [], loans.value || []);
+    if (!deposits.ok) setStatus('Не удалось загрузить вклады: ' + (deposits.error?.message || 'RPC error'), true);
+    if (!loans.ok) setStatus('Не удалось загрузить кредиты: ' + (loans.error?.message || 'RPC error'), true);
+    renderBankProducts(
+      deposits.ok ? deposits.value || [] : [],
+      loans.ok ? loans.value || [] : []
+    );
   }
 
   async function refreshBanking() {
