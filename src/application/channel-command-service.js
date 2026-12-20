@@ -337,6 +337,7 @@ export class ChannelCommandService {
       if (!data || typeof data !== 'object') return Err(new Error('Сервер не вернул сохранённые параметры публикаций.'));
       const next = { ...channel, telegram_settings: data };
       await this.#runUiEffect('telegram_settings.state', () => this.setChannel?.(next), { channelId: channel.id });
+      await this.#runUiEffect('telegram_settings.feed_refresh', () => this.reloadChannel(channel.id), { channelId: channel.id });
       await this.#runUiEffect('telegram_settings.refresh', () => this.reopenSettings(), { channelId: channel.id });
       return Ok(data);
     });
