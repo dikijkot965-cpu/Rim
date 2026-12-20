@@ -1,9 +1,21 @@
 # RIM digital economy — architecture baseline
 
-Date: 2026-12-08  
+Date: 2026-12-20  
 Baseline: `main`; financial-domain implementation is additive. RIN/model orchestration is excluded.
 
-## Decision
+## Current implementation status — 2026-12-20
+
+The 2026-12-08 section below records the original design baseline; it is not a statement that the current repository still lacks persistence or RPCs.
+
+- The repository now contains the financial core, currency/account/ledger domain modules, Supabase repositories and authenticated financial RPCs.
+- Versioned migrations exist for the financial core, exchange and bank directory. The exact deployed Supabase state must still be checked against the production migration ledger before any release or schema promotion.
+- The banking workspace currently supports bank discovery and bank-product management.
+- Deposit and loan contract RPCs and private contract tables are being added as a staged proposal in `supabase/staged/bank-contracts-v1.sql`. The application/repository adapters and PostgreSQL 17 lifecycle fixture are documented in [FINANCIAL_BANK_CONTRACTS_STAGED.md](FINANCIAL_BANK_CONTRACTS_STAGED.md).
+- The staged bank-contract SQL is not a production migration and is not included in the executable `supabase/migrations/` directory. CI applies it only to a disposable database.
+- Customer-facing contract forms, bank review controls and production migration promotion remain outstanding.
+- The economy remains a closed-loop virtual ledger. No real-money funding, cash-out, payment-provider settlement or external securities custody is implemented.
+
+## Original decision (2026-12-08)
 
 RIM's economy is a separate modular domain inside the existing messenger. Its source of truth will be an append-only double-entry journal, not independently mutable wallet balances. The initial code increment implements pure exact-arithmetic and journal invariants only; it does not yet create persistent accounts, issue currencies, expose financial RPCs, or alter production Supabase.
 
@@ -36,9 +48,10 @@ Excluded: RIN, model providers, prompts, inference, training, real-world bank ac
 - `src/domain/ledger.js`: journal validation and balanced internal transfer construction.
 - `src/domain/financial-account.js`: account metadata, normal-side balances, spendable-balance calculation, overdraft policy and hold lifecycle transitions.
 - `src/domain/currency.js`: currency definitions, issuer-only capped issuance, independent transfer/trading flags and exact expiring FX quotes.
-- Future `src/application/financial-core-service.js`: command orchestration, authorization context and idempotent repository calls.
-- Future `src/infrastructure/supabase/financial-ledger-repository.js`: RPC adapter; no direct balance mutation.
-- Future additive SQL migrations: accounts, currencies, transactions, entries, holds, constraints, indexes, grants and narrowly scoped RPCs.
+- `src/application/financial-core-service.js`: implemented command orchestration, authenticated context and idempotent repository calls.
+- `src/infrastructure/supabase/financial-ledger-repository.js`: implemented RPC adapter; no direct balance mutation.
+- `src/application/banking-service.js` and `src/infrastructure/supabase/banking-repository.js`: bank directory/product operations plus the staged deposit/loan contract API described in `FINANCIAL_BANK_CONTRACTS_STAGED.md`.
+- `supabase/migrations/`: versioned financial-core, exchange and banking-directory schema. The separate bank-contract proposal remains in `supabase/staged/` pending promotion gates.
 - `tests/financial-domain.test.js`: deterministic unit coverage.
 
 The existing Zladen wallet/ledger is a separate game-points subsystem and remains unchanged.
@@ -52,12 +65,12 @@ The existing Zladen wallet/ledger is a separate game-points subsystem and remain
 - Compensating-entry reversal is tested.
 - Browser and Android acceptance cover wallet screens before enabling them.
 
-## Current limitations
+## Original limitations (2026-12-08)
 
-This increment implements only pure money, journal, account/hold, currency-definition, issuance-policy and FX-quote domain rules. It does not implement persistent financial tables, RPCs, wallet/bank/central-bank/exchange UI, real-money payment flows or production schema changes. No economy throughput or overall RIM capacity claim is made.
+The initial increment implemented only pure money, journal, account/hold, currency-definition, issuance-policy and FX-quote domain rules. Its limitations are historical and are superseded by the current implementation status at the top of this document. The economy remains virtual and closed-loop; no real-money payment flows or external settlement are claimed.
 
 
-## Financial core application boundary — 2026-12-08
+## Financial core application boundary — 2026-12-08 (historical snapshot)
 
 The application service and Supabase repository adapter are now implemented. The service validates authenticated context and canonical integer-string payloads; the repository uses named RPCs only and never writes account balances directly. The corresponding SQL is staged under `supabase/staged/financial-core-v1.sql`, outside the executable migration directory until isolated replay and live-schema parity review pass. The SQL proposal uses a private schema, default-deny table grants, owner-scoped authenticated RPCs, administrator-gated issuance, deferred balanced-journal checks, immutable entries, idempotency and account row locks. It is not production-applied.
 ## Banking, treasury and risk calculation models — 2026-12-09
