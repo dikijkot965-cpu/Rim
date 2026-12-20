@@ -1147,14 +1147,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 219,
-    "repository_sources": 220,
-    "exact_matches": 219,
+    "applied": 220,
+    "repository_sources": 221,
+    "exact_matches": 220,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 1,
     "db_push_allowed": false,
-    "latest_version": "20261220091432",
+    "latest_version": "20261220112534",
     "pending_local_versions": 1
   },
   "channel_assets_marketplace": {

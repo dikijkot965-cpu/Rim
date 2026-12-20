@@ -15,8 +15,8 @@ function fixture(){
 }
 test('profile realtime subscribes to own profile and visible chat peers',async()=>{
  const f=fixture();await f.controller.sync();assert.equal(f.channels.length,1);
- assert.match(f.channels[0].filter,new RegExp(ownId));assert.match(f.channels[0].filter,new RegExp(peerId));
- assert.match(f.channels[0].filter,/^id=in\.\(/);await f.controller.dispose();
+ assert.match(f.channels[0].filter.filter,new RegExp(ownId));assert.match(f.channels[0].filter.filter,new RegExp(peerId));
+ assert.match(f.channels[0].filter.filter,/^id=in\.\(/);await f.controller.dispose();
 });
 test('profile UPDATE refreshes chat names, active header, message names and avatars',async()=>{
  const f=fixture();await f.controller.sync();
