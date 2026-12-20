@@ -147,6 +147,7 @@ export class MessageTimelineController {
         })]);
       } finally { if (timer != null) clearTimeout(timer); }
     }
+    if (!this.isRequestCurrent(conversation, generation, userId)) return;
     const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось получить историю переписки.') };
     if (!result?.ok) {
       if (!cached?.length) {
@@ -200,8 +201,8 @@ export class MessageTimelineController {
       return rows;
     }
     const result = await this.repository.getAround(conversation.id, target, { limit: Math.max(10, Math.floor(this.pageSize / 2)) });
-    if (!result.ok) throw result.error;
     if (!this.isRequestCurrent(conversation, generation, userId)) return [];
+    if (!result.ok) throw result.error;
     const rows = await this.mergeLocalRows(result.value.rows || [], conversation);
     if (!this.isRequestCurrent(conversation, generation, userId)) return [];
     this.setMessages(rows);
@@ -230,8 +231,8 @@ export class MessageTimelineController {
     const oldTop = box?.scrollTop || 0;
     try {
       const result = await this.repository.getBefore(conversationId, cursor, { limit: this.pageSize });
-      if (!result.ok) throw result.error;
       if (!this.isRequestCurrent(conversation, generation, userId)) return [];
+      if (!result.ok) throw result.error;
       // Re-read after the await: Realtime may have changed the timeline while the older page was loading.
       const currentRows = this.getMessages() || rows;
       const existing = new Set(currentRows.map(row => String(row.id)));
@@ -268,12 +269,13 @@ export class MessageTimelineController {
 
   async refreshLocalMessages(conversationId = this.getConversation()?.id) {
     const conversation = this.getConversation();
+    const generation = this.generation;
     const userId = String(this.getUser?.()?.id ?? '');
     const e2eDirect = conversation?.type === 'direct' && (conversation?.is_secret === true || conversation?.e2e_mode === 'required');
     const e2ePrivateGroup = conversation?.type === 'group' && conversation?.is_private === true && conversation?.e2e_mode === 'required';
     if (!conversation?.id || String(conversation.id) !== String(conversationId) || !(e2eDirect || e2ePrivateGroup)) return [];
     const merged = await this.mergeLocalRows(this.getMessages() || [], conversation);
-    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return [];
+    if (!this.isRequestCurrent(conversation, generation, userId) || String(conversation.id) !== String(conversationId)) return [];
     this.setMessages(merged);
     await this.render();
     return merged;
@@ -337,8 +339,8 @@ export class MessageTimelineController {
     if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
     const sequenceAtStart = this.realtimeSequence;
     const result = await this.repository.getLatest(conversationId, { limit: this.pageSize });
-    if (!result.ok) throw result.error;
     if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
+    if (!result.ok) throw result.error;
     const current = this.getMessages() || [];
     const byId = new Map(current.map(row => [String(row.id), row]));
     for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
