@@ -265,6 +265,8 @@ export class ChannelFeedController {
           this.#say('Этот раздел канала недоступен для вашей роли.');
           break;
         }
+        this.searchRequestEpoch += 1;
+        this.feedState.searchQuery = '';
         this.feedState.activeTab = requestedTab;
         const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
         if (main) main.innerHTML = this.#renderEnrichedFeed(this.feedState);
@@ -411,7 +413,7 @@ export class ChannelFeedController {
         postIds: posts.map(post => post.id),
         authorIds: posts.map(post => post.author_id)
       });
-      if (epoch !== this.searchRequestEpoch || state !== this.feedState || !list.isConnected) return;
+      if (epoch !== this.searchRequestEpoch || state !== this.feedState || String(this.activeChannelId) !== String(state.channel.id) || !list.isConnected) return;
       if (!enrichment?.ok) throw enrichment?.error || new Error('Не удалось загрузить данные найденных публикаций.');
       list.innerHTML = renderChannelPublicationList({
         posts,
