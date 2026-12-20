@@ -74,8 +74,12 @@ export class MessageTimelineController {
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
     this.setMessages(rows);
     this.hasOlder = result.value.length === this.pageSize;
-    await this.persistOfflineRows(rows, conversation);
     await this.render();
+    // Offline cache is an optimization, never a prerequisite for showing server history.
+    // A stalled IndexedDB transaction must not leave the chat on its loading screen.
+    void this.persistOfflineRows(rows, conversation).catch(error => {
+      this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) });
+    });
     return rows;
   }
 
@@ -106,8 +110,10 @@ export class MessageTimelineController {
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return [];
     this.setMessages(rows);
     this.hasOlder = result.value.hasOlder === true;
-    await this.persistOfflineRows(rows, conversation);
     await this.render();
+    void this.persistOfflineRows(rows, conversation).catch(error => {
+      this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) });
+    });
     return rows;
   }
 
@@ -136,8 +142,10 @@ export class MessageTimelineController {
       const merged = await this.mergeLocalRows([...older, ...currentRows], conversation);
       this.setMessages(merged);
       this.hasOlder = result.value.length === this.pageSize;
-      await this.persistOfflineRows(merged, conversation);
       await this.render();
+      void this.persistOfflineRows(merged, conversation).catch(error => {
+        this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) });
+      });
       if (box && String(this.getConversation()?.id) === conversationId) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
       return older;
     } finally {
