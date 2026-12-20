@@ -26,16 +26,17 @@ test('conversation repository defines listForUser', () => {
 });
 
 
-test('initial chat list uses persisted activity time and paints before optional hydration', () => {
+test('initial chat list resolves current peer identity before first paint while activity hydration remains background work', () => {
   const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
   const repo = readFileSync(join(root, 'src/infrastructure/supabase/conversation-repository.js'), 'utf8');
   const state = readFileSync(join(root, 'src/application/conversation-state-controller.js'), 'utf8');
   assert.match(repo, /last_message_at/);
   assert.match(repo, /_rimLastMessageAt: conversation\.last_message_at \|\| conversation\.created_at/);
+  const peerResolution = list.indexOf('await this.resolveDirectPeers(result.value, userId, renderToken)');
   const paint = list.indexOf('this.paintList();');
   const awaitedHydration = list.indexOf('await this.hydrateActivity()');
   const backgroundHydration = list.indexOf('void Promise.resolve(this.hydrateActivity())', paint);
-  assert.ok(paint >= 0, 'initial list must paint');
+  assert.ok(peerResolution >= 0 && paint > peerResolution, 'peer names must be current before first paint');
   assert.equal(awaitedHydration, -1, 'initial paint must never await activity hydration');
   assert.ok(backgroundHydration > paint, 'preview hydration must start after first paint');
   assert.match(repo, /conversations\.sort\(compareConversationsByActivity\)/);

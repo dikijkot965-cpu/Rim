@@ -286,3 +286,31 @@ test('a stalled offline-cache read cannot leave a failed history load spinning f
 
   await assert.rejects(controller.loadLatest(), /network unavailable/);
 });
+
+
+test('reopening a direct conversation paints the remembered timeline before the server request resolves', async () => {
+  const f = fixture();
+  f.controller.getUser = () => ({ id: 'u1' });
+  await f.controller.loadLatest();
+  let release;
+  f.controller.repository.getLatest = () => new Promise(resolve => { release = resolve; });
+  let rendered = 0;
+  f.controller.render = async () => { rendered += 1; };
+  const pending = f.controller.loadLatest();
+  assert.deepEqual(f.rows.map(row => row.id), ['m1']);
+  assert.equal(rendered, 1, 'the remembered timeline must render before the network response');
+  release({ ok: true, value: [{ id: 'm1', conversation_id: 'c1', body: 'fresh', created_at: '2026-11-13T10:00:00Z' }] });
+  await pending;
+  assert.equal(f.rows[0].body, 'fresh');
+});
+
+test('a timed-out history refresh falls back to the remembered direct-message snapshot', async () => {
+  const f = fixture();
+  f.controller.getUser = () => ({ id: 'u1' });
+  await f.controller.loadLatest();
+  f.controller.requestTimeoutMs = 100;
+  f.controller.repository.getLatest = () => new Promise(() => {});
+  const rows = await f.controller.loadLatest();
+  assert.equal(rows[0].id, 'm1');
+  assert.equal(f.controller.offlineFallback, true);
+});
