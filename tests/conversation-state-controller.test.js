@@ -272,3 +272,38 @@ test('stale activity hydration and realtime inserts cannot regress persisted ord
   assert.equal(chats[0]._rimLastMessageId, 'newer-message');
   assert.equal(chats[0]._rimLastMessagePreview, 'Новый текст');
 });
+
+
+test('activity hydration enriches previews without reordering persisted conversation activity', async () => {
+  const chats = [
+    { id: 'older', type: 'direct', last_message_at: '2026-12-01T10:00:00Z' },
+    { id: 'newer', type: 'direct', last_message_at: '2026-12-02T10:00:00Z' }
+  ];
+  const originalOrder = chats.map(chat => chat.id);
+  const client = {
+    from() {
+      return {
+        select() { return this; },
+        in() { return this; },
+        order() { return this; },
+        async limit() {
+          return {
+            data: [{ id: 'm1', conversation_id: 'older', body: 'Preview hydrated', created_at: '2026-12-03T10:00:00Z' }],
+            error: null
+          };
+        }
+      };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+
+  await controller.hydrateActivity();
+
+  assert.deepEqual(chats.map(chat => chat.id), originalOrder);
+  assert.equal(chats[0]._rimLastMessageAt, undefined);
+  assert.equal(chats[0].last_message_at, '2026-12-01T10:00:00Z');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Preview hydrated');
+});
