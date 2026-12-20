@@ -1,3 +1,14 @@
+## 2026-12-20 — Chat loading, preview and message-action regressions
+
+- Fixed a stale DOM-render cache in MessageListRenderer: when the timeline host was replaced by a loading placeholder, unchanged message IDs/signatures could make the renderer incorrectly skip repainting. The cache now includes the active conversation ID and verifies that the rendered message DOM still matches its cached IDs before using the no-op/append path.
+- Added regression coverage for reopening the same conversation after a loading placeholder replaces the DOM, and for switching between conversations that happen to reuse the same message ID.
+- Changed initial conversation-list hydration to paint the complete membership list before waiting for direct-peer identity enrichment, avatars or preview hydration. Existing peer identities are retained while the new peer query runs.
+- Added last-message time and direct-chat read ticks to the sidebar preview. Peer read cursors are projected from conversation_read_state; one tick means sent/unread, two ticks mean read. Group/channel rows do not claim direct-message read receipts.
+- Added a fallback lookup for quiet conversations omitted when a highly active chat saturates the global latest-message batch.
+- Restored the message action sheet on a normal message tap while preserving long-press and desktop context-menu entry points. The existing action sheet continues to expose reply, copy, forward, delete where permitted and the expanded emoji picker.
+- Hardened channel opening so avatar-signing failures and optional poll/pinned/count panel failures do not block the core publication feed. Degraded optional panels are logged explicitly.
+- Added targeted regression tests for list-first loading, sidebar time/read ticks, saturated preview batches, message action-sheet taps, renderer cache invalidation and channel optional-panel failures.
+- GitHub Actions validation was triggered for the latest mainline changes; results are pending and no local test run is claimed.
 ## 2026-12-20 — Channel administration audit
 
 - Added `channel_admin_action_log` as an append-only, channel-scoped audit table with RLS: channel managers can read, authenticated actors can insert only as themselves, and client roles cannot update or delete records.
