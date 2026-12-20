@@ -70,6 +70,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /bankingService\.repayLoan/);
   assert.match(financeSurface, /bankLoanInstallmentsCache/);
   assert.match(financeSurface, /canManageLoans =/);
+  assert.match(financeSurface, /canChangeProductStatus = \['owner','chair','director'\]\.includes\(role\)/);
   assert.match(financeSurface, /credit_manager/);
   assert.match(financeSurface, /data-bank-governance/);
   assert.match(financeSurface, /data-bank-member-add/);
