@@ -44,7 +44,7 @@ create table public.channel_post_comments (
 );
 
 \i supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql
-\i supabase/migrations/20261220003630_rim_channel_comment_replies.sql
+\i supabase/migrations/20261220053400_rim_channel_comment_replies.sql
 
 insert into public.channels(id, owner_id, e2e_mode) values
   ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','off'),
