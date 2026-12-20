@@ -554,6 +554,16 @@ export class ChannelSettingsController {
       const current = this.getChannel?.();
       if (!root || String(current?.id) !== String(channel.id)) return ancillary.value;
 
+      const publicationSettings = ancillary.value.telegramSettings || {};
+      const protectContent = root.querySelector?.('#rimChProtectContent');
+      const authorSignatures = root.querySelector?.('#rimChAuthorSignatures');
+      const reactionMode = root.querySelector?.('#rimChReactionMode');
+      const allowedReactions = root.querySelector?.('#rimChAllowedReactions');
+      if (protectContent) protectContent.checked = publicationSettings.protect_content === true;
+      if (authorSignatures) authorSignatures.checked = publicationSettings.show_author_signatures === true;
+      if (reactionMode) reactionMode.value = publicationSettings.reaction_mode || 'all';
+      if (allowedReactions && Array.isArray(publicationSettings.allowed_reactions)) allowedReactions.value = publicationSettings.allowed_reactions.join(' ');
+
       const groupSelect = root.querySelector?.('#rimChGroup');
       if (groupSelect) {
         groupSelect.innerHTML = renderGroupOptions(
