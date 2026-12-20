@@ -434,3 +434,29 @@ test('E2E local-history refresh cannot commit after account changes during local
   assert.deepEqual(result, []);
   assert.deepEqual(rows, [{ id: 'old', conversation_id: 'secret', body: 'old' }]);
 });
+
+
+test('offline cache persistence stops when the authenticated account changes during IndexedDB read', async () => {
+  let user = { id: 'account-a' };
+  let releaseRead;
+  let writes = 0;
+  const controller = new MessageTimelineController({
+    repository: {},
+    getConversation: () => ({ id: 'chat-a', type: 'direct', e2e_mode: 'off' }),
+    getMessages: () => [],
+    setMessages() {},
+    getUser: () => user,
+    offlineCache: {
+      read: () => new Promise(resolve => { releaseRead = resolve; }),
+      async write() { writes += 1; return true; }
+    },
+    render: async () => {},
+    logger: { warn() {} }
+  });
+  const pending = controller.persistOfflineRows([{ id: 'message-a', body: 'private A' }], controller.getConversation(), 'account-a');
+  await Promise.resolve();
+  user = { id: 'account-b' };
+  releaseRead([]);
+  assert.equal(await pending, false);
+  assert.equal(writes, 0);
+});
