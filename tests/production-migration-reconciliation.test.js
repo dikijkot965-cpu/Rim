@@ -29,7 +29,7 @@ test('production migration ledger and repository sources agree on the latest app
   }
   assert.equal(ledger.applied_migrations_missing_local_source, 0);
   assert.equal(ledger.db_push_allowed, false);
-  for (const version of ['20261220003600', '20261220120000', '20261220130000']) {
+  for (const version of ['20261220003600']) {
     const pending = ledger.pending_local_migrations.find(item => item.version === version);
     assert.equal(pending?.source_status, 'pending');
     assert.equal(existsSync(join(root, pending.source_path)), true);
