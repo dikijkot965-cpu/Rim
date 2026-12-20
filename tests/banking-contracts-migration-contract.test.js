@@ -23,30 +23,30 @@ test('bank product locks are shared and idempotency mutexes are scoped to a requ
   const body = name => {
     const start = sql.indexOf('create or replace function public.' + name);
     assert.ok(start >= 0,name + ' missing');
-    const end = sql.indexOf('\\n$$;',start);
+    const end = sql.indexOf(String.fromCharCode(10) + '$$;',start);
     assert.ok(end > start,name + ' terminator missing');
     return sql.slice(start,end);
   };
   const open = body('rim_bank_open_deposit');
-  assert.match(open,/pg_advisory_xact_lock\\(hashtextextended\\('bank-deposit-open:/);
-  assert.match(open,/bank_deposit_products p[\\s\\S]*?for share/i);
-  assert.match(open,/financial_currencies[\\s\\S]*?for share/i);
-  assert.match(open,/where id=v_user_account for update/i);
-  assert.doesNotMatch(open,/where id in \\(v_user_account,v_bank_account\\).*for update/i);
+  assert.ok(open.includes("pg_advisory_xact_lock(hashtextextended('bank-deposit-open:"));
+  assert.ok(open.includes('where p.id=p_product_id for share'));
+  assert.ok(open.includes("where currency_code=v_product.currency_code and status='active' and allow_transfers for share"));
+  assert.ok(open.includes('where id=v_user_account for update'));
+  assert.ok(!open.includes('where id in (v_user_account,v_bank_account)'));
 
   const apply = body('rim_bank_apply_for_loan');
-  assert.match(apply,/pg_advisory_xact_lock\\(hashtextextended\\('bank-loan-application:/);
-  assert.match(apply,/bank_loan_products p[\\s\\S]*?for share/i);
-  assert.match(apply,/financial_currencies[\\s\\S]*?for share/i);
+  assert.ok(apply.includes("pg_advisory_xact_lock(hashtextextended('bank-loan-application:"));
+  assert.ok(apply.includes('where p.id=p_product_id for share'));
+  assert.ok(apply.includes("where currency_code=v_product.currency_code and status='active' for share"));
 
   for (const name of ['rim_bank_close_deposit','rim_bank_repay_loan','rim_bank_payoff_loan']) {
     const fn = body(name);
-    assert.match(fn,/where id=v_user_account for update/i,name + ' must serialize borrower balance checks');
-    assert.doesNotMatch(fn,/where id in \\(v_user_account,v_bank_(?:asset|account)_account[^)]*\\).*for update/i,name + ' must not take a bank-wide account mutex');
+    assert.ok(fn.includes('where id=v_user_account for update'),name + ' must serialize borrower balance checks');
+    assert.ok(!fn.includes('where id in (v_user_account,v_bank_'),name + ' must not take a bank-wide account mutex');
   }
   const review = body('rim_bank_review_loan_application');
-  assert.match(review,/financial_currencies[\\s\\S]*?for update/i);
-  assert.match(review,/v_bank_asset_account[\\s\\S]*?for update/i);
+  assert.ok(review.includes("where currency_code=v_app.currency_code and status='active' for update"));
+  assert.ok(review.includes('where id in (v_user_account,v_bank_asset_account,v_bank_income_account) order by id for update'));
 });
 
 test('contract tables are private, RLS-enabled and not directly granted to API roles', () => {
