@@ -97,16 +97,27 @@ export class ConversationListController {
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
       }
-      // Publish and paint the complete membership list before peer/profile,
-      // avatar and preview enrichment. A slow peer lookup must never leave the
-      // sidebar showing only Favorites or a spinner.
+      // Resolve only genuinely missing direct-chat identities before the first
+      // paint. Cached peer identities remain visible immediately; their refresh
+      // stays in the background so a slow profile lookup cannot blank the list.
       const renderToken = ++this.renderToken;
+      const needsPeerIdentity = (result.value || []).some(chat =>
+        chat?.type === 'direct' && !chat.other_profile && !chat.peer_profile
+      );
+      if (needsPeerIdentity) {
+        await this.resolveDirectPeers(result.value, userId, renderToken);
+        if (sequence !== this.loadSequence || renderToken !== this.renderToken
+          || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+      }
+
+      // The complete membership list and all available peer identities are now
+      // ready. Paint before optional activity hydration and avatar resolution.
       this.setConversations(result.value);
       this.paintList();
       this.ensureFavoritesRow();
 
-      // Latest-message text and time are independent of peer identity. Hydrate
-      // them immediately in parallel with the direct-peer lookup.
+      // Latest-message text and time are independent of peer identity.
+      // Hydrate them in the background; the initial list must not wait for it.
       if (typeof this.hydrateActivity === 'function') {
         void Promise.resolve(this.hydrateActivity()).catch(error => {
           this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
@@ -114,11 +125,12 @@ export class ConversationListController {
       }
       try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
 
-      // Enrichment is intentionally detached from the initial load promise.
-      // Existing identities were copied from the previous projection above,
-      // so only genuinely unresolved peers can change their visible label.
-      void Promise.resolve()
-        .then(() => this.resolveDirectPeers(result.value, userId, renderToken))
+      // Cached identities are painted immediately and refreshed asynchronously.
+      // When identity was awaited above, do not issue the same batch a second time.
+      const peerEnrichment = needsPeerIdentity
+        ? Promise.resolve()
+        : Promise.resolve().then(() => this.resolveDirectPeers(result.value, userId, renderToken));
+      void peerEnrichment
         .then(() => {
           if (sequence !== this.loadSequence || renderToken !== this.renderToken
             || String(this.getUser?.()?.id ?? '') !== userId) return;
