@@ -18,7 +18,7 @@ export class ProfileRepository {
     try {
       const { data, error } = await this.client
         .from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,bio')
+        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online,last_seen_at')
         .in('id', unique);
       if (error) return Err(error);
       const result = {};
@@ -37,7 +37,7 @@ export class ProfileRepository {
     try {
       const { data, error } = await this.client
         .from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,bio')
+        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online,last_seen_at')
         .eq('username', name)
         .maybeSingle();
       if (error) return Err(error);

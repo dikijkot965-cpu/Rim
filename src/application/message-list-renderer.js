@@ -543,6 +543,16 @@ export class MessageListRenderer {
     this.receiptsEnabled = receiptsEnabled !== false;
   }
 
+  updateProfile(profile) {
+    const id = String(profile?.id || '');
+    if (!id || this.disposed) return false;
+    this.profileCache.set(id, { value: profile, expiresAt: Date.now() + this.profileCacheTtlMs });
+    this.hasRenderedTimeline = false;
+    this.renderedMessageSignatures = [];
+    void this.render().catch(error => this.logger?.warn?.('messages.profile.refresh.failed', { message: error?.message || String(error) }));
+    return true;
+  }
+
   async render() {
     if (this.disposed) return;
     void this.window?.refreshPinnedMessageBanner?.();

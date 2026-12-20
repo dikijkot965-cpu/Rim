@@ -177,7 +177,7 @@ export class ConversationRepository {
     const byId = new Map();
     for (const batch of chunks(peerIds, this.batchSize)) {
       const profiles = await this.client.from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,show_online')
+        .select('id,username,display_name,avatar_url,avatar_path,name_color,cover_path,profile_visibility,show_online,last_seen_at')
         .in('id', batch);
       if (profiles.error) return Err(profiles.error);
       for (const profile of profiles.data || []) {

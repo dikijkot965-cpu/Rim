@@ -2,7 +2,7 @@ import { messageCursor, mergeMessageEvent } from '../infrastructure/supabase/mes
 import { mergeRimE2ETimelineMessages } from '../security/e2e/e2e-timeline-adapter.js';
 
 export class MessageTimelineController {
-  constructor({ repository, getConversation, getMessages, setMessages, render, logger, pageSize = 50, documentRef = globalThis.document, loadLocalMessages = null, getUser = null, offlineCache = null }) {
+  constructor({ repository, getConversation, getMessages, setMessages, render, logger, pageSize = 50, documentRef = globalThis.document, loadLocalMessages = null, getUser = null, offlineCache = null, requestTimeoutMs = 15000 }) {
     this.repository = repository;
     this.getConversation = getConversation;
     this.getMessages = getMessages;
@@ -14,6 +14,7 @@ export class MessageTimelineController {
     this.loadLocalMessages = loadLocalMessages;
     this.getUser = getUser;
     this.offlineCache = offlineCache;
+    this.requestTimeoutMs = Math.max(100, Math.min(30000, Number(requestTimeoutMs) || 15000));
     this.offlineFallback = false;
     this.channel = null;
     this.channelId = null;
@@ -25,7 +26,22 @@ export class MessageTimelineController {
     this.loadingOlderConversationIds = new Set();
     this.realtimeSequence = 0;
     this.realtimeJournal = [];
+    this.memoryTimelineCache = new Map();
   }
+
+  memoryCacheKey(conversation, userId = this.getUser?.()?.id) {
+    return userId && conversation?.id ? String(userId) + ':' + String(conversation.id) : null;
+  }
+
+  rememberRows(conversation, rows, userId = this.getUser?.()?.id) {
+    const key = this.memoryCacheKey(conversation, userId);
+    if (!key || !Array.isArray(rows)) return;
+    this.memoryTimelineCache.delete(key);
+    this.memoryTimelineCache.set(key, rows.slice(-Math.max(this.pageSize, 50)));
+    while (this.memoryTimelineCache.size > 80) this.memoryTimelineCache.delete(this.memoryTimelineCache.keys().next().value);
+  }
+
+  clearMemoryCache() { this.memoryTimelineCache.clear(); }
 
   get loadingOlder() {
     const activeId = this.getConversation()?.id;
@@ -57,26 +73,55 @@ export class MessageTimelineController {
     // lock pagination for the newly selected conversation.
     this.hasOlder = false;
     const sequenceAtStart = this.realtimeSequence;
-    const result = await this.repository.getLatest(conversation.id, { limit: this.pageSize });
-    if (!result.ok) {
-      let cached = null;
-      let cacheTimer = null;
+    const userId = String(this.getUser?.()?.id || '');
+    const remembered = this.memoryTimelineCache.get(this.memoryCacheKey(conversation, userId));
+    let cached = Array.isArray(remembered) && remembered.length ? remembered : null;
+    const cacheRead = Promise.resolve().then(() => this.offlineCache?.read?.(userId, conversation)).catch(error => {
+      this.logger?.warn?.('messages.offline_cache.read.failed', { conversationId: conversation.id, message: error?.message || String(error) });
+      return [];
+    });
+    const serverRequest = Promise.resolve().then(() => this.repository.getLatest(conversation.id, { limit: this.pageSize }))
+      .then(value => ({ kind: 'result', value }), error => ({ kind: 'error', error }));
+    let outcome = null;
+    if (!cached) {
+      let timer = null;
       try {
-        const cacheRead = Promise.resolve(this.offlineCache?.read?.(this.getUser?.()?.id, conversation));
-        cached = await Promise.race([
-          cacheRead,
-          new Promise(resolve => { cacheTimer = setTimeout(() => resolve(null), 1500); })
+        const early = await Promise.race([
+          cacheRead.then(rows => ({ kind: 'cache', rows })),
+          serverRequest,
+          new Promise(resolve => { timer = setTimeout(() => resolve({ kind: 'continue' }), 300); })
         ]);
-      } catch (cacheError) {
-        this.logger?.warn?.('messages.offline_cache.read.failed', { conversationId: conversation.id, message: cacheError?.message || String(cacheError) });
-      } finally {
-        if (cacheTimer != null) clearTimeout(cacheTimer);
+        if (early?.kind === 'cache' && early.rows?.length) cached = early.rows;
+        else if (early?.kind === 'result' || early?.kind === 'error') outcome = early;
+      } finally { if (timer != null) clearTimeout(timer); }
+    }
+    if (cached?.length) {
+      if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+      this.setMessages(cached); this.hasOlder = false; this.offlineFallback = false;
+      this.rememberRows(conversation, cached, userId);
+      await this.render();
+    }
+    if (!outcome) {
+      let timer = null;
+      try {
+        outcome = await Promise.race([serverRequest, new Promise(resolve => {
+          timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
+        })]);
+      } finally { if (timer != null) clearTimeout(timer); }
+    }
+    const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось получить историю переписки.') };
+    if (!result?.ok) {
+      if (!cached?.length) {
+        let timer = null;
+        try {
+          const persisted = await Promise.race([cacheRead, new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); })]);
+          if (persisted?.length) cached = persisted;
+        } finally { if (timer != null) clearTimeout(timer); }
       }
       if (!cached?.length) throw result.error;
       if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
-      this.setMessages(cached);
-      this.hasOlder = false;
-      this.offlineFallback = true;
+      this.setMessages(cached); this.hasOlder = false; this.offlineFallback = true;
+      this.rememberRows(conversation, cached, userId);
       await this.render();
       return cached;
     }
@@ -84,7 +129,7 @@ export class MessageTimelineController {
     this.offlineFallback = false;
     const rows = await this.mergeLocalRows(this.applyJournal(result.value, sequenceAtStart), conversation);
     if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
-    this.setMessages(rows);
+    this.setMessages(rows); this.rememberRows(conversation, rows, userId);
     this.hasOlder = result.value.length === this.pageSize;
     await this.render();
     // Offline cache is an optimization, never a prerequisite for showing server history.
@@ -212,6 +257,7 @@ export class MessageTimelineController {
     const next = mergeMessageEvent(rows, payload);
     if (next !== rows) {
       this.setMessages(next);
+      this.rememberRows(conversation, next);
       await this.render();
     }
   }
@@ -252,6 +298,7 @@ export class MessageTimelineController {
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
     if (String(this.getConversation()?.id) !== String(conversationId)) return;
     this.setMessages(withLocal);
+    this.rememberRows(this.getConversation(), withLocal);
     await this.render();
   }
 

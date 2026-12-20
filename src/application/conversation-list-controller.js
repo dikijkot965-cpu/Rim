@@ -34,6 +34,16 @@ export class ConversationListController {
     });
     this.renderToken = 0;
     this.loadSequence = 0;
+    this.onPeersResolved = null;
+  }
+
+  async resolveDirectPeers(conversations, userId, token) {
+    const direct = (conversations || []).filter(chat => chat?.type === 'direct');
+    if (!direct.length || !this.repository?.getDirectPeers) return;
+    const result = await this.repository.getDirectPeers(direct.map(chat => chat.id), userId, { includePresence: false });
+    if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== String(userId)) return;
+    if (!result.ok) { this.logger?.warn?.('chat.list.peers.failed', { message: result.error?.message }); return; }
+    for (const chat of direct) { const peer = result.value[String(chat.id)]; if (peer) { chat.other_profile = peer; if (chat.peer_profile) chat.peer_profile = peer; } }
   }
 
   /**
@@ -72,8 +82,10 @@ export class ConversationListController {
       if (!result.ok) throw result.error;
 
       this.setConversations(result.value);
-      // The repository returns a globally sorted list using persisted
-      // last_message_at before any preview hydration. Paint immediately.
+      // Resolve identity before first paint: generic or stale titles must not flash.
+      const renderToken = ++this.renderToken;
+      await this.resolveDirectPeers(result.value, userId, renderToken);
+      if (sequence !== this.loadSequence || renderToken !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.paintList();
 
       // Favorites is a first-party virtual row, not a database conversation.
@@ -89,9 +101,8 @@ export class ConversationListController {
       // The list is already usable. Peer/profile and avatar enrichment is a
       // background task and must not keep the caller's navigation/load promise
       // pending while signed URLs or profile reads are slow.
-      void this.refresh().catch(error => {
-        this.logger?.warn?.('chat.list.refresh.failed', { message: error?.message || String(error) });
-      });
+      try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
+      void this.refresh({ resolvePeers: false }).catch(error => this.logger?.warn?.('chat.list.refresh.failed', { message: error?.message || String(error) }));
       return result.value;
     } catch (error) {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
@@ -146,28 +157,13 @@ export class ConversationListController {
     node.dataset.rimAvatarReady = '1';
   }
 
-  async refresh() {
+  async refresh({ resolvePeers = true } = {}) {
     const token = ++this.renderToken;
     const conversations = this.getConversations?.() || [];
     const user = this.getUser?.();
     if (!user?.id || !conversations.length) return;
     const userId = String(user.id);
-
-    const direct = conversations.filter(chat => chat?.type === 'direct');
-    const unresolved = direct.filter(chat => !chat.other_profile && !chat.peer_profile);
-    if (unresolved.length) {
-      const result = await this.repository.getDirectPeers(unresolved.map(chat => chat.id), user.id, { includePresence: false });
-      if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
-      if (result.ok) {
-        for (const chat of unresolved) {
-          const peer = result.value[String(chat.id)];
-          if (peer) chat.other_profile = peer;
-        }
-      } else {
-        this.logger?.warn?.('chat.list.peers.failed', { message: result.error?.message });
-      }
-    }
-
+    if (resolvePeers) await this.resolveDirectPeers(conversations, userId, token);
     if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     const list = this.document.getElementById('chatList');
     if (!list) return;
@@ -213,6 +209,7 @@ export class ConversationListController {
       if (avatar && chat.type === 'direct') jobs.push(this.paintAvatar(avatar, peer, title, token));
     }
     await Promise.all(jobs);
+    try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
   }
 
   
