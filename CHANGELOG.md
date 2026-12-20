@@ -4,6 +4,7 @@
 - Added the staged-only bank contract SQL proposal and a separate PostgreSQL 17 lifecycle fixture; the proposal is not promoted into executable production migrations.
 - Added application and migration-contract regression tests for canonical integer minor units, signed-bigint bounds, ISO dates, idempotency, RLS, authenticated RPC grants and bank review separation.
 - Documented the deployment boundary and remaining customer-workspace integration in `docs/FINANCIAL_BANK_CONTRACTS_STAGED.md`.
+- Added a read-only Supabase live audit documenting the messenger migration head and current security/performance advisor findings.
 - No production database mutation or deployment is included.
 
 ## 2026-12-20 — Chat loading, preview and message-action regressions
