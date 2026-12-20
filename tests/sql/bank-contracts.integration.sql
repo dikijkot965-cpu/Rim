@@ -60,6 +60,14 @@ begin
   if early_deposit->>'status'<>'active' then
     raise exception 'no-early-exit deposit did not open: %',early_deposit;
   end if;
+  if not exists(select 1 from public.rim_bank_my_deposits()
+    where contract_id=(deposit->>'contract_id')::uuid and early_withdrawal_allowed=true) then
+    raise exception 'borrower deposit list omitted the permitted early-withdrawal term';
+  end if;
+  if not exists(select 1 from public.rim_bank_my_deposits()
+    where contract_id=(early_deposit->>'contract_id')::uuid and early_withdrawal_allowed=false) then
+    raise exception 'borrower deposit list omitted the no-early-withdrawal term';
+  end if;
   application:=public.rim_bank_apply_for_loan(loan_product,2000,current_date+1,'contract-loan-apply-01');
   if application is null then raise exception 'loan application not created'; end if;
 
