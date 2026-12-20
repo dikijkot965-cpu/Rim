@@ -528,3 +528,28 @@ test('legacy preview hydration never queries device-local E2E conversations', as
   await controller.hydrateActivity();
   assert.equal(queried, false);
 });
+
+
+test('legacy Realtime messages cannot overwrite device-local E2E previews', async () => {
+  const secret = {
+    id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
+    _rimLastMessagePreview: 'Локальный расшифрованный текст',
+    _rimLastMessageId: 'local-1'
+  };
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: { async getLatestMessage() { throw new Error('must not fetch legacy history'); } },
+    client: {}, getConversations: () => [secret], getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() { renders++; }, logger: { warn() {} }
+  });
+  await controller.applyMessageEvent({
+    eventType: 'INSERT',
+    new: {
+      id: 'server-1', conversation_id: 'secret-1', sender_id: 'peer',
+      body: 'legacy plaintext must not replace E2E preview', created_at: '2026-12-20T10:00:00Z'
+    }
+  }, 'me');
+  assert.equal(secret._rimLastMessagePreview, 'Локальный расшифрованный текст');
+  assert.equal(secret._rimLastMessageId, 'local-1');
+  assert.equal(renders, 0);
+});
