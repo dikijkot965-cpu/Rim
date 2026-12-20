@@ -11,6 +11,7 @@ export class ConversationListController {
     getConversations,
     setConversations = null,
     getUser,
+    getPreferences = () => ({}),
     getActiveConversation = null,
     avatarUrlFor,
     logger,
@@ -22,6 +23,7 @@ export class ConversationListController {
     this.getConversations = getConversations;
     this.setConversations = setConversations;
     this.getUser = getUser;
+    this.getPreferences = getPreferences;
     this.getActiveConversation = getActiveConversation;
     this.avatarUrlFor = avatarUrlFor;
     this.logger = logger;
@@ -391,6 +393,7 @@ export class ConversationListController {
 
   lastMessageTicks(chat) {
     const userId = String(this.getUser?.()?.id ?? '');
+    if (this.getPreferences?.()?.showRead === false) return '';
     if (chat?.type !== 'direct' || !userId
       || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
