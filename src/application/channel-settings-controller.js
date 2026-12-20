@@ -19,7 +19,7 @@ function formatWhen(value) {
   }
 }
 
-export function renderChannelSettingsShell(channel, { canManageRoles = false, canManageTelegramBridge = false, telegramSettings = null } = {}) {
+export function renderChannelSettingsShell(channel, { canManageRoles = false, canManagePublicationSettings = canManageRoles, canManageTelegramBridge = false, telegramSettings = null } = {}) {
   const id = escapeHtml(channel.id);
   const title = escapeHtml(channel.title || '');
   const description = escapeHtml(channel.description || '');
@@ -52,7 +52,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     <nav class="rim-cs-tabs" aria-label="Разделы настроек канала">
       <button type="button" class="is-active" aria-current="page" data-rim-cs-tab="general">Общее</button>
       <button type="button" data-rim-cs-tab="members">Участники</button>
-      ${canManageRoles ? '<button type="button" data-rim-cs-tab="access">Доступ и роли</button><button type="button" data-rim-cs-tab="publication">Публикации</button>' : ''}
+      ${canManageRoles ? '<button type="button" data-rim-cs-tab="access">Доступ и роли</button>' : ''}${canManagePublicationSettings ? '<button type="button" data-rim-cs-tab="publication">Публикации</button>' : ''}
       <button type="button" data-rim-cs-tab="moderation">Модерация</button>
       ${canManageTelegramBridge ? '<button type="button" data-rim-cs-tab="integrations">Интеграции</button>' : ''}
       <button type="button" data-rim-cs-tab="security">Защита</button>
@@ -72,7 +72,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     ${telegramBridgeManagement}
     <section class="rim-cs-card" data-rim-cs-panel="members" hidden><div class="rim-cs-card-heading"><span>Подписчики</span><small>Управление аудиторией</small></div><div id="rimChannelSettingsMembers" class="rim-cs-data-list" role="status">Загружаем подписчиков…</div></section>
     <section class="rim-cs-card" data-rim-cs-panel="moderation" hidden><div class="rim-cs-card-heading"><span>Ограничения и блокировки</span><small>Модерация участников</small></div><div id="rimChannelSettingsModeration" class="rim-cs-data-list" role="status">Загружаем ограничения…</div><p class="rim-cs-hint">Мут временно ограничивает комментарии; удаление снимает подписку; бан блокирует повторную подписку.</p></section>
-    ${canManageRoles ? `<section class="rim-cs-card rim-cs-publication-card" data-rim-cs-panel="publication" hidden><div class="rim-cs-card-heading"><span>Параметры публикаций</span><small>Совместимые с Telegram настройки канала</small></div><label class="rim-cs-choice"><input id="rimChProtectContent" type="checkbox" ${telegramSettings?.protect_content ? 'checked' : ''}><span><b>Защита содержимого</b><small>Скрыть штатные действия копирования и пересылки публикаций в RIM.</small></span></label><label class="rim-cs-choice"><input id="rimChAuthorSignatures" type="checkbox" ${telegramSettings?.show_author_signatures ? 'checked' : ''}><span><b>Подписи авторов</b><small>Показывать имя администратора, опубликовавшего запись.</small></span></label><label for="rimChReactionMode">Реакции</label><select id="rimChReactionMode" class="field"><option value="all" ${(telegramSettings?.reaction_mode || 'all') === 'all' ? 'selected' : ''}>Все реакции</option><option value="limited" ${telegramSettings?.reaction_mode === 'limited' ? 'selected' : ''}>Выбранные реакции</option><option value="none" ${telegramSettings?.reaction_mode === 'none' ? 'selected' : ''}>Отключить реакции</option></select><label for="rimChAllowedReactions">Разрешённые эмодзи</label><input id="rimChAllowedReactions" class="field" maxlength="340" value="${escapeHtml((telegramSettings?.allowed_reactions || ['👍','❤️','🔥','👏','🎉']).join(' '))}" placeholder="👍 ❤️ 🔥 👏 🎉"><p class="rim-cs-hint">До 20 эмодзи. Список применяется, если выбраны «Выбранные реакции». Ограничение проверяется сервером.</p><button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="save-publication">Сохранить параметры публикаций</button></section>` : ''}
+    ${canManagePublicationSettings ? `<section class="rim-cs-card rim-cs-publication-card" data-rim-cs-panel="publication" hidden><div class="rim-cs-card-heading"><span>Параметры публикаций</span><small>Совместимые с Telegram настройки канала</small></div><label class="rim-cs-choice"><input id="rimChProtectContent" type="checkbox" ${telegramSettings?.protect_content ? 'checked' : ''}><span><b>Защита содержимого</b><small>Скрыть штатные действия копирования и пересылки публикаций в RIM.</small></span></label><label class="rim-cs-choice"><input id="rimChAuthorSignatures" type="checkbox" ${telegramSettings?.show_author_signatures ? 'checked' : ''}><span><b>Подписи авторов</b><small>Показывать имя администратора, опубликовавшего запись.</small></span></label><label for="rimChReactionMode">Реакции</label><select id="rimChReactionMode" class="field"><option value="all" ${(telegramSettings?.reaction_mode || 'all') === 'all' ? 'selected' : ''}>Все реакции</option><option value="limited" ${telegramSettings?.reaction_mode === 'limited' ? 'selected' : ''}>Выбранные реакции</option><option value="none" ${telegramSettings?.reaction_mode === 'none' ? 'selected' : ''}>Отключить реакции</option></select><label for="rimChAllowedReactions">Разрешённые эмодзи</label><input id="rimChAllowedReactions" class="field" maxlength="340" value="${escapeHtml((telegramSettings?.allowed_reactions || ['👍','❤️','🔥','👏','🎉']).join(' '))}" placeholder="👍 ❤️ 🔥 👏 🎉"><p class="rim-cs-hint">До 20 эмодзи. Список применяется, если выбраны «Выбранные реакции». Ограничение проверяется сервером.</p><button class="action-btn rim-cs-primary-action" type="button" data-rim-cs-action="save-publication">Сохранить параметры публикаций</button></section>` : ''}
     <section class="rim-cs-card rim-cs-security-card" data-rim-cs-panel="security" hidden><div class="rim-cs-card-heading"><span>Конфиденциальность</span><small>Защита содержимого</small></div><div class="rim-cs-security-row"><span>Сквозное шифрование</span><b>${e2eMode}</b></div><p class="rim-cs-hint">Режим E2E управляется отдельным безопасным процессом. Настройки не позволяют отключить обязательное шифрование.</p></section>
     <footer class="rim-cs-footer"><button class="primary-btn" type="button" data-rim-cs-action="save">Сохранить изменения</button></footer>
   </div>`;
@@ -537,8 +537,9 @@ export class ChannelSettingsController {
       }
 
       const canManageRoles = String(channel.owner_id) === String(user.id) || this.window?.isImperator?.() === true;
+      const canManagePublicationSettings = manageResult.value === true || this.window?.isImperator?.() === true;
       const canManageTelegramBridge = String(channel.owner_id) === String(user.id);
-      const html = renderChannelSettingsShell(channel, { canManageRoles, canManageTelegramBridge });
+      const html = renderChannelSettingsShell(channel, { canManageRoles, canManagePublicationSettings, canManageTelegramBridge });
       this.showModal(html);
 
       const safeId = String(channel.id).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
