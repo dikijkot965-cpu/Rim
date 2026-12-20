@@ -95,6 +95,16 @@ test('zero-interest deposit closure never writes zero-value ledger entries', () 
   assert.match(integration, /zero-interest deposit failed to settle/i);
 });
 
+test('borrower deposit listing exposes the accepted early-withdrawal terms', () => {
+  const start = sql.indexOf('create or replace function public.rim_bank_my_deposits');
+  const end = sql.indexOf('$;',start);
+  const body = sql.slice(start,end);
+  assert.match(body,/early_withdrawal_allowed boolean/i);
+  assert.match(body,/early_withdrawal_penalty_basis_points integer/i);
+  assert.match(body,/d\.early_withdrawal_allowed/i);
+  assert.match(body,/d\.early_withdrawal_penalty_basis_points/i);
+});
+
 test('deposit contracts preserve the exact product terms accepted at opening', () => {
   for (const column of [
     'annual_rate_basis_points','term_days','day_count_basis','compounding',
