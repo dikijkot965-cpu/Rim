@@ -160,6 +160,11 @@ begin
   if (select count(*) from public.channel_admin_action_log where action='telegram_settings_updated') <> 4 then
     raise exception 'admin_action_log_not_recorded';
   end if;
+  if not exists(select 1 from public.channel_admin_action_log
+    where action='telegram_settings_updated'
+      and details->>'show_author_signatures'='true') then
+    raise exception 'audit_log_signature_default_mismatch';
+  end if;
   if has_function_privilege('anon','public.rim_channel_update_telegram_settings(uuid,boolean,boolean,text,text[])','EXECUTE') then
     raise exception 'anonymous_role_must_not_execute_settings_rpc';
   end if;
