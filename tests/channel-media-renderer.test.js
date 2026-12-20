@@ -8,7 +8,7 @@ test('renders image attachments with escaped labels and accessible open controls
   });
   assert.match(html, /rim-cf-post-media/);
   assert.match(html, /data-rim-cf-action="open-media"/);
-  assert.match(html, /src="https://cdn\.example\.test\/photo\.webp"/);
+  assert.ok(html.includes('src="https://cdn.example.test/photo.webp"'));
   assert.match(html, /&lt;photo&gt;\.webp/);
   assert.doesNotMatch(html, /<photo>/);
 });
