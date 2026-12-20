@@ -486,3 +486,32 @@ test('peer read-state realtime events refresh direct-chat preview ticks', async 
   assert.deepEqual(calls, [['unread', ['dm-1']], ['hydrate', ['dm-1']]]);
   await controller.stopRealtime();
 });
+
+
+test('activity hydration does not query peer read cursors when receipts are disabled', async () => {
+  const tables = [];
+  const client = {
+    from(table) {
+      tables.push(table);
+      const query = {
+        select() { return query; }, in() { return query; }, order() { return query; },
+        limit() {
+          return Promise.resolve({
+            data: [{ id: 'm1', conversation_id: 'dm-1', sender_id: 'me', body: 'preview', created_at: '2026-12-20T10:00:00Z' }],
+            error: null
+          });
+        }
+      };
+      return query;
+    }
+  };
+  const chats = [{ id: 'dm-1', type: 'direct' }];
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getPreferences: () => ({ showRead: false }), getActiveConversation: () => null,
+    getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.deepEqual(tables, ['chat_messages']);
+  assert.equal(chats[0]._rimLastMessageRead, false);
+});
