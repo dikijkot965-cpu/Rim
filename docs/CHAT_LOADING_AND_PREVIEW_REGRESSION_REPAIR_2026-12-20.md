@@ -42,6 +42,18 @@ The action sheet continues to use the existing action service and includes reply
 
 ChannelFeedRepository treats membership and the main publication query as required. Polls, pinned-post projection and aggregate counts are secondary panels; their failures now return an otherwise usable feed with empty/default secondary data and explicit degraded-component metadata. Avatar and media signing failures remain non-fatal to publication text. ChannelFeedController records degraded-panel diagnostics.
 
+## Repository branch and PR review
+
+The repository branch index returned 100 branch names on the first page and 5 on the second (105 available refs total). The review concentrated on branches and PRs touching the affected chat/channel surfaces; no wholesale branch merge was attempted.
+
+- PR #93 / fix/mobile-chat-navigation-20261216 is open and not mergeable against current main (its branch is 54 commits ahead and 2116 behind). Its conversation-open account guards and channel E2E stale-open guards are already present in main. Its whole branch was not merged because it contains broad divergent changes.
+- PR #98 / feat/telegram-channel-parity-settings-20261220 is open and not mergeable. It adds Telegram publication settings and migration 20261220153000. That migration is not established as deployed in the current production ledger, so the new settings-table dependency was deliberately not copied into the channel-opening path.
+- PR #97 / refactor/remove-dead-creation-fallback-20261219 is open and not mergeable; it removes an unrelated Feed creation fallback and was left untouched.
+- PR #96 is closed without merge. PR #94 and PR #13 are merged and their build/auth fixes are already represented in main. PR #20 is merged; PR #19 is a closed unmerged duplicate iteration.
+- The release endpoint lists v4.1.8-iteration.246 as the newest published release. The tags endpoint was rejected by the GitHub connector, so a complete tag-ref inventory is not claimed.
+
+No unrelated finance, RIN, or E2E branch was merged into the chat repair.
+
 ## Files changed
 
 - src/application/message-list-renderer.js
@@ -77,5 +89,5 @@ GitHub Actions build and verification workflows were triggered on main. At the t
 2. Run the full repository test/build workflow and inspect failures rather than treating queued status as success.
 3. Exercise repeated open/close/reopen of the same direct chat in a real browser, including switching to a second chat and back.
 4. Exercise a channel with avatar storage failure and a channel where optional polls are unavailable.
-5. Confirm read ticks against two real accounts and the deployed conversation_read_state RLS policy.
+5. Confirm read ticks against two real accounts and the deployed conversation_read_state RLS policy; Realtime now subscribes to visible read-state changes without a user_id filter and locally ignores conversations outside the user's membership projection.
 6. Confirm the final Pages/Cloudflare artifact contains the updated CSS and JS chunks.
