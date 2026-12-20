@@ -197,8 +197,15 @@ export class MessageListRenderer {
       void this.#runAction(action, messageId, actionEl.dataset.emoji);
       return;
     }
-    // Ordinary taps must remain taps. Message actions open on a deliberate
-    // long-press (outside selectable text) or the desktop context menu.
+    const message = event.target?.closest?.('.message[data-id]');
+    if (!message || !this.boundRoot?.contains?.(message)) return;
+    if (message.dataset.rimLocalOnly === 'true' || message.dataset.rimPending === 'true') return;
+    if (Date.now() < this.suppressClickUntil) return;
+    if (event.target?.closest?.('a,button,input,textarea,img')) return;
+    if (String(this.window?.getSelection?.() || '').trim()) return;
+    // Restore the message action surface on a normal message tap. The
+    // long-press and desktop context-menu routes remain available as well.
+    this.#openMessageSheet(message.dataset.id, message);
   }
 
   #onPointerDown(event) {
