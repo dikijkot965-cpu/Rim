@@ -384,7 +384,8 @@ test('direct-chat preview shows last-message time and one or two read ticks', as
   const chat = {
     id: 'dm-1', type: 'direct', title: 'Анна',
     _rimLastMessagePreview: 'Последнее сообщение',
-    _rimLastMessageAt: '2026-12-20T10:15:00.000Z',
+    _rimLastMessageAt: '2026-12-20T09:00:00.000Z',
+    _rimLastMessageCreatedAt: '2026-12-20T10:15:00.000Z',
     _rimLastMessageSenderId: 'me',
     _rimLastMessageRead: true
   };
@@ -397,7 +398,8 @@ test('direct-chat preview shows last-message time and one or two read ticks', as
   assert.equal(preview.textContent, 'Последнее сообщение');
   assert.equal(preview.dataset.rimTicks, '✓✓');
   assert.equal(preview.dataset.rimTicksState, 'read');
-  assert.ok(name.dataset.rimTime, 'last message time should be populated');
+  assert.equal(name.dataset.rimTime, controller.formatLastMessageTime(chat),
+    'preview time must use the message timestamp, not the sidebar activity watermark');
   chat._rimLastMessageRead = false;
   await controller.refresh();
   assert.equal(preview.dataset.rimTicks, '✓');
