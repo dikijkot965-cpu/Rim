@@ -733,9 +733,12 @@ test('channel comment swipe recognises leftward reply gesture without confusing 
   }
 });
 
-test('channel comment reply migration enforces same-post parent references', () => {
+test('channel comment reply migration enforces same-post references and prevents cycles', () => {
   assert.match(commentReplyMigration, /reply_to_comment_id uuid/i);
   assert.match(commentReplyMigration, /channel_comment_reply_must_target_same_post/i);
+  assert.match(commentReplyMigration, /channel_comment_cannot_reply_to_self/i);
+  assert.match(commentReplyMigration, /channel_comment_reply_cycle_not_allowed/i);
+  assert.match(commentReplyMigration, /with recursive parent_chain/i);
   assert.match(commentReplyMigration, /before insert or update of reply_to_comment_id, post_id/i);
 });
 

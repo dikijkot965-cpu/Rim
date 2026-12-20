@@ -14,6 +14,7 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_parent_post_id uuid;
+  v_would_cycle boolean := false;
 begin
   if new.reply_to_comment_id is null then
     return new;
@@ -26,6 +27,27 @@ begin
   where id = new.reply_to_comment_id;
   if not found or v_parent_post_id is distinct from new.post_id then
     raise exception 'channel_comment_reply_must_target_same_post' using errcode = '23514';
+  end if;
+
+  -- A reply may target only an ancestor-free node in the same post. UNION
+  -- deduplicates visited rows so even pre-existing malformed cycles terminate.
+  if new.id is not null then
+    with recursive parent_chain(comment_id, reply_to_comment_id) as (
+      select id, reply_to_comment_id
+      from public.channel_post_comments
+      where id = new.reply_to_comment_id
+      union
+      select parent.id, parent.reply_to_comment_id
+      from public.channel_post_comments parent
+      join parent_chain chain on parent.id = chain.reply_to_comment_id
+    )
+    select exists (
+      select 1 from parent_chain where comment_id = new.id
+    ) into v_would_cycle;
+
+    if v_would_cycle then
+      raise exception 'channel_comment_reply_cycle_not_allowed' using errcode = '23514';
+    end if;
   end if;
   return new;
 end;

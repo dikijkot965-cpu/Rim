@@ -95,3 +95,11 @@ Verification on commit `348c897450eb08203ff9ad7874899c2ba0cc6e45`: GitHub Action
 - Attachment URLs still pass through the existing HTTP(S)/same-origin URL policy; names and labels are escaped before markup generation.
 - Invalid, negative or non-finite file sizes are omitted instead of producing misleading `NaN КБ` labels.
 - Unit coverage exercises media types, escaping, unsafe URL rejection, legacy single-image fallback and malformed file metadata.
+
+
+## Supabase comment-reply migration hardening
+
+- The pending additive migration for threaded channel comments now validates that reply targets belong to the same post, rejects direct self-replies and detects longer reply cycles through a recursive parent-chain check.
+- The recursive query uses `UNION` rather than `UNION ALL`, so repeated rows terminate even if malformed historical data already contains a cycle.
+- The migration is additive: one nullable self-reference, one partial index and one invoker trigger. It does not relax or replace the existing channel-comment RLS policies.
+- Production rollout remains gated on migration parity review; no production schema was changed by this source update.
