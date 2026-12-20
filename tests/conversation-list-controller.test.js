@@ -438,3 +438,18 @@ test('sidebar read ticks honor the user privacy preference', () => {
     id: 'dm-1', type: 'direct', _rimLastMessageSenderId: 'me', _rimLastMessageRead: true
   }), '');
 });
+
+
+test('empty conversation does not display its creation date as a message send time', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => null }, windowRef: {}
+  });
+  assert.equal(controller.formatLastMessageTime({
+    id: 'empty-dm', type: 'direct',
+    created_at: '2026-12-20T08:00:00Z',
+    _rimLastMessageAt: '2026-12-20T08:00:00Z',
+    last_message_at: null
+  }), '');
+});
