@@ -3,7 +3,7 @@
 create table if not exists public.channel_telegram_settings (
   channel_id uuid primary key references public.channels(id) on delete cascade,
   protect_content boolean not null default false,
-  show_author_signatures boolean not null default false,
+  show_author_signatures boolean not null default true,
   reaction_mode text not null default 'all' check (reaction_mode in ('all','limited','none')),
   allowed_reactions text[] not null default array['👍','❤️','🔥','👏','🎉']::text[],
   updated_by uuid references auth.users(id) on delete set null,
@@ -40,7 +40,7 @@ begin
   from public.channel_telegram_settings s where s.channel_id=p_channel_id;
   return coalesce(v_result,jsonb_build_object(
     'protect_content',false,
-    'show_author_signatures',false,
+    'show_author_signatures',true,
     'reaction_mode','all',
     'allowed_reactions',array['👍','❤️','🔥','👏','🎉']::text[]
   ));
