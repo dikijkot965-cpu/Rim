@@ -49,7 +49,7 @@ end $$;
 create or replace function public.rim_channel_update_telegram_settings(
   p_channel_id uuid,
   p_protect_content boolean default false,
-  p_show_author_signatures boolean default false,
+  p_show_author_signatures boolean default true,
   p_reaction_mode text default 'all',
   p_allowed_reactions text[] default array['👍','❤️','🔥','👏','🎉']::text[]
 ) returns jsonb language plpgsql security definer set search_path=''
@@ -74,7 +74,7 @@ begin
   insert into public.channel_telegram_settings(
     channel_id,protect_content,show_author_signatures,reaction_mode,allowed_reactions,updated_by,updated_at
   ) values(
-    p_channel_id,coalesce(p_protect_content,false),coalesce(p_show_author_signatures,false),
+    p_channel_id,coalesce(p_protect_content,false),coalesce(p_show_author_signatures,true),
     p_reaction_mode,v_reactions,auth.uid(),now()
   )
   on conflict(channel_id) do update set
