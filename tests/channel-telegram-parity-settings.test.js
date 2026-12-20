@@ -53,11 +53,13 @@ test('full reaction picker respects a limited channel reaction policy', async ()
 
 test('channel command validates reaction settings and persists through the privileged RPC', async () => {
   const calls = [];
+  const reloads = [];
   const service = new ChannelCommandService({
     client: { rpc: async (name, args) => { calls.push({ name, args }); return { data: { protect_content: true, reaction_mode: 'limited', allowed_reactions: ['🔥'] }, error: null }; } },
     getUser: () => ({ id: 'owner' }),
     getChannel: () => ({ id: 'c1', owner_id: 'owner' }),
     setChannel: () => {},
+    reloadChannel: async id => { reloads.push(id); },
     reopenSettings: async () => {}
   });
   const invalid = await service.saveTelegramSettings({ reactionMode: 'limited', allowedReactions: [] });
@@ -69,6 +71,7 @@ test('channel command validates reaction settings and persists through the privi
   assert.equal(calls[0].name, 'rim_channel_update_telegram_settings');
   assert.deepEqual(calls[0].args.p_allowed_reactions, ['🔥']);
   assert.equal(calls[0].args.p_protect_content, true);
+  assert.deepEqual(reloads, ['c1']);
 });
 
 test('database migration secures settings writes and enforces reaction restrictions server-side', async () => {
