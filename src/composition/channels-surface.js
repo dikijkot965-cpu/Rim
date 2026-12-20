@@ -162,7 +162,7 @@ export function bindChannelsSurface({
       protectContent: doc.getElementById('rimChProtectContent')?.checked === true,
       showAuthorSignatures: doc.getElementById('rimChAuthorSignatures')?.checked === true,
       reactionMode: doc.getElementById('rimChReactionMode')?.value || 'all',
-      allowedReactions: String(doc.getElementById('rimChAllowedReactions')?.value || '').trim().split(/\\s+/u).filter(Boolean)
+      allowedReactions: String(doc.getElementById('rimChAllowedReactions')?.value || '').trim().split(/\s+/u).filter(Boolean)
     }));
     if (result?.ok) notify?.('Параметры публикаций сохранены.');
     return result;
