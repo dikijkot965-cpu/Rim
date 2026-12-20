@@ -66,6 +66,15 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-trigger-hardening.integration.sql
 
+      - name: Verify Telegram channel publication settings and reaction policy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_channel_publication_settings_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_channel_publication_settings_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/channel-telegram-publication-settings.integration.sql
+
       - name: Verify Zlydya replies are threaded and chronologically ordered
         env:
           PGPASSWORD: postgres

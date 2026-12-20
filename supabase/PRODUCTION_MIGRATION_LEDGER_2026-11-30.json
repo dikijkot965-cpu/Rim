@@ -3,7 +3,7 @@
   "captured_at": "2026-12-20T09:14:32Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 219,
-  "repository_migration_file_count": 220,
+  "repository_migration_file_count": 221,
   "exact_version_matches": 219,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1342,12 +1342,14 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
-    "20261220003600"
+    "20261220003600",
+    "20261220153000"
   ],
   "unregistered_local_migration_versions": [
-    "20261220003600"
+    "20261220003600",
+    "20261220153000"
   ],
-  "pending_local_migration_count": 1,
+  "pending_local_migration_count": 2,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1355,6 +1357,13 @@
       "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "source_status": "pending",
       "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
+    },
+    {
+      "version": "20261220153000",
+      "name": "rim_telegram_channel_publication_controls",
+      "source_path": "supabase/migrations/20261220153000_rim_telegram_channel_publication_controls.sql",
+      "source_status": "pending",
+      "reason": "New Telegram-style channel publication settings migration; requires isolated PostgreSQL replay, role/RLS review and reaction-trigger integration verification before production application."
     }
   ]
 }

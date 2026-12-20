@@ -40,7 +40,7 @@ export class ChannelSettingsRepository {
           .limit(50)
       : Promise.resolve({ data: [], error: null });
 
-    const [groupsResult, membersResult, moderationResult, invitesResult] = await Promise.all([
+    const [groupsResult, membersResult, moderationResult, invitesResult, telegramSettingsResult] = await Promise.all([
       this.client
         .from('conversations')
         .select('id,title')
@@ -53,7 +53,8 @@ export class ChannelSettingsRepository {
         .eq('channel_id', channelId)
         .limit(this.memberLimit),
       this.client.rpc('rim_channel_moderation_status', { p_channel_id: channelId }),
-      inviteQuery
+      inviteQuery,
+      this.client.rpc('rim_channel_get_telegram_settings', { p_channel_id: channelId })
     ]);
 
     if (membersResult.error) return Err(membersResult.error);
@@ -85,7 +86,9 @@ export class ChannelSettingsRepository {
       moderation: moderationResult.error ? [] : (Array.isArray(moderationResult.data) ? moderationResult.data : []),
       moderationError: moderationResult.error || null,
       invites: invitesResult.error ? [] : (Array.isArray(invitesResult.data) ? invitesResult.data : []),
-      invitesError: invitesResult.error || null
+      invitesError: invitesResult.error || null,
+      telegramSettings: telegramSettingsResult.error ? null : (telegramSettingsResult.data || null),
+      telegramSettingsError: telegramSettingsResult.error || null
     });
   }
 }
