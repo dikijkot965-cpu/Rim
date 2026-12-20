@@ -236,6 +236,8 @@ button:disabled {
 }
 
 .chat-item-name {
+ position:relative;
+ padding-right:52px;
  font-weight:700;
  font-size:14px;
  white-space:nowrap;
@@ -243,13 +245,44 @@ button:disabled {
  text-overflow:ellipsis;
 }
 
+.chat-item-name::after {
+ content:attr(data-rim-time);
+ position:absolute;
+ right:0;
+ top:0;
+ max-width:48px;
+ overflow:hidden;
+ color:var(--muted);
+ font-size:10px;
+ font-weight:500;
+ font-variant-numeric:tabular-nums;
+}
+
 .chat-item-preview {
+ position:relative;
+ padding-right:34px;
  font-size:12px;
  color:var(--muted);
  margin-top:4px;
  white-space:nowrap;
  overflow:hidden;
  text-overflow:ellipsis;
+}
+
+.chat-item-preview::after {
+ content:attr(data-rim-ticks);
+ position:absolute;
+ right:0;
+ top:0;
+ color:var(--gold2);
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:-1px;
+ font-variant-numeric:tabular-nums;
+}
+
+.chat-item-preview[data-rim-ticks-state="read"]::after {
+ color:var(--gold2);
 }
 
 .chat-window {
