@@ -303,7 +303,7 @@
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
     "node_tests": 1838,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
-    "production_supabase_migration": "Production migration ledger revalidated 2026-12-20: 215 applied versions; repository contains 219 versioned SQL sources; 215 exact applied-version matches and 4 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
+    "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies: 216 applied versions; repository contains 219 versioned SQL sources; 216 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
     "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
@@ -380,15 +380,15 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 215,
+      "applied": 216,
       "repository_sources": 219,
-      "exact_matches": 215,
+      "exact_matches": 216,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 4,
+      "unregistered_local_versions": 3,
       "db_push_allowed": false,
-      "latest_version": "20261219191823",
-      "pending_local_versions": 4
+      "latest_version": "20261220053400",
+      "pending_local_versions": 3
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
