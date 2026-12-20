@@ -307,6 +307,7 @@ test('activity hydration enriches previews without reordering persisted conversa
   assert.deepEqual(chats.map(chat => chat.id), originalOrder);
   assert.equal(chats[0]._rimLastMessageAt, undefined);
   assert.equal(chats[0].last_message_at, '2026-12-01T10:00:00Z');
+  assert.equal(chats[0]._rimLastMessageCreatedAt, '2026-12-03T10:00:00Z');
   assert.equal(chats[0]._rimLastMessagePreview, 'Preview hydrated');
 });
 
