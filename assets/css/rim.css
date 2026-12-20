@@ -86,6 +86,7 @@ button:disabled {
  overflow:hidden;
  background:var(--bg);
  padding-top:env(safe-area-inset-top);
+ padding-bottom:env(safe-area-inset-bottom);
 }
 
 .hidden {
