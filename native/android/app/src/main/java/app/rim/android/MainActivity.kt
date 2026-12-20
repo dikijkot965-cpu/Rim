@@ -6,6 +6,9 @@ import android.net.Uri
 import android.content.Intent
 import android.util.Log
 import android.os.Bundle
+import android.os.Build
+import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -27,10 +30,9 @@ class MainActivity : Activity() {
             "RIM_BASE_URL must be an HTTPS URL."
         }
 
-        window.statusBarColor = Color.rgb(18, 13, 25)
-        window.navigationBarColor = Color.rgb(18, 13, 25)
+        applySystemBars(Color.rgb(23, 19, 14), lightBackground = false)
         webView = WebView(this).apply {
-            setBackgroundColor(Color.rgb(18, 13, 25))
+            setBackgroundColor(Color.rgb(23, 19, 14))
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -46,6 +48,7 @@ class MainActivity : Activity() {
                 safeBrowsingEnabled = true
             }
         }
+        webView.addJavascriptInterface(RimSystemBarsBridge(), "RIMNativeTheme")
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         musicBridge = RimMusicBridge(this)
         try {
@@ -81,6 +84,27 @@ class MainActivity : Activity() {
         if (restored == null || webView.url?.let { isTrustedOrigin(Uri.parse(it)) } != true) {
             webView.loadUrl(BuildConfig.RIM_BASE_URL)
         }
+    }
+
+    private inner class RimSystemBarsBridge {
+        @JavascriptInterface
+        fun setSystemBars(colorHex: String, lightBackground: Boolean) {
+            val color = try { Color.parseColor(colorHex) } catch (_: IllegalArgumentException) { return }
+            runOnUiThread { applySystemBars(color, lightBackground) }
+        }
+    }
+
+    private fun applySystemBars(color: Int, lightBackground: Boolean) {
+        window.statusBarColor = color
+        window.navigationBarColor = if (Build.VERSION.SDK_INT >= 35) Color.TRANSPARENT else color
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        val lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val currentFlags = window.decorView.systemUiVisibility
+        window.decorView.systemUiVisibility = if (lightBackground) currentFlags or lightBarFlags else currentFlags and lightBarFlags.inv()
+        if (::webView.isInitialized) webView.setBackgroundColor(color)
     }
 
     private fun isTrustedOrigin(uri: Uri): Boolean =

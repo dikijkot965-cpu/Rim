@@ -262,7 +262,7 @@ async function openProfile(){if(typeof window.openProfile==='function'&&window.o
 async function saveProfile(){if(typeof window.saveProfile==='function'&&window.saveProfile!==saveProfile)return window.saveProfile();toast('Модуль профиля ещё загружается.');}
 function openSettings(){if(typeof window.openSettings==='function'&&window.openSettings!==openSettings)return window.openSettings();toast('Модуль настроек ещё загружается.');}
 
-function applyTheme(){if(typeof window.applyTheme==='function'&&window.applyTheme!==applyTheme)return window.applyTheme();if(!["imperial","dark","light","halloween","halloween-imperial"].includes(currentTheme))currentTheme="imperial";try{document.body.dataset.theme=currentTheme;}catch(_){}try{document.querySelector('meta[name="theme-color"]')?.setAttribute("content",({imperial:"#17130e",dark:"#101216",light:"#f1f2f5",halloween:"#160e20","halloween-imperial":"#100d19"})[currentTheme]||"#17130e");}catch(_){}}
+function applyTheme(){if(typeof window.applyTheme==='function'&&window.applyTheme!==applyTheme)return window.applyTheme();if(!["imperial","dark","light","halloween","halloween-imperial"].includes(currentTheme))currentTheme="imperial";try{document.body.dataset.theme=currentTheme;}catch(_){}const color=({imperial:"#17130e",dark:"#101216",light:"#f1f2f5",halloween:"#160e20","halloween-imperial":"#100d19"})[currentTheme]||"#17130e";try{document.querySelector('meta[name="theme-color"]')?.setAttribute("content",color);}catch(_){}try{window.RIMNativeTheme?.setSystemBars?.(color,currentTheme==="light");}catch(_){}}
 
 function applyLanguage(){if(typeof window.applyLanguage==='function'&&window.applyLanguage!==applyLanguage)return window.applyLanguage();try{window.currentLanguage=currentLanguage||'ru';}catch(_){}}
 

@@ -78,10 +78,12 @@ export class AppearancePreferencesService {
     try {
       if (this.document?.body) this.document.body.dataset.theme = value;
     } catch { /* ignore */ }
+    const systemBarColor = THEME_COLORS[value] || THEME_COLORS.imperial;
     try {
       const meta = this.document?.querySelector?.('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', THEME_COLORS[value] || THEME_COLORS.imperial);
+      if (meta) meta.setAttribute('content', systemBarColor);
     } catch { /* ignore */ }
+    try { this.window?.RIMNativeTheme?.setSystemBars?.(systemBarColor, value === 'light'); } catch { /* native bridge is optional in browser/PWA */ }
     return value;
   }
 
