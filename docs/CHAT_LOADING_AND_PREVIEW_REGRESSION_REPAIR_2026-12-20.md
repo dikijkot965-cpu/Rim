@@ -30,7 +30,7 @@ ConversationStateController now:
 - refreshes preview read state when the read-state Realtime channel changes;
 - resolves conversations omitted by a saturated global latest-message batch using the repository's per-conversation latest-message method.
 
-ConversationListController exposes the message time at the upper-right of the title row and one/two read ticks at the lower-right of the preview row. Ticks are shown only for the current user's latest direct message; the UI does not infer read state for groups or channels.
+ConversationListController exposes the actual message creation time at the upper-right of the title row and one/two read ticks at the lower-right of the preview row. Peer read cursors are projected from conversation_read_state; one tick means sent/unread, two ticks mean read. The existing showRead privacy preference suppresses the sidebar ticks and avoids the peer-cursor query. Group/channel rows do not claim direct-message read receipts. Read-state Realtime events are accepted only for conversations in the current membership projection, allowing peer reads to refresh the two-tick state.
 
 ## Message action sheet
 
@@ -89,5 +89,5 @@ GitHub Actions build and verification workflows were triggered on main. At the t
 2. Run the full repository test/build workflow and inspect failures rather than treating queued status as success.
 3. Exercise repeated open/close/reopen of the same direct chat in a real browser, including switching to a second chat and back.
 4. Exercise a channel with avatar storage failure and a channel where optional polls are unavailable.
-5. Confirm read ticks against two real accounts and the deployed conversation_read_state RLS policy; Realtime now subscribes to visible read-state changes without a user_id filter and locally ignores conversations outside the user's membership projection.
+5. Confirm read ticks against two real accounts and the deployed conversation_read_state RLS policy; Realtime now subscribes to visible read-state changes without a user_id filter and locally ignores conversations outside the user's membership projection. Verify that showRead=false suppresses ticks and the peer-cursor query.
 6. Confirm the final Pages/Cloudflare artifact contains the updated CSS and JS chunks.
