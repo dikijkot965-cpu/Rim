@@ -1,9 +1,21 @@
 # RIM digital economy — architecture baseline
 
-Date: 2026-12-08  
+Date: 2026-12-20  
 Baseline: `main`; financial-domain implementation is additive. RIN/model orchestration is excluded.
 
-## Decision
+## Current implementation status — 2026-12-20
+
+The 2026-12-08 section below records the original design baseline; it is not a statement that the current repository still lacks persistence or RPCs.
+
+- The repository now contains the financial core, currency/account/ledger domain modules, Supabase repositories and authenticated financial RPCs.
+- Versioned migrations exist for the financial core, exchange and bank directory. The exact deployed Supabase state must still be checked against the production migration ledger before any release or schema promotion.
+- The banking workspace currently supports bank discovery and bank-product management.
+- Deposit and loan contract RPCs and private contract tables are being added as a staged proposal in `supabase/staged/bank-contracts-v1.sql`. The application/repository adapters and PostgreSQL 17 lifecycle fixture are documented in [FINANCIAL_BANK_CONTRACTS_STAGED.md](FINANCIAL_BANK_CONTRACTS_STAGED.md).
+- The staged bank-contract SQL is not a production migration and is not included in the executable `supabase/migrations/` directory. CI applies it only to a disposable database.
+- Customer-facing contract forms, bank review controls and production migration promotion remain outstanding.
+- The economy remains a closed-loop virtual ledger. No real-money funding, cash-out, payment-provider settlement or external securities custody is implemented.
+
+## Original decision (2026-12-08)
 
 RIM's economy is a separate modular domain inside the existing messenger. Its source of truth will be an append-only double-entry journal, not independently mutable wallet balances. The initial code increment implements pure exact-arithmetic and journal invariants only; it does not yet create persistent accounts, issue currencies, expose financial RPCs, or alter production Supabase.
 
