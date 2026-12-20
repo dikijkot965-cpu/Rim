@@ -247,6 +247,14 @@ This addendum supersedes older migration-count and deployment snapshots above wh
 - RIM build and verification run 4502 succeeded on application commit `aa6b736120eeefc5a6a2c337777de5b9340b6328` (job `verify-build-package` and `publish-main` both succeeded). Pages build/deployment run `50620381157` succeeded for current `main` HEAD. This proves the configured CI and Pages publication workflows completed; it does not prove Android-device acceptance or every live user journey.
 - Open PR #98 (Telegram publication controls) is 47 commits ahead and 39 behind `main`; it is not safe to merge wholesale. Its migration `20261220153000` is not in the live migration ledger. Open PR #93 is 54 commits ahead and 2,095 behind; do not merge the branch wholesale.
 
+### Cloudflare deployment target
+
+- Read-only Cloudflare account inventory: **0 Pages projects**, **0 zones**, and **0 Worker custom domains** were returned for the connected account. The account-level `workers.dev` subdomain is `dikijkot965`.
+- A static-assets Worker named `rim` exists; its latest active deployment is version **352**, created 2026-12-06, with 100% traffic assigned to that version and `workers.dev` enabled. The Worker has no module entrypoint or bindings in its inspected settings.
+- A separate legacy Worker `russian-imperial-messenger-rim` exists at version 1. No Worker named `rim-messenger` exists.
+- Repository `wrangler.jsonc` declares `name: rim-messenger`; `npm run deploy:worker` invokes the pinned Wrangler deployment using that config. Running it as-is would target/create `rim-messenger`, not update the existing `rim` Worker. The repository's `docs/CLOUDFLARE_DEPLOYMENT.md` explicitly warns that an existing Worker with a different name must be reconciled before deployment.
+- No Cloudflare resource was created, modified, or deployed during this audit. GitHub Pages workflow success is not evidence that a Cloudflare Pages project or custom production hostname is configured. The actual user-facing hostname and intended Worker target must be established before a production deployment.
+
 ### Live Supabase production evidence
 
 - The active RIM application project is `xxvcsaomkyknudoaixbs` (`Императорский Мессенджер`). A separate project `rmfjdzlybnuxywnqhcaj` is RIM Studio and must not be confused with the messenger database.
