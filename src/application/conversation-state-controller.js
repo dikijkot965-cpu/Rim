@@ -276,6 +276,10 @@ export class ConversationStateController {
     const rows = this.getConversations?.() || [];
     const chat = rows.find(row => row?._rimEntityKind !== 'channel' && row?.type !== 'channel' && String(row.id) === String(message.conversation_id));
     if (!chat) return;
+    // Server-side legacy message events are not the source of truth for
+    // device-local E2E conversations. Their decrypted preview is maintained
+    // by the local E2E/outbox projection instead.
+    if (chat.is_secret === true || chat.e2e_mode === 'required') return;
 
     if (event === 'INSERT') {
       applyLatestMessage(chat, {
