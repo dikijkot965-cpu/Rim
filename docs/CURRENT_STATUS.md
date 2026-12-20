@@ -1,16 +1,16 @@
 ## Production migration reconciliation — 2026-12-20
 
-- Live Supabase `schema_migrations`: **216 applied migrations**.
-- Repository `supabase/migrations`: **219 versioned SQL sources** (216 applied, 3 explicitly pending).
-- Applied-version parity: **216/216**; missing applied sources: **0**; pending local migrations: **3**.
+- Live Supabase `schema_migrations`: **219 applied migrations**.
+- Repository `supabase/migrations`: **220 versioned SQL sources** (219 applied, 1 explicitly pending).
+- Applied-version parity: **219/219**; missing applied sources: **0**; pending local migrations: **1**.
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
 - First production security posture snapshot saved as `47c11a63-d097-410d-b48b-7992f1208934`: 9 checks, 6 pass, 3 warnings, 0 errors. All 212 public tables have RLS; no anon-executable SECURITY DEFINER functions or unpinned SECURITY DEFINER search paths were found.
 - `20261220003600_rim_telegram_channel_bridge_bidirectional.sql` is pending and has not been applied to production; it belongs to the Telegram bridge workstream.
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
-- `20261220120000_rim_zladen_instruction_and_reply_order.sql` is explicitly tracked as pending and has not been applied to production; it belongs to a separate Zlydya workstream.
-- `20261220130000_rim_conversation_activity_monotonic.sql` is explicitly tracked as pending and has not been applied to production; it prevents out-of-order queued/imported messages from moving chat-list activity backwards and backfills any stale watermark.
+- `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
+- `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
@@ -61,8 +61,8 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 217 applied production migrations; 220 local SQL sources; 217 exact version matches; 3 pending migrations; db push blocked.
-- Pending local migrations: 3 (`20261220003600` bidirectional Telegram channel bridge; `20261220120000` Zlydya instruction/reply ordering; `20261220130000` monotonic conversation activity watermark). All remain unapplied pending isolated replay and production schema-equivalence checks.
+- Production migration ledger: 219 applied production migrations; 220 local SQL sources; 219 exact version matches; 1 pending migration; db push blocked.
+- Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
 - Zlydya Russian-first command runtime and reply-parent trigger: production migrations `20261218083541`, `20261218084124` and `20261218084224` are applied; production transaction smoke verified reply-parent attachment for eight safe command-response prefixes. Secret conversations are now explicitly blocked in the group console.
 - Latest applied production migration: `20261219191823_rim_security_audit_lab_and_e2e_lab_events`; `db_push_allowed=false`.
