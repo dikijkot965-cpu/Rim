@@ -319,3 +319,18 @@ test('channel shell remains available when avatar signing rejects', async () => 
   assert.equal(result.value.avatarUrl, '');
   assert.equal(result.value.posts[0].body, 'Текст канала');
 });
+
+
+test('channel shell keeps core posts visible when optional polls query fails', async () => {
+  const client = createClient({
+    channel: { id: 'ch-optional-panel', title: 'Основная лента', owner_id: 'owner' },
+    membership: { role: 'member' },
+    posts: [{ id: 'p-core', author_id: 'owner', body: 'Основной текст', created_at: '2026-12-20T10:00:00Z' }],
+    failTable: 'channel_polls'
+  });
+  const result = await new ChannelFeedRepository(client).getShell('ch-optional-panel', 'member-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.posts[0].body, 'Основной текст');
+  assert.deepEqual(result.value.polls, []);
+  assert.ok(result.value.degraded.some(item => item.component === 'polls'));
+});
