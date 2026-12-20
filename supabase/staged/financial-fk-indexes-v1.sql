@@ -1,5 +1,5 @@
 -- STAGED PERFORMANCE PATCH — NOT APPLIED TO PRODUCTION.
--- Source: read-only production FK/index audit on 2026-12-10.
+-- Source: read-only production FK/index audit on 2026-12-20.
 -- Do not run until the repository's full schema-diff/local-replay release gate is cleared.
 -- All statements are additive and idempotent; no table rows or balances are modified.
 
@@ -35,6 +35,11 @@ create index if not exists exchange_trades_seller_user_id_idx
 
 create index if not exists financial_accounts_currency_code_idx
   on rim_private.financial_accounts(currency_code);
+
+create index if not exists financial_cash_requests_currency_code_idx
+  on rim_private.financial_cash_requests(currency_code);
+create index if not exists financial_cash_requests_hold_id_idx
+  on rim_private.financial_cash_requests(hold_id);
 create index if not exists financial_currencies_issuer_user_id_idx
   on rim_private.financial_currencies(issuer_user_id);
 create index if not exists financial_entries_currency_code_idx
