@@ -30,6 +30,8 @@ on:
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'supabase/staged/bank-contracts-v1.sql'
       - 'tests/sql/bank-contracts.integration.sql'
+      - 'tests/sql/bank-contracts-concurrency.integration.sh'
+      - 'tests/bank-contract-concurrency.test.js'
       - 'tests/banking-contracts-migration-contract.test.js'
       - 'supabase/staged/central-bank-policy-v1.sql'
       - 'tests/bank-deposit-contract-migration.test.js'
@@ -78,6 +80,8 @@ on:
       - 'supabase/migrations/20261209063034_rim_banking_directory_v1.sql'
       - 'supabase/staged/bank-contracts-v1.sql'
       - 'tests/sql/bank-contracts.integration.sql'
+      - 'tests/sql/bank-contracts-concurrency.integration.sh'
+      - 'tests/bank-contract-concurrency.test.js'
       - 'tests/banking-contracts-migration-contract.test.js'
       - 'supabase/staged/central-bank-policy-v1.sql'
       - 'tests/bank-deposit-contract-migration.test.js'
@@ -164,6 +168,14 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_bank_contracts_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/bank-contracts.integration.sql
+
+      - name: Exercise bank deposit idempotency and double-spend protection with concurrent PostgreSQL sessions
+        env:
+          PGPASSWORD: postgres
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGDATABASE: rim_bank_contracts_test
+        run: bash tests/sql/bank-contracts-concurrency.integration.sh
 
       - name: Exercise owner-issued currency lifecycle on isolated PostgreSQL 17
         env:
