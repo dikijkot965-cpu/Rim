@@ -69,6 +69,12 @@ test('finance workspace is an accessible Tools surface with transaction history'
   assert.match(financeSurface, /bankLoanInstallmentsCache/);
   assert.match(financeSurface, /canManageLoans =/);
   assert.match(financeSurface, /credit_manager/);
+  assert.match(financeSurface, /data-bank-governance/);
+  assert.match(financeSurface, /data-bank-member-add/);
+  assert.match(financeSurface, /bankingService\\.addMember/);
+  assert.match(financeSurface, /bankingService\\.listMembers/);
+  assert.match(financeSurface, /bankingService\\.getAudit/);
+  assert.match(financeSurface, /refreshBankGovernance/);
   assert.match(financeSurface, /availableBanks = banks\.filter/);
   assert.doesNotMatch(financeSurface, /Договоры пока не открываются/);
   assert.match(financeSurface, /calculateDepositMaturity/);
