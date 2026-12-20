@@ -365,3 +365,48 @@ test('renderer cache is scoped to the active conversation', async () => {
   assert.doesNotMatch(html, /Первый чат/);
   renderer.dispose();
 });
+
+
+test('a normal message tap opens the complete action sheet', async () => {
+  const handlers = {};
+  const root = {
+    innerHTML: '', scrollHeight: 0, scrollTop: 0, clientHeight: 0,
+    addEventListener(type, handler) { handlers[type] = handler; },
+    removeEventListener() {},
+    contains() { return true; }
+  };
+  const panel = { style: {}, focus() {} };
+  let appendedSheet = null;
+  const documentRef = {
+    body: { appendChild(node) { appendedSheet = node; } },
+    documentElement: { clientWidth: 400, clientHeight: 700 },
+    getElementById(id) { return id === 'messages' ? root : null; },
+    createElement() {
+      return {
+        style: {}, dataset: {},
+        querySelector(selector) { return selector === '.rim-msg-sheet-panel' ? panel : null; },
+        addEventListener() {}
+      };
+    }
+  };
+  const renderer = new MessageListRenderer({
+    client: {}, getUser: () => ({ id: 'me' }), getMessages: () => [],
+    getActiveConversation: () => ({ id: 'dm-1', type: 'direct' }),
+    documentRef, windowRef: { innerWidth: 400, innerHeight: 700, getSelection: () => '' }
+  });
+  await renderer.render();
+  const message = {
+    dataset: { id: 'message-1' },
+    classList: { contains: () => true }
+  };
+  handlers.click({
+    target: { closest(selector) { return selector === '.message[data-id]' ? message : null; } }
+  });
+  assert.ok(appendedSheet);
+  assert.equal(appendedSheet.id, 'rimMsgSheet');
+  assert.match(appendedSheet.innerHTML, /data-rim-msg-action="reply"/);
+  assert.match(appendedSheet.innerHTML, /data-rim-msg-action="forward"/);
+  assert.match(appendedSheet.innerHTML, /data-rim-emoji-open/);
+  assert.match(appendedSheet.innerHTML, /aria-label="Копировать"/);
+  renderer.dispose();
+});
