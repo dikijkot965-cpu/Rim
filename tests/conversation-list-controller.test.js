@@ -453,3 +453,43 @@ test('empty conversation does not display its creation date as a message send ti
     last_message_at: null
   }), '');
 });
+
+
+test('unresolved direct peer identity is resolved before the first sidebar paint', async () => {
+  let releasePeers;
+  let stored = [];
+  const paintedNames = [];
+  const rows = [{ id: 'dm-current', type: 'direct', title: 'Личная переписка' }];
+  const controller = new ConversationListController({
+    repository: {
+      async listForUser() { return { ok: true, value: rows }; },
+      getDirectPeers() {
+        return new Promise(resolve => { releasePeers = resolve; });
+      }
+    },
+    getConversations: () => stored,
+    setConversations: value => { stored = value; },
+    getUser: () => ({ id: 'account-current' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: {}
+  });
+  controller.paintList = () => { paintedNames.push(controller.conversationTitle(stored[0])); };
+  controller.ensureFavoritesRow = () => {};
+  controller.refresh = async () => {};
+
+  const loading = controller.load();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof releasePeers, 'function');
+  assert.deepEqual(paintedNames, [], 'an unresolved generic label must not be painted as the peer name');
+
+  releasePeers({
+    ok: true,
+    value: { 'dm-current': { id: 'peer-current', display_name: 'Актуальное имя', username: 'current' } }
+  });
+  const result = await loading;
+  assert.equal(result[0].other_profile.display_name, 'Актуальное имя');
+  assert.ok(paintedNames.length > 0);
+  assert.ok(paintedNames.every(name => name === 'Актуальное имя'));
+});
