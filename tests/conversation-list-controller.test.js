@@ -453,3 +453,16 @@ test('empty conversation does not display its creation date as a message send ti
     last_message_at: null
   }), '');
 });
+
+
+test('sidebar does not project legacy read ticks for device-local E2E chats', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => null }, windowRef: {}
+  });
+  assert.equal(controller.lastMessageTicks({
+    id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
+    _rimLastMessageSenderId: 'me', _rimLastMessageRead: true
+  }), '');
+});
