@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261220120000_rim_zladen_instruction_and_reply_order.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql', import.meta.url), 'utf8');
 
 test('Zlydya replies are threaded and timestamped after their source message', () => {
   assert.match(migration, /new\.reply_to_message_id\s*:=\s*v_source_id/);
