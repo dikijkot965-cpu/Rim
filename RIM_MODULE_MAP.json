@@ -285,7 +285,8 @@
       "supabase/migrations/20261220053400_rim_channel_comment_replies.sql",
       "supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql",
       "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
-      "supabase/staged/central-bank-policy-v1.sql"
+      "supabase/staged/central-bank-policy-v1.sql",
+      "supabase/migrations/20261220153000_rim_telegram_channel_publication_controls.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -389,14 +390,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 219,
-      "repository_sources": 220,
+      "repository_sources": 221,
       "exact_matches": 219,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 1,
+      "unregistered_local_versions": 2,
       "db_push_allowed": false,
       "latest_version": "20261220091432",
-      "pending_local_versions": 1
+      "pending_local_versions": 2
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1147,14 +1148,14 @@
   },
   "production_migration_ledger": {
     "applied": 219,
-    "repository_sources": 220,
+    "repository_sources": 221,
     "exact_matches": 219,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 1,
+    "unregistered_local_versions": 2,
     "db_push_allowed": false,
     "latest_version": "20261220091432",
-    "pending_local_versions": 1
+    "pending_local_versions": 2
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
