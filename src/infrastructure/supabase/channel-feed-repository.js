@@ -99,7 +99,8 @@ export class ChannelFeedRepository {
         ? this.client.storage.from('avatars').createSignedUrl(channel.avatar_path, 1800)
         : Promise.resolve({ data: null, error: null }),
       this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId),
-      this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator'])
+      this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).in('role', ['admin', 'moderator']),
+      this.client.from('channel_telegram_settings').select('protect_content,show_author_signatures,reaction_mode,allowed_reactions').eq('channel_id', channelId).maybeSingle()
     ]);
 
     if (membershipResult.error) return Err(membershipResult.error);
@@ -117,7 +118,7 @@ export class ChannelFeedRepository {
     await signPostMedia(this.client, [...posts, ...(Array.isArray(pinnedResult.data) ? pinnedResult.data : [])]);
 
     return Ok({
-      channel,
+      channel: { ...channel, telegram_settings: telegramSettingsResult?.data || { protect_content: false, show_author_signatures: true, reaction_mode: 'all', allowed_reactions: ['👍', '❤️', '🔥', '👏', '🎉'] } },
       membership,
       posts,
       hasMorePosts: posts.length === this.postLimit,
