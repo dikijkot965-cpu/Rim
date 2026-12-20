@@ -384,14 +384,14 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 216,
-      "repository_sources": 219,
-      "exact_matches": 216,
+      "applied": 217,
+      "repository_sources": 220,
+      "exact_matches": 217,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 3,
       "db_push_allowed": false,
-      "latest_version": "20261220053400",
+      "latest_version": "20261220070647",
       "pending_local_versions": 3
     },
     "latest_ci": {
