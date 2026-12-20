@@ -1,5 +1,31 @@
 import { createDepositProduct, createLoanProduct } from '../domain/banking.js';
 
+const MAX_BANK_MINOR_UNITS = 9223372036854775807n;
+const BANK_IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{8,200}$/;
+
+function positiveBankAmount(value, label) {
+  let amount;
+  if (typeof value === 'bigint') {
+    amount = value;
+  } else if (typeof value === 'number' && Number.isSafeInteger(value)) {
+    amount = BigInt(value);
+  } else if (typeof value === 'string' && /^(?:0|[1-9]\d*)$/.test(value)) {
+    amount = BigInt(value);
+  } else {
+    throw new TypeError(`${label} must be an integer minor-unit amount.`);
+  }
+  if (amount <= 0n || amount > MAX_BANK_MINOR_UNITS) {
+    throw new RangeError(`${label} is outside the supported positive bigint range.`);
+  }
+  return amount;
+}
+
+function bankIdempotencyKey(value) {
+  const key = String(value ?? '');
+  if (!BANK_IDEMPOTENCY_KEY.test(key)) throw new TypeError('A valid idempotency key is required.');
+  return key;
+}
+
 /** Authenticated application boundary for bank directory and product management. */
 export class BankingService {
   constructor({ repository, getUser } = {}) {
@@ -120,6 +146,106 @@ export class BankingService {
         throw new RangeError('Bank audit requires an identifier and a limit from 1 to 100.');
       }
       return this.repository.getAudit(id, limit);
+    });
+  }
+
+  openDeposit(input = {}) {
+    return this.#run(() => {
+      const productId = String(input.productId ?? '').trim();
+      if (!productId || productId.length > 200) throw new TypeError('A valid deposit product is required.');
+      const amountMinorUnits = positiveBankAmount(input.amountMinorUnits, 'Deposit amount');
+      const idempotencyKey = bankIdempotencyKey(input.idempotencyKey);
+      return this.repository.openDeposit({ productId, amountMinorUnits, idempotencyKey });
+    });
+  }
+
+  listMyDeposits() { return this.#run(() => this.repository.listMyDeposits()); }
+
+  closeDeposit(input = {}) {
+    return this.#run(() => {
+      const contractId = String(input.contractId ?? '').trim();
+      if (!contractId || contractId.length > 200) throw new TypeError('A valid deposit contract is required.');
+      return this.repository.closeDeposit({ contractId, idempotencyKey: bankIdempotencyKey(input.idempotencyKey) });
+    });
+  }
+
+  applyForLoan(input = {}) {
+    return this.#run(() => {
+      const productId = String(input.productId ?? '').trim();
+      const amountMinorUnits = positiveBankAmount(input.amountMinorUnits, 'Loan amount');
+      const firstDueAt = String(input.firstDueAt ?? '');
+      const dueDate = new Date(firstDueAt + 'T00:00:00.000Z');
+      const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
+      if (!productId || productId.length > 200 || !/^\d{4}-\d{2}-\d{2}$/.test(firstDueAt)
+          || !Number.isFinite(dueDate.getTime()) || dueDate.toISOString().slice(0, 10) !== firstDueAt
+          || dueDate < today) {
+        throw new TypeError('A valid loan product and non-past first due date are required.');
+      }
+      return this.repository.applyForLoan({
+        productId, amountMinorUnits, firstDueAt, idempotencyKey: bankIdempotencyKey(input.idempotencyKey)
+      });
+    });
+  }
+
+  listMyLoanApplications() { return this.#run(() => this.repository.listMyLoanApplications()); }
+
+  listLoanApplications(bankId) {
+    return this.#run(() => {
+      const id = String(bankId ?? '').trim();
+      if (!id || id.length > 200) throw new TypeError('A valid bank identifier is required.');
+      return this.repository.listLoanApplications(id);
+    });
+  }
+
+  reviewLoanApplication(input = {}) {
+    return this.#run(() => {
+      const applicationId = String(input.applicationId ?? '').trim();
+      const decision = String(input.decision ?? '');
+      const note = String(input.note ?? '').trim();
+      if (!applicationId || applicationId.length > 200 || !['approve', 'decline'].includes(decision) || note.length > 1000) {
+        throw new TypeError('Loan application review details are invalid.');
+      }
+      return this.repository.reviewLoanApplication({
+        applicationId, decision, note, idempotencyKey: bankIdempotencyKey(input.idempotencyKey)
+      });
+    });
+  }
+
+  listMyLoans() { return this.#run(() => this.repository.listMyLoans()); }
+
+  listLoanInstallments(contractId) {
+    return this.#run(() => {
+      const id = String(contractId ?? '').trim();
+      if (!id || id.length > 200) throw new TypeError('A valid loan contract identifier is required.');
+      return this.repository.listLoanInstallments(id);
+    });
+  }
+
+  getLoanPayoffQuote(contractId) {
+    return this.#run(() => {
+      const id = String(contractId ?? '').trim();
+      if (!id || id.length > 200) throw new TypeError('A valid loan contract identifier is required.');
+      return this.repository.getLoanPayoffQuote(id);
+    });
+  }
+
+  payoffLoan(input = {}) {
+    return this.#run(() => {
+      const contractId = String(input.contractId ?? '').trim();
+      if (!contractId || contractId.length > 200) throw new TypeError('A valid loan contract identifier is required.');
+      return this.repository.payoffLoan({ contractId, idempotencyKey: bankIdempotencyKey(input.idempotencyKey) });
+    });
+  }
+
+  repayLoan(input = {}) {
+    return this.#run(() => {
+      const contractId = String(input.contractId ?? '').trim();
+      if (!contractId || contractId.length > 200) throw new TypeError('A valid loan contract identifier is required.');
+      return this.repository.repayLoan({
+        contractId,
+        amountMinorUnits: positiveBankAmount(input.amountMinorUnits, 'Repayment amount'),
+        idempotencyKey: bankIdempotencyKey(input.idempotencyKey)
+      });
     });
   }
 }

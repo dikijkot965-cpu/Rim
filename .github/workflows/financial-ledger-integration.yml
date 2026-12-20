@@ -1,4 +1,8 @@
 name: RIM financial ledger integration
+# Bank contract application/repository tests are included in the targeted CI path set.
+# Service-level tests enforce integer minor units and valid contract dates before RPC calls.
+# Keep this workflow aligned with the latest conversation-list regression baseline.
+# Bank contract RPC adapter tests are part of the full unit suite.
 
 on:
   workflow_dispatch:
@@ -9,9 +13,11 @@ on:
       - 'assets/css/rim-finance-workspace.css'
       - 'docs/RIM_USERNAME_MARKET.md'
       - 'src/application/marketplace-service.js'
+      - 'src/application/banking-service.js'
       - 'src/application/username-market-service.js'
       - 'src/composition/financial-surface.js'
       - 'src/infrastructure/supabase/marketplace-repository.js'
+      - 'src/infrastructure/supabase/banking-repository.js'
       - 'src/infrastructure/supabase/username-market-repository.js'
       - 'supabase/archive/unapplied/20261213150000_rim_bank_deposit_contracts_v1.sql'
       - 'supabase/archive/unapplied/20261213170000_rim_bank_loan_contracts_v1.sql'
@@ -26,6 +32,7 @@ on:
       - 'tests/bank-deposit-contract-migration.test.js'
       - 'tests/bank-loan-contract-migration.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
+      - 'tests/banking-contract-service.test.js'
       - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/financial-entry-surface.test.js'
       - 'tests/marketplace-escrow-migration.test.js'
@@ -51,9 +58,11 @@ on:
       - 'assets/css/rim-finance-workspace.css'
       - 'docs/RIM_USERNAME_MARKET.md'
       - 'src/application/marketplace-service.js'
+      - 'src/application/banking-service.js'
       - 'src/application/username-market-service.js'
       - 'src/composition/financial-surface.js'
       - 'src/infrastructure/supabase/marketplace-repository.js'
+      - 'src/infrastructure/supabase/banking-repository.js'
       - 'src/infrastructure/supabase/username-market-repository.js'
       - 'supabase/archive/unapplied/20261213150000_rim_bank_deposit_contracts_v1.sql'
       - 'supabase/archive/unapplied/20261213170000_rim_bank_loan_contracts_v1.sql'
@@ -68,6 +77,7 @@ on:
       - 'tests/bank-deposit-contract-migration.test.js'
       - 'tests/bank-loan-contract-migration.test.js'
       - 'tests/banking-directory-migration-contract.test.js'
+      - 'tests/banking-contract-service.test.js'
       - 'tests/central-bank-policy-migration-contract.test.js'
       - 'tests/financial-entry-surface.test.js'
       - 'tests/marketplace-escrow-migration.test.js'
