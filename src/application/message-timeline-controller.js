@@ -157,6 +157,7 @@ export class MessageTimelineController {
           if (persisted?.length) cached = persisted;
         } finally { if (timer != null) clearTimeout(timer); }
       }
+      if (!this.isRequestCurrent(conversation, generation, userId)) return;
       if (!cached?.length) throw result.error;
       if (!this.isRequestCurrent(conversation, generation, userId)) return;
       this.setMessages(cached); this.hasOlder = false; this.offlineFallback = true;
