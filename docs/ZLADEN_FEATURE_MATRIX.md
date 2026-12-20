@@ -136,3 +136,12 @@
 ### Исправление порядка ответов
 
 Миграция `20261220120000_rim_zladen_instruction_and_reply_order.sql` выставляет для ответов Злыди время позже исходного сообщения и сохраняет `reply_to_message_id`. Это устраняет сортировку ответа выше пользовательского сообщения при совпадающих timestamp.
+
+## Production update — 2026-12-20
+
+- Production migration history is now **219/219 exact matches** for applied migrations. One unrelated local migration remains pending: bidirectional Telegram channel bridge delivery (`20261220003600`); broad `db push` remains disabled.
+- Migration `20261220091424_rim_zladen_instruction_reply_order` is applied. The exact phrase **«Злыдя инструкция»** is normalized to the dedicated instruction command and produces a Russian command guide in ordinary direct/group conversations where the bot is installed. Secret and E2E-required conversations remain excluded.
+- The same migration makes generated Zlydya replies reference the source message and sets a strictly later timestamp, so they render below the message they answer.
+- Migration `20261220091432_rim_conversation_activity_monotonic` is applied. The conversation activity trigger now keeps `last_message_at` monotonic and backfills stale/null activity watermarks.
+- Live database verification returned `/instruction` for the exact Russian phrase, found the instruction trigger installed, and found **zero** conversations whose persisted activity watermark is behind their latest message.
+- The guide explains command syntax, Russian aliases, moderation permissions, group rules/filters, command permissions, profile/community tools, polls/reminders, supported mini-games, internal-only tokens and clans. Use `/help <команда>` for command-specific details. It distinguishes the internal token system from real money and does not imply full Iris compatibility.
