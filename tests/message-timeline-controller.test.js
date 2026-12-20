@@ -240,3 +240,33 @@ test('reopening a conversation waits for the previous Realtime channel teardown'
   assert.deepEqual(attached, ['rim-message-timeline-c1', 'rim-message-timeline-c1']);
   assert.equal(f.controller.channelId, 'c1');
 });
+
+
+test('latest history renders without waiting for offline IndexedDB persistence', async () => {
+  let renderCompleted = false;
+  let releaseCacheRead;
+  const conversation = { id: 'c1', type: 'direct', e2e_mode: 'off' };
+  const controller = new MessageTimelineController({
+    repository: {
+      async getLatest() {
+        return { ok: true, value: [{ id: 'm1', conversation_id: 'c1', body: 'server history', created_at: '2026-11-13T10:00:00Z' }] };
+      }
+    },
+    getConversation: () => conversation,
+    getMessages: () => [],
+    setMessages() {},
+    render: async () => { renderCompleted = true; },
+    offlineCache: {
+      read: () => new Promise(resolve => { releaseCacheRead = resolve; }),
+      async write() { return true; }
+    },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn() {} }
+  });
+
+  const rows = await controller.loadLatest();
+  assert.equal(renderCompleted, true);
+  assert.equal(rows[0].id, 'm1');
+  assert.equal(typeof releaseCacheRead, 'function');
+  releaseCacheRead([]);
+});
