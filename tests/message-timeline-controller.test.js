@@ -318,3 +318,72 @@ test('a timed-out history refresh falls back to the remembered direct-message sn
   await new Promise(resolve => setTimeout(resolve, 130));
   assert.equal(f.controller.offlineFallback, true, 'background timeout should mark the cached view as offline');
 });
+
+
+test('a history request cannot publish account A messages after switching to account B in the same conversation', async () => {
+  let user = { id: 'account-a' };
+  let release;
+  let rows = [];
+  let renders = 0;
+  const conversation = { id: 'shared-conversation-id', type: 'direct' };
+  const controller = new MessageTimelineController({
+    repository: { async getLatest() { return new Promise(resolve => { release = resolve; }); } },
+    getConversation: () => conversation,
+    getMessages: () => rows,
+    setMessages: value => { rows = value; },
+    getUser: () => user,
+    render: async () => { renders += 1; },
+    logger: { warn() {} }
+  });
+  const pending = controller.loadLatest();
+  await Promise.resolve();
+  user = { id: 'account-b' };
+  release({ ok: true, value: [{ id: 'private-a', conversation_id: conversation.id, body: 'account A private message', created_at: '2026-12-20T10:00:00Z' }] });
+  await pending;
+  assert.deepEqual(rows, []);
+  assert.equal(renders, 0);
+});
+
+test('a cached background refresh cannot overwrite the current account after an account switch', async () => {
+  let user = { id: 'account-a' };
+  let rows = [{ id: 'cached-a', conversation_id: 'same-id', body: 'account A cache', created_at: '2026-12-20T10:00:00Z' }];
+  let release;
+  let renders = 0;
+  const conversation = { id: 'same-id', type: 'direct' };
+  const controller = new MessageTimelineController({
+    repository: { async getLatest() { return new Promise(resolve => { release = resolve; }); } },
+    getConversation: () => conversation,
+    getMessages: () => rows,
+    setMessages: value => { rows = value; },
+    getUser: () => user,
+    render: async () => { renders += 1; },
+    logger: { warn() {} }
+  });
+  controller.rememberRows(conversation, rows, 'account-a');
+  await controller.loadLatest();
+  assert.equal(renders, 1);
+  user = { id: 'account-b' };
+  release({ ok: true, value: [{ id: 'fresh-a', conversation_id: conversation.id, body: 'private account A refresh', created_at: '2026-12-20T10:01:00Z' }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(rows[0].id, 'cached-a');
+  assert.equal(renders, 1);
+});
+
+test('Realtime subscription is rebound for a new account even when the conversation id is unchanged', async () => {
+  let user = { id: 'account-a' };
+  const f = fixture();
+  f.controller.getUser = () => user;
+  const attached = [];
+  let removed = 0;
+  f.controller.repository.client.channel = name => {
+    attached.push(name);
+    return { on() { return this; }, subscribe() { return this; } };
+  };
+  f.controller.repository.client.removeChannel = async () => { removed += 1; };
+  await f.controller.subscribe();
+  user = { id: 'account-b' };
+  await f.controller.subscribe();
+  assert.deepEqual(attached, ['rim-message-timeline-c1', 'rim-message-timeline-c1']);
+  assert.equal(removed, 1);
+  assert.equal(f.controller.channelUserId, 'account-b');
+});
