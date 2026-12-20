@@ -15,6 +15,9 @@ test('channel settings expose Telegram-style publication controls only to manage
   assert.match(manager, /data-rim-cs-action="save-publication"/);
   const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
   assert.match(css, /\.rim-cs-publication-card/);
+  const admin = renderChannelSettingsShell({ id: 'c1', title: 'RIM' }, { canManagePublicationSettings: true });
+  assert.match(admin, /data-rim-cs-tab="publication"/);
+  assert.doesNotMatch(admin, /data-rim-cs-tab="access"/);
   const subscriber = renderChannelSettingsShell({ id: 'c1', title: 'RIM' });
   assert.doesNotMatch(subscriber, /rimChProtectContent/);
   assert.doesNotMatch(subscriber, /save-publication/);
