@@ -5,6 +5,8 @@ import { ProfileRepository } from '../infrastructure/supabase/profile-repository
 import { ConversationListController } from '../application/conversation-list-controller.js';
 import { ConversationStateController } from '../application/conversation-state-controller.js';
 import { ConversationShellController } from '../application/conversation-shell-controller.js';
+import { ProfileRealtimeController } from '../application/profile-realtime-controller.js';
+import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 
 /**
  * @param {object} deps
@@ -22,6 +24,10 @@ export function bindConversationSessionSurface({
   logger,
   container,
   lifecycle,
+  events = null,
+  applyPeerAvatar = null,
+  getHeaderSequence = () => 0,
+  documentRef = globalThis.document,
   windowRef = globalThis.window
 } = {}) {
   const win = windowRef;
@@ -88,6 +94,23 @@ export function bindConversationSessionSurface({
     conversationShell.dispose?.();
   });
 
+  const profileRealtime = new ProfileRealtimeController({
+    client, getUser, getConversations, getActiveConversation, getMessages, conversationList,
+    conversationShell, avatarUrlFor, applyPeerAvatar, getHeaderSequence,
+    documentRef, windowRef: win, logger
+  });
+  container?.value?.('profileRealtime', profileRealtime);
+  profileRealtime.start();
+  conversationList.onPeersResolved = () => profileRealtime.sync();
+  const unsubscribeProfileConversation = events?.on?.('conversation.opened', () => profileRealtime.sync());
+  const unsubscribeProfileAuth = bindAuthStateSubscription(client, event => {
+    if (event === 'SIGNED_OUT') void profileRealtime.removeAllChannels();
+    else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') void profileRealtime.sync();
+  }, logger, 'profile-realtime');
+  lifecycle?.add?.(() => unsubscribeProfileConversation?.());
+  lifecycle?.add?.(() => unsubscribeProfileAuth?.());
+  lifecycle?.add?.(() => profileRealtime.dispose());
+
   logger?.info?.('composition.conversationSessionSurface.bound', {});
-  return { conversationList, conversationState, conversationShell };
+  return { conversationList, conversationState, conversationShell, profileRealtime };
 }

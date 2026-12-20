@@ -372,6 +372,10 @@ const sessionSurface = bindConversationSessionSurface({
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,
   avatarUrlFor,
+  applyPeerAvatar,
+  getHeaderSequence: () => headerSequence,
+  events,
+  documentRef: document,
   notify: message => legacy.notify(message),
   logger,
   container,
@@ -780,6 +784,7 @@ const messageCommands = messageCommandsSurface.messageCommands;
 
 const unsubscribeTimelineAuth = bindAuthStateSubscription(legacy.db, event => {
   if (event === 'SIGNED_OUT' && !lifecycle.disposed) {
+    timeline.clearMemoryCache?.();
     lifecycle.timeout(() => {
       void timeline.unsubscribe().catch(error => logger.warn('timeline.signout.cleanup.failed', { message: error?.message }));
     }, 0);

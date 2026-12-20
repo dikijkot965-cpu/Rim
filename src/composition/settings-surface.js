@@ -386,7 +386,10 @@ export function bindSettingsSurface({
     const result = await profileController.saveFromDom();
     if (!result.ok) notify?.(result.error?.message || 'Ошибка сохранения профиля');
     else {
-      try { win.dispatchEvent?.(new win.Event('rim:profile-updated')); } catch { /* optional avatar refresh */ }
+      try {
+        const EventCtor = win.CustomEvent || globalThis.CustomEvent;
+        if (EventCtor) win.dispatchEvent?.(new EventCtor('rim:profile-updated', { detail: { profile: result.value } }));
+      } catch { /* optional realtime profile projection */ }
     }
     return result;
   };

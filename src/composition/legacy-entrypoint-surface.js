@@ -47,9 +47,12 @@ export function bindLegacyEntrypointSurface({
   });
 
   entrypoints.wrap('renderMessages', () => async function () {
+    // Message text is the critical path. Reactions, attachment URLs and receipts run in the background.
     await messageListRenderer.render();
-    await messageDecorations.decorate();
-    await readReceipts.render();
+    try { Promise.resolve(messageDecorations.decorate()).catch(error => logger?.warn?.('messages.decorations.background.failed', { message: error?.message || String(error) })); }
+    catch (error) { logger?.warn?.('messages.decorations.start.failed', { message: error?.message || String(error) }); }
+    try { Promise.resolve(readReceipts.render()).catch(error => logger?.warn?.('messages.receipts.background.failed', { message: error?.message || String(error) })); }
+    catch (error) { logger?.warn?.('messages.receipts.start.failed', { message: error?.message || String(error) }); }
   });
 
   const previousMarkRead = win.markConversationRead;
