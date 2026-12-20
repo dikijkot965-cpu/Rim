@@ -764,9 +764,14 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (depositTarget) depositTarget.innerHTML = depositRows.length ? depositRows.map(item => {
       const status = { active:'Действует', closed:'Закрыт' }[item.status] || item.status;
       const maturity = item.maturity_at ? new Date(item.maturity_at).toLocaleString('ru-RU') : '—';
-      const close = item.status === 'active'
-        ? '<button type="button" data-bank-deposit-close="' + escapeHTML(item.contract_id) + '">Закрыть вклад</button>'
-        : '';
+      const maturityReached = item.maturity_at && new Date(item.maturity_at).getTime() <= Date.now();
+      const canClose = item.status === 'active' && (item.early_withdrawal_allowed === true || maturityReached);
+      const close = canClose
+        ? '<button type="button" data-bank-deposit-close="' + escapeHTML(item.contract_id) + '">' +
+          (maturityReached ? 'Закрыть вклад' : 'Закрыть вклад досрочно') + '</button>'
+        : item.status === 'active'
+          ? '<small>Досрочное закрытие не предусмотрено условиями. Дата погашения: ' + escapeHTML(maturity) + '</small>'
+          : '';
       return '<article class="rim-finance-account"><div><strong>' + escapeHTML(item.product_name) +
         '</strong><small>' + escapeHTML(item.bank_name) + ' · ' + escapeHTML(status) + '</small></div>' +
         '<div class="rim-finance-balance">' + escapeHTML(money(item.principal_minor_units,item.fraction_digits,item.currency_code)) + '</div>' +
