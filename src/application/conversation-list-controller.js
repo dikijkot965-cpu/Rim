@@ -108,7 +108,11 @@ export class ConversationListController {
         chat?.type === 'direct' && !hasPeerIdentity(chat.other_profile) && !hasPeerIdentity(chat.peer_profile)
       );
       if (needsPeerIdentity) {
-        await this.resolveDirectPeers(result.value, userId, renderToken);
+        try {
+          await this.resolveDirectPeers(result.value, userId, renderToken);
+        } catch (error) {
+          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+        }
         if (sequence !== this.loadSequence || renderToken !== this.renderToken
           || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       }
