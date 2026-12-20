@@ -378,7 +378,10 @@ export function bindSettingsSurface({
     if (!result.ok) {
       logger?.warn?.('profile.load.failed', { message: result.error?.message });
     } else {
-      try { win.dispatchEvent?.(new win.Event('rim:profile-updated')); } catch { /* optional avatar refresh */ }
+      try {
+      const EventCtor = win.CustomEvent || globalThis.CustomEvent;
+      if (EventCtor) win.dispatchEvent?.(new EventCtor('rim:profile-updated', { detail: { profile: result.value } }));
+    } catch { /* optional profile projection refresh */ }
     }
     return result;
   };

@@ -8,5 +8,5 @@ test('public profile changes are in Supabase Realtime publication',()=>{
  const sql=readFileSync(join(root,'supabase/migrations/20261220112534_rim_profile_realtime_publication.sql'),'utf8');
  assert.match(sql,/alter publication supabase_realtime add table public\.profiles/i);
  assert.match(sql,/pg_publication_tables/);
- assert.doesNotMatch(sql,/add table public\\.profile_private_details/i);
+ assert.doesNotMatch(sql,/add table public\.profile_private_details/i);
 });

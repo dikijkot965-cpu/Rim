@@ -299,8 +299,10 @@ test('reopening a direct conversation paints the remembered timeline before the 
   const pending = f.controller.loadLatest();
   assert.deepEqual(f.rows.map(row => row.id), ['m1']);
   assert.equal(rendered, 1, 'the remembered timeline must render before the network response');
-  release({ ok: true, value: [{ id: 'm1', conversation_id: 'c1', body: 'fresh', created_at: '2026-11-13T10:00:00Z' }] });
   await pending;
+  await Promise.resolve();
+  release({ ok: true, value: [{ id: 'm1', conversation_id: 'c1', body: 'fresh', created_at: '2026-11-13T10:00:00Z' }] });
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(f.rows[0].body, 'fresh');
 });
 

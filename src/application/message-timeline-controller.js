@@ -65,6 +65,32 @@ export class MessageTimelineController {
     return this.offlineCache.write(userId, conversation, merged);
   }
 
+  async refreshCachedTimeline(conversation, generation, sequenceAtStart, userId, serverRequest) {
+    let timer = null;
+    let outcome;
+    try {
+      outcome = await Promise.race([serverRequest, new Promise(resolve => {
+        timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
+      })]);
+    } finally { if (timer != null) clearTimeout(timer); }
+    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось обновить историю переписки.') };
+    if (!result?.ok) {
+      this.offlineFallback = true;
+      this.logger?.warn?.('messages.timeline.refresh.failed', { conversationId: conversation.id, message: result.error?.message || String(result.error) });
+      await this.render();
+      return;
+    }
+    const rows = await this.mergeLocalRows(this.applyJournal(result.value, sequenceAtStart), conversation);
+    if (generation !== this.generation || String(this.getConversation()?.id) !== String(conversation.id)) return;
+    this.offlineFallback = false;
+    this.setMessages(rows);
+    this.rememberRows(conversation, rows, userId);
+    this.hasOlder = result.value.length === this.pageSize;
+    await this.render();
+    void this.persistOfflineRows(rows, conversation).catch(error => this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) }));
+  }
+
   async loadLatest() {
     const conversation = this.getConversation();
     if (!conversation?.id) return;
@@ -100,6 +126,12 @@ export class MessageTimelineController {
       this.setMessages(cached); this.hasOlder = false; this.offlineFallback = false;
       this.rememberRows(conversation, cached, userId);
       await this.render();
+      // Do not hold the conversation-open flow for a network refresh once a
+      // usable snapshot is visible. The server result reconciles in the background.
+      void this.refreshCachedTimeline(conversation, generation, sequenceAtStart, userId, serverRequest).catch(error => {
+        this.logger?.warn?.('messages.timeline.background_refresh.failed', { conversationId: conversation.id, message: error?.message || String(error) });
+      });
+      return cached;
     }
     if (!outcome) {
       let timer = null;
