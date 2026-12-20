@@ -12,7 +12,7 @@ language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 
 create table auth.users (id uuid primary key);
-create table public.channels (id uuid primary key, owner_id uuid not null);
+create table public.channels (id uuid primary key, owner_id uuid not null, is_public boolean not null default true);
 create table public.channel_members (
   channel_id uuid not null references public.channels(id),
   user_id uuid not null references auth.users(id),
@@ -43,10 +43,19 @@ create table public.channel_admin_action_log (
 
 create or replace function public.app_can_manage_channel(p_channel_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $$
+as $
   select exists(select 1 from public.channels c where c.id=p_channel_id and c.owner_id=auth.uid())
     or exists(select 1 from public.channel_members cm where cm.channel_id=p_channel_id and cm.user_id=auth.uid() and cm.role in ('admin','moderator'))
-$$;
+$;
+
+create or replace function public.app_can_view_channel(p_channel_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
+  select exists(select 1 from public.channels c where c.id=p_channel_id and (
+    c.is_public or c.owner_id=auth.uid()
+    or exists(select 1 from public.channel_members cm where cm.channel_id=p_channel_id and cm.user_id=auth.uid())
+  ))
+$;
 
 grant usage on schema public,auth to authenticated;
 grant execute on function auth.uid() to authenticated;
