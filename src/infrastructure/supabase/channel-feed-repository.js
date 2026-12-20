@@ -5,6 +5,10 @@ const DEFAULT_POLL_LIMIT = 20;
 const DEFAULT_COMMENT_LIMIT = 100;
 const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
 
+export function escapeChannelSearchPattern(value) {
+  return String(value ?? '').trim().replace(/[\\%_]/g, '\\const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;');
+}
+
 async function signPostMedia(client, posts) {
   const paths = [...new Set((posts || []).flatMap(post => [
     post?.image_path,
@@ -225,6 +229,24 @@ export class ChannelFeedRepository {
     if (profilesResult.error) return Err(profilesResult.error);
     const profiles = new Map((profilesResult.data || []).map(row => [String(row.id), row]));
     return Ok(members.map(row => ({ ...row, profile: profiles.get(String(row.user_id)) || {} })));
+  }
+
+  async searchPosts(channelId, query, { limit = 50 } = {}) {
+    const term = String(query ?? '').trim();
+    if (!channelId) return Err(new Error('Channel search requires a channel id.'));
+    if (term.length < 2 || term.length > 80) return Err(new Error('Поисковый запрос должен содержать от 2 до 80 символов.'));
+    const pattern = '%' + escapeChannelSearchPattern(term) + '%';
+    const result = await this.client.from('channel_posts')
+      .select('id,channel_id,author_id,body,image_path,media_items,created_at,edited_at,is_pinned,pinned_at,pinned_by')
+      .eq('channel_id', channelId)
+      .ilike('body', pattern)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(clamp(limit, 1, 50, 50));
+    if (result.error) return Err(result.error);
+    const posts = Array.isArray(result.data) ? result.data : [];
+    await signPostMedia(this.client, posts);
+    return Ok(posts);
   }
 
   async getChannelAssets(channelId, { limit = 60 } = {}) {
