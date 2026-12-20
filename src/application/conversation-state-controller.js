@@ -88,13 +88,14 @@ export class ConversationStateController {
       const latest = new Map();
       for (let offset = 0; offset < ids.length; offset += 200) {
         const batch = ids.slice(offset, offset + 200);
+        const limit = Math.min(1000, Math.max(100, batch.length * 5));
         const { data, error } = await this.client
           .from('chat_messages')
           .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
           .in('conversation_id', batch)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
-          .limit(Math.min(1000, Math.max(100, batch.length * 5)));
+          .limit(limit);
         if (error) throw error;
         if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
         for (const message of data || []) {
@@ -106,6 +107,31 @@ export class ConversationStateController {
             || (incomingTime === currentTime && String(message.id || '').localeCompare(String(current.id || '')) > 0)) {
             latest.set(key, message);
           }
+        }
+
+        // If a very active conversation fills the global page, older but
+        // otherwise quiet conversations can be absent from that page. Resolve
+        // only those missing IDs individually so their preview is not silently
+        // left stale/blank. The common path remains one bounded batch query.
+        if ((data || []).length >= limit && typeof this.repository?.getLatestMessage === 'function') {
+          const missing = batch.filter(id => !latest.has(String(id)));
+          let cursor = 0;
+          const workers = Array.from({ length: Math.min(this.maxConcurrentCounts, missing.length) }, async () => {
+            while (cursor < missing.length) {
+              const id = missing[cursor++];
+              try {
+                const result = await this.repository.getLatestMessage(id);
+                if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+                if (!result?.ok || !result.value) continue;
+                latest.set(String(id), result.value);
+              } catch (fallbackError) {
+                this.logger?.warn?.('conversations.activity.latest_fallback.failed', {
+                  conversationId: id, message: fallbackError?.message || String(fallbackError)
+                });
+              }
+            }
+          });
+          await Promise.all(workers);
         }
       }
       // Read ticks in the sidebar are meaningful only for direct chats and
