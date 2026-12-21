@@ -32,6 +32,10 @@ declare
   history_count bigint;
 begin
   perform set_config('request.jwt.claim.sub',admin::text,false);
+  if public.rim_rcb_can_manage_officials() is distinct from true then raise exception 'superadmin role check returned false'; end if;
+  perform set_config('request.jwt.claim.sub',viewer::text,false);
+  if public.rim_rcb_can_manage_officials() is distinct from false then raise exception 'non-superadmin passed RCB authority check'; end if;
+  perform set_config('request.jwt.claim.sub',admin::text,false);
   appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   replayed_appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   if appointment_id is distinct from replayed_appointment_id then
