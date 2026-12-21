@@ -26,10 +26,24 @@ begin
   for update;
 
   if not found then
-    if exists(select 1 from rim_private.financial_currencies where currency_code='LUNA') then
+    if exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and status='active') then
       return;
     end if;
     raise exception 'legacy_lun_currency_missing' using errcode='P0002';
+  end if;
+
+  if v_legacy.status='retired'
+     and not exists(select 1 from rim_private.financial_accounts where currency_code='LUN')
+     and exists(
+       select 1 from rim_private.financial_currencies c
+       where c.currency_code='LUNA' and c.status='active'
+         and c.name=v_legacy.name and c.symbol=v_legacy.symbol
+         and c.fraction_digits=v_legacy.fraction_digits
+         and c.max_supply_minor_units is not distinct from v_legacy.max_supply_minor_units
+         and c.total_supply_minor_units=v_legacy.total_supply_minor_units
+         and c.issuer_user_id=v_legacy.issuer_user_id
+     ) then
+    return;
   end if;
 
   if exists(select 1 from rim_private.financial_currencies where currency_code='LUNA') then
