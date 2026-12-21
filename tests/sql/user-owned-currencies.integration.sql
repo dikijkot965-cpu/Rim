@@ -1,18 +1,45 @@
 \set ON_ERROR_STOP on
-insert into rim_private.financial_currencies(currency_code,name,symbol,fraction_digits,status,issuer_user_id)
-values('LUN','Римская Луна','ℒ',2,'active','00000000-0000-4000-8000-000000000001')
-on conflict(currency_code) do nothing;
+\i supabase/migrations/20261213044742_rim_financial_cash_requests_v1.sql
+insert into rim_private.financial_currencies(currency_code,name,symbol,fraction_digits,status,allow_transfers,allow_trading,max_supply_minor_units,issuer_user_id)
+values('LUN','Римская Луна','ℒ',2,'active',true,false,1000000000,'00000000-0000-4000-8000-000000000001');
+insert into rim_private.financial_accounts(owner_type,owner_id,currency_code,account_type)
+values
+  ('central_bank','00000000-0000-4000-8000-000000000001','LUN','asset'),
+  ('user','00000000-0000-4000-8000-000000000002','LUN','liability');
+create temporary table expected_luna_account_ids on commit preserve rows as
+select id from rim_private.financial_accounts where currency_code='LUN';
+\i supabase/archive/unapplied/20261215120000_rim_luna_currency_code_normalization.sql
+
+do $luna_code_normalization$
+begin
+  if (select count(*) from expected_luna_account_ids)<>2 then
+    raise exception 'legacy LUN account fixture was not created';
+  end if;
+  if (select count(*) from expected_luna_account_ids e join rim_private.financial_accounts a on a.id=e.id and a.currency_code='LUNA')<>2 then
+    raise exception 'LUNA normalization did not preserve account UUIDs';
+  end if;
+  if exists(select 1 from rim_private.financial_accounts where currency_code='LUNA') then
+    raise exception 'legacy LUN accounts remain after normalization';
+  end if;
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and status='active' and name='Римская Луна') then
+    raise exception 'active LUNA catalogue entry was not created';
+  end if;
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and status='retired' and not allow_transfers and not allow_trading) then
+    raise exception 'legacy LUN was not retired safely';
+  end if;
+end
+$luna_code_normalization$;
 \i supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql
 
 do $platform_quote_currency$
 begin
-  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN' and allow_trading=true) then
-    raise exception 'platform LUN quote currency was not enabled';
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and allow_trading=true) then
+    raise exception 'platform LUNAA quote currency was not enabled';
   end if;
 end
 $platform_quote_currency$;
 
--- LUN is the platform quote unit enabled by the staged migration.
+-- LUNA is the platform quote unit enabled by the staged migration.
 
 set role authenticated;
 do $owner_currency_lifecycle$
@@ -63,8 +90,8 @@ begin
     raise exception 'admin bypassed the currency owner issuance path';
   exception when object_not_in_prerequisite_state then null; end;
   perform set_config('request.jwt.claim.sub',issuer::text,false);
-  v_market_id:=public.rim_exchange_create_market('USR2','LUN');
-  if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='LUN') then
+  v_market_id:=public.rim_exchange_create_market('USR2','LUNA');
+  if not exists(select 1 from public.rim_exchange_list_markets() m where m.market_id=v_market_id and m.base_currency_code='USR2' and m.quote_currency_code='LUNA') then
     raise exception 'issuer could not list their own currency';
   end if;
 end
