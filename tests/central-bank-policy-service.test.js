@@ -119,3 +119,12 @@ test('official-management permission is resolved from the server role-check RPC'
   assert.equal(result.value, true);
   assert.deepEqual(calls, ['canManageOfficials']);
 });
+
+test('repository reads superadmin capability only through the dedicated RPC', async () => {
+  const calls = [];
+  const repository = new CentralBankPolicyRepository({
+    rpc: async (name, args) => { calls.push({ name, args }); return { data:true, error:null }; }
+  });
+  assert.equal(await repository.canManageOfficials(), true);
+  assert.deepEqual(calls, [{ name:'rim_rcb_can_manage_officials', args:undefined }]);
+});
