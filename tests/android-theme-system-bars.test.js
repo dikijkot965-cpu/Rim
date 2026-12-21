@@ -21,4 +21,6 @@ test('Android system navigation bar follows the active RIM theme and disables fo
  assert.match(appearance,/RIMNativeTheme\?\.setSystemBars/);
  assert.match(bootstrap,/RIMNativeTheme\?\.setSystemBars/);
  assert.match(css,/padding-bottom:env\(safe-area-inset-bottom\)/);
+ assert.match(css,/body::after\{content:"";position:fixed/);
+ assert.match(appearance,/documentElement\.style\.backgroundColor/);
 });
