@@ -15,6 +15,8 @@ test('RCB authority is appointed only by the existing platform superadmin role',
   assert.match(sql, /p_role not in \('chair','policy_member','supervisor'\)/);
   assert.match(sql, /rcb_one_active_chair/);
   assert.match(sql, /rcb_appointment_owner_required/);
+  assert.match(sql, /create or replace function public\.rim_rcb_can_manage_officials\(\)/);
+  assert.match(sql, /r\.role='superadmin'/);
   assert.doesNotMatch(sql, /p_role\s*=\s*'superadmin'/i);
 });
 
@@ -52,4 +54,6 @@ test('private RCB tables have RLS and no direct client table privileges', () => 
   assert.match(sql, /revoke all on rim_private\.rcb_official_appointments,rim_private\.rcb_policy_decisions,rim_private\.rcb_audit_events from public,anon,authenticated/i);
   assert.match(sql, /revoke all on function public\.rim_rcb_record_policy_decision[\s\S]*from public,anon,authenticated/i);
   assert.match(sql, /grant execute on function public\.rim_rcb_record_policy_decision[\s\S]*to authenticated/i);
+  assert.match(sql, /revoke all on function public\.rim_rcb_can_manage_officials\(\) from public,anon,authenticated/i);
+  assert.match(sql, /grant execute on function public\.rim_rcb_can_manage_officials\(\) to authenticated/i);
 });
