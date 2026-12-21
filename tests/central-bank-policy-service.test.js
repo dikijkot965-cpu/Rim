@@ -128,3 +128,24 @@ test('repository reads superadmin capability only through the dedicated RPC', as
   assert.equal(await repository.canManageOfficials(), true);
   assert.deepEqual(calls, [{ name:'rim_rcb_can_manage_officials', args:undefined }]);
 });
+
+test('active-chair policy permission is resolved from the server capability RPC', async () => {
+  const calls = [];
+  const service = new CentralBankPolicyService({
+    repository: { canRecordPolicy: async () => { calls.push('canRecordPolicy'); return true; } },
+    getUser: async () => ({ id:'chair-user' })
+  });
+  const result = await service.canRecordPolicy();
+  assert.equal(result.ok, true);
+  assert.equal(result.value, true);
+  assert.deepEqual(calls, ['canRecordPolicy']);
+});
+
+test('repository reads active-chair policy capability only through its RPC', async () => {
+  const calls = [];
+  const repository = new CentralBankPolicyRepository({
+    rpc: async (name, args) => { calls.push({ name, args }); return { data:true, error:null }; }
+  });
+  assert.equal(await repository.canRecordPolicy(), true);
+  assert.deepEqual(calls, [{ name:'rim_rcb_can_record_policy', args:undefined }]);
+});
