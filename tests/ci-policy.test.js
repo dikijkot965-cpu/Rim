@@ -46,23 +46,27 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   const workflow = readWorkflow('iteration-180-build.yml');
   assert.ok(workflow.includes('permissions:\n  contents: read'), 'workflow default token must be read-only');
 
-  const verifyJob = workflow.split('  publish-main:')[0];
+  const verifyJob = workflow.split('  publish-browser-assets:')[0];
   assert.ok(verifyJob.includes('verify-build-package:'), 'verification job must exist');
   assert.ok(!verifyJob.includes('contents: write'), 'verification job must not receive write permissions');
   assert.ok(!verifyJob.includes('git push origin HEAD:main'), 'untrusted verification must not push to main');
   assert.ok(!verifyJob.includes('gh release create'), 'untrusted verification must not publish releases');
 
-  const publishJob = workflow.split('  publish-main:')[1] ?? '';
-  assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'publisher must run only for main pushes');
-  assert.ok(publishJob.includes('needs: verify-build-package'), 'publisher must wait for successful verification');
-  assert.match(publishJob, /permissions:\s+contents: write/, 'only publisher receives write permission');
-  assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'publisher must check out the exact verified source commit');
-  assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'publisher must consume verified build output');
-  assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher retains generated bundle publication');
-  assert.ok(publishJob.includes('gh release create'), 'trusted publisher creates a new release');
-  assert.ok(!publishJob.includes('gh release upload'), 'publisher must not upload over an existing release');
-  assert.ok(!publishJob.includes('--clobber'), 'publisher must not overwrite release assets');
+  const publishJob = workflow.split('  publish-browser-assets:')[1]?.split('  publish-main:')[0] ?? '';
+  assert.ok(publishJob.includes("if: github.event_name == 'push' && github.ref == 'refs/heads/main'"), 'browser publisher must run only for main pushes');
+  assert.ok(publishJob.includes('needs: verify-build-package'), 'browser publisher must wait for successful verification');
+  assert.match(publishJob, /permissions:\s+contents: write/, 'only trusted publisher receives write permission');
+  assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'browser publisher must check out the exact verified source commit');
+  assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd8263c89aef350131'), 'browser publisher must consume verified build output');
+  assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher must publish generated browser assets on every main build');
+  assert.ok(!publishJob.includes('gh release create'), 'browser publishing must not create releases');
   assert.ok(!publishJob.includes('npm ci') && !publishJob.includes('npm install'), 'write-token job must not execute dependency install scripts');
+
+  const releaseJob = workflow.split('  publish-main:')[1] ?? '';
+  assert.ok(releaseJob.includes('needs: [verify-build-package, publish-browser-assets]'), 'release publisher must wait for verified browser assets');
+  assert.ok(releaseJob.includes('gh release create'), 'release publisher creates a new release');
+  assert.ok(!releaseJob.includes('gh release upload'), 'publisher must not upload over an existing release');
+  assert.ok(!releaseJob.includes('--clobber'), 'publisher must not overwrite release assets');
   assert.ok(workflow.includes('name: rim-release-inputs'), 'verification must stage one named release artifact');
   assert.ok(workflow.includes('path: ${{ runner.temp }}/rim-release-inputs/'), 'verification must upload the staged release directory');
   assert.ok(publishJob.includes('name: rim-release-inputs'), 'publisher must download the same named artifact');
@@ -118,7 +122,7 @@ test('every retained workflow pins GitHub Actions to reviewed immutable commits'
     }
   }
 
-  assert.equal(actionCount, 9, 'all 9 action references across retained workflows must be reviewed and pinned');
+  assert.equal(actionCount, 11, 'all 11 action references across retained workflows must be reviewed and pinned');
 });
 
 test('SDK bootstrap workflow remains read-only and its actions are covered by the global pin audit', () => {
