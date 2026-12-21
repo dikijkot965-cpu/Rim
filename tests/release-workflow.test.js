@@ -66,11 +66,12 @@ test('published release tags are immutable and verified against the intended com
 
 test('release workflow rebuilds after changelog-only commits and refuses stale publisher pushes', () => {
   assert.ok(workflow.includes("      - 'CHANGELOG.md'"), 'CHANGELOG.md must trigger a fresh release build');
-  const publishStep = workflow.split('      - name: Publish generated browser bundle')[1]?.split('      - name: Publish downloadable GitHub release')[0] ?? '';
+  const publishStep = workflow.split('      - name: Publish verified browser assets to main')[1]?.split('  publish-main:')[0] ?? '';
   assert.match(publishStep, /git fetch origin main/);
   assert.match(publishStep, /REMOTE_MAIN=/);
   assert.match(publishStep, /REMOTE_MAIN.*GITHUB_SHA/s);
   assert.match(publishStep, /Refusing to publish stale browser assets/);
+  assert.ok(workflow.includes('publish-browser-assets:'), 'every verified main push must publish its generated browser bundle');
 });
 
 
