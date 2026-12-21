@@ -50,6 +50,9 @@ on:
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
+      - 'supabase/archive/unapplied/20261222130000_rim_financial_hold_history_v1.sql'
+      - 'tests/financial-holds-migration-contract.test.js'
+      - 'tests/sql/financial-holds.integration.sql'
       - 'tests/sql/username-market.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
       - 'tests/username-market-migration.test.js'
@@ -101,6 +104,9 @@ on:
       - 'tests/sql/financial-core-ledger.integration.sql'
       - 'tests/sql/marketplace.integration.sql'
       - 'tests/sql/user-owned-currencies.integration.sql'
+      - 'supabase/archive/unapplied/20261222130000_rim_financial_hold_history_v1.sql'
+      - 'tests/financial-holds-migration-contract.test.js'
+      - 'tests/sql/financial-holds.integration.sql'
       - 'tests/sql/username-market.integration.sql'
       - 'tests/user-owned-currency-migration-contract.test.js'
       - 'tests/username-market-migration.test.js'
@@ -186,6 +192,13 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/user-owned-currencies.integration.sql
+      - name: Exercise owner-scoped hold history on isolated PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname rim_financial_ledger_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/financial-holds.integration.sql
 
       - name: Exercise global username registry and atomic name exchange in isolated PostgreSQL 17
         env:
