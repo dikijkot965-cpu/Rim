@@ -3820,3 +3820,36 @@ body.rim-cf-viewer-open{overflow:hidden}
   .rim-msg-sheet-item{min-height:40px;padding:8px 10px;font-size:13px}
   .rim-msg-react{flex-basis:34px;width:34px;height:34px;font-size:18px}
 }
+
+
+/* Message action sheet — explicit mobile and desktop presentation layer. */
+.rim-msg-sheet{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;pointer-events:auto!important}
+.rim-msg-sheet-backdrop{position:absolute!important;inset:0!important;background:rgba(0,0,0,.52)!important;backdrop-filter:blur(2px)}
+.rim-msg-sheet-panel{position:relative!important;z-index:1!important;display:block!important;width:min(100%,460px)!important;max-height:min(78dvh,680px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--border)!important;border-bottom:0!important;border-radius:20px 20px 0 0!important;padding:10px 10px calc(14px + env(safe-area-inset-bottom))!important;box-shadow:0 -12px 38px rgba(0,0,0,.42)!important;pointer-events:auto!important}
+.rim-msg-sheet-grab{width:38px;height:4px;margin:0 auto 9px;border-radius:99px;background:var(--muted);opacity:.55}
+.rim-msg-action-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 2px 10px}
+.rim-msg-toolbar-action{min-height:42px;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--panel2)!important;color:var(--text)!important;font-size:19px!important;display:grid;place-items:center}
+.rim-msg-toolbar-action.danger{color:var(--danger)!important}
+.rim-msg-react-bar{display:flex!important;gap:6px!important;justify-content:space-between!important;overflow-x:auto!important;padding:8px 2px 11px!important;margin-bottom:6px!important;border-bottom:1px solid var(--border)!important}
+.rim-msg-react{flex:0 0 38px!important;width:38px!important;height:38px!important;border:1px solid var(--border)!important;background:var(--panel2)!important;color:var(--text)!important;border-radius:50%!important;font-size:20px!important;display:grid!important;place-items:center!important}
+.rim-msg-react-more{background:color-mix(in srgb,var(--gold) 18%,var(--panel2))!important;border-color:color-mix(in srgb,var(--gold) 55%,var(--border))!important}
+.rim-msg-sheet-item,.rim-msg-footer-action{display:block;width:100%;min-height:44px;text-align:left;background:transparent!important;border:0!important;border-radius:10px!important;color:var(--text)!important;padding:11px 13px!important;font-size:14px!important}
+.rim-msg-sheet-item:active,.rim-msg-footer-action:active{background:var(--panel2)!important}
+.rim-msg-sheet-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 2px}
+.rim-msg-footer-action{border:1px solid var(--border)!important;background:var(--panel2)!important;text-align:center!important}
+.rim-emoji-picker{margin:4px 0 10px;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
+.rim-emoji-picker.hidden{display:none!important}
+.rim-emoji-search,.rim-emoji-custom-input{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+.rim-emoji-custom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:7px}
+.rim-emoji-custom-send{padding:7px 12px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--gold2)}
+.rim-emoji-categories{display:flex;gap:5px;overflow-x:auto;padding:8px 0}
+.rim-emoji-category{flex:0 0 auto;padding:6px 9px;border:1px solid var(--border);border-radius:99px;background:var(--panel);color:var(--text);font-size:11px}
+.rim-emoji-category.active{background:var(--gold);color:#21180d;border-color:var(--gold)}
+.rim-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:180px;overflow:auto}
+.rim-emoji-choice{min-width:0;min-height:34px;border:0;border-radius:8px;background:transparent;font-size:21px}
+.rim-emoji-choice:active{background:var(--panel)}
+.rim-reaction-feedback{padding:8px 10px;margin:4px 0;border-radius:9px;background:color-mix(in srgb,var(--danger) 14%,var(--panel));color:var(--text);font-size:12px}
+@media(min-width:601px){.rim-msg-sheet{align-items:flex-start!important}.rim-msg-sheet-panel{width:min(360px,calc(100vw - 24px))!important;max-height:min(76dvh,640px)!important;border-bottom:1px solid var(--border)!important;border-radius:18px!important}}
+/* Keep the Android/iOS safe-area strip on the active theme, not the browser default. */
+html,body,#app{background-color:var(--bg)}
+body::after{content:"";position:fixed;z-index:2147482999;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--bg);pointer-events:none}
