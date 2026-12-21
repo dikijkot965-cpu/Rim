@@ -4,7 +4,7 @@ import { CentralBankPolicyService } from '../src/application/central-bank-policy
 import { CentralBankPolicyRepository } from '../src/infrastructure/supabase/central-bank-policy-repository.js';
 
 const valid = (overrides = {}) => ({
-  currencyCode: 'LUN',
+  currencyCode: 'LUNA',
   policyRateBasisPoints: 900,
   reserveRatioBasisPoints: 500,
   depositFacilityRateBasisPoints: 800,
@@ -34,7 +34,7 @@ test('policy service validates the interest-rate corridor and bounded integer ba
     getUser: async () => ({ id: 'chair-user' })
   });
   assert.equal((await service.recordDecision(valid())).ok, true);
-  assert.equal(calls[0].currencyCode, 'LUN');
+  assert.equal(calls[0].currencyCode, 'LUNA');
   assert.equal(calls[0].policyRateBasisPoints, 900);
   assert.equal('decidedBy' in calls[0], false);
   assert.equal((await service.recordDecision(valid({ depositFacilityRateBasisPoints: 901 }))).ok, false);
@@ -78,9 +78,9 @@ test('policy history is currency-scoped and bounded', async () => {
     repository: { listPolicyHistory: async (...args) => { calls.push(args); return []; } },
     getUser: async () => ({ id: 'viewer' })
   });
-  assert.equal((await service.listHistory('LUN', 25)).ok, true);
-  assert.deepEqual(calls, [['LUN', 25]]);
-  assert.equal((await service.listHistory('LUN', 101)).ok, false);
+  assert.equal((await service.listHistory('LUNA', 25)).ok, true);
+  assert.deepEqual(calls, [['LUNA', 25]]);
+  assert.equal((await service.listHistory('LUNA', 101)).ok, false);
 });
 
 test('policy repository calls only the named RPCs and preserves integer basis-point values', async () => {
@@ -90,14 +90,14 @@ test('policy repository calls only the named RPCs and preserves integer basis-po
   });
   await repository.recordPolicyDecision(valid());
   await repository.setOfficial({ userId: 'u1', role: 'chair', active: true, reason: 'Appoint chair' });
-  await repository.listPolicyHistory('LUN', 10);
+  await repository.listPolicyHistory('LUNA', 10);
   assert.equal(calls[0].name, 'rim_rcb_record_policy_decision');
   assert.equal(calls[0].args.p_policy_rate_basis_points, 900);
   assert.equal(calls[0].args.p_reserve_ratio_basis_points, 500);
   assert.equal(calls[1].name, 'rim_rcb_set_official');
   assert.deepEqual(calls[1].args, { p_user_id: 'u1', p_role: 'chair', p_active: true, p_reason: 'Appoint chair' });
   assert.equal(calls[2].name, 'rim_rcb_policy_history');
-  assert.deepEqual(calls[2].args, { p_currency_code: 'LUN', p_limit: 10 });
+  assert.deepEqual(calls[2].args, { p_currency_code: 'LUNA', p_limit: 10 });
 });
 
 test('policy repository propagates server-side authorization and RPC failures', async () => {
