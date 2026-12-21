@@ -1231,7 +1231,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     updateRcbControls();
   }
   async function refreshActivePane({ announce = false } = {}) {
-    await refresh({ announce });
+    await refresh();
     if (activePane === 'exchange') {
       if (['currencies','trading','issuance'].includes(activeExchangeView)) await refreshExchange();
       else if (activeExchangeView === 'securities') await refreshSecurities();
@@ -1239,6 +1239,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       else if (activeExchangeView === 'names') await refreshUsernameMarket();
     } else if (activePane === 'banks') await refreshBanking();
     else if (activePane === 'rcb') await refreshRcb();
+    if (announce) setStatus(activePane === 'rcb' ? 'Данные РЦБ обновлены.' : activePane === 'banks' ? 'Данные банков обновлены.' : activePane === 'exchange' ? 'Данные биржи обновлены.' : 'Данные кошелька обновлены.');
   }
   async function run(operation, successMessage) {
     if (busy) { setStatus('Другая финансовая операция ещё выполняется. Дождитесь её завершения.', true); return null; }
