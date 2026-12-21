@@ -1,4 +1,4 @@
--- STAGED ONLY — Central Bank monetary-policy persistence.
+-- STAGED / UNAPPLIED — Central Bank monetary-policy persistence.
 -- This file is NOT an executable migration and is NOT deployed.
 -- Promote only after full local migration replay and production schema parity.
 begin;
