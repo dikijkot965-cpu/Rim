@@ -92,6 +92,10 @@ export class CentralBankPolicyService {
     });
   }
 
+  canManageOfficials() {
+    return this.#run(() => this.repository.canManageOfficials());
+  }
+
   listHistory(currencyCode, limit = 50) {
     return this.#run(() => {
       const currency = normalizeCurrencyCode(currencyCode);
