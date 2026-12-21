@@ -97,3 +97,21 @@ test('exact theme preference migration source matches applied production version
   assert.match(sql, /add column if not exists theme_preference text/);
   assert.match(sql, /'new-year'/);
 });
+
+
+test('applying a theme updates the document underlay used by Android system navigation area', () => {
+  const rootStyle = { backgroundColor: '' };
+  const body = { dataset: {} };
+  const store = {};
+  const service = new AppearancePreferencesService({
+    getUser: () => null,
+    documentRef: { body, documentElement: { style: rootStyle }, querySelector: () => null },
+    windowRef: {},
+    storage: { getItem: key => store[key] || null, setItem: (key, value) => { store[key] = value; } }
+  });
+  service.applyTheme('dark');
+  assert.equal(body.dataset.theme, 'dark');
+  assert.equal(rootStyle.backgroundColor, '#101216');
+  service.applyTheme('new-year');
+  assert.equal(rootStyle.backgroundColor, '#101b2a');
+});
