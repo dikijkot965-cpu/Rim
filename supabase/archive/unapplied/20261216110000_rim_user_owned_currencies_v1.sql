@@ -3,11 +3,11 @@
 -- against an already trade-enabled quote currency. No external-money claim/redemption.
 begin;
 
--- LUN is the platform's internal quote unit. RUB/RUB-RIM remain settlement-only.
--- Only the platform-admin-issued LUN catalogue entry is enabled as a quote asset.
+-- LUNA is the platform's internal quote unit. RUB/RUB-RIM remain settlement-only.
+-- Only the platform-admin-issued LUNA catalogue entry is enabled as a quote asset.
 update rim_private.financial_currencies c
 set allow_trading=true,updated_at=now()
-where c.currency_code='LUN'
+where c.currency_code='LUNA'
   and c.status='active'
   and exists (
     select 1 from public.app_user_roles r
@@ -25,7 +25,7 @@ declare v_actor uuid:=auth.uid(); v_count integer;
 begin
   if v_actor is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_currency_code is null or p_currency_code !~ '^[A-Z][A-Z0-9_-]{1,11}$'
-     or p_currency_code in ('RUB','RUB-RIM')
+     or p_currency_code in ('RUB','RUB-RIM','LUNA')
      or p_name is null or char_length(trim(p_name)) not between 1 and 80
      or p_symbol is null or char_length(trim(p_symbol)) not between 1 and 12
      or p_fraction_digits is null or p_fraction_digits not between 0 and 6
