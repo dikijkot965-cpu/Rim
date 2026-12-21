@@ -304,11 +304,26 @@ $;
 
 revoke all on function public.rim_rcb_set_official(uuid,text,boolean,text) from public,anon,authenticated;
 revoke all on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) from public,anon,authenticated;
+create or replace function public.rim_rcb_can_record_policy()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, auth, rim_private
+as $
+  select auth.uid() is not null and exists(
+    select 1 from rim_private.rcb_official_appointments a
+    where a.user_id=auth.uid() and a.role='chair' and a.revoked_at is null
+  );
+$;
+
 revoke all on function public.rim_rcb_policy_history(text,integer) from public,anon,authenticated;
+revoke all on function public.rim_rcb_can_record_policy() from public,anon,authenticated;
 revoke all on function public.rim_rcb_can_manage_officials() from public,anon,authenticated;
 grant execute on function public.rim_rcb_set_official(uuid,text,boolean,text) to authenticated;
 grant execute on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) to authenticated;
 grant execute on function public.rim_rcb_policy_history(text,integer) to authenticated;
+grant execute on function public.rim_rcb_can_record_policy() to authenticated;
 grant execute on function public.rim_rcb_can_manage_officials() to authenticated;
 
 commit;
