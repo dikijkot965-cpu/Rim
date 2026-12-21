@@ -204,12 +204,17 @@ jobs:
           REMOTE_MAIN="$(git rev-parse origin/main)"
           if [[ "$REMOTE_MAIN" != "$GITHUB_SHA" ]]; then
             if ! git diff --quiet "$GITHUB_SHA" "$REMOTE_MAIN" -- \
-              src/ assets/js/ index.html package.json package-lock.json RIM_MODULE_MAP.json scripts/; then
+              src/ assets/js/rim-runtime-bootstrap.js assets/js/core/ assets/js/legacy/ \
+              index.html package.json package-lock.json RIM_MODULE_MAP.json scripts/; then
               echo "Refusing to publish stale browser assets: build inputs changed after $GITHUB_SHA." >&2
               exit 1
             fi
             git reset --mixed "$REMOTE_MAIN"
             git add assets/js/
+            if git diff --cached --quiet; then
+              echo "The verified browser bundle is already published on the advanced main branch."
+              exit 0
+            fi
             git commit -m "Build RIM ${VERSION} browser assets"
           fi
           git push origin HEAD:main
