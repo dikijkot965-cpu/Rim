@@ -261,7 +261,11 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const policyButton = overlay?.querySelector('[data-rcb-policy-form] button[type="submit"]');
     if (policyButton) policyButton.disabled = !rcbRpcReady;
     const officialForm = overlay?.querySelector('[data-rcb-official-form]');
-    if (officialForm) officialForm.hidden = !(rcbRpcReady && rcbCanManageOfficials);
+    if (officialForm) {
+      officialForm.hidden = !(rcbRpcReady && rcbCanManageOfficials);
+      const officialButton = officialForm.querySelector('button[type="submit"]');
+      if (officialButton) officialButton.disabled = !(rcbRpcReady && rcbCanManageOfficials);
+    }
     const note = overlay?.querySelector('[data-rcb-admin-note]');
     if (note) {
       note.hidden = rcbRpcReady && rcbCanManageOfficials;
