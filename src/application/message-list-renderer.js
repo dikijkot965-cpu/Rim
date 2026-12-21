@@ -252,11 +252,25 @@ export class MessageListRenderer {
     this.pointerStart = null;
     const msg = start.node;
     if (!msg?.isConnected || !this.boundRoot?.contains?.(msg)) return;
-    if (isSwipeReplyGesture(start, { x: event.clientX, y: event.clientY })) {
+    const end = { x: event.clientX, y: event.clientY };
+    if (isSwipeReplyGesture(start, end)) {
       this.suppressClickUntil = Date.now() + 450;
       this.window?.setReply?.(start.id);
       msg.classList?.add?.('rim-swipe-reply-confirmed');
       this.window?.setTimeout?.(() => msg.classList?.remove?.('rim-swipe-reply-confirmed'), 500);
+      return;
+    }
+    // Android WebView can deliver a pointer sequence without a dependable
+    // synthesized click after touch gestures. Open the action sheet directly
+    // on a clean tap; suppress the follow-up click to avoid duplicate sheets.
+    const dx = Math.abs(Number(end.x) - Number(start.x));
+    const dy = Math.abs(Number(end.y) - Number(start.y));
+    const selection = this.window?.getSelection?.();
+    if (event.pointerType !== 'mouse' && dx <= 10 && dy <= 10
+      && !String(selection || '').trim()
+      && !event.target?.closest?.('a,button,input,textarea,img')) {
+      this.suppressClickUntil = Date.now() + 500;
+      this.#openMessageSheet(start.id, msg);
     }
   }
 
