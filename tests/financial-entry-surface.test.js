@@ -120,7 +120,7 @@ test('finance workspace is an accessible Tools surface with transaction history'
 
 
   assert.match(financeSurface, /announce = false/);
-  assert.match(financeSurface, /Обновляем счета и историю операций/);
+  assert.match(financeSurface, /Обновляем данные выбранного раздела/);
   assert.match(css, /\.rim-finance-head-actions/);
   assert.match(css, /\.rim-finance-form button:hover/);
   assert.match(css, /\.rim-finance-overlay\{/);
@@ -154,12 +154,13 @@ test('financial transfers resolve usernames to immutable UUIDs before confirmati
 });
 
 
-test('finance navigation has exactly three destinations and exchange owns currency, trading and issuance views', () => {
+test('finance navigation separates wallet, exchange, banks and RCB workspaces', () => {
   const topLevelButtons = financeSurface.match(/<button[^>]*data-finance-pane-button=/g) || [];
-  assert.equal(topLevelButtons.length, 3);
+  assert.equal(topLevelButtons.length, 4);
   assert.match(financeSurface, /data-finance-pane-button="wallet"/);
   assert.match(financeSurface, /data-finance-pane-button="exchange"/);
   assert.match(financeSurface, /data-finance-pane-button="banks"/);
+  assert.match(financeSurface, /data-finance-pane-button="rcb"/);
   assert.match(financeSurface, /data-exchange-view="currencies"/);
   assert.match(financeSurface, /data-exchange-view="trading"/);
   assert.match(financeSurface, /data-exchange-view="issuance"/);
@@ -171,9 +172,9 @@ test('finance navigation has exactly three destinations and exchange owns curren
 });
 
 test('finance pane selection is allow-listed before building DOM selectors', () => {
-  assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks'\]/);
+  assert.match(financeSurface, /const allowedPanes = \['wallet','exchange','banks','rcb'\]/);
   assert.match(financeSurface, /activePane = \['currencies','issuance','securities','marketplace'\]\.includes\(pane\) \? 'exchange'/);
-  assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks'\]\)/);
+  assert.match(financeSurface, /const allowed = new Set\(\['wallet','exchange','banks','rcb'\]\)/);
 });
 
 
