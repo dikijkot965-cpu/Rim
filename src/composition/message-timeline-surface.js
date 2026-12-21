@@ -243,17 +243,41 @@ export function bindMessageTimelineSurface({
   win.cancelReply = () => replyTargets.cancel();
   lifecycle?.add?.(() => replyTargets.dispose());
 
+  // Each visible open owns a paint token. A superseded timeline request may
+  // legitimately return without rows; it must never leave its loading marker
+  // behind when this is still the selected conversation.
+  let activeTimelineLoadSequence = 0;
   const loadActiveTimeline = async (expectedConversationId = null) => {
     const conversation = getActiveConversation?.();
     if (!conversation?.id) return [];
-    if (expectedConversationId != null && String(conversation.id) !== String(expectedConversationId)) return [];
-    if (messagesNode) messagesNode.innerHTML = '<div class="rim-msg-loading">Открываем переписку…</div>';
+    const conversationId = String(conversation.id);
+    if (expectedConversationId != null && conversationId !== String(expectedConversationId)) return [];
+    const sequence = ++activeTimelineLoadSequence;
+    const isCurrent = () => sequence === activeTimelineLoadSequence
+      && String(getActiveConversation?.()?.id ?? '') === conversationId;
+    const node = () => documentRef?.getElementById?.('messages') || messagesNode;
+    if (node()) node().innerHTML = '<div class="rim-msg-loading" role="status">Открываем переписку…</div>';
     try {
-      return await timeline.loadLatest();
+      const rows = await timeline.loadLatest();
+      if (!isCurrent()) return rows;
+      const currentNode = node();
+      // loadLatest can return undefined when its generation was invalidated by
+      // a concurrent navigation/Realtime refresh. Repaint the current model
+      // instead of treating that cancellation as a successful empty load.
+      if (currentNode?.querySelector?.('.rim-msg-loading')) {
+        await timeline.render();
+      }
+      if (isCurrent() && node()?.querySelector?.('.rim-msg-loading')) {
+        const currentRows = getMessages?.() || [];
+        node().innerHTML = currentRows.length
+          ? '<div class="notice" role="status">История обновляется. Повторите открытие переписки.</div>'
+          : '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
+      }
+      return rows;
     } catch (error) {
-      logger?.error?.('messages.latest.load.failed', error, { conversationId: conversation.id });
-      if (messagesNode) {
-        messagesNode.innerHTML = `<div class="notice">Не удалось загрузить сообщения: ${escapeHtml(error?.message || error)}</div>`;
+      logger?.error?.('messages.latest.load.failed', error, { conversationId });
+      if (isCurrent() && node()) {
+        node().innerHTML = `<div class="notice" role="alert">Не удалось загрузить сообщения: ${escapeHtml(error?.message || error)}</div>`;
       }
       throw error;
     }
