@@ -306,6 +306,9 @@ test('RCB is a separate server-gated workspace with policy and appointment contr
   assert.match(financeSurface, /data-rcb-official-form/);
   assert.match(financeSurface, /rcbPolicyService\.setOfficial/);
   assert.match(financeSurface, /rcbPolicyService\.canManageOfficials\(\)/);
+  assert.match(financeSurface, /rcbPolicyService\.canRecordPolicy\(\)/);
+  assert.match(financeSurface, /rcbCanRecordPolicy/);
+  assert.match(financeSurface, /policyButton\.disabled = !\(rcbRpcReady && rcbCanRecordPolicy\)/);
   assert.match(financeSurface, /rcbCanManageOfficials/);
   assert.match(financeSurface, /officialButton\.disabled = !\(rcbRpcReady && rcbCanManageOfficials\)/);
   assert.match(financeSurface, /РЦБ не активирован серверной миграцией/);
