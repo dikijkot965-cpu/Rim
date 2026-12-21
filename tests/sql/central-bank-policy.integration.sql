@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 -- Disposable PostgreSQL 17 only. This test must never be run against production.
-\i supabase/staged/central-bank-policy-v1.sql
+\i supabase/archive/unapplied/20261222150000_rim_rcb_policy_v1.sql
 
 insert into public.app_user_roles(user_id,role)
 values('00000000-0000-4000-8000-000000000001','superadmin')
@@ -32,12 +32,20 @@ declare
   history_count bigint;
 begin
   perform set_config('request.jwt.claim.sub',admin::text,false);
+  if public.rim_rcb_can_manage_officials() is distinct from true then raise exception 'superadmin role check returned false'; end if;
+  if public.rim_rcb_can_record_policy() is distinct from false then raise exception 'non-chair platform owner unexpectedly has policy authority'; end if;
+  perform set_config('request.jwt.claim.sub',viewer::text,false);
+  if public.rim_rcb_can_manage_officials() is distinct from false then raise exception 'non-superadmin passed RCB authority check'; end if;
+  if public.rim_rcb_can_record_policy() is distinct from false then raise exception 'non-chair passed RCB policy authority check'; end if;
+  perform set_config('request.jwt.claim.sub',admin::text,false);
   appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   replayed_appointment_id:=public.rim_rcb_set_official(chair,'chair',true,'Appoint disposable test chair');
   if appointment_id is distinct from replayed_appointment_id then
     raise exception 'RCB official appointment retry did not return the existing appointment';
   end if;
 
+  perform set_config('request.jwt.claim.sub',chair::text,false);
+  if public.rim_rcb_can_record_policy() is distinct from true then raise exception 'appointed chair lacks policy authority'; end if;
   perform set_config('request.jwt.claim.sub',viewer::text,false);
   begin
     perform public.rim_rcb_set_official(viewer,'chair',true,'Unauthorized appointment');
@@ -125,6 +133,14 @@ begin
   if not has_function_privilege('authenticated','public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamp with time zone,text,text)','execute')
      or has_function_privilege('anon','public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamp with time zone,text,text)','execute') then
     raise exception 'RCB policy RPC grants are incorrect';
+  end if;
+  if not has_function_privilege('authenticated','public.rim_rcb_can_manage_officials()','execute')
+     or has_function_privilege('anon','public.rim_rcb_can_manage_officials()','execute') then
+    raise exception 'RCB superadmin capability RPC grants are incorrect';
+  end if;
+  if not has_function_privilege('authenticated','public.rim_rcb_can_record_policy()','execute')
+     or has_function_privilege('anon','public.rim_rcb_can_record_policy()','execute') then
+    raise exception 'RCB active-chair capability RPC grants are incorrect';
   end if;
   if not has_function_privilege('authenticated','public.rim_rcb_policy_history(text,integer)','execute')
      or has_function_privilege('anon','public.rim_rcb_policy_history(text,integer)','execute') then

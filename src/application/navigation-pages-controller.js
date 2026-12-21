@@ -142,6 +142,7 @@ export class NavigationPagesController {
       { action: 'rimOpenCurrencies', title: 'Валюты', sub: 'Каталог, частные валюты и эмиссия' },
       { action: 'rimOpenExchanges', title: 'Биржи', sub: 'Валюты, ассигнации, именные инструменты и торговля' },
       { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковские учреждения, вклады, кредиты и обслуживание' },
+      { action: 'rimOpenRcb', title: 'РЦБ', sub: 'Ключевая ставка, резервные нормативы и решения' },
       { action: 'rimOpenRinChat', title: 'РИН', sub: 'Русская Императорская Нейросеть' },
       { action: 'newDirectChat', title: 'Новый чат', sub: 'Найти пользователя и начать переписку' },
       { action: 'rimSearch', title: 'Поиск', sub: 'Поиск по сообщениям и материалам RIM' },

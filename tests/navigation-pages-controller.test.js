@@ -43,7 +43,7 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
 });
 
 
-test('Tools exposes four financial workspaces and restores the RIN entry', () => {
+test('Tools exposes five financial workspaces and restores the RIN entry', () => {
   const handlers = new Map();
   const tiles = [];
   const body = {
@@ -68,6 +68,7 @@ test('Tools exposes four financial workspaces and restores the RIN entry', () =>
     rimOpenCurrencies() {},
     rimOpenExchanges() {},
     rimOpenBanks() {},
+    rimOpenRcb() {},
     rimOpenRinChat() {},
     openMorePage() {},
     isImperator() { return false; }
@@ -80,14 +81,16 @@ test('Tools exposes four financial workspaces and restores the RIN entry', () =>
   assert.match(body.innerHTML, /Валюты/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenRcb"/);
+  assert.match(body.innerHTML, /Ключевая ставка, резервные нормативы и решения/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenRinChat"/);
   assert.match(body.innerHTML, /Русская Императорская Нейросеть/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
-  assert.doesNotMatch(body.innerHTML, /Ассигнационный рынок|Римский Центральный Банк|Ключевая ставка|Экономика каналов|Пермская биржа|Финансовая аналитика|Императорская финансовая панель/);
-  const financialTiles = body.innerHTML.match(/data-rim-nav="rimOpen(?:Finance|Currencies|Exchanges|Banks)"/g) || [];
-  assert.equal(financialTiles.length, 4);
+  assert.doesNotMatch(body.innerHTML, /Ассигнационный рынок|Экономика каналов|Пермская биржа|Финансовая аналитика|Императорская финансовая панель/);
+  const financialTiles = body.innerHTML.match(/data-rim-nav="rimOpen(?:Finance|Currencies|Exchanges|Banks|Rcb)"/g) || [];
+  assert.equal(financialTiles.length, 5);
   assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });
 

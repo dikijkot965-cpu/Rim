@@ -111,3 +111,13 @@ The read-only production schema audit found one bank-directory record, but no ba
 ## Owner-scoped reserve history — 2026-12-22
 
 The wallet now has a read-only owner-scoped hold-history adapter and a reserve list/release UI. The corresponding `rim_finance_my_holds()` RPC is staged under `supabase/archive/unapplied/`, uses a pinned search path, derives ownership from `auth.uid()`, returns at most 100 records, and grants execution only to authenticated users. Direct table access remains denied. Until the migration is promoted through the full schema-parity gate, the wallet explicitly disables new reservations rather than allowing users to lock funds without a visible release path. The disposable PostgreSQL integration test verifies owner isolation, active/released states and non-owner release rejection.
+
+
+## RCB workspace and activation boundary — 2026-12-22
+
+A separate RCB workspace now exposes the existing monetary-policy service: policy history, key rate, reserve ratio, deposit/lending facility rates, effective time, reason, and superadmin-controlled official appointments. The appointment form is revealed only after the authenticated `rim_rcb_can_manage_officials()` capability RPC returns true. The policy decision form is separately revealed only to an active chair through `rim_rcb_can_record_policy()`; `rim_rcb_set_official()` independently rechecks the superadmin role on the server. The UI loads RCB only when its workspace is selected; wallet, exchange and bank data are no longer all refreshed on every open. Controls remain disabled until the versioned RCB migration and canonical LUNA currency are present. The RCB migration is staged/unapplied and is tested on disposable PostgreSQL 17; no production schema change has been made.
+
+
+## RCB workspace and activation boundary — 2026-12-22
+
+A separate RCB workspace now exposes the existing monetary-policy service: policy history, key rate, reserve ratio, deposit/lending facility rates, effective time, reason, and superadmin-controlled official appointments. The UI loads RCB only when its workspace is selected; wallet, exchange and bank data are no longer all refreshed on every open. Controls remain disabled until the versioned RCB migration and canonical LUNA currency are present. The RCB migration is staged/unapplied and is tested on disposable PostgreSQL 17; no production schema change has been made.

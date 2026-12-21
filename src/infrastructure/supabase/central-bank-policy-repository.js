@@ -33,6 +33,14 @@ export class CentralBankPolicyRepository {
     });
   }
 
+  canManageOfficials() {
+    return this.#rpc('rim_rcb_can_manage_officials');
+  }
+
+  canRecordPolicy() {
+    return this.#rpc('rim_rcb_can_record_policy');
+  }
+
   listPolicyHistory(currencyCode, limit = 50) {
     return this.#rpc('rim_rcb_policy_history', {
       p_currency_code: currencyCode,
