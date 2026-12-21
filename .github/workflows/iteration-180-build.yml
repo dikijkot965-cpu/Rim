@@ -168,9 +168,10 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  publish-main:
-    # A verified build is not consent to publish. A dedicated commit must opt in explicitly.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]') && !contains(github.event.head_commit.message, '[skip-release]')
+  publish-browser-assets:
+    # Every verified main build must publish the browser bundle consumed by index.html.
+    # Previously this happened only as a side effect of an explicitly requested release.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify-build-package
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -179,46 +180,56 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          # Publish only against the exact source commit that passed verification.
           ref: ${{ github.sha }}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: rim-release-inputs
           path: ${{ runner.temp }}/rim-release-inputs
-      - name: Publish generated browser bundle
+      - name: Publish verified browser assets to main
         run: |
           cp -a "$RUNNER_TEMP/rim-release-inputs/assets/js/." assets/js/
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/js/
           test -s assets/js/rim-app.bundle.js
           test -d assets/js/chunks
           test "$(find assets/js/chunks -maxdepth 1 -type f -name '*.js' | wc -l)" -gt 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/js/
           if git diff --cached --quiet; then
             echo "Generated browser assets are already current."
-          else
-            VERSION="$(node -p "require('./package.json').version")"
-            git commit -m "Build RIM ${VERSION} browser assets"
-            git fetch origin main
-            REMOTE_MAIN="$(git rev-parse origin/main)"
-            if [[ "$REMOTE_MAIN" != "$GITHUB_SHA" ]]; then
-              # A concurrent main commit is safe only when none of the inputs
-              # that determine browser JavaScript changed after this verified build.
-              # SQL migrations, tests and docs may advance independently; do not
-              # discard them or force-push over them.
-              if ! git diff --quiet "$GITHUB_SHA" "$REMOTE_MAIN" -- \
-                src/ assets/js/ \
-                index.html package.json package-lock.json RIM_MODULE_MAP.json scripts/; then
-                echo "Refusing to publish stale browser assets: JavaScript build inputs changed after $GITHUB_SHA." >&2
-                exit 1
-              fi
-              echo "main advanced only outside browser build inputs; attaching verified assets to $REMOTE_MAIN."
-              git reset --mixed "$REMOTE_MAIN"
-              git add assets/js/
-              git commit -m "Build RIM ${VERSION} browser assets"
-            fi
-            git push origin HEAD:main
+            exit 0
           fi
+          VERSION="$(node -p "require('./package.json').version")"
+          git commit -m "Build RIM ${VERSION} browser assets"
+          git fetch origin main
+          REMOTE_MAIN="$(git rev-parse origin/main)"
+          if [[ "$REMOTE_MAIN" != "$GITHUB_SHA" ]]; then
+            if ! git diff --quiet "$GITHUB_SHA" "$REMOTE_MAIN" -- \
+              src/ assets/js/ index.html package.json package-lock.json RIM_MODULE_MAP.json scripts/; then
+              echo "Refusing to publish stale browser assets: build inputs changed after $GITHUB_SHA." >&2
+              exit 1
+            fi
+            git reset --mixed "$REMOTE_MAIN"
+            git add assets/js/
+            git commit -m "Build RIM ${VERSION} browser assets"
+          fi
+          git push origin HEAD:main
+
+  publish-main:
+    # Release metadata remains opt-in; publishing the app bundle is not.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]') && !contains(github.event.head_commit.message, '[skip-release]')
+    needs: [verify-build-package, publish-browser-assets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: rim-release-inputs
+          path: ${{ runner.temp }}/rim-release-inputs
       - name: Publish downloadable GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
