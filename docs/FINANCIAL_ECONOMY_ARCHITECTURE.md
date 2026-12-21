@@ -106,3 +106,8 @@ The read-only production schema audit found one bank-directory record, but no ba
 ## Bank and RCB reserve-readiness diagnostic — 2026-12-13
 
 `supabase/diagnostics/bank_reserve_readiness_audit.sql` is a read-only production diagnostic for the next bank-accounting integration. It reports posted Ledger normal-side balances by owner/account type/currency, bank-directory and posted-transaction counts, and whether the staged deposit, loan and RCB persistence tables exist. The matching static test prevents DDL/DML or permission changes from entering this diagnostic. It does not create reserve accounts or infer reserves from generic bank assets: an actual reserve report still requires a separately classified bank reserve asset and its corresponding central-bank liability/settlement postings. The diagnostic is not an executable migration and has not been applied to production.
+
+
+## Owner-scoped reserve history — 2026-12-22
+
+The wallet now has a read-only owner-scoped hold-history adapter and a reserve list/release UI. The corresponding `rim_finance_my_holds()` RPC is staged under `supabase/archive/unapplied/`, uses a pinned search path, derives ownership from `auth.uid()`, returns at most 100 records, and grants execution only to authenticated users. Direct table access remains denied. Until the migration is promoted through the full schema-parity gate, the wallet explicitly disables new reservations rather than allowing users to lock funds without a visible release path. The disposable PostgreSQL integration test verifies owner isolation, active/released states and non-owner release rejection.
