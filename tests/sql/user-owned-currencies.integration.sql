@@ -18,23 +18,24 @@ begin
   if (select count(*) from expected_luna_account_ids e join rim_private.financial_accounts a on a.id=e.id and a.currency_code='LUNA')<>2 then
     raise exception 'LUNA normalization did not preserve account UUIDs';
   end if;
-  if exists(select 1 from rim_private.financial_accounts where currency_code='LUNA') then
+  if exists(select 1 from rim_private.financial_accounts where currency_code='LUN') then
     raise exception 'legacy LUN accounts remain after normalization';
   end if;
   if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and status='active' and name='Римская Луна') then
     raise exception 'active LUNA catalogue entry was not created';
   end if;
-  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and status='retired' and not allow_transfers and not allow_trading) then
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN' and status='retired' and not allow_transfers and not allow_trading) then
     raise exception 'legacy LUN was not retired safely';
   end if;
 end
 $luna_code_normalization$;
+\i supabase/archive/unapplied/20261215120000_rim_luna_currency_code_normalization.sql
 \i supabase/archive/unapplied/20261216110000_rim_user_owned_currencies_v1.sql
 
 do $platform_quote_currency$
 begin
   if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA' and allow_trading=true) then
-    raise exception 'platform LUNAA quote currency was not enabled';
+    raise exception 'platform LUNA quote currency was not enabled';
   end if;
 end
 $platform_quote_currency$;
@@ -51,6 +52,10 @@ declare
   wallet record;
 begin
   perform set_config('request.jwt.claim.sub',issuer::text,false);
+  begin
+    perform public.rim_finance_create_my_currency('LUNA','Private LUNA','ℒ',2::smallint,null::bigint);
+    raise exception 'platform LUNA was accepted as a private currency';
+  exception when invalid_parameter_value then null; end;
   created_code:=public.rim_finance_create_my_currency('USR2','Private Unit Two','U2',3::smallint,50000::bigint);
   if created_code<>'USR2' then raise exception 'user currency code not returned'; end if;
   first_issue:=public.rim_finance_issue_my_currency(issuer,'USR2',10000,'user-currency-issue-01');
