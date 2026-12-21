@@ -77,6 +77,9 @@ export class AppearancePreferencesService {
     try { this.storage?.setItem?.(THEME_KEY, value); } catch { /* ignore */ }
     try {
       if (this.document?.body) this.document.body.dataset.theme = value;
+      if (this.document?.documentElement?.style) {
+        this.document.documentElement.style.backgroundColor = THEME_COLORS[value] || THEME_COLORS.imperial;
+      }
     } catch { /* ignore */ }
     const systemBarColor = THEME_COLORS[value] || THEME_COLORS.imperial;
     try {
