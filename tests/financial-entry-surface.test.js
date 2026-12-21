@@ -296,3 +296,16 @@ test('wallet exposes owner-scoped hold history and only enables reservations whe
   assert.match(financeSurface, /Создание новых резервов отключено/);
   assert.match(financeSurface, /Резервы/);
 });
+
+test('RCB is a separate server-gated workspace with policy and appointment controls', () => {
+  assert.match(financeSurface, /data-finance-pane="rcb"/);
+  assert.match(financeSurface, /data-finance-pane-button="rcb"/);
+  assert.match(financeSurface, /data-rcb-history/);
+  assert.match(financeSurface, /data-rcb-policy-form/);
+  assert.match(financeSurface, /rcbPolicyService\.recordDecision/);
+  assert.match(financeSurface, /data-rcb-official-form/);
+  assert.match(financeSurface, /rcbPolicyService\.setOfficial/);
+  assert.match(financeSurface, /РЦБ не активирован серверной миграцией/);
+  assert.match(financeSurface, /async function refreshActivePane\(\)/);
+  assert.match(financeSurface, /else if \(activePane === 'rcb'\) await refreshRcb\(\)/);
+});
