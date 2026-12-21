@@ -101,3 +101,8 @@ A staged, unapplied normalization migration now creates `LUNA` from the existing
 ## Addendum — reserve-history release gate (2026-12-22)
 
 The production financial core already supports creating and releasing a hold, but the live API did not expose a customer-scoped hold-history RPC. The wallet therefore could create a 24-hour reservation without displaying its individual lifecycle or offering a release control. A read-only `rim_finance_my_holds()` RPC and UI are now staged in the repository; the UI disables new reservations until the RPC is present. The migration is not applied to production. The production database had zero hold rows at the time of the read-only audit.
+
+
+## Addendum — RCB workspace release gate (2026-12-22)
+
+The RCB monetary-policy service and SQL domain existed in staged form, but there was no dedicated user interface and the production RPCs were absent. A separate RCB workspace is now implemented and wired to the existing service. It shows no fabricated policy values; it loads history from the database and disables decision/appointment controls until the versioned RPC migration and active LUNA catalogue entry are available. RCB is loaded on demand rather than together with the wallet, exchange and banking workspaces. The migration remains unapplied in production.
