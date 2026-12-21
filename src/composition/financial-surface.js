@@ -1165,6 +1165,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       else adminTarget.textContent = 'Административная очередь доступна только администраторам.';
     }
     updateOwnerCurrencyControls();
+    updateRcbControls();
   }
 
   async function refresh({ announce = false } = {}) {
@@ -1222,6 +1223,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }
     renderTransactions(history.value || []);
     if (announce) setStatus('Данные счетов и операций обновлены.');
+    updateRcbControls();
+  }
+  async function refreshActivePane() {
+    await refresh();
+    if (activePane === 'banks') await refreshBanking();
+    else if (activePane === 'rcb') await refreshRcb();
   }
   async function run(operation, successMessage) {
     if (busy) { setStatus('Другая финансовая операция ещё выполняется. Дождитесь её завершения.', true); return null; }
@@ -1416,12 +1423,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
     selectBankView('catalog');
     const selectFinancePane = pane => {
-      const allowed = new Set(['wallet','exchange','banks']);
+      const allowed = new Set(['wallet','exchange','banks','rcb']);
       const selected = allowed.has(pane) ? pane : 'wallet';
       overlay.querySelector('[data-exchange-subnav]').hidden = selected !== 'exchange';
       bankNav.hidden = selected !== 'banks';
       overlay.querySelectorAll('[data-finance-pane]').forEach(node => { node.hidden = node.getAttribute('data-finance-pane') !== selected; });
       if (selected === 'exchange') selectExchangeView(activeExchangeView);
+      void refreshActivePane();
       overlay.querySelectorAll('[data-finance-pane-button]').forEach(button => {
         if (button.getAttribute('data-finance-pane-button') === selected) button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
@@ -1439,6 +1447,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (selected === 'securities') void refreshSecurities();
       else if (selected === 'marketplace') void refreshMarketplace();
       else if (selected === 'names') void refreshUsernameMarket();
+      else if (selected === 'currencies' || selected === 'trading' || selected === 'issuance') void refreshExchange();
       else { securityQuoteUnsubscribe?.(); securityQuoteUnsubscribe = null; securitySubscribedMarketId = null; }
     };
     overlay.querySelectorAll('[data-exchange-view-button]').forEach(button => {
@@ -1959,6 +1968,33 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (error) { setStatus('Подписка создана, но не удалось включить push в настройках: ' + error.message, true); return; }
       setStatus('Push включён. Новые финансовые заявки будут отправлять уведомление на это устройство.');
     });
+    overlay.querySelector('[data-rcb-policy-form]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!rcbRpcReady || !rcbPolicyService) { setStatus('РЦБ не активирован серверной миграцией.', true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        const effectiveAt = new Date(data.effectiveAt);
+        if (!Number.isFinite(effectiveAt.getTime())) throw new Error('Укажите корректное время вступления решения в силу.');
+        void run(() => rcbPolicyService.recordDecision({
+          currencyCode:data.currencyCode,
+          policyRateBasisPoints:parseFinancialRateBasisPoints(data.policyRate),
+          reserveRatioBasisPoints:parseFinancialRateBasisPoints(data.reserveRatio),
+          depositFacilityRateBasisPoints:parseFinancialRateBasisPoints(data.depositRate),
+          lendingFacilityRateBasisPoints:parseFinancialRateBasisPoints(data.lendingRate),
+          effectiveAt:effectiveAt.toISOString(),
+          reason:data.reason,
+          idempotencyKey:makeKey('rcb-policy')
+        }), 'Решение РЦБ зарегистрировано в журнале.');
+      } catch (error) { setStatus(error?.message || String(error), true); }
+    });
+    overlay.querySelector('[data-rcb-official-form]').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!rcbRpcReady || !financeAdmin || !rcbPolicyService) { setStatus('Управление назначениями РЦБ доступно только администратору после активации модуля.', true); return; }
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      void run(() => rcbPolicyService.setOfficial({
+        userId:data.userId,role:data.role,active:data.active === 'true',reason:data.reason
+      }), data.active === 'true' ? 'Полномочие РЦБ назначено.' : 'Полномочие РЦБ отозвано.');
+    });
     overlay.querySelector('[data-finance-payment-instructions-form]').addEventListener('submit', event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -1969,10 +2005,6 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     documentRef.body.append(overlay);
     documentRef.body.classList.add('rim-finance-open');
     overlay.querySelector('[data-finance-pane-button="' + (activePane || 'wallet') + '"]')?.click();
-    if (activePane === 'exchange') overlay.querySelector('[data-exchange-view-button="' + activeExchangeView + '"]')?.click();
-    void refresh();
-    void refreshExchange();
-    void refreshBanking();
   }
   const escapeHandler = event => { if(event.key==='Escape' && overlay) close(); };
   documentRef.addEventListener('keydown',escapeHandler);
@@ -1982,6 +2014,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   windowRef.rimOpenFinanceSection = pane => open(pane);
   windowRef.rimOpenExchanges = () => windowRef.rimOpenFinanceSection('exchange');
   windowRef.rimOpenBanks = () => windowRef.rimOpenFinanceSection('banks');
+  windowRef.rimOpenRcb = () => windowRef.rimOpenFinanceSection('rcb');
   windowRef.rimOpenCurrencies = () => windowRef.rimOpenFinanceSection('exchange');
   windowRef.rimOpenImperialFinance = () => open('exchange','issuance');
   windowRef.rimCloseFinance = close;
