@@ -94,6 +94,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   const rcbPolicyService = client?.rpc ? new CentralBankPolicyService({ repository:new CentralBankPolicyRepository(client),getUser }) : null;
   let rcbRpcReady = false;
   let rcbCanManageOfficials = false;
+  let rcbCanRecordPolicy = false;
   const notificationService = client?.functions?.invoke
     ? new NotificationPreferencesService({ client, getUser, documentRef, windowRef, notify: message => setStatus(message) })
     : null;
@@ -258,8 +259,19 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   }
 
   const updateRcbControls = () => {
-    const policyButton = overlay?.querySelector('[data-rcb-policy-form] button[type="submit"]');
-    if (policyButton) policyButton.disabled = !rcbRpcReady;
+    const policyForm = overlay?.querySelector('[data-rcb-policy-form]');
+    if (policyForm) {
+      policyForm.hidden = !(rcbRpcReady && rcbCanRecordPolicy);
+      const policyButton = policyForm.querySelector('button[type="submit"]');
+      if (policyButton) policyButton.disabled = !(rcbRpcReady && rcbCanRecordPolicy);
+    }
+    const policyNote = overlay?.querySelector('[data-rcb-policy-note]');
+    if (policyNote) {
+      policyNote.hidden = rcbRpcReady && rcbCanRecordPolicy;
+      policyNote.textContent = !rcbRpcReady
+        ? 'Изменение политики отключено до активации серверного модуля и LUNA.'
+        : 'Регистрировать решения может только действующий председатель РЦБ.';
+    }
     const officialForm = overlay?.querySelector('[data-rcb-official-form]');
     if (officialForm) {
       officialForm.hidden = !(rcbRpcReady && rcbCanManageOfficials);
@@ -289,6 +301,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (!rcbPolicyService || !luna) {
       rcbRpcReady = false;
       rcbCanManageOfficials = false;
+      rcbCanRecordPolicy = false;
       if (target) target.innerHTML = '<div class="rim-finance-empty">РЦБ ожидает активации серверной миграции и системной валюты LUNA.</div>';
       if (status) status.textContent = 'Политические решения не отправляются: серверный модуль ещё не активирован.';
       updateRcbControls();
@@ -297,6 +310,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const result = await rcbPolicyService.listHistory('LUNA',50);
     rcbRpcReady = !!result.ok;
     rcbCanManageOfficials = false;
+    rcbCanRecordPolicy = false;
     if (!result.ok) {
       const message = String(result.error?.message || result.error || '');
       const missingRpc = /PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message);
@@ -306,8 +320,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (status) status.textContent = missingRpc ? 'РЦБ не активирован серверной миграцией.' : 'Ошибка загрузки РЦБ.';
     } else {
       renderRcbHistory(result.value || []);
-      const authority = await rcbPolicyService.canManageOfficials();
+      const [authority, chair] = await Promise.all([
+        rcbPolicyService.canManageOfficials(),
+        rcbPolicyService.canRecordPolicy()
+      ]);
       rcbCanManageOfficials = authority.ok && authority.value === true;
+      rcbCanRecordPolicy = chair.ok && chair.value === true;
       if (status) status.textContent = 'Загружена история решений РЦБ по LUNA. Полномочия проверяются сервером.';
     }
     updateRcbControls();
@@ -1301,7 +1319,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   <div class="rim-finance-wallet-hero"><div><span>RIM CENTRAL BANK</span><h3>Римский Центральный Банк</h3><p>Денежно-кредитная политика, ключевая ставка и резервные нормативы.</p></div><div class="rim-finance-wallet-mark">ℒ</div></div>
   <div class="rim-finance-status" data-rcb-status role="status">Проверяем доступность РЦБ…</div>
   <div class="rim-finance-form"><h3>Действующая политика и история решений</h3><div data-rcb-history><div class="rim-finance-empty">Загружаем решения…</div></div></div>
-  <form data-rcb-policy-form class="rim-finance-form"><h3>Новое решение по денежно-кредитной политике</h3>
+  <p data-rcb-policy-note class="rim-finance-disclaimer">Изменение политики доступно только действующему председателю РЦБ.</p>
+  <form data-rcb-policy-form class="rim-finance-form" hidden><h3>Новое решение по денежно-кредитной политике</h3>
     <label>Валюта<select name="currencyCode" data-rcb-currency required disabled><option value="">LUNA не активирована</option></select></label>
     <div class="rim-finance-form-row"><label>Ключевая ставка, %<input name="policyRate" required inputmode="decimal" placeholder="Например, 9,00"></label><label>Резервная норма, %<input name="reserveRatio" required inputmode="decimal" placeholder="Например, 5,00"></label></div>
     <div class="rim-finance-form-row"><label>Ставка депозитного окна, %<input name="depositRate" required inputmode="decimal" placeholder="Ниже ключевой"></label><label>Ставка кредитного окна, %<input name="lendingRate" required inputmode="decimal" placeholder="Выше ключевой"></label></div>
@@ -1979,7 +1998,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
     overlay.querySelector('[data-rcb-policy-form]').addEventListener('submit', event => {
       event.preventDefault();
-      if (!rcbRpcReady || !rcbPolicyService) { setStatus('РЦБ не активирован серверной миграцией.', true); return; }
+      if (!rcbRpcReady || !rcbCanRecordPolicy || !rcbPolicyService) { setStatus('Изменять денежно-кредитную политику может только действующий председатель РЦБ.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
         const effectiveAt = new Date(data.effectiveAt);
