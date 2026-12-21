@@ -22,6 +22,7 @@ test('RCB authority is appointed only by the existing platform superadmin role',
   assert.match(sql, /rcb_appointment_owner_required/);
   assert.match(sql, /create or replace function public\.rim_rcb_can_manage_officials\(\)/);
   assert.match(sql, /r\.role='superadmin'/);
+  assert.match(sql, /rim_rcb_can_manage_officials\(\)[\s\S]*language sql[\s\S]*stable[\s\S]*security definer[\s\S]*set search_path = pg_catalog, auth, rim_private/i);
   assert.doesNotMatch(sql, /p_role\s*=\s*'superadmin'/i);
 });
 
