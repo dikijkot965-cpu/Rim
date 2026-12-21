@@ -138,7 +138,7 @@ export class FinancialCoreService {
     return capture(async () => {
       this.requireUser();
       const code = normalizeCurrencyCode(currencyCode);
-      if (['RUB','RUB-RIM'].includes(code)) throw new TypeError('Reserved settlement currency codes cannot be privately issued.');
+      if (['RUB','RUB-RIM','LUNA'].includes(code)) throw new TypeError('Reserved platform currency codes cannot be privately issued.');
       const label = requiredId(name, 'Currency name');
       const sign = requiredId(symbol, 'Currency symbol');
       if (label.length > 80 || sign.length > 12) throw new RangeError('Currency name or symbol is too long.');
