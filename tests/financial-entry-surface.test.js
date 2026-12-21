@@ -292,6 +292,7 @@ test('wallet exposes owner-scoped hold history and only enables reservations whe
   assert.match(financeSurface, /data-finance-hold-release/);
   assert.match(financeSurface, /service\.releaseHold\(holdId\)/);
   assert.match(financeSurface, /holdHistoryRpcReady/);
+  assert.match(financeSurface, /if \(!holdHistoryRpcReady\)/);
   assert.match(financeSurface, /Создание новых резервов отключено/);
   assert.match(financeSurface, /Резервы/);
 });
