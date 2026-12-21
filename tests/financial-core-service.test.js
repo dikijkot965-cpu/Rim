@@ -115,6 +115,7 @@ test('owner currency service validates creation and sends exact supply cap to th
   assert.equal((await service.createMyCurrency({ currencyCode:'myrim',name:'My Rim',symbol:'MR',fractionDigits:3,maxSupplyMinorUnits:50000n })).ok,true);
   assert.deepEqual(calls[0],{name:'createMyCurrency',value:{currencyCode:'MYRIM',name:'My Rim',symbol:'MR',fractionDigits:3,maxSupplyMinorUnits:'50000'}});
   assert.equal((await service.createMyCurrency({ currencyCode:'RUB-RIM',name:'Reserved',symbol:'R' })).ok,false);
+  assert.equal((await service.createMyCurrency({ currencyCode:'LUNA',name:'Platform currency',symbol:'ℒ' })).ok,false);
   assert.equal((await service.createMyCurrency({ currencyCode:'BAD',name:'Bad',symbol:'B',fractionDigits:7 })).ok,false);
   assert.equal(calls.length,1);
 });
