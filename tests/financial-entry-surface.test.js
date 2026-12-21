@@ -284,3 +284,14 @@ test('RIM Market workspace wires catalogue, seller onboarding, product drafts an
   assert.match(financeCss, /\.rim-market-product-grid/);
   assert.match(financeCss, /@media\(max-width:760px\)/);
 });
+
+test('wallet exposes owner-scoped hold history and only enables reservations when the history RPC is ready', () => {
+  assert.match(financeSurface, /data-finance-holds/);
+  assert.match(financeSurface, /service\.getMyHolds\(\)/);
+  assert.match(financeSurface, /function renderHolds\(holds\)/);
+  assert.match(financeSurface, /data-finance-hold-release/);
+  assert.match(financeSurface, /service\.releaseHold\(holdId\)/);
+  assert.match(financeSurface, /holdHistoryRpcReady/);
+  assert.match(financeSurface, /Создание новых резервов отключено/);
+  assert.match(financeSurface, /Резервы/);
+});
