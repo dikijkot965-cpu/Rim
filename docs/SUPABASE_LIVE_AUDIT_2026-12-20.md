@@ -105,7 +105,7 @@ The production financial core already supports creating and releasing a hold, bu
 
 ## Addendum — RCB workspace release gate (2026-12-22)
 
-The RCB monetary-policy service and SQL domain existed in staged form, but there was no dedicated user interface and the production RPCs were absent. A separate RCB workspace is now implemented and wired to the existing service. It shows no fabricated policy values; it loads history from the database and disables decision/appointment controls until the versioned RPC migration and active LUNA catalogue entry are available. Appointment controls additionally require the server-side `rim_rcb_can_manage_officials()` result; the mutation RPC performs its own authorization check. RCB is loaded on demand rather than together with the wallet, exchange and banking workspaces. The migration remains unapplied in production.
+The RCB monetary-policy service and SQL domain existed in staged form, but there was no dedicated user interface and the production RPCs were absent. A separate RCB workspace is now implemented and wired to the existing service. It shows no fabricated policy values; it loads history from the database and disables decision/appointment controls until the versioned RPC migration and active LUNA catalogue entry are available. Appointment controls additionally require the server-side `rim_rcb_can_manage_officials()` result, while policy writes require the active-chair `rim_rcb_can_record_policy()` result; the mutation RPC performs its own authorization check. RCB is loaded on demand rather than together with the wallet, exchange and banking workspaces. The migration remains unapplied in production.
 
 
 ## Addendum — RCB workspace release gate (2026-12-22)
