@@ -107,3 +107,15 @@ test('policy repository propagates server-side authorization and RPC failures', 
   });
   await assert.rejects(() => repository.recordPolicyDecision(valid()), failure);
 });
+
+test('official-management permission is resolved from the server role-check RPC', async () => {
+  const calls = [];
+  const service = new CentralBankPolicyService({
+    repository: { canManageOfficials: async () => { calls.push('canManageOfficials'); return true; } },
+    getUser: async () => ({ id:'admin-user' })
+  });
+  const result = await service.canManageOfficials();
+  assert.equal(result.ok, true);
+  assert.equal(result.value, true);
+  assert.deepEqual(calls, ['canManageOfficials']);
+});
