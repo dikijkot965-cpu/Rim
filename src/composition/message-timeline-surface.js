@@ -258,7 +258,15 @@ export function bindMessageTimelineSurface({
     const node = () => documentRef?.getElementById?.('messages') || messagesNode;
     if (node()) node().innerHTML = '<div class="rim-msg-loading" role="status">Открываем переписку…</div>';
     try {
-      const rows = await timeline.loadLatest();
+      let rows = await timeline.loadLatest();
+      if (!isCurrent()) return rows;
+      // A newer timeline generation may supersede this request during a rapid
+      // close/reopen cycle. If this chat is still selected, immediately issue
+      // one fresh latest-page request rather than accepting a cancelled load.
+      if (rows === undefined && isCurrent()) {
+        logger?.warn?.('messages.latest.load.superseded', { conversationId, retry: 1 });
+        rows = await timeline.loadLatest();
+      }
       if (!isCurrent()) return rows;
       const currentNode = node();
       // loadLatest can return undefined when its generation was invalidated by
