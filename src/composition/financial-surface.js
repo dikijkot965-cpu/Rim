@@ -1425,6 +1425,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const selectFinancePane = pane => {
       const allowed = new Set(['wallet','exchange','banks','rcb']);
       const selected = allowed.has(pane) ? pane : 'wallet';
+      activePane = selected;
       overlay.querySelector('[data-exchange-subnav]').hidden = selected !== 'exchange';
       bankNav.hidden = selected !== 'banks';
       overlay.querySelectorAll('[data-finance-pane]').forEach(node => { node.hidden = node.getAttribute('data-finance-pane') !== selected; });
