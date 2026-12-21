@@ -1251,12 +1251,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       const result = await operation();
       if (!result?.ok) throw result?.error || new Error('Операция не выполнена.');
       setStatus(successMessage || 'Операция выполнена.');
-      await refresh();
-      await refreshExchange();
-      if (activePane === 'exchange' && activeExchangeView === 'securities') await refreshSecurities();
-      if (activePane === 'exchange' && activeExchangeView === 'marketplace') await refreshMarketplace();
-      if (activePane === 'exchange' && activeExchangeView === 'names') await refreshUsernameMarket();
-      await refreshBanking();
+      await refreshActivePane();
       return result.value;
     } catch (error) {
       setStatus(error?.message || String(error), true);
@@ -2026,7 +2021,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   return { open,close,refresh,dispose() {
     close(); documentRef.removeEventListener('keydown',escapeHandler);
     delete windowRef.rimOpenFinance; delete windowRef.rimOpenFinanceSection;
-    delete windowRef.rimOpenExchanges; delete windowRef.rimOpenBanks; delete windowRef.rimOpenCurrencies;
+    delete windowRef.rimOpenExchanges; delete windowRef.rimOpenBanks; delete windowRef.rimOpenCurrencies; delete windowRef.rimOpenRcb;
     delete windowRef.rimCloseFinance;
   } };
 }
