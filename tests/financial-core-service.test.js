@@ -6,7 +6,7 @@ import { FinancialLedgerRepository } from '../src/infrastructure/supabase/financ
 function fakeRepository() {
   const calls = [];
   const repository = Object.fromEntries([
-    'getCurrencies','getMyAccounts','getMyTransactions','openWallet','transfer','createHold','releaseHold','createCurrency','createMyCurrency','getMyIssuedCurrencies','issueMyCurrency','issueToUser','getPaymentInstructions','getMyCashRequests','createCashRequest','adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest'
+    'getCurrencies','getMyAccounts','getMyTransactions','getMyHolds','openWallet','transfer','createHold','releaseHold','createCurrency','createMyCurrency','getMyIssuedCurrencies','issueMyCurrency','issueToUser','getPaymentInstructions','getMyCashRequests','createCashRequest','adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest'
   ].map(name => [name, async value => { calls.push({ name, value }); return { accepted: true }; }]));
   return { repository, calls };
 }
@@ -222,4 +222,26 @@ test('admin cash request actions are validated and delegated to server authoriza
   assert.equal((await service.adminListCashRequests({status:'pending',limit:50})).ok,true);
   assert.equal((await service.adminReviewCashRequest({requestId:'request-0001',decision:'settle'})).ok,true);
   assert.deepEqual(calls.map(x=>x.name),['adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest']);
+});
+
+test('hold history requires authentication and uses a dedicated repository operation', async () => {
+  const { repository, calls } = fakeRepository();
+  const signedOut = new FinancialCoreService({ repository, getUser: () => null });
+  assert.equal((await signedOut.getMyHolds()).ok, false);
+  const service = new FinancialCoreService({ repository, getUser: () => ({ id:'user-1' }) });
+  assert.equal((await service.getMyHolds()).ok, true);
+  assert.deepEqual(calls, [{ name:'getMyHolds', value:undefined }]);
+});
+
+test('hold history repository uses only the owner-scoped RPC', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data:[{ hold_id:'h1',hold_status:'active' }], error:null };
+    }
+  });
+  const rows = await repository.getMyHolds();
+  assert.equal(rows[0].hold_id, 'h1');
+  assert.deepEqual(calls, [{ name:'rim_finance_my_holds', args:undefined }]);
 });
