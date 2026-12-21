@@ -116,3 +116,8 @@ The wallet now has a read-only owner-scoped hold-history adapter and a reserve l
 ## RCB workspace and activation boundary — 2026-12-22
 
 A separate RCB workspace now exposes the existing monetary-policy service: policy history, key rate, reserve ratio, deposit/lending facility rates, effective time, reason, and superadmin-controlled official appointments. The UI loads RCB only when its workspace is selected; wallet, exchange and bank data are no longer all refreshed on every open. Controls remain disabled until the versioned RCB migration and canonical LUNA currency are present. The RCB migration is staged/unapplied and is tested on disposable PostgreSQL 17; no production schema change has been made.
+
+
+## RCB workspace and activation boundary — 2026-12-22
+
+A separate RCB workspace now exposes the existing monetary-policy service: policy history, key rate, reserve ratio, deposit/lending facility rates, effective time, reason, and superadmin-controlled official appointments. The UI loads RCB only when its workspace is selected; wallet, exchange and bank data are no longer all refreshed on every open. Controls remain disabled until the versioned RCB migration and canonical LUNA currency are present. The RCB migration is staged/unapplied and is tested on disposable PostgreSQL 17; no production schema change has been made.
