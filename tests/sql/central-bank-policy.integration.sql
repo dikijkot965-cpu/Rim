@@ -9,8 +9,8 @@ on conflict(user_id,role) do nothing;
 do $rcb_currency_seed$
 begin
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUN') then
-    perform public.rim_finance_create_currency('LUN','Римская Луна','L',2::smallint,1000000000::bigint);
+  if not exists(select 1 from rim_private.financial_currencies where currency_code='LUNA') then
+    perform public.rim_finance_create_currency('LUNA','Римская Луна','L',2::smallint,1000000000::bigint);
   end if;
 end
 $rcb_currency_seed$;
@@ -46,13 +46,13 @@ begin
 
   perform set_config('request.jwt.claim.sub',chair::text,false);
   first_decision:=public.rim_rcb_record_policy_decision(
-    'LUN',900,500,800,1100,first_effective,'First disposable RCB policy decision','rcb-policy-test-0001'
+    'LUNA',900,500,800,1100,first_effective,'First disposable RCB policy decision','rcb-policy-test-0001'
   );
   if (first_decision->>'version')::bigint<>1 or (first_decision->>'replayed')::boolean then
     raise exception 'First RCB policy decision version is invalid: %',first_decision;
   end if;
   replayed_decision:=public.rim_rcb_record_policy_decision(
-    'LUN',900,500,800,1100,first_effective,'First disposable RCB policy decision','rcb-policy-test-0001'
+    'LUNA',900,500,800,1100,first_effective,'First disposable RCB policy decision','rcb-policy-test-0001'
   );
   if (replayed_decision->>'replayed')::boolean is distinct from true
      or replayed_decision->>'decision_id'<>first_decision->>'decision_id' then
@@ -60,34 +60,34 @@ begin
   end if;
   begin
     perform public.rim_rcb_record_policy_decision(
-      'LUN',901,500,800,1100,first_effective,'Changed payload','rcb-policy-test-0001'
+      'LUNA',901,500,800,1100,first_effective,'Changed payload','rcb-policy-test-0001'
     );
     raise exception 'RCB idempotency key accepted a changed payload';
   exception when invalid_parameter_value then null; end;
 
   second_effective:=first_effective+interval '1 day';
   second_decision:=public.rim_rcb_record_policy_decision(
-    'LUN',1000,600,900,1200,second_effective,'Second disposable RCB policy decision','rcb-policy-test-0002'
+    'LUNA',1000,600,900,1200,second_effective,'Second disposable RCB policy decision','rcb-policy-test-0002'
   );
   if (second_decision->>'version')::bigint<>2 then
     raise exception 'RCB policy version did not advance: %',second_decision;
   end if;
   begin
     perform public.rim_rcb_record_policy_decision(
-      'LUN',950,550,850,1150,first_effective+interval '12 hours',
+      'LUNA',950,550,850,1150,first_effective+interval '12 hours',
       'Out of order effective date','rcb-policy-test-0003'
     );
     raise exception 'RCB accepted non-monotonic effective time';
   exception when invalid_parameter_value then null; end;
 
-  select count(*) into history_count from public.rim_rcb_policy_history('LUN',10);
+  select count(*) into history_count from public.rim_rcb_policy_history('LUNA',10);
   if history_count<>2 then raise exception 'RCB policy history expected 2 records, got %',history_count; end if;
   perform set_config('request.jwt.claim.sub',admin::text,false);
   perform public.rim_rcb_set_official(chair,'chair',false,'Revoke disposable test chair');
   perform set_config('request.jwt.claim.sub',chair::text,false);
   begin
     perform public.rim_rcb_record_policy_decision(
-      'LUN',1100,600,1000,1300,second_effective+interval '1 day',
+      'LUNA',1100,600,1000,1300,second_effective+interval '1 day',
       'Revoked chair must be rejected','rcb-policy-test-0004'
     );
     raise exception 'Revoked RCB chair recorded a policy decision';
@@ -106,7 +106,7 @@ begin
   if audit_count<>2 then raise exception 'RCB decision audit expected 2 records, got %',audit_count; end if;
   begin
     update rim_private.rcb_policy_decisions set policy_rate_basis_points=1
-    where version=1 and currency_code='LUN';
+    where version=1 and currency_code='LUNA';
     raise exception 'RCB policy decision was mutable';
   exception when object_not_in_prerequisite_state then null; end;
   begin

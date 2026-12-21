@@ -16,8 +16,8 @@ test('owner currency creation is authenticated, bounded, and creates a distinct 
   assert.match(body, /currency_issuer_limit_reached/i);
   assert.match(body, /issuer_user_id,max_supply_minor_units/i);
   assert.match(body, /values\('issuer',v_actor,p_currency_code,'asset'\)/i);
-  assert.match(body, /'RUB','RUB-RIM'/);
-  assert.match(migration, /c\.currency_code='LUN'/);
+  assert.match(body, /'RUB','RUB-RIM','LUNA'/);
+  assert.match(migration, /c\.currency_code='LUNA'/);
   // PostgreSQL UPDATE targets use the unqualified column name in SET.
   assert.match(migration, /set allow_trading=true/i);
 });
@@ -56,4 +56,22 @@ test('owner currency RPCs are authenticated-only and integration runs against di
   assert.match(migration, /revoke all on function public\.rim_exchange_create_market\(text,text\) from public,anon,authenticated/i);
   const workflow = readFileSync(new URL('../.github/workflows/financial-ledger-integration.yml', import.meta.url), 'utf8');
   assert.match(workflow, /tests\/sql\/user-owned-currencies\.integration\.sql/);
+});
+
+const normalization = readFileSync(new URL('../supabase/archive/unapplied/20261215120000_rim_luna_currency_code_normalization.sql', import.meta.url), 'utf8');
+
+test('legacy LUN normalization is staged, account-identity preserving, and refuses historical rewrites', () => {
+  assert.match(normalization.slice(0,350), /STAGED \/ UNAPPLIED/i);
+  assert.match(normalization, /lock table[\s\S]*financial_currencies[\s\S]*financial_accounts[\s\S]*financial_entries/i);
+  assert.match(normalization, /legacy_lun_currency_has_supply/i);
+  assert.match(normalization, /legacy_lun_has_ledger_entries/i);
+  assert.match(normalization, /legacy_lun_has_hold_history/i);
+  assert.match(normalization, /legacy_lun_has_cash_request_history/i);
+  assert.match(normalization, /legacy_lun_has_payment_instructions/i);
+  assert.match(normalization, /legacy_lun_has_bank_products/i);
+  assert.match(normalization, /legacy_lun_has_exchange_markets/i);
+  assert.match(normalization, /insert into rim_private\.financial_currencies[\s\S]*'LUNA'/i);
+  assert.match(normalization, /update rim_private\.financial_accounts[\s\S]*currency_code='LUNA'[\s\S]*currency_code='LUN'/i);
+  assert.match(normalization, /status='retired',allow_transfers=false,allow_trading=false/i);
+  assert.match(normalization, /return;/i);
 });
