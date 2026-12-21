@@ -139,6 +139,7 @@ export class NavigationPagesController {
     this.#showOnly('toolsSection');
     const items = [
       { action: 'rimOpenFinance', title: 'Финансы', sub: 'Счета, переводы, пополнение, вывод и история операций' },
+      { action: 'rimOpenCurrencies', title: 'Валюты', sub: 'Каталог, частные валюты и эмиссия' },
       { action: 'rimOpenExchanges', title: 'Биржи', sub: 'Валюты, ассигнации, именные инструменты и торговля' },
       { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковские учреждения, вклады, кредиты и обслуживание' },
       { action: 'rimOpenRinChat', title: 'РИН', sub: 'Русская Императорская Нейросеть' },
