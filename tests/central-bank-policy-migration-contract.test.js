@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const sql = readFileSync(new URL('../supabase/archive/unapplied/20261222150000_rim_rcb_policy_v1.sql', import.meta.url), 'utf8');
 
+test('the legacy staged RCB source and versioned unapplied migration remain identical', () => {
+  const staged = readFileSync(new URL('../supabase/staged/central-bank-policy-v1.sql', import.meta.url), 'utf8');
+  assert.equal(staged, sql);
+});
+
 test('RCB persistence remains explicitly staged and separate from executable migrations', () => {
   assert.match(sql, /^-- STAGED \/ UNAPPLIED/m);
   assert.match(sql, /NOT deployed/i);
