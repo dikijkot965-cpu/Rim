@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 -- Disposable PostgreSQL 17 only. This test must never be run against production.
-\i supabase/staged/central-bank-policy-v1.sql
+\i supabase/archive/unapplied/20261222150000_rim_rcb_policy_v1.sql
 
 insert into public.app_user_roles(user_id,role)
 values('00000000-0000-4000-8000-000000000001','superadmin')
