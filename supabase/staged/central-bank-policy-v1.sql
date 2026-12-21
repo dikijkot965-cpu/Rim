@@ -1,4 +1,4 @@
--- STAGED ONLY — Central Bank monetary-policy persistence.
+-- STAGED / UNAPPLIED — Central Bank monetary-policy persistence.
 -- This file is NOT an executable migration and is NOT deployed.
 -- Promote only after full local migration replay and production schema parity.
 begin;
@@ -289,11 +289,26 @@ begin
 end;
 $$;
 
+create or replace function public.rim_rcb_can_manage_officials()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, auth, rim_private
+as $
+  select auth.uid() is not null and exists(
+    select 1 from public.app_user_roles r
+    where r.user_id=auth.uid() and r.role='superadmin'
+  );
+$;
+
 revoke all on function public.rim_rcb_set_official(uuid,text,boolean,text) from public,anon,authenticated;
 revoke all on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) from public,anon,authenticated;
 revoke all on function public.rim_rcb_policy_history(text,integer) from public,anon,authenticated;
+revoke all on function public.rim_rcb_can_manage_officials() from public,anon,authenticated;
 grant execute on function public.rim_rcb_set_official(uuid,text,boolean,text) to authenticated;
 grant execute on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) to authenticated;
 grant execute on function public.rim_rcb_policy_history(text,integer) to authenticated;
+grant execute on function public.rim_rcb_can_manage_officials() to authenticated;
 
 commit;
