@@ -1227,7 +1227,12 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   }
   async function refreshActivePane() {
     await refresh();
-    if (activePane === 'banks') await refreshBanking();
+    if (activePane === 'exchange') {
+      if (['currencies','trading','issuance'].includes(activeExchangeView)) await refreshExchange();
+      else if (activeExchangeView === 'securities') await refreshSecurities();
+      else if (activeExchangeView === 'marketplace') await refreshMarketplace();
+      else if (activeExchangeView === 'names') await refreshUsernameMarket();
+    } else if (activePane === 'banks') await refreshBanking();
     else if (activePane === 'rcb') await refreshRcb();
   }
   async function run(operation, successMessage) {
@@ -1428,8 +1433,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       overlay.querySelector('[data-exchange-subnav]').hidden = selected !== 'exchange';
       bankNav.hidden = selected !== 'banks';
       overlay.querySelectorAll('[data-finance-pane]').forEach(node => { node.hidden = node.getAttribute('data-finance-pane') !== selected; });
-      if (selected === 'exchange') selectExchangeView(activeExchangeView);
-      void refreshActivePane();
+      if (selected === 'exchange') { selectExchangeView(activeExchangeView); void refresh(); }
+      else void refreshActivePane();
       overlay.querySelectorAll('[data-finance-pane-button]').forEach(button => {
         if (button.getAttribute('data-finance-pane-button') === selected) button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
