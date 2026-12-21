@@ -96,3 +96,8 @@ A read-only production query found that the active catalogue code for **Римс
 - Zero financial entries, holds, cash requests, payment instructions, bank products or exchange markets reference `LUN`.
 
 A staged, unapplied normalization migration now creates `LUNA` from the existing currency metadata, moves the two account rows without changing their UUIDs, and retires `LUN`. It refuses to run if any monetary history or external product/market reference exists, rather than rewriting history. The owner-currency proposal now uses and reserves `LUNA`. No production migration or data change was performed.
+
+
+## Addendum — reserve-history release gate (2026-12-22)
+
+The production financial core already supports creating and releasing a hold, but the live API did not expose a customer-scoped hold-history RPC. The wallet therefore could create a 24-hour reservation without displaying its individual lifecycle or offering a release control. A read-only `rim_finance_my_holds()` RPC and UI are now staged in the repository; the UI disables new reservations until the RPC is present. The migration is not applied to production. The production database had zero hold rows at the time of the read-only audit.
