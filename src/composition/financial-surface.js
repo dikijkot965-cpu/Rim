@@ -1225,8 +1225,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (announce) setStatus('Данные счетов и операций обновлены.');
     updateRcbControls();
   }
-  async function refreshActivePane() {
-    await refresh();
+  async function refreshActivePane({ announce = false } = {}) {
+    await refresh({ announce });
     if (activePane === 'exchange') {
       if (['currencies','trading','issuance'].includes(activeExchangeView)) await refreshExchange();
       else if (activeExchangeView === 'securities') await refreshSecurities();
@@ -1790,12 +1790,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       void refreshBankGovernance();
     });
     overlay.querySelector('[data-finance-refresh]').addEventListener('click', () => {
-      setStatus('Обновляем счета и историю операций…');
-      void refresh({ announce: true });
-      void refreshExchange();
-      if (activePane === 'exchange' && activeExchangeView === 'securities') void refreshSecurities();
-      void refreshBanking();
-      void refreshCashRequests();
+      setStatus('Обновляем данные выбранного раздела…');
+      void refreshActivePane({ announce:true });
     });
     overlay.querySelector('[data-finance-open-wallet]').addEventListener('submit', event => {
       event.preventDefault();
