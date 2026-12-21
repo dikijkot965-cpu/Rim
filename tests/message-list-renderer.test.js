@@ -410,3 +410,49 @@ test('a normal message tap opens the complete action sheet', async () => {
   assert.match(appendedSheet.innerHTML, /aria-label="Копировать"/);
   renderer.dispose();
 });
+
+
+test('a short Android touch tap opens the message action sheet without waiting for a synthetic click', async () => {
+  const handlers = {};
+  const root = {
+    innerHTML: '', scrollHeight: 0, scrollTop: 0, clientHeight: 0,
+    addEventListener(type, handler) { handlers[type] = handler; },
+    removeEventListener() {}, contains(node) { return node === message; }
+  };
+  const panel = { style: {}, focus() {} };
+  let appendedSheet = null;
+  const documentRef = {
+    body: { appendChild(node) { appendedSheet = node; } },
+    documentElement: { clientWidth: 390, clientHeight: 780 },
+    getElementById(id) { return id === 'messages' ? root : null; },
+    createElement() {
+      return {
+        style: {}, dataset: {},
+        querySelector(selector) { return selector === '.rim-msg-sheet-panel' ? panel : null; },
+        addEventListener() {}
+      };
+    }
+  };
+  const message = {
+    dataset: { id: 'touch-message' }, isConnected: true,
+    classList: { contains: () => false }
+  };
+  const target = { closest(selector) {
+    if (selector === '.message[data-id]') return message;
+    return null;
+  } };
+  const renderer = new MessageListRenderer({
+    client: {}, getUser: () => ({ id: 'me' }), getMessages: () => [],
+    getActiveConversation: () => ({ id: 'dm-touch', type: 'direct' }),
+    documentRef, windowRef: { innerWidth: 390, innerHeight: 780, getSelection: () => '' }
+  });
+  await renderer.render();
+  handlers.pointerdown({ target, clientX: 80, clientY: 120, pointerType: 'touch', pointerId: 1 });
+  handlers.pointerup({ target, clientX: 82, clientY: 121, pointerType: 'touch', pointerId: 1 });
+  assert.ok(appendedSheet);
+  assert.equal(appendedSheet.id, 'rimMsgSheet');
+  assert.match(appendedSheet.innerHTML, /data-rim-msg-action="copy"/);
+  assert.match(appendedSheet.innerHTML, /data-rim-msg-action="forward"/);
+  assert.match(appendedSheet.innerHTML, /data-rim-msg-action="react"/);
+  renderer.dispose();
+});
