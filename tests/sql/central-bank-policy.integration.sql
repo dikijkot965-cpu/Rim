@@ -130,6 +130,10 @@ begin
      or has_function_privilege('anon','public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamp with time zone,text,text)','execute') then
     raise exception 'RCB policy RPC grants are incorrect';
   end if;
+  if not has_function_privilege('authenticated','public.rim_rcb_can_manage_officials()','execute')
+     or has_function_privilege('anon','public.rim_rcb_can_manage_officials()','execute') then
+    raise exception 'RCB superadmin capability RPC grants are incorrect';
+  end if;
   if not has_function_privilege('authenticated','public.rim_rcb_policy_history(text,integer)','execute')
      or has_function_privilege('anon','public.rim_rcb_policy_history(text,integer)','execute') then
     raise exception 'RCB history RPC grants are incorrect';
