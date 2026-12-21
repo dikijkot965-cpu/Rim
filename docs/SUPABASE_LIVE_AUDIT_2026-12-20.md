@@ -85,3 +85,14 @@ The two multiple-permissive-policy findings concern `public.rim_admin_notificati
 ## Scope and evidence boundary
 
 This audit used migration history, schema metadata, function definitions and Supabase advisor output only. It did not select application records, read secrets, alter Auth settings, change grants, execute DDL, or deploy. Advisor findings are review signals; they are not by themselves proof of exploitation.
+
+
+## Addendum — LUN / LUNA code reconciliation (2026-12-22)
+
+A read-only production query found that the active catalogue code for **Римская Луна** is currently `LUN`, while the target product specification and architecture use `LUNA`. The current live state is:
+
+- `LUN`: active, zero supply, two accounts (one central-bank asset and one user liability).
+- `RUB-RIM`: active, zero supply, one central-bank asset account.
+- Zero financial entries, holds, cash requests, payment instructions, bank products or exchange markets reference `LUN`.
+
+A staged, unapplied normalization migration now creates `LUNA` from the existing currency metadata, moves the two account rows without changing their UUIDs, and retires `LUN`. It refuses to run if any monetary history or external product/market reference exists, rather than rewriting history. The owner-currency proposal now uses and reserves `LUNA`. No production migration or data change was performed.
