@@ -1732,6 +1732,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
     overlay.querySelector('[data-finance-hold]').addEventListener('submit', event => {
       event.preventDefault();
+      if (!holdHistoryRpcReady) { setStatus('Резервирование отключено до активации истории резервов.', true); return; }
       if (!service) { setStatus('Supabase RPC-клиент недоступен. Резерв не создан.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       try {
