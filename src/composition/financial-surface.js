@@ -93,6 +93,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   };
   const rcbPolicyService = client?.rpc ? new CentralBankPolicyService({ repository:new CentralBankPolicyRepository(client),getUser }) : null;
   let rcbRpcReady = false;
+  let rcbCanManageOfficials = false;
   const notificationService = client?.functions?.invoke
     ? new NotificationPreferencesService({ client, getUser, documentRef, windowRef, notify: message => setStatus(message) })
     : null;
@@ -260,13 +261,13 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const policyButton = overlay?.querySelector('[data-rcb-policy-form] button[type="submit"]');
     if (policyButton) policyButton.disabled = !rcbRpcReady;
     const officialForm = overlay?.querySelector('[data-rcb-official-form]');
-    if (officialForm) officialForm.hidden = !(rcbRpcReady && financeAdmin);
+    if (officialForm) officialForm.hidden = !(rcbRpcReady && rcbCanManageOfficials);
     const note = overlay?.querySelector('[data-rcb-admin-note]');
     if (note) {
-      note.hidden = rcbRpcReady && financeAdmin;
+      note.hidden = rcbRpcReady && rcbCanManageOfficials;
       note.textContent = !rcbRpcReady
         ? 'Управление РЦБ отключено до активации проверенной серверной миграции и валюты LUNA.'
-        : 'Назначение должностных лиц доступно только администраторам платформы.';
+        : 'Назначение должностных лиц доступно только superadmin платформы.';
     }
   };
 
@@ -283,6 +284,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }
     if (!rcbPolicyService || !luna) {
       rcbRpcReady = false;
+      rcbCanManageOfficials = false;
       if (target) target.innerHTML = '<div class="rim-finance-empty">РЦБ ожидает активации серверной миграции и системной валюты LUNA.</div>';
       if (status) status.textContent = 'Политические решения не отправляются: серверный модуль ещё не активирован.';
       updateRcbControls();
@@ -290,6 +292,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     }
     const result = await rcbPolicyService.listHistory('LUNA',50);
     rcbRpcReady = !!result.ok;
+    rcbCanManageOfficials = false;
     if (!result.ok) {
       const message = String(result.error?.message || result.error || '');
       const missingRpc = /PGRST202|function .* does not exist|could not find the function|schema cache/i.test(message);
@@ -299,6 +302,8 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if (status) status.textContent = missingRpc ? 'РЦБ не активирован серверной миграцией.' : 'Ошибка загрузки РЦБ.';
     } else {
       renderRcbHistory(result.value || []);
+      const authority = await rcbPolicyService.canManageOfficials();
+      rcbCanManageOfficials = authority.ok && authority.value === true;
       if (status) status.textContent = 'Загружена история решений РЦБ по LUNA. Полномочия проверяются сервером.';
     }
     updateRcbControls();
@@ -1986,7 +1991,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     });
     overlay.querySelector('[data-rcb-official-form]').addEventListener('submit', event => {
       event.preventDefault();
-      if (!rcbRpcReady || !financeAdmin || !rcbPolicyService) { setStatus('Управление назначениями РЦБ доступно только администратору после активации модуля.', true); return; }
+      if (!rcbRpcReady || !rcbCanManageOfficials || !rcbPolicyService) { setStatus('Управление назначениями РЦБ доступно только superadmin после активации модуля.', true); return; }
       const data = Object.fromEntries(new FormData(event.currentTarget));
       void run(() => rcbPolicyService.setOfficial({
         userId:data.userId,role:data.role,active:data.active === 'true',reason:data.reason
