@@ -295,12 +295,12 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, auth, rim_private
-as $
+as $rcb_superadmin$
   select auth.uid() is not null and exists(
     select 1 from public.app_user_roles r
     where r.user_id=auth.uid() and r.role='superadmin'
   );
-$;
+$rcb_superadmin$;
 
 revoke all on function public.rim_rcb_set_official(uuid,text,boolean,text) from public,anon,authenticated;
 revoke all on function public.rim_rcb_record_policy_decision(text,integer,integer,integer,integer,timestamptz,text,text) from public,anon,authenticated;
@@ -310,12 +310,12 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, auth, rim_private
-as $
+as $rcb_chair$
   select auth.uid() is not null and exists(
     select 1 from rim_private.rcb_official_appointments a
     where a.user_id=auth.uid() and a.role='chair' and a.revoked_at is null
   );
-$;
+$rcb_chair$;
 
 revoke all on function public.rim_rcb_policy_history(text,integer) from public,anon,authenticated;
 revoke all on function public.rim_rcb_can_record_policy() from public,anon,authenticated;
