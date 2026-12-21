@@ -307,6 +307,7 @@ test('RCB is a separate server-gated workspace with policy and appointment contr
   assert.match(financeSurface, /rcbPolicyService\.setOfficial/);
   assert.match(financeSurface, /rcbPolicyService\.canManageOfficials\(\)/);
   assert.match(financeSurface, /rcbCanManageOfficials/);
+  assert.match(financeSurface, /officialButton\.disabled = !\(rcbRpcReady && rcbCanManageOfficials\)/);
   assert.match(financeSurface, /РЦБ не активирован серверной миграцией/);
   assert.match(financeSurface, /async function refreshActivePane\(/);
   assert.match(financeSurface, /else if \(activePane === 'rcb'\) await refreshRcb\(\)/);
