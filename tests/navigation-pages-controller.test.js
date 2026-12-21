@@ -43,7 +43,7 @@ test('Tools renders the finance workspace and invokes its registered opener', ()
 });
 
 
-test('Tools exposes exactly three financial workspaces and restores the RIN entry', () => {
+test('Tools exposes four financial workspaces and restores the RIN entry', () => {
   const handlers = new Map();
   const tiles = [];
   const body = {
@@ -65,6 +65,7 @@ test('Tools exposes exactly three financial workspaces and restores the RIN entr
   };
   const windowRef = {
     rimOpenFinance() {},
+    rimOpenCurrencies() {},
     rimOpenExchanges() {},
     rimOpenBanks() {},
     rimOpenRinChat() {},
@@ -75,6 +76,8 @@ test('Tools exposes exactly three financial workspaces and restores the RIN entr
   controller.openTools();
 
   assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
+  assert.match(body.innerHTML, /data-rim-nav="rimOpenCurrencies"/);
+  assert.match(body.innerHTML, /Валюты/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenRinChat"/);
@@ -82,9 +85,9 @@ test('Tools exposes exactly three financial workspaces and restores the RIN entr
   assert.match(body.innerHTML, /data-rim-nav="rimOpenFinance"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenExchanges"/);
   assert.match(body.innerHTML, /data-rim-nav="rimOpenBanks"/);
-  assert.doesNotMatch(body.innerHTML, /rimOpenCurrencies|Ассигнационный рынок|Римский Центральный Банк|Ключевая ставка|Экономика каналов|Пермская биржа|Финансовая аналитика|Императорская финансовая панель/);
-  const financialTiles = body.innerHTML.match(/data-rim-nav="rimOpen(?:Finance|Exchanges|Banks)"/g) || [];
-  assert.equal(financialTiles.length, 3);
+  assert.doesNotMatch(body.innerHTML, /Ассигнационный рынок|Римский Центральный Банк|Ключевая ставка|Экономика каналов|Пермская биржа|Финансовая аналитика|Императорская финансовая панель/);
+  const financialTiles = body.innerHTML.match(/data-rim-nav="rimOpen(?:Finance|Currencies|Exchanges|Banks)"/g) || [];
+  assert.equal(financialTiles.length, 4);
   assert.doesNotMatch(body.innerHTML, /data-rim-nav="undefined"/);
 });
 

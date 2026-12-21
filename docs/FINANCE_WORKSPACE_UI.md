@@ -11,7 +11,7 @@ Desktop uses a fixed left navigation rail; mobile uses a horizontal section rail
 
 ## Workspace structure (December 2026)
 
-The authenticated Tools catalogue has exactly three financial destinations: **Финансы**, **Биржи**, and **Банки**. RIN is a separate AI tool and is not part of the finance taxonomy.
+The authenticated Tools catalogue has four financial destinations: **Финансы**, **Биржи**, and **Банки**. RIN is a separate AI tool and is not part of the finance taxonomy.
 
 - **Финансы** is a wallet workspace with separate views for overview, transfers, cash-in/out requests, history, and holds.
 - **Биржи** owns the currency catalogue, currency creation controls, listing a currency pair for trading, the shared order book/trade tape, and issuance controls. Currency/assignat instruments use one exchange workspace; the interface must not invent separate markets for the same trading mechanism.
