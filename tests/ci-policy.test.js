@@ -57,7 +57,7 @@ test('PR verification is read-only and privileged publishing is isolated to trus
   assert.ok(publishJob.includes('needs: verify-build-package'), 'browser publisher must wait for successful verification');
   assert.match(publishJob, /permissions:\s+contents: write/, 'only trusted publisher receives write permission');
   assert.ok(publishJob.includes('ref: ${{ github.sha }}'), 'browser publisher must check out the exact verified source commit');
-  assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd8263c89aef350131'), 'browser publisher must consume verified build output');
+  assert.ok(publishJob.includes('actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'), 'browser publisher must consume verified build output');
   assert.ok(publishJob.includes('git push origin HEAD:main'), 'trusted publisher must publish generated browser assets on every main build');
   assert.ok(!publishJob.includes('gh release create'), 'browser publishing must not create releases');
   assert.ok(!publishJob.includes('npm ci') && !publishJob.includes('npm install'), 'write-token job must not execute dependency install scripts');
