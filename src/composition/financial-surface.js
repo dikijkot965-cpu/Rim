@@ -1285,7 +1285,6 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     if (overlay) {
       overlay.hidden = false;
       overlay.querySelector('[data-finance-pane-button="' + (activePane || 'wallet') + '"]')?.click();
-      if (activePane === 'exchange') overlay.querySelector('[data-exchange-view-button="' + activeExchangeView + '"]')?.click();
       return;
     }
     overlay = documentRef.createElement('section');
