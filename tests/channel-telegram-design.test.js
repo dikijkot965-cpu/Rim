@@ -34,3 +34,21 @@ test('mobile, safe-area, keyboard focus and reduced-motion behavior are covered'
     'prefers-reduced-motion:reduce'
   ]) assert.ok(css.includes(rule), 'Missing responsive/accessibility rule: ' + rule);
 });
+
+
+test('channel settings navigation has Telegram-style horizontal tabs and an accessible close control', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [css, source] = await Promise.all([
+    readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(source, /<nav class="rim-cs-tabs" aria-label="Разделы настроек канала">/);
+  assert.match(source, /data-rim-cs-tab="general"/);
+  assert.match(source, /class="rim-cs-close"[^>]*aria-label="Закрыть настройки канала"/);
+  for (const selector of ['.rim-cs-tabs{', '.rim-cs-tabs button.is-active', '.rim-cs-close:focus-visible']) {
+    assert.ok(css.includes(selector), 'missing channel settings navigation style: ' + selector);
+  }
+  assert.match(css, /overflow-x:auto/);
+  assert.match(css, /scroll-snap-type:x proximity/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
