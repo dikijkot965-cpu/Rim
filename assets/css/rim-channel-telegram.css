@@ -1364,3 +1364,94 @@
   #rimChannelFull .rim-cf-metric-grid>div{padding:8px}
   #rimChannelFull .rim-cf-link-row{gap:7px}
 }
+
+
+/* Respect RIM's selected theme while keeping Telegram's channel layout. */
+#rimChannelFull{
+  --rim-cf-bg:var(--bg,#0e1720);
+  --rim-cf-panel:var(--panel,#17212b);
+  --rim-cf-panel2:var(--panel2,#182633);
+  --rim-cf-surface:var(--surface,#213442);
+  --rim-cf-text:var(--text,#e8eef4);
+  --rim-cf-muted:var(--muted,#91a6b6);
+  --rim-cf-border:var(--border,rgba(143,171,190,.15));
+  --rim-cf-accent:var(--gold2,#55a9df);
+  color:var(--rim-cf-text)!important;
+  background:var(--rim-cf-bg)!important;
+}
+body[data-theme="dark"] #rimChannelFull{
+  --rim-cf-bg:#0e1720;
+  --rim-cf-panel:#17212b;
+  --rim-cf-panel2:#182633;
+  --rim-cf-surface:#213442;
+  --rim-cf-text:#e8eef4;
+  --rim-cf-muted:#91a6b6;
+  --rim-cf-border:rgba(143,171,190,.15);
+  --rim-cf-accent:#55a9df;
+}
+body[data-theme="light"] #rimChannelFull{
+  --rim-cf-bg:#f0f2f5;
+  --rim-cf-panel:#ffffff;
+  --rim-cf-panel2:#f5f7f9;
+  --rim-cf-surface:#e7edf2;
+  --rim-cf-text:#17212b;
+  --rim-cf-muted:#70808d;
+  --rim-cf-border:rgba(23,33,43,.13);
+  --rim-cf-accent:#3390ec;
+}
+#rimChannelFull .rim-cf-head{background:var(--rim-cf-panel)!important;border-bottom-color:var(--rim-cf-border)!important}
+#rimChannelFull .rim-cf-head-avatar{background:var(--rim-cf-surface)!important;color:var(--rim-cf-accent)!important}
+#rimChannelFull .rim-cf-head-copy h2{color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-head-copy p{color:var(--rim-cf-muted)!important}
+#rimChannelFull .rim-cf-scroll{background-color:var(--rim-cf-bg)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-tabs{background:color-mix(in srgb,var(--rim-cf-panel) 97%,transparent)!important;border-bottom-color:var(--rim-cf-border)!important}
+#rimChannelFull .rim-cf-tab{color:var(--rim-cf-muted)!important}
+#rimChannelFull .rim-cf-tab.active{color:var(--rim-cf-accent)!important;border-bottom-color:var(--rim-cf-accent)!important}
+#rimChannelFull .rim-cf-post{background:var(--rim-cf-panel)!important;border-color:var(--rim-cf-border)!important}
+#rimChannelFull .rim-cf-post-channel-label,
+#rimChannelFull .rim-cf-comment-body>b{color:var(--rim-cf-accent)!important}
+#rimChannelFull .rim-cf-post-body,
+#rimChannelFull .rim-cf-comment-body{color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-post-meta,
+#rimChannelFull .rim-cf-post-edited,
+#rimChannelFull .rim-cf-feed-state,
+#rimChannelFull .rim-cf-end{color:var(--rim-cf-muted)!important}
+#rimChannelFull .rim-cf-post-footer,
+#rimChannelFull .rim-cf-comments{border-color:var(--rim-cf-border)!important}
+#rimChannelFull .rim-cf-reaction,
+#rimChannelFull .rim-cf-reaction-more{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-reaction.active{background:color-mix(in srgb,var(--rim-cf-accent) 18%,var(--rim-cf-panel2))!important;border-color:var(--rim-cf-accent)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-comment-toggle,
+#rimChannelFull .rim-cf-link-row b{color:var(--rim-cf-accent)!important}
+#rimChannelFull .rim-cf-composer,
+#rimChannelFull .rim-cf-admin-metrics,
+#rimChannelFull .rim-cf-poll,
+#rimChannelFull .rim-cf-empty{background:var(--rim-cf-panel)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-composer textarea,
+#rimChannelFull .rim-cf-emoji-custom input{background:var(--rim-cf-bg)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-pinned-list,
+#rimChannelFull .rim-cf-e2e-banner{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-metric-grid>div,
+#rimChannelFull .rim-cf-forward-target,
+#rimChannelFull .rim-cf-emoji-categories button{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-metric-grid b,
+#rimChannelFull .rim-cf-forward-target b{color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-metric-grid span,
+#rimChannelFull .rim-cf-forward-target small,
+#rimChannelFull .rim-cf-link-row span{color:var(--rim-cf-muted)!important}
+#rimChannelFull .rim-cf-emoji-categories button.active,
+#rimChannelFull .rim-cf-emoji-categories button[aria-pressed="true"]{background:color-mix(in srgb,var(--rim-cf-accent) 18%,var(--rim-cf-panel2))!important;border-color:var(--rim-cf-accent)!important;color:var(--rim-cf-text)!important}
+#rimChannelFull .rim-cf-wide-action,
+#rimChannelFull .rim-cf-link-row button{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-accent)!important}
+#rimChannelFull .rim-cf-date-separator span{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important;color:var(--rim-cf-muted)!important}
+#rimChannelFull .rim-cf-post-context{background:var(--rim-cf-panel2)!important;border-color:var(--rim-cf-border)!important}
+body[data-theme="light"] .rim-channel-settings{background:#fff!important;border-color:rgba(23,33,43,.14)!important;color:#17212b!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-card{background:#f5f7f9!important;border-color:rgba(23,33,43,.13)!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-profile{background:linear-gradient(135deg,#e8f2f9,#f7f9fb)!important;border-color:rgba(51,144,236,.2)!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-choice{background:#fff!important;border-color:rgba(23,33,43,.14)!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-choice b{color:#17212b!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-choice small,
+body[data-theme="light"] .rim-channel-settings .rim-cs-hint{color:#70808d!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-tabs{background:#fff!important;border-bottom-color:rgba(23,33,43,.13)!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button{color:#70808d!important}
+body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button.is-active{color:#3390ec!important;background:#edf5fc!important}
