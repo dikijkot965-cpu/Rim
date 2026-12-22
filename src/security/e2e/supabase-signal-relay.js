@@ -121,20 +121,36 @@ export class SupabaseSignalProtocolRelay {
   }
 
   async #invoke(action, payload = {}) {
-    const { data, error } = await this.client.functions.invoke('rim-e2e-relay', { body: { action, ...payload } });
-    if (error) {
-      let details = error.message || `RIM E2E relay action failed: ${action}`;
-      try {
-        const response = error.context;
-        if (response && typeof response.json === 'function') {
-          const parsed = await response.json();
-          details = parsed?.error || details;
-        }
-      } catch { /* retain the SDK error message */ }
-      throw new Error(String(details));
+    const body = { action, ...payload };
+    // A transport failure may happen after the relay committed the envelope
+    // but before the browser receives its response. The send RPC is idempotent
+    // on clientMessageId, so retry exactly once with the identical request.
+    let lastError = null;
+    const attempts = action === 'send' ? 2 : 1;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const { data, error } = await this.client.functions.invoke('rim-e2e-relay', { body });
+      if (!error) {
+        if (data?.error) throw new Error(String(data.error));
+        return data?.result;
+      }
+      lastError = error;
+      const transportFailure = /FunctionsFetchError|Failed to send a request to the Edge Function|network request failed|load failed|fetch failed/i
+        .test(String(error?.name || '') + ' ' + String(error?.message || ''));
+      if (!transportFailure || attempt > 0 || action !== 'send') break;
+      this.logger?.warn?.('e2e.relay.send.transport_retry', { attempt: attempt + 1 });
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
-    if (data?.error) throw new Error(String(data.error));
-    return data?.result;
+    let details = lastError?.message || `RIM E2E relay action failed: ${action}`;
+    try {
+      const response = lastError?.context;
+      if (response && typeof response.json === 'function') {
+        const parsed = await response.json();
+        details = parsed?.error || details;
+      }
+    } catch { /* retain the SDK error message */ }
+    const failure = new Error(String(details));
+    failure.cause = lastError;
+    throw failure;
   }
 
   async send(envelope) {
