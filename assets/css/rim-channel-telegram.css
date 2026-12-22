@@ -860,7 +860,7 @@
   border-bottom-color:#55a9df!important;
 }
 #rimChannelFull .rim-cf-tab-content{min-width:0}
-#rimChannelFull .rim-cf-admin-panel{display:none!important}
+#rimChannelFull .rim-cf-admin-panel{display:block!important}
 #rimChannelFull .rim-cf-post-list{
   display:flex;
   flex-direction:column;
