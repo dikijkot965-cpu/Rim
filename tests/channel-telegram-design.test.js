@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v2'));
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v3'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
@@ -73,4 +73,16 @@ test('Telegram conversation parity layer covers message metadata, multi-media, r
   ]) assert.ok(css.includes(selector), 'Missing Telegram conversation parity rule: ' + selector);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css, /max-width:600px/);
+});
+
+
+test('channel post composer follows the message history and Telegram album layouts are responsive', () => {
+  const source = readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const postsLine = source.split('\n').find(line => line.includes("if (active === 'posts') content ="));
+  assert.ok(postsLine);
+  assert.ok(postsLine.indexOf('rim-cf-post-list') < postsLine.indexOf('${composerHtml}'));
+  assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
+  assert.match(css, /\.rim-cf-composer\{\s*position:sticky/);
+  assert.match(css, /data-media-count="3"\]\s*\{/);
+  assert.match(css, /grid-row:span 2/);
 });
