@@ -775,3 +775,13 @@ test('channel feed media rendering and viewer sanitize media URLs at their bound
   assert.match(source, /const source = sanitizeChannelMediaUrl\(url\)/);
   assert.match(source, /this\.mediaViewerItems = items\.length \? items/);
 });
+
+
+test('channel shell starts E2E relay after first feed paint instead of blocking posts', () => {
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const start = source.indexOf('const startE2EAfterFirstPaint');
+  const bind = source.indexOf('this.#bindRoot(full);', start);
+  const relay = source.indexOf('void Promise.resolve(this.e2eRuntime.startIncoming())', bind);
+  assert.ok(start >= 0 && bind > start && relay > bind);
+  assert.doesNotMatch(source.slice(start, bind), /await this\.e2eRuntime\.startIncoming/);
+});
