@@ -94,3 +94,13 @@ test('feed paints base posts before secondary likes comments saves and media sig
   const enrichmentStart = wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise');
   assert.ok(wrapper.indexOf('_renderFeedListWindow();', enrichmentStart) > enrichmentStart);
 });
+
+
+test('feed resolves stored author avatar paths before the base post first paint', () => {
+  const start = html.indexOf('async function sbListFeedPosts(mode)');
+  const end = html.indexOf('async function sbToggleFeedLike', start);
+  const block = html.slice(start, end);
+  assert.match(block, /select\('id,username,display_name,avatar_url,avatar_path'\)/);
+  assert.match(block, /db\.storage\.from\('avatars'\)\.createSignedUrls\(avatarPaths, 1800\)/);
+  assert.ok(block.indexOf('createSignedUrls(avatarPaths') < block.indexOf('return basePosts;'));
+});
