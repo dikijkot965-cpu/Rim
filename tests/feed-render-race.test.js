@@ -77,3 +77,19 @@ test('primary feed posts query overlaps personalization reads on cold startup', 
   assert.ok(joined > postsQuery, 'the primary feed query and preferences resolve together');
   assert.ok(block.indexOf('await Promise.all([query, preferencePromise])') > postsQuery);
 });
+
+
+test('feed paints base posts before secondary likes comments saves and media signing finish', () => {
+  const start = html.indexOf('async function sbListFeedPosts(mode)');
+  const end = html.indexOf('async function sbToggleFeedLike', start);
+  const block = html.slice(start, end);
+  const secondary = block.indexOf('const enrichmentPromise = Promise.all([');
+  const returned = block.indexOf('return basePosts;', secondary);
+  assert.ok(secondary >= 0 && returned > secondary);
+  assert.ok(block.includes("Object.defineProperty(basePosts, '_rimEnrichmentPromise'"));
+  const wrapperStart = html.indexOf('window.renderFeedList = async function()');
+  const wrapperEnd = html.indexOf('const _openFeedComments', wrapperStart);
+  const wrapper = html.slice(wrapperStart, wrapperEnd);
+  assert.ok(wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise') > -1);
+  assert.ok(wrapper.indexOf('_renderFeedListWindow();') > wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise'));
+});
