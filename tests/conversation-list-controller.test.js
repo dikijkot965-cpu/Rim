@@ -239,8 +239,9 @@ test('paintList reconciles keyed rows in place and preserves Favorites node iden
 });
 
 
-test('conversation list load does not wait for background peer enrichment', async () => {
-  let finishRefresh;
+test('conversation list waits for activity hydration before its stable first paint', async () => {
+  let releaseHydration;
+  let painted = false;
   let stored = [];
   const controller = new ConversationListController({
     repository: { async listForUser() { return { ok: true, value: [{ id: 'c1', type: 'group', title: 'Группа' }] }; } },
@@ -252,15 +253,19 @@ test('conversation list load does not wait for background peer enrichment', asyn
     documentRef: { getElementById: () => null },
     windowRef: { renderConversationList() { throw new Error('legacy renderer must not run'); } }
   });
-  controller.paintList = () => {};
-  controller.refresh = () => new Promise(resolve => { finishRefresh = resolve; });
+  controller.hydrateActivity = () => new Promise(resolve => { releaseHydration = resolve; });
+  controller.paintList = () => { painted = true; };
+  controller.ensureFavoritesRow = () => {};
+  controller.refresh = async () => {};
 
-  const result = await controller.load();
+  const pending = controller.load();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(painted, false, 'new rows must not paint with incomplete preview fields');
+  releaseHydration();
+  const result = await pending;
   assert.equal(result.length, 1);
   assert.equal(stored[0].id, 'c1');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(typeof finishRefresh, 'function');
-  finishRefresh();
+  assert.equal(painted, true);
 });
 
 
@@ -299,52 +304,35 @@ test('conversation list refresh keeps the last visible rows while network data l
 });
 
 
-test('load paints persisted activity order without waiting for preview hydration', async () => {
-  let hydrationStarted = false;
-  let finishHydration;
-  let painted = false;
-  const list = {
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    appendChild() {}
-  };
+test('load hydrates the latest message before painting the persisted activity order', async () => {
+  let paintedPreview = '';
+  let stored = [];
+  const list = { querySelector: () => null, querySelectorAll: () => [], appendChild() {} };
   const controller = new ConversationListController({
     repository: {
       async listForUser() {
-        return {
-          ok: true,
-          value: [{ id: 'recent-chat', type: 'direct', created_at: '2026-01-01', last_message_at: '2026-03-01', _rimLastMessageAt: '2026-03-01' }]
-        };
+        return { ok: true, value: [{ id: 'recent-chat', type: 'direct', title: 'Анна', created_at: '2026-01-01', last_message_at: '2026-03-01' }] };
       }
     },
-    getConversations: () => [],
-    setConversations: () => {},
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
     getUser: () => ({ id: 'me' }),
     avatarUrlFor: async () => null,
     logger: { warn() {} },
-    documentRef: {
-      getElementById: id => id === 'chatList' ? list : null,
-      createElement: () => new FakeNode()
-    },
+    documentRef: { getElementById: id => id === 'chatList' ? list : null, createElement: () => new FakeNode() },
     windowRef: {}
   });
-  controller.paintList = () => { painted = true; };
+  controller.hydrateActivity = async () => { stored[0]._rimLastMessagePreview = 'Последнее сообщение'; };
+  controller.paintList = () => { paintedPreview = stored[0]?._rimLastMessagePreview || ''; };
   controller.ensureFavoritesRow = () => {};
   controller.refresh = async () => {};
-  controller.hydrateActivity = () => {
-    hydrationStarted = true;
-    return new Promise(resolve => { finishHydration = resolve; });
-  };
 
-  const result = await controller.load();
-  assert.equal(result[0].id, 'recent-chat');
-  assert.equal(painted, true, 'the persisted order must be painted before optional enrichment');
-  assert.equal(hydrationStarted, true, 'preview enrichment should start after first paint');
-  finishHydration();
+  await controller.load();
+  assert.equal(paintedPreview, 'Последнее сообщение');
 });
 
 
-test('conversation list paints immediately with cached peer identity and enriches it asynchronously', async () => {
+test('conversation list resolves authoritative peer identity before its first paint', async () => {
   let releasePeers;
   let stored = [{ id: 'dm-1', type: 'direct', other_profile: { id: 'peer-1', display_name: 'Старое имя' } }];
   const paintedNames = [];
@@ -365,14 +353,14 @@ test('conversation list paints immediately with cached peer identity and enriche
   controller.paintList = () => { paintedNames.push(stored[0]?.other_profile?.display_name || 'нет имени'); };
   controller.ensureFavoritesRow = () => {};
   controller.refresh = async () => {};
-  const result = await controller.load();
-  assert.equal(result.length, 1);
-  assert.equal(stored[0].other_profile.display_name, 'Старое имя');
-  assert.deepEqual(paintedNames, ['Старое имя'], 'the complete list paints without waiting for the peer query');
-  releasePeers({ ok: true, value: { 'dm-1': { id: 'peer-1', display_name: 'Актуальное имя', username: 'current' } } });
+  const pending = controller.load();
   await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(paintedNames, [], 'incomplete peer data must not be painted');
+  releasePeers({ ok: true, value: { 'dm-1': { id: 'peer-1', display_name: 'Актуальное имя', username: 'current' } } });
+  const result = await pending;
+  assert.equal(result.length, 1);
   assert.equal(stored[0].other_profile.display_name, 'Актуальное имя');
-  assert.deepEqual(paintedNames, ['Старое имя', 'Актуальное имя']);
+  assert.deepEqual(paintedNames, ['Актуальное имя']);
 });
 
 
