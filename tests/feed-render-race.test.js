@@ -64,3 +64,16 @@ test('visible feed author avatars use eager loading and high fetch priority', ()
   assert.match(html, /loading="\$\{index < 6 \? "eager" : "lazy"\}"/);
   assert.match(html, /fetchpriority="\$\{index < 6 \? "high" : "auto"\}"/);
 });
+
+
+test('primary feed posts query overlaps personalization reads on cold startup', () => {
+  const start = html.indexOf('async function sbListFeedPosts(mode)');
+  const end = html.indexOf('async function sbToggleFeedLike', start);
+  const block = html.slice(start, end);
+  const preferences = block.indexOf('const preferencePromise');
+  const postsQuery = block.indexOf("db.from('feed_posts')");
+  const joined = block.indexOf('Promise.all([query, preferencePromise])');
+  assert.ok(preferences >= 0 && postsQuery > preferences);
+  assert.ok(joined > postsQuery, 'the primary feed query and preferences resolve together');
+  assert.ok(block.indexOf('await Promise.all([query, preferencePromise])') > postsQuery);
+});
