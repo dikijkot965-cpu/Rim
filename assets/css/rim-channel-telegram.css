@@ -863,6 +863,7 @@
 #rimChannelFull .rim-cf-admin-panel-host{display:none!important}
 #rimChannelFull .rim-cf-admin-panel-host[data-active-tab="about"]{display:block!important}
 #rimChannelFull .rim-cf-admin-panel{display:block!important}
+#rimChannelFull .rim-cf-admin-panel[hidden]{display:none!important}
 #rimChannelFull .rim-cf-post-list{
   display:flex;
   flex-direction:column;
