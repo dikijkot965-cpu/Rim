@@ -13,6 +13,19 @@ function chunks(values, size) {
   return result;
 }
 
+async function mapBatches(batches, mapper, concurrency = 4) {
+  const results = new Array(batches.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(Math.max(1, concurrency), batches.length) }, async () => {
+    while (cursor < batches.length) {
+      const index = cursor++;
+      results[index] = await mapper(batches[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 async function selectAllPages(buildQuery, pageSize) {
   const rows = [];
   for (let offset = 0; ; offset += pageSize) {
@@ -102,29 +115,26 @@ export class ConversationRepository {
       ...channelMemberships.value.map(row => row.channel_id),
       ...ownedChannels.value.map(row => row.id)
     ]);
-    const conversations = [];
-
-    for (const batch of chunks(ids, this.batchSize)) {
-      const response = await this.client.from('conversations')
+    const [conversationResponses, channelResponses] = await Promise.all([
+      mapBatches(chunks(ids, this.batchSize), batch => this.client.from('conversations')
         .select('id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
-        .in('id', batch).order('created_at', { ascending: false });
-      if (response.error) return Err(response.error);
-      conversations.push(...(response.data || []).map(conversation => ({
-        ...conversation,
-        _rimLastMessageAt: conversation.last_message_at || conversation.created_at
-      })));
-    }
-
-    // Channels retain their own membership, feed and open route.
-    for (const batch of chunks(channelIds, this.batchSize)) {
-      const response = await this.client.from('channels')
+        .in('id', batch).order('created_at', { ascending: false })),
+      mapBatches(chunks(channelIds, this.batchSize), batch => this.client.from('channels')
         .select('id,title,description,username,is_public,created_at,avatar_path,e2e_mode')
-        .in('id', batch);
-      if (response.error) return Err(response.error);
-      conversations.push(...(response.data || []).map(channel => ({
-        ...channel, type: 'channel', _rimEntityKind: 'channel', is_private: channel.is_public === false
-      })));
-    }
+        .in('id', batch))
+    ]);
+    const conversationError = conversationResponses.find(response => response?.error)?.error;
+    if (conversationError) return Err(conversationError);
+    const channelError = channelResponses.find(response => response?.error)?.error;
+    if (channelError) return Err(channelError);
+    const conversations = conversationResponses.flatMap(response => (response.data || []).map(conversation => ({
+      ...conversation,
+      _rimLastMessageAt: conversation.last_message_at || conversation.created_at
+    })));
+    // Channels retain their own membership, feed and open route.
+    conversations.push(...channelResponses.flatMap(response => (response.data || []).map(channel => ({
+      ...channel, type: 'channel', _rimEntityKind: 'channel', is_private: channel.is_public === false
+    }))));
 
     if (channelIds.length) {
       const latestPosts = await this.client.from('channel_posts')
@@ -159,11 +169,11 @@ export class ConversationRepository {
     // Keep PostgREST `in` filters bounded for users with large conversation lists.
     // Sequential batches avoid turning one large request into a burst of concurrent queries.
     const peerByConversation = new Map();
-    for (const batch of chunks(ids, this.batchSize)) {
-      const members = await this.client.from('conversation_members')
-        .select('conversation_id,user_id')
-        .in('conversation_id', batch);
-      if (members.error) return Err(members.error);
+    const memberResponses = await mapBatches(chunks(ids, this.batchSize), batch =>
+      this.client.from('conversation_members').select('conversation_id,user_id').in('conversation_id', batch));
+    const memberError = memberResponses.find(response => response?.error)?.error;
+    if (memberError) return Err(memberError);
+    for (const members of memberResponses) {
       for (const row of members.data || []) {
         if (String(row.user_id) === String(currentUserId)) continue;
         const conversationId = String(row.conversation_id);
@@ -175,11 +185,13 @@ export class ConversationRepository {
     if (!peerIds.length) return Ok({});
 
     const byId = new Map();
-    for (const batch of chunks(peerIds, this.batchSize)) {
-      const profiles = await this.client.from('profiles')
+    const profileResponses = await mapBatches(chunks(peerIds, this.batchSize), batch =>
+      this.client.from('profiles')
         .select('id,username,display_name,avatar_url,avatar_path,name_color,cover_path,profile_visibility,show_online')
-        .in('id', batch);
-      if (profiles.error) return Err(profiles.error);
+        .in('id', batch));
+    const profileError = profileResponses.find(response => response?.error)?.error;
+    if (profileError) return Err(profileError);
+    for (const profiles of profileResponses) {
       for (const profile of profiles.data || []) {
         byId.set(String(profile.id), {
           ...profile,
@@ -192,9 +204,11 @@ export class ConversationRepository {
     // Presence is fetched separately and only for profiles that explicitly enabled it.
     if (includePresence) {
       const visibleIds = [...byId.values()].filter(profile => profile.showOnline).map(profile => String(profile.id));
-      for (const batch of chunks(visibleIds, this.batchSize)) {
-        const presence = await this.client.from('profiles').select('id,last_seen_at').in('id', batch);
-        if (presence.error) return Err(presence.error);
+      const presenceResponses = await mapBatches(chunks(visibleIds, this.batchSize), batch =>
+        this.client.from('profiles').select('id,last_seen_at').in('id', batch));
+      const presenceError = presenceResponses.find(response => response?.error)?.error;
+      if (presenceError) return Err(presenceError);
+      for (const presence of presenceResponses) {
         for (const row of presence.data || []) {
           const profile = byId.get(String(row.id));
           if (profile) profile.last_seen_at = row.last_seen_at || null;
