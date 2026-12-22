@@ -91,10 +91,12 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
   const checkDevices = async () => {
     const userId = await getAuthenticatedUser();
     const devices = await invoke('get_devices', { userId });
-    const localDeviceId = Number(runtime.deviceId || 1);
-    const ownDevice = (devices || []).find(device => Number(device.deviceId) === localDeviceId);
+    const localDeviceId = runtime.deviceId == null ? null : Number(runtime.deviceId);
+    const ownDevice = localDeviceId == null ? null
+      : (devices || []).find(device => Number(device.deviceId) === localDeviceId);
     let inventory = null;
-    if (runtime.client && runtime.userId === userId && typeof runtime.relay?.getPreKeyInventory === 'function') {
+    if (localDeviceId != null && runtime.client && runtime.userId === userId
+      && typeof runtime.relay?.getPreKeyInventory === 'function') {
       inventory = await runtime.relay.getPreKeyInventory(userId, localDeviceId);
     }
     const transportReady = runtime.isTransportReady?.() === true;
