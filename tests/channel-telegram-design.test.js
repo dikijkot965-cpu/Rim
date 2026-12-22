@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v3'));
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v4'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
@@ -85,4 +85,20 @@ test('channel post composer follows the message history and Telegram album layou
   assert.match(css, /#rimChannelFull \.rim-cf-composer\{\s*position:sticky/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
+});
+
+
+test('all secondary channel surfaces have scoped Telegram-style presentation rules', () => {
+  for (const selector of [
+    '#rimChannelFull .rim-cf-admin-metrics',
+    '#rimChannelFull .rim-cf-comment-body',
+    '#rimChannelFull .rim-cf-comment-reply-preview',
+    '#rimChannelFull .rim-cf-emoji-categories',
+    '#rimChannelFull .rim-cf-forward-list',
+    '#rimChannelFull .rim-cf-link-row',
+    '#rimChannelFull .rim-cf-media-hint',
+    '#rimChannelFull .rim-cf-wide-action'
+  ]) assert.ok(css.includes(selector), 'Missing secondary channel style: ' + selector);
+  assert.match(css, /\.rim-cf-media-input\{/);
+  assert.match(css, /aria-pressed="true"/);
 });
