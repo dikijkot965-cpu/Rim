@@ -578,3 +578,18 @@
 - Verified that `channel_post_comments.reply_to_comment_id`, the reply guard function, the trigger and the partial reply index all exist after deployment.
 - Renamed the repository migration file to the exact version recorded by Supabase and updated all test, workflow and module-map references to preserve migration-ledger parity.
 - No existing comments were rewritten or deleted; the new reference is nullable and parent deletion detaches replies with `ON DELETE SET NULL`.
+
+
+## Chat startup, feed performance and E2E transport — 2026-12-22
+
+- Stabilize the conversation-list first paint: resolve direct-peer identity and latest-message metadata before publishing the new projection; hydrate avatars for direct chats, groups and channels together.
+- Batch avatar signed-URL requests, prioritize visible sidebar/feed avatars, parallelize bounded conversation/profile/activity reads, and remove avoidable serial startup round-trips.
+- Paint cached social-feed posts immediately; on cold reads, paint base posts after author/channel identity is available and enrich likes, comments, saved state and media in the background. Resolve author avatar paths before first paint.
+- Paint channel content before starting the E2E incoming relay; sign channel media in bounded parallel batches.
+- Remove the destructive "Перезагрузить RIM" button from module-startup failure notices while preserving the underlying error message and existing chat rows.
+- Retry one transient Signal Edge Function transport failure with the identical clientMessageId; never retry application/authorization errors and never fall back to plaintext.
+- Exclude device-local E2E message IDs from legacy plaintext read-state/unread writes, eliminating the observed RLS 403 for secret direct conversations.
+- Extend the E2E live lab with device/prekey readiness checks, explicit distinction between Relay acceptance and receiver-side decryption, and a repaired clear-journal action.
+- Cache the missing own-presence RPC condition after the first 404 so the same unavailable endpoint is not retried on every heartbeat.
+- No production migration or RLS policy change was applied. A manual two-account E2E exchange and real Android WebView performance profile remain outstanding.
+- Regression tests cover stable list paint, avatar batching, feed first-paint/enrichment, channel startup ordering, E2E read-state isolation, transport retry idempotency, lab readiness and startup failure notices.
