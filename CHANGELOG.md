@@ -593,3 +593,12 @@
 - Cache the missing own-presence RPC condition after the first 404 so the same unavailable endpoint is not retried on every heartbeat.
 - No production migration or RLS policy change was applied. A manual two-account E2E exchange and real Android WebView performance profile remain outstanding.
 - Regression tests cover stable list paint, avatar batching, feed first-paint/enrichment, channel startup ordering, E2E read-state isolation, transport retry idempotency, lab readiness and startup failure notices.
+
+
+## 2026-12-22 — Channel design v2
+
+- Refined the Telegram-inspired channel header, profile, tabs, publication cards, context menus, reactions, comments, pinned items, admin surfaces, composer, media grid and media viewer.
+- Added mobile safe-area handling, focus-visible states and reduced-motion rules.
+- Added a stylesheet cache-key bump and design-contract tests.
+- Documented the source audit and remaining visual-parity limitations in `docs/CHANNEL_DESIGN_V2.md`.
+- No Telegram Android source files or artwork were copied into RIM.
