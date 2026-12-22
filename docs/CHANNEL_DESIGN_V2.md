@@ -90,3 +90,7 @@ The manager quick-action panel is retained in the DOM for managers and shown onl
 
 ### Timeline completion pass
 The administrator composer now follows the publication history (and remains sticky at the bottom of the channel view), matching the channel-message workflow rather than placing the editor above the feed. Pinned posts and polls remain ahead of the history. Multi-attachment posts now use Telegram-like album geometry, including the three-item large-plus-two layout. The stylesheet cache key is bumped with this pass.
+
+
+### Secondary channel surfaces
+The parity layer now also styles all secondary channel UI surfaces: manager metrics, comment bodies and reply previews, emoji categories and custom reaction input, forward-target picker, link rows, media upload hint, empty/end-of-feed state and the discussion shortcut. The media input is visually hidden without removing it from the programmatic file-picker flow. Styles remain scoped to `#rimChannelFull`.
