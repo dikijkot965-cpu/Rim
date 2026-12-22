@@ -13,7 +13,6 @@ const DEFAULT_REACTIONS = Object.freeze(['👍', '❤️', '🔥', '👏', '🎉
 export function renderChannelPublicationList({
   posts = [],
   channel,
-  avatar = '',
   profileById = {},
   reactions = [],
   userId = '',
