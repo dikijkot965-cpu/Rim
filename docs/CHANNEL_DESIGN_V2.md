@@ -1,0 +1,41 @@
+# RIM channel design v2
+
+Date: 2026-12-22
+
+## Reference implementation
+
+The visual and interaction audit used the official Telegram for Android repository:
+- Repository: https://github.com/TelegramMessenger/Telegram-Android
+- License: GPL-2.0
+- Relevant source areas inspected: `ChatEditActivity.java`, `ChatReactionsEditActivity.java`, `ChannelAdminLogActivity.java`, `MessageStatisticActivity.java`, and `ChatUsersActivity.java`.
+
+RIM does not import Android UI classes or copy Telegram source files. The reference is used to understand channel information hierarchy, administration entry points, audience controls, reaction settings and statistics. The implementation remains native to RIM's JavaScript/CSS/Supabase architecture. Any future direct reuse of GPL-covered source code requires a separate license-compatibility review.
+
+## Implemented in this visual pass
+
+The existing RIM channel surface already provides the application structure and data-backed sections. This pass consolidates its visual treatment through the scoped `assets/css/rim-channel-telegram.css` layer:
+
+- compact channel header with identity, audience count and contextual actions;
+- channel profile block with avatar, title, handle, description and subscribe state;
+- horizontally scrollable section navigation;
+- publication cards with author identity, pinned state, media, reaction controls and comment area;
+- publication context menu and reaction picker;
+- pinned-publication, poll, information and administrator surfaces;
+- composer, media gallery and image/video lightbox;
+- mobile safe-area spacing, narrow-screen layouts, visible keyboard focus and reduced-motion behavior.
+
+The stylesheet is loaded with a new cache key in `index.html`. The design-contract test checks the required selectors and mobile/accessibility rules.
+
+## Existing application functionality retained
+
+This change does not replace the channel domain or persistence layer. It preserves the existing `ChannelFeedController`, `ChannelSettingsController`, `ChannelFeedRepository`, publication renderer, media renderer and their Supabase contracts. Existing posts, polls, reactions, comments, pinned posts, media, links, member roster, join requests, scheduled posts and administrator audit views remain owned by their current controllers and repositories.
+
+## Validation
+
+- Added `tests/channel-telegram-design.test.js`.
+- GitHub Actions was triggered by the main-branch commits; final status must be read from the corresponding workflow runs before calling the change verified.
+- No local browser visual-regression run is claimed in this environment.
+
+## Not included / remaining parity work
+
+This is a visual-system pass, not a claim of complete Telegram Channels feature parity. Remaining work includes an end-to-end screenshot comparison against the target Telegram version, visual QA on real Android viewport sizes, and any missing server-backed channel capabilities identified by that comparison. Features must not be presented as available merely because a visual control exists.
