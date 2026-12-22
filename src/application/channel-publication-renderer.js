@@ -61,7 +61,21 @@ export function renderChannelPublicationList({
 
     const postMenu = e2ePost ? '' : `<div class="rim-cf-post-context" hidden><button type="button" data-rim-cf-action="copy-post" data-post-id="${postId}">Копировать текст</button><button type="button" data-rim-cf-action="share-post" data-post-id="${postId}">Копировать ссылку</button><button type="button" data-rim-cf-action="forward-post" data-post-id="${postId}">Переслать в чат</button>${manager ? `<button type="button" data-rim-cf-action="pin" data-post-id="${postId}">${post.is_pinned ? 'Открепить' : 'Закрепить'}</button><button type="button" data-rim-cf-action="edit-post" data-post-id="${postId}">Изменить</button><button type="button" class="is-danger" data-rim-cf-action="delete-post" data-post-id="${postId}">Удалить</button>` : ''}</div>`;
 
-    return `${dayHeader}<article class="rim-cf-post ${post.is_pinned ? 'is-pinned' : ''}" data-rim-post-id="${postId}">${post.is_pinned ? '<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>' : ''}<div class="rim-cf-post-author"><div class="rim-cf-post-channel-avatar">${avatar}</div><div><b>${channelTitle}</b><small>${authorLabel !== channelTitle ? ' · ' + authorLabel : ''} · ${formatPostTime(post.created_at)}</small></div>${e2ePost ? '' : '<button class="rim-cf-post-menu" type="button" data-rim-cf-action="post-menu" data-post-id="' + postId + '" aria-label="Действия с публикацией">⋮</button>'}</div>${postMenu}${renderChannelPostMedia(post)}<div class="rim-cf-post-body">${escapeHtml(post.body || '')}</div><div class="rim-cf-post-footer"><div class="rim-cf-reactions">${reactionButtons}</div>${manager && !e2ePost ? `<span class="rim-cf-post-admin-actions"><button class="rim-cf-pin-action" type="button" data-rim-cf-action="pin" data-post-id="${postId}">${post.is_pinned ? 'Открепить' : '📌'}</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="edit-post" data-post-id="${postId}">Изменить</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="delete-post" data-post-id="${postId}">Удалить</button></span>` : ''}</div>${e2ePost ? '' : '<button type="button" class="rim-cf-comment-toggle" aria-expanded="false" data-rim-cf-action="comments" data-post-id="' + postId + '">Комментарии</button>'}<div class="rim-cf-comments"><div class="rim-update-muted">Откройте комментарии, чтобы загрузить их.</div>${commentForm}</div></article>`;
+    const edited = post.edited_at && new Date(post.edited_at).getTime() > new Date(post.created_at).getTime();
+    return `${dayHeader}<article class="rim-cf-post ${post.is_pinned ? 'is-pinned' : ''}" data-rim-post-id="${postId}" aria-label="Публикация канала ${channelTitle}, автор ${authorLabel}">
+      ${post.is_pinned ? '<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>' : ''}
+      <div class="rim-cf-post-topline">
+        <span class="rim-cf-post-channel-label">${channelTitle}</span>
+        ${e2ePost ? '' : '<button class="rim-cf-post-menu" type="button" data-rim-cf-action="post-menu" data-post-id="' + postId + '" aria-label="Действия с публикацией">⋮</button>'}
+      </div>
+      ${postMenu}
+      ${renderChannelPostMedia(post)}
+      <div class="rim-cf-post-body">${escapeHtml(post.body || '')}</div>
+      <div class="rim-cf-post-meta"><time datetime="${escapeHtml(post.created_at || '')}">${formatPostTime(post.created_at)}</time>${edited ? '<span class="rim-cf-post-edited">изменено</span>' : ''}</div>
+      <div class="rim-cf-post-footer"><div class="rim-cf-reactions">${reactionButtons}</div>${manager && !e2ePost ? `<span class="rim-cf-post-admin-actions"><button class="rim-cf-pin-action" type="button" data-rim-cf-action="pin" data-post-id="${postId}">${post.is_pinned ? 'Открепить' : '📌'}</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="edit-post" data-post-id="${postId}">Изменить</button><button class="rim-cf-pin-action" type="button" data-rim-cf-action="delete-post" data-post-id="${postId}">Удалить</button></span>` : ''}</div>
+      ${e2ePost ? '' : '<button type="button" class="rim-cf-comment-toggle" aria-expanded="false" data-rim-cf-action="comments" data-post-id="' + postId + '">Комментарии</button>'}
+      <div class="rim-cf-comments"><div class="rim-update-muted">Откройте комментарии, чтобы загрузить их.</div>${commentForm}</div>
+    </article>`;
   }).join('');
 
   return cards || '<div class="rim-cf-empty"><b>Публикаций пока нет</b><span>Здесь появятся новые записи канала.</span></div>';
