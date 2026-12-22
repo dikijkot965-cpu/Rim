@@ -52,3 +52,23 @@ test('channel settings navigation has Telegram-style horizontal tabs and an acce
   assert.match(css, /scroll-snap-type:x proximity/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
+
+
+test('channel feed uses the compact Telegram conversation hierarchy rather than a duplicated profile hero', async () => {
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /const adminPanelMarkup = active === 'about' \? managerPanel : ''/);
+  assert.match(source, /return `\$\{searchBar\}\$\{adminPanelMarkup\}\$\{tabHtml\}/);
+  assert.doesNotMatch(source.slice(source.indexOf('  #renderEnrichedFeed(state)'), source.indexOf('  #renderCommentRows')), /return `<section class="rim-cf-hero"/);
+});
+
+test('Telegram conversation parity layer covers message metadata, multi-media, reactions and narrow viewports', () => {
+  for (const selector of [
+    '#rimChannelFull .rim-cf-post-topline',
+    '#rimChannelFull .rim-cf-post-meta',
+    '#rimChannelFull .rim-cf-post-media[data-media-count="1"]',
+    '#rimChannelFull .rim-cf-post-footer',
+    '#rimChannelFull .rim-cf-date-separator'
+  ]) assert.ok(css.includes(selector), 'Missing Telegram conversation parity rule: ' + selector);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /max-width:600px/);
+});
