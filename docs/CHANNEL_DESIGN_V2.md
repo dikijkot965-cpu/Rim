@@ -78,3 +78,7 @@ No view counts are fabricated: the current channel_posts read contract does not 
 - Publication renderer contract tests cover semantic timestamps, edited state and compact attribution.
 - Channel design tests assert that the duplicated hero is absent from the enriched timeline and the new visual hierarchy is present.
 - The complete project verification and browser smoke workflows must be checked against the new commit before claiming full verification.
+
+
+### Follow-up correction
+The manager quick-action panel is now rendered inside the About section rather than before the channel navigation. The now-obsolete duplicate hero join/E2E controls were removed from the enriched timeline renderer; subscription and E2E setup remain in the initial shell and settings flows. The manager panel is visible only when that About section is active.
