@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v5'));
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v6'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
@@ -110,4 +110,17 @@ test('channel surfaces inherit the active RIM theme and provide Telegram-like li
   assert.match(css, /body\[data-theme="light"\] #rimChannelFull/);
   assert.match(css, /--rim-cf-accent:#3390ec/);
   assert.match(css, /body\[data-theme="light"\] \.rim-channel-settings/);
+});
+
+
+test('channel management settings inherit the active RIM palette across profile, tabs, cards and controls', () => {
+  for (const selector of [
+    '.rim-channel-settings .rim-cs-header',
+    '.rim-channel-settings .rim-cs-tabs',
+    '.rim-channel-settings .rim-cs-profile',
+    '.rim-channel-settings .rim-cs-card',
+    '.rim-channel-settings input.field'
+  ]) assert.ok(css.includes(selector), 'Missing theme-aware settings rule: ' + selector);
+  assert.match(css, /background:var\(--panel\)!important/);
+  assert.match(css, /background:var\(--bg\)!important/);
 });
