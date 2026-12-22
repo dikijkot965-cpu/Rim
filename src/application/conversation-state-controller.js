@@ -89,22 +89,40 @@ export class ConversationStateController {
     if (!ids.length) return;
     const token = ++this.activityRefreshToken;
     try {
-      // Query every membership batch. A single global LIMIT silently omitted
-      // previews for older chats when an account had many conversations.
+      // Query every membership batch concurrently with a small cap. The
+      // previous serial loop added one network round-trip per 200 chats to
+      // startup even though all batches are independent.
       const latest = new Map();
+      const batches = [];
       for (let offset = 0; offset < ids.length; offset += 200) {
         const batch = ids.slice(offset, offset + 200);
-        const limit = Math.min(1000, Math.max(100, batch.length * 5));
-        const { data, error } = await this.client
-          .from('chat_messages')
-          .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
-          .in('conversation_id', batch)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(limit);
-        if (error) throw error;
-        if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
-        for (const message of data || []) {
+        batches.push({ ids: batch, limit: Math.min(1000, Math.max(100, batch.length * 5)) });
+      }
+      const batchResults = new Array(batches.length);
+      let batchCursor = 0;
+      const batchWorkers = Array.from({ length: Math.min(4, batches.length) }, async () => {
+        while (batchCursor < batches.length) {
+          const index = batchCursor++;
+          const batch = batches[index];
+          const { data, error } = await this.client
+            .from('chat_messages')
+            .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
+            .in('conversation_id', batch.ids)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(batch.limit);
+          if (error) throw error;
+          batchResults[index] = data || [];
+        }
+      });
+      await Promise.all(batchWorkers);
+      if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+
+      const missingLatestIds = [];
+      for (let index = 0; index < batches.length; index += 1) {
+        const batch = batches[index];
+        const data = batchResults[index] || [];
+        for (const message of data) {
           const key = String(message.conversation_id);
           const current = latest.get(key);
           const incomingTime = Date.parse(message.created_at || '') || 0;
@@ -114,31 +132,28 @@ export class ConversationStateController {
             latest.set(key, message);
           }
         }
-
-        // If a very active conversation fills the global page, older but
-        // otherwise quiet conversations can be absent from that page. Resolve
-        // only those missing IDs individually so their preview is not silently
-        // left stale/blank. The common path remains one bounded batch query.
-        if ((data || []).length >= limit && typeof this.repository?.getLatestMessage === 'function') {
-          const missing = batch.filter(id => !latest.has(String(id)));
-          let cursor = 0;
-          const workers = Array.from({ length: Math.min(this.maxConcurrentCounts, missing.length) }, async () => {
-            while (cursor < missing.length) {
-              const id = missing[cursor++];
-              try {
-                const result = await this.repository.getLatestMessage(id);
-                if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
-                if (!result?.ok || !result.value) continue;
-                latest.set(String(id), result.value);
-              } catch (fallbackError) {
-                this.logger?.warn?.('conversations.activity.latest_fallback.failed', {
-                  conversationId: id, message: fallbackError?.message || String(fallbackError)
-                });
-              }
-            }
-          });
-          await Promise.all(workers);
+        // A very active conversation can fill a page and starve quieter chats.
+        if (data.length >= batch.limit) {
+          missingLatestIds.push(...batch.ids.filter(id => !latest.has(String(id))));
         }
+      }
+      if (missingLatestIds.length && typeof this.repository?.getLatestMessage === 'function') {
+        let cursor = 0;
+        const workers = Array.from({ length: Math.min(this.maxConcurrentCounts, missingLatestIds.length) }, async () => {
+          while (cursor < missingLatestIds.length) {
+            const id = missingLatestIds[cursor++];
+            try {
+              const result = await this.repository.getLatestMessage(id);
+              if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
+              if (result?.ok && result.value) latest.set(String(id), result.value);
+            } catch (fallbackError) {
+              this.logger?.warn?.('conversations.activity.latest_fallback.failed', {
+                conversationId: id, message: fallbackError?.message || String(fallbackError)
+              });
+            }
+          }
+        });
+        await Promise.all(workers);
       }
       // Read ticks in the sidebar are meaningful only for direct chats and
       // only for the current user's own latest message. Read the peer cursor
