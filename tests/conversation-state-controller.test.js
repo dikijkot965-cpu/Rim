@@ -578,3 +578,37 @@ test('legacy unread and read-cursor writes exclude device-local E2E conversation
   assert.deepEqual(counted, ['plain']);
   assert.equal(await controller.markActiveConversationRead(), false);
 });
+
+
+test('activity hydration runs independent 200-conversation pages concurrently with a bounded worker pool', async () => {
+  const chats = Array.from({ length: 401 }, (_, index) => ({ id: `chat-${index}`, type: 'group' }));
+  let active = 0;
+  let peak = 0;
+  let requests = 0;
+  const client = {
+    from(table) {
+      assert.equal(table, 'chat_messages');
+      return {
+        select() { return this; },
+        in() { return this; },
+        order() { return this; },
+        async limit() {
+          requests += 1;
+          active += 1;
+          peak = Math.max(peak, active);
+          await wait(5);
+          active -= 1;
+          return { data: [], error: null };
+        }
+      };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats,
+    getUser: () => ({ id: 'me' }), getActiveConversation: () => null,
+    getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.equal(requests, 3);
+  assert.equal(peak, 3, 'three independent pages should overlap rather than serialize');
+});
