@@ -34,6 +34,7 @@ export class OwnPresenceController {
       if (this.window?.navigator?.onLine !== false) void this.touch();
     };
     this.legacyFallbackWarned = false;
+    this.presenceRpcUnavailable = false;
   }
 
   async touch() {
@@ -50,15 +51,22 @@ export class OwnPresenceController {
 
     this.busy = true;
     try {
-      const { error } = await this.client.rpc('rim_touch_own_presence');
-      if (error && isMissingPresenceRpc(error)) {
-        await this.#legacyHeartbeatFallback(user.id, error);
-      } else if (error) {
-        this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+      if (this.presenceRpcUnavailable) {
+        await this.#legacyHeartbeatFallback(user.id);
+      } else {
+        const { error } = await this.client.rpc('rim_touch_own_presence');
+        if (error && isMissingPresenceRpc(error)) {
+          this.presenceRpcUnavailable = true;
+          await this.#legacyHeartbeatFallback(user.id, error);
+        } else if (error) {
+          this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+        }
       }
     } catch (error) {
-      if (isMissingPresenceRpc(error)) await this.#legacyHeartbeatFallback(user.id, error);
-      else this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
+      if (isMissingPresenceRpc(error)) {
+        this.presenceRpcUnavailable = true;
+        await this.#legacyHeartbeatFallback(user.id, error);
+      } else this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
     } finally {
       this.busy = false;
       if (this.pendingTouch) {
