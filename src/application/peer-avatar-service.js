@@ -13,6 +13,8 @@ export class PeerAvatarService {
     this.signedTtlMs = signedTtlMs;
     this.signTtlSec = signTtlSec;
     this.cache = new Map();
+    this.pendingSignRequests = new Map();
+    this.signFlushScheduled = false;
     this.headerSequence = 0;
   }
 
@@ -37,21 +39,51 @@ export class PeerAvatarService {
     if (cached && cached.expiresAt > Date.now()) return cached.url;
     if (cached?.promise) return cached.promise;
 
-    const promise = (async () => {
-      const { data, error } = await this.storage.from('avatars').createSignedUrl(key, this.signTtlSec);
-      if (error) throw error;
-      const url = data?.signedUrl || null;
-      if (url) this.cache.set(key, { url, expiresAt: Date.now() + this.signedTtlMs });
-      else this.cache.delete(key);
-      return url;
-    })();
+    const promise = new Promise(resolve => {
+      this.pendingSignRequests.set(key, resolve);
+    });
     this.cache.set(key, { promise, expiresAt: Date.now() + 30_000 });
+    if (!this.signFlushScheduled) {
+      this.signFlushScheduled = true;
+      queueMicrotask(() => { void this.#flushSignRequests(); });
+    }
+    return promise;
+  }
+
+  async #flushSignRequests() {
+    this.signFlushScheduled = false;
+    const pending = [...this.pendingSignRequests.entries()];
+    this.pendingSignRequests.clear();
+    if (!pending.length) return;
+    const paths = pending.map(([path]) => path);
+    const resolved = new Map();
+    const batches = [];
+    for (let offset = 0; offset < paths.length; offset += 100) batches.push(paths.slice(offset, offset + 100));
     try {
-      return await promise;
+      await Promise.all(batches.map(async batch => {
+        try {
+          const storage = this.storage.from('avatars');
+          const result = typeof storage.createSignedUrls === 'function'
+            ? await storage.createSignedUrls(batch, this.signTtlSec)
+            : await Promise.all(batch.map(async path => {
+              const single = await storage.createSignedUrl(path, this.signTtlSec);
+              return { path, signedUrl: single?.data?.signedUrl || null, error: single?.error || null };
+            }));
+          for (const item of result?.data || result || []) {
+            if (item?.path) resolved.set(String(item.path), item.signedUrl || null);
+          }
+        } catch (error) {
+          this.logger?.warn?.('chat.avatar.sign.batch.failed', { count: batch.length, message: error?.message });
+        }
+      }));
     } catch (error) {
-      this.cache.delete(key);
-      this.logger?.warn?.('chat.avatar.sign.failed', { message: error?.message });
-      return null;
+      this.logger?.warn?.('chat.avatar.sign.batch.failed', { count: paths.length, message: error?.message });
+    }
+    for (const [path, resolve] of pending) {
+      const url = resolved.get(path) || null;
+      if (url) this.cache.set(path, { url, expiresAt: Date.now() + this.signedTtlMs });
+      else this.cache.delete(path);
+      resolve(url);
     }
   }
 
@@ -79,6 +111,8 @@ export class PeerAvatarService {
   }
 
   dispose() {
+    for (const resolve of this.pendingSignRequests.values()) resolve(null);
+    this.pendingSignRequests.clear();
     this.cache.clear();
   }
 }
