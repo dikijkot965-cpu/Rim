@@ -2147,7 +2147,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       const emptyResult = { data: [], error: null };
       const [profileResult, channelResult] = await Promise.all([
         authorIds.length
-          ? db.from('profiles').select('id,username,display_name,avatar_url').in('id', authorIds)
+          ? db.from('profiles').select('id,username,display_name,avatar_url,avatar_path').in('id', authorIds)
           : Promise.resolve(emptyResult),
         channelIds.length
           ? db.from('channels').select('id,title,username').in('id', channelIds)
@@ -2156,6 +2156,18 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       if (!isSameAccount()) return null;
       const profiles = Object.fromEntries((profileResult.data || []).map(profile => [String(profile.id), profile]));
       const sourceChannels = Object.fromEntries((channelResult.data || []).map(channel => [String(channel.id), channel]));
+      const avatarPaths = [...new Set(Object.values(profiles).map(profile => profile.avatar_path).filter(Boolean))];
+      if (avatarPaths.length) {
+        const signedAvatars = await db.storage.from('avatars').createSignedUrls(avatarPaths, 1800);
+        if (!isSameAccount()) return null;
+        if (signedAvatars.error) console.warn('feed.avatars.sign.failed', signedAvatars.error.message);
+        const avatarUrls = new Map((signedAvatars.data || [])
+          .filter(item => item.path && item.signedUrl)
+          .map(item => [String(item.path), item.signedUrl]));
+        for (const profile of Object.values(profiles)) {
+          if (!profile.avatar_url && profile.avatar_path) profile.avatar_url = avatarUrls.get(String(profile.avatar_path)) || '';
+        }
+      }
       const visibleRows = rows.filter(row => !mutedAuthors.has(String(row.author_id))
         && !(row.topic_ids || []).some(id => mutedTopics.has(String(id))));
       const basePosts = visibleRows.map(row => {
