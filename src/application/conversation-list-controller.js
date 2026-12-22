@@ -120,9 +120,8 @@ export class ConversationListController {
       this.paintList();
       this.ensureFavoritesRow();
       await this.refresh({ resolvePeers: false });
-      if (sequence !== this.loadSequence || renderToken !== this.renderToken
+      if (sequence !== this.loadSequence
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
       return result.value;
     } catch (error) {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
