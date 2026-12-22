@@ -91,5 +91,6 @@ test('feed paints base posts before secondary likes comments saves and media sig
   const wrapperEnd = html.indexOf('const _openFeedComments', wrapperStart);
   const wrapper = html.slice(wrapperStart, wrapperEnd);
   assert.ok(wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise') > -1);
-  assert.ok(wrapper.indexOf('_renderFeedListWindow();') > wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise'));
+  const enrichmentStart = wrapper.indexOf('const enrichment = remote._rimEnrichmentPromise');
+  assert.ok(wrapper.indexOf('_renderFeedListWindow();', enrichmentStart) > enrichmentStart);
 });
