@@ -86,3 +86,7 @@ The manager quick-action panel is now rendered inside the About section rather t
 
 ### Manager and E2E parity correction
 The manager quick-action panel is retained in the DOM for managers and shown only on the About tab, avoiding a dashboard above every channel timeline while preserving existing shortcuts and role-scoped settings. The compact top bar retains the manager count. Private manager channels with E2E pending/required receive an explicit E2E action banner; plaintext media, polls, reactions and comments remain blocked by the existing policy.
+
+
+### Timeline completion pass
+The administrator composer now follows the publication history (and remains sticky at the bottom of the channel view), matching the channel-message workflow rather than placing the editor above the feed. Pinned posts and polls remain ahead of the history. Multi-attachment posts now use Telegram-like album geometry, including the three-item large-plus-two layout. The stylesheet cache key is bumped with this pass.
