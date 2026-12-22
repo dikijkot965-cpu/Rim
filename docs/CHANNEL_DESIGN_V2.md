@@ -94,3 +94,7 @@ The administrator composer now follows the publication history (and remains stic
 
 ### Secondary channel surfaces
 The parity layer now also styles all secondary channel UI surfaces: manager metrics, comment bodies and reply previews, emoji categories and custom reaction input, forward-target picker, link rows, media upload hint, empty/end-of-feed state and the discussion shortcut. The media input is visually hidden without removing it from the programmatic file-picker flow. Styles remain scoped to `#rimChannelFull`.
+
+
+### Theme compatibility
+The Telegram-like channel surfaces now inherit RIM's active design theme rather than forcing dark colors. Explicit Telegram-inspired light and dark palettes are provided, while the imperial and seasonal themes continue to supply their own RIM tokens. Channel settings also receive a dedicated light-theme adaptation. This avoids changing the user's global appearance preference when opening a channel.
