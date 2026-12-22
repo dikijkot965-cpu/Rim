@@ -582,6 +582,16 @@ export class ChannelFeedController {
       : '<span>⚜</span>';
     const e2ePending = channel.e2e_mode === 'pending';
     const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="${e2ePending ? 'Завершите настройку E2E, чтобы публиковать сообщения.' : 'Что нового у канала?'}" ${e2ePending ? 'disabled' : ''}></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish" ${e2ePending ? 'disabled' : ''}>${e2ePending ? 'Ожидает настройки E2E' : 'Опубликовать'}</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">${e2ePending ? 'Вложения заблокированы до завершения настройки E2E.' : 'Можно прикрепить одно изображение до 10 МБ.'}</div></section>` : '';
+    const managerPanelHtml = manager ? [
+      '<section class="rim-cf-admin-panel" hidden><div class="rim-cf-admin-title"><div><span>УПРАВЛЕНИЕ КАНАЛОМ</span><h3>Панель администратора</h3></div>',
+      isOwner ? '<button type="button" class="rim-cf-settings-round" data-rim-cf-action="settings">⚙</button>' : '',
+      '</div><div class="rim-cf-admin-grid"><button type="button" data-rim-cf-action="tab" data-tab="about"><b>' + memberCount.toLocaleString("ru-RU") + '</b><span>Подписчики</span></button><button type="button" data-rim-cf-action="tab" data-tab="admins"><b>' + managerCount.toLocaleString("ru-RU") + '</b><span>Админ-команда</span></button></div><div class="rim-cf-admin-actions">',
+      '<button type="button" data-rim-cf-action="new-post">＋ Новая публикация</button><button type="button" data-rim-cf-action="invite">↗ Пригласить</button>',
+      channel.discussion_conversation_id ? '<button type="button" data-rim-cf-action="discussion">Обсуждение</button>' : '',
+      e2eActive ? '' : '<button type="button" data-rim-cf-action="create-poll">▤ Создать опрос</button>',
+      isOwner ? '<button type="button" data-rim-cf-action="settings">Настройки канала</button>' : '',
+      '</div></section>'
+    ].join('') : '';
     const postsHtml = (posts || []).map(post => `<article class="rim-cf-post" data-rim-post-id="${escapeHtml(post.id)}" aria-label="Публикация канала">
       <div class="rim-cf-post-topline"><span class="rim-cf-post-channel-label">${escapeHtml(channel.title)}</span></div>
       ${renderChannelPostMedia(post)}
@@ -598,6 +608,7 @@ export class ChannelFeedController {
     <main class="rim-cf-scroll">
       <div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>
       ${composerHtml}
+      ${managerPanelHtml}
       <div class="rim-cf-feed-state rim-update-muted" role="status">Загружаем публикации и информацию…</div>
       <div class="rim-cf-post-list">${postsHtml}</div>
     </main>`;
