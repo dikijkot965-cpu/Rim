@@ -32,12 +32,13 @@ test('restored Supabase INITIAL_SESSION enters the same app bootstrap path as a 
   assert.match(source, /event==='INITIAL_SESSION'\|\|event==='SIGNED_IN'/);
 });
 
-test('module failure messages are rendered as text nodes rather than interpolated HTML', () => {
-  assert.match(bootstrap, /notice\.textContent\s*=\s*message/);
-  assert.match(bootstrap, /list\.replaceChildren\(notice,\s*reload\)/);
-  assert.match(bootstrap, /reload\.addEventListener\('click',\s*\(\)\s*=>\s*window\.location\.reload\(\)\)/);
+test('module failure notice preserves the conversation list and never inserts a reload button', () => {
+  assert.match(bootstrap, /notice\.textContent\s*=\s*'Не удалось запустить часть модулей РИМ: '\+message/);
+  assert.match(bootstrap, /list\.appendChild\(notice\)/);
+  assert.doesNotMatch(bootstrap, /Перезагрузить RIM/);
+  assert.doesNotMatch(bootstrap, /window\.location\.reload\(\)/);
+  assert.doesNotMatch(bootstrap, /list\.replaceChildren\(notice/);
   assert.doesNotMatch(bootstrap, /list\.innerHTML\s*=\s*`<div class="notice">\$\{message\}/);
-  assert.doesNotMatch(bootstrap, /onclick="location\.reload\(\)"/);
 });
 
 
