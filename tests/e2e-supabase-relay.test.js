@@ -44,6 +44,31 @@ test('RIM relay normalizes binary ciphertext to canonical base64 before server s
   assert.equal(result.messageId, 'm-1');
 });
 
+
+test('RIM relay retries one transient send transport failure with the identical idempotency key', async () => {
+  const submitted = [];
+  let attempts = 0;
+  const client = makeClient({ invoke: async (_name, { body }) => {
+    submitted.push(body);
+    attempts += 1;
+    if (attempts === 1) return {
+      data: null,
+      error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' }
+    };
+    return { data: { result: { messageId: 'm-retried', serverTimestamp: 456 } }, error: null };
+  } });
+  const relay = new SupabaseSignalProtocolRelay({ client, userId: 'user-a' });
+  const result = await relay.send({
+    senderUserId: 'user-a', senderDeviceId: 1, targetUserId: 'user-b', targetDeviceId: 1,
+    clientMessageId: 'stable-client-message-id',
+    ciphertext: new Uint8Array([9, 8, 7]), messageType: 'ciphertext', deliveryClass: 'user-visible', timestamp: 123
+  });
+  assert.equal(attempts, 2);
+  assert.deepEqual(submitted[0], submitted[1]);
+  assert.equal(submitted[0].envelope.clientMessageId, 'stable-client-message-id');
+  assert.equal(result.messageId, 'm-retried');
+});
+
 test('RIM relay subscribes to metadata-only wakeups and fetches ciphertext through the authenticated mailbox pull', async () => {
   let pulls = 0;
   const client = makeClient({ invoke: async (_name, { body }) => {
