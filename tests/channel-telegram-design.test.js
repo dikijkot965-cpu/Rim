@@ -76,13 +76,13 @@ test('Telegram conversation parity layer covers message metadata, multi-media, r
 });
 
 
-test('channel post composer follows the message history and Telegram album layouts are responsive', () => {
-  const source = readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+test('channel post composer follows the message history and Telegram album layouts are responsive', async () => {
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   const postsLine = source.split('\n').find(line => line.includes("if (active === 'posts') content ="));
   assert.ok(postsLine);
   assert.ok(postsLine.indexOf('rim-cf-post-list') < postsLine.indexOf('${composerHtml}'));
   assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
-  assert.match(css, /\.rim-cf-composer\{\s*position:sticky/);
+  assert.match(css, /#rimChannelFull \.rim-cf-composer\{\s*position:sticky/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
 });
