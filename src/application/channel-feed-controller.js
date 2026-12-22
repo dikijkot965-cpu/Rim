@@ -614,7 +614,7 @@ export class ChannelFeedController {
   }
 
   #renderEnrichedFeed(state) {
-    const { channel, posts = [], polls = [], reactions = [], votes = [], profileById = {}, userId, joined, isOwner = false, isAdmin = false, manager, canPost, hasMorePosts = false, pinnedPosts = [], memberCount = 0, managerCount = 0, avatarUrl = '', profileDetails = {}, assets = { media: [], links: [] } } = state;
+    const { channel, posts = [], polls = [], reactions = [], votes = [], profileById = {}, userId, joined, isOwner = false, manager, canPost, hasMorePosts = false, pinnedPosts = [], memberCount = 0, managerCount = 0, profileDetails = {}, assets = { media: [], links: [] } } = state;
     const id = escapeHtml(channel.id);
     const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
     const active = normalizeChannelTab(state.activeTab, { manager });
