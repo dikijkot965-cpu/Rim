@@ -73,7 +73,7 @@ window.addEventListener('unhandledrejection', event => {
   window.__rimFailAppModules(reason instanceof Error ? reason : new Error(detail));
 }, true);
 
-function reportRimStartupFailure(error){const message=error?.message||'Не удалось запустить RIM.';console.error('[RIM] startup failed',error);const list=document.getElementById('chatList');if(list){if(list.querySelector?.('.rim-startup-failure'))return;const notice=document.createElement('div');notice.className='notice rim-startup-failure';notice.textContent=message;const reload=document.createElement('button');reload.className='action-btn';reload.type='button';reload.textContent='Перезагрузить RIM';reload.addEventListener('click',()=>window.location.reload());list.replaceChildren(notice,reload);return;}const status=document.getElementById('authStatus');if(status)status.textContent=message;else toast(message);}
+function reportRimStartupFailure(error){const message=error?.message||'Не удалось запустить RIM.';console.error('[RIM] startup failed',error);const list=document.getElementById('chatList');if(list){if(list.querySelector?.('.rim-startup-failure'))return;const notice=document.createElement('div');notice.className='notice rim-startup-failure';notice.setAttribute('role','alert');notice.textContent='Не удалось запустить часть модулей РИМ: '+message;list.appendChild(notice);return;}const status=document.getElementById('authStatus');if(status)status.textContent=message;else toast(message);}
 
 async function waitForRimAppModulesReady() {
   if (window.__RIM_APP_MODULES_READY_STATE === 'ready') return true;
