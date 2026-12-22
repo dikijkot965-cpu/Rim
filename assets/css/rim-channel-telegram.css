@@ -699,3 +699,85 @@
 @media(prefers-reduced-motion:reduce){
   #rimChannelFull *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Channel settings navigation — native adaptation of Telegram WebK's edit-chat tabs. */
+.rim-cs-tabs{
+  position:sticky;
+  top:0;
+  z-index:6;
+  display:flex;
+  align-items:stretch;
+  gap:4px;
+  min-width:0;
+  margin:0 -2px 2px;
+  padding:5px 2px 8px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  background:rgba(23,33,43,.97);
+  border-bottom:1px solid rgba(143,171,190,.15);
+  backdrop-filter:blur(16px);
+  -webkit-overflow-scrolling:touch;
+}
+.rim-cs-tabs::-webkit-scrollbar{display:none}
+.rim-cs-tabs button{
+  position:relative;
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  padding:0 13px;
+  border:1px solid transparent;
+  border-radius:9px;
+  background:transparent;
+  color:#91a6b6;
+  font:600 12px/1.2 Roboto,Arial,sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.rim-cs-tabs button:hover{background:rgba(255,255,255,.055);color:#e5eef4}
+.rim-cs-tabs button.is-active,
+.rim-cs-tabs button[aria-current="page"]{
+  border-color:rgba(85,169,223,.22);
+  background:rgba(43,145,210,.16);
+  color:#8ed0f5;
+}
+.rim-cs-tabs button:focus-visible,
+.rim-cs-close:focus-visible{
+  outline:2px solid #75c4f0;
+  outline-offset:2px;
+}
+.rim-cs-close{
+  display:grid;
+  flex:0 0 38px;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border:1px solid rgba(143,171,190,.17);
+  border-radius:50%;
+  background:#203442;
+  color:#dce8ef;
+  font:400 25px/1 Arial,sans-serif;
+  cursor:pointer;
+  transition:background .16s ease,transform .16s ease;
+}
+.rim-cs-close:hover{background:#2b485b}
+.rim-cs-close:active{transform:scale(.94)}
+@media(max-width:600px){
+  .rim-cs-tabs{
+    margin-left:-10px;
+    margin-right:-10px;
+    padding-left:10px;
+    padding-right:10px;
+    scroll-snap-type:x proximity;
+  }
+  .rim-cs-tabs button{min-height:40px;padding:0 12px;scroll-snap-align:start}
+  .rim-cs-header{gap:8px}
+  .rim-cs-header .modal-title{font-size:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .rim-cs-tabs button,.rim-cs-close{transition:none}
+}
