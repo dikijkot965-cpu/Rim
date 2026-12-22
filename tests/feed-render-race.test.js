@@ -44,3 +44,23 @@ test('feed read pipeline stops before writing preferences or returning another a
   assert.ok(block.lastIndexOf('if (!isSameAccount()) return null;', preferenceWrite) < preferenceWrite,
     'account identity must be checked before writing user preferences');
 });
+
+
+test('cached feed is painted before the remote read pipeline starts', () => {
+  const start = html.indexOf('let feedRenderRequestId = 0;');
+  const end = html.indexOf('// Imperial: override renderers to use supabase', start);
+  const block = html.slice(start, end);
+  const cacheRead = block.indexOf('const cachedBeforeFetch');
+  const cachePaint = block.indexOf('_renderFeedListWindow();', cacheRead);
+  const request = block.indexOf('const requestId = ++feedRenderRequestId');
+  const remote = block.indexOf('await sbListFeedPosts(requestedMode)');
+  assert.ok(cacheRead >= 0 && cachePaint > cacheRead);
+  assert.ok(request > cachePaint, 'cached posts must paint before request bookkeeping');
+  assert.ok(remote > request, 'remote enrichment starts after the cached first paint');
+});
+
+test('visible feed author avatars use eager loading and high fetch priority', () => {
+  assert.match(html, /posts\.map\(\(p, index\) =>/);
+  assert.match(html, /loading="\$\{index < 6 \? "eager" : "lazy"\}"/);
+  assert.match(html, /fetchpriority="\$\{index < 6 \? "high" : "auto"\}"/);
+});
