@@ -1422,7 +1422,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       list.innerHTML = '<div class="rim-feed-empty muted">Пока нет постов. Нажмите + чтобы создать первый.</div>';
       return;
     }
-    list.innerHTML = posts.map(p => {
+    list.innerHTML = posts.map((p, index) => {
       const initial = escapeHtml((p.author || 'Р')[0].toUpperCase());
       const views = p.views || 0;
       const comments = Number.isFinite(Number(p.commentsCount)) ? Number(p.commentsCount) : (loadFeedComments()[p.id] || []).length;
@@ -1430,7 +1430,7 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       const badge = p.fromChannel ? '<span class="rim-feed-badge">канал</span>' : '';
       const avatarUrl = String(p.authorAvatarUrl || '').trim();
       const avatar = /^https?:\/\//i.test(avatarUrl)
-        ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" decoding="async">`
+        ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="${index < 6 ? "eager" : "lazy"}" fetchpriority="${index < 6 ? "high" : "auto"}" decoding="async">`
         : initial;
       const title = p.title ? `<h3 class="rim-feed-post-title">${escapeHtml(p.title)}</h3>` : '';
       const origin = p.fromChannel ? '<span class="rim-feed-origin">из канала</span>' : '';
@@ -2535,6 +2535,17 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
   // or DOM; otherwise an older account's response can leak into the next view.
   let feedRenderRequestId = 0;
   window.renderFeedList = async function() {
+    // Paint the last account-scoped feed snapshot immediately. Network refresh
+    // then reconciles it in place instead of leaving the feed blank while six
+    // secondary Supabase reads and media signing finish.
+    const activeUserId = String(rimUserId() || '');
+    const cachedBeforeFetch = _loadFeedPostsLocal().filter(post =>
+      post?._remote === true ||
+      (activeUserId && String(post?.authorId || '') === activeUserId)
+    );
+    if (cachedBeforeFetch.length && typeof _renderFeedListWindow === 'function') {
+      try { _renderFeedListWindow(); } catch (error) { console.warn('feed.cache.first_paint.failed', error); }
+    }
     const requestId = ++feedRenderRequestId;
     const requestedUserId = String(rimUserId() || '');
     const requestedMode = getFeedMode();
