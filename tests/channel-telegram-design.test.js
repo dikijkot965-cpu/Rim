@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v4'));
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261223-telegram-channel-parity-v5'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
@@ -101,4 +101,13 @@ test('all secondary channel surfaces have scoped Telegram-style presentation rul
   ]) assert.ok(css.includes(selector), 'Missing secondary channel style: ' + selector);
   assert.match(css, /\.rim-cf-media-input\{/);
   assert.match(css, /aria-pressed="true"/);
+});
+
+
+test('channel surfaces inherit the active RIM theme and provide Telegram-like light and dark palettes', () => {
+  assert.match(css, /--rim-cf-bg:var\(--bg/);
+  assert.match(css, /body\[data-theme="dark"\] #rimChannelFull/);
+  assert.match(css, /body\[data-theme="light"\] #rimChannelFull/);
+  assert.match(css, /--rim-cf-accent:#3390ec/);
+  assert.match(css, /body\[data-theme="light"\] \.rim-channel-settings/);
 });
