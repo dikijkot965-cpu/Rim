@@ -454,3 +454,32 @@ test('sidebar does not project legacy read ticks for device-local E2E chats', ()
     _rimLastMessageSenderId: 'me', _rimLastMessageRead: true
   }), '');
 });
+
+test('group and channel avatars are hydrated alongside direct-chat avatars', async () => {
+  const requests = [];
+  const makeRow = id => {
+    const avatar = Object.assign(new FakeNode(), { selector: '.avatar' });
+    const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
+    const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
+    const row = new FakeNode();
+    row.dataset.conversationId = id;
+    row.children = [avatar, name, preview];
+    return row;
+  };
+  const rows = [makeRow('dm'), makeRow('group'), makeRow('channel')];
+  const chats = [
+    { id: 'dm', type: 'direct', other_profile: { id: 'peer', avatar_path: 'peers/a.png' } },
+    { id: 'group', type: 'group', title: 'Группа', avatar_path: 'groups/g.png' },
+    { id: 'channel', type: 'channel', title: 'Канал', avatar_path: 'channels/c.png' }
+  ];
+  const controller = new ConversationListController({
+    repository: {},
+    getConversations: () => chats,
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async source => { requests.push(source?.avatar_path); return null; },
+    logger: { warn() {} },
+    documentRef: { getElementById: () => ({ querySelectorAll: () => rows }) }
+  });
+  await controller.refresh({ resolvePeers: false });
+  assert.deepEqual(requests.sort(), ['channels/c.png', 'groups/g.png', 'peers/a.png']);
+});
