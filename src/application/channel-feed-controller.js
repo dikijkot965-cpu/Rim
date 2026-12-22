@@ -843,10 +843,10 @@ export class ChannelFeedController {
       }
       // Keep the database cursor separate from the merged local E2E history.
       const paginationCursor = Array.isArray(posts) ? posts.at(-1) || null : null;
-      if ((channel.e2e_mode === 'pending' || channel.e2e_mode === 'required') && this.e2eRuntime?.startIncoming) {
-        try { await this.e2eRuntime.startIncoming(); } catch (error) { this.logger?.warn?.('channels.e2e.runtime_start.failed', { message: String(error?.message || error) }); }
-        if (epoch !== this.requestEpoch || this.activeChannelId !== channelId) return null;
-      }
+      const startE2EAfterFirstPaint = (channel.e2e_mode === 'pending' || channel.e2e_mode === 'required')
+        && typeof this.e2eRuntime?.startIncoming === 'function';
+      // Local E2E history is already device-local; it can be read without
+      // waiting for the network relay to reconnect.
       if (channel.e2e_mode === 'required' && this.e2eRuntime?.getLocalConversation) {
         try {
           const localRows = await this.e2eRuntime.getLocalConversation(channelId, { limit: 500 });
@@ -894,6 +894,11 @@ export class ChannelFeedController {
         full.style.background = full.style.background || 'var(--bg, #17130e)';
       } catch { /* ignore */ }
       this.#bindRoot(full);
+      if (startE2EAfterFirstPaint) {
+        void Promise.resolve(this.e2eRuntime.startIncoming()).catch(error => {
+          this.logger?.warn?.('channels.e2e.runtime_start.failed', { message: String(error?.message || error) });
+        });
+      }
 
       // Deferred enrichment — same staging contract as legacy.
       try {
