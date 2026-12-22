@@ -82,3 +82,7 @@ No view counts are fabricated: the current channel_posts read contract does not 
 
 ### Follow-up correction
 The manager quick-action panel is now rendered inside the About section rather than before the channel navigation. The now-obsolete duplicate hero join/E2E controls were removed from the enriched timeline renderer; subscription and E2E setup remain in the initial shell and settings flows. The manager panel is visible only when that About section is active.
+
+
+### Manager and E2E parity correction
+The manager quick-action panel is retained in the DOM for managers and shown only on the About tab, avoiding a dashboard above every channel timeline while preserving existing shortcuts and role-scoped settings. The compact top bar retains the manager count. Private manager channels with E2E pending/required receive an explicit E2E action banner; plaintext media, polls, reactions and comments remain blocked by the existing policy.
