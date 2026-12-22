@@ -36,7 +36,7 @@ export class PeerAvatarService {
     if (!peer?.avatar_path) return null;
     const key = String(peer.avatar_path);
     const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > Date.now()) return cached.url;
+    if (cached?.url && cached.expiresAt > Date.now()) return cached.url;
     if (cached?.promise) return cached.promise;
 
     const promise = new Promise(resolve => {
