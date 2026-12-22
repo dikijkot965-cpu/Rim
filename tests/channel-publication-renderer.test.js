@@ -57,3 +57,22 @@ test('escapes reaction emoji attributes and preserves date separators', () => {
   assert.match(html, /data-emoji="🔥&quot; onmouseover=&quot;x"/);
   assert.doesNotMatch(html, /data-emoji="🔥" onmouseover=/);
 });
+
+
+test('renders Telegram-like channel message structure with compact attribution and message timestamp', () => {
+  const html = renderChannelPublicationList({
+    channel,
+    posts: [{
+      id: 'post-meta', author_id: 'u2', body: 'Caption text',
+      created_at: '2026-12-20T10:00:00Z', edited_at: '2026-12-20T10:05:00Z'
+    }],
+    profileById: { u2: { display_name: 'Автор' } }
+  });
+  assert.match(html, /class="rim-cf-post-topline"/);
+  assert.match(html, /class="rim-cf-post-channel-label">Новости/);
+  assert.match(html, /class="rim-cf-post-meta"/);
+  assert.match(html, /datetime="2026-12-20T10:00:00Z"/);
+  assert.match(html, /class="rim-cf-post-edited">изменено/);
+  assert.match(html, /aria-label="Публикация канала Новости, автор Автор"/);
+  assert.doesNotMatch(html, /rim-cf-post-author/);
+});
