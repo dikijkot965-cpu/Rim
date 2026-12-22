@@ -91,8 +91,27 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
   const checkDevices = async () => {
     const userId = await getAuthenticatedUser();
     const devices = await invoke('get_devices', { userId });
+    const localDeviceId = Number(runtime.deviceId || 1);
+    const ownDevice = (devices || []).find(device => Number(device.deviceId) === localDeviceId);
+    let inventory = null;
+    if (runtime.client && runtime.userId === userId && typeof runtime.relay?.getPreKeyInventory === 'function') {
+      inventory = await runtime.relay.getPreKeyInventory(userId, localDeviceId);
+    }
+    const transportReady = runtime.isTransportReady?.() === true;
+    const deviceRegistered = ownDevice?.registered === true && ownDevice?.enabled === true;
+    const prekeysReady = inventory
+      ? Boolean(inventory.ecSignedPreKey && inventory.kemLastResortPreKey
+        && Number(inventory.ecOneTimePreKeyCount) > 0 && Number(inventory.kemOneTimePreKeyCount) > 0)
+      : false;
     log(`Relay: найдено активных зарегистрированных устройств: ${Array.isArray(devices) ? devices.length : 0}.`);
     for (const device of devices || []) log(`Устройство №${device.deviceId}: ${device.deviceType || 'unknown'}, registered=${device.registered}, enabled=${device.enabled}.`);
+    if (inventory) log(`Локальное устройство №${localDeviceId}: EC prekeys=${inventory.ecOneTimePreKeyCount}, KEM prekeys=${inventory.kemOneTimePreKeyCount}, signed=${Boolean(inventory.ecSignedPreKey)}, last-resort=${Boolean(inventory.kemLastResortPreKey)}.`);
+    else log('Локальные prekeys не проверены: сначала запусти SDK на этом устройстве.');
+    if (transportReady && deviceRegistered && prekeysReady) {
+      status.textContent = 'Состояние: локальное устройство и Relay готовы. Полный E2E подтверждается только успешной расшифровкой на втором устройстве.';
+    } else {
+      status.textContent = 'Состояние: Relay доступен; локальная готовность устройства не подтверждена. Проверь запуск SDK и prekeys.';
+    }
     return devices || [];
   };
 
@@ -114,7 +133,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
       await getAuthenticatedUser();
       const result = await runtime.startIncoming();
       const devices = await runtime.relay?.getDevices?.(currentUserId) || [];
-      const inventory = await runtime.relay?.getPreKeyInventory?.(currentUserId, 1) || null;
+      const inventory = await runtime.relay?.getPreKeyInventory?.(currentUserId, Number(runtime.deviceId || 1)) || null;
       const transportReady = runtime.isTransportReady?.() === true;
       status.textContent = `Состояние: ${result.state}; transportReady=${transportReady}; peerExchangeVerified=${result.protocolReady === true}.`;
       log(`Протокольный клиент запущен. Состояние=${result.state}; transportReady=${transportReady}; peerExchangeVerified=${result.protocolReady === true}.`);
@@ -190,7 +209,7 @@ export function bindE2ELiveLab({ client, getUser, getActiveConversation = () => 
 
   stop.addEventListener('click', () => {
     if (busy) return;
-    logNode.textContent = '';
+    output.textContent = '';
     status.textContent = 'Состояние: общая E2E-сессия приложения продолжает работать.';
     pendingReceivedRunId = '';
   });
