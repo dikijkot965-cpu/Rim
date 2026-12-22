@@ -39,3 +39,21 @@ This change does not replace the channel domain or persistence layer. It preserv
 ## Not included / remaining parity work
 
 This is a visual-system pass, not a claim of complete Telegram Channels feature parity. Remaining work includes an end-to-end screenshot comparison against the target Telegram version, visual QA on real Android viewport sizes, and any missing server-backed channel capabilities identified by that comparison. Features must not be presented as available merely because a visual control exists.
+
+
+## Telegram WebK source comparison — 2026-12-22
+
+For a web-native reference, the audit also inspected the public Telegram Web K source:
+- Repository: https://github.com/morethanwords/tweb
+- License declared by the repository: GPL-3.0.
+- Relevant channel-management surfaces inspected: `editChat.tsx`, `chatAdministrators.tsx`, `chatMembers.tsx`, `chatRequests.tsx`, `chatReactions.tsx`, `statistics.tsx`, `chatDiscussion.tsx`, and `adminRecentActions/index.tsx`.
+
+The WebK comparison is more directly applicable to RIM's browser-based client than Android view classes. It confirms the importance of separating channel identity/editing, audience, administrator permissions, join requests, reaction policy, discussion linkage, statistics and recent actions into distinct management surfaces. RIM retains its own controllers, domain rules, Supabase repositories and authorization model; no Telegram source code, assets or icons were copied.
+
+### Gap closed in this pass
+
+The channel settings renderer already emitted a dedicated `rim-cs-tabs` navigation and an accessible close action, but the channel stylesheet did not define those selectors. The new scoped rules provide horizontally scrollable active-state tabs, mobile scroll snapping, visible keyboard focus, a consistent close control and reduced-motion behavior. This is a presentation-only change; it does not add unsupported server capabilities.
+
+### Remaining parity boundary
+
+The WebK source contains capabilities whose behavior depends on Telegram's server API and data model. RIM must not imply those are implemented merely by copying their appearance. Channel statistics and any additional granular administrator permissions remain subject to a separate RIM domain/API audit before their controls are exposed.
