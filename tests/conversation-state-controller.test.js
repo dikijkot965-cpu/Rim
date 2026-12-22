@@ -553,3 +553,28 @@ test('legacy Realtime messages cannot overwrite device-local E2E previews', asyn
   assert.equal(secret._rimLastMessageId, 'local-1');
   assert.equal(renders, 0);
 });
+
+
+test('legacy unread and read-cursor writes exclude device-local E2E conversations', async () => {
+  const chats = [
+    { id: 'plain', type: 'direct' },
+    { id: 'secret', type: 'direct', is_secret: true, e2e_mode: 'required' }
+  ];
+  const counted = [];
+  let readStateIds = [];
+  const controller = new ConversationStateController({
+    repository: {
+      async getReadStates(ids) { readStateIds = ids; return Ok([]); },
+      async countUnreadMessages(id) { counted.push(id); return Ok(1); },
+      async markRead() { throw new Error('E2E read state must stay local'); }
+    },
+    client: {}, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => chats[1],
+    getMessages: () => [{ id: 'local-e2e-id', created_at: '2026-12-22T10:00:00Z' }],
+    renderList() {}, logger: { warn() {} }
+  });
+  await controller.refreshUnread();
+  assert.deepEqual(readStateIds, ['plain']);
+  assert.deepEqual(counted, ['plain']);
+  assert.equal(await controller.markActiveConversationRead(), false);
+});
