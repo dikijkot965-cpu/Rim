@@ -57,3 +57,24 @@ The channel settings renderer already emitted a dedicated `rim-cs-tabs` navigati
 ### Remaining parity boundary
 
 The WebK source contains capabilities whose behavior depends on Telegram's server API and data model. RIM must not imply those are implemented merely by copying their appearance. Channel statistics and any additional granular administrator permissions remain subject to a separate RIM domain/API audit before their controls are exposed.
+
+
+## Telegram channel conversation redesign — 2026-12-23
+
+This pass corrects the previous over-emphasis on the profile hero and per-post social-card header. The default Posts view now follows a compact channel conversation hierarchy:
+
+- the channel identity remains in the sticky top bar;
+- the duplicated large profile hero is removed from the message timeline;
+- the administrator dashboard is not injected above every timeline; it is retained on the About surface;
+- posts use a compact channel label, message content/media, timestamp and edited marker;
+- the post action menu remains available to authorized managers;
+- reactions, comment entry, pinned state and E2E restrictions remain owned by existing domain/controller behavior;
+- multi-attachment media uses a compact two-column layout, with a single attachment remaining full width;
+- date separators, dark conversation surface, mobile safe-area and keyboard focus are explicitly styled.
+
+No view counts are fabricated: the current channel_posts read contract does not select or persist per-post view counts. Telegram server-backed capabilities are not represented as implemented in RIM. This is a RIM-native presentation adaptation, not a copied Telegram implementation.
+
+### Validation additions
+- Publication renderer contract tests cover semantic timestamps, edited state and compact attribution.
+- Channel design tests assert that the duplicated hero is absent from the enriched timeline and the new visual hierarchy is present.
+- The complete project verification and browser smoke workflows must be checked against the new commit before claiming full verification.
