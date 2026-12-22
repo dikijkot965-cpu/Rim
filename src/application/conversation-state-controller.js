@@ -206,7 +206,8 @@ export class ConversationStateController {
     const user = this.getUser?.();
     const allConversations = this.getConversations?.() || [];
     const filterIds = onlyConversationIds ? new Set(onlyConversationIds.map(String)) : null;
-    const eligible = allConversations.filter(chat => chat?._rimEntityKind !== 'channel' && chat?.type !== 'channel');
+    const eligible = allConversations.filter(chat => chat?._rimEntityKind !== 'channel' && chat?.type !== 'channel'
+      && chat?.is_secret !== true && chat?.e2e_mode !== 'required');
     const conversations = filterIds ? eligible.filter(chat => filterIds.has(String(chat.id))) : eligible;
     if (!user?.id || !conversations.length) {
       for (const chat of conversations) chat._rimUnreadCount = 0;
@@ -239,6 +240,9 @@ export class ConversationStateController {
     const user = this.getUser?.();
     const conversation = this.getActiveConversation?.();
     if (!user?.id || !conversation?.id) return false;
+    // E2E message IDs and read cursors are device-local. The legacy plaintext
+    // read-state table rejects those IDs under its message-membership RLS rule.
+    if (conversation.is_secret === true || conversation.e2e_mode === 'required') return false;
     const messages = this.getMessages?.() || [];
     if (!messages.length) return false;
     const latest = messages.reduce((best, row) => {
