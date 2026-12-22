@@ -54,8 +54,12 @@ test('own presence uses a temporary legacy heartbeat only when the server RPC is
     logger: { warn: (...args) => warnings.push(args) },
     documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   });
+  let rpcCalls = 0;
+  const originalRpc = client.rpc.bind(client);
+  client.rpc = async (...args) => { rpcCalls += 1; return originalRpc(...args); };
   await controller.touch();
   await controller.touch();
+  assert.equal(rpcCalls, 1, 'a missing RPC is not retried on every heartbeat');
   assert.equal(updates.length, 2);
   assert.ok(Number.isFinite(Date.parse(updates[0].last_seen_at)));
   assert.equal(warnings.length, 1);
