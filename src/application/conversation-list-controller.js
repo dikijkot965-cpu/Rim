@@ -97,35 +97,32 @@ export class ConversationListController {
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
       }
-      // Publish and paint the complete membership list before peer/profile,
-      // avatar and preview enrichment. A slow peer lookup must never leave the
-      // sidebar showing only Favorites or a spinner.
+      // Resolve identity and activity before publishing the new projection.
+      // The list receives one stable first paint instead of cycling through
+      // generic labels, fallback previews and replacement avatars.
       const renderToken = ++this.renderToken;
       this.setConversations(result.value);
+      try {
+        await this.resolveDirectPeers(result.value, userId, renderToken);
+      } catch (error) {
+        this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+      }
+      if (sequence !== this.loadSequence || renderToken !== this.renderToken
+        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+      if (typeof this.hydrateActivity === 'function') {
+        try { await this.hydrateActivity(); }
+        catch (error) {
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
+        }
+      }
+      if (sequence !== this.loadSequence || renderToken !== this.renderToken
+        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.paintList();
       this.ensureFavoritesRow();
-
-      // Latest-message text and time are independent of peer identity. Hydrate
-      // them immediately in parallel with the direct-peer lookup.
-      if (typeof this.hydrateActivity === 'function') {
-        void Promise.resolve(this.hydrateActivity()).catch(error => {
-          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
-        });
-      }
+      await this.refresh({ resolvePeers: false });
+      if (sequence !== this.loadSequence || renderToken !== this.renderToken
+        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
-
-      // Enrichment is intentionally detached from the initial load promise.
-      // Existing identities were copied from the previous projection above,
-      // so only genuinely unresolved peers can change their visible label.
-      void Promise.resolve()
-        .then(() => this.resolveDirectPeers(result.value, userId, renderToken))
-        .then(() => {
-          if (sequence !== this.loadSequence || renderToken !== this.renderToken
-            || String(this.getUser?.()?.id ?? '') !== userId) return;
-          this.paintList();
-          return this.refresh({ resolvePeers: false });
-        })
-        .catch(error => this.logger?.warn?.('chat.list.enrichment.failed', { message: error?.message || String(error) }));
       return result.value;
     } catch (error) {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
@@ -168,7 +165,11 @@ export class ConversationListController {
       const image = this.document.createElement('img');
       image.src = src;
       image.alt = '';
-      image.loading = 'lazy';
+      const rows = this.document?.getElementById?.('chatList')?.querySelectorAll?.('.chat-item') || [];
+      const rowIndex = Array.from(rows).indexOf(node);
+      const priority = rowIndex >= 0 && rowIndex < 8;
+      image.loading = priority ? 'eager' : 'lazy';
+      image.fetchPriority = priority ? 'high' : 'auto';
       image.decoding = 'async';
       image.referrerPolicy = 'no-referrer';
       image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
@@ -237,7 +238,8 @@ export class ConversationListController {
       } else badge?.remove?.();
 
       const avatar = node.querySelector('.avatar');
-      if (avatar && chat.type === 'direct') jobs.push(this.paintAvatar(avatar, peer, title, token));
+      const avatarSource = chat.type === 'direct' ? peer : chat;
+      if (avatar) jobs.push(this.paintAvatar(avatar, avatarSource, title, token));
     }
     await Promise.all(jobs);
     try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
