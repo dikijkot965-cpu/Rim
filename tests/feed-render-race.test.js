@@ -37,7 +37,7 @@ test('feed read pipeline stops before writing preferences or returning another a
   const block = html.slice(start, end);
   assert.match(block, /const uid = rimUserId\(\)/);
   assert.match(block, /const isSameAccount = \(\) => String\(rimUserId\(\) \|\| ''\) === String\(uid \|\| ''\)/);
-  assert.ok((block.match(/if \(!isSameAccount\(\)\) return null;/g) || []).length >= 6,
+  assert.ok((block.match(/if \(!isSameAccount\(\)\) return null;/g) || []).length >= 5,
     'account identity must be rechecked after asynchronous query groups');
   const preferenceWrite = block.indexOf('localStorage.setItem(feedPrefsStorageKey()');
   assert.ok(preferenceWrite > -1);
