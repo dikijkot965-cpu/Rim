@@ -1455,3 +1455,74 @@ body[data-theme="light"] .rim-channel-settings .rim-cs-hint{color:#70808d!import
 body[data-theme="light"] .rim-channel-settings .rim-cs-tabs{background:#fff!important;border-bottom-color:rgba(23,33,43,.13)!important}
 body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button{color:#70808d!important}
 body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button.is-active{color:#3390ec!important;background:#edf5fc!important}
+
+
+/* Channel management surfaces use the same active RIM theme tokens. */
+.rim-channel-settings{
+  background:var(--panel)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
+.rim-channel-settings .rim-cs-header{
+  background:var(--panel)!important;
+  border-bottom-color:var(--border)!important;
+  color:var(--text)!important;
+}
+.rim-channel-settings .rim-cs-header p,
+.rim-channel-settings .rim-cs-eyebrow,
+.rim-channel-settings .rim-cs-hint,
+.rim-channel-settings .rim-cs-choice small,
+.rim-channel-settings .rim-cs-profile-copy small{
+  color:var(--muted)!important;
+}
+.rim-channel-settings .rim-cs-header h2,
+.rim-channel-settings .rim-cs-profile-copy b,
+.rim-channel-settings .rim-cs-card-heading span,
+.rim-channel-settings .rim-cs-choice b{color:var(--text)!important}
+.rim-channel-settings .rim-cs-tabs{
+  background:var(--panel)!important;
+  border-bottom-color:var(--border)!important;
+}
+.rim-channel-settings .rim-cs-tabs button{
+  color:var(--muted)!important;
+  background:transparent!important;
+}
+.rim-channel-settings .rim-cs-tabs button.is-active{
+  color:var(--gold2,#55a9df)!important;
+  background:color-mix(in srgb,var(--gold2,#55a9df) 12%,var(--panel2))!important;
+  border-color:var(--border)!important;
+}
+.rim-channel-settings .rim-cs-profile{
+  background:linear-gradient(135deg,var(--panel2),var(--panel))!important;
+  border-color:var(--border)!important;
+}
+.rim-channel-settings .rim-cs-card,
+.rim-channel-settings .rim-cs-security-card{
+  background:var(--panel2)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
+.rim-channel-settings .rim-cs-choice,
+.rim-channel-settings .rim-cs-member-row,
+.rim-channel-settings .rim-cs-data-list{
+  background:var(--panel)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
+.rim-channel-settings .rim-cs-action-row,
+.rim-channel-settings .rim-cs-footer button,
+.rim-channel-settings .rim-cs-close{
+  background:var(--panel2)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
+.rim-channel-settings .rim-cs-action-icon,
+.rim-channel-settings .rim-cs-chevron,
+.rim-channel-settings .rim-cs-header-icon{color:var(--gold2,#55a9df)!important}
+.rim-channel-settings input.field,
+.rim-channel-settings textarea.field,
+.rim-channel-settings select.field{
+  background:var(--bg)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+}
