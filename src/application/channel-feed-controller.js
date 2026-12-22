@@ -582,7 +582,12 @@ export class ChannelFeedController {
       : '<span>⚜</span>';
     const e2ePending = channel.e2e_mode === 'pending';
     const composerHtml = canPost ? `<section class="rim-cf-composer"><div class="rim-cf-composer-title"><b>Новая публикация</b><span>От имени канала</span></div><textarea id="rimChannelPostBody" class="field" rows="3" maxlength="8000" placeholder="${e2ePending ? 'Завершите настройку E2E, чтобы публиковать сообщения.' : 'Что нового у канала?'}" ${e2ePending ? 'disabled' : ''}></textarea><div class="rim-cf-composer-actions">${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media">▧ Фото</button>'}${e2eActive?'':'<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll">▤ Опрос</button>'}<button type="button" class="primary-btn" data-rim-cf-action="publish" ${e2ePending ? 'disabled' : ''}>${e2ePending ? 'Ожидает настройки E2E' : 'Опубликовать'}</button></div><input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="rim-cf-media-hint" id="rimChannelPostMediaName">${e2ePending ? 'Вложения заблокированы до завершения настройки E2E.' : 'Можно прикрепить одно изображение до 10 МБ.'}</div></section>` : '';
-    const postsHtml = renderChannelPublicationList({ posts, channel, manager, joined });
+    const postsHtml = (posts || []).map(post => `<article class="rim-cf-post" data-rim-post-id="${escapeHtml(post.id)}" aria-label="Публикация канала">
+      <div class="rim-cf-post-topline"><span class="rim-cf-post-channel-label">${escapeHtml(channel.title)}</span></div>
+      ${renderChannelPostMedia(post)}
+      <div class="rim-cf-post-body">${escapeHtml(post.body || '')}</div>
+      <div class="rim-cf-post-meta"><time datetime="${escapeHtml(post.created_at || '')}">${formatWhen(post.created_at)}</time></div>
+    </article>`).join('') || '<div class="rim-cf-empty"><b>Пока здесь тихо</b><span>Загружаем публикации канала…</span></div>';
     return `<header class="rim-cf-head">
       <button class="rim-cf-back" type="button" data-rim-cf-action="close" aria-label="Назад">‹</button>
       <div class="rim-cf-head-avatar">${avatar}</div>
