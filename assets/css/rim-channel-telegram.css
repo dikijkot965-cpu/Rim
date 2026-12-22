@@ -860,6 +860,8 @@
   border-bottom-color:#55a9df!important;
 }
 #rimChannelFull .rim-cf-tab-content{min-width:0}
+#rimChannelFull .rim-cf-admin-panel-host{display:none!important}
+#rimChannelFull .rim-cf-admin-panel-host[data-active-tab="about"]{display:block!important}
 #rimChannelFull .rim-cf-admin-panel{display:block!important}
 #rimChannelFull .rim-cf-post-list{
   display:flex;
@@ -1115,3 +1117,20 @@
   #rimChannelFull .rim-cf-back,
   #rimChannelFull .rim-cf-post-menu{transition:none!important}
 }
+
+
+/* Compact manager-safe E2E notice; never expose plaintext actions for pending E2E. */
+#rimChannelFull .rim-cf-e2e-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:0 0 10px;
+  padding:9px 11px;
+  border:1px solid rgba(85,169,223,.22);
+  border-radius:10px;
+  background:#172b3a;
+  color:#b9cbd7;
+  font-size:12px;
+}
+#rimChannelFull .rim-cf-e2e-banner button{flex:0 0 auto}
