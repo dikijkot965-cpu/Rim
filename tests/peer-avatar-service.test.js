@@ -41,3 +41,33 @@ test('stale sequence skips paint', async () => {
   assert.equal(node.replaced, undefined);
   assert.equal(node.appended, undefined);
 });
+
+
+test('urlFor batches concurrent avatar paths into one signed-URL request and deduplicates paths', async () => {
+  const calls = [];
+  const service = new PeerAvatarService({
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'avatars');
+        return {
+          async createSignedUrls(paths, ttl) {
+            calls.push({ paths, ttl });
+            return { data: paths.map(path => ({ path, signedUrl: `https://cdn.example/${path}` })), error: null };
+          }
+        };
+      }
+    }
+  });
+  const urls = await Promise.all([
+    service.urlFor({ avatar_path: 'users/a.png' }),
+    service.urlFor({ avatar_path: 'users/b.png' }),
+    service.urlFor({ avatar_path: 'users/a.png' })
+  ]);
+  assert.deepEqual(urls, [
+    'https://cdn.example/users/a.png',
+    'https://cdn.example/users/b.png',
+    'https://cdn.example/users/a.png'
+  ]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].paths, ['users/a.png', 'users/b.png']);
+});
