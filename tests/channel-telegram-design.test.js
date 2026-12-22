@@ -56,8 +56,9 @@ test('channel settings navigation has Telegram-style horizontal tabs and an acce
 
 test('channel feed uses the compact Telegram conversation hierarchy rather than a duplicated profile hero', async () => {
   const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(source, /const adminPanelMarkup = active === 'about' \? managerPanel : ''/);
-  assert.match(source, /return `\$\{searchBar\}\$\{adminPanelMarkup\}\$\{tabHtml\}/);
+  assert.ok(source.includes("else if (active === 'about') content ="));
+  assert.ok(source.includes('${managerPanel}'));
+  assert.ok(source.includes('return `${searchBar}${tabHtml}'));
   assert.doesNotMatch(source.slice(source.indexOf('  #renderEnrichedFeed(state)'), source.indexOf('  #renderCommentRows')), /return `<section class="rim-cf-hero"/);
 });
 
