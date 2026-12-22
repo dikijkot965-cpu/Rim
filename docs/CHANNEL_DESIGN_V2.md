@@ -98,3 +98,7 @@ The parity layer now also styles all secondary channel UI surfaces: manager metr
 
 ### Theme compatibility
 The Telegram-like channel surfaces now inherit RIM's active design theme rather than forcing dark colors. Explicit Telegram-inspired light and dark palettes are provided, while the imperial and seasonal themes continue to supply their own RIM tokens. Channel settings also receive a dedicated light-theme adaptation. This avoids changing the user's global appearance preference when opening a channel.
+
+
+### Channel management theme parity
+The settings modal, profile card, section tabs, form fields, role choices, member rows and action buttons now inherit RIM's active theme tokens. The light theme keeps Telegram-like pale surfaces; imperial, dark and seasonal themes retain their own palettes. No global theme setting is modified.
