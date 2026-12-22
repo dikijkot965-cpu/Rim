@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.match(index, /rim-channel-telegram\\.css\\?v=20261222-channel-design-v2/);
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261222-channel-design-v2'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
@@ -26,9 +26,11 @@ test('channel visual system defines the complete feed hierarchy', () => {
 });
 
 test('mobile, safe-area, keyboard focus and reduced-motion behavior are covered', () => {
-  assert.match(css, /env\\(safe-area-inset-top\\)/);
-  assert.match(css, /env\\(safe-area-inset-bottom\\)/);
-  assert.match(css, /@media\\(max-width:600px\\)/);
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+  for (const rule of [
+    'env(safe-area-inset-top)',
+    'env(safe-area-inset-bottom)',
+    '@media(max-width:600px)',
+    ':focus-visible',
+    'prefers-reduced-motion:reduce'
+  ]) assert.ok(css.includes(rule), 'Missing responsive/accessibility rule: ' + rule);
 });
