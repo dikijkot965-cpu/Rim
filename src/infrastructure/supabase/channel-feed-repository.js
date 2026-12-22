@@ -19,13 +19,19 @@ async function signPostMedia(client, posts) {
     ...(Array.isArray(post?.media_items) ? post.media_items.map(item => item?.path) : [])
   ]).filter(path => typeof path === 'string' && path.length > 0))];
   const signedByPath = new Map();
-  for (let offset = 0; offset < paths.length; offset += 100) {
-    try {
-      const result = await client.storage.from('chat-files').createSignedUrls(paths.slice(offset, offset + 100), SIGNED_MEDIA_URL_TTL_SECONDS);
-      for (const item of result?.data || []) {
-        if (item?.path && item?.signedUrl) signedByPath.set(item.path, item.signedUrl);
-      }
-    } catch { /* a media signing failure must not hide the post text */ }
+  const batches = [];
+  for (let offset = 0; offset < paths.length; offset += 100) batches.push(paths.slice(offset, offset + 100));
+  // Sign independent batches concurrently, with a small cap to avoid a burst
+  // on large channels while keeping the first page responsive.
+  for (let offset = 0; offset < batches.length; offset += 4) {
+    await Promise.all(batches.slice(offset, offset + 4).map(async batch => {
+      try {
+        const result = await client.storage.from('chat-files').createSignedUrls(batch, SIGNED_MEDIA_URL_TTL_SECONDS);
+        for (const item of result?.data || []) {
+          if (item?.path && item?.signedUrl) signedByPath.set(item.path, item.signedUrl);
+        }
+      } catch { /* a media signing failure must not hide the post text */ }
+    }));
   }
   for (const post of posts || []) {
     post.image_url = post.image_path ? (signedByPath.get(post.image_path) || '') : '';
