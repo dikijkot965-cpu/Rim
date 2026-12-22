@@ -29,4 +29,8 @@ test('live lab reports telemetry persistence separately from Relay and decrypt s
   assert.ok(!source.includes("recordLabEvent('lab_test_received'"));
   assert.ok(!source.includes('runtime.dispose()'));
   assert.ok(source.includes("el('button', 'Очистить журнал', 'action-btn')"));
+  assert.ok(source.includes('runtime.relay?.getPreKeyInventory'));
+  assert.ok(source.includes('deviceRegistered && prekeysReady'));
+  assert.ok(source.includes('Полный E2E подтверждается только успешной расшифровкой на втором устройстве.'));
+  assert.ok(source.includes("output.textContent = '';"), 'clear-log action must target the rendered output node');
 });
