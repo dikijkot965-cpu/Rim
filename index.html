@@ -2069,41 +2069,17 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       const uid = rimUserId();
       const isSameAccount = () => String(rimUserId() || '') === String(uid || '');
       let topicWeights = new Map(); let mutedTopics = new Set(); let mutedAuthors = new Set(); let personalizationEnabled = true;
-      if (uid) {
-        const [tp,mt,ma,fp] = await Promise.all([
-          db.from('rim_user_topic_preferences').select('topic_id,preference').eq('user_id',uid),
-          db.from('rim_user_muted_topics').select('topic_id').eq('user_id',uid),
-          db.from('rim_user_muted_authors').select('muted_user_id').eq('user_id',uid),
-          db.from('rim_user_feed_preferences').select('personalization_enabled').eq('user_id',uid).maybeSingle()
-        ]);
-        if (!isSameAccount()) return null;
-        if (!tp.error) topicWeights = new Map((tp.data||[]).map(x=>[String(x.topic_id),Number(x.preference||0)]));
-        if (!mt.error) mutedTopics = new Set((mt.data||[]).map(x=>String(x.topic_id)));
-        if (!ma.error) mutedAuthors = new Set((ma.data||[]).map(x=>String(x.muted_user_id)));
-        if (fp.error) {
-          console.warn('feed.preferences.load.failed', fp.error.message);
-        } else if (fp.data) {
-          personalizationEnabled = fp.data.personalization_enabled !== false;
-          const local = Object.assign({ personalization: true, recommendations: true, sensitive: false, officialBoost: false }, getFeedPrefs(), {
-            personalization: fp.data.personalization_enabled !== false,
-            recommendations: fp.data.show_reposts !== false,
-            sensitive: fp.data.hide_sensitive_content === true
-          });
-          try { localStorage.setItem(feedPrefsStorageKey(), JSON.stringify(local)); } catch {}
-        } else {
-          const defaults = getFeedPrefs();
-          personalizationEnabled = defaults.personalization !== false;
-          const { error: seedError } = await db.from('rim_user_feed_preferences').upsert({
-            user_id: uid,
-            personalization_enabled: personalizationEnabled,
-            show_reposts: defaults.recommendations !== false,
-            hide_sensitive_content: defaults.sensitive === true,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'user_id' });
-          if (seedError) console.warn('feed.preferences.seed.failed', seedError.message);
-          if (!isSameAccount()) return null;
-        }
-      }
+      // Start preference reads immediately, but do not serialize the first
+      // feed_posts request behind them. The primary timeline query and these
+      // independent settings reads overlap on cold startup.
+      const preferencePromise = uid
+        ? Promise.all([
+            db.from('rim_user_topic_preferences').select('topic_id,preference').eq('user_id',uid),
+            db.from('rim_user_muted_topics').select('topic_id').eq('user_id',uid),
+            db.from('rim_user_muted_authors').select('muted_user_id').eq('user_id',uid),
+            db.from('rim_user_feed_preferences').select('personalization_enabled,show_reposts,hide_sensitive_content').eq('user_id',uid).maybeSingle()
+          ]).catch(error => ({ preferenceError: error }))
+        : Promise.resolve(null);
       let query = db.from('feed_posts')
         .select('id,author_id,title,body,media_paths,visibility,comments_enabled,created_at,published_at,deleted_at,is_pinned,topic_ids,language_code,source_channel_id,source_channel_post_id')
         .is('deleted_at', null);
@@ -2127,12 +2103,43 @@ try { window.__rimMirrorLegacyState?.(); } catch (_) {}
       }
 
       query = query.order('is_pinned', { ascending: false }).order('published_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(50);
-      const { data, error } = await query;
+      const [{ data, error }, preferenceResults] = await Promise.all([query, preferencePromise]);
       if (!isSameAccount()) return null;
       if (error) {
         window.__RIM_FEED_LAST_ERROR = String(error.message || 'Ошибка чтения feed_posts');
         console.warn('feed_posts', error.message);
         return null;
+      }
+      if (preferenceResults?.preferenceError) {
+        console.warn('feed.preferences.load.failed', preferenceResults.preferenceError?.message || preferenceResults.preferenceError);
+      } else if (preferenceResults) {
+        const [tp, mt, ma, fp] = preferenceResults;
+        if (!tp.error) topicWeights = new Map((tp.data || []).map(x => [String(x.topic_id), Number(x.preference || 0)]));
+        if (!mt.error) mutedTopics = new Set((mt.data || []).map(x => String(x.topic_id)));
+        if (!ma.error) mutedAuthors = new Set((ma.data || []).map(x => String(x.muted_user_id)));
+        if (fp.error) {
+          console.warn('feed.preferences.load.failed', fp.error.message);
+        } else if (fp.data) {
+          personalizationEnabled = fp.data.personalization_enabled !== false;
+          const local = Object.assign({ personalization: true, recommendations: true, sensitive: false, officialBoost: false }, getFeedPrefs(), {
+            personalization: fp.data.personalization_enabled !== false,
+            recommendations: fp.data.show_reposts !== false,
+            sensitive: fp.data.hide_sensitive_content === true
+          });
+          try { localStorage.setItem(feedPrefsStorageKey(), JSON.stringify(local)); } catch {}
+        } else {
+          const defaults = getFeedPrefs();
+          personalizationEnabled = defaults.personalization !== false;
+          void db.from('rim_user_feed_preferences').upsert({
+            user_id: uid,
+            personalization_enabled: personalizationEnabled,
+            show_reposts: defaults.recommendations !== false,
+            hide_sensitive_content: defaults.sensitive === true,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' }).then(({ error: seedError }) => {
+            if (seedError) console.warn('feed.preferences.seed.failed', seedError.message);
+          }).catch(seedError => console.warn('feed.preferences.seed.failed', seedError?.message || seedError));
+        }
       }
       const rows = data || [];
       const authorIds = [...new Set(rows.map(r => r.author_id).filter(Boolean))];
