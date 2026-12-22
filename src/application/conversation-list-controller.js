@@ -101,7 +101,6 @@ export class ConversationListController {
       // The list receives one stable first paint instead of cycling through
       // generic labels, fallback previews and replacement avatars.
       const renderToken = ++this.renderToken;
-      this.setConversations(result.value);
       try {
         await this.resolveDirectPeers(result.value, userId, renderToken);
       } catch (error) {
@@ -109,6 +108,9 @@ export class ConversationListController {
       }
       if (sequence !== this.loadSequence || renderToken !== this.renderToken
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+      // Publish only the fully identified list. Realtime callbacks must not
+      // observe an intermediate projection while peer lookup is still pending.
+      this.setConversations(result.value);
       if (typeof this.hydrateActivity === 'function') {
         try { await this.hydrateActivity(); }
         catch (error) {
