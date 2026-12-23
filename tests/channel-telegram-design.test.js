@@ -42,7 +42,7 @@ test('channel settings navigation has Telegram-style horizontal tabs and an acce
     readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8'),
     readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8')
   ]);
-  assert.match(source, /<nav class="rim-cs-tabs" aria-label="Разделы настроек канала">/);
+  assert.match(source, /<nav class="rim-cs-tabs" role="tablist" aria-label="Разделы настроек канала">/);
   assert.match(source, /data-rim-cs-tab="general"/);
   assert.match(source, /class="rim-cs-close"[^>]*aria-label="Закрыть настройки канала"/);
   for (const selector of ['.rim-cs-tabs{', '.rim-cs-tabs button.is-active', '.rim-cs-close:focus-visible']) {
