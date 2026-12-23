@@ -49,13 +49,13 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
     </section>` : '';
   return `<div class="rim-channel-settings rim-cs-telegram" data-channel-settings="${id}">
     <header class="rim-cs-header"><div><span class="rim-cs-eyebrow">УПРАВЛЕНИЕ КАНАЛОМ</span><h2 class="modal-title">Настройки канала</h2><p>Параметры, участники и управление публикациями</p></div><span class="rim-cs-header-icon" aria-hidden="true">⚙</span><button class="rim-cs-close" type="button" aria-label="Закрыть настройки канала" data-rim-cs-action="close">×</button></header>
-    <nav class="rim-cs-tabs" aria-label="Разделы настроек канала">
-      <button type="button" class="is-active" aria-current="page" data-rim-cs-tab="general">Общее</button>
-      <button type="button" data-rim-cs-tab="members">Участники</button>
-      ${canManageRoles ? '<button type="button" data-rim-cs-tab="access">Доступ и роли</button>' : ''}
-      <button type="button" data-rim-cs-tab="moderation">Модерация</button>
-      ${canManageTelegramBridge ? '<button type="button" data-rim-cs-tab="integrations">Интеграции</button>' : ''}
-      <button type="button" data-rim-cs-tab="security">Защита</button>
+    <nav class="rim-cs-tabs" role="tablist" aria-label="Разделы настроек канала">
+      <button type="button" role="tab" class="is-active" aria-selected="true" tabindex="0" data-rim-cs-tab="general">Общее</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="members">Участники</button>
+      ${canManageRoles ? '<button type="button" role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="access">Доступ и роли</button>' : ''}
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="moderation">Модерация</button>
+      ${canManageTelegramBridge ? '<button type="button" role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="integrations">Интеграции</button>' : ''}
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="security">Защита</button>
     </nav>
     <section class="rim-cs-profile" data-rim-cs-panel="general"><div class="rim-cs-avatar" aria-label="Аватар канала">${avatarMarkup}</div><div class="rim-cs-profile-copy"><b>${title}</b><span>${channel.is_public ? 'Публичный канал' : 'Частный канал'}</span><small>${username ? '@' + username : 'Публичная ссылка не задана'}</small></div><button class="action-btn" type="button" data-rim-cs-action="pick-avatar">Изменить фото</button><input id="rimChannelAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-rim-cs-action="upload-avatar"></section>
     <section class="rim-cs-card" data-rim-cs-panel="general"><div class="rim-cs-card-heading"><span>Основная информация</span><small>Видна посетителям канала</small></div>
@@ -213,9 +213,12 @@ export class ChannelSettingsController {
       this.boundRoot.querySelectorAll?.('[data-rim-cs-tab]')?.forEach?.(button => {
         const active = button === tab;
         button.classList?.toggle?.('is-active', active);
+        button.setAttribute?.('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
         if (active) button.setAttribute?.('aria-current', 'page');
         else button.removeAttribute?.('aria-current');
       });
+      tab.focus?.();
       event.preventDefault?.();
       return;
     }
