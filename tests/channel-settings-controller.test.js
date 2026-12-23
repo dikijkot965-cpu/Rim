@@ -243,3 +243,17 @@ test('channel settings close action closes the active modal through the shell co
   assert.equal(closeCount, 1);
   controller.dispose();
 });
+
+test('channel settings tabs expose accessible tab semantics and initial selection', () => {
+  const html = renderChannelSettingsShell(
+    { id: 'ch-tabs', title: 'Channel', is_public: true },
+    { canManageRoles: true, canManageTelegramBridge: true }
+  );
+  assert.match(html, /<nav class="rim-cs-tabs" role="tablist"/);
+  assert.match(html, /role="tab" class="is-active" aria-selected="true" tabindex="0" data-rim-cs-tab="general"/);
+  assert.match(html, /role="tab" aria-selected="false" tabindex="-1" data-rim-cs-tab="members"/);
+  assert.match(html, /data-rim-cs-tab="access"/);
+  assert.match(html, /data-rim-cs-tab="moderation"/);
+  assert.match(html, /data-rim-cs-tab="integrations"/);
+  assert.match(html, /data-rim-cs-tab="security"/);
+});
