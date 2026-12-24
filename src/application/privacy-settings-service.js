@@ -66,7 +66,14 @@ export class PrivacySettingsService {
     blurLastMessagePreviews
   } = {}) {
     const user = this.getUser?.();
-    const local = this.writeLocal({ showOnline, allowForward, showRead, blurLastMessagePreviews });
+    const current = this.readLocal();
+    const local = this.writeLocal({
+      showOnline: showOnline === undefined ? current.showOnline : showOnline,
+      allowForward: allowForward === undefined ? current.allowForward : allowForward,
+      showRead: showRead === undefined ? current.showRead : showRead,
+      blurLastMessagePreviews: blurLastMessagePreviews === undefined
+        ? current.blurLastMessagePreviews : blurLastMessagePreviews
+    });
 
     if (!user?.id) {
       this.notify('Сохранено на этом устройстве.');
