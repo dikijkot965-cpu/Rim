@@ -1,4 +1,5 @@
 import { Err, Ok } from '../../core/result.js';
+import { createClientMessageId, normalizeClientMessageId } from '../../domain/message.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -87,6 +88,25 @@ export class MessageRepository {
     return Ok((response.data || []).slice().reverse());
   }
 
+  async getAfter(conversationId, cursor, { limit = this.pageSize } = {}) {
+    if (!conversationId || !cursor?.created_at || !cursor?.id) return Err(new Error('A valid conversation and message cursor are required'));
+    const stamp = new Date(cursor.created_at);
+    if (!Number.isFinite(stamp.getTime())) return Err(new Error('Invalid message cursor timestamp'));
+    const safeId = String(cursor.id).replace(/[^a-zA-Z0-9-]/g, '');
+    if (!safeId) return Err(new Error('Invalid message cursor id'));
+    const query = this.client.from('chat_messages')
+      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload')
+      .eq('conversation_id', conversationId)
+      .or(`created_at.gt.${stamp.toISOString()},and(created_at.eq.${stamp.toISOString()},id.gt.${safeId})`)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(normalizeLimit(limit));
+    let response;
+    try { response = await this.requestWithTimeout(query); } catch (error) { return Err(error); }
+    if (response.error) return Err(response.error);
+    return Ok(response.data || []);
+  }
+
   async getById(conversationId, messageId) {
     if (!conversationId || !messageId) return Err(new Error('conversationId and messageId are required'));
     const query = this.client.from('chat_messages')
@@ -134,6 +154,7 @@ export class MessageRepository {
 
   async getAround(conversationId, target, { limit = 25 } = {}) {
     if (!conversationId || !target?.created_at || !target?.id) return Err(new Error('Для перехода к сообщению не хватает идентификатора или даты.'));
+    if (target.conversation_id && String(target.conversation_id) !== String(conversationId)) return Err(new Error('Найденное сообщение относится к другой переписке.'));
     const stamp = new Date(target.created_at);
     if (!Number.isFinite(stamp.getTime())) return Err(new Error('Некорректная дата найденного сообщения.'));
     const safeId = String(target.id).replace(/[^a-zA-Z0-9-]/g, '');
@@ -158,37 +179,45 @@ export class MessageRepository {
     if (before.error) return Err(before.error);
     if (after.error) return Err(after.error);
     const rows = [...(before.data || []).slice().reverse(), target, ...(after.data || [])];
-    return Ok({ rows, hasOlder: (before.data || []).length === bounded });
+    return Ok({ rows, hasOlder: (before.data || []).length === bounded, hasNewer: (after.data || []).length === bounded });
   }
 
   async insert(payload) {
-    const selection = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender';
-    if (payload?.client_message_id) {
-      let response;
-      try {
-        response = await this.requestWithTimeout(this.client.from('chat_messages')
-          .upsert(payload, { onConflict: 'sender_id,client_message_id', ignoreDuplicates: true })
-          .select(selection).maybeSingle());
-      } catch (error) { return Err(error); }
-      if (response.error) return Err(response.error);
-      if (response.data) return Ok(response.data);
-
-      let existing;
-      try {
-        existing = await this.requestWithTimeout(this.client.from('chat_messages').select(selection)
-          .eq('sender_id', payload.sender_id)
-          .eq('client_message_id', payload.client_message_id)
-          .single());
-      } catch (error) { return Err(error); }
-      return existing.error ? Err(existing.error) : Ok(existing.data);
-    }
-
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return Err(new TypeError('Message payload must be an object.'));
+    let clientMessageId;
+    try { clientMessageId = normalizeClientMessageId(payload.client_message_id || createClientMessageId()); }
+    catch (error) { return Err(error instanceof Error ? error : new TypeError(String(error))); }
+    const operation = { ...payload, client_message_id: clientMessageId };
+    const selection = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload';
+    const defaults = { body: '', forwarded_hide_sender: false };
+    const fields = ['conversation_id','sender_id','body','image_path','reply_to_message_id','sticker_id','topic_id','forwarded_from_user_id','forwarded_from_message_id','forwarded_hide_sender','encryption_version','encrypted_payload'];
+    const canonical = value => {
+      if (value === undefined || value === null) return null;
+      if (Array.isArray(value)) return value.map(canonical);
+      if (typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+      return value;
+    };
+    const matchesOperation = row => fields.every(field => {
+      const expected = operation[field] == null ? (Object.prototype.hasOwnProperty.call(defaults, field) ? defaults[field] : null) : operation[field];
+      const actual = row?.[field] == null ? (Object.prototype.hasOwnProperty.call(defaults, field) ? defaults[field] : null) : row[field];
+      return JSON.stringify(canonical(actual)) === JSON.stringify(canonical(expected));
+    });
+    const conflict = () => Err(Object.assign(new Error('Этот client_message_id уже использован для другой операции. Сообщение не было перезаписано.'), { code: 'CLIENT_MESSAGE_ID_REUSED' }));
     let response;
     try {
       response = await this.requestWithTimeout(this.client.from('chat_messages')
-        .insert(payload).select(selection).single());
+        .upsert(operation, { onConflict: 'sender_id,client_message_id', ignoreDuplicates: true })
+        .select(selection).maybeSingle());
     } catch (error) { return Err(error); }
-    return response.error ? Err(response.error) : Ok(response.data);
+    if (response.error) return Err(response.error);
+    if (response.data) return matchesOperation(response.data) ? Ok(response.data) : conflict();
+    let existing;
+    try {
+      existing = await this.requestWithTimeout(this.client.from('chat_messages').select(selection)
+        .eq('sender_id', operation.sender_id).eq('client_message_id', clientMessageId).single());
+    } catch (error) { return Err(error); }
+    if (existing.error) return Err(existing.error);
+    return matchesOperation(existing.data) ? Ok(existing.data) : conflict();
   }
 
   async update(messageId, userId, body, conversationId) {
