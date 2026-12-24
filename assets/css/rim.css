@@ -295,7 +295,7 @@ button:disabled {
 .chat-item-preview.rim-preview-blurred::after {
  color:var(--gold2);
  text-shadow:none;
-
+}
 
 .chat-window {
  display:none;
