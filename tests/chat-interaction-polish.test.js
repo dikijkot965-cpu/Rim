@@ -73,7 +73,7 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
   const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(renderer, /aria-label="Действия с сообщением"/);
-  assert.match(renderer, /rim-msg-context-menu/);
+  assert.match(renderer, /rim-msg-sheet-grab/);
   assert.match(renderer, /viewportWidth <= 600/);
   assert.match(html, /rim-seasonal-sticker/);
   assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
@@ -101,7 +101,7 @@ test('direct header strips information and pinned shortcuts while preserving sea
   assert.match(html, /class="icon-btn rim-chat-call-placeholder"/);
   const css = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(css, /\.rim-msg-react-bar\{[\s\S]*?grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.rim-msg-context-action\{[\s\S]*?min-height:58px/);
+  assert.match(css, /\.rim-msg-sheet-item\{[\s\S]*?min-height:46px/);
 });
 
 
