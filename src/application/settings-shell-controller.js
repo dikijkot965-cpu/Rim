@@ -39,6 +39,7 @@ export class SettingsShellController {
     const showOnline = privacy.showOnline !== false;
     const allowForward = privacy.allowForward !== false;
     const showRead = privacy.showRead !== false;
+    const blurLastMessagePreviews = privacy.blurLastMessagePreviews === true;
     const zladenSettingsEntry = this.window?.isImperator?.() === true
       ? '<button class="rim-settings-link" type="button" data-rim-settings-action="zladen-profile"><span><b>Профиль Злыди</b><small>Имя, username и фотография системного бота</small></span><span class="rim-settings-chevron">›</span></button>'
       : '';
@@ -73,6 +74,7 @@ export class SettingsShellController {
           <label class="rim-settings-toggle"><span><b>Время последней активности</b><small>Показывать, когда вы были в сети.</small></span><input class="rim-switch" type="checkbox" id="rimOnline" ${showOnline ? 'checked' : ''}></label>
           <label class="rim-settings-toggle"><span><b>Пересылка сообщений</b><small>Разрешить другим пересылать ваши сообщения.</small></span><input class="rim-switch" type="checkbox" id="rimForward" ${allowForward ? 'checked' : ''}></label>
           <label class="rim-settings-toggle"><span><b>Отметки о прочтении</b><small>Показывать отправителям статус прочтения.</small></span><input class="rim-switch" type="checkbox" id="rimRead" ${showRead ? 'checked' : ''}></label>
+          <label class="rim-settings-toggle"><span><b>Размывать превью сообщений</b><small>Скрывать текст последних сообщений в списке чатов мягким размытием.</small></span><input class="rim-switch" type="checkbox" id="rimBlurPreviews" ${blurLastMessagePreviews ? 'checked' : ''}></label>
           <button class="primary-btn rim-settings-save" type="button" data-rim-settings-action="save-privacy">Сохранить настройки приватности</button></section>
         <section class="rim-settings-card"><div class="rim-settings-card-title"><span class="rim-settings-icon">⬡</span><span><b>Безопасность аккаунта</b><small>Восстановление, устройства и защита входа</small></span></div>
           <div class="rim-recovery-explainer"><b>Секретная фраза RIM — резервный ключ вашего аккаунта.</b><p>Она состоит из 24 слов в строго заданном порядке. Используйте её, если потеряли доступ к основному способу входа. При восстановлении RIM проверяет фразу, выдаёт новую сессию и помечает фразу использованной — после этого её нужно заменить.</p><p><b>Как хранить:</b> запишите на бумаге; храните в закрытом месте; при необходимости держите вторую копию отдельно. Можно использовать надёжный менеджер паролей. Не отправляйте слова другим людям, не публикуйте их, не вставляйте в сторонние сайты и не сохраняйте в обычных заметках или скриншотах.</p><p><b>Если фраза потеряна:</b> RIM не может восстановить её или показать повторно. Если вы всё ещё вошли в аккаунт, создайте новую фразу здесь. Выпуск новой фразы аннулирует старую.</p><p><b>Границы защиты:</b> фраза помогает подтвердить право на восстановление аккаунта, но не шифрует сообщения и не скрывает IP-адрес или другие сетевые метаданные. Администраторы RIM не видят сами слова.</p></div>
