@@ -6,7 +6,7 @@ const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', imp
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
-  assert.ok(index.includes('rim-channel-telegram.css?v=20261224-channel-fastpaint-1'));
+  assert.ok(index.includes('rim-channel-telegram.css?v=20261224-channel-telegram-v2'));
 });
 
 test('channel visual system defines the complete feed hierarchy', () => {
