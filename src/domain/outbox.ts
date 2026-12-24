@@ -74,7 +74,7 @@ export function createOutboxItem(input: CreateOutboxItemInput = {}): OutboxResul
       replyToMessageId: input.replyToMessageId ? String(input.replyToMessageId) : null,
       topicId: input.topicId ? String(input.topicId) : null,
       clientCreatedAt: Number(input.clientCreatedAt) || Date.now(),
-      status: 'pending',
+      status: 'pending' as const,
       attempts: 0,
       lastError: null
     })
@@ -86,7 +86,7 @@ export function markOutboxSending(item: OutboxItem | null | undefined): OutboxRe
   if (item.status === 'sent') return { ok: false, error: 'Уже отправлено.' };
   return {
     ok: true,
-    value: Object.freeze({ ...item, status: 'sending', attempts: Number(item.attempts || 0) + 1 })
+    value: Object.freeze({ ...item, status: 'sending' as const, attempts: Number(item.attempts || 0) + 1 })
   };
 }
 
@@ -94,7 +94,7 @@ export function markOutboxSent(item: OutboxItem | null | undefined): OutboxResul
   if (!item?.id) return { ok: false, error: 'Нет элемента outbox.' };
   return {
     ok: true,
-    value: Object.freeze({ ...item, status: 'sent', lastError: null, sentAt: Date.now() })
+    value: Object.freeze({ ...item, status: 'sent' as const, lastError: null, sentAt: Date.now() })
   };
 }
 
@@ -107,7 +107,7 @@ export function markOutboxFailed(
     ok: true,
     value: Object.freeze({
       ...item,
-      status: 'failed',
+      status: 'failed' as const,
       lastError: String(errorMessage || 'Ошибка отправки'),
       nextAttemptAt: Date.now() + Math.min(15 * 60 * 1000, 1000 * (2 ** Math.min(Number(item.attempts || 1), 10)))
     })
