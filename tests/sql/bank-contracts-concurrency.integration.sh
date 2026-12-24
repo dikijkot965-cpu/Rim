@@ -81,7 +81,8 @@ fi
 
 run_deposit() {
   local key="$1"
-  "${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','${user_id}',true); select public.rim_bank_open_deposit('${product_id}',1000,'${key}'); commit;"
+  local amount="${2:-1000}"
+  "${PSQL[@]}" --command "begin; set local role authenticated; select set_config('request.jwt.claim.sub','${user_id}',true); select public.rim_bank_open_deposit('${product_id}',${amount},'${key}'); commit;"
 }
 
 # Same payload + same key in two sessions must create one contract and replay once.
@@ -100,6 +101,20 @@ fi
 if ! grep -q '"replayed": true' /tmp/rim-bank-concurrency-same-a.log /tmp/rim-bank-concurrency-same-b.log; then
   cat /tmp/rim-bank-concurrency-same-a.log /tmp/rim-bank-concurrency-same-b.log
   echo "Concurrent idempotent retry did not return a replay result." >&2
+  exit 1
+fi
+
+# A committed key cannot be reused with a changed payload, even when the
+# wallet has no remaining balance. Idempotency validation must precede balance
+# checks and must never reinterpret the original request.
+if run_deposit "concurrent-same-key-0001" 999 >/tmp/rim-bank-concurrency-payload-mismatch.log 2>&1; then
+  cat /tmp/rim-bank-concurrency-payload-mismatch.log
+  echo "A changed payload was accepted for an existing idempotency key." >&2
+  exit 1
+fi
+if ! grep -q 'idempotency_key_payload_mismatch' /tmp/rim-bank-concurrency-payload-mismatch.log; then
+  cat /tmp/rim-bank-concurrency-payload-mismatch.log
+  echo "Changed idempotency payload failed for an unexpected reason." >&2
   exit 1
 fi
 
