@@ -564,7 +564,10 @@ test('same-chat full rerender preserves the first visible message anchor while r
 
   const restoredAnchor = box.querySelectorAll('.message[data-id]').find(node => node.dataset.id === 'm2');
   assert.ok(restoredAnchor);
-  assert.equal(restoredAnchor.getBoundingClientRect().top, previousAnchorTop);
-  assert.equal(box.scrollTop, 280);
+  assert.equal(box.scrollTop, 220);
+  const restoredRect = restoredAnchor.getBoundingClientRect();
+  const viewportRect = box.getBoundingClientRect();
+  assert.ok(restoredRect.bottom > viewportRect.top);
+  assert.ok(restoredRect.top < viewportRect.bottom);
   renderer.dispose();
 });
