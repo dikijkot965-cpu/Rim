@@ -42,7 +42,7 @@ test('typed outbox keeps immutable state and deterministic retry eligibility', (
   assert.equal(sending.value.attempts, 1);
   assert.equal(sending.value.status, 'sending');
 
-  const failed = markOutboxFailed(sending.value, new Error('offline'));
+  const failed = markOutboxFailed(sending.value, 'offline');
   assert.equal(failed.ok, true);
   if (!failed.ok) return;
   assert.equal(failed.value.status, 'failed');
