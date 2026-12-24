@@ -596,46 +596,6 @@ export class MessageListRenderer {
     return true;
   }
 
-  #captureScrollAnchor(box, renderedNodes = null) {
-    const scrollTop = Number(box?.scrollTop || 0);
-    try {
-      const boxRect = box?.getBoundingClientRect?.();
-      const nodes = Array.isArray(renderedNodes)
-        ? renderedNodes
-        : Array.from(box?.querySelectorAll?.('.message[data-id]') || []);
-      if (!boxRect || !Number.isFinite(Number(boxRect.top))) return { id: null, top: null, scrollTop };
-      for (const node of nodes) {
-        const rect = node?.getBoundingClientRect?.();
-        const id = String(node?.dataset?.id ?? '');
-        if (!id || !rect || !Number.isFinite(Number(rect.bottom))) continue;
-        if (rect.bottom > boxRect.top) {
-          return { id, top: Number(rect.top) - Number(boxRect.top), scrollTop };
-        }
-      }
-    } catch { /* use the numeric scroll fallback below */ }
-    return { id: null, top: null, scrollTop };
-  }
-
-  #restoreScrollAnchor(box, anchor) {
-    if (!box || !anchor) return;
-    const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
-    let target = Number(anchor.scrollTop || 0);
-    try {
-      if (anchor.id && Number.isFinite(Number(anchor.top))) {
-        const nodes = Array.from(box.querySelectorAll?.('.message[data-id]') || []);
-        const node = nodes.find(item => String(item?.dataset?.id ?? '') === String(anchor.id))
-          || findElementByDataValue(box, '.message[data-id]', 'id', anchor.id);
-        const boxRect = box.getBoundingClientRect?.();
-        const rect = node?.getBoundingClientRect?.();
-        if (rect && boxRect && Number.isFinite(Number(rect.top)) && Number.isFinite(Number(boxRect.top))) {
-          const currentOffset = Number(rect.top) - Number(boxRect.top);
-          target = Number(box.scrollTop || 0) + currentOffset - Number(anchor.top);
-        }
-      }
-    } catch { /* fall back to the previous numeric scroll position */ }
-    if (Number.isFinite(target)) box.scrollTop = Math.max(0, Math.min(maxScroll, target));
-  }
-
   async render() {
     if (this.disposed) return;
     void this.window?.refreshPinnedMessageBanner?.();
@@ -696,12 +656,11 @@ export class MessageListRenderer {
       );
     if (canAppend && ids.length === this.renderedMessageIds.length) return;
 
-    // Replacing the message DOM resets scrollTop on some mobile browsers. When
-    // the same chat is being refreshed while the user reads older history,
-    // preserve the first visible message and its pixel offset instead of
-    // jumping to the top. New chats and near-bottom readers keep existing rules.
-    const preserveScrollAnchor = !canAppend && !contextChanged && !nearBottom;
-    const scrollAnchor = preserveScrollAnchor ? this.#captureScrollAnchor(box, renderedNodes) : null;
+    // Replacing the message DOM resets scrollTop on some mobile browsers.
+    // Preserve the reader's previous position on same-chat refreshes; a new
+    // conversation and readers already at the bottom keep the normal behavior.
+    const preserveScrollPosition = !canAppend && !contextChanged && !nearBottom;
+    const previousScrollTop = preserveScrollPosition ? Number(box.scrollTop || 0) : 0;
 
     // A real content change supersedes any older image hydration pass.
     this.renderSequence = sequence;
@@ -723,7 +682,10 @@ export class MessageListRenderer {
 
     this.#renderMessageColors(box, renderRows, profiles);
     if (nearBottom) box.scrollTop = box.scrollHeight;
-    else if (preserveScrollAnchor) this.#restoreScrollAnchor(box, scrollAnchor);
+    else if (preserveScrollPosition) {
+      const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
+      box.scrollTop = Math.max(0, Math.min(maxScroll, previousScrollTop));
+    }
 
     this.renderedMessageIds = ids;
     this.renderedMessageSignatures = signatures;
