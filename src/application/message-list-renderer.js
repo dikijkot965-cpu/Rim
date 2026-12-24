@@ -622,7 +622,9 @@ export class MessageListRenderer {
     let target = Number(anchor.scrollTop || 0);
     try {
       if (anchor.id && Number.isFinite(Number(anchor.top))) {
-        const node = findElementByDataValue(box, '.message[data-id]', 'id', anchor.id);
+        const nodes = Array.from(box.querySelectorAll?.('.message[data-id]') || []);
+        const node = nodes.find(item => String(item?.dataset?.id ?? '') === String(anchor.id))
+          || findElementByDataValue(box, '.message[data-id]', 'id', anchor.id);
         const boxRect = box.getBoundingClientRect?.();
         const rect = node?.getBoundingClientRect?.();
         if (rect && boxRect && Number.isFinite(Number(rect.top)) && Number.isFinite(Number(boxRect.top))) {
