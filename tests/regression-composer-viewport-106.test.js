@@ -42,7 +42,7 @@ test('mobile chat composer is the final fixed flex sibling below the scrolling t
 
 test('mobile active chat is fixed to the live visual viewport height', () => {
   const css = readFileSync(join(root, 'assets/css/rim.css'), 'utf8');
-  assert.match(css, /#chatWindow\\.mobile-active\\s*\\{[\\s\\S]*?position:\\s*fixed!important/);
-  assert.match(css, /height:\\s*calc\\(var\\(--app-height,100dvh\\)/);
-  assert.match(css, /top:\\s*calc\\(var\\(--app-offset-top,0px\\)/);
+  assert.match(css, /#chatWindow\.mobile-active\s*\{[\s\S]*?position:\s*fixed!important/);
+  assert.match(css, /height:\s*calc\(var\(--app-height,100dvh\)/);
+  assert.match(css, /top:\s*calc\(var\(--app-offset-top,0px\)/);
 });
