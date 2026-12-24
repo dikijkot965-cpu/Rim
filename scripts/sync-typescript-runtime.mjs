@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const esbuild = require('esbuild');
+const checkOnly = process.argv.includes('--check');
+
+const modules = [
+  ['src/domain/message.ts', 'src/domain/message.js'],
+  ['src/domain/outbox.ts', 'src/domain/outbox.js'],
+  ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js']
+];
+
+let failed = false;
+for (const [sourcePath, outputPath] of modules) {
+  const source = fs.readFileSync(path.join(root, sourcePath), 'utf8');
+  const transformed = esbuild.transformSync(source, {
+    loader: 'ts',
+    format: 'esm',
+    target: 'es2022',
+    legalComments: 'none',
+    sourcemap: false,
+    sourcefile: sourcePath
+  });
+  // Keep the browser/Node ESM compatibility surface on .js specifiers. The
+  // TypeScript source uses explicit .ts imports for strict compiler resolution.
+  const javascript = transformed.code.replace(
+    /(["'])(\.\.?\/[^"']+)\.ts\1/g,
+    (_match, quote, specifier) => `${quote}${specifier}.js${quote}`
+  );
+  if (/from\s*['"][^'"]+\.ts['"]/.test(javascript)) {
+    throw new Error(`Unrewritten TypeScript import in generated module: ${outputPath}`);
+  }
+
+  const destination = path.join(root, outputPath);
+  if (checkOnly) {
+    const current = fs.existsSync(destination) ? fs.readFileSync(destination, 'utf8') : '';
+    if (current !== javascript) {
+      failed = true;
+      console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
+    }
+  } else {
+    fs.writeFileSync(destination, javascript);
+    console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
+  }
+}
+
+if (failed) process.exit(1);
+if (checkOnly) console.log('[typescript-runtime] Generated JavaScript matches TypeScript sources.');
