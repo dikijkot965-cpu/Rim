@@ -488,3 +488,34 @@ test('offline cache persistence stops when the authenticated account changes dur
   assert.equal(await pending, false);
   assert.equal(writes, 0);
 });
+
+
+test('loadOlder leaves scroll restoration to the message renderer', async () => {
+  const f = fixture();
+  const box = { scrollHeight: 900, scrollTop: 120 };
+  f.controller.documentRef = { getElementById: id => id === 'messages' ? box : null };
+  f.controller.setMessages([{ id: 'm2', conversation_id: 'c1', created_at: '2026-11-14T10:00:00Z' }]);
+  f.controller.hasOlder = true;
+  f.controller.repository.getBefore = async () => ({
+    ok: true,
+    value: [{ id: 'm1', conversation_id: 'c1', created_at: '2026-11-13T10:00:00Z' }]
+  });
+  f.controller.render = async () => { box.scrollTop = 42; };
+  await f.controller.loadOlder();
+  assert.equal(box.scrollTop, 42, 'the timeline controller must not apply a second height-based correction');
+});
+
+test('loadNewer leaves scroll restoration to the message renderer', async () => {
+  const f = fixture();
+  const box = { scrollHeight: 900, scrollTop: 120 };
+  f.controller.documentRef = { getElementById: id => id === 'messages' ? box : null };
+  f.controller.setMessages([{ id: 'm1', conversation_id: 'c1', created_at: '2026-11-13T10:00:00Z' }]);
+  f.controller.hasNewer = true;
+  f.controller.repository.getAfter = async () => ({
+    ok: true,
+    value: [{ id: 'm2', conversation_id: 'c1', created_at: '2026-11-14T10:00:00Z' }]
+  });
+  f.controller.render = async () => { box.scrollTop = 42; };
+  await f.controller.loadNewer();
+  assert.equal(box.scrollTop, 42, 'the timeline controller must not apply a second height-based correction');
+});

@@ -11,7 +11,8 @@ const checkOnly = process.argv.includes('--check');
 const modules = [
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
-  ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js']
+  ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js'],
+  ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js']
 ];
 
 let failed = false;

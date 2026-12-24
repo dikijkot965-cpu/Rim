@@ -1,3 +1,12 @@
+## 2026-12-25 — Mobile chat viewport and timeline stability
+
+- Bind the active mobile chat to the measured visual viewport so the message timeline fills the available height and the composer remains anchored through Android keyboard resize.
+- Separate visual viewport panning from resize/focus behavior; panning updates viewport CSS variables without changing message history scroll position.
+- Preserve the user's scroll position when a same-chat full DOM rerender replaces the message timeline while the user reads older history.
+- Migrate the viewport controller implementation to TypeScript with generated JavaScript runtime compatibility.
+- Add regression coverage for viewport panning, composer anchoring and message scroll-anchor preservation.
+- No Signal wire format, E2E cryptography, relay authorization, Supabase schema or RLS changes are included.
+
 ## 2026-12-25 — E2E device-link CORS repair
 
 - Add `x-client-info` to the browser CORS allowlist for `rim-e2e-device-link`.

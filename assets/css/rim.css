@@ -4051,3 +4051,20 @@ body::after{content:"";position:fixed;z-index:2147482999;left:0;right:0;bottom:0
 @media(max-width:759px){
   #chatWindow.mobile-active{height:100%!important;min-height:0!important;max-height:100%!important}
 }
+
+
+/* RIM mobile viewport repair: bind the active chat to the visual viewport,
+   not a flex ancestor whose height may collapse during Android keyboard changes. */
+@media(max-width:759px){
+  #chatWindow.mobile-active{
+    position:fixed!important;
+    top:calc(var(--app-offset-top,0px) + env(safe-area-inset-top))!important;
+    right:0!important;
+    bottom:auto!important;
+    left:0!important;
+    width:auto!important;
+    height:calc(var(--app-height,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    max-height:calc(var(--app-height,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    min-height:0!important;
+  }
+}

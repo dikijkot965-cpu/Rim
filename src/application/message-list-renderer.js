@@ -175,6 +175,7 @@ export class MessageListRenderer {
     this.renderedMessageIds = [];
     this.renderedMessageSignatures = [];
     this.renderedContextKey = null;
+    this.renderedMessageOffsets = new Map();
     this.hasRenderedTimeline = false;
     this.clickHandler = this.#onClick.bind(this);
     this.pointerStart = null;
@@ -523,6 +524,25 @@ export class MessageListRenderer {
     ]);
   }
 
+  #captureMessageOffsets(box) {
+    const offsets = new Map();
+    this.renderedMessageOffsets = offsets;
+    if (!box || typeof box.querySelectorAll !== 'function') return;
+    const viewportRect = box.getBoundingClientRect?.();
+    if (!viewportRect) return;
+    const scrollTop = Number(box.scrollTop || 0);
+    for (const node of box.querySelectorAll('.message[data-id]') || []) {
+      const id = String(node?.dataset?.id ?? '');
+      const rect = node?.getBoundingClientRect?.();
+      if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
+      offsets.set(id, {
+        contentTop: rect.top - viewportRect.top + scrollTop,
+        height: Math.max(0, rect.bottom - rect.top)
+      });
+    }
+    this.renderedMessageOffsets = offsets;
+  }
+
   #renderMessageColors(box, messages, profiles) {
     const rowsById = new Map();
     for (const row of box?.querySelectorAll?.('.message[data-id]') || []) {
@@ -559,6 +579,7 @@ export class MessageListRenderer {
       );
       if (sequence !== this.renderSequence || this.disposed) return;
       this.#renderMessageColors(box, messages, profiles);
+      this.#captureMessageOffsets(box);
     } catch (error) {
       this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
     }
@@ -625,6 +646,7 @@ export class MessageListRenderer {
       box.innerHTML = '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
       this.renderedMessageIds = [];
       this.renderedMessageSignatures = [];
+      this.renderedMessageOffsets = new Map();
       this.renderedContextKey = contextKey;
       this.hasRenderedTimeline = true;
       return;
@@ -656,6 +678,47 @@ export class MessageListRenderer {
       );
     if (canAppend && ids.length === this.renderedMessageIds.length) return;
 
+    // Replacing the message DOM resets scrollTop on some mobile browsers.
+    // Preserve the reader's previous position on same-chat refreshes; a new
+    // conversation and readers already at the bottom keep the normal behavior.
+    const preserveScrollPosition = !canAppend && !contextChanged && !nearBottom;
+    const previousScrollTop = preserveScrollPosition ? Number(box.scrollTop || 0) : 0;
+    // Preserve a concrete visible message anchor, not merely scrollTop. When
+    // older history is prepended or message heights change, the same scrollTop
+    // points at different content and makes the timeline jump.
+    let scrollAnchor = null;
+    if (preserveScrollPosition && renderedNodes?.length) {
+      const viewportRect = box.getBoundingClientRect?.();
+      if (viewportRect) {
+        // Use the previous render's cached content coordinates. The browser
+        // may already have changed bubble geometry before this render starts
+        // (for example after font/media hydration), so live rects alone are
+        // too late to reconstruct the reader's former viewport offset.
+        let candidate = null;
+        let candidateDistance = Number.POSITIVE_INFINITY;
+        for (const node of renderedNodes) {
+          const id = String(node?.dataset?.id ?? '');
+          const rect = node?.getBoundingClientRect?.();
+          if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
+          const cached = this.renderedMessageOffsets.get(id);
+          const height = Number.isFinite(cached?.height) ? cached.height : rect.bottom - rect.top;
+          const viewportOffset = Number.isFinite(cached?.contentTop)
+            ? cached.contentTop - previousScrollTop
+            : rect.top - viewportRect.top;
+          const viewportBottom = viewportOffset + height;
+          const distance = viewportBottom > 0
+            ? Math.max(0, viewportOffset)
+            : -viewportBottom;
+          if (distance < candidateDistance) {
+            candidate = { id, viewportOffset };
+            candidateDistance = distance;
+          }
+          if (viewportOffset <= 0 && viewportBottom > 0) break;
+        }
+        scrollAnchor = candidate;
+      }
+    }
+
     // A real content change supersedes any older image hydration pass.
     this.renderSequence = sequence;
 
@@ -676,11 +739,29 @@ export class MessageListRenderer {
 
     this.#renderMessageColors(box, renderRows, profiles);
     if (nearBottom) box.scrollTop = box.scrollHeight;
+    else if (preserveScrollPosition) {
+      let restoredScrollTop = previousScrollTop;
+      if (scrollAnchor && typeof box.querySelectorAll === 'function') {
+        const restoredNode = Array.from(box.querySelectorAll('.message[data-id]') || [])
+          .find(node => String(node?.dataset?.id ?? '') === scrollAnchor.id);
+        const restoredRect = restoredNode?.getBoundingClientRect?.();
+        const viewportRect = box.getBoundingClientRect?.();
+        if (restoredRect && viewportRect && Number.isFinite(restoredRect.top)) {
+          // Compute from the post-render scroll position. innerHTML may reset
+          // scrollTop, while browser scroll anchoring may also have adjusted it.
+          const targetTop = viewportRect.top + scrollAnchor.viewportOffset;
+          restoredScrollTop = Number(box.scrollTop || 0) + restoredRect.top - targetTop;
+        }
+      }
+      const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
+      box.scrollTop = Math.max(0, Math.min(maxScroll, restoredScrollTop));
+    }
 
     this.renderedMessageIds = ids;
     this.renderedMessageSignatures = signatures;
     this.renderedContextKey = contextKey;
     this.hasRenderedTimeline = true;
+    this.#captureMessageOffsets(box);
 
     // Profile and media enrichment happen after the text timeline is visible.
     const profileRows = messages.filter(message => String(message?.sender_id || '') !== String(user?.id || ''));
@@ -713,11 +794,13 @@ export class MessageListRenderer {
       }
     };
     await Promise.all(Array.from({ length: Math.min(3, messages.length) }, () => worker()));
+    if (sequence === this.renderSequence && !this.disposed) this.#captureMessageOffsets(box);
   }
 
   dispose() {
     this.disposed = true;
     this.renderSequence += 1;
+    this.renderedMessageOffsets = new Map();
     this.#clearPointerGesture();
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('pointerdown', this.pointerDownHandler);

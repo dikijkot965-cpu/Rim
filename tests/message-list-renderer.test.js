@@ -502,3 +502,72 @@ test('a short Android touch tap opens the message action sheet without waiting f
   assert.match(appendedSheet.innerHTML, /data-rim-msg-action="react"/);
   renderer.dispose();
 });
+
+
+test('same-chat full rerender preserves the reading position while reading history', async () => {
+  let html = '';
+  let scrollTop = 0;
+  const positions = { m1: 0, m2: 200, m3: 400 };
+  const box = {
+    get innerHTML() { return html; },
+    set innerHTML(value) { html = value; scrollTop = 0; },
+    get scrollTop() { return scrollTop; },
+    set scrollTop(value) { scrollTop = value; },
+    scrollHeight: 1000,
+    clientHeight: 300,
+    getBoundingClientRect() { return { top: 100, bottom: 400 }; },
+    addEventListener() {},
+    removeEventListener() {},
+    contains() { return true; },
+    querySelectorAll(selector) {
+      if (selector !== '.message[data-id]') return [];
+      const ids = [...html.matchAll(/data-id="([^"]+)"/g)].map(match => match[1]);
+      return ids.map(id => ({
+        dataset: { id },
+        getBoundingClientRect() {
+          const top = 100 + positions[id] - scrollTop;
+          return { top, bottom: top + 40 };
+        }
+      }));
+    }
+  };
+  const rows = [
+    { id: 'm1', sender_id: 'u2', body: 'Первая запись', created_at: '2026-01-01T10:00:00Z' },
+    { id: 'm2', sender_id: 'u2', body: 'Видимая запись', created_at: '2026-01-01T10:00:01Z' },
+    { id: 'm3', sender_id: 'u2', body: 'Третья запись', created_at: '2026-01-01T10:00:02Z' }
+  ];
+  const client = {
+    from() {
+      return {
+        select() { return this; },
+        in() { return Promise.resolve({ data: [], error: null }); }
+      };
+    },
+    storage: { from() { return { createSignedUrl: async () => ({ data: null, error: null }) }; } }
+  };
+  const renderer = new MessageListRenderer({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => rows,
+    getActiveConversation: () => ({ id: 'chat-a' }),
+    documentRef: { getElementById: id => id === 'messages' ? box : null },
+    windowRef: {}
+  });
+
+  await renderer.render();
+  scrollTop = 220;
+  const previousAnchorTop = box.querySelectorAll('.message[data-id]')
+    .find(node => node.dataset.id === 'm2').getBoundingClientRect().top;
+  renderer.hasRenderedTimeline = false; // simulate a same-chat profile refresh invalidating the DOM cache
+  positions.m2 = 260; // simulate content inserted above the visible message
+  await renderer.render();
+
+  const restoredAnchor = box.querySelectorAll('.message[data-id]').find(node => node.dataset.id === 'm2');
+  assert.ok(restoredAnchor);
+  const restoredRect = restoredAnchor.getBoundingClientRect();
+  const viewportRect = box.getBoundingClientRect();
+  assert.equal(restoredRect.top, previousAnchorTop, 'the same visible message must remain at the same viewport offset');
+  assert.ok(restoredRect.bottom > viewportRect.top);
+  assert.ok(restoredRect.top < viewportRect.bottom);
+  renderer.dispose();
+});

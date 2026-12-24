@@ -75,7 +75,9 @@ test('Android keyboard viewport events are coalesced instead of using stacked de
   const html = await read('index.html');
   assert.match(viewport, /scheduleUpdate\(\)/);
   assert.match(viewport, /requestAnimationFrame/);
-  assert.match(viewport, /visualViewport\.addEventListener\('resize'/);
+  assert.match(viewport, /const viewport = win\.visualViewport/);
+  assert.match(viewport, /viewport\?\.addEventListener\?\.\(["']resize["']/);
+  assert.match(viewport, /viewport\?\.addEventListener\?\.\(["']scroll["']/);
   assert.doesNotMatch(viewport, /\[80, 180, 320, 460\]/);
   assert.match(html, /interactive-widget=resizes-content/);
 });
