@@ -7,7 +7,7 @@ test('open paints theme language privacy and blocks controls', () => {
   const controller = new SettingsShellController({
     getTheme: () => 'dark',
     getLanguage: () => 'en',
-    getPrivacy: () => ({ showOnline: false, allowForward: true, showRead: false }),
+    getPrivacy: () => ({ showOnline: false, allowForward: true, showRead: false, blurLastMessagePreviews: true }),
     showModal: html => pages.push(html),
     documentRef: { querySelector() { return null; }, getElementById() { return null; } },
     windowRef: {}
