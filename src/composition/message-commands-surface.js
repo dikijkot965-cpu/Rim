@@ -6,6 +6,7 @@ import { MessageCommandService } from '../application/message-command-service.js
 import { MessageOutboxService, isNetworkLikeError } from '../application/message-outbox-service.js';
 import { E2EMessageOutboxService } from '../application/e2e-message-outbox-service.js';
 import { toRimE2ETimelineMessage } from '../security/e2e/e2e-timeline-adapter.js';
+import { createClientMessageId } from '../domain/message.js';
 
 function isQueueableSendError(error) {
   const message = String(error?.message || error || '').toLowerCase();
@@ -235,7 +236,10 @@ export function bindMessageCommandsSurface({
     const conversation = getConversation?.();
     const conversationId = conversation?.id;
     const user = getUser?.();
-    const optimisticId = 'rim-pending-' + (win.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+    let clientMessageId;
+    try { clientMessageId = createClientMessageId(win.crypto || globalThis.crypto); }
+    catch (error) { notify?.(error?.message || 'Не удалось создать безопасный идентификатор сообщения.'); return null; }
+    const optimisticId = 'rim-pending-' + clientMessageId;
     const optimistic = conversationId && user?.id ? {
       id: optimisticId,
       conversation_id: conversationId,
@@ -260,7 +264,7 @@ export function bindMessageCommandsSurface({
     doc.getElementById('stickerPanel')?.classList.add('hidden');
 
     try {
-      let result = await messageCommands.sendText(submittedText, optimistic ? { optimisticId } : {});
+      let result = await messageCommands.sendText(submittedText, { clientMessageId, ...(optimistic ? { optimisticId } : {}) });
       if (!result?.ok) {
         // Remove the optimistic row before switching to an offline outbox item
         // or restoring the text after a permanent failure.
@@ -277,7 +281,8 @@ export function bindMessageCommandsSurface({
               conversationId, body: submittedText,
               scopeType: e2eQueuePolicy.value.scopeType,
               scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
-              replyToMessageId: reply?.id || null
+              replyToMessageId: reply?.id || null,
+              clientMessageId
             });
             if (queued.ok) {
               const local = toRimE2ETimelineMessage(queued.value, user?.id);
@@ -296,7 +301,8 @@ export function bindMessageCommandsSurface({
                 conversationIsPrivate: conversation?.is_private ?? null,
                 body: submittedText,
                 replyToMessageId: reply?.id || null,
-                topicId: getTopicId?.() || null
+                topicId: getTopicId?.() || null,
+                clientMessageId
               });
               if (queued.ok) {
                 notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
