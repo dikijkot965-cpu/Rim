@@ -274,8 +274,13 @@ test('channel feed signs every Telegram media attachment and keeps legacy image 
       created_at: '2026-01-03T00:00:00Z'
     }]
   });
-  const result = await new ChannelFeedRepository(client).getShell('ch1', 'u1');
+  const repository = new ChannelFeedRepository(client);
+  const result = await repository.getShell('ch1', 'u1');
   assert.equal(result.ok, true);
+  assert.equal(result.value.posts[0].image_url, '');
+  assert.deepEqual(result.value.posts[0].media_items.map(item => item.media_url), ['', '']);
+  const signed = await repository.signPosts(result.value.posts);
+  assert.equal(signed.ok, true);
   assert.equal(result.value.posts[0].image_url, 'https://example.com/channels/ch1/legacy.jpg');
   assert.deepEqual(result.value.posts[0].media_items.map(item => item.media_url), [
     'https://example.com/channels/ch1/telegram/1.mp4',
@@ -302,6 +307,29 @@ test('channel assets gallery returns video and sticker media items, not only ima
   assert.equal(result.value.media[0].media_url, 'https://example.com/channels/ch1/clip.mp4');
 });
 
+
+test('channel shell returns before media signing and signs posts through the deferred method', async () => {
+  let releaseSigning;
+  const client = createClient({
+    channel: { id: 'ch-fast', title: 'Fast channel', owner_id: 'o1', is_public: true },
+    membership: { role: 'member' },
+    posts: [{ id: 'p-fast', author_id: 'o1', body: 'Текст сразу', image_path: 'channels/ch-fast/a.jpg', created_at: '2026-01-03T00:00:00Z' }]
+  });
+  client.storage.from = () => ({
+    createSignedUrls: paths => new Promise(resolve => { releaseSigning = () => resolve({ data: paths.map(path => ({ path, signedUrl: 'https://cdn.example/' + path })) }); })
+  });
+  const repository = new ChannelFeedRepository(client);
+  const shell = await repository.getShell('ch-fast', 'u1');
+  assert.equal(shell.ok, true);
+  assert.equal(shell.value.posts[0].body, 'Текст сразу');
+  assert.equal(shell.value.posts[0].image_url, '');
+  const signing = repository.signPosts(shell.value.posts);
+  assert.equal(typeof releaseSigning, 'function');
+  releaseSigning();
+  const result = await signing;
+  assert.equal(result.ok, true);
+  assert.equal(shell.value.posts[0].image_url, 'https://cdn.example/channels/ch-fast/a.jpg');
+});
 
 test('channel shell remains available when avatar signing rejects', async () => {
   const client = createClient({
