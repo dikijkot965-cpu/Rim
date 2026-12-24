@@ -25,4 +25,25 @@ test('saveFromDom writes local preferences', async () => {
   const local = JSON.parse(store.rim_privacy_preferences_v1);
   assert.equal(local.showOnline, false);
   assert.equal(local.showRead, false);
+  assert.equal(local.blurLastMessagePreviews, false);
+});
+
+
+test('blur preview preference is local, persistent and preserves other privacy values', () => {
+  const store = {};
+  const service = new PrivacySettingsService({
+    getUser: () => null,
+    storage: {
+      getItem(key) { return store[key] || null; },
+      setItem(key, value) { store[key] = value; }
+    },
+    notify: () => {}
+  });
+  service.writeLocal({ showOnline: false, allowForward: true, showRead: false });
+  const updated = service.setBlurLastMessagePreviews(true);
+  assert.equal(updated.blurLastMessagePreviews, true);
+  assert.equal(updated.showOnline, false);
+  assert.equal(updated.allowForward, true);
+  assert.equal(updated.showRead, false);
+  assert.equal(service.readLocal().blurLastMessagePreviews, true);
 });
