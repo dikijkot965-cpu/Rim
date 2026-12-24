@@ -2,6 +2,7 @@ import type {
   ClientMessageId,
   ConversationId,
   E2EReactionEventV1,
+  EncryptedMediaDescriptorV1,
   MessageId,
   OperationId,
   UserId
@@ -43,3 +44,10 @@ const invalidOperationTarget: MessageId = operationId;
 void invalidConversationId;
 void invalidMessageId;
 void invalidOperationTarget;
+
+declare const encryptedMediaDescriptor: EncryptedMediaDescriptorV1;
+// The relay-visible descriptor must never carry raw media decryption material.
+// @ts-expect-error content keys remain inside Signal-encrypted payloads
+encryptedMediaDescriptor.key;
+// @ts-expect-error IV metadata remains inside the encrypted payload envelope
+encryptedMediaDescriptor.iv;
