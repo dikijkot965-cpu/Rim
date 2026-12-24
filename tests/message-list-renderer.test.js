@@ -278,16 +278,19 @@ test('message action sheet includes reply, forward and all-emoji entry points', 
   assert.match(html, /data-rim-msg-action="forward"/);
 });
 
-test('message action sheet toolbar exposes copy, forward and owner delete with reply footer', () => {
+test('floating message popup exposes reply, copy, forward, pin and owner-only destructive actions', () => {
   const own = buildMessageActionSheetHtml('m-owner', true, 'direct');
   const other = buildMessageActionSheetHtml('m-other', false, 'direct');
-  assert.match(own, /rim-msg-action-toolbar/);
+  assert.match(own, /rim-msg-menu-list/);
+  assert.match(own, /aria-label="Ответить"/);
   assert.match(own, /aria-label="Копировать"/);
-  assert.match(own, /aria-label="Переслать"/);
-  assert.match(own, /aria-label="Удалить"/);
-  assert.match(own, /rim-msg-footer-action[^>]*data-rim-msg-action="reply"/);
-  assert.match(own, /Переправить/);
-  assert.doesNotMatch(other, /aria-label="Удалить"/);
+  assert.match(own, /aria-label="Переправить"/);
+  assert.match(own, /aria-label="Закрепить"/);
+  assert.match(own, /aria-label="Сжечь"/);
+  assert.match(own, /data-rim-msg-action="favorite"/);
+  assert.match(own, /data-rim-msg-action="edit"/);
+  assert.doesNotMatch(other, /aria-label="Сжечь"/);
+  assert.doesNotMatch(other, /data-rim-msg-action="edit"/);
 });
 
 
@@ -303,6 +306,16 @@ test('message action sheet and emoji grid retain compact mobile dimensions', () 
   assert.match(styles, /\.rim-emoji-grid\{grid-template-columns:repeat\(9,minmax\(0,1fr\)\);gap:2px;max-height:140px/);
 });
 
+
+test('mobile message action popup is anchored to the selected bubble rather than docked to the screen edge', () => {
+  const source = fs.readFileSync(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
+  const styles = fs.readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
+  assert.match(source, /preferredLeft = rect \? \(mine \? rect\.right - width : rect\.left\)/);
+  assert.match(source, /rect\.bottom \+ 8/);
+  assert.match(styles, /#rimMsgSheet\.rim-msg-sheet\{[\s\S]*?display:block!important/);
+  assert.match(styles, /#rimMsgSheet \.rim-msg-sheet-backdrop\{[\s\S]*?background:transparent!important/);
+  assert.match(styles, /#rimMsgSheet \.rim-msg-menu-item\{[\s\S]*?min-height:56px!important/);
+});
 
 test('reopening the same conversation repaints after the host inserts a loading placeholder', async () => {
   let html = '';
