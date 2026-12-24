@@ -455,6 +455,36 @@ test('sidebar does not project legacy read ticks for device-local E2E chats', ()
   }), '');
 });
 
+test('avatar refresh keeps the current image until the replacement has loaded', async () => {
+  const images = [];
+  const doc = { createElement(tag) {
+    assert.equal(tag, 'img');
+    const image = { style: {}, complete: false };
+    images.push(image);
+    return image;
+  }};
+  const avatar = new FakeNode();
+  avatar.dataset.rimPeerId = 'peer-1';
+  avatar.dataset.rimAvatarSignature = 'peer-1:old.png:';
+  avatar.dataset.rimAvatarReady = '1';
+  avatar.children = [{ tagName: 'IMG', old: true }];
+  avatar.querySelector = selector => selector === 'img' ? avatar.children.find(child => child.tagName === 'IMG') || null : null;
+  avatar.replaceChildren = (...children) => { avatar.children = children; };
+  const peer = { id: 'peer-1', avatar_path: 'new.png' };
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => 'https://cdn.example/new.png',
+    logger: { warn() {} }, documentRef: doc, windowRef: {}
+  });
+  controller.renderToken = 1;
+  await controller.paintAvatar(avatar, peer, 'Peer', 1);
+  assert.equal(avatar.children[0].old, true);
+  assert.equal(images.length, 1);
+  images[0].onload();
+  assert.equal(avatar.children[0], images[0]);
+  assert.equal(avatar.dataset.rimAvatarReady, '1');
+});
+
 test('group and channel avatars are hydrated alongside direct-chat avatars', async () => {
   const requests = [];
   const makeRow = id => {
