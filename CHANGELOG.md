@@ -1,3 +1,12 @@
+## 2026-12-25 — Faster chat-list first paint
+
+- Run direct-peer identity and message-activity hydration concurrently after the membership snapshot is loaded, removing one sequential network wait from the initial chat-list path.
+- Suppress realtime/profile render requests until both hydration paths finish, preserving a single authoritative first paint and preventing partially identified rows from flashing.
+- Keep activity and local E2E preview hydration render-suppressed during startup while preserving normal rendering for existing callers.
+- Fetch latest channel posts alongside conversation/channel metadata and use bounded batches for the complete channel membership set, avoiding the previous first-200-channel preview cutoff.
+- Add regression tests for concurrent hydration, stale refresh tokens, no intermediate paint, parallel channel-post queries and more than 200 channels.
+- No database schema, RLS, Signal protocol, ciphertext or Edge Function changes.
+
 ## 2026-12-25 — Mobile chat viewport and timeline stability
 
 - Bind the active mobile chat to the measured visual viewport so the message timeline fills the available height and the composer remains anchored through Android keyboard resize.

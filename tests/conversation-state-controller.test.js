@@ -682,3 +682,36 @@ test('activity hydration runs independent 200-conversation pages concurrently wi
   assert.equal(requests, 3);
   assert.equal(peak, 3, 'three independent pages should overlap rather than serialize');
 });
+
+
+test('hydrateActivity can update the startup projection without triggering an intermediate render', async () => {
+  const chats = [{ id: 'c1', type: 'group', created_at: '2026-01-01T00:00:00Z' }];
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {},
+    client: {
+      from(table) {
+        if (table === 'chat_messages') {
+          return {
+            select() { return this; },
+            in() { return this; },
+            order() { return this; },
+            limit() { return Promise.resolve({ data: [{ id: 'm1', conversation_id: 'c1', sender_id: 'peer', body: 'Preview', created_at: '2026-01-02T00:00:00Z' }], error: null }); }
+          };
+        }
+        throw new Error('unexpected table ' + table);
+      }
+    },
+    getConversations: () => chats,
+    getUser: () => ({ id: 'me' }),
+    getPreferences: () => ({ showRead: false }),
+    getE2EMessageStore: () => null,
+    getActiveConversation: () => null,
+    getMessages: () => [],
+    renderList: () => { renders += 1; },
+    logger: { warn() {} }
+  });
+  await controller.hydrateActivity(null, { render: false });
+  assert.equal(chats[0]._rimLastMessagePreview, 'Preview');
+  assert.equal(renders, 0, 'startup hydration must not paint before peer hydration finishes');
+});

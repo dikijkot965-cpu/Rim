@@ -26,17 +26,24 @@ test('conversation repository defines listForUser', () => {
 });
 
 
-test('initial chat list paints only after peer identity and activity are hydrated', () => {
+test('initial chat list hydrates peer identity and activity concurrently before its first paint', () => {
   const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
   const repo = readFileSync(join(root, 'src/infrastructure/supabase/conversation-repository.js'), 'utf8');
   const state = readFileSync(join(root, 'src/application/conversation-state-controller.js'), 'utf8');
+  const composition = readFileSync(join(root, 'src/composition/conversation-session-surface.js'), 'utf8');
   assert.match(repo, /last_message_at/);
   assert.match(repo, /_rimLastMessageAt: conversation\.last_message_at \|\| conversation\.created_at/);
-  const peerResolution = list.indexOf('await this.resolveDirectPeers(result.value, userId, renderToken)');
-  const activityHydration = list.indexOf('await this.hydrateActivity()');
-  const paint = list.indexOf('this.paintList();', activityHydration);
-  assert.ok(peerResolution >= 0 && activityHydration > peerResolution, 'peer identity is resolved before activity hydration');
-  assert.ok(paint > activityHydration, 'the stable list is painted after both required data sources');
+  const peerHydration = list.indexOf('const peerHydration = (async () =>');
+  const activityHydration = list.indexOf('const activityHydration = (async () =>');
+  const joinedHydration = list.indexOf('await Promise.all([peerHydration, activityHydration])');
+  const paint = list.indexOf('this.paintList();', joinedHydration);
+  assert.ok(peerHydration >= 0 && activityHydration > peerHydration, 'both independent hydration tasks are created');
+  assert.ok(joinedHydration > activityHydration, 'the controller joins both hydration tasks');
+  assert.ok(paint > joinedHydration, 'the stable list is painted only after both hydration tasks finish');
+  assert.match(list, /this\.hydrateActivity\(null, \{ render: false \}\)/);
+  assert.match(list, /pendingFirstPaintToken/);
+  assert.match(state, /async hydrateActivity\(conversationIds = null, \{ render = true \} = \{\}\)/);
+  assert.match(composition, /conversationList\.hydrateActivity = \(ids, options\) => conversationState\.hydrateActivity\(ids, options\)/);
   assert.match(list, /avatarSource = chat\.type === 'direct' \? peer : chat/);
   assert.match(list, /Загрузка собеседника…/);
   assert.match(repo, /conversations\.sort\(compareConversationsByActivity\)/);
