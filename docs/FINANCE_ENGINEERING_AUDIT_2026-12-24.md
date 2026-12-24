@@ -28,7 +28,7 @@ A read-only PostgreSQL catalog/data-count inspection returned:
 | Exchange orders | 0 |
 | Exchange trades | 0 |
 
-The private financial, exchange and bank directory tables inspected all have RLS enabled and no direct `anon` or `authenticated` table privileges. The live catalogue contains the ledger, currency, exchange, bank directory/product and cash-request structures. The read-only reserve-readiness diagnostic found only central-bank asset accounts for LUN and RUB-RIM plus one user LUN liability account; there are no bank reserve accounts and no posted ledger positions.
+The private financial, exchange and bank directory tables inspected all have RLS enabled and no direct `anon` or `authenticated` table privileges. The live catalogue contains the ledger, currency, exchange, bank directory/product and cash-request structures. The read-only reserve-readiness diagnostic found only central-bank asset accounts for LUN and RUB-RIM plus one user LUN liability account; there are no bank reserve accounts and no posted ledger positions. The live `financial_accounts` schema also has no `account_subtype`/`account_purpose` field, so it cannot distinguish reserve assets from loan receivables; a bank reserve ratio must not be inferred from generic asset balances.
 
 The production database does **not** contain the staged customer bank-contract tables (`bank_deposit_contracts`, `bank_loan_applications`, `bank_loan_contracts`, `bank_loan_installments`) or the staged RCB policy tables. Those remain absent from production. The application keeps bank contract actions disabled until the required RPCs are available; the RCB workspace likewise uses an RPC-readiness gate.
 
