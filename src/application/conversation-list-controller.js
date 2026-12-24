@@ -237,10 +237,9 @@ export class ConversationListController {
 
       const preview = node.querySelector('.chat-item-preview');
       if (preview) {
-        const recent = chat._rimLastMessagePreview || chat.last_message_preview || '';
-        const fallback = chat.type === 'direct' ? (peer?.username ? `@${peer.username}` : 'Личная переписка') : 'Групповая беседа';
-        const value = recent ? String(recent).replace(/\s+/g, ' ').trim().slice(0, 100) : fallback;
+        const value = this.previewText(chat, preview.textContent);
         if (preview.textContent !== value) preview.textContent = value;
+        this.applyPreviewBlur(preview);
         const ticks = this.lastMessageTicks(chat);
         if (preview.dataset) {
           preview.dataset.rimTicks = ticks;
@@ -363,7 +362,7 @@ export class ConversationListController {
     list.innerHTML = rows.map(chat => {
       const active = String(chat.id) === String(activeId) ? 'active' : '';
       const title = escapeHtml(this.conversationTitle(chat));
-      const preview = escapeHtml(chat._rimLastMessagePreview || chat.last_message_preview || conversationSubtitle(chat) || (chat.type === 'channel' ? (chat.username ? '@' + chat.username : 'Канал') : chat.type === 'group' ? 'Групповая беседа' : 'Переписка'));
+      const preview = escapeHtml(this.previewText(chat, ''));
       const time = escapeHtml(this.formatLastMessageTime(chat));
       const ticks = escapeHtml(this.lastMessageTicks(chat));
       const tickState = ticks === '✓✓' ? 'read' : ticks === '✓' ? 'sent' : '';
@@ -424,11 +423,56 @@ export class ConversationListController {
       : { day: '2-digit', month: '2-digit' }).format(date);
   }
 
+  isSecretConversation(chat) {
+    return chat?.is_secret === true || chat?.e2e_mode === 'required';
+  }
+
+  previewText(chat, currentlyVisible = '') {
+    const secret = this.isSecretConversation(chat);
+    // Secret plaintext is sourced only from this device's decrypted E2E cache.
+    // Never use a server-side preview or peer username as a substitute.
+    const recent = chat?._rimLastMessagePreview
+      || (!secret ? chat?.last_message_preview : '')
+      || '';
+    if (String(recent).trim()) return String(recent).replace(/\s+/g, ' ').trim().slice(0, 100);
+
+    const resolved = chat?._rimLastMessagePreviewResolved === true;
+    const visible = String(currentlyVisible || '').trim();
+    if (!resolved && visible && !['Личная переписка', 'Секретный чат', 'Групповая беседа', 'Канал'].includes(visible)) {
+      return visible.slice(0, 100);
+    }
+    if (secret) return 'Секретный чат';
+    if (chat?.type === 'direct') return 'Личная переписка';
+    if (chat?.type === 'channel' || chat?._rimEntityKind === 'channel') return 'Канал';
+    if (chat?.type === 'group') return 'Групповая беседа';
+    return conversationSubtitle(chat) || 'Переписка';
+  }
+
+  applyPreviewBlur(preview) {
+    if (!preview) return;
+    const shouldBlur = this.getPreferences?.()?.blurLastMessagePreviews === true;
+    if (preview.classList?.toggle) preview.classList.toggle('rim-preview-blurred', shouldBlur);
+    else {
+      const classes = new Set(String(preview.className || '').split(/\s+/).filter(Boolean));
+      if (shouldBlur) classes.add('rim-preview-blurred');
+      else classes.delete('rim-preview-blurred');
+      preview.className = [...classes].join(' ');
+    }
+  }
+
   lastMessageTicks(chat) {
     const userId = String(this.getUser?.()?.id ?? '');
-    if (this.getPreferences?.()?.showRead === false || chat?.is_secret === true || chat?.e2e_mode === 'required') return '';
-    if (chat?.type !== 'direct' || !userId
-      || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
+    if (this.getPreferences?.()?.showRead === false || !userId) return '';
+    const isSecret = this.isSecretConversation(chat);
+    if (isSecret) {
+      // Device-local E2E has no peer read cursor. Show delivery state only;
+      // never fabricate the double read check used by ordinary direct chats.
+      if (String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
+      if (chat?._rimLastMessageDeliveryState === 'pending') return '◷';
+      if (chat?._rimLastMessageDeliveryState === 'failed') return '!';
+      return chat?._rimLastMessageDeliveryState === 'sent' ? '✓' : '';
+    }
+    if (chat?.type !== 'direct' || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
   }
 
@@ -455,12 +499,12 @@ export class ConversationListController {
     const title = chat.type === 'direct'
       ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
       : (chat.title?.trim() || (chat.type === 'channel' ? 'Канал' : 'Групповая беседа'));
-    const preview = String(chat._rimLastMessagePreview || chat.last_message_preview || conversationSubtitle(chat) || (chat.type === 'channel' ? (chat.username ? '@' + chat.username : 'Канал') : chat.type === 'group' ? 'Групповая беседа' : (peer?.username ? '@' + peer.username : 'Личная переписка')))
-      .replace(/\s+/g, ' ').trim().slice(0, 100);
+    const preview = this.previewText(chat, node.querySelector?.('.chat-item-preview')?.textContent || '');
     const name = node.querySelector?.('.chat-item-name');
     const subtitle = node.querySelector?.('.chat-item-preview');
     if (name && name.textContent !== title) name.textContent = title;
     if (subtitle && subtitle.textContent !== preview) subtitle.textContent = preview;
+    this.applyPreviewBlur(subtitle);
     const time = this.formatLastMessageTime(chat);
     if (name?.dataset) name.dataset.rimTime = time;
     if (name?.setAttribute) name.setAttribute('title', time ? 'Последнее сообщение: ' + time : title);
