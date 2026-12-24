@@ -39,7 +39,7 @@ export class ViewportController {
   private input: HTMLElement | null = null;
   private installed = false;
   private readonly onViewportResize = (): void => this.scheduleUpdate(true);
-  private readonly onViewportScroll = (): void => this.scheduleUpdate(false);
+  private readonly onViewportScroll = (): void => this.scheduleUpdate();
   private readonly onWindowResize = (): void => this.scheduleUpdate(true);
   private readonly onOrientationChange = (): void => this.scheduleUpdate(true);
   private readonly onInputFocus = (): void => this.scheduleUpdate(true);
