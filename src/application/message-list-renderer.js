@@ -525,11 +525,12 @@ export class MessageListRenderer {
   }
 
   #captureMessageOffsets(box) {
+    const offsets = new Map();
+    this.renderedMessageOffsets = offsets;
     if (!box || typeof box.querySelectorAll !== 'function') return;
     const viewportRect = box.getBoundingClientRect?.();
     if (!viewportRect) return;
     const scrollTop = Number(box.scrollTop || 0);
-    const offsets = new Map();
     for (const node of box.querySelectorAll('.message[data-id]') || []) {
       const id = String(node?.dataset?.id ?? '');
       const rect = node?.getBoundingClientRect?.();
@@ -644,6 +645,7 @@ export class MessageListRenderer {
       box.innerHTML = '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
       this.renderedMessageIds = [];
       this.renderedMessageSignatures = [];
+      this.renderedMessageOffsets = new Map();
       this.renderedContextKey = contextKey;
       this.hasRenderedTimeline = true;
       return;
@@ -796,6 +798,7 @@ export class MessageListRenderer {
   dispose() {
     this.disposed = true;
     this.renderSequence += 1;
+    this.renderedMessageOffsets = new Map();
     this.#clearPointerGesture();
     this.boundRoot?.removeEventListener?.('click', this.clickHandler);
     this.boundRoot?.removeEventListener?.('pointerdown', this.pointerDownHandler);
