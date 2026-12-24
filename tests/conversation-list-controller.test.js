@@ -537,7 +537,7 @@ test('older avatar request cannot clear a newer render token pending request', a
 
 test('stale avatar refresh cannot publish peer-resolved completion after a newer render', async () => {
   const pending = [];
-  const avatar = new FakeNode();
+  const avatar = Object.assign(new FakeNode(), { selector: '.avatar' });
   const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
   const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
   const row = new FakeNode();
