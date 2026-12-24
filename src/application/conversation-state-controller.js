@@ -32,16 +32,18 @@ function applyLatestMessage(chat, message) {
   chat._rimLastMessageSenderId = message.sender_id || null;
   chat._rimLastMessageRead = false;
   chat._rimLastMessagePreview = messagePreview(message);
+  chat._rimLastMessagePreviewResolved = true;
   return true;
 }
 
 export class ConversationStateController {
-  constructor({ repository, client, getConversations, getUser, getPreferences = () => ({}), getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }) {
+  constructor({ repository, client, getConversations, getUser, getPreferences = () => ({}), getE2EMessageStore = null, getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }) {
     this.repository = repository;
     this.client = client;
     this.getConversations = getConversations;
     this.getUser = getUser;
     this.getPreferences = getPreferences;
+    this.getE2EMessageStore = getE2EMessageStore;
     this.getActiveConversation = getActiveConversation;
     this.getMessages = getMessages;
     this.renderList = renderList;
@@ -78,7 +80,8 @@ export class ConversationStateController {
   async hydrateActivity(conversationIds = null) {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
-    if (!userId || !this.client) return;
+    if (!userId) return;
+    if (!this.client) { await this.hydrateSecretPreviews(userId); return; }
     // Legacy chat_messages previews/read cursors are not authoritative for
     // device-local E2E conversations. Keep their encrypted/local projection
     // out of this plaintext hydration path.
@@ -86,7 +89,7 @@ export class ConversationStateController {
       && row?.is_secret !== true && row?.e2e_mode !== 'required');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
-    if (!ids.length) return;
+    if (!ids.length) { await this.hydrateSecretPreviews(userId); return; }
     const token = ++this.activityRefreshToken;
     try {
       // Query every membership batch concurrently with a small cap. The
@@ -189,6 +192,7 @@ export class ConversationStateController {
 
       for (const chat of eligibleRows) {
         const message = latest.get(String(chat.id));
+        chat._rimLastMessagePreviewResolved = true;
         if (!message) continue;
         const incomingTime = Date.parse(message.created_at || '') || 0;
         const currentTime = conversationActivityTime(chat);
@@ -214,6 +218,92 @@ export class ConversationStateController {
     } catch (error) {
       this.logger?.warn?.('conversations.activity.hydrate.failed', { message: error?.message });
     }
+    await this.hydrateSecretPreviews(userId);
+  }
+
+  async hydrateSecretPreviews(expectedUserId = null) {
+    const userId = String(expectedUserId || this.getUser?.()?.id || '');
+    const store = this.getE2EMessageStore?.();
+    if (!userId || !store?.getConversation) return;
+    const rows = (this.getConversations?.() || []).filter(chat =>
+      chat?.is_secret === true || chat?.e2e_mode === 'required'
+    );
+    if (!rows.length) return;
+    let cursor = 0;
+    let changed = false;
+    const workers = Array.from({ length: Math.min(3, rows.length) }, async () => {
+      while (cursor < rows.length) {
+        const chat = rows[cursor++];
+        if (String(this.getUser?.()?.id || '') !== userId) return;
+        try {
+          // Decrypt only this account's device-local cache. No plaintext goes to Supabase.
+          const messages = await store.getConversation(String(chat.id), { limit: 1, expectedUserId: userId });
+          if (String(this.getUser?.()?.id || '') !== userId) return;
+          const latest = messages?.[messages.length - 1];
+          if (!latest) {
+            chat._rimLastMessagePreviewResolved = true;
+            changed = true;
+            continue;
+          }
+          const timestamp = Number(latest.timestamp);
+          const createdAt = Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp).toISOString() : null;
+          if (!createdAt) continue;
+          const currentTime = Date.parse(chat._rimLastMessageCreatedAt || chat._rimLastMessageAt || chat.last_message_at || '') || 0;
+          if (Date.parse(createdAt) < currentTime) continue;
+          chat._rimLastMessageCreatedAt = createdAt;
+          if (!chat.last_message_at) chat._rimLastMessageAt = createdAt;
+          chat._rimLastMessageId = latest.messageId || null;
+          chat._rimLastMessageSenderId = latest.senderId || null;
+          chat._rimLastMessageDeliveryState = latest.deliveryState || null;
+          chat._rimLastMessagePreview = messagePreview({
+            body: latest.body,
+            image_path: latest.media?.mimeType?.startsWith('image/') ? 'e2e-local-media' : null,
+            attachment_path: latest.media && !latest.media?.mimeType?.startsWith('image/') ? 'e2e-local-media' : null
+          });
+          chat._rimLastMessagePreviewResolved = true;
+          changed = true;
+        } catch (error) {
+          this.logger?.warn?.('conversations.secret_preview.local_hydration.failed', {
+            conversationId: String(chat.id), message: error?.message || String(error)
+          });
+        }
+      }
+    });
+    await Promise.all(workers);
+    if (changed && String(this.getUser?.()?.id || '') === userId) {
+      this.sort();
+      try { this.renderList?.(); } catch { /* best effort */ }
+    }
+  }
+
+  noteE2EMessage(message) {
+    const userId = String(this.getUser?.()?.id || '');
+    const conversationId = String(message?.conversationId || message?.conversation_id || '');
+    if (!userId || !conversationId) return false;
+    const chat = (this.getConversations?.() || []).find(row => String(row.id) === conversationId
+      && (row.is_secret === true || row.e2e_mode === 'required'));
+    if (!chat) return false;
+    const rawTimestamp = Number(message?.timestamp);
+    const createdAt = Number.isFinite(rawTimestamp) && rawTimestamp > 0
+      ? new Date(rawTimestamp).toISOString()
+      : (message?.created_at || new Date().toISOString());
+    const incomingTime = Date.parse(createdAt) || 0;
+    const currentTime = Date.parse(chat._rimLastMessageCreatedAt || chat._rimLastMessageAt || '') || 0;
+    if (incomingTime < currentTime) return false;
+    chat._rimLastMessageAt = chat.last_message_at || createdAt;
+    chat._rimLastMessageCreatedAt = createdAt;
+    chat._rimLastMessageId = message.messageId || message.id || null;
+    chat._rimLastMessageSenderId = message.senderId || message.sender_id || null;
+    chat._rimLastMessageDeliveryState = message.deliveryState || null;
+    chat._rimLastMessagePreview = messagePreview({
+      body: message.body,
+      image_path: message.media?.mimeType?.startsWith('image/') ? 'e2e-local-media' : null,
+      attachment_path: message.media && !message.media?.mimeType?.startsWith('image/') ? 'e2e-local-media' : null
+    });
+    chat._rimLastMessagePreviewResolved = true;
+    this.sort();
+    try { this.renderList?.(); } catch { /* best effort */ }
+    return true;
   }
 
   async refreshUnread(onlyConversationIds = null) {
