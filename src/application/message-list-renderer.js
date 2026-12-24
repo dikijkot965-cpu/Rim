@@ -352,7 +352,7 @@ export class MessageListRenderer {
     const mine = anchor?.classList?.contains?.('mine');
     const sheet = doc.createElement('div');
     sheet.id = 'rimMsgSheet';
-    sheet.className = 'rim-msg-sheet';
+    sheet.className = 'rim-msg-sheet rim-msg-context-popup';
     sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type);
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector?.('.rim-msg-sheet-panel');
