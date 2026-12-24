@@ -4,24 +4,6 @@
 export const MESSAGE_BODY_MAX_LENGTH = 4000;
 export const MESSAGE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-/** @typedef {string & { readonly __brand: 'RimClientMessageId' }} RimClientMessageId */
-
-/** @param {Crypto|undefined} cryptoRef @returns {RimClientMessageId} */
-export function createClientMessageId(cryptoRef = globalThis.crypto) {
-  const value = cryptoRef?.randomUUID?.();
-  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
-    throw new Error('Безопасный генератор идентификаторов сообщений недоступен.');
-  }
-  return /** @type {RimClientMessageId} */ (value.toLowerCase());
-}
-
-/** @param {unknown} value @param {number} [maxLength] @returns {RimClientMessageId} */
-export function normalizeClientMessageId(value, maxLength = 128) {
-  const id = String(value ?? '').trim();
-  if (!id || id.length > maxLength || !/^[A-Za-z0-9_-]+$/.test(id)) throw new TypeError('Некорректный client_message_id.');
-  return /** @type {RimClientMessageId} */ (id);
-}
-
 export const MESSAGE_IMAGE_EXTENSIONS = Object.freeze({
   'image/jpeg': 'jpg',
   'image/png': 'png',

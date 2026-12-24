@@ -1,6 +1,5 @@
 import { Err, Ok } from '../core/result.js';
 import { encryptE2EMedia, E2E_MEDIA_MAX_BYTES } from '../security/e2e/media-crypto.js';
-import { createClientMessageId } from '../domain/message.js';
 
 /**
  * Owns voice-message recording UI and upload/send pipeline.
@@ -533,7 +532,7 @@ export class VoiceMessageController {
 
       const { data: msg, error: me } = await this.client
         .from('chat_messages')
-        .insert({ conversation_id: conversationId, sender_id: userId, body: '', client_message_id: createClientMessageId() })
+        .insert({ conversation_id: conversationId, sender_id: userId, body: '' })
         .select('id,created_at')
         .single();
       if (me) throw me;
