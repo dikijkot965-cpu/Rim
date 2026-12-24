@@ -248,7 +248,7 @@ export class ConversationStateController {
           const timestamp = Number(latest.timestamp);
           const createdAt = Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp).toISOString() : null;
           if (!createdAt) continue;
-          const currentTime = Date.parse(chat._rimLastMessageCreatedAt || chat._rimLastMessageAt || chat.last_message_at || '') || 0;
+          const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
           if (Date.parse(createdAt) < currentTime) continue;
           chat._rimLastMessageCreatedAt = createdAt;
           if (!chat.last_message_at) chat._rimLastMessageAt = createdAt;
@@ -288,7 +288,7 @@ export class ConversationStateController {
       ? new Date(rawTimestamp).toISOString()
       : (message?.created_at || new Date().toISOString());
     const incomingTime = Date.parse(createdAt) || 0;
-    const currentTime = Date.parse(chat._rimLastMessageCreatedAt || chat._rimLastMessageAt || '') || 0;
+    const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
     if (incomingTime < currentTime) return false;
     chat._rimLastMessageAt = chat.last_message_at || createdAt;
     chat._rimLastMessageCreatedAt = createdAt;
