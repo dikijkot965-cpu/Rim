@@ -19,5 +19,9 @@ test('bank reserve readiness diagnostic distinguishes ledger balances from stage
   assert.match(sql, /bank_loan_contracts/);
   assert.match(sql, /rcb_official_appointments/);
   assert.match(sql, /rcb_policy_decisions/);
+  assert.match(sql, /bank_asset_accounts/);
+  assert.match(sql, /bank_reserve_account_classification/);
+  assert.match(sql, /information_schema\.columns/);
+  assert.match(sql, /not proof of central-bank reserves/);
   assert.match(sql, /to_regclass\(/);
 });
