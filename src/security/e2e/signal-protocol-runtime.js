@@ -935,6 +935,7 @@ export class RimE2EProtocolRuntime{
       messageId: localMessageId, conversationId: conversation,
       body: content, ...(media ? { media } : {}), senderId: this.userId, recipientId: recipient,
       replyTo: replyTo ? String(replyTo) : null, direction: 'outgoing',
+      deliveryState: 'sent',
       scopeType: 'direct', scopeEpoch: epoch, clientMessageId: operationId,
       timestamp: Number(result.clientTimestamp || timestamp),
     };
