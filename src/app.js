@@ -656,6 +656,7 @@ window.openPersonalWallpaper = () => {
 };
 window.rimOpenChatMenu = () => {
   const conversation = legacy.getActiveConversation();
+  const blurPreviews = window.privacySettings?.readLocal?.()?.blurLastMessagePreviews === true;
   if (!conversation?.id) { legacy.notify('Сначала открой переписку.'); return; }
   const secretAction = conversation.type === 'direct' && conversation.is_secret !== true && !['pending', 'required'].includes(conversation.e2e_mode)
     ? '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="secret">Создать секретный чат с пользователем</button>'
@@ -663,6 +664,7 @@ window.rimOpenChatMenu = () => {
   const html = '<h2 class="modal-title">Действия чата</h2>' + secretAction +
     '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="wallpaper">🖼 Изменить обои</button>' +
     '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="search">⌕ Розыскъ — поиск по переписке</button>' +
+    '<button type="button" class="action-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="preview-blur">' + (blurPreviews ? '◉ Показать текст последних сообщений' : '◌ Размывать текст последних сообщений') + '</button>' +
     '<button type="button" class="action-btn danger-btn" style="width:100%;margin:4px 0" data-rim-chat-menu-action="delete">Удалить чат у меня</button>' +
     '<button type="button" class="action-btn" style="width:100%;margin-top:8px" data-rim-chat-menu-action="close">Закрыть</button>';
   window.showModal?.(html);
@@ -688,6 +690,22 @@ const handleChatMenuClick = async event => {
   if (!conversation?.id) { window.closeModal?.(); return; }
   if (action === 'wallpaper') { window.closeModal?.(); window.openPersonalWallpaper?.(); return; }
   if (action === 'search') { window.closeModal?.(); window.rimSearchInConversation?.(); return; }
+  if (action === 'preview-blur') {
+    const service = window.privacySettings;
+    if (typeof service?.setBlurLastMessagePreviews !== 'function') {
+      legacy.notify('Настройка превью временно недоступна.');
+      return;
+    }
+    const enabled = service.setBlurLastMessagePreviews(
+      service.readLocal?.()?.blurLastMessagePreviews !== true
+    );
+    window.closeModal?.();
+    conversationList.paintList?.();
+    legacy.notify(enabled.blurLastMessagePreviews
+      ? 'Текст последних сообщений размыт во всём списке чатов.'
+      : 'Текст последних сообщений снова отображается.');
+    return;
+  }
   if (action === 'secret') {
     if (conversation.type !== 'direct' || conversation.is_secret === true || ['pending', 'required'].includes(conversation.e2e_mode)) return;
     const user = legacy.getUser();
