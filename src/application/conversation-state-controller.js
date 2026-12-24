@@ -294,7 +294,7 @@ export class ConversationStateController {
     chat._rimLastMessageCreatedAt = createdAt;
     chat._rimLastMessageId = message.messageId || message.id || null;
     chat._rimLastMessageSenderId = message.senderId || message.sender_id || null;
-    chat._rimLastMessageDeliveryState = message.deliveryState || null;
+    chat._rimLastMessageDeliveryState = message.deliveryState || (message.direction === 'outgoing' ? 'sent' : null);
     chat._rimLastMessagePreview = messagePreview({
       body: message.body,
       image_path: message.media?.mimeType?.startsWith('image/') ? 'e2e-local-media' : null,
