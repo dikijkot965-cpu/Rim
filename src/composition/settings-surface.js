@@ -339,7 +339,7 @@ export function bindSettingsSurface({
       try {
         return container?.get?.('privacySettings')?.readLocal?.() || { showOnline: true, allowForward: true, showRead: true };
       } catch {
-        return { showOnline: true, allowForward: true, showRead: true };
+        return { showOnline: true, allowForward: true, showRead: true, blurLastMessagePreviews: false };
       }
     },
     logger
@@ -402,7 +402,8 @@ export function bindSettingsSurface({
   win.rimSavePrivacy = async () => privacySettings.saveFromDom({
     showOnline: !!doc.getElementById('rimOnline')?.checked,
     allowForward: !!doc.getElementById('rimForward')?.checked,
-    showRead: !!doc.getElementById('rimRead')?.checked
+    showRead: !!doc.getElementById('rimRead')?.checked,
+    blurLastMessagePreviews: !!doc.getElementById('rimBlurPreviews')?.checked
   });
   lifecycle?.add?.(() => { win.__RIM_PRIVACY_SETTINGS_OWNED = false; });
 
