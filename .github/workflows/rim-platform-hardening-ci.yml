@@ -52,7 +52,7 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Run focused message outbox lifecycle regression
-        run: node --test tests/domain-outbox-118.test.js
+        run: node --experimental-strip-types --test tests/domain-outbox-118.test.js
       - name: Verify architecture, syntax, unit and contract tests
         run: npm run verify
       - name: Build Cloudflare public assets
