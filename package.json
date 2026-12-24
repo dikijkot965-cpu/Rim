@@ -5,13 +5,13 @@
   "type": "module",
   "description": "Русский Императорский Мессенджер (RIM) — private messaging, communities and end-to-end encrypted conversations",
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/*.test.js",
     "check": "node scripts/check-project.mjs",
     "check:syntax": "node scripts/check-syntax.mjs",
     "verify": "npm run check && npm run check:syntax && npm run check:inline-scripts && npm run check:bot-runtime && npm test && npm run test:e2e",
     "audit:html": "node scripts/audit-innerhtml.mjs",
     "test:e2e": "node scripts/run-e2e.mjs",
-    "test:e2e:relay": "node --test tests/manual-e2e-supabase-relay-two-account.mjs",
+    "test:e2e:relay": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/manual-e2e-supabase-relay-two-account.mjs",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "deploy:cloudflare": "npm run deploy:worker",
     "preview:cloudflare": "npm run build:cloudflare && npx --yes wrangler@4.165.0 dev",
@@ -21,8 +21,9 @@
     "test:e2e:required": "node scripts/run-e2e.mjs --required",
     "check:inline-scripts": "node scripts/check-inline-scripts.mjs",
     "check:e2e-device-link-sdk": "node scripts/check-e2e-device-link-sdk.mjs",
-    "test:music": "node --test --test-concurrency=1 tests/local-music-render.test.js tests/music-statistics.test.js tests/youtube-music-catalog.test.js tests/music-api-contract.test.js",
-    "check:bot-runtime": "npm --prefix bot-runtime run check"
+    "test:music": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/local-music-render.test.js tests/music-statistics.test.js tests/youtube-music-catalog.test.js tests/music-api-contract.test.js",
+    "check:bot-runtime": "npm --prefix bot-runtime run check",
+    "typecheck": "npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json"
   },
   "engines": {
     "node": ">=22.12.0"
