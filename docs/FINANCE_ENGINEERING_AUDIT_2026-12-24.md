@@ -45,10 +45,13 @@ Added a regression to the real PostgreSQL concurrency fixture:
 5. The final ledger/contract count assertions ensure the rejected retry did not create another transaction or contract.
 
 The shell fixture accepts an optional amount argument for this negative case. The Node contract test now asserts that the SQL concurrency fixture includes the mismatch scenario.
+The read-only reserve diagnostic was also extended to report generic bank asset accounts and whether the ledger schema can distinguish reserve assets from other assets. Executing the updated diagnostic against production returned 0 bank asset accounts and 0 reserve-classification columns; it remains SELECT-only.
 
 Changed files:
 - `tests/sql/bank-contracts-concurrency.integration.sh`
 - `tests/bank-contract-concurrency.test.js`
+- `supabase/diagnostics/bank_reserve_readiness_audit.sql`
+- `tests/bank-reserve-readiness-audit.test.js`
 
 ## Verification
 
