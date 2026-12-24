@@ -60,10 +60,10 @@ test('conversation list resolves peers in one batch and updates visible identity
   await controller.refresh();
   assert.equal(batchCalls, 1);
   assert.equal(name1.textContent, 'Анна');
-  assert.equal(preview1.textContent, '@anna');
+  assert.equal(preview1.textContent, 'Личная переписка');
   assert.equal(avatar1.textContent, 'А');
   assert.equal(name2.textContent, 'boris');
-  assert.equal(preview2.textContent, '@boris');
+  assert.equal(preview2.textContent, 'Личная переписка');
   assert.equal(avatar2.textContent, 'B');
 });
 
@@ -415,6 +415,52 @@ test('unresolved direct chats use a neutral placeholder until peer identity is a
   }), 'Явное название');
 });
 
+
+test('secret chat preview never falls back to username or server plaintext and stays stable while local projection is pending', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: {}, windowRef: {}
+  });
+  const secret = {
+    id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
+    other_profile: { id: 'peer', username: 'secret_peer' },
+    last_message_preview: 'server plaintext must not leak'
+  };
+  assert.equal(controller.previewText(secret), 'Секретный чат');
+  assert.equal(controller.previewText(secret, 'Уже показанный локальный текст'), 'Уже показанный локальный текст');
+  secret._rimLastMessagePreview = 'Расшифрованное локально сообщение';
+  secret._rimLastMessagePreviewResolved = true;
+  assert.equal(controller.previewText(secret), 'Расшифрованное локально сообщение');
+});
+
+test('direct chat preview does not use peer username as a last-message substitute', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} }, documentRef: {}, windowRef: {}
+  });
+  assert.equal(controller.previewText({
+    id: 'dm-1', type: 'direct', other_profile: { username: 'anna' }
+  }), 'Личная переписка');
+});
+
+test('blur preference marks preview text for visual blur without changing its content', async () => {
+  const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
+  const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
+  const row = new FakeNode(); row.dataset.conversationId = 'c1'; row.children = [name, preview];
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [{
+      id: 'c1', type: 'group', title: 'Группа', _rimLastMessagePreview: 'Содержимое сообщения'
+    }],
+    getUser: () => ({ id: 'me' }),
+    getPreferences: () => ({ blurLastMessagePreviews: true }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: { getElementById: () => ({ querySelectorAll: () => [row] }) }, windowRef: {}
+  });
+  await controller.refresh();
+  assert.equal(preview.textContent, 'Содержимое сообщения');
+  assert.match(preview.className, /rim-preview-blurred/);
+});
 
 test('sidebar read ticks honor the user privacy preference', () => {
   const controller = new ConversationListController({
