@@ -797,7 +797,7 @@ const chatRuntime = bindChatRuntimeSurface({
   client: legacy.db,
   e2eScopeRepository,
   e2eRuntime: e2eSignalRuntime,
-  e2eEncryptedMediaStorageEnabled: globalThis.__RIM_CONFIG__?.e2eEncryptedMediaStorageEnabled === true,
+  e2eEncryptedMediaStorageEnabled: globalThis.__RIM_CONFIG__?.e2eEncryptedMediaStorageEnabled !== false,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,
