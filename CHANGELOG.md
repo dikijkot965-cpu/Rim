@@ -1,3 +1,10 @@
+## 2026-12-25 — TypeScript conversation navigation controllers
+
+- Migrate `ConversationNavigationController` and `ConversationOpenCoordinator` to strict TypeScript source with explicit conversation identity, request-token, preflight, opener, post-open and logger contracts.
+- Keep generated JavaScript runtime entrypoints for the existing browser/Node ESM import surface.
+- Extend the TypeScript runtime synchronization manifest and add compile-time contract tests for navigation identity and coordinator callback shapes.
+- Preserve latest-request-wins behavior, stale-token rejection, account-switch cancellation and fail-closed preflight behavior.
+
 ## 2026-12-25 — Mobile chat viewport and timeline stability
 
 - Bind the active mobile chat to the measured visual viewport so the message timeline fills the available height and the composer remains anchored through Android keyboard resize.
