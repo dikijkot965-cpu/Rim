@@ -558,7 +558,7 @@ test('same-chat full rerender preserves the first visible message anchor while r
   scrollTop = 220;
   const previousAnchorTop = box.querySelectorAll('.message[data-id]').find(node => node.dataset.id === 'm2').getBoundingClientRect().top;
 
-  rows[0] = { ...rows[0], body: 'Первая запись изменилась и стала выше' };
+  renderer.hasRenderedTimeline = false; // simulate a same-chat profile refresh invalidating the DOM cache
   positions.m2 = 260;
   await renderer.render();
 
