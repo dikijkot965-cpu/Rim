@@ -1526,3 +1526,38 @@ body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button.is-active{col
   border-color:var(--border)!important;
   color:var(--text)!important;
 }
+
+
+/* Fast first-paint skeleton while channel metadata and posts are fetched. */
+#rimChannelFull.rim-cf-loading-surface,
+#rimChannelFull .rim-cf-loading-surface{
+  display:block;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  padding:18px max(12px,calc((100% - 760px)/2)) calc(24px + env(safe-area-inset-bottom))!important;
+}
+#rimChannelFull .rim-cf-loading-card{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-height:126px;
+  margin:0 0 12px;
+  padding:16px;
+  border:1px solid rgba(143,171,190,.13);
+  border-radius:14px;
+  background:#17232e;
+}
+#rimChannelFull .rim-cf-loading-card span{
+  display:block;
+  height:10px;
+  width:100%;
+  border-radius:7px;
+  background:linear-gradient(90deg,#263a49 20%,#344b5c 45%,#263a49 70%);
+  background-size:220% 100%;
+  animation:rim-channel-loading 1.25s ease-in-out infinite;
+}
+#rimChannelFull .rim-cf-loading-card span:first-child{width:44%;height:13px}
+#rimChannelFull .rim-cf-loading-card span:last-child{width:68%}
+@keyframes rim-channel-loading{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){#rimChannelFull .rim-cf-loading-card span{animation:none}}
