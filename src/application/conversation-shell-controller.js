@@ -125,19 +125,32 @@ export class ConversationShellController {
       status.hidden = !isGroup;
       status.setAttribute?.('aria-hidden', isGroup ? 'false' : 'true');
     }
-    // Invalidate prior signed-URL work and clear the previous peer/group image
-    // before the next conversation starts its asynchronous avatar lookup.
+    // Invalidate stale URL work, but retain the already painted avatar when
+    // reopening the same conversation. Secret chats often finish profile/E2E
+    // hydration later than ordinary DMs; clearing here caused a visible flash.
     this.avatarSequence += 1;
     if (avatar) {
       if (avatar.style) avatar.style.cursor = conversation.type === 'direct' ? 'pointer' : '';
       avatar.setAttribute?.('role', conversation.type === 'direct' ? 'button' : 'img');
       avatar.setAttribute?.('tabindex', conversation.type === 'direct' ? '0' : '-1');
       avatar.setAttribute?.('aria-label', conversation.type === 'direct' ? 'Открыть профиль собеседника' : 'Аватар переписки');
-      avatar.replaceChildren?.();
-      avatar.textContent = isGroup ? '♧' : '♙';
-      if (avatar.dataset) {
-        delete avatar.dataset.rimAvatarSignature;
-        delete avatar.dataset.rimAvatarReady;
+      const avatarScope = String(conversation.type || 'chat') + ':' + String(conversation.id || '');
+      const sameConversationAvatar = avatar.dataset?.rimAvatarScope === avatarScope;
+      if (!sameConversationAvatar) {
+        avatar.replaceChildren?.();
+        avatar.textContent = isGroup ? '♧' : '♙';
+        if (avatar.dataset) {
+          avatar.dataset.rimAvatarScope = avatarScope;
+          avatar.dataset.rimAvatarPeerId = String(
+            conversation.other_profile?.id || conversation.peer_profile?.id
+            || conversation.other_user?.id || conversation.id || ''
+          );
+          delete avatar.dataset.rimAvatarSignature;
+          delete avatar.dataset.rimAvatarReady;
+          delete avatar.dataset.rimAvatarAppliedSignature;
+          delete avatar.dataset.rimAvatarPendingSignature;
+          delete avatar.dataset.rimAvatarPendingSequence;
+        }
       }
     }
   }
