@@ -399,12 +399,16 @@ export function bindSettingsSurface({
   win.saveProfileEnhanced = win.saveProfile;
   lifecycle?.add?.(() => { profileController.dispose?.(); });
 
-  win.rimSavePrivacy = async () => privacySettings.saveFromDom({
-    showOnline: !!doc.getElementById('rimOnline')?.checked,
-    allowForward: !!doc.getElementById('rimForward')?.checked,
-    showRead: !!doc.getElementById('rimRead')?.checked,
-    blurLastMessagePreviews: !!doc.getElementById('rimBlurPreviews')?.checked
-  });
+  win.rimSavePrivacy = async () => {
+    const result = await privacySettings.saveFromDom({
+      showOnline: !!doc.getElementById('rimOnline')?.checked,
+      allowForward: !!doc.getElementById('rimForward')?.checked,
+      showRead: !!doc.getElementById('rimRead')?.checked,
+      blurLastMessagePreviews: !!doc.getElementById('rimBlurPreviews')?.checked
+    });
+    try { win.renderConversationList?.(); } catch { /* list repaint is best effort */ }
+    return result;
+  };
   lifecycle?.add?.(() => { win.__RIM_PRIVACY_SETTINGS_OWNED = false; });
 
   // Keep a readable alias used by settings shell privacy fallback.
