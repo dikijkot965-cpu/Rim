@@ -4,8 +4,13 @@ import { webcrypto } from 'node:crypto';
 import { RimE2ELocalMessageStore } from '../src/security/e2e/local-message-store.js';
 
 class FakeStore {
-  constructor() { this.rows = new Map(); this.indexes = new Set(); }
-  createIndex(name) { this.indexes.add(name); }
+  constructor() {
+    this.rows = new Map();
+    this.indexes = new Set();
+    this.indexPaths = new Map();
+    this.indexNames = { contains: name => this.indexes.has(name) };
+  }
+  createIndex(name, keyPath) { this.indexes.add(name); this.indexPaths.set(name, keyPath); }
   put(row) { this.rows.set(row.messageId ?? row.id, row); return makeRequest(row); }
   add(row) {
     const key = row.messageId ?? row.id;
@@ -23,9 +28,29 @@ class FakeStore {
   delete(key) { this.rows.delete(key); return makeRequest(undefined); }
   clear() { this.rows.clear(); return makeRequest(undefined); }
   index(name) {
+    const keyPath = this.indexPaths.get(name) || name;
+    const keyFor = row => Array.isArray(keyPath) ? keyPath.map(key => row[key]) : row[keyPath];
     return {
       getAll: value => makeRequest([...this.rows.values()].filter(row => row[name] === value)),
       getAllKeys: value => makeRequest([...this.rows.values()].filter(row => row[name] === value).map(row => row.messageId)),
+      openCursor: (range, direction) => {
+        const compare = (a, b) => {
+          if (Array.isArray(a) && Array.isArray(b)) {
+            for (let i = 0; i < Math.min(a.length, b.length); i++) {
+              const delta = compare(a[i], b[i]);
+              if (delta) return delta;
+            }
+            return a.length - b.length;
+          }
+          return a < b ? -1 : a > b ? 1 : 0;
+        };
+        const rows = [...this.rows.values()].filter(row => {
+          const key = keyFor(row);
+          return !range || (compare(key, range.lower) >= 0 && compare(key, range.upper) <= 0);
+        }).sort((a, b) => compare(keyFor(a), keyFor(b)));
+        if (direction === 'prev') rows.reverse();
+        return makeRequest(rows.length ? { value: rows[0] } : null);
+      }
     };
   }
 }
@@ -53,7 +78,8 @@ class FakeIndexedDB {
   constructor() { this.dbs = new Map(); }
   open(name) {
     if (!this.dbs.has(name)) this.dbs.set(name, new FakeDatabase());
-    const request = { result: this.dbs.get(name), error: null };
+    const database = this.dbs.get(name);
+    const request = { result: database, error: null, transaction: { objectStore: storeName => database.stores.get(storeName) } };
     setTimeout(() => { request.onupgradeneeded?.(); request.onsuccess?.(); }, 0);
     return request;
   }
@@ -106,6 +132,20 @@ test('E2E local message store encrypts decrypted chat text before writing Indexe
 });
 
 
+
+test('latest local E2E preview uses the compound conversation/timestamp index', async () => {
+  const indexedDBRef = new FakeIndexedDB();
+  const keyRangeRef = { bound: (lower, upper) => ({ lower, upper }) };
+  const store = new RimE2ELocalMessageStore({
+    indexedDBRef, cryptoRef: webcrypto, keyRangeRef, userId: 'user-latest'
+  });
+  await store.put({ messageId: 'old', conversationId: 'secret-chat', body: 'старое', senderId: 'user-latest', timestamp: 100 });
+  await store.put({ messageId: 'new', conversationId: 'secret-chat', body: 'последнее', senderId: 'user-latest', timestamp: 200 });
+  await store.put({ messageId: 'other', conversationId: 'other-chat', body: 'чужое', senderId: 'user-latest', timestamp: 300 });
+  const latest = await store.getLatestConversationMessage('secret-chat', { expectedUserId: 'user-latest' });
+  assert.equal(latest.messageId, 'new');
+  assert.equal(latest.body, 'последнее');
+});
 
 test('blocked E2E IndexedDB open closes a late connection and allows a clean retry', async () => {
   const indexedDBRef = new BlockOnceIndexedDB();
