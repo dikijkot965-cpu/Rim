@@ -123,6 +123,27 @@ test('ChannelFeedController mounts a loading surface before the channel reposito
   controller.dispose();
 });
 
+test('ChannelFeedController completes the first feed render without waiting for media signing', async () => {
+  const documentRef = createDocument();
+  let releaseMedia;
+  const repository = {
+    getShell: async () => Ok(createShell()),
+    signPosts: () => new Promise(resolve => { releaseMedia = () => resolve(Ok([])); }),
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+  };
+  const controller = new ChannelFeedController({
+    repository, getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  const result = await controller.open('ch1');
+  assert.ok(result);
+  assert.ok(documentRef.getElementById('rimChannelFull'));
+  assert.match(documentRef.getElementById('rimChannelFull').innerHTML, /Первый пост/);
+  assert.equal(typeof releaseMedia, 'function');
+  releaseMedia();
+  await Promise.resolve();
+  controller.dispose();
+});
+
 test('ChannelFeedController discards stale open results', async () => {
   const documentRef = createDocument();
   let resolveShell;
