@@ -368,6 +368,9 @@ export class MessageListRenderer {
       const top = preferredTop + panelHeight <= viewportHeight - 8
         ? preferredTop
         : Math.max(8, Math.min(rect.bottom - panelHeight - 8, viewportHeight - panelHeight - 8));
+      panel.style.setProperty?.('--rim-msg-menu-width', width + 'px');
+      panel.style.setProperty?.('--rim-msg-menu-left', left + 'px');
+      panel.style.setProperty?.('--rim-msg-menu-top', top + 'px');
       panel.style.width = width + 'px';
       panel.style.left = left + 'px';
       panel.style.right = 'auto';
