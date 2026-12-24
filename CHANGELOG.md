@@ -1,3 +1,11 @@
+## 2026-12-25 — Mobile chat viewport and TypeScript migration
+
+- Move the viewport controller implementation into a strict TypeScript module while retaining the existing JavaScript import path as a compatibility entrypoint.
+- Bind the active mobile chat to the measured visual viewport so the message timeline consumes remaining height and the composer remains at the bottom through Android keyboard resize.
+- Separate visual viewport panning from resize/focus behavior: panning updates viewport CSS variables but never changes message history scroll position.
+- Add regression coverage for viewport panning and the fixed mobile chat viewport contract.
+- No Supabase schema, RLS, Signal protocol, relay payload or production deployment changes are included.
+
 ## 2026-12-24 — Message delivery identity and sparse history windows
 
 - Added secure, validated `client_message_id` generation for normal online sends and preserved the same operation ID when a failed send moves into either plaintext or E2E outbox.
