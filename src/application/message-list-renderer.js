@@ -125,7 +125,7 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
     <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1" aria-hidden="true"></div>
     <div class="rim-msg-sheet-panel" role="dialog" aria-modal="true" aria-label="Действия с сообщением" tabindex="-1">
       <div class="rim-msg-react-bar" aria-label="Быстрые реакции">
-        ${['👍','✍️','🤝','😁','🌚','😢','🙌'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
+        ${['😒','✍️','👍','😁','🤝','🌚','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
         <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">⌄</button>
       </div>
       ${buildEmojiPickerHtml(messageId)}
@@ -135,7 +135,7 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
         <button type="button" class="rim-msg-menu-item" data-rim-msg-action="forward" data-message-id="${id}" aria-label="Переправить"><span class="rim-msg-menu-icon" aria-hidden="true">↗</span><span>Переправить</span></button>
         <button type="button" class="rim-msg-menu-item" data-rim-msg-action="pin" data-message-id="${id}" aria-label="Закрепить"><span class="rim-msg-menu-icon" aria-hidden="true">⌖</span><span>Закрепить</span></button>
         ${mine ? `<button type="button" class="rim-msg-menu-item" data-rim-msg-action="edit" data-message-id="${id}" aria-label="Изменить"><span class="rim-msg-menu-icon" aria-hidden="true">✎</span><span>Изменить</span></button>` : ''}
-        ${mine ? `<button type="button" class="rim-msg-menu-item danger" data-rim-msg-action="delete" data-message-id="${id}" aria-label="Сжечь"><span class="rim-msg-menu-icon" aria-hidden="true">♧</span><span>Сжечь</span></button>` : ''}
+        ${mine ? `<button type="button" class="rim-msg-menu-item danger" data-rim-msg-action="delete" data-message-id="${id}" aria-label="Сжечь"><span class="rim-msg-menu-icon" aria-hidden="true">⌫</span><span>Сжечь</span></button>` : ''}
         <button type="button" class="rim-msg-menu-item" data-rim-msg-action="favorite" data-message-id="${id}" aria-label="В Избранное"><span class="rim-msg-menu-icon" aria-hidden="true">☆</span><span>В Избранное</span></button>
         ${!mine && conversationType === 'group' ? `<button type="button" class="rim-msg-menu-item" data-rim-msg-action="report" data-message-id="${id}" aria-label="Пожаловаться"><span class="rim-msg-menu-icon" aria-hidden="true">⚑</span><span>Пожаловаться</span></button>` : ''}
       </div>
