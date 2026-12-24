@@ -336,6 +336,37 @@ test('reopening the same conversation repaints after the host inserts a loading 
   renderer.dispose();
 });
 
+test('switching conversations starts at the newest message instead of retaining the previous chat scroll position', async () => {
+  let active = { id: 'chat-a' };
+  let html = '';
+  const box = {
+    get innerHTML() { return html; }, set innerHTML(value) { html = value; },
+    insertAdjacentHTML(_position, value) { html += value; },
+    scrollHeight: 1000, scrollTop: 0, clientHeight: 300,
+    addEventListener() {}, removeEventListener() {}, contains() { return true; },
+    querySelectorAll(selector) {
+      if (selector !== '.message[data-id]') return [];
+      return [...html.matchAll(/<article class="message[^"]*"[^>]*data-id="([^"]+)"/g)]
+        .map(match => ({ dataset: { id: match[1] } }));
+    }
+  };
+  let messages = [{ id: 'a1', sender_id: 'u1', body: 'История первого чата', created_at: '2026-01-01T10:00:00Z' }];
+  const renderer = new MessageListRenderer({
+    client: { storage: { from() { return { createSignedUrl: async () => ({ data: null }) }; } } },
+    getUser: () => ({ id: 'u1' }), getMessages: () => messages,
+    getActiveConversation: () => active,
+    documentRef: { getElementById: id => id === 'messages' ? box : null }, windowRef: {}
+  });
+  await renderer.render();
+  box.scrollTop = 120;
+  active = { id: 'chat-b' };
+  messages = [{ id: 'b1', sender_id: 'u1', body: 'Последнее сообщение второго чата', created_at: '2026-01-01T11:00:00Z' }];
+  await renderer.render();
+  assert.equal(box.scrollTop, box.scrollHeight);
+  assert.match(html, /Последнее сообщение второго чата/);
+  renderer.dispose();
+});
+
 test('renderer cache is scoped to the active conversation', async () => {
   let active = { id: 'chat-a' };
   let html = '';
