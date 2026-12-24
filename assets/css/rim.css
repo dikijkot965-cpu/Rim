@@ -3993,3 +3993,49 @@ body::after{content:"";position:fixed;z-index:2147482999;left:0;right:0;bottom:0
   #rimMsgSheet .rim-msg-sheet-panel{border-radius:16px!important}
   #rimMsgSheet .rim-msg-menu-item{min-height:54px!important;padding-left:16px!important}
 }
+
+
+/* RIM chat viewport contract v3: explicit rows keep the composer below the timeline. */
+#chatWindow.open,
+#chatWindow.mobile-active{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(0,1fr) max-content!important;
+  align-content:stretch!important;
+  align-items:stretch!important;
+  box-sizing:border-box!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+}
+#chatWindow>.chat-head{
+  grid-column:1!important;grid-row:1!important;
+  min-width:0!important;flex:none!important;
+}
+#chatWindow>#messages{
+  grid-column:1!important;grid-row:2!important;
+  min-width:0!important;min-height:0!important;
+  width:100%!important;height:auto!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  align-self:stretch!important;position:relative!important;inset:auto!important;
+  flex:none!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;
+  overscroll-behavior:contain!important;
+}
+#chatWindow>#composerArea{
+  grid-column:1!important;grid-row:3!important;align-self:end!important;
+  min-width:0!important;width:100%!important;max-width:100%!important;
+  height:auto!important;max-height:min(42dvh,320px)!important;overflow-y:auto!important;
+  position:relative!important;inset:auto!important;margin:0!important;flex:none!important;
+  z-index:6!important;transform:none!important;
+  padding-bottom:max(7px,env(safe-area-inset-bottom))!important;
+}
+#chatWindow>#composerArea>.composer{min-width:0!important}
+#chatWindow>#composerArea .composer-input-wrap{min-width:0!important;flex:1 1 0!important}
+#chatWindow>#composerArea .composer-input{max-height:min(120px,24dvh)!important}
+#chatWindow>.rim-history-button{
+  grid-column:1!important;grid-row:2!important;justify-self:center!important;
+  align-self:start!important;position:relative!important;z-index:2!important;margin:6px auto!important;
+}
+@media(max-width:759px){
+  #chatWindow.mobile-active{height:100%!important;min-height:0!important;max-height:100%!important}
+}
