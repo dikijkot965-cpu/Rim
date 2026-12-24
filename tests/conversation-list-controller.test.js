@@ -700,3 +700,34 @@ test('conversation list hydrates peer identity and message activity concurrently
   assert.equal(painted, true);
   assert.equal(stored[0].other_profile.display_name, 'Собеседник');
 });
+
+
+test('realtime render requests are held until first chat-list hydration completes', () => {
+  let queried = 0;
+  const list = {
+    querySelectorAll() { queried += 1; return []; },
+    children: [],
+    appendChild() {},
+    insertBefore() {},
+    removeChild() {},
+    querySelector() { return null; }
+  };
+  const controller = new ConversationListController({
+    repository: {},
+    getConversations: () => [],
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: {
+      getElementById: id => id === 'chatList' ? list : null,
+      createElement: () => new FakeNode()
+    },
+    windowRef: {}
+  });
+  controller.pendingFirstPaintToken = 7;
+  controller.paintList();
+  assert.equal(queried, 0, 'intermediate realtime paint must be suppressed');
+  controller.pendingFirstPaintToken = null;
+  controller.paintList();
+  assert.equal(queried, 1, 'normal painting resumes after hydration');
+});
