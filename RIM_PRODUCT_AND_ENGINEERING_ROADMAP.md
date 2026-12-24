@@ -282,3 +282,19 @@ Every implementation session records:
 - known risks and next smallest verifiable slice.
 
 **Non-goal:** this roadmap does not merge RIM with RIN or RIM Studio. They remain separate products and repositories/scopes unless an explicit architecture decision says otherwise.
+
+
+## 16. TypeScript migration execution checkpoint — 2026-12-24
+
+The first runtime vertical slice is now implemented rather than only specified:
+
+- `src/domain/message.ts` owns message-body normalization, secure client-message ID creation/validation, image attachment validation and sender identity checks.
+- `src/domain/outbox.ts` owns typed outbox records, immutable lifecycle transitions, retry eligibility and network-error classification.
+- `src/application/message-outbox-service.ts` owns the typed account-scoped offline queue, persistence boundary, Web Locks coordination, send/retry flow and auth/online listener lifecycle.
+- The runtime `ClientMessageId` brand is shared with `message-contracts.ts`; the typecheck rejects accidental substitution of arbitrary strings or unrelated identifiers.
+- JavaScript ESM compatibility entrypoints remain available for direct source-serving clients. `scripts/sync-typescript-runtime.mjs` regenerates those files from TypeScript with the repository's pinned esbuild before checks, tests and Cloudflare builds. The browser and Node runtime therefore continue to execute ordinary JavaScript; this migration does not depend on experimental Node TypeScript loading.
+- `npm run verify` now includes the strict TypeScript compiler. CI separately exercises the committed compatibility entrypoints and the generated runtime entrypoints.
+
+The slice retains the existing message ID, retry timing, account isolation, Web Locks, auth listener and offline behavior. It does not change the Signal wire protocol, plaintext/E2E boundary, database schema, RLS, Storage policies or production deployment.
+
+**Still not implemented:** typed message-command service/repositories, E2E reaction runtime events, E2E forwarding, encrypted media destination re-encryption, and the remaining application/composition migration. Proposed E2E contracts remain non-runtime declarations until their authorization, persistence and two-account integration tests exist.
