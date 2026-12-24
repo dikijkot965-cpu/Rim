@@ -49,6 +49,20 @@ readiness as (
   select 'staged_schema', 'rcb_policy_decisions',
     case when to_regclass('rim_private.rcb_policy_decisions') is null then 0 else 1 end,
     '1 means table exists; 0 means RCB policy schema is not installed'
+  union all
+  select 'banking_readiness', 'bank_asset_accounts',
+    count(*)::bigint,
+    'Generic bank asset accounts; this count is not proof of central-bank reserves'
+  from rim_private.financial_accounts
+  where owner_type='bank' and account_type='asset'
+  union all
+  select 'banking_readiness', 'bank_reserve_account_classification',
+    case when exists (
+      select 1 from information_schema.columns
+      where table_schema='rim_private' and table_name='financial_accounts'
+        and column_name in ('account_subtype','account_purpose')
+    ) then 1 else 0 end,
+    '1 means a reserve/asset subtype column exists; 0 means reserves cannot be distinguished from other bank assets'
 )
 select 'account_position'::text as section,
   owner_type || '/' || account_type || '/' || currency_code as item,
