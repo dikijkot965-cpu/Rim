@@ -3,7 +3,8 @@
 - Added secure, validated `client_message_id` generation for normal online sends and preserved the same operation ID when a failed send moves into either plaintext or E2E outbox.
 - Extended `MessageRepository.insert` to use the existing `(sender_id, client_message_id)` unique index for every message insert, resolve duplicate acknowledgements, and reject reuse of an operation ID with a different immutable payload.
 - Applied the stable ID contract to direct message inserts used by forwarding and plaintext voice-message creation.
-- Added forward pagination (`getAfter` / `loadNewer`) and retained bounded, account-scoped disjoint history windows when jumping to arbitrary messages. Overlapping windows are merged; older and newer boundaries remain independently tracked.
+- Added forward pagination (`getAfter` / `loadNewer`) and retained bounded, account-scoped disjoint history windows when jumping to arbitrary messages. Overlapping windows are merged; older and newer boundaries remain independently tracked. Added a visible control to load newer messages from an older search/pin context.
+- Enabled encrypted E2E image and voice Storage uploads by default after confirming the live private bucket, E2E-only `.bin` upload rule, membership-scoped read policy, and plaintext-write guards; an explicit runtime config false still disables the feature.
 - Confirmed the production database already has the required unique index, message RLS, private `chat-files` bucket, E2E-only `.bin` upload guard, member-scoped E2E object read policy, and active JWT-verified `rim-e2e-relay` function. No production migration or deployment was applied.
 - E2E local message search already runs against the encrypted local store and does not send plaintext search terms to Supabase. E2E forwarding and reactions remain blocked until encrypted event and media re-encryption contracts are implemented.
 

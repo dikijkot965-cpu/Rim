@@ -49,12 +49,13 @@ export function bindMessageTimelineSurface({
   }
 
   const updateHistoryButton = () => {
-    if (!historyButton) return;
-    historyButton.hidden = !timeline.hasOlder;
-    historyButton.disabled = timeline.loadingOlder;
-    historyButton.textContent = timeline.loadingOlder
-      ? 'Загрузка…'
-      : 'Загрузить более ранние сообщения';
+    if (historyButton) {
+      historyButton.hidden = !timeline.hasOlder;
+      historyButton.disabled = timeline.loadingOlder;
+      historyButton.textContent = timeline.loadingOlder
+        ? 'Загрузка…'
+        : 'Загрузить более ранние сообщения';
+    }
     if (newerHistoryButton) {
       const conversationId = String(getActiveConversation?.()?.id || '');
       newerHistoryButton.hidden = !timeline.hasNewer;
