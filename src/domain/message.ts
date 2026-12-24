@@ -2,10 +2,11 @@
  * Typed message-domain rules. This module remains DOM/Supabase independent.
  */
 
+import type { ClientMessageId } from './message-contracts.ts';
+export type { ClientMessageId } from './message-contracts.ts';
+
 export const MESSAGE_BODY_MAX_LENGTH = 4000;
 export const MESSAGE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-
-export type ClientMessageId = string & { readonly __brand: 'RimClientMessageId' };
 
 export type MessageBodyResult =
   | { readonly ok: true; readonly body: string }
