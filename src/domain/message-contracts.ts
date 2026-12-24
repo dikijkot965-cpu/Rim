@@ -48,14 +48,16 @@ export interface PlaintextMessageRecord extends MessageIdentity {
   readonly replyToMessageId: MessageId | null;
 }
 
+/**
+ * Server-visible metadata for an encrypted object. The media content key and
+ * IV belong inside the Signal-encrypted message payload, never in this record.
+ */
 export interface EncryptedMediaDescriptorV1 {
   readonly version: 1;
   readonly algorithm: 'AES-256-GCM';
   readonly objectPath: StorageObjectPath;
   readonly contentType: string;
   readonly size: number;
-  readonly key: string;
-  readonly iv: string;
   readonly sha256: string;
 }
 
