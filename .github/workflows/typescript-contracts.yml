@@ -1,4 +1,4 @@
-name: RIM TypeScript migration
+name: RIM TypeScript migration and runtime compatibility
 
 on:
   pull_request:
