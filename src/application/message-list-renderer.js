@@ -149,7 +149,7 @@ export function buildMessageActionSheetHtml(messageId, mine = false, conversatio
           <span class="rim-msg-context-icon" aria-hidden="true">⚑</span><span>Пожаловаться</span>
         </button>` : ''}
       </div>
-    </div>`;`;
+    </div>`;
 }
 
 export class MessageListRenderer {
