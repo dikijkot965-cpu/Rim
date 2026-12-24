@@ -687,13 +687,16 @@ test('conversation list hydrates peer identity and message activity concurrently
   };
   controller.paintList = () => { painted = true; };
   controller.ensureFavoritesRow = () => {};
-  controller.refresh = async () => {};
 
   const pending = controller.load();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(peerStarted, true);
   assert.equal(activityStarted, true, 'activity lookup must start without waiting for peer lookup');
   assert.equal(painted, false, 'the list must still wait for both hydration paths before painting');
+  const firstPaintToken = controller.pendingFirstPaintToken;
+  await controller.refresh();
+  assert.equal(controller.pendingFirstPaintToken, firstPaintToken,
+    'a background refresh must not invalidate the in-flight first paint');
   releasePeers({ ok: true, value: { 'dm-parallel': { id: 'peer', display_name: 'Собеседник' } } });
   releaseActivity();
   await pending;
