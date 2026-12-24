@@ -535,6 +535,34 @@ test('older avatar request cannot clear a newer render token pending request', a
   assert.equal(avatar.dataset.rimAvatarPendingToken, undefined);
 });
 
+test('stale avatar refresh cannot publish peer-resolved completion after a newer render', async () => {
+  const pending = [];
+  const avatar = new FakeNode();
+  const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
+  const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
+  const row = new FakeNode();
+  row.dataset.conversationId = 'dm';
+  row.children = [avatar, name, preview];
+  const chat = { id: 'dm', type: 'direct', other_profile: { id: 'peer', avatar_path: 'p.png' } };
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [chat], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: () => new Promise(resolve => pending.push(resolve)),
+    logger: { warn() {} },
+    documentRef: { getElementById: () => ({ querySelectorAll: () => [row] }), createElement: () => new FakeNode() },
+    windowRef: {}
+  });
+  let completed = 0;
+  controller.onPeersResolved = () => { completed += 1; };
+  const first = controller.refresh({ resolvePeers: false });
+  const second = controller.refresh({ resolvePeers: false });
+  pending[0](null);
+  await first;
+  assert.equal(completed, 0);
+  pending[1](null);
+  await second;
+  assert.equal(completed, 1);
+});
+
 test('group and channel avatars are hydrated alongside direct-chat avatars', async () => {
   const requests = [];
   const makeRow = id => {
