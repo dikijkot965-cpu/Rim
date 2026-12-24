@@ -667,8 +667,10 @@ test('conversation list hydrates peer identity and message activity concurrently
       async listForUser() {
         return { ok: true, value: [{ id: 'dm-parallel', type: 'direct', title: 'Диалог' }] };
       },
-      getDirectPeers() {
+      getDirectPeers(_ids, _userId, options) {
         peerStarted = true;
+        assert.deepEqual(options, { includePresence: false },
+          'presence lookup must not add a sequential network round trip to first paint');
         return new Promise(resolve => { releasePeers = resolve; });
       }
     },
