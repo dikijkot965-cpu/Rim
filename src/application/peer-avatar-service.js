@@ -100,7 +100,8 @@ export class PeerAvatarService {
       const img = document.createElement('img');
       img.src = src;
       img.alt = '';
-      img.loading = 'lazy';
+      img.loading = 'eager';
+      img.fetchPriority = 'high';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
