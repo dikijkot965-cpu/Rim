@@ -203,6 +203,7 @@ export class ConversationListController {
       node.dataset.rimPeerId = peerId;
       node.dataset.rimAvatarReady = '1';
       delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingToken;
     };
     image.src = src;
     if (image.complete && Number(image.naturalWidth) > 0) image.onload();
