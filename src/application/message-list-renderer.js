@@ -708,7 +708,9 @@ export class MessageListRenderer {
           .find(node => String(node?.dataset?.id ?? '') === scrollAnchor.id);
         const restoredRect = restoredNode?.getBoundingClientRect?.();
         if (restoredRect && Number.isFinite(restoredRect.top)) {
-          restoredScrollTop += restoredRect.top - scrollAnchor.top;
+          // innerHTML replacement may reset scrollTop to zero. Apply the
+          // measured anchor delta to the post-replacement scroll position.
+          restoredScrollTop = Number(box.scrollTop || 0) + restoredRect.top - scrollAnchor.top;
         }
       }
       const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
