@@ -1,4 +1,4 @@
-name: RIM TypeScript migration and runtime compatibility
+name: RIM TypeScript migration, runtime compatibility and outbox service
 
 on:
   pull_request:
@@ -6,6 +6,8 @@ on:
       - "src/**/*.ts"
       - "src/domain/message.js"
       - "src/domain/outbox.js"
+      - "src/application/message-outbox-service.ts"
+      - "src/application/message-outbox-service.js"
       - "tests/**/*.typecheck.ts"
       - "tests/domain-auth-message-98.test.js"
       - "tests/domain-outbox-118.test.js"
