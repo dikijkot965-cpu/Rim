@@ -31,10 +31,11 @@ export class PrivacySettingsService {
       return {
         showOnline: parsed.showOnline !== false,
         allowForward: parsed.allowForward !== false,
-        showRead: parsed.showRead !== false
+        showRead: parsed.showRead !== false,
+        blurLastMessagePreviews: parsed.blurLastMessagePreviews === true
       };
     } catch {
-      return { showOnline: true, allowForward: true, showRead: true };
+      return { showOnline: true, allowForward: true, showRead: true, blurLastMessagePreviews: false };
     }
   }
 
@@ -42,7 +43,8 @@ export class PrivacySettingsService {
     const value = {
       showOnline: prefs.showOnline !== false,
       allowForward: prefs.allowForward !== false,
-      showRead: prefs.showRead !== false
+      showRead: prefs.showRead !== false,
+      blurLastMessagePreviews: prefs.blurLastMessagePreviews === true
     };
     try {
       this.storage?.setItem?.(STORAGE_KEY, JSON.stringify(value));
@@ -52,13 +54,19 @@ export class PrivacySettingsService {
     return value;
   }
 
+  setBlurLastMessagePreviews(enabled) {
+    const current = this.readLocal();
+    return this.writeLocal({ ...current, blurLastMessagePreviews: enabled === true });
+  }
+
   async saveFromDom({
     showOnline,
     allowForward,
-    showRead
+    showRead,
+    blurLastMessagePreviews
   } = {}) {
     const user = this.getUser?.();
-    const local = this.writeLocal({ showOnline, allowForward, showRead });
+    const local = this.writeLocal({ showOnline, allowForward, showRead, blurLastMessagePreviews });
 
     if (!user?.id) {
       this.notify('Сохранено на этом устройстве.');
