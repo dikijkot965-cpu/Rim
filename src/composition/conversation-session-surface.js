@@ -19,6 +19,7 @@ export function bindConversationSessionSurface({
   getUser,
   getActiveConversation,
   getMessages,
+  e2eMessageStore = null,
   avatarUrlFor,
   notify,
   logger,
@@ -42,6 +43,7 @@ export function bindConversationSessionSurface({
     setConversations,
     getUser,
     getPreferences: getPrivacyPreferences,
+    getE2EMessageStore: () => e2eMessageStore,
     getActiveConversation,
     avatarUrlFor,
     logger,
@@ -82,6 +84,10 @@ export function bindConversationSessionSurface({
     logger
   });
   container?.value?.('conversationState', conversationState);
+  const unsubscribeE2EPreviewEvents = ['received', 'sent'].map(eventName =>
+    events?.on?.(eventName, message => conversationState.noteE2EMessage(message))
+  ).filter(Boolean);
+  lifecycle?.add?.(() => unsubscribeE2EPreviewEvents.forEach(unsubscribe => unsubscribe?.()));
   // Startup list load waits for this projection before painting, so the first
   // visible order already reflects last-message activity.
   conversationList.hydrateActivity = ids => conversationState.hydrateActivity(ids);
