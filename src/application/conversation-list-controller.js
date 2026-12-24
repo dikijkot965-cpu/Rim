@@ -219,6 +219,9 @@ export class ConversationListController {
   }
 
   async refresh({ resolvePeers = true } = {}) {
+    // Do not let profile/realtime refreshes supersede the first-paint token
+    // while authoritative peer identity and activity lookups are pending.
+    if (this.pendingFirstPaintToken != null) return this.getConversations?.() || [];
     const token = ++this.renderToken;
     const conversations = this.getConversations?.() || [];
     const user = this.getUser?.();
