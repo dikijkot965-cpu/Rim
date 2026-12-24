@@ -509,6 +509,32 @@ test('stale avatar requests release their pending lock for the next render token
   assert.equal(avatar.dataset.rimAvatarReady, '1');
 });
 
+test('older avatar request cannot clear a newer render token pending request', async () => {
+  const pending = [];
+  let image;
+  const doc = { createElement: () => (image = { style: {}, complete: false }) };
+  const avatar = new FakeNode();
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: () => new Promise(resolve => pending.push(resolve)),
+    logger: { warn() {} }, documentRef: doc, windowRef: {}
+  });
+  const peer = { id: 'peer', avatar_path: 'p.png' };
+  controller.renderToken = 1;
+  const first = controller.paintAvatar(avatar, peer, 'Peer', 1);
+  controller.renderToken = 2;
+  const second = controller.paintAvatar(avatar, peer, 'Peer', 2);
+  pending[0]('https://cdn.example/old.png');
+  await first;
+  assert.equal(avatar.dataset.rimAvatarPendingToken, '2');
+  pending[1]('https://cdn.example/new.png');
+  await second;
+  assert.equal(avatar.dataset.rimAvatarPendingToken, '2');
+  image.onload();
+  assert.equal(avatar.dataset.rimAvatarReady, '1');
+  assert.equal(avatar.dataset.rimAvatarPendingToken, undefined);
+});
+
 test('group and channel avatars are hydrated alongside direct-chat avatars', async () => {
   const requests = [];
   const makeRow = id => {
