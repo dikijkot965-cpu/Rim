@@ -440,7 +440,7 @@ export class ConversationListController {
     const visible = String(currentlyVisible || '').trim();
     if (!resolved && visible
       && !['Личная переписка', 'Секретный чат', 'Групповая беседа', 'Канал', 'Загрузка собеседника…'].includes(visible)
-      && !/^@[\\p{L}\\p{N}_.-]+$/u.test(visible)) {
+      && !visible.startsWith('@')) {
       return visible.slice(0, 100);
     }
     if (secret) return 'Секретный чат';
