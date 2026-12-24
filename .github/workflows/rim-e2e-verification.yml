@@ -45,4 +45,4 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Verify E2E protocol, scope authorization, local history, encrypted offline queue, media, UI and two-account relay-adapter paths
-        run: node --test --test-concurrency=1 tests/e2e-*.test.js tests/manual-e2e-supabase-relay-two-account.mjs tests/message-command-service.test.js tests/message-list-renderer.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js
+        run: node scripts/sync-typescript-runtime.mjs && node --test --test-concurrency=1 tests/e2e-*.test.js tests/manual-e2e-supabase-relay-two-account.mjs tests/message-command-service.test.js tests/message-list-renderer.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js
