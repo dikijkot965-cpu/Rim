@@ -371,6 +371,7 @@ const sessionSurface = bindConversationSessionSurface({
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
   getMessages: legacy.getMessages,
+  e2eMessageStore,
   avatarUrlFor,
   applyPeerAvatar,
   getHeaderSequence: () => headerSequence,
