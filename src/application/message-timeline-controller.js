@@ -23,11 +23,7 @@ export class MessageTimelineController {
     this.generation = 0;
     this.subscriptionEpoch = 0;
     this.hasOlder = false;
-    this.hasNewer = false;
-    this.historyWindows = new Map();
-    this.activeHistoryWindowIds = new Map();
     this.loadingOlderConversationIds = new Set();
-    this.loadingNewerConversationIds = new Set();
     this.realtimeSequence = 0;
     this.realtimeJournal = [];
     this.memoryTimelineCache = new Map();
@@ -46,75 +42,6 @@ export class MessageTimelineController {
   }
 
   clearMemoryCache() { this.memoryTimelineCache.clear(); }
-
-  historyWindowKey(conversation, userId = this.getUser?.()?.id) {
-    return userId && conversation?.id ? String(userId) + ':' + String(conversation.id) : null;
-  }
-
-  activeHistoryWindow(conversation = this.getConversation(), userId = this.getUser?.()?.id) {
-    const key = this.historyWindowKey(conversation, userId);
-    if (!key) return null;
-    const activeId = this.activeHistoryWindowIds.get(key);
-    return (this.historyWindows.get(key) || []).find(window => window.id === activeId) || null;
-  }
-
-  rememberHistoryWindow(conversation, rows, { hasOlder = false, hasNewer = false, anchorId = null } = {}, userId = this.getUser?.()?.id) {
-    const key = this.historyWindowKey(conversation, userId);
-    if (!key || !Array.isArray(rows) || !rows.length) return null;
-    const ordered = rows.slice().sort((a, b) =>
-      new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() ||
-      String(a.id).localeCompare(String(b.id)));
-    const serverRows = ordered.filter(row => row?._rimLocalOnly !== true);
-    const first = serverRows[0] || ordered[0];
-    const last = serverRows.at(-1) || ordered.at(-1);
-    const startCursor = messageCursor(first);
-    const endCursor = messageCursor(last);
-    const compare = (a, b) => {
-      if (!a || !b) return 0;
-      const delta = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      return delta || String(a.id).localeCompare(String(b.id));
-    };
-    const overlaps = (left, right) => !left.startCursor || !left.endCursor || !right.startCursor || !right.endCursor ||
-      (compare(left.endCursor, right.startCursor) >= 0 && compare(right.endCursor, left.startCursor) >= 0);
-    const incoming = {
-      id: String(anchorId || `window:${startCursor?.id || first.id}:${endCursor?.id || last.id}`),
-      startCursor, endCursor, hasOlder: hasOlder === true, hasNewer: hasNewer === true,
-      rows: ordered, updatedAt: Date.now()
-    };
-    const windows = (this.historyWindows.get(key) || []).slice();
-    const overlapIndex = windows.findIndex(window => overlaps(window, incoming));
-    let active = incoming;
-    if (overlapIndex >= 0) {
-      const previous = windows[overlapIndex];
-      const byId = new Map([...previous.rows, ...incoming.rows].map(row => [String(row.id), row]));
-      const mergedRows = [...byId.values()].sort((a, b) =>
-        new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() ||
-        String(a.id).localeCompare(String(b.id)));
-      const startOrder = compare(incoming.startCursor, previous.startCursor);
-      const endOrder = compare(incoming.endCursor, previous.endCursor);
-      active = {
-        ...previous,
-        startCursor: startOrder < 0 ? incoming.startCursor : previous.startCursor,
-        endCursor: endOrder > 0 ? incoming.endCursor : previous.endCursor,
-        hasOlder: startOrder < 0 ? incoming.hasOlder : startOrder === 0 ? previous.hasOlder || incoming.hasOlder : previous.hasOlder,
-        hasNewer: endOrder > 0 ? incoming.hasNewer : endOrder === 0 ? previous.hasNewer || incoming.hasNewer : previous.hasNewer,
-        rows: mergedRows, updatedAt: Date.now()
-      };
-      windows[overlapIndex] = active;
-    } else {
-      windows.push(incoming);
-    }
-    while (windows.length > 20) {
-      const removable = windows.findIndex(window => window.id !== active.id);
-      if (removable < 0) break;
-      windows.splice(removable, 1);
-    }
-    this.historyWindows.set(key, windows);
-    this.activeHistoryWindowIds.set(key, active.id);
-    this.hasOlder = active.hasOlder;
-    this.hasNewer = active.hasNewer;
-    return active;
-  }
 
   isRequestCurrent(conversation, generation, userId) {
     return generation === this.generation
@@ -169,8 +96,6 @@ export class MessageTimelineController {
     this.setMessages(rows);
     this.rememberRows(conversation, rows, userId);
     this.hasOlder = result.value.length === this.pageSize;
-    this.hasNewer = false;
-    this.rememberHistoryWindow(conversation, rows, { hasOlder: this.hasOlder, hasNewer: false }, userId);
     await this.render();
     void this.persistOfflineRows(rows, conversation, userId).catch(error => this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) }));
   }
@@ -182,7 +107,6 @@ export class MessageTimelineController {
     // A history request for the previous chat may still be in flight. It must not
     // lock pagination for the newly selected conversation.
     this.hasOlder = false;
-    this.hasNewer = false;
     const sequenceAtStart = this.realtimeSequence;
     const userId = String(this.getUser?.()?.id || '');
     const remembered = this.memoryTimelineCache.get(this.memoryCacheKey(conversation, userId));
@@ -208,9 +132,8 @@ export class MessageTimelineController {
     }
     if (cached?.length) {
       if (!this.isRequestCurrent(conversation, generation, userId)) return;
-      this.setMessages(cached); this.hasOlder = cached.length >= this.pageSize; this.hasNewer = false; this.offlineFallback = false;
+      this.setMessages(cached); this.hasOlder = false; this.offlineFallback = false;
       this.rememberRows(conversation, cached, userId);
-      this.rememberHistoryWindow(conversation, cached, { hasOlder: this.hasOlder, hasNewer: false }, userId);
       await this.render();
       // Do not hold the conversation-open flow for a network refresh once a
       // usable snapshot is visible. The server result reconciles in the background.
@@ -240,9 +163,8 @@ export class MessageTimelineController {
       if (!this.isRequestCurrent(conversation, generation, userId)) return;
       if (!cached?.length) throw result.error;
       if (!this.isRequestCurrent(conversation, generation, userId)) return;
-      this.setMessages(cached); this.hasOlder = cached.length >= this.pageSize; this.hasNewer = false; this.offlineFallback = true;
+      this.setMessages(cached); this.hasOlder = false; this.offlineFallback = true;
       this.rememberRows(conversation, cached, userId);
-      this.rememberHistoryWindow(conversation, cached, { hasOlder: this.hasOlder, hasNewer: false }, userId);
       await this.render();
       return cached;
     }
@@ -252,8 +174,6 @@ export class MessageTimelineController {
     if (!this.isRequestCurrent(conversation, generation, userId)) return;
     this.setMessages(rows); this.rememberRows(conversation, rows, userId);
     this.hasOlder = result.value.length === this.pageSize;
-    this.hasNewer = false;
-    this.rememberHistoryWindow(conversation, rows, { hasOlder: this.hasOlder, hasNewer: false }, userId);
     await this.render();
     // Offline cache is an optimization, never a prerequisite for showing server history.
     // A stalled IndexedDB transaction must not leave the chat on its loading screen.
@@ -281,8 +201,6 @@ export class MessageTimelineController {
       const rows = merged.slice(Math.max(0, index - halfWindow), Math.min(merged.length, index + halfWindow + 1));
       this.setMessages(rows);
       this.hasOlder = false;
-      this.hasNewer = false;
-      this.rememberHistoryWindow(conversation, rows, { hasOlder: false, hasNewer: false, anchorId: target.id }, userId);
       await this.render();
       return rows;
     }
@@ -293,8 +211,6 @@ export class MessageTimelineController {
     if (!this.isRequestCurrent(conversation, generation, userId)) return [];
     this.setMessages(rows);
     this.hasOlder = result.value.hasOlder === true;
-    this.hasNewer = result.value.hasNewer === true;
-    this.rememberHistoryWindow(conversation, rows, { hasOlder: this.hasOlder, hasNewer: this.hasNewer, anchorId: target.id }, userId);
     await this.render();
     void this.persistOfflineRows(rows, conversation, userId).catch(error => {
       this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId: conversation.id, message: error?.message || String(error) });
@@ -329,7 +245,6 @@ export class MessageTimelineController {
       if (!this.isRequestCurrent(conversation, generation, userId)) return [];
       this.setMessages(merged);
       this.hasOlder = result.value.length === this.pageSize;
-      this.rememberHistoryWindow(conversation, merged, { hasOlder: this.hasOlder, hasNewer: this.hasNewer }, userId);
       await this.render();
       void this.persistOfflineRows(merged, conversation, userId).catch(error => {
         this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) });
@@ -338,43 +253,6 @@ export class MessageTimelineController {
       return older;
     } finally {
       this.loadingOlderConversationIds.delete(conversationId);
-    }
-  }
-
-  async loadNewer() {
-    const conversation = this.getConversation();
-    const conversationId = conversation?.id == null ? null : String(conversation.id);
-    const rows = this.getMessages() || [];
-    const serverRows = rows.filter(row => row?._rimLocalOnly !== true);
-    const cursor = messageCursor(serverRows.at(-1));
-    if (!conversationId || !cursor || !this.hasNewer || this.loadingNewerConversationIds.has(conversationId)) return [];
-    this.loadingNewerConversationIds.add(conversationId);
-    const generation = this.generation;
-    const userId = String(this.getUser?.()?.id ?? '');
-    const box = this.documentRef?.getElementById?.('messages');
-    const oldHeight = box?.scrollHeight || 0;
-    const oldTop = box?.scrollTop || 0;
-    try {
-      const result = await this.repository.getAfter(conversationId, cursor, { limit: this.pageSize });
-      if (!this.isRequestCurrent(conversation, generation, userId)) return [];
-      if (!result.ok) throw result.error;
-      const currentRows = this.getMessages() || rows;
-      const byId = new Map(currentRows.map(row => [String(row.id), row]));
-      for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
-      const merged = await this.mergeLocalRows([...byId.values()].sort((a, b) =>
-        new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime() ||
-        String(a.id).localeCompare(String(b.id))), conversation);
-      if (!this.isRequestCurrent(conversation, generation, userId)) return [];
-      this.setMessages(merged);
-      this.hasNewer = result.value.length === this.pageSize;
-      this.rememberHistoryWindow(conversation, merged, { hasOlder: this.hasOlder, hasNewer: this.hasNewer }, userId);
-      await this.render();
-      void this.persistOfflineRows(merged, conversation, userId).catch(error =>
-        this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) }));
-      if (box && this.isRequestCurrent(conversation, generation, userId)) box.scrollTop = oldTop + (box.scrollHeight - oldHeight);
-      return result.value;
-    } finally {
-      this.loadingNewerConversationIds.delete(conversationId);
     }
   }
 

@@ -50,7 +50,9 @@ test('text send persists sender, conversation, reply and topic then refreshes', 
   const { service, state } = fixture();
   const result = await service.sendText('  Привет  ');
   assert.equal(result.ok, true);
-  assert.deepEqual(state.inserted[0], { conversation_id: 'conversation-1', sender_id: 'user-1', body: 'Привет', reply_to_message_id: 'reply-1', topic_id: 'topic-1' });
+  const { client_message_id, ...insertedPayload } = state.inserted[0];
+  assert.deepEqual(insertedPayload, { conversation_id: 'conversation-1', sender_id: 'user-1', body: 'Привет', reply_to_message_id: 'reply-1', topic_id: 'topic-1' });
+  assert.match(client_message_id, /^[0-9a-f-]{36}$/i);
   assert.equal(state.cleared, 1);
   assert.equal(state.reloads, 1);
 });
@@ -101,6 +103,13 @@ test('image send uploads a MIME-derived safe extension and inserts matching path
   assert.equal(state.uploads[0].options.upsert, false);
   assert.equal(state.cleared, 1);
   assert.equal(state.reloads, 1);
+});
+
+test('online plaintext sends carry a caller-stable client_message_id', async () => {
+  const { service, state } = fixture();
+  const result = await service.sendText('Привет', { clientMessageId: 'stable-online-send-1' });
+  assert.equal(result.ok, true);
+  assert.equal(state.inserted[0].client_message_id, 'stable-online-send-1');
 });
 
 test('E2E image send fails closed before Storage upload until the server policy is enabled', async () => {

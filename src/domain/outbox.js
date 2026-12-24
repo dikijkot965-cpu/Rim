@@ -3,8 +3,6 @@
  * Persistence and network live outside this module.
  */
 
-import { createClientMessageId, normalizeClientMessageId } from './message.js';
-
 export const OUTBOX_STATUSES = Object.freeze([
   'pending',
   'sending',
@@ -23,9 +21,8 @@ export function createOutboxItem(input = {}) {
   if (!userId) return { ok: false, error: 'Не удалось определить владельца очереди сообщений.' };
   if (!conversationId) return { ok: false, error: 'Нет conversationId для outbox.' };
   if (!body) return { ok: false, error: 'Пустое тело нельзя ставить в очередь.' };
-  let id;
-  try { id = normalizeClientMessageId(input.clientMessageId || input.id || `obx_${createClientMessageId()}`); }
-  catch (error) { return { ok: false, error: error?.message || 'Не удалось создать безопасный ID сообщения.' }; }
+  const generatedId = globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+  const id = String(input.id || `obx_${generatedId}`);
   return {
     ok: true,
     value: Object.freeze({

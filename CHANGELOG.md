@@ -1,3 +1,12 @@
+## 2026-12-24 — Message delivery identity and sparse history windows
+
+- Added secure, validated `client_message_id` generation for normal online sends and preserved the same operation ID when a failed send moves into either plaintext or E2E outbox.
+- Extended `MessageRepository.insert` to use the existing `(sender_id, client_message_id)` unique index for every message insert, resolve duplicate acknowledgements, and reject reuse of an operation ID with a different immutable payload.
+- Applied the stable ID contract to direct message inserts used by forwarding and plaintext voice-message creation.
+- Added forward pagination (`getAfter` / `loadNewer`) and retained bounded, account-scoped disjoint history windows when jumping to arbitrary messages. Overlapping windows are merged; older and newer boundaries remain independently tracked.
+- Confirmed the production database already has the required unique index, message RLS, private `chat-files` bucket, E2E-only `.bin` upload guard, member-scoped E2E object read policy, and active JWT-verified `rim-e2e-relay` function. No production migration or deployment was applied.
+- E2E local message search already runs against the encrypted local store and does not send plaintext search terms to Supabase. E2E forwarding and reactions remain blocked until encrypted event and media re-encryption contracts are implemented.
+
 ## 2026-12-20 — Staged bank deposit and loan contract API
 
 - Added validated BankingService commands and Supabase RPC adapters for deposit opening/closure, loan applications and review, installment reads, repayments and eligible early payoff.
