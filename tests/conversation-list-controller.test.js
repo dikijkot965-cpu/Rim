@@ -703,11 +703,11 @@ test('conversation list hydrates peer identity and message activity concurrently
 
 
 test('realtime render requests are held until first chat-list hydration completes', () => {
-  let queried = 0;
+  let created = 0;
+  let appended = 0;
   const list = {
-    querySelectorAll() { queried += 1; return []; },
-    children: [],
-    appendChild() {},
+    children: { length: 0, [Symbol.iterator]: function* () {} },
+    appendChild() { appended += 1; },
     insertBefore() {},
     removeChild() {},
     querySelector() { return null; }
@@ -720,14 +720,17 @@ test('realtime render requests are held until first chat-list hydration complete
     logger: { warn() {} },
     documentRef: {
       getElementById: id => id === 'chatList' ? list : null,
-      createElement: () => new FakeNode()
+      createElement: () => { created += 1; return new FakeNode(); }
     },
     windowRef: {}
   });
+  controller.ensureFavoritesRow = () => {};
+  controller.bindListEvents = () => {};
   controller.pendingFirstPaintToken = 7;
   controller.paintList();
-  assert.equal(queried, 0, 'intermediate realtime paint must be suppressed');
+  assert.equal(created, 0, 'intermediate realtime paint must be suppressed');
   controller.pendingFirstPaintToken = null;
   controller.paintList();
-  assert.equal(queried, 1, 'normal painting resumes after hydration');
+  assert.equal(created, 1, 'normal painting resumes after hydration');
+  assert.equal(appended, 1);
 });
