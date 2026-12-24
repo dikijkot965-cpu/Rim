@@ -8,7 +8,7 @@
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "check": "node scripts/check-project.mjs",
     "check:syntax": "node scripts/check-syntax.mjs",
-    "verify": "npm run check && npm run check:syntax && npm run check:inline-scripts && npm run check:bot-runtime && npm test && npm run test:e2e",
+    "verify": "npm run check && npm run check:syntax && npm run typecheck && npm run check:inline-scripts && npm run check:bot-runtime && npm test && npm run test:e2e",
     "audit:html": "node scripts/audit-innerhtml.mjs",
     "test:e2e": "node scripts/run-e2e.mjs",
     "test:e2e:relay": "node --test tests/manual-e2e-supabase-relay-two-account.mjs",
