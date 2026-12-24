@@ -85,10 +85,10 @@ export class ConversationListController {
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
-      // Keep the previous peer identity available as a fallback while the
-      // authoritative batch lookup is pending. Do not publish the new list
-      // projection until its direct-chat identities have been enriched: other
-      // realtime/render callbacks may run during this await.
+      // Reuse the previous peer identity as a fallback in the new in-memory
+      // projection. The projection is published once, but paint requests are
+      // held by pendingFirstPaintToken until authoritative identity and
+      // activity hydration complete.
       const previousById = new Map((this.getConversations?.() || []).map(chat => [String(chat.id), chat]));
       for (const chat of result.value || []) {
         if (chat?.type !== 'direct' || chat.other_profile || chat.peer_profile) continue;
