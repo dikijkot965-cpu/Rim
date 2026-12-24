@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { PeerAvatarService } from '../src/application/peer-avatar-service.js';
 import { paintDirectPeerHeader } from '../src/application/paint-direct-peer-header.js';
+import { ConversationShellController } from '../src/application/conversation-shell-controller.js';
 import { MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS } from '../src/application/message-list-renderer.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +75,7 @@ test('touch message menu is deferred beyond the synthesized click dispatch', () 
   const pointerUp = source.slice(start, source.indexOf('#clearPointerGesture()', start));
   assert.match(pointerUp, /this\.pendingSheetTimer\s*=\s*setTimeout/);
   assert.match(pointerUp, /MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS/);
-  assert.doesNotMatch(pointerUp, /this\.#openMessageSheet\(start\.id, msg\);/);
+  assert.ok(pointerUp.indexOf('this.pendingSheetTimer = setTimeout') < pointerUp.indexOf('this.#openMessageSheet(start.id, msg)'));
 });
 
 test('mobile chat composer occupies a separate final grid row', () => {
@@ -82,4 +83,34 @@ test('mobile chat composer occupies a separate final grid row', () => {
   assert.match(css, /#chatWindow\.open,[\s\S]*?grid-template-rows:\s*auto minmax\(0,1fr\) max-content!important/);
   assert.match(css, /#chatWindow>#messages\s*\{[\s\S]*?grid-row:\s*2!important[\s\S]*?min-height:\s*0!important[\s\S]*?overflow-y:\s*auto!important/);
   assert.match(css, /#chatWindow>#composerArea\s*\{[\s\S]*?grid-row:\s*3!important[\s\S]*?position:\s*relative!important/);
+});
+
+
+test('reopening the same secret conversation preserves its already painted header avatar', () => {
+  const image = { src: 'https://cdn.example/secret-peer.png' };
+  let clears = 0;
+  const avatar = {
+    dataset: { rimAvatarScope: 'direct:secret-conversation', rimAvatarPeerId: 'peer-secret', rimAvatarAppliedSignature: 'peer-secret:avatars/p.png:' },
+    style: {},
+    querySelector: selector => selector === 'img' ? image : null,
+    replaceChildren() { clears += 1; },
+    setAttribute() {}
+  };
+  const nodes = {
+    chatHeadName: { textContent: '', style: {}, setAttribute() {} },
+    chatHeadStatus: { textContent: '', hidden: false, setAttribute() {} },
+    chatHeadAvatar: avatar
+  };
+  const controller = new ConversationShellController({
+    documentRef: { getElementById: id => nodes[id] || null, querySelector: () => null },
+    windowRef: {}
+  });
+  controller.paintProvisionalHeader({
+    id: 'secret-conversation', type: 'direct', is_secret: true, e2e_mode: 'required',
+    other_profile: { id: 'peer-secret', display_name: 'Защищённый собеседник' }
+  });
+  assert.equal(clears, 0);
+  assert.equal(avatar.querySelector('img'), image);
+  assert.equal(avatar.dataset.rimAvatarScope, 'direct:secret-conversation');
+  controller.dispose();
 });
