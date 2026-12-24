@@ -98,32 +98,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Normalize persisted JSON instead of trusting localStorage's runtime shape. */
-function normalizeStoredItem(value: unknown, ownerId: string): OutboxItem | null {
-  if (!isRecord(value)) return null;
-  if (value.userId !== ownerId || typeof value.id !== 'string' || typeof value.conversationId !== 'string' || typeof value.body !== 'string') return null;
-  if (!value.id || !value.conversationId || !value.body) return null;
-  if (!OUTBOX_STATUSES.includes(value.status as OutboxItem['status'])) return null;
-
-  const status: OutboxItem['status'] = value.status === 'sending' ? 'pending' : value.status as OutboxItem['status'];
-  return {
-    id: value.id as OutboxItem['id'],
-    userId: ownerId,
-    conversationId: value.conversationId,
-    conversationType: String(value.conversationType || ''),
-    conversationIsPrivate: typeof value.conversationIsPrivate === 'boolean' ? value.conversationIsPrivate : null,
-    body: value.body,
-    replyToMessageId: value.replyToMessageId ? String(value.replyToMessageId) : null,
-    topicId: value.topicId ? String(value.topicId) : null,
-    clientCreatedAt: Number(value.clientCreatedAt) || Date.now(),
-    status,
-    attempts: Number(value.attempts) || 0,
-    lastError: value.lastError == null ? null : String(value.lastError),
-    ...(Number.isFinite(Number(value.sentAt)) ? { sentAt: Number(value.sentAt) } : {}),
-    ...(Number.isFinite(Number(value.nextAttemptAt)) ? { nextAttemptAt: Number(value.nextAttemptAt) } : {})
-  };
-}
-
 /**
  * Local outbox for text messages when the network fails or the device is offline.
  * Flush is idempotent per item id; successful items are dropped from storage.
@@ -182,8 +156,10 @@ export class MessageOutboxService {
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) throw new Error('Некорректный формат очереди сообщений.');
       return parsed
-        .map(item => normalizeStoredItem(item, ownerId))
-        .filter((item): item is OutboxItem => item !== null);
+        .filter((item): item is Record<string, unknown> =>
+          isRecord(item) && item.userId === ownerId && Boolean(item.id) && Boolean(item.conversationId) && Boolean(item.body)
+        )
+        .map(item => (item.status === 'sending' ? { ...item, status: 'pending' } : item) as unknown as OutboxItem[])[0] as unknown as OutboxItem[];
     } catch (error: unknown) {
       this.logger?.warn?.('outbox.read.failed', { ownerId, message: error instanceof Error ? error.message : String(error) });
       return [];
