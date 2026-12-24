@@ -1,19 +1,23 @@
 /**
  * Owns the active-conversation selection transition.
- * The legacy opener remains responsible for its established DOM rendering, while
- * this controller is the single application-level writer for active conversation
- * state and reply-target reset. Tokens prevent older navigation attempts from
- * committing after a newer selection has started.
+ * The legacy opener remains responsible for DOM rendering; this controller is
+ * the single application-level writer for active conversation state and reply-target reset.
  */
 export class ConversationNavigationController {
+  getActiveConversation;
+  setActiveConversation;
+  setReplyTarget;
+  onCommit;
+  logger;
+  sequence = 0;
+  disposed = false;
+
   constructor({ getActiveConversation, setActiveConversation, setReplyTarget, onCommit, logger } = {}) {
     this.getActiveConversation = getActiveConversation || (() => null);
     this.setActiveConversation = setActiveConversation || (() => {});
     this.setReplyTarget = setReplyTarget || (() => {});
     this.onCommit = onCommit || (() => {});
     this.logger = logger;
-    this.sequence = 0;
-    this.disposed = false;
   }
 
   begin(conversationId) {
