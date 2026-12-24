@@ -64,7 +64,8 @@ type WindowPort = {
 };
 
 type AuthSession = { readonly user?: { readonly id?: string | null } | null } | null;
-type AuthRegistration = { readonly data?: { readonly subscription?: { unsubscribe?: () => void } | null } | null };
+type AuthSubscription = { unsubscribe?: () => void };
+type AuthRegistration = { readonly data?: { readonly subscription?: AuthSubscription | null } | null };
 type AuthClient = {
   onAuthStateChange?: (callback: (event: string, session: AuthSession) => void) => AuthRegistration;
 };
@@ -136,7 +137,7 @@ export class MessageOutboxService {
   private readonly getUserId: () => unknown;
   private flushing = false;
   private authSource: AuthClient | null = null;
-  private authSubscription: AuthRegistration['data'] extends infer _T ? { unsubscribe?: () => void } | null : never = null;
+  private authSubscription: AuthSubscription | null = null;
   private readonly _onOnline: () => void;
 
   constructor({
