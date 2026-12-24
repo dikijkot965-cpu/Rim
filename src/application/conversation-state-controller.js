@@ -190,7 +190,9 @@ export class ConversationStateController {
         if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
       }
 
+      const hydratedIds = new Set(ids);
       for (const chat of eligibleRows) {
+        if (!hydratedIds.has(String(chat.id))) continue;
         const message = latest.get(String(chat.id));
         chat._rimLastMessagePreviewResolved = true;
         if (!message) continue;
