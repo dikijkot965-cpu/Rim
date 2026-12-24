@@ -314,9 +314,9 @@ export class MessageTimelineController {
     this.loadingOlderConversationIds.add(conversationId);
     const generation = this.generation;
     const userId = String(this.getUser?.()?.id ?? '');
-    const box = this.documentRef?.getElementById?.('messages');
-    const oldHeight = box?.scrollHeight || 0;
-    const oldTop = box?.scrollTop || 0;
+    // MessageListRenderer owns scroll anchoring across timeline DOM updates.
+    // Do not also apply a scrollHeight delta here: that would correct the same
+    // prepend twice and move the reader away from the visible message.
     try {
       const result = await this.repository.getBefore(conversationId, cursor, { limit: this.pageSize });
       if (!this.isRequestCurrent(conversation, generation, userId)) return [];
@@ -334,7 +334,6 @@ export class MessageTimelineController {
       void this.persistOfflineRows(merged, conversation, userId).catch(error => {
         this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) });
       });
-      if (box && this.isRequestCurrent(conversation, generation, userId)) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
       return older;
     } finally {
       this.loadingOlderConversationIds.delete(conversationId);
@@ -351,9 +350,8 @@ export class MessageTimelineController {
     this.loadingNewerConversationIds.add(conversationId);
     const generation = this.generation;
     const userId = String(this.getUser?.()?.id ?? '');
-    const box = this.documentRef?.getElementById?.('messages');
-    const oldHeight = box?.scrollHeight || 0;
-    const oldTop = box?.scrollTop || 0;
+    // Appending is incremental in MessageListRenderer and must not be
+    // followed by a second scroll-height correction in the controller.
     try {
       const result = await this.repository.getAfter(conversationId, cursor, { limit: this.pageSize });
       if (!this.isRequestCurrent(conversation, generation, userId)) return [];
@@ -371,7 +369,6 @@ export class MessageTimelineController {
       await this.render();
       void this.persistOfflineRows(merged, conversation, userId).catch(error =>
         this.logger?.warn?.('messages.offline_cache.persist.failed', { conversationId, message: error?.message || String(error) }));
-      if (box && this.isRequestCurrent(conversation, generation, userId)) box.scrollTop = oldTop + (box.scrollHeight - oldHeight);
       return result.value;
     } finally {
       this.loadingNewerConversationIds.delete(conversationId);
