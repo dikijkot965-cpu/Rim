@@ -504,7 +504,7 @@ test('a short Android touch tap opens the message action sheet without waiting f
 });
 
 
-test('same-chat full rerender preserves the first visible message anchor while reading history', async () => {
+test('same-chat full rerender preserves the reading position while reading history', async () => {
   let html = '';
   let scrollTop = 0;
   const positions = { m1: 0, m2: 200, m3: 400 };
@@ -556,8 +556,6 @@ test('same-chat full rerender preserves the first visible message anchor while r
 
   await renderer.render();
   scrollTop = 220;
-  const previousAnchorTop = box.querySelectorAll('.message[data-id]').find(node => node.dataset.id === 'm2').getBoundingClientRect().top;
-
   renderer.hasRenderedTimeline = false; // simulate a same-chat profile refresh invalidating the DOM cache
   positions.m2 = 260;
   await renderer.render();
