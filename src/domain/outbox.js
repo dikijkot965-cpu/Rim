@@ -1,4 +1,9 @@
 /**
+ * JavaScript compatibility implementation for direct source-serving clients.
+ * The TypeScript module is authoritative; npm check/test/build hooks regenerate
+ * this ESM file from the typed source before validation and production bundling.
+ */
+/**
  * Pure outbox / offline-queue rules for message sends.
  * Persistence and network live outside this module.
  */

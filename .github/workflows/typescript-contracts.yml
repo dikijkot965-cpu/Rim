@@ -1,0 +1,59 @@
+name: RIM TypeScript migration, runtime compatibility and outbox service
+
+on:
+  pull_request:
+    paths:
+      - "src/**/*.ts"
+      - "src/domain/message.js"
+      - "src/domain/outbox.js"
+      - "src/application/message-outbox-service.ts"
+      - "src/application/message-outbox-service.js"
+      - "tests/**/*.typecheck.ts"
+      - "tests/domain-auth-message-98.test.js"
+      - "tests/domain-outbox-118.test.js"
+      - "tests/domain-message-typescript.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/sync-typescript-runtime.mjs"
+      - "tsconfig.json"
+      - ".github/workflows/typescript-contracts.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**/*.ts"
+      - "src/domain/message.js"
+      - "src/domain/outbox.js"
+      - "src/application/message-outbox-service.ts"
+      - "src/application/message-outbox-service.js"
+      - "tests/**/*.typecheck.ts"
+      - "tests/domain-auth-message-98.test.js"
+      - "tests/domain-outbox-118.test.js"
+      - "tests/domain-message-typescript.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/sync-typescript-runtime.mjs"
+      - "tsconfig.json"
+      - ".github/workflows/typescript-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.12.0
+      - name: Install exact locked runtime build dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run pinned TypeScript compiler
+        run: npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json
+      - name: Execute committed JavaScript compatibility entrypoints
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js
+      - name: Generate runtime-compatible JavaScript from the TypeScript sources
+        run: node scripts/sync-typescript-runtime.mjs
+      - name: Execute generated TypeScript runtime entrypoints
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js

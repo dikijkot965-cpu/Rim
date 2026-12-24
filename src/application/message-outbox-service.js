@@ -1,3 +1,8 @@
+/**
+ * JavaScript compatibility implementation for direct source-serving clients.
+ * The TypeScript module is authoritative; npm check/test/build hooks regenerate
+ * this ESM file from the typed source before validation and production bundling.
+ */
 import { Err, Ok } from '../core/result.js';
 import {
   createOutboxItem,

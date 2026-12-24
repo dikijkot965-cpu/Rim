@@ -1,10 +1,15 @@
 /**
+ * JavaScript compatibility implementation for direct source-serving clients.
+ * The TypeScript module is authoritative; npm check/test/build hooks regenerate
+ * this ESM file from the typed source before validation and production bundling.
+ */
+/**
  * Pure message domain rules — no DOM, no Supabase.
  */
 export const MESSAGE_BODY_MAX_LENGTH = 4000;
 export const MESSAGE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-/** @typedef {string & { readonly __brand: 'RimClientMessageId' }} RimClientMessageId */
+/** @typedef {string & { readonly __brand: 'ClientMessageId' }} RimClientMessageId */
 
 /** @param {Crypto|undefined} cryptoRef @returns {RimClientMessageId} */
 export function createClientMessageId(cryptoRef = globalThis.crypto) {
