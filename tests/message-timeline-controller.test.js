@@ -13,7 +13,8 @@ function fixture() {
       async removeChannel() {}
     },
     async getLatest(id) { queries.push(id); return { ok: true, value: [{ id: 'm1', conversation_id: id, body: 'from-db', created_at: '2026-11-13T10:00:00Z' }] }; },
-    async getBefore() { return { ok: true, value: [] }; }
+    async getBefore() { return { ok: true, value: [] }; },
+    async getAfter() { return { ok: true, value: [] }; }
   };
   const controller = new MessageTimelineController({ repository, getConversation: () => conversation, getMessages: () => rows, setMessages: value => { rows = value; }, render: async () => {}, logger: { warn() {} } });
   return { controller, get rows() { return rows; }, set conversation(value) { conversation = value; }, queries, emit(payload) { realtimeHandler?.(payload); } };
@@ -71,6 +72,33 @@ test('an older-page request for the previous chat does not block pagination in t
   releaseFirst({ ok: true, value: [{ id: 'c1-old', conversation_id: 'c1', created_at: '2026-11-13T10:00:00Z' }] });
   await first;
   assert.equal(f.controller.loadingOlder, false);
+});
+
+test('around windows retain independent sparse segments and support forward pagination', async () => {
+  const f = fixture();
+  f.controller.repository.getAround = async (_id, target) => ({
+    ok: true,
+    value: {
+      rows: [{ id: target.id, conversation_id: 'c1', created_at: target.created_at }],
+      hasOlder: true,
+      hasNewer: true
+    }
+  });
+  await f.controller.loadAround({ id: 'old-hit', conversation_id: 'c1', created_at: '2026-11-01T10:00:00Z' });
+  await f.controller.loadAround({ id: 'new-hit', conversation_id: 'c1', created_at: '2026-11-20T10:00:00Z' });
+  const windows = f.controller.historyWindows.get('undefined:c1') || f.controller.historyWindows.get(':c1') || [...f.controller.historyWindows.values()][0];
+  assert.equal([...f.controller.historyWindows.values()][0].length, 2);
+  assert.equal(f.controller.hasOlder, true);
+  assert.equal(f.controller.hasNewer, true);
+  let afterCalls = 0;
+  f.controller.repository.getAfter = async () => {
+    afterCalls += 1;
+    return { ok: true, value: [{ id: 'next', conversation_id: 'c1', created_at: '2026-11-20T10:01:00Z' }] };
+  };
+  const newer = await f.controller.loadNewer();
+  assert.equal(afterCalls, 1);
+  assert.equal(newer[0].id, 'next');
+  assert.ok(f.rows.some(row => row.id === 'next'));
 });
 
 test('page size is bounded to a safe integer range', () => {
