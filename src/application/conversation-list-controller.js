@@ -153,9 +153,10 @@ export class ConversationListController {
     const peerId = peer?.id == null ? '' : String(peer.id);
     const signature = `${peerId}:${peer?.avatar_path || ''}:${peer?.avatar_url || ''}`;
     if (node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarReady === '1') return;
-    if (node.dataset.rimAvatarPendingSignature === signature) return;
+    if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token)) return;
     node.dataset.rimAvatarSignature = signature;
     node.dataset.rimAvatarPendingSignature = signature;
+    node.dataset.rimAvatarPendingToken = String(token);
     node.dataset.rimAvatarReady = '0';
     const displayedPeerId = String(node.dataset.rimPeerId || '');
     if (displayedPeerId !== peerId) {
@@ -166,12 +167,16 @@ export class ConversationListController {
     try { src = await this.avatarUrlFor(peer); }
     catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error?.message }); }
     if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) {
-      if (node.dataset.rimAvatarPendingSignature === signature) delete node.dataset.rimAvatarPendingSignature;
+      if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token)) {
+        delete node.dataset.rimAvatarPendingSignature;
+        delete node.dataset.rimAvatarPendingToken;
+      }
       return;
     }
     if (!src) {
       if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
       delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingToken;
       node.dataset.rimPeerId = peerId;
       node.dataset.rimAvatarReady = '1';
       return;
@@ -183,13 +188,14 @@ export class ConversationListController {
     image.decoding = 'async';
     image.referrerPolicy = 'no-referrer';
     image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
-    const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature;
+    const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token);
     image.onload = () => {
       if (!current()) return;
       node.replaceChildren(image);
       node.dataset.rimPeerId = peerId;
       node.dataset.rimAvatarReady = '1';
       delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingToken;
     };
     image.onerror = () => {
       if (!current()) return;
