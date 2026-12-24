@@ -144,7 +144,7 @@ test('call affordance is isolated from search and overflow and legacy pin contro
 });
 
 test('winter theme cache keys and full application palette are published', () => {
-  assert.match(html, /rim\.css\?v=20261221-rim-regression-repair-1/);
+  assert.match(html, /rim\.css\?v=20261224-mobile-popup-1/);
   assert.match(html, /rim-seasonal-ui\.css\?v=20261219-rim-winter-ui-4/);
   assert.match(html, /rim-ui-finish\.css\?v=20261219-rim-winter-ui-4/);
   assert.match(html, /rim-app\.bundle\.js\?v=[^"' ]+/);
