@@ -285,6 +285,18 @@ button:disabled {
  color:var(--gold2);
 }
 
+/* Blur only preview text; timestamp and delivery ticks remain crisp. */
+.chat-item-preview.rim-preview-blurred {
+ color:transparent !important;
+ text-shadow:0 0 5px var(--muted);
+ user-select:none;
+ -webkit-user-select:none;
+}
+.chat-item-preview.rim-preview-blurred::after {
+ color:var(--gold2);
+ text-shadow:none;
+
+
 .chat-window {
  display:none;
  flex:1;
