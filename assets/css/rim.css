@@ -3853,3 +3853,45 @@ body.rim-cf-viewer-open{overflow:hidden}
 /* Keep the Android/iOS safe-area strip on the active theme, not the browser default. */
 html,body,#app{background-color:var(--bg)}
 body::after{content:"";position:fixed;z-index:2147482999;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--bg);pointer-events:none}
+
+
+/* Mobile chat viewport contract: timeline scrolls, composer remains at the bottom. */
+#chatWindow.open,
+#chatWindow.mobile-active{
+  box-sizing:border-box!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+  flex-direction:column!important;
+}
+@media(max-width:759px){
+  #chatWindow.mobile-active{
+    height:100%!important;
+    inset:0!important;
+    display:flex!important;
+  }
+}
+#chatWindow>.chat-head{order:0;flex:0 0 auto!important;min-height:58px}
+#chatWindow>#messages{
+  order:1;
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+#chatWindow>#composerArea{
+  order:2;
+  flex:0 0 auto!important;
+  position:relative!important;
+  inset:auto!important;
+  width:100%;
+  max-width:100%;
+  margin-top:0!important;
+  z-index:6;
+  transform:none!important;
+}
+#chatWindow>#composerArea>.composer{min-width:0}
+#chatWindow>#composerArea .composer-input-wrap{min-width:0;flex:1 1 0}
+#chatWindow>#composerArea .composer-input{max-height:min(120px,24dvh)!important}
