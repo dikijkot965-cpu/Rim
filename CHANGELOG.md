@@ -1,3 +1,10 @@
+## 2026-12-25 — E2E device-link CORS repair
+
+- Add `x-client-info` to the browser CORS allowlist for `rim-e2e-device-link`.
+- Supabase JS sends `x-client-info` on browser requests. The deployed function previously returned a successful OPTIONS response without allowing that header, so the browser could block the following POST before it reached the function.
+- Add a regression test that checks the device-link and E2E relay CORS contracts.
+- No Signal protocol, ciphertext format, JWT verification, device authorization, or database policy changes.
+
 ## 2026-12-24 — Message delivery identity and sparse history windows
 
 - Added secure, validated `client_message_id` generation for normal online sends and preserved the same operation ID when a failed send moves into either plaintext or E2E outbox.
