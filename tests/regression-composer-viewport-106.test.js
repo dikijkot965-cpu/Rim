@@ -29,3 +29,11 @@ test('bootstrap dual-binds composer and viewport', () => {
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
 });
+
+
+test('mobile chat composer is the final fixed flex sibling below the scrolling timeline', () => {
+  const css = readFileSync(join(root, 'assets/css/rim.css'), 'utf8');
+  assert.match(css, /#chatWindow>#messages\s*\{[\s\S]*?flex:\s*1 1 0!important/);
+  assert.match(css, /#chatWindow>#composerArea\s*\{[\s\S]*?order:\s*2[\s\S]*?flex:\s*0 0 auto!important/);
+  assert.match(css, /#chatWindow\.mobile-active\s*\{[\s\S]*?height:\s*100%!important/);
+});
