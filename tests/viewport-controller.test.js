@@ -108,3 +108,41 @@ test('viewport update does not move a user who is reading older messages', () =>
   assert.equal(messages.scrollTop, 100);
   controller.dispose();
 });
+
+
+test('visual viewport panning never changes the message timeline scroll position', () => {
+  const values = new Map();
+  const style = {
+    getPropertyValue: key => values.get(key) || '',
+    setProperty: (key, value) => values.set(key, value),
+    removeProperty: key => values.delete(key)
+  };
+  const inputListeners = new Map();
+  const input = {
+    addEventListener(name, callback) { inputListeners.set(name, callback); },
+    removeEventListener(name) { inputListeners.delete(name); }
+  };
+  const messages = { scrollHeight: 1400, scrollTop: 180, clientHeight: 500 };
+  const documentRef = {
+    activeElement: input,
+    documentElement: { style },
+    getElementById: id => id === 'messageInput' ? input : id === 'messages' ? messages : null
+  };
+  const viewportListeners = new Map();
+  const visualViewport = {
+    height: 520, offsetTop: 12,
+    addEventListener(name, callback) { viewportListeners.set(name, callback); },
+    removeEventListener(name) { viewportListeners.delete(name); }
+  };
+  const windowRef = {
+    innerHeight: 800, visualViewport,
+    requestAnimationFrame(callback) { callback(); return 1; },
+    addEventListener() {}, removeEventListener() {}
+  };
+  const controller = new ViewportController({ documentRef, windowRef });
+  controller.install();
+  viewportListeners.get('scroll')();
+  assert.equal(messages.scrollTop, 180);
+  assert.equal(values.get('--app-offset-top'), '12px');
+  controller.dispose();
+});
