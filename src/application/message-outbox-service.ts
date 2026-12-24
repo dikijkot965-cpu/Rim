@@ -159,7 +159,7 @@ export class MessageOutboxService {
         .filter((item): item is Record<string, unknown> =>
           isRecord(item) && item.userId === ownerId && Boolean(item.id) && Boolean(item.conversationId) && Boolean(item.body)
         )
-        .map(item => (item.status === 'sending' ? { ...item, status: 'pending' } : item) as unknown as OutboxItem[])[0] as unknown as OutboxItem[];
+        .map(item => item.status === 'sending' ? { ...item, status: 'pending' } : item) as unknown as OutboxItem[];
     } catch (error: unknown) {
       this.logger?.warn?.('outbox.read.failed', { ownerId, message: error instanceof Error ? error.message : String(error) });
       return [];
