@@ -593,12 +593,17 @@ export class MessageListRenderer {
     const serverMessages = this.getMessages?.() || [];
     const pending = typeof this.getOutboxMessages === 'function' ? (this.getOutboxMessages() || []) : [];
     const messages = [...serverMessages, ...pending];
-    const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 100;
     const conversationId = this.getActiveConversation?.()?.id ?? null;
     // The render cache is scoped to the selected conversation as well as the
     // account/read-receipt context. Message IDs may be identical in local E2E
     // stores or test/offline projections; never reuse another chat's DOM.
     const contextKey = JSON.stringify([user?.id || null, conversationId, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
+    const contextChanged = this.renderedContextKey !== contextKey;
+    // A previous chat may have been scrolled far above its bottom. That scroll
+    // position must never leak into a newly selected conversation: opening a
+    // chat always starts at its newest message, while same-chat refreshes keep
+    // the user's intentional reading position.
+    const nearBottom = contextChanged || (box.scrollHeight - box.scrollTop - box.clientHeight) < 100;
 
     if (!messages.length) {
       this.renderSequence = sequence;
