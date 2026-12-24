@@ -13,6 +13,8 @@ on:
       - "tests/domain-outbox-118.test.js"
       - "tests/domain-message-typescript.test.js"
       - "package.json"
+      - "package-lock.json"
+      - "scripts/sync-typescript-runtime.mjs"
       - "tsconfig.json"
       - ".github/workflows/typescript-contracts.yml"
   push:
@@ -40,6 +42,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22.12.0
+      - name: Install exact locked runtime build dependencies
+        run: npm ci --no-audit --no-fund
       - name: Run pinned TypeScript compiler
         run: npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json
       - name: Generate runtime-compatible JavaScript from the TypeScript sources
