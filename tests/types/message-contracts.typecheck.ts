@@ -6,12 +6,15 @@ import type {
   OperationId,
   UserId
 } from '../../src/domain/message-contracts.js';
+import type { ClientMessageId as RuntimeClientMessageId } from '../../src/domain/message.ts';
 
 declare const conversationId: ConversationId;
 declare const messageId: MessageId;
 declare const actorId: UserId;
 declare const operationId: OperationId;
 declare const clientMessageId: ClientMessageId;
+declare const runtimeClientMessageId: RuntimeClientMessageId;
+const sharedClientMessageId: ClientMessageId = runtimeClientMessageId;
 
 const validReaction: E2EReactionEventV1 = {
   conversationId,
@@ -28,6 +31,7 @@ const validReaction: E2EReactionEventV1 = {
 };
 void validReaction;
 void clientMessageId;
+void sharedClientMessageId;
 
 // Branded identifiers must not be interchangeable with arbitrary strings.
 // @ts-expect-error raw strings are not validated ConversationIds
