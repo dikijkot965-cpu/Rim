@@ -14,6 +14,8 @@ function withTimeout(promise, timeoutMs, message) {
   ]).finally(() => clearTimeout(timer));
 }
 
+export const MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS = 50;
+
 export function isSwipeReplyGesture(start, end, threshold = 56) {
   if (!start || !end) return false;
   const dx = Number(end.x) - Number(start.x);
@@ -177,6 +179,7 @@ export class MessageListRenderer {
     this.clickHandler = this.#onClick.bind(this);
     this.pointerStart = null;
     this.longPressTimer = null;
+    this.pendingSheetTimer = null;
     this.suppressClickUntil = 0;
     this.pointerDownHandler = this.#onPointerDown.bind(this);
     this.pointerMoveHandler = this.#onPointerMove.bind(this);
@@ -265,14 +268,22 @@ export class MessageListRenderer {
     if (event.pointerType !== 'mouse' && dx <= 10 && dy <= 10
       && !String(selection || '').trim()
       && !event.target?.closest?.('a,button,input,textarea,img')) {
+      // Android WebView may hit-test its synthesized click against a popup
+      // inserted during pointerup. Defer insertion until that click has ended.
       this.suppressClickUntil = Date.now() + 500;
-      this.#openMessageSheet(start.id, msg);
+      if (this.pendingSheetTimer) clearTimeout(this.pendingSheetTimer);
+      this.pendingSheetTimer = setTimeout(() => {
+        this.pendingSheetTimer = null;
+        if (this.boundRoot?.contains?.(msg) && msg.isConnected) this.#openMessageSheet(start.id, msg);
+      }, MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS);
     }
   }
 
   #clearPointerGesture() {
     if (this.longPressTimer) clearTimeout(this.longPressTimer);
+    if (this.pendingSheetTimer) clearTimeout(this.pendingSheetTimer);
     this.longPressTimer = null;
+    this.pendingSheetTimer = null;
     this.pointerStart = null;
   }
 
