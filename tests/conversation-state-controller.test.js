@@ -95,6 +95,52 @@ test('mark read stores the latest loaded message timestamp, not the current wall
   });
 });
 
+test('secret chat preview hydrates only from this device local decrypted E2E store', async () => {
+  const chats = [{ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
+    other_profile: { username: 'secret_peer' }, last_message_preview: 'must never be used' }];
+  const calls = [];
+  const controller = new ConversationStateController({
+    repository: {}, client: {},
+    getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getE2EMessageStore: () => ({
+      async getConversation(id, options) {
+        calls.push({ id, options });
+        return [{ messageId: 'local-9', conversationId: id, body: 'Локально расшифрованное сообщение',
+          senderId: 'me', direction: 'outgoing', deliveryState: 'sent', timestamp: 1798118400000 }];
+      }
+    }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].id, 'secret-1');
+  assert.equal(calls[0].options.expectedUserId, 'me');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Локально расшифрованное сообщение');
+  assert.equal(chats[0]._rimLastMessageSenderId, 'me');
+  assert.equal(chats[0]._rimLastMessageDeliveryState, 'sent');
+  assert.equal(chats[0]._rimLastMessagePreviewResolved, true);
+});
+
+test('decrypted E2E realtime events update only the matching secret conversation projection', () => {
+  const chats = [
+    { id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required' },
+    { id: 'normal-1', type: 'direct' }
+  ];
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {}, client: {}, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() { renders++; }, logger: { warn() {} }
+  });
+  assert.equal(controller.noteE2EMessage({
+    conversationId: 'secret-1', messageId: 'm1', senderId: 'me',
+    body: 'Новое зашифрованное сообщение', deliveryState: 'sent', timestamp: 1798118400000
+  }), true);
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новое зашифрованное сообщение');
+  assert.equal(chats[0]._rimLastMessageDeliveryState, 'sent');
+  assert.equal(chats[1]._rimLastMessagePreview, undefined);
+  assert.equal(renders, 1);
+});
+
 test('incoming message updates preview, activity order and unread count only for inactive chats', async () => {
   const chats = [{ id: 'a', created_at: '2026-01-01T00:00:00Z' }, { id: 'b', created_at: '2026-01-02T00:00:00Z' }];
   let renders = 0;
