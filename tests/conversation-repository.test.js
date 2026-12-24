@@ -382,3 +382,54 @@ test('conversation list stops paging when a membership query fails', async () =>
   assert.equal(result.ok, false);
   assert.match(result.error.message, /membership unavailable/);
 });
+
+
+test('listForUser starts channel latest-post hydration alongside conversation and channel metadata', async () => {
+  const started = { conversations: false, channelDetails: false, posts: false };
+  const pending = {};
+  const waitFor = key => new Promise(resolve => { pending[key] = resolve; });
+  const client = {
+    from(table) {
+      const state = { table, columns: '', filters: [], inFilters: [] };
+      const query = {
+        select(columns) { state.columns = columns; return this; },
+        eq(column, value) { state.filters.push([column, value]); return this; },
+        in(column, values) { state.inFilters.push([column, values]); return this; },
+        order() { return this; },
+        limit() { return this; },
+        then(resolve, reject) {
+          if (table === 'conversation_members') return Promise.resolve({ data: [{ conversation_id: 'c1' }], error: null }).then(resolve, reject);
+          if (table === 'channel_members') return Promise.resolve({ data: [{ channel_id: 'ch1' }], error: null }).then(resolve, reject);
+          if (table === 'channels' && state.filters.some(([column]) => column === 'owner_id')) {
+            return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+          }
+          if (table === 'conversations') {
+            started.conversations = true;
+            return waitFor('conversations').then(resolve, reject);
+          }
+          if (table === 'channels') {
+            started.channelDetails = true;
+            return waitFor('channelDetails').then(resolve, reject);
+          }
+          if (table === 'channel_posts') {
+            started.posts = true;
+            return waitFor('posts').then(resolve, reject);
+          }
+          return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+  const { ConversationRepository } = await import('../src/infrastructure/supabase/conversation-repository.js');
+  const loading = new ConversationRepository(client).listForUser('me');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started, { conversations: true, channelDetails: true, posts: true });
+  pending.conversations({ data: [{ id: 'c1', type: 'group', title: 'Group', created_at: '2026-01-01' }], error: null });
+  pending.channelDetails({ data: [{ id: 'ch1', title: 'Channel', is_public: true, created_at: '2026-01-01' }], error: null });
+  pending.posts({ data: [{ id: 'p1', channel_id: 'ch1', body: 'Latest post', created_at: '2026-02-01' }], error: null });
+  const result = await loading;
+  assert.equal(result.ok, true);
+  const channel = result.value.find(row => row.id === 'ch1');
+  assert.equal(channel._rimLastMessagePreview, 'Latest post');
+});

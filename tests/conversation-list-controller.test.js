@@ -654,3 +654,88 @@ test('group and channel avatars are hydrated alongside direct-chat avatars', asy
   await controller.refresh({ resolvePeers: false });
   assert.deepEqual(requests.sort(), ['channels/c.png', 'groups/g.png', 'peers/a.png']);
 });
+
+test('conversation list hydrates peer identity and message activity concurrently before painting', async () => {
+  let releasePeers;
+  let releaseActivity;
+  let peerStarted = false;
+  let activityStarted = false;
+  let painted = false;
+  let stored = [];
+  const controller = new ConversationListController({
+    repository: {
+      async listForUser() {
+        return { ok: true, value: [{ id: 'dm-parallel', type: 'direct', title: 'Диалог' }] };
+      },
+      getDirectPeers(_ids, _userId, options) {
+        peerStarted = true;
+        assert.deepEqual(options, { includePresence: false },
+          'presence lookup must not add a sequential network round trip to first paint');
+        return new Promise(resolve => { releasePeers = resolve; });
+      }
+    },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: {}
+  });
+  controller.hydrateActivity = (_ids, options) => {
+    activityStarted = true;
+    assert.deepEqual(options, { render: false });
+    return new Promise(resolve => { releaseActivity = resolve; });
+  };
+  controller.paintList = () => { painted = true; };
+  controller.ensureFavoritesRow = () => {};
+
+  const pending = controller.load();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(peerStarted, true);
+  assert.equal(activityStarted, true, 'activity lookup must start without waiting for peer lookup');
+  assert.equal(painted, false, 'the list must still wait for both hydration paths before painting');
+  const firstPaintToken = controller.pendingFirstPaintToken;
+  await controller.refresh();
+  assert.equal(controller.pendingFirstPaintToken, firstPaintToken,
+    'a background refresh must not invalidate the in-flight first paint');
+  releasePeers({ ok: true, value: { 'dm-parallel': { id: 'peer', display_name: 'Собеседник' } } });
+  releaseActivity();
+  await pending;
+  assert.equal(painted, true);
+  assert.equal(stored[0].other_profile.display_name, 'Собеседник');
+});
+
+
+test('realtime render requests are held until first chat-list hydration completes', () => {
+  let created = 0;
+  let appended = 0;
+  const list = {
+    children: { length: 0, [Symbol.iterator]: function* () {} },
+    appendChild() { appended += 1; },
+    insertBefore() {},
+    removeChild() {},
+    querySelector() { return null; }
+  };
+  const controller = new ConversationListController({
+    repository: {},
+    getConversations: () => [],
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: {
+      getElementById: id => id === 'chatList' ? list : null,
+      createElement: () => { created += 1; return new FakeNode(); }
+    },
+    windowRef: {}
+  });
+  controller.ensureFavoritesRow = () => {};
+  controller.bindListEvents = () => {};
+  controller.pendingFirstPaintToken = 7;
+  controller.paintList();
+  assert.equal(created, 0, 'intermediate realtime paint must be suppressed');
+  controller.pendingFirstPaintToken = null;
+  controller.paintList();
+  assert.equal(created, 1, 'normal painting resumes after hydration');
+  assert.equal(appended, 1);
+});
