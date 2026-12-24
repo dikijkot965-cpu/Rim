@@ -36,6 +36,7 @@ export class ConversationListController {
     });
     this.renderToken = 0;
     this.loadSequence = 0;
+    this.pendingFirstPaintToken = null;
     this.onPeersResolved = null;
   }
 
@@ -102,6 +103,7 @@ export class ConversationListController {
       // explicitly render-suppressed here so no intermediate projection can
       // paint before peer identity is authoritative.
       const renderToken = ++this.renderToken;
+      this.pendingFirstPaintToken = renderToken;
       this.setConversations(result.value);
       const peerHydration = (async () => {
         try { await this.resolveDirectPeers(result.value, userId, renderToken); }
@@ -119,6 +121,7 @@ export class ConversationListController {
       await Promise.all([peerHydration, activityHydration]);
       if (sequence !== this.loadSequence || renderToken !== this.renderToken
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+      if (this.pendingFirstPaintToken === renderToken) this.pendingFirstPaintToken = null;
       this.paintList();
       this.ensureFavoritesRow();
       await this.refresh({ resolvePeers: false });
@@ -126,6 +129,9 @@ export class ConversationListController {
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       return result.value;
     } catch (error) {
+      if (this.pendingFirstPaintToken != null && this.pendingFirstPaintToken === this.renderToken) {
+        this.pendingFirstPaintToken = null;
+      }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
       const message = error?.message || String(error);
@@ -141,6 +147,7 @@ export class ConversationListController {
   invalidate() {
     this.loadSequence += 1;
     this.renderToken += 1;
+    this.pendingFirstPaintToken = null;
   }
 
   conversationIdFromNode(node) {
@@ -297,6 +304,10 @@ export class ConversationListController {
    * sidebar on every preview, unread-count or active-conversation update.
    */
   paintList() {
+    // Realtime/profile callbacks may request a paint while startup peer and
+    // activity hydration is in flight. Keep the previous DOM (or loading state)
+    // until the authoritative first projection is ready.
+    if (this.pendingFirstPaintToken != null) return;
     const list = this.document?.getElementById?.('chatList');
     if (!list) return;
 
