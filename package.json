@@ -30,7 +30,8 @@
     "pretest:e2e:relay": "npm run sync:typescript",
     "pretest:music": "npm run sync:typescript",
     "prebuild:cloudflare": "npm run sync:typescript",
-    "precheck": "npm run sync:typescript"
+    "precheck": "npm run sync:typescript",
+    "pretest:e2e:required": "npm run sync:typescript"
   },
   "engines": {
     "node": ">=22.12.0"
