@@ -665,19 +665,28 @@ export class MessageListRenderer {
     // older history is prepended or message heights change, the same scrollTop
     // points at different content and makes the timeline jump.
     let scrollAnchor = null;
-    if (preserveScrollPosition && renderedNodes) {
+    if (preserveScrollPosition && renderedNodes?.length) {
       const viewportRect = box.getBoundingClientRect?.();
       if (viewportRect) {
+        // Anchor to the first message crossing the viewport's top edge. This
+        // is stable even when the first visible bubble is only partially shown.
+        // Fall back to the closest message when the viewport is between rows.
+        let candidate = null;
+        let candidateDistance = Number.POSITIVE_INFINITY;
         for (const node of renderedNodes) {
+          const id = String(node?.dataset?.id ?? '');
           const rect = node?.getBoundingClientRect?.();
-          if (!rect || rect.bottom <= viewportRect.top || rect.top >= viewportRect.bottom) continue;
-          scrollAnchor = {
-            id: String(node.dataset?.id ?? ''),
-            top: rect.top
-          };
-          if (scrollAnchor.id) break;
-          scrollAnchor = null;
+          if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
+          const distance = rect.bottom > viewportRect.top
+            ? Math.max(0, rect.top - viewportRect.top)
+            : viewportRect.top - rect.bottom;
+          if (distance < candidateDistance) {
+            candidate = { id, viewportOffset: rect.top - viewportRect.top };
+            candidateDistance = distance;
+          }
+          if (rect.top <= viewportRect.top && rect.bottom > viewportRect.top) break;
         }
+        scrollAnchor = candidate;
       }
     }
 
@@ -707,10 +716,12 @@ export class MessageListRenderer {
         const restoredNode = Array.from(box.querySelectorAll('.message[data-id]') || [])
           .find(node => String(node?.dataset?.id ?? '') === scrollAnchor.id);
         const restoredRect = restoredNode?.getBoundingClientRect?.();
-        if (restoredRect && Number.isFinite(restoredRect.top)) {
-          // innerHTML replacement may reset scrollTop to zero. Apply the
-          // measured anchor delta to the post-replacement scroll position.
-          restoredScrollTop = Number(box.scrollTop || 0) + restoredRect.top - scrollAnchor.top;
+        const viewportRect = box.getBoundingClientRect?.();
+        if (restoredRect && viewportRect && Number.isFinite(restoredRect.top)) {
+          // Compute from the post-render scroll position. innerHTML may reset
+          // scrollTop, while browser scroll anchoring may also have adjusted it.
+          const targetTop = viewportRect.top + scrollAnchor.viewportOffset;
+          restoredScrollTop = Number(box.scrollTop || 0) + restoredRect.top - targetTop;
         }
       }
       const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
