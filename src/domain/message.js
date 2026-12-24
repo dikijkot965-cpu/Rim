@@ -9,7 +9,7 @@
 export const MESSAGE_BODY_MAX_LENGTH = 4000;
 export const MESSAGE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-/** @typedef {string & { readonly __brand: 'RimClientMessageId' }} RimClientMessageId */
+/** @typedef {string & { readonly __brand: 'ClientMessageId' }} RimClientMessageId */
 
 /** @param {Crypto|undefined} cryptoRef @returns {RimClientMessageId} */
 export function createClientMessageId(cryptoRef = globalThis.crypto) {
