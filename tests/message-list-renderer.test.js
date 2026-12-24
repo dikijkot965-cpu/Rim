@@ -521,7 +521,7 @@ test('same-chat full rerender preserves the reading position while reading histo
     contains() { return true; },
     querySelectorAll(selector) {
       if (selector !== '.message[data-id]') return [];
-      const ids = [...html.matchAll(/<article class="message[^"]*"[^>]*data-id="([^"]+)"/g)].map(match => match[1]);
+      const ids = [...html.matchAll(/data-id="([^"]+)"/g)].map(match => match[1]);
       return ids.map(id => ({
         dataset: { id },
         getBoundingClientRect() {
