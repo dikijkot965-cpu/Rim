@@ -556,15 +556,17 @@ test('same-chat full rerender preserves the reading position while reading histo
 
   await renderer.render();
   scrollTop = 220;
+  const previousAnchorTop = box.querySelectorAll('.message[data-id]')
+    .find(node => node.dataset.id === 'm2').getBoundingClientRect().top;
   renderer.hasRenderedTimeline = false; // simulate a same-chat profile refresh invalidating the DOM cache
-  positions.m2 = 260;
+  positions.m2 = 260; // simulate content inserted above the visible message
   await renderer.render();
 
   const restoredAnchor = box.querySelectorAll('.message[data-id]').find(node => node.dataset.id === 'm2');
   assert.ok(restoredAnchor);
-  assert.equal(box.scrollTop, 220);
   const restoredRect = restoredAnchor.getBoundingClientRect();
   const viewportRect = box.getBoundingClientRect();
+  assert.equal(restoredRect.top, previousAnchorTop, 'the same visible message must remain at the same viewport offset');
   assert.ok(restoredRect.bottom > viewportRect.top);
   assert.ok(restoredRect.top < viewportRect.bottom);
   renderer.dispose();
