@@ -1561,3 +1561,142 @@ body[data-theme="light"] .rim-channel-settings .rim-cs-tabs button.is-active{col
 #rimChannelFull .rim-cf-loading-card span:last-child{width:68%}
 @keyframes rim-channel-loading{to{background-position:-220% 0}}
 @media(prefers-reduced-motion:reduce){#rimChannelFull .rim-cf-loading-card span{animation:none}}
+
+
+/* Final Telegram feed pass: compact channel header, full-width post stream,
+   hairline separators and restrained reaction rows instead of stacked cards. */
+#rimChannelFull{
+  --rim-cf-head-height:64px;
+  background:#0e1720!important;
+}
+#rimChannelFull .rim-cf-head{
+  min-height:var(--rim-cf-head-height)!important;
+  padding:7px 12px!important;
+  gap:10px!important;
+  background:#17212b!important;
+  border-bottom:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:0 1px 5px rgba(0,0,0,.2)!important;
+}
+#rimChannelFull .rim-cf-head-avatar{
+  width:40px!important;height:40px!important;flex-basis:40px!important;
+}
+#rimChannelFull .rim-cf-head-copy h2{font-size:15px!important;font-weight:600!important}
+#rimChannelFull .rim-cf-head-copy p{font-size:11px!important;color:#8da2b2!important}
+#rimChannelFull .rim-cf-scroll{
+  width:min(100%,760px)!important;
+  max-width:760px!important;
+  padding:0 8px calc(22px + env(safe-area-inset-bottom))!important;
+  background-color:#0e1720!important;
+  background-image:radial-gradient(rgba(111,145,166,.04) .65px,transparent .65px)!important;
+  background-size:20px 20px!important;
+}
+#rimChannelFull .rim-cf-tabs{
+  position:sticky!important;
+  top:0!important;
+  z-index:8!important;
+  margin:0 -8px 8px!important;
+  padding:0 8px!important;
+  min-height:44px!important;
+  background:rgba(23,33,43,.98)!important;
+  border-bottom:1px solid rgba(255,255,255,.07)!important;
+  backdrop-filter:blur(14px)!important;
+}
+#rimChannelFull .rim-cf-tab{min-height:44px!important;font-size:13px!important}
+#rimChannelFull .rim-cf-date-separator{
+  display:flex!important;
+  justify-content:center!important;
+  margin:10px 0!important;
+}
+#rimChannelFull .rim-cf-date-separator span{
+  padding:4px 11px!important;
+  border-radius:12px!important;
+  background:rgba(34,49,62,.94)!important;
+  color:#aabac7!important;
+  font-size:11px!important;
+  font-weight:500!important;
+}
+#rimChannelFull .rim-cf-post{
+  margin:0!important;
+  padding:11px 10px 9px!important;
+  border:0!important;
+  border-bottom:1px solid rgba(145,169,187,.12)!important;
+  border-radius:0!important;
+  background:rgba(23,33,43,.94)!important;
+  box-shadow:none!important;
+}
+#rimChannelFull .rim-cf-post.is-pinned{
+  border-left:3px solid #55a9df!important;
+  padding-left:8px!important;
+}
+#rimChannelFull .rim-cf-post-topline{
+  display:flex!important;
+  align-items:center!important;
+  min-height:26px!important;
+  margin-bottom:5px!important;
+}
+#rimChannelFull .rim-cf-post-channel-label{
+  color:#dce7ef!important;
+  font-size:13px!important;
+  font-weight:650!important;
+}
+#rimChannelFull .rim-cf-post-menu{width:34px!important;height:34px!important}
+#rimChannelFull .rim-cf-post-body{
+  padding:0!important;
+  color:#e4ebf1!important;
+  font-size:14px!important;
+  line-height:1.52!important;
+}
+#rimChannelFull .rim-cf-post-media{
+  margin:8px -10px!important;
+  gap:2px!important;
+  border-radius:8px!important;
+}
+#rimChannelFull .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-video{border-radius:8px!important}
+#rimChannelFull .rim-cf-post-meta{
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:7px!important;
+  margin-top:5px!important;
+  color:#8195a5!important;
+  font-size:10px!important;
+}
+#rimChannelFull .rim-cf-post-footer{
+  margin-top:7px!important;
+  padding-top:0!important;
+  border-top:0!important;
+}
+#rimChannelFull .rim-cf-reaction{
+  min-height:28px!important;
+  padding:2px 8px!important;
+  border-radius:14px!important;
+  background:#223342!important;
+  border:1px solid rgba(145,169,187,.13)!important;
+  font-size:12px!important;
+}
+#rimChannelFull .rim-cf-comment-toggle{
+  margin-top:5px!important;
+  color:#66b7e7!important;
+  font-size:12px!important;
+}
+#rimChannelFull .rim-cf-comments{
+  margin-top:8px!important;
+  padding-top:8px!important;
+  border-top:1px solid rgba(145,169,187,.12)!important;
+}
+@media(max-width:600px){
+  #rimChannelFull{--rim-cf-head-height:calc(58px + env(safe-area-inset-top))}
+  #rimChannelFull .rim-cf-head{
+    min-height:var(--rim-cf-head-height)!important;
+    padding:calc(5px + env(safe-area-inset-top)) 9px 5px!important;
+  }
+  #rimChannelFull .rim-cf-scroll{padding-left:6px!important;padding-right:6px!important}
+  #rimChannelFull .rim-cf-tabs{margin-left:-6px!important;margin-right:-6px!important;padding-left:6px!important;padding-right:6px!important}
+  #rimChannelFull .rim-cf-post{padding:10px 8px 8px!important}
+  #rimChannelFull .rim-cf-post.is-pinned{padding-left:6px!important}
+  #rimChannelFull .rim-cf-post-media{margin-left:-8px!important;margin-right:-8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #rimChannelFull .rim-cf-tabs{backdrop-filter:none!important}
+}
