@@ -922,6 +922,27 @@ export class ChannelFeedController {
         full.style.background = full.style.background || 'var(--bg, #17130e)';
       } catch { /* ignore */ }
       this.#bindRoot(full);
+      // Paint channel text immediately; Storage URL signing runs in parallel
+      // and only refreshes this channel's media once it is still current.
+      if (typeof this.repository?.signPosts === 'function') {
+        void Promise.resolve().then(() => this.repository.signPosts([...posts, ...pinnedPosts])).then(result => {
+          if (result?.ok === false) throw result.error || new Error('Не удалось подготовить медиа канала.');
+          if (epoch !== this.requestEpoch || this.activeChannelId !== channelId || !full.isConnected) return;
+          const state = this.feedState;
+          if (state?.channel && String(state.channel.id) === String(channelId)) {
+            const main = full.querySelector('.rim-cf-scroll');
+            if (main) main.innerHTML = this.#renderEnrichedFeed(state);
+          } else {
+            full.innerHTML = this.#renderShell({
+              channel, posts, avatarUrl, joined: flags.joined, manager: flags.manager,
+              isOwner: flags.isOwner, canPost: flags.canPost, memberCount, managerCount
+            });
+            this.#bindRoot(full);
+          }
+        }).catch(error => {
+          this.logger?.warn?.('channels.feed.media_signing.failed', { channelId, message: error?.message || String(error) });
+        });
+      }
       if (startE2EAfterFirstPaint) {
         void Promise.resolve(this.e2eRuntime.startIncoming()).catch(error => {
           this.logger?.warn?.('channels.e2e.runtime_start.failed', { message: String(error?.message || error) });
