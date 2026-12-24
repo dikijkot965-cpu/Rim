@@ -58,7 +58,7 @@ export class MessageRepository {
   async getLatest(conversationId, { limit = this.pageSize } = {}) {
     if (!conversationId) return Err(new Error('conversationId is required'));
     const query = this.client.from('chat_messages')
-      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender')
+      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
@@ -76,7 +76,7 @@ export class MessageRepository {
     const safeId = String(cursor.id).replace(/[^a-zA-Z0-9-]/g, '');
     if (!safeId) return Err(new Error('Invalid message cursor id'));
     const query = this.client.from('chat_messages')
-      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender')
+      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload')
       .eq('conversation_id', conversationId)
       .or(`created_at.lt.${stamp.toISOString()},and(created_at.eq.${stamp.toISOString()},id.lt.${safeId})`)
       .order('created_at', { ascending: false })
@@ -110,7 +110,7 @@ export class MessageRepository {
   async getById(conversationId, messageId) {
     if (!conversationId || !messageId) return Err(new Error('conversationId and messageId are required'));
     const query = this.client.from('chat_messages')
-      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender')
+      .select('id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload')
       .eq('conversation_id', conversationId)
       .eq('id', messageId)
       .maybeSingle();
@@ -159,7 +159,7 @@ export class MessageRepository {
     if (!Number.isFinite(stamp.getTime())) return Err(new Error('Некорректная дата найденного сообщения.'));
     const safeId = String(target.id).replace(/[^a-zA-Z0-9-]/g, '');
     if (!safeId) return Err(new Error('Некорректный идентификатор найденного сообщения.'));
-    const fields = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender';
+    const fields = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload';
     const bounded = normalizeLimit(limit);
     const beforeQuery = this.client.from('chat_messages').select(fields)
       .eq('conversation_id', conversationId)
