@@ -3895,3 +3895,101 @@ body::after{content:"";position:fixed;z-index:2147482999;left:0;right:0;bottom:0
 #chatWindow>#composerArea>.composer{min-width:0}
 #chatWindow>#composerArea .composer-input-wrap{min-width:0;flex:1 1 0}
 #chatWindow>#composerArea .composer-input{max-height:min(120px,24dvh)!important}
+
+
+/* Message actions are a floating popup anchored to the selected bubble. */
+#rimMsgSheet.rim-msg-sheet{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483000!important;
+  display:block!important;
+  align-items:initial!important;
+  justify-content:initial!important;
+  pointer-events:auto!important;
+}
+#rimMsgSheet .rim-msg-sheet-backdrop{
+  position:absolute!important;
+  inset:0!important;
+  background:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#rimMsgSheet .rim-msg-sheet-panel{
+  position:fixed!important;
+  z-index:1!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  width:min(340px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:min(72dvh,560px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  padding:8px 0!important;
+  border:1px solid rgba(133,157,177,.2)!important;
+  border-radius:17px!important;
+  background:#263847!important;
+  color:#f1f5f8!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.42)!important;
+}
+#rimMsgSheet .rim-msg-react-bar{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  padding:4px 10px 10px!important;
+  margin:0 0 4px!important;
+  border-bottom:1px solid rgba(202,218,230,.1)!important;
+  overflow-x:auto!important;
+}
+#rimMsgSheet .rim-msg-react{
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  color:#fff!important;
+  font-size:23px!important;
+}
+#rimMsgSheet .rim-msg-react-more{
+  background:rgba(175,195,211,.2)!important;
+  color:#dce7ef!important;
+  font-size:21px!important;
+}
+#rimMsgSheet .rim-msg-sheet-grab,
+#rimMsgSheet .rim-msg-action-toolbar,
+#rimMsgSheet .rim-msg-sheet-footer{display:none!important}
+#rimMsgSheet .rim-msg-menu-list{display:flex;flex-direction:column;padding:2px 0}
+#rimMsgSheet .rim-msg-menu-item{
+  display:flex!important;
+  align-items:center!important;
+  gap:16px!important;
+  width:100%!important;
+  min-height:56px!important;
+  padding:10px 17px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#f1f5f8!important;
+  text-align:left!important;
+  font-size:15px!important;
+  font-weight:500!important;
+}
+#rimMsgSheet .rim-msg-menu-item:active,
+#rimMsgSheet .rim-msg-menu-item:focus-visible{background:rgba(220,235,246,.09)!important;outline:none!important}
+#rimMsgSheet .rim-msg-menu-icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 28px;
+  width:28px;
+  color:#e4edf4;
+  font-size:25px;
+  line-height:1;
+}
+#rimMsgSheet .rim-msg-menu-item.danger{color:#ff8585!important}
+#rimMsgSheet .rim-msg-menu-item.danger .rim-msg-menu-icon{color:#ff8585!important}
+@media(max-width:600px){
+  #rimMsgSheet .rim-msg-sheet-panel{border-radius:16px!important}
+  #rimMsgSheet .rim-msg-menu-item{min-height:54px!important;padding-left:16px!important}
+}
