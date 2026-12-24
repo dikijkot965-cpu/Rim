@@ -237,9 +237,10 @@ export class ConversationStateController {
         if (String(this.getUser?.()?.id || '') !== userId) return;
         try {
           // Decrypt only this account's device-local cache. No plaintext goes to Supabase.
-          const messages = await store.getConversation(String(chat.id), { limit: 1, expectedUserId: userId });
+          const latest = typeof store.getLatestConversationMessage === 'function'
+            ? await store.getLatestConversationMessage(String(chat.id), { expectedUserId: userId })
+            : (await store.getConversation(String(chat.id), { limit: 1, expectedUserId: userId }))?.slice(-1)[0];
           if (String(this.getUser?.()?.id || '') !== userId) return;
-          const latest = messages?.[messages.length - 1];
           if (!latest) {
             chat._rimLastMessagePreviewResolved = true;
             changed = true;
@@ -251,7 +252,11 @@ export class ConversationStateController {
           const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
           if (Date.parse(createdAt) < currentTime) continue;
           chat._rimLastMessageCreatedAt = createdAt;
-          if (!chat.last_message_at) chat._rimLastMessageAt = createdAt;
+          const activityWatermark = Math.max(
+            Date.parse(chat.last_message_at || '') || 0,
+            Date.parse(createdAt) || 0
+          );
+          chat._rimLastMessageAt = activityWatermark ? new Date(activityWatermark).toISOString() : createdAt;
           chat._rimLastMessageId = latest.messageId || null;
           chat._rimLastMessageSenderId = latest.senderId || null;
           chat._rimLastMessageDeliveryState = latest.deliveryState || null;
@@ -290,7 +295,11 @@ export class ConversationStateController {
     const incomingTime = Date.parse(createdAt) || 0;
     const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
     if (incomingTime < currentTime) return false;
-    chat._rimLastMessageAt = chat.last_message_at || createdAt;
+    const activityWatermark = Math.max(
+      Date.parse(chat.last_message_at || '') || 0,
+      Date.parse(createdAt) || 0
+    );
+    chat._rimLastMessageAt = activityWatermark ? new Date(activityWatermark).toISOString() : createdAt;
     chat._rimLastMessageCreatedAt = createdAt;
     chat._rimLastMessageId = message.messageId || message.id || null;
     chat._rimLastMessageSenderId = message.senderId || message.sender_id || null;
