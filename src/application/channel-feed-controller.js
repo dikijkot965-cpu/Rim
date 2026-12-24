@@ -806,6 +806,39 @@ export class ChannelFeedController {
     finally{state.assetsLoading=false;const current=this.boundRoot?.querySelector?.('.rim-cf-scroll');if(current)current.innerHTML=this.#renderEnrichedFeed(state);}
   }
 
+  #mountLoadingShell(channelId) {
+    const existing = this.document?.getElementById?.('rimChannelFull');
+    existing?.remove?.();
+    const full = this.document?.createElement?.('section');
+    if (!full) return null;
+    full.id = 'rimChannelFull';
+    full.setAttribute?.('aria-busy', 'true');
+    full.setAttribute?.('aria-label', 'Загрузка канала');
+    if (full.dataset) full.dataset.channelId = String(channelId || '');
+    full.innerHTML = `
+      <header class="rim-cf-head">
+        <button type="button" class="rim-cf-back" data-rim-cf-action="close" aria-label="Назад">‹</button>
+        <div class="rim-cf-head-avatar" aria-hidden="true">⚜</div>
+        <div class="rim-cf-head-copy"><h2>Загрузка канала…</h2><p>Получаем публикации</p></div>
+      </header>
+      <main class="rim-cf-scroll rim-cf-loading-surface">
+        <div class="rim-cf-loading-card"><span></span><span></span><span></span></div>
+        <div class="rim-cf-loading-card"><span></span><span></span><span></span></div>
+        <div class="rim-cf-loading-card"><span></span><span></span></div>
+      </main>`;
+    const host = this.document?.querySelector?.('.main') || this.document?.body;
+    host?.appendChild?.(full);
+    this.document?.getElementById?.('app')?.classList?.add?.('rim-channel-focus');
+    try {
+      full.style.position = 'fixed';
+      full.style.inset = '0';
+      full.style.zIndex = '10050';
+      full.style.background = 'var(--bg, #0e1720)';
+    } catch { /* optional style host */ }
+    this.#bindRoot(full);
+    return full;
+  }
+
   async open(channelId) {
     const user = this.getUser?.();
     if (!user?.id) {
@@ -819,6 +852,7 @@ export class ChannelFeedController {
     // A previous channel's pending pagination must not lock this channel.
     this.loadingOlderPosts = false;
     this.publishingPost = false;
+    this.#mountLoadingShell(channelId);
 
     try {
       const shellResult = await this.repository.getShell(channelId, user.id);
@@ -952,6 +986,11 @@ export class ChannelFeedController {
     } catch (error) {
       if (epoch !== this.requestEpoch) return null;
       this.logger?.warn?.('channels.feed.open.failed', { message: error?.message, channelId });
+      const active = this.document?.getElementById?.('rimChannelFull');
+      if (active && String(active.dataset?.channelId || '') === String(channelId)) {
+        active.remove?.();
+        this.document?.getElementById?.('app')?.classList?.remove?.('rim-channel-focus');
+      }
       this.#say('Не удалось открыть канал: ' + (error?.message || error?.error_description || error));
       return null;
     }
@@ -1327,6 +1366,18 @@ export class ChannelFeedController {
 
   invalidate() {
     this.requestEpoch += 1;
+    this.activeChannelId = null;
+    this.feedState = null;
+    this.boundRoot?.removeEventListener?.('click', this.clickHandler);
+    this.boundRoot?.removeEventListener?.('submit', this.submitHandler);
+    this.boundRoot?.removeEventListener?.('change', this.changeHandler);
+    this.boundRoot?.removeEventListener?.('input', this.inputHandler);
+    this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
+    this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
+    this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
+    this.boundRoot = null;
+    this.document?.getElementById?.('rimChannelFull')?.remove?.();
+    this.document?.getElementById?.('app')?.classList?.remove?.('rim-channel-focus');
   }
 
 
