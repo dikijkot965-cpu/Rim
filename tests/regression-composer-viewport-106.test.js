@@ -7,7 +7,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('composer chrome and viewport controllers exist', () => {
   const chrome = readFileSync(join(root, 'src/application/composer-chrome-controller.js'), 'utf8');
-  const viewport = readFileSync(join(root, 'src/application/viewport-controller.js'), 'utf8');
+  const viewport = readFileSync(join(root, 'src/application/viewport-controller.ts'), 'utf8');
+  const viewportCompat = readFileSync(join(root, 'src/application/viewport-controller.js'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(chrome, /class ComposerChromeController/);
   assert.match(chrome, /win\.messageKeydown/);
