@@ -1,5 +1,5 @@
 const DB_NAME_PREFIX = 'rim-e2e-content-';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const KEY_STORE = 'keys';
 const MESSAGE_STORE = 'messages';
 const SAFE_E2E_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'audio/webm', 'audio/ogg', 'audio/mp4', 'application/pdf']);
@@ -51,12 +51,13 @@ function aad(conversationId, messageId) {
 
 /** Device-local encrypted cache for already-decrypted chat content. It is not a protocol store. */
 export class RimE2ELocalMessageStore {
-  constructor({ indexedDBRef = globalThis.indexedDB, cryptoRef = globalThis.crypto, getUser = null, userId = null } = {}) {
+  constructor({ indexedDBRef = globalThis.indexedDB, cryptoRef = globalThis.crypto, keyRangeRef = globalThis.IDBKeyRange, getUser = null, userId = null } = {}) {
     if (!indexedDBRef?.open || !cryptoRef?.subtle || !cryptoRef?.getRandomValues) {
       throw new Error('Encrypted E2E local message storage requires IndexedDB and Web Crypto.');
     }
     this.indexedDB = indexedDBRef;
     this.crypto = cryptoRef;
+    this.keyRange = keyRangeRef;
     this.getUser = getUser;
     this.userId = userId ? String(userId) : null;
     this.dbUserId = null;
@@ -106,10 +107,18 @@ export class RimE2ELocalMessageStore {
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(KEY_STORE)) db.createObjectStore(KEY_STORE, { keyPath: 'id' });
+        let messages;
         if (!db.objectStoreNames.contains(MESSAGE_STORE)) {
-          const messages = db.createObjectStore(MESSAGE_STORE, { keyPath: 'messageId' });
+          messages = db.createObjectStore(MESSAGE_STORE, { keyPath: 'messageId' });
           messages.createIndex('conversationId', 'conversationId', { unique: false });
           messages.createIndex('timestamp', 'timestamp', { unique: false });
+        } else {
+          messages = request.transaction.objectStore(MESSAGE_STORE);
+        }
+        // Compound index lets the sidebar read one latest encrypted record per
+        // secret chat instead of loading/decrypting its entire local history.
+        if (!messages.indexNames.contains('conversationTimestamp')) {
+          messages.createIndex('conversationTimestamp', ['conversationId', 'timestamp'], { unique: false });
         }
       };
       request.onsuccess = () => {
@@ -450,6 +459,50 @@ export class RimE2ELocalMessageStore {
     await writeDone;
     if (String(await this.#currentUserId()) !== userId) throw new Error('Аккаунт изменился после обновления статуса E2E-очереди.');
     return true;
+  }
+
+  async getLatestConversationMessage(conversationId, { expectedUserId = null } = {}) {
+    const id = String(conversationId || '');
+    if (!id) return null;
+    const userId = await this.#currentUserId();
+    if (expectedUserId && userId !== String(expectedUserId)) {
+      throw new Error('Аккаунт не совпадает с владельцем запрашиваемой E2E-истории.');
+    }
+    const db = await this.open(userId);
+    const tx = db.transaction(MESSAGE_STORE, 'readonly');
+    const completed = transactionDone(tx);
+    const index = tx.objectStore(MESSAGE_STORE).index('conversationTimestamp');
+    let cursor;
+    if (this.keyRange?.bound && index.openCursor) {
+      cursor = await requestResult(index.openCursor(
+        this.keyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]), 'prev'
+      ));
+    } else {
+      // Compatibility fallback for constrained test/browser runtimes.
+      const rows = await requestResult(tx.objectStore(MESSAGE_STORE).index('conversationId').getAll(id));
+      cursor = rows.sort((a, b) => Number(a.timestamp) - Number(b.timestamp))
+        .slice(-1).map(value => ({ value }))[0] || null;
+    }
+    await completed;
+    const row = cursor?.value;
+    if (!row || String(await this.#currentUserId()) !== userId) return null;
+    const key = await this.#getContentKey(userId);
+    let plaintext;
+    try {
+      plaintext = await this.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(row.iv), additionalData: aad(row.conversationId, row.messageId), tagLength: 128 },
+        key,
+        fromBase64(row.ciphertext)
+      );
+    } catch {
+      return null;
+    }
+    if (String(await this.#currentUserId()) !== userId) {
+      throw new Error('Аккаунт изменился при расшифровке последнего локального E2E-сообщения.');
+    }
+    const content = JSON.parse(decoder.decode(plaintext));
+    if (content.recordType === 'scope') return null;
+    return { messageId: row.messageId, conversationId: row.conversationId, ...content };
   }
 
   async getConversation(conversationId, { limit = 200, expectedUserId = null } = {}) {
