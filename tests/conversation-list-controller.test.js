@@ -485,6 +485,30 @@ test('avatar refresh keeps the current image until the replacement has loaded', 
   assert.equal(avatar.dataset.rimAvatarReady, '1');
 });
 
+test('stale avatar requests release their pending lock for the next render token', async () => {
+  let resolveUrl;
+  let calls = 0;
+  const avatar = new FakeNode();
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: () => {
+      calls += 1;
+      if (calls === 1) return new Promise(resolve => { resolveUrl = resolve; });
+      return Promise.resolve(null);
+    },
+    logger: { warn() {} }, documentRef: { createElement: () => new FakeNode() }, windowRef: {}
+  });
+  controller.renderToken = 1;
+  const stale = controller.paintAvatar(avatar, { id: 'peer', avatar_path: 'p.png' }, 'Peer', 1);
+  controller.renderToken = 2;
+  resolveUrl('https://cdn.example/p.png');
+  await stale;
+  assert.equal(avatar.dataset.rimAvatarPendingSignature, undefined);
+  await controller.paintAvatar(avatar, { id: 'peer', avatar_path: 'p.png' }, 'Peer', 2);
+  assert.equal(calls, 2);
+  assert.equal(avatar.dataset.rimAvatarReady, '1');
+});
+
 test('group and channel avatars are hydrated alongside direct-chat avatars', async () => {
   const requests = [];
   const makeRow = id => {
