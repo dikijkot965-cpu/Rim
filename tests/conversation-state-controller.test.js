@@ -95,6 +95,30 @@ test('mark read stores the latest loaded message timestamp, not the current wall
   });
 });
 
+test('partial activity hydration does not mark untouched chat previews as resolved', async () => {
+  const chats = [
+    { id: 'c1', type: 'direct' },
+    { id: 'c2', type: 'direct', _rimLastMessagePreview: 'keep this visible' }
+  ];
+  const client = {
+    from(table) {
+      if (table === 'chat_messages') return {
+        select() { return this; }, in() { return this; }, order() { return this; },
+        limit: async () => ({ data: [], error: null })
+      };
+      return { select() { return this; }, neq() { return this; }, in: async () => ({ data: [], error: null }) };
+    }
+  };
+  const controller = new ConversationStateController({
+    repository: {}, client, getConversations: () => chats, getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+  await controller.hydrateActivity(['c1']);
+  assert.equal(chats[0]._rimLastMessagePreviewResolved, true);
+  assert.equal(chats[1]._rimLastMessagePreviewResolved, undefined);
+  assert.equal(chats[1]._rimLastMessagePreview, 'keep this visible');
+});
+
 test('secret chat preview hydrates only from this device local decrypted E2E store', async () => {
   const chats = [{ id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
     other_profile: { username: 'secret_peer' }, last_message_preview: 'must never be used' }];
