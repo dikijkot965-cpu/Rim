@@ -132,6 +132,14 @@ export class ChannelFeedRepository {
     const posts = Array.isArray(postsResult.data) ? postsResult.data : [];
     const polls = !pollsResult.error && Array.isArray(pollsResult.data) ? pollsResult.data : [];
     const pinnedPosts = !pinnedResult.error && Array.isArray(pinnedResult.data) ? pinnedResult.data : [];
+    // Keep a stable media shape for the first text-only paint. Signed URLs are
+    // filled by signPosts after the feed shell is already visible.
+    for (const post of [...posts, ...pinnedPosts]) {
+      post.image_url = '';
+      post.media_items = Array.isArray(post.media_items)
+        ? post.media_items.map(item => ({ ...item, media_url: '' }))
+        : [];
+    }
     // Media URL signing is deliberately deferred until after the first feed
     // paint. Text and post metadata must not wait on Storage URL generation.
     return Ok({
