@@ -36,7 +36,7 @@ function removeTypeScriptSources(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) removeTypeScriptSources(absolute);
-    else if (/\\.(?:[cm]?ts|tsx)$/i.test(entry.name)) fs.rmSync(absolute, { force: true });
+    else if (/\.(?:[cm]?ts|tsx)$/i.test(entry.name)) fs.rmSync(absolute, { force: true });
   }
 }
 removeTypeScriptSources(path.join(output, 'src'));
