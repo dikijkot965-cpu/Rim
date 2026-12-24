@@ -107,7 +107,7 @@ export type RIMResult<T, E = Error> = Result<T, E> | Failure<E>;
 
 export interface MessageDeliveryPort {
   sendText(input: {
-    readonly conversation: E2EScopeContext;
+    readonly conversationId: ConversationId;
     readonly clientMessageId: ClientMessageId;
     readonly body: string;
     readonly replyToMessageId?: MessageId | null;
