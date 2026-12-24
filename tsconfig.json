@@ -11,6 +11,6 @@
     "allowImportingTsExtensions": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.typecheck.ts"],
   "exclude": ["node_modules", "dist", "cloudflare-pages", "assets"]
 }
