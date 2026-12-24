@@ -474,6 +474,23 @@ test('sidebar read ticks honor the user privacy preference', () => {
 });
 
 
+test('secret chat shows only a sent tick from local E2E delivery state, never a read tick', () => {
+  const controller = new ConversationListController({
+    repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null, logger: { warn() {} },
+    documentRef: {}, windowRef: {}
+  });
+  const secret = {
+    id: 'secret-1', type: 'direct', is_secret: true, e2e_mode: 'required',
+    _rimLastMessageSenderId: 'me', _rimLastMessageRead: true
+  };
+  assert.equal(controller.lastMessageTicks(secret), '');
+  secret._rimLastMessageDeliveryState = 'sent';
+  assert.equal(controller.lastMessageTicks(secret), '✓');
+  secret._rimLastMessageDeliveryState = 'pending';
+  assert.equal(controller.lastMessageTicks(secret), '◷');
+});
+
 test('empty conversation does not display its creation date as a message send time', () => {
   const controller = new ConversationListController({
     repository: {}, getConversations: () => [], getUser: () => ({ id: 'me' }),
