@@ -89,7 +89,7 @@ test('offline replay uses an idempotent upsert and resolves the existing row on 
   const lookupQuery = {
     select(fields) { calls.push(['lookup-select', fields]); return this; },
     eq(key, value) { calls.push(['lookup-eq', key, value]); return this; },
-    single() { return Promise.resolve({ data: { id: 'server-message-1', body: 'same payload' }, error: null }); }
+    single() { return Promise.resolve({ data: { id: 'server-message-1', conversation_id: 'c1', sender_id: 'user-1', body: 'same payload', forwarded_hide_sender: false, client_message_id: 'obx_stable' }, error: null }); }
   };
   let fromCalls = 0;
   const repo = new MessageRepository({ from(table) {
@@ -102,6 +102,22 @@ test('offline replay uses an idempotent upsert and resolves the existing row on 
   assert.equal(result.value.id, 'server-message-1');
   assert.deepEqual(calls[0][2], { onConflict: 'sender_id,client_message_id', ignoreDuplicates: true });
   assert.ok(calls.some(call => call[0] === 'lookup-eq' && call[1] === 'client_message_id' && call[2] === 'obx_stable'));
+  assert.equal(result.value.client_message_id, 'obx_stable');
+});
+
+test('getAfter uses the stable composite cursor and chronological ordering', async () => {
+  const calls = [];
+  const query = {
+    select() { return this; }, eq(...args) { calls.push(['eq', ...args]); return this; },
+    or(value) { calls.push(['or', value]); return this; },
+    order(...args) { calls.push(['order', ...args]); return this; },
+    limit(value) { calls.push(['limit', value]); return Promise.resolve({ data: [{ id: 'newer', created_at: '2026-11-12T10:01:00Z' }], error: null }); }
+  };
+  const repository = new MessageRepository({ from: () => query });
+  const result = await repository.getAfter('c1', { id: 'cursor-id', created_at: '2026-11-12T10:00:00Z' });
+  assert.equal(result.ok, true);
+  assert.match(calls.find(row => row[0] === 'or')[1], /id\.gt\.cursor-id/);
+  assert.deepEqual(calls.filter(row => row[0] === 'order').map(row => row[1]), ['created_at', 'id']);
 });
 
 test('message repository timeout helper rejects stalled PostgREST requests', async () => {

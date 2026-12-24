@@ -5,7 +5,9 @@ import {
   MESSAGE_IMAGE_MAX_BYTES,
   MESSAGE_IMAGE_EXTENSIONS,
   normalizeMessageBody,
-  validateImageAttachment
+  validateImageAttachment,
+  createClientMessageId,
+  normalizeClientMessageId
 } from '../domain/message.js';
 import { evaluateSendAllowed, recordSendTimestamp } from '../domain/send-policy.js';
 
@@ -217,13 +219,15 @@ export class MessageCommandService {
     }
     const policy = this.assertSendPolicy(targetConversation.id);
     if (!policy.ok) return policy;
-    const randomId = globalThis.crypto?.randomUUID?.() || ('00000000-0000-4000-8000-' + Math.floor(Math.random() * 0xffffffffffff).toString(16).padStart(12, '0'));
+    let randomId;
+    try { randomId = createClientMessageId(); } catch (error) { return Err(error); }
     const result = await this.sendText(rawBody, {
       fromOutbox: true,
       conversationId: String(targetConversation.id),
       conversationType: targetConversation.type,
       ...(targetConversation.type === 'group' ? { conversationIsPrivate: targetConversation.is_private } : {}),
       outboxId: randomId,
+      clientMessageId: randomId,
       expectedUserId: String(user.id)
     });
     if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
@@ -235,6 +239,9 @@ export class MessageCommandService {
     if (!normalized.ok) return Err(new Error(normalized.error));
     const body = normalized.body;
     if (Array.from(body).length > MAX_BODY_LENGTH) return Err(new Error(`Сообщение не должно превышать ${MAX_BODY_LENGTH} символов.`));
+    let clientMessageId;
+    try { clientMessageId = normalizeClientMessageId(options.clientMessageId || options.outboxId || createClientMessageId(), 90); }
+    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
     const fromOutbox = Boolean(options.fromOutbox);
     const reply = fromOutbox
       ? (options.replyToMessageId ? { id: options.replyToMessageId } : null)
@@ -337,7 +344,7 @@ export class MessageCommandService {
             scopeType: isDirect ? 'direct' : 'group',
             scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
             replyTo: reply?.id || null,
-            clientMessageId: fromOutbox ? (options.outboxId || null) : null
+            clientMessageId
           };
           const encryptedResult = isDirect
             ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, body, encryptedOptions)
@@ -383,7 +390,7 @@ export class MessageCommandService {
         conversation_id: conversationId,
         sender_id: user.id,
         body,
-        ...(fromOutbox && options.outboxId ? { client_message_id: String(options.outboxId) } : {}),
+        client_message_id: clientMessageId,
         reply_to_message_id: reply?.id || null,
         ...(topicId ? { topic_id: topicId } : {})
       });

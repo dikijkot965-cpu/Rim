@@ -99,7 +99,7 @@ export class MessageOutboxService {
     }));
   }
 
-  enqueueText({ userId = this.#ownerId(), conversationId, conversationType = '', conversationIsPrivate = null, body, replyToMessageId = null, topicId = null }) {
+  enqueueText({ userId = this.#ownerId(), conversationId, conversationType = '', conversationIsPrivate = null, body, replyToMessageId = null, topicId = null, clientMessageId = null }) {
     if (!userId || String(userId) !== this.#ownerId()) return Err(new Error('Очередь доступна только текущему аккаунту.'));
     const created = createOutboxItem({
       userId,
@@ -108,7 +108,8 @@ export class MessageOutboxService {
       conversationIsPrivate,
       body,
       replyToMessageId,
-      topicId
+      topicId,
+      clientMessageId
     });
     if (!created.ok) return Err(new Error(created.error));
     const items = this.#read();

@@ -34,20 +34,36 @@ export function bindMessageTimelineSurface({
   const messagesNode = doc.getElementById?.('messages');
 
   const historyButton = doc.createElement?.('button');
+  const newerHistoryButton = doc.createElement?.('button');
   if (historyButton) {
     historyButton.type = 'button';
     historyButton.className = 'action-btn rim-history-button';
     historyButton.textContent = 'Загрузить более ранние сообщения';
     historyButton.hidden = true;
   }
+  if (newerHistoryButton) {
+    newerHistoryButton.type = 'button';
+    newerHistoryButton.className = 'action-btn rim-history-button rim-history-button-newer';
+    newerHistoryButton.textContent = 'Загрузить более поздние сообщения';
+    newerHistoryButton.hidden = true;
+  }
 
   const updateHistoryButton = () => {
-    if (!historyButton) return;
-    historyButton.hidden = !timeline.hasOlder;
-    historyButton.disabled = timeline.loadingOlder;
-    historyButton.textContent = timeline.loadingOlder
-      ? 'Загрузка…'
-      : 'Загрузить более ранние сообщения';
+    if (historyButton) {
+      historyButton.hidden = !timeline.hasOlder;
+      historyButton.disabled = timeline.loadingOlder;
+      historyButton.textContent = timeline.loadingOlder
+        ? 'Загрузка…'
+        : 'Загрузить более ранние сообщения';
+    }
+    if (newerHistoryButton) {
+      const conversationId = String(getActiveConversation?.()?.id || '');
+      newerHistoryButton.hidden = !timeline.hasNewer;
+      newerHistoryButton.disabled = timeline.loadingNewerConversationIds.has(conversationId);
+      newerHistoryButton.textContent = newerHistoryButton.disabled
+        ? 'Загрузка…'
+        : 'Загрузить более поздние сообщения';
+    }
   };
 
   const offlineCache = new OfflineMessageCache({ logger });
@@ -140,6 +156,23 @@ export function bindMessageTimelineSurface({
       e2eMediaInFlight.delete(messageId);
     }
   });
+
+  if (newerHistoryButton) {
+    newerHistoryButton.addEventListener('click', async () => {
+      newerHistoryButton.disabled = true;
+      newerHistoryButton.textContent = 'Загрузка…';
+      try {
+        await timeline.loadNewer();
+      } catch (error) {
+        logger?.warn?.('messages.history.load_newer.failed', { message: error?.message });
+        notify?.(`Не удалось загрузить более поздние сообщения: ${error?.message || error}`);
+      } finally {
+        updateHistoryButton();
+      }
+    });
+    if (messagesNode?.parentNode) messagesNode.parentNode.insertBefore(newerHistoryButton, messagesNode.nextSibling);
+    lifecycle?.add?.(() => newerHistoryButton.remove?.());
+  }
 
   if (historyButton) {
     historyButton.addEventListener('click', async () => {

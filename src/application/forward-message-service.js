@@ -1,4 +1,5 @@
 import { Err, Ok } from '../core/result.js';
+import { createClientMessageId } from '../domain/message.js';
 
 /**
  * Forward message into another conversation the user belongs to.
@@ -162,7 +163,8 @@ export class ForwardMessageService {
         sticker_id: source.sticker_id || null,
         forwarded_from_user_id: source.forwarded_from_user_id || source.sender_id,
         forwarded_from_message_id: source.forwarded_from_message_id || source.id,
-        forwarded_hide_sender: !!hideSender
+        forwarded_hide_sender: !!hideSender,
+        client_message_id: createClientMessageId()
       };
 
       const copiedPaths = [];
@@ -185,7 +187,7 @@ export class ForwardMessageService {
         if (captionText) {
           const { data: captionData, error: captionError } = await this.client
             .from('chat_messages')
-            .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText })
+            .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText, client_message_id: createClientMessageId() })
             .select('id')
             .single();
           if (captionError) throw captionError;

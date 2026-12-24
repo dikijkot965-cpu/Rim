@@ -29,6 +29,12 @@ test('outbox item lifecycle', () => {
   assert.equal(listRetryable([created.value, failed.value], Date.now() + 60000).length, 2);
 });
 
+test('outbox preserves the caller-provided delivery ID across offline retries', async () => {
+  const created = createOutboxItem({ userId: 'user-a', conversationId: 'c1', body: 'queued', clientMessageId: 'stable-offline-op' });
+  assert.equal(created.ok, true);
+  assert.equal(created.value.id, 'stable-offline-op');
+});
+
 test('network error detection', () => {
   assert.equal(isNetworkLikeError(new Error('Failed to fetch')), true);
   assert.equal(isNetworkLikeError(new Error('validation failed')), false);
