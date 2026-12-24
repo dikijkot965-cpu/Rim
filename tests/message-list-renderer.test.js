@@ -493,6 +493,8 @@ test('a short Android touch tap opens the message action sheet without waiting f
   await renderer.render();
   handlers.pointerdown({ target, clientX: 80, clientY: 120, pointerType: 'touch', pointerId: 1 });
   handlers.pointerup({ target, clientX: 82, clientY: 121, pointerType: 'touch', pointerId: 1 });
+  assert.equal(appendedSheet, null, 'the menu must not exist under the finger during synthesized click hit-testing');
+  await new Promise(resolve => setTimeout(resolve, 60));
   assert.ok(appendedSheet);
   assert.equal(appendedSheet.id, 'rimMsgSheet');
   assert.match(appendedSheet.innerHTML, /data-rim-msg-action="copy"/);
