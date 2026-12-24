@@ -95,20 +95,29 @@ export class PeerAvatarService {
     if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) {
       return;
     }
-    node.replaceChildren();
-    if (src) {
-      const img = document.createElement('img');
-      img.src = src;
-      img.alt = '';
-      img.loading = 'eager';
-      img.fetchPriority = 'high';
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
-      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
-      node.append(img);
-    } else {
+    if (!src) {
+      node.replaceChildren();
       node.textContent = (fallback || 'П').trim().slice(0, 1).toUpperCase();
+      return;
     }
+    const img = (node.ownerDocument || globalThis.document).createElement('img');
+    img.alt = '';
+    img.loading = 'eager';
+    img.fetchPriority = 'high';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
+    const commit = () => {
+      if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) return;
+      node.replaceChildren(img);
+    };
+    img.onload = commit;
+    img.onerror = () => {
+      if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) return;
+      if (!node.querySelector?.('img')) node.textContent = (fallback || 'П').trim().slice(0, 1).toUpperCase();
+    };
+    img.src = src;
+    if (img.complete && Number(img.naturalWidth) > 0) commit();
   }
 
   dispose() {
