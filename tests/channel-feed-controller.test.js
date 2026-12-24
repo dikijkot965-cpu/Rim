@@ -102,6 +102,27 @@ test('ChannelFeedController opens shell then enrichment without inline ID handle
   controller.dispose();
 });
 
+test('ChannelFeedController mounts a loading surface before the channel repository responds', async () => {
+  const documentRef = createDocument();
+  let resolveShell;
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: () => new Promise(resolve => { resolveShell = () => resolve(Ok(createShell())); }),
+      getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+    },
+    getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
+  });
+  const pending = controller.open('ch1');
+  const loading = documentRef.getElementById('rimChannelFull');
+  assert.ok(loading);
+  assert.match(loading.innerHTML, /Загрузка канала/);
+  assert.match(loading.innerHTML, /rim-cf-loading-card/);
+  resolveShell();
+  await pending;
+  assert.match(documentRef.getElementById('rimChannelFull').innerHTML, /Новости &lt;x&gt;/);
+  controller.dispose();
+});
+
 test('ChannelFeedController discards stale open results', async () => {
   const documentRef = createDocument();
   let resolveShell;
