@@ -433,3 +433,55 @@ test('listForUser starts channel latest-post hydration alongside conversation an
   const channel = result.value.find(row => row.id === 'ch1');
   assert.equal(channel._rimLastMessagePreview, 'Latest post');
 });
+
+
+test('listForUser hydrates channel previews beyond the first two hundred channels', async () => {
+  const channelIds = Array.from({ length: 201 }, (_, index) => 'ch' + index);
+  const postBatches = [];
+  const client = {
+    from(table) {
+      const state = { filters: [], inFilters: [] };
+      return {
+        select() { return this; },
+        eq(column, value) { state.filters.push([column, value]); return this; },
+        in(column, values) { state.inFilters.push([column, values]); return this; },
+        order() { return this; },
+        limit() { return this; },
+        then(resolve, reject) {
+          if (table === 'conversation_members') return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+          if (table === 'channel_members') return Promise.resolve({ data: channelIds.map(channel_id => ({ channel_id })), error: null }).then(resolve, reject);
+          if (table === 'channels' && state.filters.some(([column]) => column === 'owner_id')) {
+            return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+          }
+          if (table === 'channels') {
+            return Promise.resolve({
+              data: state.inFilters[0][1].map(id => ({ id, title: id, is_public: true, created_at: '2026-01-01' })),
+              error: null
+            }).then(resolve, reject);
+          }
+          if (table === 'channel_posts') {
+            const ids = state.inFilters[0][1];
+            postBatches.push(ids);
+            return Promise.resolve({
+              data: ids.map(channel_id => ({
+                id: 'post-' + channel_id,
+                channel_id,
+                body: 'Preview ' + channel_id,
+                created_at: '2026-02-01'
+              })),
+              error: null
+            }).then(resolve, reject);
+          }
+          return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+        }
+      };
+    }
+  };
+  const { ConversationRepository } = await import('../src/infrastructure/supabase/conversation-repository.js');
+  const result = await new ConversationRepository(client, { batchSize: 100 }).listForUser('me');
+  assert.equal(result.ok, true);
+  assert.equal(postBatches.length, 3);
+  assert.equal(new Set(postBatches.flat()).size, 201);
+  const lastChannel = result.value.find(row => row.id === 'ch200');
+  assert.equal(lastChannel._rimLastMessagePreview, 'Preview ch200');
+});
