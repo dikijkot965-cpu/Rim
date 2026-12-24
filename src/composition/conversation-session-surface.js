@@ -95,9 +95,9 @@ export function bindConversationSessionSurface({
     events?.on?.(eventName, message => conversationState.noteE2EMessage(message))
   ).filter(Boolean);
   lifecycle?.add?.(() => unsubscribeE2EPreviewEvents.forEach(unsubscribe => unsubscribe?.()));
-  // Startup list load waits for this projection before painting, so the first
-  // visible order already reflects last-message activity.
-  conversationList.hydrateActivity = ids => conversationState.hydrateActivity(ids);
+  // Startup list load hydrates peer identity and activity in parallel, then
+  // paints once. Preserve the render-suppression option through this adapter.
+  conversationList.hydrateActivity = (ids, options) => conversationState.hydrateActivity(ids, options);
   lifecycle?.add?.(() => conversationState.stopRealtime?.());
 
   const conversationShell = new ConversationShellController({
