@@ -23,7 +23,13 @@
     "check:e2e-device-link-sdk": "node scripts/check-e2e-device-link-sdk.mjs",
     "test:music": "node --experimental-strip-types --test --test-concurrency=1 tests/local-music-render.test.js tests/music-statistics.test.js tests/youtube-music-catalog.test.js tests/music-api-contract.test.js",
     "check:bot-runtime": "npm --prefix bot-runtime run check",
-    "typecheck": "npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json"
+    "typecheck": "npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json",
+    "sync:typescript": "node scripts/sync-typescript-runtime.mjs",
+    "pretest": "npm run sync:typescript",
+    "pretest:e2e": "npm run sync:typescript",
+    "pretest:e2e:relay": "npm run sync:typescript",
+    "pretest:music": "npm run sync:typescript",
+    "prebuild": "npm run sync:typescript"
   },
   "engines": {
     "node": ">=22.12.0"
