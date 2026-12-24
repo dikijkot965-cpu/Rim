@@ -39,6 +39,25 @@ test('header avatar image is eagerly requested to avoid a placeholder flash', as
   } finally { globalThis.document = previousDocument; }
 });
 
+test('header avatar retains its fallback until the eager image loads', async () => {
+  const previousDocument = globalThis.document;
+  let image;
+  globalThis.document = { createElement: () => (image = { style: {}, complete: false }) };
+  try {
+    const service = new PeerAvatarService({ storage: { from: () => ({}) } });
+    service.urlFor = async () => 'https://cdn.example/avatar.png';
+    const node = {
+      isConnected: true, dataset: {}, textContent: 'П',
+      replaceChildren(...children) { this.children = children; }
+    };
+    await service.apply(node, { avatar_url: 'https://cdn.example/avatar.png' }, 'A', 0);
+    assert.equal(node.textContent, 'П');
+    assert.equal(node.children, undefined);
+    image.onload();
+    assert.equal(node.children[0], image);
+  } finally { globalThis.document = previousDocument; }
+});
+
 test('stale sequence skips paint', async () => {
   const service = new PeerAvatarService({
     storage: {
