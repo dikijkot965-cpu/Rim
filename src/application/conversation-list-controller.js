@@ -165,7 +165,10 @@ export class ConversationListController {
     let src = null;
     try { src = await this.avatarUrlFor(peer); }
     catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error?.message }); }
-    if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) return;
+    if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) {
+      if (node.dataset.rimAvatarPendingSignature === signature) delete node.dataset.rimAvatarPendingSignature;
+      return;
+    }
     if (!src) {
       if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
       delete node.dataset.rimAvatarPendingSignature;
