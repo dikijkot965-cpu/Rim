@@ -79,6 +79,7 @@ export class ConversationListController {
       throw new Error('Conversation list load requires setConversations.');
     }
 
+    let firstPaintToken = null;
     try {
       const result = await this.repository.listForUser(user.id);
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
@@ -103,6 +104,7 @@ export class ConversationListController {
       // explicitly render-suppressed here so no intermediate projection can
       // paint before peer identity is authoritative.
       const renderToken = ++this.renderToken;
+      firstPaintToken = renderToken;
       this.pendingFirstPaintToken = renderToken;
       this.setConversations(result.value);
       const peerHydration = (async () => {
@@ -129,7 +131,7 @@ export class ConversationListController {
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       return result.value;
     } catch (error) {
-      if (this.pendingFirstPaintToken != null && this.pendingFirstPaintToken === this.renderToken) {
+      if (firstPaintToken != null && this.pendingFirstPaintToken === firstPaintToken) {
         this.pendingFirstPaintToken = null;
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
