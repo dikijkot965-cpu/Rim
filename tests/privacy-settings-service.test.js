@@ -47,3 +47,19 @@ test('blur preview preference is local, persistent and preserves other privacy v
   assert.equal(updated.showRead, false);
   assert.equal(service.readLocal().blurLastMessagePreviews, true);
 });
+
+test('saving legacy privacy controls preserves a previously enabled local blur preference', async () => {
+  const store = {};
+  const service = new PrivacySettingsService({
+    client: { from() { return { upsert: async () => ({ error: null }), update() { return { eq: async () => ({ error: null }) }; } }; } },
+    getUser: () => ({ id: 'u1' }),
+    storage: {
+      getItem(key) { return store[key] || null; },
+      setItem(key, value) { store[key] = value; }
+    },
+    notify: () => {}
+  });
+  service.setBlurLastMessagePreviews(true);
+  await service.saveFromDom({ showOnline: true, allowForward: true, showRead: true });
+  assert.equal(service.readLocal().blurLastMessagePreviews, true);
+});
