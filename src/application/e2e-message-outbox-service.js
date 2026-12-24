@@ -53,9 +53,9 @@ export class E2EMessageOutboxService {
     if (typeof this.store?.putPendingOutgoing !== 'function') return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     try {
       let clientMessageId;
-    try { clientMessageId = String(requestedClientMessageId || createClientMessageId(this.crypto)); }
-    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
-    if (!/^[A-Za-z0-9_-]{1,90}$/.test(clientMessageId)) return Err(new Error('Некорректный ID E2E-сообщения.'));
+      try { clientMessageId = String(requestedClientMessageId || createClientMessageId(this.crypto)); }
+      catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
+      if (!/^[A-Za-z0-9_-]{1,90}$/.test(clientMessageId)) return Err(new Error('Некорректный ID E2E-сообщения.'));
       const messageId = `${userId}:${clientMessageId}`;
       const queued = await this.store.putPendingOutgoing({
         messageId, clientMessageId, conversationId: id, body: text,

@@ -76,6 +76,7 @@ test('an older-page request for the previous chat does not block pagination in t
 
 test('around windows retain independent sparse segments and support forward pagination', async () => {
   const f = fixture();
+  f.controller.getUser = () => ({ id: 'u1' });
   f.controller.repository.getAround = async (_id, target) => ({
     ok: true,
     value: {
@@ -86,8 +87,7 @@ test('around windows retain independent sparse segments and support forward pagi
   });
   await f.controller.loadAround({ id: 'old-hit', conversation_id: 'c1', created_at: '2026-11-01T10:00:00Z' });
   await f.controller.loadAround({ id: 'new-hit', conversation_id: 'c1', created_at: '2026-11-20T10:00:00Z' });
-  const windows = f.controller.historyWindows.get('undefined:c1') || f.controller.historyWindows.get(':c1') || [...f.controller.historyWindows.values()][0];
-  assert.equal([...f.controller.historyWindows.values()][0].length, 2);
+  assert.equal(f.controller.historyWindows.get('u1:c1').length, 2);
   assert.equal(f.controller.hasOlder, true);
   assert.equal(f.controller.hasNewer, true);
   let afterCalls = 0;

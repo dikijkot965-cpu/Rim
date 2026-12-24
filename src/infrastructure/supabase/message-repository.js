@@ -190,7 +190,7 @@ export class MessageRepository {
     const operation = { ...payload, client_message_id: clientMessageId };
     const selection = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload';
     const defaults = { body: '', forwarded_hide_sender: false };
-    const fields = ['conversation_id','sender_id','body','image_path','reply_to_message_id','sticker_id','topic_id','forwarded_from_user_id','forwarded_from_message_id','forwarded_hide_sender','encryption_version','encrypted_payload'];
+    const fields = ['conversation_id','sender_id','client_message_id','body','image_path','reply_to_message_id','sticker_id','topic_id','forwarded_from_user_id','forwarded_from_message_id','forwarded_hide_sender','encryption_version','encrypted_payload'];
     const canonical = value => {
       if (value === undefined || value === null) return null;
       if (Array.isArray(value)) return value.map(canonical);
