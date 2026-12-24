@@ -20,6 +20,25 @@ test('apply paints initial when no avatar', async () => {
   assert.equal(node.textContent, 'А');
 });
 
+test('header avatar image is eagerly requested to avoid a placeholder flash', async () => {
+  const previousDocument = globalThis.document;
+  const image = { style: {}, setAttribute() {} };
+  globalThis.document = { createElement: tag => tag === 'img' ? image : null };
+  try {
+    const service = new PeerAvatarService({ storage: { from: () => ({}) } });
+    service.urlFor = async () => 'https://cdn.example/avatar.png';
+    const node = {
+      isConnected: true, dataset: {},
+      replaceChildren() { this.children = []; },
+      append(child) { this.child = child; }
+    };
+    await service.apply(node, { avatar_url: 'https://cdn.example/avatar.png' }, 'A', 0);
+    assert.equal(image.loading, 'eager');
+    assert.equal(image.fetchPriority, 'high');
+    assert.equal(image.src, 'https://cdn.example/avatar.png');
+  } finally { globalThis.document = previousDocument; }
+});
+
 test('stale sequence skips paint', async () => {
   const service = new PeerAvatarService({
     storage: {
