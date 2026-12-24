@@ -270,6 +270,7 @@ export class ConversationListController {
       if (avatar) jobs.push(this.paintAvatar(avatar, avatarSource, title, token));
     }
     await Promise.all(jobs);
+    if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     try { this.onPeersResolved?.(); } catch { /* realtime profile sync is optional */ }
   }
 
