@@ -452,20 +452,3 @@ body[data-theme="new-year"] .rim-public-profile-back{
 /* Empty compatibility rail for clients still running the previous app bundle.
    The current ConversationShellController removes it after selecting a direct chat. */
 #rimChatHeadActionsLeft{display:none!important}
-
-
-/* RIM message context menu — compact floating layout aligned to the selected bubble. */
-.rim-msg-context-popup .rim-msg-sheet-backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.rim-msg-context-popup .rim-msg-sheet-panel.rim-msg-context-menu{position:fixed!important;display:block!important;box-sizing:border-box!important;width:var(--rim-msg-menu-width,280px)!important;max-width:calc(100vw - 16px)!important;left:var(--rim-msg-menu-left,8px)!important;right:auto!important;top:var(--rim-msg-menu-top,8px)!important;bottom:auto!important;padding:10px 0!important;overflow-x:hidden;overscroll-behavior:contain;border:1px solid rgba(255,255,255,.055)!important;border-radius:20px!important;background:#263847!important;color:#f5f7fa!important;box-shadow:0 16px 42px rgba(0,0,0,.42)!important}
-.rim-msg-context-menu .rim-msg-react-bar{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px!important;margin:0 8px 7px!important;padding:2px 0 9px!important;border-bottom:1px solid rgba(255,255,255,.09)!important}
-.rim-msg-context-menu .rim-msg-react{width:100%!important;height:38px!important;min-height:38px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f5f7fa!important;font-size:19px!important}
-.rim-msg-context-menu .rim-msg-react-more{background:rgba(255,255,255,.14)!important;font-size:23px!important}
-.rim-msg-context-actions{display:grid;gap:0}
-.rim-msg-context-action{display:flex;align-items:center;gap:19px;width:100%;min-height:58px;padding:8px 20px;border:0;border-radius:0;background:transparent;color:#f5f7fa;text-align:left;font:500 17px/1.2 Roboto,Arial,sans-serif;cursor:pointer}
-.rim-msg-context-action:active,.rim-msg-context-action:focus-visible{outline:none;background:rgba(255,255,255,.085)}
-.rim-msg-context-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;color:#f1f5f8;font:400 27px/1 Arial,sans-serif}
-.rim-msg-context-action.danger{color:#f5f7fa}
-.rim-msg-context-action.danger .rim-msg-context-icon{color:#f5f7fa}
-.rim-msg-context-menu .rim-emoji-picker{margin:8px 10px 10px}
-body[data-theme="new-year"] .rim-msg-context-popup .rim-msg-sheet-panel.rim-msg-context-menu{background:#263847!important;border-color:rgba(255,255,255,.07)!important}
-@media(prefers-reduced-motion:no-preference){.rim-msg-context-menu .rim-msg-context-action{transition:background .12s ease}}
