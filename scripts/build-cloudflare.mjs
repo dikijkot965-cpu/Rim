@@ -28,15 +28,27 @@ for (const target of [output, pagesOutput]) {
 }
 
 // TypeScript is source code, not a public static asset. esbuild consumes TS
-// modules from the repository source tree when they are imported by an entry;
-// never expose raw .ts/.tsx declarations or implementation files in Pages/Worker
-// output. This keeps the migration compatible with the existing ESM bundle.
+// modules from the repository source tree when they are imported by an entry.
+// Remove raw TS files and their tiny JS compatibility re-export shims from the
+// copied source tree: leaving a shim whose .ts target was removed would publish
+// a broken module URL even though the application bundle itself is valid.
 function removeTypeScriptSources(directory) {
   if (!fs.existsSync(directory)) return;
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+  const entries = fs.readdirSync(directory, { withFileTypes: true });
+  const typescriptBasenames = new Set(
+    entries
+      .filter(entry => entry.isFile() && /\.(?:[cm]?ts|tsx)$/i.test(entry.name))
+      .map(entry => entry.name.replace(/\.(?:[cm]?ts|tsx)$/i, ''))
+  );
+  for (const entry of entries) {
     const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) removeTypeScriptSources(absolute);
-    else if (/\.(?:[cm]?ts|tsx)$/i.test(entry.name)) fs.rmSync(absolute, { force: true });
+    if (entry.isDirectory()) {
+      removeTypeScriptSources(absolute);
+    } else if (/\.(?:[cm]?ts|tsx)$/i.test(entry.name)) {
+      fs.rmSync(absolute, { force: true });
+    } else if (/\.js$/i.test(entry.name) && typescriptBasenames.has(entry.name.replace(/\.js$/i, ''))) {
+      fs.rmSync(absolute, { force: true });
+    }
   }
 }
 removeTypeScriptSources(path.join(output, 'src'));
