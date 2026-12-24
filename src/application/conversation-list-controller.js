@@ -153,33 +153,50 @@ export class ConversationListController {
     const peerId = peer?.id == null ? '' : String(peer.id);
     const signature = `${peerId}:${peer?.avatar_path || ''}:${peer?.avatar_url || ''}`;
     if (node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarReady === '1') return;
+    if (node.dataset.rimAvatarPendingSignature === signature) return;
     node.dataset.rimAvatarSignature = signature;
+    node.dataset.rimAvatarPendingSignature = signature;
     node.dataset.rimAvatarReady = '0';
-
+    const displayedPeerId = String(node.dataset.rimPeerId || '');
+    if (displayedPeerId !== peerId) {
+      node.replaceChildren?.();
+      node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
+    }
     let src = null;
     try { src = await this.avatarUrlFor(peer); }
     catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error?.message }); }
-
     if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) return;
-    node.replaceChildren();
-    if (src) {
-      const image = this.document.createElement('img');
-      image.src = src;
-      image.alt = '';
-      const rows = this.document?.getElementById?.('chatList')?.querySelectorAll?.('.chat-item') || [];
-      const rowIndex = Array.from(rows).indexOf(node);
-      const priority = rowIndex >= 0 && rowIndex < 8;
-      image.loading = priority ? 'eager' : 'lazy';
-      image.fetchPriority = priority ? 'high' : 'auto';
-      image.decoding = 'async';
-      image.referrerPolicy = 'no-referrer';
-      image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
-      node.append(image);
-    } else {
-      node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
+    if (!src) {
+      if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
+      delete node.dataset.rimAvatarPendingSignature;
+      node.dataset.rimPeerId = peerId;
+      node.dataset.rimAvatarReady = '1';
+      return;
     }
-    node.dataset.rimPeerId = peerId;
-    node.dataset.rimAvatarReady = '1';
+    const image = this.document.createElement('img');
+    image.alt = '';
+    image.loading = 'eager';
+    image.fetchPriority = 'high';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
+    const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature;
+    image.onload = () => {
+      if (!current()) return;
+      node.replaceChildren(image);
+      node.dataset.rimPeerId = peerId;
+      node.dataset.rimAvatarReady = '1';
+      delete node.dataset.rimAvatarPendingSignature;
+    };
+    image.onerror = () => {
+      if (!current()) return;
+      if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
+      node.dataset.rimPeerId = peerId;
+      node.dataset.rimAvatarReady = '1';
+      delete node.dataset.rimAvatarPendingSignature;
+    };
+    image.src = src;
+    if (image.complete && Number(image.naturalWidth) > 0) image.onload();
   }
 
   async refresh({ resolvePeers = true } = {}) {
