@@ -579,6 +579,7 @@ export class MessageListRenderer {
       );
       if (sequence !== this.renderSequence || this.disposed) return;
       this.#renderMessageColors(box, messages, profiles);
+      this.#captureMessageOffsets(box);
     } catch (error) {
       this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
     }
@@ -793,6 +794,7 @@ export class MessageListRenderer {
       }
     };
     await Promise.all(Array.from({ length: Math.min(3, messages.length) }, () => worker()));
+    if (sequence === this.renderSequence && !this.disposed) this.#captureMessageOffsets(box);
   }
 
   dispose() {
