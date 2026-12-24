@@ -132,8 +132,8 @@ export class ChannelFeedRepository {
     const posts = Array.isArray(postsResult.data) ? postsResult.data : [];
     const polls = !pollsResult.error && Array.isArray(pollsResult.data) ? pollsResult.data : [];
     const pinnedPosts = !pinnedResult.error && Array.isArray(pinnedResult.data) ? pinnedResult.data : [];
-    await signPostMedia(this.client, [...posts, ...pinnedPosts]);
-
+    // Media URL signing is deliberately deferred until after the first feed
+    // paint. Text and post metadata must not wait on Storage URL generation.
     return Ok({
       channel,
       membership,
@@ -150,6 +150,15 @@ export class ChannelFeedRepository {
     });
   }
 
+  async signPosts(posts) {
+    const rows = Array.isArray(posts) ? posts : [];
+    try {
+      await signPostMedia(this.client, rows);
+      return Ok(rows);
+    } catch (error) {
+      return Err(error);
+    }
+  }
 
   async getProfileDetails(channelId) {
     if (!channelId) return Err(new Error('Channel profile requires a channel id.'));
