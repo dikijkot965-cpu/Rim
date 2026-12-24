@@ -97,26 +97,26 @@ export class ConversationListController {
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
       }
-      // Resolve identity and activity before publishing the new projection.
-      // The list receives one stable first paint instead of cycling through
-      // generic labels, fallback previews and replacement avatars.
+      // Publish the complete membership snapshot once, then hydrate peer
+      // identities and message activity concurrently. Activity hydration is
+      // explicitly render-suppressed here so no intermediate projection can
+      // paint before peer identity is authoritative.
       const renderToken = ++this.renderToken;
-      try {
-        await this.resolveDirectPeers(result.value, userId, renderToken);
-      } catch (error) {
-        this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
-      }
-      if (sequence !== this.loadSequence || renderToken !== this.renderToken
-        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      // Publish only the fully identified list. Realtime callbacks must not
-      // observe an intermediate projection while peer lookup is still pending.
       this.setConversations(result.value);
-      if (typeof this.hydrateActivity === 'function') {
-        try { await this.hydrateActivity(); }
+      const peerHydration = (async () => {
+        try { await this.resolveDirectPeers(result.value, userId, renderToken); }
+        catch (error) {
+          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+        }
+      })();
+      const activityHydration = (async () => {
+        if (typeof this.hydrateActivity !== 'function') return;
+        try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
           this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
         }
-      }
+      })();
+      await Promise.all([peerHydration, activityHydration]);
       if (sequence !== this.loadSequence || renderToken !== this.renderToken
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.paintList();
