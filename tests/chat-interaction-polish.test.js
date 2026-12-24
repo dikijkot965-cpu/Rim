@@ -74,7 +74,7 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
   const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   assert.match(renderer, /aria-label="Действия с сообщением"/);
   assert.match(renderer, /rim-msg-sheet-grab/);
-  assert.match(renderer, /preferredLeft = rect \\? \\(mine \\? rect\\.right - width : rect\\.left\\)/);
+  assert.match(renderer, /preferredLeft = rect \? \(mine \? rect\.right - width : rect\.left\)/);
   assert.match(html, /rim-seasonal-sticker/);
   assert.match(css, /body\[data-theme="new-year"\] \.rim-seasonal-sticker/);
   assert.match(seasonalCss, /\.rim-public-profile\{[\s\S]*?overflow-x:hidden/);
