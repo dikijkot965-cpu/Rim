@@ -464,7 +464,7 @@ export class ConversationListController {
 
   lastMessageTicks(chat) {
     const userId = String(this.getUser?.()?.id ?? '');
-    if (this.getPreferences?.()?.showRead === false || !userId) return '';
+    if (!userId) return '';
     const isSecret = this.isSecretConversation(chat);
     if (isSecret) {
       // Device-local E2E has no peer read cursor. Show delivery state only;
@@ -474,6 +474,7 @@ export class ConversationListController {
       if (chat?._rimLastMessageDeliveryState === 'failed') return '!';
       return chat?._rimLastMessageDeliveryState === 'sent' ? '✓' : '';
     }
+    if (this.getPreferences?.()?.showRead === false) return '';
     if (chat?.type !== 'direct' || String(chat?._rimLastMessageSenderId ?? '') !== userId) return '';
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
   }
