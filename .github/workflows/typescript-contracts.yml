@@ -51,7 +51,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Run pinned TypeScript compiler
         run: npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json
+      - name: Execute committed JavaScript compatibility entrypoints
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js
       - name: Generate runtime-compatible JavaScript from the TypeScript sources
         run: node scripts/sync-typescript-runtime.mjs
-      - name: Execute migrated domain modules through runtime entrypoints
+      - name: Execute generated TypeScript runtime entrypoints
         run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js
