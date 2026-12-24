@@ -122,28 +122,23 @@ function buildEmojiPickerHtml(messageId) {
 export function buildMessageActionSheetHtml(messageId, mine = false, conversationType = null) {
   const id = escapeHtml(messageId);
   return `
-    <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1"></div>
+    <div class="rim-msg-sheet-backdrop" data-rim-sheet-close="1" aria-hidden="true"></div>
     <div class="rim-msg-sheet-panel" role="dialog" aria-modal="true" aria-label="Действия с сообщением" tabindex="-1">
-      <div class="rim-msg-sheet-grab" aria-hidden="true"></div>
-      <div class="rim-msg-action-toolbar" aria-label="Быстрые действия">
-        <button type="button" class="rim-msg-toolbar-action" data-rim-msg-action="copy" data-message-id="${id}" aria-label="Копировать" title="Копировать">⧉</button>
-        <button type="button" class="rim-msg-toolbar-action" data-rim-msg-action="forward" data-message-id="${id}" aria-label="Переслать" title="Переслать">↗</button>
-        ${mine ? `<button type="button" class="rim-msg-toolbar-action danger" data-rim-msg-action="delete" data-message-id="${id}" aria-label="Удалить" title="Удалить">⌫</button>` : ''}
-      </div>
-      <div class="rim-msg-react-bar">
-        ${['👍','❤️','😂','🔥','👏','🎉','😮','😢'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
-        <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">🙌</button>
+      <div class="rim-msg-react-bar" aria-label="Быстрые реакции">
+        ${['👍','✍️','🤝','😁','🌚','😢','🙌'].map(emoji => `<button type="button" class="rim-msg-react" data-rim-msg-action="react" data-message-id="${id}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}
+        <button type="button" class="rim-msg-react rim-msg-react-more" data-rim-emoji-open="1" aria-label="Все эмодзи" title="Все эмодзи">⌄</button>
       </div>
       ${buildEmojiPickerHtml(messageId)}
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="favorite" data-message-id="${id}">☆ В Избранное</button>
-      <button type="button" class="rim-msg-sheet-item" data-rim-msg-action="pin" data-message-id="${id}">⌖ Закрепить</button>
-      ${!mine && conversationType === 'group' ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="report" data-message-id="${id}">⚑ Пожаловаться</button>` : ''}
-      ${mine ? `<button type="button" class="rim-msg-sheet-item" data-rim-msg-action="edit" data-message-id="${id}">✎ Изменить</button>` : ''}
-      <div class="rim-msg-sheet-footer">
-        <button type="button" class="rim-msg-footer-action" data-rim-msg-action="reply" data-message-id="${id}">↩ Ответить</button>
-        <button type="button" class="rim-msg-footer-action is-forward" data-rim-msg-action="forward" data-message-id="${id}">Переправить ↗</button>
+      <div class="rim-msg-menu-list" role="group" aria-label="Действия с сообщением">
+        <button type="button" class="rim-msg-menu-item" data-rim-msg-action="reply" data-message-id="${id}" aria-label="Ответить"><span class="rim-msg-menu-icon" aria-hidden="true">↶</span><span>Ответить</span></button>
+        <button type="button" class="rim-msg-menu-item" data-rim-msg-action="copy" data-message-id="${id}" aria-label="Копировать"><span class="rim-msg-menu-icon" aria-hidden="true">▢</span><span>Копировать</span></button>
+        <button type="button" class="rim-msg-menu-item" data-rim-msg-action="forward" data-message-id="${id}" aria-label="Переправить"><span class="rim-msg-menu-icon" aria-hidden="true">↗</span><span>Переправить</span></button>
+        <button type="button" class="rim-msg-menu-item" data-rim-msg-action="pin" data-message-id="${id}" aria-label="Закрепить"><span class="rim-msg-menu-icon" aria-hidden="true">⌖</span><span>Закрепить</span></button>
+        ${mine ? `<button type="button" class="rim-msg-menu-item" data-rim-msg-action="edit" data-message-id="${id}" aria-label="Изменить"><span class="rim-msg-menu-icon" aria-hidden="true">✎</span><span>Изменить</span></button>` : ''}
+        ${mine ? `<button type="button" class="rim-msg-menu-item danger" data-rim-msg-action="delete" data-message-id="${id}" aria-label="Сжечь"><span class="rim-msg-menu-icon" aria-hidden="true">♧</span><span>Сжечь</span></button>` : ''}
+        <button type="button" class="rim-msg-menu-item" data-rim-msg-action="favorite" data-message-id="${id}" aria-label="В Избранное"><span class="rim-msg-menu-icon" aria-hidden="true">☆</span><span>В Избранное</span></button>
+        ${!mine && conversationType === 'group' ? `<button type="button" class="rim-msg-menu-item" data-rim-msg-action="report" data-message-id="${id}" aria-label="Пожаловаться"><span class="rim-msg-menu-icon" aria-hidden="true">⚑</span><span>Пожаловаться</span></button>` : ''}
       </div>
-      <button type="button" class="rim-msg-sheet-item" data-rim-sheet-close="1">Закрыть</button>
     </div>`;
 }
 
@@ -352,23 +347,31 @@ export class MessageListRenderer {
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector?.('.rim-msg-sheet-panel');
     const rect = anchor?.getBoundingClientRect?.();
-    const viewportWidth = Number(this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
-    const viewportHeight = Number(this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
-    if (panel && viewportWidth <= 600) {
-      panel.style.width = 'auto';
-      panel.style.left = '8px';
-      panel.style.right = '8px';
-      panel.style.top = 'auto';
-      panel.style.bottom = 'calc(8px + env(safe-area-inset-bottom))';
-      panel.style.maxHeight = 'min(76dvh, 640px)';
+    const viewportWidth = Number(this.window?.visualViewport?.width || this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
+    const viewportHeight = Number(this.window?.visualViewport?.height || this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
+    if (panel) {
+      const width = Math.max(220, Math.min(340, viewportWidth - 24));
+      const preferredLeft = rect ? (mine ? rect.right - width : rect.left) : (viewportWidth - width) / 2;
+      const left = Math.max(12, Math.min(preferredLeft, viewportWidth - width - 12));
+      panel.style.position = 'fixed';
+      panel.style.width = width + 'px';
+      panel.style.left = left + 'px';
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+      panel.style.maxHeight = 'min(72dvh, 560px)';
       panel.style.overflowY = 'auto';
-    } else if (panel && rect) {
-      const width = Math.min(340, Math.max(260, viewportWidth - 24));
-      const left = Math.max(12, Math.min(rect.left, viewportWidth - width - 12));
-      panel.style.width = width + 'px'; panel.style.left = left + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
-      panel.style.top = Math.max(12, rect.bottom + 8) + 'px';
-      const panelHeight = panel.getBoundingClientRect?.().height || 360;
-      if (rect.bottom + panelHeight + 20 > viewportHeight) { panel.style.top = 'auto'; panel.style.bottom = Math.max(12, viewportHeight - rect.top + 8) + 'px'; }
+      panel.style.transform = 'none';
+      const panelHeight = Number(panel.getBoundingClientRect?.().height) || 360;
+      const below = rect ? viewportHeight - rect.bottom - 12 : 0;
+      const above = rect ? rect.top - 12 : 0;
+      if (!rect) {
+        panel.style.top = Math.max(12, (viewportHeight - panelHeight) / 2) + 'px';
+      } else if (below >= Math.min(panelHeight, 260) || below >= above) {
+        panel.style.top = Math.max(12, Math.min(rect.bottom + 8, viewportHeight - panelHeight - 12)) + 'px';
+      } else {
+        panel.style.top = Math.max(12, rect.top - panelHeight - 8) + 'px';
+      }
+      sheet.dataset.rimMenuAnchor = String(messageId);
     }
     try { panel?.focus?.({ preventScroll: true }); } catch { panel?.focus?.(); }
     sheet.addEventListener('click', (event) => {
