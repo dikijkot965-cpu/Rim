@@ -89,17 +89,46 @@ export class PeerAvatarService {
 
   async apply(node, peer, fallback = 'П', sequence = this.headerSequence) {
     if (!node) return;
+    const peerId = String(peer?.id ?? '');
+    const avatarPath = String(peer?.avatar_path ?? '');
+    const avatarUrl = String(peer?.avatar_url ?? '');
+    const signature = [peerId, avatarPath, avatarUrl].join(':');
+    const hasAvatarDescriptor = Boolean(peer && (
+      Object.prototype.hasOwnProperty.call(peer, 'avatar_path')
+      || Object.prototype.hasOwnProperty.call(peer, 'avatar_url')
+    ));
+    if (node.dataset.rimAvatarAppliedSignature === signature && node.querySelector?.('img')) return;
+    if (node.dataset.rimAvatarPendingSignature === signature
+      && node.dataset.rimAvatarPendingSequence === String(sequence)) return;
+
     const requestId = (Number(node.dataset.rimAvatarRequest) || 0) + 1;
     node.dataset.rimAvatarRequest = String(requestId);
+    node.dataset.rimAvatarPendingSignature = signature;
+    node.dataset.rimAvatarPendingSequence = String(sequence);
+    const isCurrent = () => node.isConnected
+      && sequence === this.headerSequence
+      && node.dataset.rimAvatarRequest === String(requestId)
+      && node.dataset.rimAvatarPendingSignature === signature
+      && node.dataset.rimAvatarPendingSequence === String(sequence);
+
     const src = await this.urlFor(peer);
-    if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) {
-      return;
-    }
+    if (!isCurrent()) return;
     if (!src) {
+      const currentPeerId = String(node.dataset.rimAvatarPeerId || '');
+      if (!hasAvatarDescriptor && peerId && currentPeerId === peerId && node.querySelector?.('img')) {
+        delete node.dataset.rimAvatarPendingSignature;
+        delete node.dataset.rimAvatarPendingSequence;
+        return;
+      }
       node.replaceChildren();
       node.textContent = (fallback || 'П').trim().slice(0, 1).toUpperCase();
+      node.dataset.rimAvatarPeerId = peerId;
+      node.dataset.rimAvatarAppliedSignature = signature;
+      delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingSequence;
       return;
     }
+
     const img = (node.ownerDocument || globalThis.document).createElement('img');
     img.alt = '';
     img.loading = 'eager';
@@ -108,18 +137,27 @@ export class PeerAvatarService {
     img.referrerPolicy = 'no-referrer';
     img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
     const commit = () => {
-      if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) return;
+      if (!isCurrent()) return;
       node.replaceChildren(img);
+      node.dataset.rimAvatarPeerId = peerId;
+      node.dataset.rimAvatarAppliedSignature = signature;
+      delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingSequence;
     };
     img.onload = commit;
     img.onerror = () => {
-      if (!node.isConnected || sequence !== this.headerSequence || node.dataset.rimAvatarRequest !== String(requestId)) return;
-      if (!node.querySelector?.('img')) node.textContent = (fallback || 'П').trim().slice(0, 1).toUpperCase();
+      if (!isCurrent()) return;
+      if (!node.querySelector?.('img')) {
+        node.textContent = (fallback || 'П').trim().slice(0, 1).toUpperCase();
+        node.dataset.rimAvatarPeerId = peerId;
+        node.dataset.rimAvatarAppliedSignature = signature;
+      }
+      delete node.dataset.rimAvatarPendingSignature;
+      delete node.dataset.rimAvatarPendingSequence;
     };
     img.src = src;
     if (img.complete && Number(img.naturalWidth) > 0) commit();
   }
-
   dispose() {
     for (const resolve of this.pendingSignRequests.values()) resolve(null);
     this.pendingSignRequests.clear();
