@@ -661,6 +661,25 @@ export class MessageListRenderer {
     // conversation and readers already at the bottom keep the normal behavior.
     const preserveScrollPosition = !canAppend && !contextChanged && !nearBottom;
     const previousScrollTop = preserveScrollPosition ? Number(box.scrollTop || 0) : 0;
+    // Preserve a concrete visible message anchor, not merely scrollTop. When
+    // older history is prepended or message heights change, the same scrollTop
+    // points at different content and makes the timeline jump.
+    let scrollAnchor = null;
+    if (preserveScrollPosition && renderedNodes) {
+      const viewportRect = box.getBoundingClientRect?.();
+      if (viewportRect) {
+        for (const node of renderedNodes) {
+          const rect = node?.getBoundingClientRect?.();
+          if (!rect || rect.bottom <= viewportRect.top || rect.top >= viewportRect.bottom) continue;
+          scrollAnchor = {
+            id: String(node.dataset?.id ?? ''),
+            top: rect.top
+          };
+          if (scrollAnchor.id) break;
+          scrollAnchor = null;
+        }
+      }
+    }
 
     // A real content change supersedes any older image hydration pass.
     this.renderSequence = sequence;
@@ -683,8 +702,17 @@ export class MessageListRenderer {
     this.#renderMessageColors(box, renderRows, profiles);
     if (nearBottom) box.scrollTop = box.scrollHeight;
     else if (preserveScrollPosition) {
+      let restoredScrollTop = previousScrollTop;
+      if (scrollAnchor && typeof box.querySelectorAll === 'function') {
+        const restoredNode = Array.from(box.querySelectorAll('.message[data-id]') || [])
+          .find(node => String(node?.dataset?.id ?? '') === scrollAnchor.id);
+        const restoredRect = restoredNode?.getBoundingClientRect?.();
+        if (restoredRect && Number.isFinite(restoredRect.top)) {
+          restoredScrollTop += restoredRect.top - scrollAnchor.top;
+        }
+      }
       const maxScroll = Math.max(0, Number(box.scrollHeight || 0) - Number(box.clientHeight || 0));
-      box.scrollTop = Math.max(0, Math.min(maxScroll, previousScrollTop));
+      box.scrollTop = Math.max(0, Math.min(maxScroll, restoredScrollTop));
     }
 
     this.renderedMessageIds = ids;
