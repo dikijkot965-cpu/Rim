@@ -91,10 +91,17 @@ export async function paintDirectPeerHeader({
   paintStatus(resolved.peer || cachedPeer);
 
   if (applyPeerAvatar) {
-    await Promise.all([
-      cachedAvatarTask,
-      applyPeerAvatar(avatarNode, resolved.peer, resolved.title, sequence)
-    ]);
+    const resolvedPeerHasAvatarState = Boolean(resolved.peer?.avatar_path || resolved.peer?.avatar_url);
+    // Presence lookups may return a smaller peer projection than the cached
+    // conversation. A partial response must not invalidate a valid cached avatar.
+    if (resolvedPeerHasAvatarState) {
+      await Promise.all([
+        cachedAvatarTask,
+        applyPeerAvatar(avatarNode, resolved.peer, resolved.title, sequence)
+      ]);
+    } else {
+      await cachedAvatarTask;
+    }
   }
 
   return resolved;
