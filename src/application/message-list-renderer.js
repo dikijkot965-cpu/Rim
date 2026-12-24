@@ -175,6 +175,7 @@ export class MessageListRenderer {
     this.renderedMessageIds = [];
     this.renderedMessageSignatures = [];
     this.renderedContextKey = null;
+    this.renderedMessageOffsets = new Map();
     this.hasRenderedTimeline = false;
     this.clickHandler = this.#onClick.bind(this);
     this.pointerStart = null;
@@ -523,6 +524,24 @@ export class MessageListRenderer {
     ]);
   }
 
+  #captureMessageOffsets(box) {
+    if (!box || typeof box.querySelectorAll !== 'function') return;
+    const viewportRect = box.getBoundingClientRect?.();
+    if (!viewportRect) return;
+    const scrollTop = Number(box.scrollTop || 0);
+    const offsets = new Map();
+    for (const node of box.querySelectorAll('.message[data-id]') || []) {
+      const id = String(node?.dataset?.id ?? '');
+      const rect = node?.getBoundingClientRect?.();
+      if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
+      offsets.set(id, {
+        contentTop: rect.top - viewportRect.top + scrollTop,
+        height: Math.max(0, rect.bottom - rect.top)
+      });
+    }
+    this.renderedMessageOffsets = offsets;
+  }
+
   #renderMessageColors(box, messages, profiles) {
     const rowsById = new Map();
     for (const row of box?.querySelectorAll?.('.message[data-id]') || []) {
@@ -668,23 +687,30 @@ export class MessageListRenderer {
     if (preserveScrollPosition && renderedNodes?.length) {
       const viewportRect = box.getBoundingClientRect?.();
       if (viewportRect) {
-        // Anchor to the first message crossing the viewport's top edge. This
-        // is stable even when the first visible bubble is only partially shown.
-        // Fall back to the closest message when the viewport is between rows.
+        // Use the previous render's cached content coordinates. The browser
+        // may already have changed bubble geometry before this render starts
+        // (for example after font/media hydration), so live rects alone are
+        // too late to reconstruct the reader's former viewport offset.
         let candidate = null;
         let candidateDistance = Number.POSITIVE_INFINITY;
         for (const node of renderedNodes) {
           const id = String(node?.dataset?.id ?? '');
           const rect = node?.getBoundingClientRect?.();
           if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
-          const distance = rect.bottom > viewportRect.top
-            ? Math.max(0, rect.top - viewportRect.top)
-            : viewportRect.top - rect.bottom;
+          const cached = this.renderedMessageOffsets.get(id);
+          const height = Number.isFinite(cached?.height) ? cached.height : rect.bottom - rect.top;
+          const viewportOffset = Number.isFinite(cached?.contentTop)
+            ? cached.contentTop - previousScrollTop
+            : rect.top - viewportRect.top;
+          const viewportBottom = viewportOffset + height;
+          const distance = viewportBottom > 0
+            ? Math.max(0, viewportOffset)
+            : -viewportBottom;
           if (distance < candidateDistance) {
-            candidate = { id, viewportOffset: rect.top - viewportRect.top };
+            candidate = { id, viewportOffset };
             candidateDistance = distance;
           }
-          if (rect.top <= viewportRect.top && rect.bottom > viewportRect.top) break;
+          if (viewportOffset <= 0 && viewportBottom > 0) break;
         }
         scrollAnchor = candidate;
       }
@@ -732,6 +758,7 @@ export class MessageListRenderer {
     this.renderedMessageSignatures = signatures;
     this.renderedContextKey = contextKey;
     this.hasRenderedTimeline = true;
+    this.#captureMessageOffsets(box);
 
     // Profile and media enrichment happen after the text timeline is visible.
     const profileRows = messages.filter(message => String(message?.sender_id || '') !== String(user?.id || ''));
