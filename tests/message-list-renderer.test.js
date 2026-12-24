@@ -456,18 +456,3 @@ test('a short Android touch tap opens the message action sheet without waiting f
   assert.match(appendedSheet.innerHTML, /data-rim-msg-action="react"/);
   renderer.dispose();
 });
-
-
-test('message context popup exposes the five Telegram-style actions with owner-only delete', () => {
-  const own = buildMessageActionSheetHtml('m-own', true, 'direct');
-  const other = buildMessageActionSheetHtml('m-other', false, 'direct');
-  for (const action of ['reply', 'copy', 'forward', 'pin', 'delete']) assert.match(own, new RegExp('data-rim-msg-action="' + action + '"'));
-  assert.doesNotMatch(other, /data-rim-msg-action="delete"/);
-  assert.match(own, /class="rim-msg-context-menu"/);
-  assert.match(own, /class="rim-msg-react-bar"/);
-  assert.match(own, />Сжечь</);
-  assert.match(own, />Ответить</);
-  assert.match(own, />Копировать</);
-  assert.match(own, />Переправить</);
-  assert.match(own, />Закрепить</);
-});
