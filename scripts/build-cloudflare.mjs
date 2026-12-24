@@ -27,6 +27,21 @@ for (const target of [output, pagesOutput]) {
   }
 }
 
+// TypeScript is source code, not a public static asset. esbuild consumes TS
+// modules from the repository source tree when they are imported by an entry;
+// never expose raw .ts/.tsx declarations or implementation files in Pages/Worker
+// output. This keeps the migration compatible with the existing ESM bundle.
+function removeTypeScriptSources(directory) {
+  if (!fs.existsSync(directory)) return;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) removeTypeScriptSources(absolute);
+    else if (/\\.(?:[cm]?ts|tsx)$/i.test(entry.name)) fs.rmSync(absolute, { force: true });
+  }
+}
+removeTypeScriptSources(path.join(output, 'src'));
+removeTypeScriptSources(path.join(pagesOutput, 'src'));
+
 // Historical compatibility scripts are retained in the source repository for
 // migration tests and rollback archaeology, but Stage C removed them from the
 // runtime entrypoint. Do not ship this dead legacy tree to public deployments.
