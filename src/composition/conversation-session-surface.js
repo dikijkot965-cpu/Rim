@@ -50,6 +50,13 @@ export function bindConversationSessionSurface({
     notify
   });
   container?.value?.('conversationList', conversationList);
+  const renderConversationList = () => conversationList.paintList();
+  win.renderConversationList = renderConversationList;
+  lifecycle?.add?.(() => {
+    if (win.renderConversationList === renderConversationList) {
+      try { delete win.renderConversationList; } catch { win.renderConversationList = null; }
+    }
+  });
   let profileRepository = null;
   if (client) {
     profileRepository = new ProfileRepository(client);
