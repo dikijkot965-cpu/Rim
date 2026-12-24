@@ -77,11 +77,11 @@ export class ConversationStateController {
     try { this.renderList?.(); } catch { /* ignore */ }
   }
 
-  async hydrateActivity(conversationIds = null) {
+  async hydrateActivity(conversationIds = null, { render = true } = {}) {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
     if (!userId) return;
-    if (!this.client) { await this.hydrateSecretPreviews(userId); return; }
+    if (!this.client) { await this.hydrateSecretPreviews(userId, { render }); return; }
     // Legacy chat_messages previews/read cursors are not authoritative for
     // device-local E2E conversations. Keep their encrypted/local projection
     // out of this plaintext hydration path.
@@ -89,7 +89,7 @@ export class ConversationStateController {
       && row?.is_secret !== true && row?.e2e_mode !== 'required');
     const allowedIds = new Set(eligibleRows.map(row => String(row.id)));
     const ids = (conversationIds || [...allowedIds]).map(String).filter(id => allowedIds.has(id));
-    if (!ids.length) { await this.hydrateSecretPreviews(userId); return; }
+    if (!ids.length) { await this.hydrateSecretPreviews(userId, { render }); return; }
     const token = ++this.activityRefreshToken;
     try {
       // Query every membership batch concurrently with a small cap. The
@@ -215,15 +215,15 @@ export class ConversationStateController {
         chat._rimLastMessagePreview = messagePreview(message);
       }
       if (token === this.activityRefreshToken && String(this.getUser?.()?.id ?? '') === userId) {
-        try { this.renderList?.(); } catch { /* ignore */ }
+        if (render) { try { this.renderList?.(); } catch { /* ignore */ } }
       }
     } catch (error) {
       this.logger?.warn?.('conversations.activity.hydrate.failed', { message: error?.message });
     }
-    await this.hydrateSecretPreviews(userId);
+    await this.hydrateSecretPreviews(userId, { render });
   }
 
-  async hydrateSecretPreviews(expectedUserId = null) {
+  async hydrateSecretPreviews(expectedUserId = null, { render = true } = {}) {
     const userId = String(expectedUserId || this.getUser?.()?.id || '');
     const store = this.getE2EMessageStore?.();
     if (!userId || !store?.getConversation) return;
@@ -279,7 +279,7 @@ export class ConversationStateController {
     await Promise.all(workers);
     if (changed && String(this.getUser?.()?.id || '') === userId) {
       this.sort();
-      try { this.renderList?.(); } catch { /* best effort */ }
+      if (render) { try { this.renderList?.(); } catch { /* best effort */ } }
     }
   }
 
