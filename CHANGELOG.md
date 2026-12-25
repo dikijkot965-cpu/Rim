@@ -1,3 +1,10 @@
+## Unreleased — TypeScript channel-feed render helpers and malformed-input guard
+
+- Migrated channel-feed HTML escaping, reaction categorization and aggregation helpers to strict TypeScript with explicit return contracts.
+- Fixed a runtime exception where malformed/non-string reaction values could reach `codePointAt` and break feed rendering; invalid values now safely map to the neutral `symbols` category.
+- Made aggregation tolerate non-array containers and primitive/null rows without throwing, while preserving numeric-string aggregation behavior.
+- Added malformed reaction and malformed aggregate regression cases and compile-time contracts.
+
 ## Unreleased — TypeScript channel-feed policies and input validation
 
 - Migrated channel-feed date formatters, gesture validation, media URL allowlisting, tab policy/rendering and the fail-closed plaintext/E2E gate to strict TypeScript contracts.
