@@ -44,7 +44,7 @@ export function normalizeChannelTab(value: unknown, options: ChannelTabOptions =
  * Returns the next tab index for standard horizontal tab-list keys.
  * null means that the key is not a navigation key or there are no tabs.
  */
-export function getChannelTabFocusIndex(currentIndex: unknown, key: unknown, tabCount: unknown): number | null {
+export function getChannelTabFocusIndex(currentIndex: number, key: string, tabCount: number): number | null {
   if (typeof tabCount !== 'number' || !Number.isInteger(tabCount) || tabCount < 1 ||
       typeof currentIndex !== 'number' || !Number.isInteger(currentIndex)) return null;
   if (currentIndex < 0 || currentIndex >= tabCount) return null;
