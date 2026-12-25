@@ -72,7 +72,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
   let bankDirectoryCache = [], myBanksCache = [], adminBanksCache = [], activeBankId = null;
   let depositProductsCache = [], loanProductsCache = [], bankLoansCache = [], bankLoanInstallmentsCache = new Map(), bankLoanPayoffQuotesCache = new Map();
   let bankContractsAvailable = null;
-  let marketplaceProductsCache = [], marketplaceQuery = '', marketplaceCategory = null, marketplaceProductDetailsId = null;
+  let marketplaceProductsCache = [], marketplaceQuery = '', marketplaceCategory = null, marketplaceProductDetailsId = null, marketplaceProductDetailsRequestId = 0;
   let usernameMarketQuery='',usernameMarketCurrency=null;
 
   const displayCurrencyCode = code => String(code ?? '').toUpperCase() === 'RUB-RIM' ? 'RUB' : String(code ?? '');
@@ -595,10 +595,11 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     const product=marketplaceProductsCache.find(item=>String(item.product_id)===String(productId));
     if(!target||!product)return;
     marketplaceProductDetailsId=String(productId);
+    const requestId=++marketplaceProductDetailsRequestId;
     target.hidden=false;
     target.innerHTML='<div class="rim-finance-empty">Загружаем карточку и отзывы…</div>';
     const result=await marketplaceService.listProductReviews({productId:String(productId),limit:20,offset:0});
-    if(marketplaceProductDetailsId!==String(productId)||!target.isConnected)return;
+    if(requestId!==marketplaceProductDetailsRequestId||marketplaceProductDetailsId!==String(productId)||!target.isConnected)return;
     const currency=currenciesCache.find(value=>String(value.currency_code).toUpperCase()===String(product.currency_code).toUpperCase());
     const price=money(product.price_minor_units,currency?.fraction_digits??2,currency?.symbol??product.currency_code);
     const images=(Array.isArray(product.images)?product.images:[]).map(url=>'<img src="'+escapeHTML(url)+'" alt="'+escapeHTML(product.name)+'" loading="lazy">').join('');
@@ -1563,7 +1564,7 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
       if(usernameCancel&&usernameMarketService){void run(()=>usernameMarketService.cancelListing(usernameCancel.dataset.usernameMarketCancel),'Объявление снято, имя снова доступно.');return;}
       const detail=event.target.closest('[data-market-details]');
       if(detail){void openMarketplaceProductDetails(detail.dataset.marketDetails);return;}
-      if(event.target.closest('[data-market-detail-close]')){const panel=overlay?.querySelector('[data-market-product-details]');if(panel){panel.hidden=true;panel.textContent='';}marketplaceProductDetailsId=null;return;}
+      if(event.target.closest('[data-market-detail-close]')){const panel=overlay?.querySelector('[data-market-product-details]');if(panel){panel.hidden=true;panel.textContent='';}marketplaceProductDetailsId=null;marketplaceProductDetailsRequestId++;return;}
       const sellerReview=event.target.closest('[data-market-seller-review]');
       if(sellerReview&&marketplaceService){void run(()=>marketplaceService.reviewSeller({sellerId:sellerReview.dataset.marketSellerReview,status:sellerReview.dataset.reviewStatus}),'Решение по заявке продавца сохранено.');return;}
       const productReview=event.target.closest('[data-market-product-review]');
