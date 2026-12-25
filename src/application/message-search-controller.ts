@@ -143,7 +143,7 @@ export class MessageSearchController {
         if (!result.ok) throw result.error || new Error('Не удалось выполнить поиск.');
         rows = result.value || [];
       }
-      if (!this.#isCurrent(sequence, conversationId) || !out.isConnected) return;
+      if (!this.#isCurrent(sequence, conversationId)) return;
       out.innerHTML = rows.length ? rows.map(row => {
         const id = row.id || row.messageId || '';
         const createdAt = row.created_at || new Date(row.timestamp || Date.now()).toISOString();
