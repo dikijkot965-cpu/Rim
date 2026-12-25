@@ -3,6 +3,7 @@
 -- in a disposable PostgreSQL 17 database. Never run against production.
 \i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
 \i supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+\i supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
 
@@ -71,6 +72,9 @@ begin
   if seller_balance_now<>seller_balance_before then raise exception 'seller received funds before delivery confirmation: % vs baseline %',seller_balance_now,seller_balance_before; end if;
 
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
+  if not public.rim_market_seller_update_stock(v_product_id,10) then raise exception 'seller stock update failed'; end if;
+  if (select stock_quantity from public.rim_market_seller_list_products(20) where product_id=v_product_id)<>10 then raise exception 'seller inventory view returned wrong stock'; end if;
+  if (public.rim_market_seller_dashboard()->'products'->>'active')::integer<2 then raise exception 'seller dashboard omitted active products'; end if;
   if not public.rim_market_seller_ship_order(v_order_id) then raise exception 'seller shipment transition failed'; end if;
   begin
     perform public.rim_market_seller_ship_order(v_order_id);
@@ -86,6 +90,7 @@ begin
   if seller_balance_now<>seller_balance_before+2000 then raise exception 'seller balance incorrect after escrow settlement: % baseline %',seller_balance_now,seller_balance_before; end if;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
+  if (select count(*) from public.rim_market_product_reviews(v_product_id,20,0) r where r.rating=5 and r.body='Verified purchase review')<>1 then raise exception 'verified product review missing from public-safe review feed'; end if;
   begin
     perform public.rim_market_create_review(v_order_id,4::smallint,'Duplicate review');
     raise exception 'duplicate review accepted';
@@ -135,6 +140,10 @@ begin
   -- administrator who just resolved the dispute above.
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   begin
+    perform public.rim_market_seller_update_stock(v_product_id,99);
+    raise exception 'buyer was allowed to update seller inventory';
+  exception when insufficient_privilege then null; end;
+  begin
     perform public.rim_market_admin_moderate_product(v_product_id,'active','unauthorized');
     raise exception 'buyer was allowed to moderate products';
   exception when insufficient_privilege then null; end;
@@ -151,7 +160,11 @@ begin
      or has_table_privilege('anon','rim_private.marketplace_sellers','select') then
     raise exception 'marketplace private tables are directly exposed';
   end if;
-  if not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
+  if not has_function_privilege('authenticated','public.rim_market_seller_list_products(integer)','execute')
+     or has_function_privilege('anon','public.rim_market_seller_list_products(integer)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_product_reviews(uuid,integer,integer)','execute')
+     or has_function_privilege('anon','public.rim_market_product_reviews(uuid,integer,integer)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
      or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute')
      or not has_function_privilege('authenticated','public.rim_market_open_dispute(uuid,text,text)','execute')
      or has_function_privilege('anon','public.rim_market_admin_resolve_dispute(uuid,text,text)','execute') then
