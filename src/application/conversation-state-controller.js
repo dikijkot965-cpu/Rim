@@ -277,7 +277,7 @@ export class ConversationStateController {
       }
     });
     await Promise.all(workers);
-    if (changed && String(this.getUser?.()?.id || '') === userId) {
+    if (changed && render && String(this.getUser?.()?.id || '') === userId) {
       this.sort();
       try { this.renderList?.(); } catch { /* best effort */ }
     }
