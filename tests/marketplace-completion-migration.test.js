@@ -56,3 +56,20 @@ test('all staged completion RPC bodies use balanced dollar delimiters',()=>{
  assert.doesNotMatch(migration,/\bas \$(?!\$)/);
  assert.match(migration,/rim_market_product_reviews\([\s\S]*?set search_path=pg_catalog,auth,rim_private\s+as \$\$/);
 });
+
+const shipmentMigration=await readFile(new URL('../supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql',import.meta.url),'utf8');
+test('shipment migration persists bounded tracking metadata and keeps the legacy bypass closed',()=>{
+ assert.match(shipmentMigration,/add column if not exists shipping_carrier/);
+ assert.match(shipmentMigration,/marketplace_order_tracking_pair/);
+ assert.match(shipmentMigration,/marketplace_order_tracking_url_https/);
+ assert.match(shipmentMigration,/rim_market_seller_ship_order_with_tracking/);
+ assert.match(shipmentMigration,/order_row\.seller_user_id<>actor_id/);
+ assert.match(shipmentMigration,/order_row\.status='shipped'/);
+ assert.match(shipmentMigration,/revoke all on function public\.rim_market_seller_ship_order\(uuid\) from public,anon,authenticated/);
+ assert.match(shipmentMigration,/grant execute on function public\.rim_market_seller_ship_order_with_tracking\(uuid,text,text,text\) to authenticated/);
+ assert.match(shipmentMigration,/shipping_carrier text,tracking_number text,tracking_url text/);
+ assert.equal(shipmentMigration.toLowerCase().split('commit;').length-1,1);
+});
+test('shipment PostgreSQL fixture rejects insecure URLs and verifies idempotent tracking persistence',()=>{
+ for(const token of ['20261226180000_rim_market_shipment_tracking_v1.sql','http://track.example.test/001','shipment retry was not idempotent','shipment tracking details missing from order history','authenticated\',\'public.rim_market_seller_ship_order(uuid)\',\'execute']) assert.ok(integration.includes(token),'missing '+token);
+});
