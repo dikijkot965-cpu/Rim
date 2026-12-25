@@ -320,3 +320,14 @@ The incremental migration has expanded from the initial message/outbox slice int
 **Remaining boundary:** 174 source modules under `src/` are still JavaScript-only. TypeScript is not yet a whole-project guarantee; `bot-runtime/`, `cloudflare-pages/`, legacy assets and most application/infrastructure modules remain outside strict TypeScript coverage. The compiler is pinned by version in the npm script but is not yet a declared `devDependency` in `package-lock.json`.
 
 **Next migration slice:** type the message-command service and its validation/authorization ports, then the message repository and Supabase row mappers. Preserve runtime validation at every external boundary; do not treat compile-time interfaces as validation of untrusted data.
+
+
+## 18. Messaging TypeScript migration checkpoint
+
+- Migrated the Supabase message repository into a typed TypeScript source module. Explicit contracts cover message rows, cursors, insert payloads, repository results, realtime payloads and a narrow Supabase query port.
+- Preserved chronological cursor pagination, E2E-safe server-side search gating, idempotent insert conflict verification, author/conversation-scoped edit and delete, reaction uniqueness-race handling, bounded get-around windows and request timeouts.
+- Supabase response values are treated as untrusted and narrowed at the repository boundary. Static declarations are not runtime validation and do not replace RLS.
+- Migrated pure send-policy rules to TypeScript with typed policy configuration and retry-after decision unions; existing thresholds and user-facing messages remain unchanged.
+- Updated runtime generation and added compile-time repository contract tests.
+- No SQL migration, RLS policy, Edge Function, E2E protocol, encrypted payload, or Signal wire format changed.
+- The large message-command orchestration service remains JavaScript. It is the next application-layer target and must be migrated with explicit dependency ports and behavior-preserving tests, not blanket any casts.
