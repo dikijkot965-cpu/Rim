@@ -3,8 +3,12 @@
  * Kept outside the DOM controller so URL and gesture rules can be tested
  * independently and reused without loading the feed presentation layer.
  */
+function isPoint(value) {
+  return typeof value === 'object' && value !== null && 'x' in value && 'y' in value;
+}
+
 export function isCommentSwipeReplyGesture(start, end, threshold = 56) {
-  if (!start || !end || typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold <= 0) return false;
+  if (!isPoint(start) || !isPoint(end) || typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold <= 0) return false;
 
   // PointerEvent coordinates are numbers. Do not coerce null, strings or
   // arbitrary objects into coordinates: malformed input must never trigger
