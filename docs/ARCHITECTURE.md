@@ -140,3 +140,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - `src/application/channel-media-renderer.js` owns safe attachment markup for channel posts. It depends only on the shared HTML escaping and media URL policy helpers.
 - `ChannelFeedController` remains the lifecycle/orchestration boundary for loading, event delegation, lazy enrichment and server-authorized mutations. New presentation responsibilities should be extracted as bounded pure modules before the controller grows further.
 - UI role checks are defense in depth; Supabase RLS and server-side RPC checks remain authoritative.
+
+
+## Runtime modernization increment 4.0.0 — TypeScript message timeline
+
+- `src/application/message-timeline-controller.ts` is the authoritative typed implementation for cursor pagination, offline cache reconciliation, local E2E history merging and Supabase Realtime lifecycle. The existing `.js` ESM entrypoint is generated from this source by `scripts/sync-typescript-runtime.mjs`.
+- Repository, realtime channel, account identity, history-window, offline-cache and local E2E adapter boundaries are represented by explicit ports. This controller does not own SQL authorization or cryptographic key management.
+- Every Realtime catch-up request captures the active subscription epoch. Its result is committed only while the epoch, conversation and account still match. Detaching or replacing a subscription invalidates all older catch-up responses, including a reopen of the same conversation by the same account.
+- This is a frontend race-safety guarantee, not a substitute for RLS, backend membership checks, or an end-to-end browser test with two real accounts.
