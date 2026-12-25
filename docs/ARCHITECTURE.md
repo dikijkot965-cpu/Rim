@@ -182,3 +182,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Reaction categorization validates the input before calling `codePointAt`; malformed or missing values safely fall back to `symbols` rather than throwing during feed rendering.
 - Aggregation now ignores non-array inputs and non-record rows while preserving existing numeric-string and null-value semantics.
 - The JavaScript ESM entrypoint remains generated from the TypeScript source. No channel data authorization or storage behavior changed.
+
+
+## Runtime modernization increment 4.0.0 — typed channel media renderer
+
+- Channel post media rendering now has a strict TypeScript input/result contract and explicitly narrows untrusted post and attachment values before property access.
+- Null, primitive and malformed media rows produce the existing unavailable-attachment placeholder; they cannot crash the publication list renderer.
+- The allowlisted media URL, escaped attributes, native media controls, file-size labels and legacy single-image fallback remain unchanged.
+- No database, RLS or E2E protocol changes were made.
