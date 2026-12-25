@@ -24,12 +24,11 @@ export function getChannelTabs({ manager = false } = {}) {
 }
 
 export function isChannelTabAvailable(value, options = {}) {
-  const key = typeof value === 'string' ? value : '';
-  return getChannelTabs(options).some(tab => tab.key === key);
+  return typeof value === 'string' && getChannelTabs(options).some(tab => tab.key === value);
 }
 
 export function normalizeChannelTab(value, options = {}) {
-  return isChannelTabAvailable(value, options) ? value : 'posts';
+  return getChannelTabs(options).find(tab => tab.key === value)?.key ?? 'posts';
 }
 
 /**
@@ -37,7 +36,8 @@ export function normalizeChannelTab(value, options = {}) {
  * null means that the key is not a navigation key or there are no tabs.
  */
 export function getChannelTabFocusIndex(currentIndex, key, tabCount) {
-  if (!Number.isInteger(tabCount) || tabCount < 1 || !Number.isInteger(currentIndex)) return null;
+  if (typeof tabCount !== 'number' || !Number.isInteger(tabCount) || tabCount < 1 ||
+      typeof currentIndex !== 'number' || !Number.isInteger(currentIndex)) return null;
   if (currentIndex < 0 || currentIndex >= tabCount) return null;
   if (key === 'Home') return 0;
   if (key === 'End') return tabCount - 1;
