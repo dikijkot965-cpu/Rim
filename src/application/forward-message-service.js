@@ -34,6 +34,7 @@ export class ForwardMessageService {
     this.document = documentRef;
     this.logger = logger;
     this.inFlight = new Set();
+    this.boundModalRoot = null;
     this.handleModalSearch = event => {
       const input = event.target?.closest?.('#rimForwardSearch');
       if (!input) return;
@@ -54,11 +55,28 @@ export class ForwardMessageService {
     };
   }
 
+  #detachModalListeners() {
+    const root = this.boundModalRoot;
+    if (!root) return;
+    root.removeEventListener?.('click', this.handleModalAction);
+    root.removeEventListener?.('input', this.handleModalSearch);
+    this.boundModalRoot = null;
+  }
+
+  dispose() {
+    this.#detachModalListeners();
+  }
+
   #show(html) {
     this.showModal(html);
     const root = this.document?.getElementById?.('modalRoot');
-    root?.addEventListener?.('click', this.handleModalAction);
-    root?.addEventListener?.('input', this.handleModalSearch);
+    if (this.boundModalRoot && this.boundModalRoot !== root) this.#detachModalListeners();
+    if (!root) return;
+    root.removeEventListener?.('click', this.handleModalAction);
+    root.removeEventListener?.('input', this.handleModalSearch);
+    root.addEventListener?.('click', this.handleModalAction);
+    root.addEventListener?.('input', this.handleModalSearch);
+    this.boundModalRoot = root;
   }
 
   async exclusive(key, operation) {
@@ -126,7 +144,35 @@ export class ForwardMessageService {
     return this.exclusive(`forward:${messageId}:${conversationId}`, async () => {
       const source = (this.getMessages?.() || []).find(row => String(row.id) === String(messageId));
       if (!source) return Err(new Error('Исходное сообщение не найдено.'));
-      if (source._rimLocalOnly === true || source._rimE2E === true) return Err(new Error('Пересылка E2E-сообщений пока не подключена; открытый текст не будет скопирован в другую переписку.'));
+      const sourceConversation = this.getActiveConversation?.();
+      if (!sourceConversation?.id || (source.conversation_id != null && String(source.conversation_id) !== String(sourceConversation.id))) {
+        return Err(new Error('Не удалось подтвердить исходную переписку; пересылка остановлена.'));
+      }
+      if (source._rimLocalOnly === true || source._rimE2E === true || source._rimEncrypted === true
+        || source.encryption_version != null || source.encrypted_payload != null
+        || sourceConversation.is_secret === true
+        || ['pending', 'required'].includes(String(sourceConversation.e2e_mode || ''))) {
+        return Err(new Error('Пересылка E2E-сообщений пока не подключена; открытый текст не будет скопирован в другую переписку.'));
+      }
+      if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+        return Err(new Error('Не удалось проверить E2E исходной переписки; пересылка остановлена.'));
+      }
+      let sourceScopeInput = null;
+      if (sourceConversation.type === 'direct') {
+        sourceScopeInput = { type: 'direct', id: String(sourceConversation.id) };
+      } else if (sourceConversation.type === 'group' && typeof sourceConversation.is_private === 'boolean') {
+        sourceScopeInput = { type: 'group', id: String(sourceConversation.id), is_private: sourceConversation.is_private };
+      } else if (sourceConversation.type !== 'channel') {
+        return Err(new Error('Тип исходной переписки не распознан; пересылка остановлена.'));
+      }
+      if (sourceScopeInput) {
+        const sourceScope = await this.e2eScopeRepository.getScope(sourceScopeInput, user.id);
+        if (!sourceScope?.ok) return Err(sourceScope?.error || new Error('Не удалось проверить E2E исходной переписки.'));
+        if (typeof sourceScope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E исходной переписки; пересылка остановлена.'));
+        if (sourceScope.value.enabled || sourceScope.value.pendingActivation === true) {
+          return Err(new Error('Исходная переписка требует E2E. Пересылка открытым серверным механизмом запрещена.'));
+        }
+      }
 
       const { data: member, error: me } = await this.client
         .from('conversation_members')
@@ -174,7 +220,9 @@ export class ForwardMessageService {
       };
       const clonePath = async (path, name) => {
         if (!path) return null;
-        const target = `${user.id}/${conversationId}/${crypto.randomUUID()}.${fileExt(name || path)}`;
+        const objectId = globalThis.crypto?.randomUUID?.();
+        if (!objectId) throw new Error('Безопасный генератор идентификаторов вложений недоступен.');
+        const target = `${user.id}/${conversationId}/${objectId}.${fileExt(name || path)}`;
         const { error: copyError } = await this.client.storage.from('chat-files').copy(path, target);
         if (copyError) throw copyError;
         copiedPaths.push(target);
@@ -238,6 +286,7 @@ export class ForwardMessageService {
           if (metaError) throw metaError;
         }
 
+        this.#detachModalListeners();
         this.closeModal?.();
         this.notify(hideSender ? 'Сообщение переслано без имени отправителя.' : 'Сообщение переслано.');
         if (String(this.getActiveConversation?.()?.id) === String(conversationId)) {

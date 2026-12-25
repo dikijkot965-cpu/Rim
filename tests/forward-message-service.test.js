@@ -66,7 +66,9 @@ test('forward fails closed when E2E scope verification is unavailable', async ()
 
 test('forward refuses pending E2E target before plaintext insert', async () => {
   const { service, getInsertCalls } = forwardHarness({
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true, pendingActivation: true } }) }
+    e2eScopeRepository: { getScope: async input => input.type === 'direct'
+      ? { ok: true, value: { enabled: false } }
+      : { ok: true, value: { enabled: true, pendingActivation: true } } }
   });
   const result = await service.forward('source-1', 'target-group');
   assert.equal(result.ok, false);
@@ -76,7 +78,9 @@ test('forward refuses pending E2E target before plaintext insert', async () => {
 
 test('forward refuses malformed E2E scope result before plaintext insert', async () => {
   const { service, getInsertCalls } = forwardHarness({
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: {} }) }
+    e2eScopeRepository: { getScope: async input => input.type === 'direct'
+      ? { ok: true, value: { enabled: false } }
+      : { ok: true, value: {} } }
   });
   const result = await service.forward('source-1', 'target-group');
   assert.equal(result.ok, false);
@@ -135,4 +139,48 @@ test('forward sends caption first and persists sender visibility preference', as
   assert.equal(insertedMessages[1].body, 'Исходный текст');
   assert.equal(insertedMessages[1].forwarded_hide_sender, true);
   assert.equal(insertedMessages[1].forwarded_from_user_id, 'u2');
+});
+
+
+test('forward refuses E2E source scope before any plaintext destination insert', async () => {
+  const { service, getInsertCalls } = forwardHarness({
+    e2eScopeRepository: { getScope: async input => ({ ok: true, value: { enabled: input.type === 'direct' } }) }
+  });
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /исходная переписка требует E2E/i);
+  assert.equal(getInsertCalls(), 0);
+});
+
+test('forward refuses encrypted server rows even if legacy E2E flags are absent', async () => {
+  const { service, getInsertCalls } = forwardHarness({
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) }
+  });
+  service.getMessages = () => [{ id: 'source-1', sender_id: 'u1', body: '', encryption_version: 1, encrypted_payload: 'ciphertext' }];
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Пересылка E2E-сообщений/i);
+  assert.equal(getInsertCalls(), 0);
+});
+
+test('forward picker replaces delegated listeners on repeated opens and disposes them', () => {
+  const listeners = new Map();
+  const root = {
+    addEventListener(type, handler) { listeners.set(type, handler); },
+    removeEventListener(type, handler) { if (listeners.get(type) === handler) listeners.delete(type); }
+  };
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const service = new ForwardMessageService({
+    client: {}, getUser: () => ({ id: 'u1' }), getMessages: () => [],
+    getConversations: () => [{ id: 'c2', type: 'direct' }],
+    getActiveConversation: () => ({ id: 'c1' }),
+    documentRef: document, showModal: () => {}, windowRef: { document }
+  });
+  service.chooseTarget('m1');
+  service.chooseTarget('m1');
+  assert.equal(listeners.size, 2);
+  assert.equal(typeof listeners.get('click'), 'function');
+  assert.equal(typeof listeners.get('input'), 'function');
+  service.dispose();
+  assert.equal(listeners.size, 0);
 });
