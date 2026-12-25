@@ -51,3 +51,8 @@ test('review RPC uses a minimal trusted search path',()=>{
  assert.doesNotMatch(migration,/set search_path=pg_catalog,auth,public,rim_private/);
  assert.match(migration,/left join public\.profiles profile/);
 });
+
+test('all staged completion RPC bodies use balanced dollar delimiters',()=>{
+ assert.doesNotMatch(migration,/\bas \$(?!\$)/);
+ assert.match(migration,/rim_market_product_reviews\([\s\S]*?set search_path=pg_catalog,auth,rim_private\s+as \$\$/);
+});
