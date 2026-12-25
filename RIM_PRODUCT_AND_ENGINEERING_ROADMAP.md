@@ -341,7 +341,7 @@ The next messaging infrastructure slice is now implemented and verified:
 - Seven external Cloudflare Workers Builds checks (`rim`, `rimx2`, `rimx3`, `rimx4`, `rimx7`, `rimx8`, `rimx9`) still report failures. The GitHub workflow evidence does not expose their underlying Cloudflare build logs, so their cause is not attributed to this TypeScript change.
 - No SQL migration, Supabase schema, RLS policy, Edge Function, Storage policy, Signal protocol, cryptographic implementation, message wire payload or production database state was changed.
 
-**Current TypeScript boundary:** 24 runtime modules are authored in TypeScript. The source tree still contains 166 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
+**Current TypeScript boundary:** 24 runtime modules are authored in TypeScript. The source tree still contains 165 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
 
 **Next slice:** migrate `MessageCommandService` with explicit injected ports and typed operation results, then connect it to the typed repository contract. Preserve runtime validation for all data received from Supabase, storage, realtime, browser APIs and the E2E runtime. Do not change the Signal wire protocol as part of this migration.
 
