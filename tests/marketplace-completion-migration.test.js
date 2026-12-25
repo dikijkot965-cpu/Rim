@@ -39,3 +39,8 @@ test('order history exposes whether a completed order already has a verified rev
  assert.match(migration,/dispute_reason_code text,review_id uuid/);
  assert.match(integration,/o\.review_id is not null/);
 });
+
+test('replacement order-history RPC has a valid dollar-quoted SQL body',()=>{
+ assert.match(migration,/language sql stable security definer set search_path=pg_catalog,auth,rim_private as \$\$/);
+ assert.match(migration,/order by o\.created_at desc,o\.id desc limit least\(greatest\(coalesce\(p_limit,50\),1\),100\)\s+\$\$;/);
+});
