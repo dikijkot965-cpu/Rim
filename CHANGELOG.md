@@ -1,3 +1,9 @@
+## 2026-12-25 — TypeScript channel and membership domains
+
+- Migrate channel title/handle/post validation and publication authorization to strict TypeScript result contracts.
+- Migrate membership role normalization and moderation/settings/removal rules to a closed role union.
+- Preserve existing JavaScript runtime imports and add compile-time contract tests without changing role policy or authorization semantics.
+
 ## 2026-12-25 — TypeScript conversation domain
 
 - Migrate pure conversation identity, title, activity ordering, filtering, subtitle and message-preview helpers to strict TypeScript contracts.
