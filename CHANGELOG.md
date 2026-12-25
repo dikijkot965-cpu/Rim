@@ -1,3 +1,10 @@
+## Unreleased — TypeScript channel media renderer and malformed-row handling
+
+- Migrated channel media markup generation to strict TypeScript with an explicit post input contract and runtime narrowing for untrusted attachment rows.
+- Fixed malformed media entries (nulls, primitives and non-object values) so they render a safe unavailable placeholder instead of throwing during post rendering.
+- Preserved URL allowlisting, HTML escaping, native video/audio controls, attachment size formatting and the legacy single-image fallback.
+- Added malformed attachment regression cases and compile-time input contracts.
+
 ## Unreleased — TypeScript channel-feed render helpers and malformed-input guard
 
 - Migrated channel-feed HTML escaping, reaction categorization and aggregation helpers to strict TypeScript with explicit return contracts.
