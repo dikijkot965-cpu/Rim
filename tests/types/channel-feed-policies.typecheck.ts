@@ -22,6 +22,10 @@ import {
   getReactionCategory,
   sum
 } from '../../src/application/channel-feed-render-utils.ts';
+import {
+  renderChannelPostMedia,
+  type ChannelMediaPost
+} from '../../src/application/channel-media-renderer.ts';
 
 const formatted: string[] = [
   formatWhen('2026-12-26T00:00:00Z'),
@@ -46,8 +50,12 @@ const decision: Promise<boolean> = gate('comment');
 const escaped: string = escapeHtml('<RIM>');
 const reactionCategory = getReactionCategory('😀');
 const total: number = sum([{ count: '2' }], 'count');
-void [formatted, gesture, mediaUrl, focusIndex, html, decision, escaped, reactionCategory, total];
+const mediaPost: ChannelMediaPost = { media_items: [{ kind: 'photo', media_url: '/image.webp' }] };
+const mediaMarkup: string = renderChannelPostMedia(mediaPost);
+void [formatted, gesture, mediaUrl, focusIndex, html, decision, escaped, reactionCategory, total, mediaMarkup];
 // @ts-expect-error manager is a boolean policy flag
 getChannelTabs({ manager: 'yes' });
+// @ts-expect-error media renderer accepts post records, not arbitrary strings
+renderChannelPostMedia('invalid');
 // @ts-expect-error tab navigation requires a numeric index
 getChannelTabFocusIndex('0', 'ArrowRight', 4);
