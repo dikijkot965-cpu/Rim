@@ -22,6 +22,7 @@ const modules = [
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
   ['src/application/channel-plaintext-policy.ts', 'src/application/channel-plaintext-policy.js'],
+  ['src/application/channel-feed-render-utils.ts', 'src/application/channel-feed-render-utils.js'],
   ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js'],
   ['src/application/conversation-navigation-controller.ts', 'src/application/conversation-navigation-controller.js'],
   ['src/application/conversation-open-coordinator.ts', 'src/application/conversation-open-coordinator.js'],
