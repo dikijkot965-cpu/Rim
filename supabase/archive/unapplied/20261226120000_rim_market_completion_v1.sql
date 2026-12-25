@@ -92,7 +92,7 @@ create or replace function public.rim_market_product_reviews(p_product_id uuid,p
 returns table(review_id uuid,rating smallint,body text,created_at timestamptz,reviewer_label text)
 language plpgsql stable security definer
 set search_path=pg_catalog,auth,rim_private
-as $
+as $$
 begin
   if auth.uid() is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_product_id is null or p_limit is null or p_limit not between 1 and 50
