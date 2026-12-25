@@ -7,24 +7,31 @@
 import { escapeHtml } from './channel-feed-render-utils.js';
 import { sanitizeChannelMediaUrl } from './channel-feed-input-policy.js';
 
+function isRecord(value) {
+  return typeof value === 'object' && value !== null;
+}
+
 export function renderChannelPostMedia(post) {
-  const items = Array.isArray(post?.media_items) && post.media_items.length
-    ? post.media_items
-    : post?.image_url ? [{ kind: 'photo', mime_type: 'image/jpeg', media_url: post.image_url, file_name: 'photo.jpg' }] : [];
+  const postRecord = isRecord(post) ? post : null;
+  const sourceItems = Array.isArray(postRecord?.media_items) ? postRecord.media_items : [];
+  const items = sourceItems.length
+    ? sourceItems
+    : postRecord?.image_url ? [{ kind: 'photo', mime_type: 'image/jpeg', media_url: postRecord.image_url, file_name: 'photo.jpg' }] : [];
   if (!items.length) return '';
   const rendered = items.map(item => {
-    const url = sanitizeChannelMediaUrl(item?.media_url);
-    const kind = String(item?.kind || 'document');
-    const mime = String(item?.mime_type || '').toLowerCase();
-    const name = escapeHtml(item?.file_name || 'telegram-media');
-    const emoji = escapeHtml(item?.emoji || '');
+    const media = isRecord(item) ? item : null;
+    const url = sanitizeChannelMediaUrl(media?.media_url);
+    const kind = String(media?.kind || 'document');
+    const mime = String(media?.mime_type || '').toLowerCase();
+    const name = escapeHtml(media?.file_name || 'telegram-media');
+    const emoji = escapeHtml(media?.emoji || '');
     if (!url) return '<div class="rim-cf-media-unavailable">Вложение временно недоступно</div>';
     const safeUrl = escapeHtml(url);
     const video = mime.startsWith('video/') || ['video', 'animation', 'video_note'].includes(kind);
     const audio = mime.startsWith('audio/') || ['audio', 'voice'].includes(kind);
     const image = mime.startsWith('image/') || kind === 'photo' || (kind === 'sticker' && mime !== 'application/octet-stream');
     if (video) {
-      const animated = kind === 'animation' || (kind === 'sticker' && item?.is_animated);
+      const animated = kind === 'animation' || (kind === 'sticker' && Boolean(media?.is_animated));
       const round = kind === 'video_note';
       return '<div class="rim-cf-media-item ' + (round ? 'is-video-note' : '') + '">' +
         '<video class="rim-cf-post-video ' + (round ? 'is-round' : '') + '" src="' + safeUrl + '" controls playsinline preload="metadata"' +
@@ -42,7 +49,7 @@ export function renderChannelPostMedia(post) {
         (kind === 'sticker' && emoji ? '<small class="rim-cf-sticker-label">' + emoji + '</small>' : '') + '</div>';
     }
     const label = kind === 'sticker' ? (emoji || 'Анимированный стикер (.tgs)') : name;
-    const fileSize = Number(item?.file_size);
+    const fileSize = Number(media?.file_size);
     const sizeLabel = Number.isFinite(fileSize) && fileSize > 0 ? ' · ' + Math.ceil(fileSize / 1024) + ' КБ' : '';
     return '<a class="rim-cf-media-download" href="' + safeUrl + '" download="' + name + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="rim-cf-media-download-icon">' + (kind === 'sticker' ? '🎭' : '📎') + '</span>' +
