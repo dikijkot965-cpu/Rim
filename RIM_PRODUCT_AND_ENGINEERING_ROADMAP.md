@@ -3,7 +3,7 @@
 > Living engineering charter for turning RIM (Русский Императорский Мессенджер) into a dependable, secure, maintainable application. This document describes intended architecture and acceptance criteria; it is not a claim that every item is already implemented.
 
 **Status baseline:** 2026-12-25  
-**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 12 strict TypeScript source modules and 186 JavaScript runtime files; 12 of those JavaScript files are generated compatibility entrypoints for the TypeScript sources, leaving 174 JavaScript-only modules in this tree. Strict compiler, generated-runtime parity and build checks are active. This is an incremental typed foundation, not project-wide type safety.  
+**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 14 strict TypeScript runtime modules plus one shared `.d.ts` declaration file and 186 committed JavaScript runtime files. The sync manifest generates matching JavaScript for all 14 TypeScript modules before tests/builds; 12 compatibility entrypoints are committed in source and the two newly migrated modules are generated in the build workspace. The remaining 174 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
 **Current production posture:** the repository retains its Supabase-backed services, Signal-based E2E subsystem and Cloudflare static build. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
 
 ## 1. Product principles
@@ -320,3 +320,26 @@ The incremental migration has expanded from the initial message/outbox slice int
 **Remaining boundary:** 174 source modules under `src/` are still JavaScript-only. TypeScript is not yet a whole-project guarantee; `bot-runtime/`, `cloudflare-pages/`, legacy assets and most application/infrastructure modules remain outside strict TypeScript coverage. The compiler is pinned by version in the npm script but is not yet a declared `devDependency` in `package-lock.json`.
 
 **Next migration slice:** type the message-command service and its validation/authorization ports, then the message repository and Supabase row mappers. Preserve runtime validation at every external boundary; do not treat compile-time interfaces as validation of untrusted data.
+
+
+## 18. TypeScript messaging repository and send-policy checkpoint — 2026-12-25
+
+The next messaging infrastructure slice is now implemented and verified:
+
+- `src/infrastructure/supabase/message-repository.ts` (417 lines) defines the typed Supabase query port, message row/cursor/realtime payload contracts, bounded history windows, search result handling, idempotent inserts, scoped mutations and reaction results.
+- The repository preserves the existing fail-closed server-search rule: it checks `conversations.e2e_mode === 'off'` before querying message bodies. Unknown, pending and E2E modes do not perform plaintext body search.
+- Message inserts retain the existing `sender_id,client_message_id` idempotency key and compare canonical payload fields before accepting an existing row. A reused key with a different payload remains an explicit conflict.
+- Request timeout and optional AbortSignal behavior remain in the repository boundary. Cursor ordering remains the composite `created_at,id` ordering used for stable history pagination.
+- `src/domain/send-policy.ts` moves send-rate and rolling-burst rules to strict TypeScript, with typed policy options and a discriminated allow/deny result.
+- `src/core/result.d.ts` supplies generic declarations for the existing JavaScript `Ok`/`Err` helpers so strict TypeScript consumers do not inherit implicit-any result contracts.
+- The runtime synchronization manifest now includes both modules. The TypeScript workflow runs existing JavaScript repository/send-policy regression suites before generation and runs them again against the generated JavaScript entrypoints.
+- Compile-time contracts cover repository identifiers, cursors, realtime event payloads, and send-policy numeric parameters.
+- CI run `51802073198` passed strict typecheck, committed-runtime regression tests, generated-runtime generation and generated-runtime regression tests.
+- Full build/verification run `51802073185` passed browser smoke tests, architecture/syntax checks, isolated bot runtime smoke tests, the complete unit/regression suite, Signal relay integration tests and release-input packaging.
+- Platform hardening run `51802073175` passed. Pages build/deployment run `51802071963` passed. The build workflow then published verified browser assets in commit `bba4878eb878639ea64aac307f1c2bc88575d710`.
+- Seven external Cloudflare Workers Builds checks (`rim`, `rimx2`, `rimx3`, `rimx4`, `rimx7`, `rimx8`, `rimx9`) still report failures. The GitHub workflow evidence does not expose their underlying Cloudflare build logs, so their cause is not attributed to this TypeScript change.
+- No SQL migration, Supabase schema, RLS policy, Edge Function, Storage policy, Signal protocol, cryptographic implementation, message wire payload or production database state was changed.
+
+**Current TypeScript boundary:** 14 runtime modules are authored in TypeScript. The source tree still contains 174 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
+
+**Next slice:** migrate `MessageCommandService` with explicit injected ports and typed operation results, then connect it to the typed repository contract. Preserve runtime validation for all data received from Supabase, storage, realtime, browser APIs and the E2E runtime. Do not change the Signal wire protocol as part of this migration.

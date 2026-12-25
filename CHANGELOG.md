@@ -1,3 +1,12 @@
+## 2026-12-25 — TypeScript message repository and send policy
+
+- Migrate the Supabase message repository to strict TypeScript with typed query, message-row, cursor, realtime-event, bounded-history and reaction contracts.
+- Preserve composite cursor ordering, request timeouts, idempotent `client_message_id` upserts, canonical payload conflict detection and conversation-scoped edits/deletes.
+- Preserve fail-closed server-side search: message-body queries run only after the conversation is explicitly confirmed as plaintext (`e2e_mode === 'off'`).
+- Migrate send-rate and rolling-burst rules to typed TypeScript policy options and a discriminated decision result.
+- Add generic declarations for the existing `Ok`/`Err` helpers, compile-time contract tests and pre-/post-generation runtime regression checks.
+- Full TypeScript CI, browser build/smoke tests, architecture/syntax checks, unit/regression suite, Signal relay integration and platform hardening passed. Pages deployment completed successfully.
+
 ## 2026-12-25 — TypeScript channel and membership domains
 
 - Migrate channel title/handle/post validation and publication authorization to strict TypeScript result contracts.
