@@ -13,7 +13,7 @@ export interface MessageSearchRow {
   readonly created_at?: string;
   readonly timestamp?: number;
   readonly body?: string | null;
-  readonly _rimLocalOnly?: boolean;
+  readonly _rimLocalOnly?: true;
 }
 export interface MessageSearchRepositoryPort {
   searchInConversation(
