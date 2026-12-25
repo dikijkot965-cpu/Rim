@@ -1,3 +1,11 @@
+## Unreleased — stable parallel chat-list hydration and complete channel previews
+
+- Chat-list startup now publishes one membership snapshot and hydrates direct-peer identity and message activity concurrently.
+- Added a first-paint token that suppresses intermediate Realtime/profile refreshes and DOM paints until both hydration paths finish; account changes, invalidation and failed loads clear the token safely.
+- Activity hydration accepts a render-suppression option so it cannot paint a partially hydrated list.
+- Channel latest-post previews are fetched concurrently with conversation/channel metadata and in bounded batches, removing the previous 200-channel truncation.
+- Added regression coverage for concurrent hydration, held Realtime paints, concurrent channel-post queries and more than 200 channels.
+
 ## Unreleased — TypeScript channel publication renderer and malformed-row isolation
 
 - Migrated the Telegram-style channel publication card renderer to strict TypeScript with explicit options and runtime record narrowing.
