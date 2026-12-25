@@ -18,7 +18,7 @@ begin
     select p.id,p.category,p.name,p.price_minor_units,p.currency_code,p.stock_quantity,p.status,p.created_at
     from rim_private.marketplace_products p
     where p.seller_id=seller_id
-    order by p.updated_at desc,p.id
+    order by p.created_at desc,p.id
     limit least(greatest(coalesce(p_limit,50),1),100);
 end;
 $$;
@@ -74,7 +74,7 @@ begin
     'currency_code',currency_code,'completed_orders',completed_orders,'gross_minor_units',gross_minor_units
   ) order by currency_code),'[]'::jsonb) into settled
   from (
-    select currency_code,count(*) as completed_orders,sum(total_minor_units) as gross_minor_units
+    select currency_code,count(*) as completed_orders,sum(total_minor_units)::text as gross_minor_units
     from rim_private.marketplace_orders
     where seller_user_id=actor_id and status='completed'
     group by currency_code
