@@ -13,7 +13,7 @@ begin
   alter table rim_private.marketplace_orders add constraint marketplace_order_tracking_pair check((shipping_carrier is null and tracking_number is null) or (shipping_carrier is not null and tracking_number is not null));
  end if;
  if not exists(select 1 from pg_constraint where conname='marketplace_order_tracking_url_https') then
-  alter table rim_private.marketplace_orders add constraint marketplace_order_tracking_url_https check(tracking_url is null or (tracking_url ~ '^https://[^/@[:space:]]+([/?#][^[:space:]]*)? and tracking_url !~ '[[:cntrl:]]'));
+  alter table rim_private.marketplace_orders add constraint marketplace_order_tracking_url_https check(tracking_url is null or (tracking_url ~ '^https://[^/@[:space:]]+([/?#][^[:space:]]*)?$' and tracking_url !~ '[[:cntrl:]]'));
  end if;
 end
 $constraints$;
@@ -70,7 +70,7 @@ declare actor_id uuid:=auth.uid(); order_row rim_private.marketplace_orders%rowt
 begin
  if actor_id is null then raise exception 'authentication_required' using errcode='28000'; end if;
  if p_order_id is null or char_length(carrier_value) not between 2 and 80 or char_length(tracking_value) not between 3 and 120
-    or (url_value is not null and (url_value !~ '^https://[^/@[:space:]]+([/?#][^[:space:]]*)? or url_value ~ '[[:cntrl:]]')) then
+    or (url_value is not null and (url_value !~ '^https://[^/@[:space:]]+([/?#][^[:space:]]*)?$' or url_value ~ '[[:cntrl:]]')) then
   raise exception 'invalid_market_shipment_details' using errcode='22023';
  end if;
  select * into order_row from rim_private.marketplace_orders where id=p_order_id for update;
