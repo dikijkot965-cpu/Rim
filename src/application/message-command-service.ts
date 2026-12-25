@@ -25,6 +25,14 @@ export type MessageCommandConversation = Readonly<{
   is_private?: boolean;
   [key: string]: unknown;
 }>;
+export interface MessageCommandMessage {
+  readonly id: unknown;
+  readonly conversation_id: unknown;
+  readonly sender_id?: unknown;
+  readonly _rimLocalOnly?: boolean;
+  readonly _rimE2E?: boolean;
+  readonly [key: string]: any;
+}
 export interface MessageCommandContext {
   readonly user: MessageCommandUser;
   readonly conversation: MessageCommandConversation;
@@ -45,7 +53,7 @@ export interface MessageCommandServiceOptions {
   readonly getConversation: () => MessageCommandRuntimeValue;
   readonly getReplyTarget?: () => MessageCommandRuntimeValue;
   readonly getTopicId?: () => MessageCommandRuntimeValue;
-  readonly getMessages?: () => readonly MessageCommandRuntimeValue[];
+  readonly getMessages?: () => readonly MessageCommandMessage[];
   readonly setMessages?: MessageCommandRuntimeValue;
   readonly canSend?: (context: MessageCommandRuntimeValue) => boolean | Error | Promise<boolean | Error>;
   readonly e2eScopeRepository?: MessageCommandRuntimeValue;
@@ -53,11 +61,11 @@ export interface MessageCommandServiceOptions {
   readonly e2eEncryptedMediaStorageEnabled?: boolean;
   readonly notify?: (...args: MessageCommandRuntimeValue[]) => void;
   readonly reload?: () => Promise<void>;
-  readonly refreshReactions?: (conversationId: MessageCommandRuntimeValue) => Promise<void>;
-  readonly applyLocal?: (message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>;
+  readonly refreshReactions?: ((conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
+  readonly applyLocal?: ((message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
   readonly clearReply?: () => void;
-  readonly onSent?: (message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>;
-  readonly notifyPush?: (message: MessageCommandRuntimeValue) => Promise<void> | void;
+  readonly onSent?: ((message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
+  readonly notifyPush?: ((message: MessageCommandRuntimeValue) => Promise<void> | void) | null;
 }
 type MessageCommandSendOptions = Record<string, MessageCommandRuntimeValue>;
 const MAX_BODY_LENGTH = MESSAGE_BODY_MAX_LENGTH;
@@ -96,7 +104,7 @@ export class MessageCommandService {
     if (this.inFlight.has(key)) return Err(new Error('Операция уже выполняется.'));
     this.inFlight.add(key);
     try { return await operation(); }
-    catch (error) { return Err(error); }
+    catch (error: any) { return Err(error); }
     finally { this.inFlight.delete(key); }
   }
 
@@ -411,7 +419,7 @@ export class MessageCommandService {
           let local = encryptedResult.localMessage || null;
           try {
             const localRows = await this.e2eRuntime.getLocalConversation(conversationId, { limit: 500 });
-            local = (localRows || []).find(row => String(row.messageId) === messageId) || local;
+            local = (localRows || []).find((row: any) => String(row.messageId) === messageId) || local;
           } catch { /* relay acceptance must not be reported as an unsent message */ }
           if (!local) return Err(new Error('SDK подтвердил отправку, но не вернул локальную копию. Не повторяй отправку автоматически; проверь состояние переписки.'));
           if (encryptedResult.localPersisted === false) this.notify('Сообщение принято E2E-доставкой, но локальная история не сохранилась на этом устройстве. Не отправляй его повторно.');
@@ -567,7 +575,7 @@ export class MessageCommandService {
         });
       }
       const localRows = await this.e2eRuntime.getLocalConversation(conversationId, { limit: 500 }).catch(() => []);
-      const local = (localRows || []).find(row => String(row.messageId) === stableId) || result.localMessage || null;
+      const local = (localRows || []).find((row: any) => String(row.messageId) === stableId) || result.localMessage || null;
       const sentMessage = {
         id: stableId,
         conversation_id: conversationId,
@@ -596,7 +604,7 @@ export class MessageCommandService {
         try {
           const cleanup = await this.storage.from('chat-files').remove([path]);
           if (cleanup.error) this.logger?.warn?.('e2e.media.upload_cleanup_failed', { message: cleanup.error.message, path });
-        } catch (cleanupError) {
+        } catch (cleanupError: any) {
           this.logger?.warn?.('e2e.media.upload_cleanup_failed', { message: cleanupError?.message || String(cleanupError), path });
         }
       }
@@ -648,7 +656,7 @@ export class MessageCommandService {
       if (!result.ok) {
         try {
           const cleanup = await this.storage.from('chat-files').remove([path]);
-          if (cleanup.error) return Err(new Error(`${result.error?.message || 'Не удалось создать сообщение.'}; файл остался в хранилище: ${path}`, { cause: result.error }));
+          if (cleanup.error) return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; файл остался в хранилище: ${path}`, { cause: result.error }));
         } catch (cleanupError) {
           return Err(new Error(`${result.error?.message || 'Не удалось создать сообщение.'}; автоматическая очистка файла также завершилась ошибкой: ${cleanupError?.message || cleanupError}`, { cause: result.error }));
         }
