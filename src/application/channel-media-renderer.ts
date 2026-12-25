@@ -18,7 +18,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function renderChannelPostMedia(post: ChannelMediaPost | null | undefined): string {
   const postRecord = isRecord(post) ? post : null;
-  const sourceItems = Array.isArray(postRecord?.media_items) ? postRecord.media_items : [];
+  const rawItems = postRecord?.media_items;
+  const sourceItems: unknown[] = Array.isArray(rawItems) ? rawItems : [];
   const items: readonly unknown[] = sourceItems.length
     ? sourceItems
     : postRecord?.image_url ? [{ kind: 'photo', mime_type: 'image/jpeg', media_url: postRecord.image_url, file_name: 'photo.jpg' }] : [];
