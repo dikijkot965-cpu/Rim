@@ -62,7 +62,8 @@ test('shipment migration persists bounded tracking metadata and keeps the legacy
  assert.match(shipmentMigration,/add column if not exists shipping_carrier/);
  assert.match(shipmentMigration,/marketplace_order_tracking_pair/);
  assert.match(shipmentMigration,/marketplace_order_tracking_url_https/);
- assert.ok(shipmentMigration.includes("url_value !~ '^https://[^/@[:space:]]+"),'database RPC must reject credential-bearing tracking URLs');
+ assert.match(shipmentMigration,/position\('@' in authority\)>0/);
+ assert.match(shipmentMigration,/left\(url_value,8\)<>'https:\/\/'/);
  assert.match(shipmentMigration,/rim_market_seller_ship_order_with_tracking/);
  assert.match(shipmentMigration,/order_row\.seller_user_id<>actor_id/);
  assert.match(shipmentMigration,/order_row\.status='shipped'/);
