@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const migration=await readFile(new URL('../supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql',import.meta.url),'utf8');
+const integration=await readFile(new URL('./sql/marketplace.integration.sql',import.meta.url),'utf8');
+test('completion RPC migration remains staged and never grants direct table access',()=>{
+ assert.match(migration,/rim_market_seller_list_products/);
+ assert.match(migration,/rim_market_seller_update_stock/);
+ assert.match(migration,/rim_market_seller_dashboard/);
+ assert.match(migration,/rim_market_product_reviews/);
+ assert.match(migration,/revoke all on function public\.rim_market_product_reviews/);
+ assert.match(migration,/grant execute on function public\.rim_market_product_reviews\(uuid,integer,integer\) to authenticated/);
+ assert.equal(migration.toLowerCase().split('commit;').length-1,1);
+ assert.equal(migration.trimEnd().toLowerCase().endsWith('commit;'),true);
+});
+test('seller inventory mutation is owner-scoped and bounded',()=>{
+ assert.match(migration,/where s\.user_id=actor_id and s\.status='active'/);
+ assert.match(migration,/p_stock_quantity not between 0 and 1000000/);
+ assert.match(migration,/p\.seller_id=seller_id and p\.status in \('draft','active','rejected'\)/);
+});
+test('dashboard aggregates only the authenticated seller own records',()=>{
+ assert.match(migration,/where seller_user_id=actor_id/);
+ assert.match(migration,/status='completed'/);
+ assert.match(migration,/settled_by_currency/);
+});
+test('review feed is authenticated, active-product scoped and paginated',()=>{
+ assert.match(migration,/p\.status='active'/);
+ assert.match(migration,/p_limit not between 1 and 50/);
+ assert.match(migration,/p_offset not between 0 and 5000/);
+ assert.match(migration,/reviewer_label/);
+});
+test('PostgreSQL fixture applies completion migration and checks inventory, reviews and seller metrics',()=>{
+ for(const token of ['20261226120000_rim_market_completion_v1.sql','rim_market_seller_update_stock','rim_market_product_reviews','rim_market_seller_dashboard','buyer was allowed to update seller inventory']) assert.ok(integration.includes(token),'missing '+token);
+});
