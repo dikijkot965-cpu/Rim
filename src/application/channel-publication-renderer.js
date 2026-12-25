@@ -8,28 +8,42 @@ import { escapeHtml } from './channel-feed-render-utils.js';
 import { formatPostDay, formatPostTime } from './channel-feed-formatters.js';
 import { renderChannelPostMedia } from './channel-media-renderer.js';
 
-const DEFAULT_REACTIONS = Object.freeze(['👍', '❤️', '🔥', '👏', '🎉']);
+const DEFAULT_REACTIONS: readonly string[] = Object.freeze(['👍', '❤️', '🔥', '👏', '🎉']);
 
-export function renderChannelPublicationList({
-  posts = [],
-  channel,
-  profileById = {},
-  reactions = [],
-  userId = '',
-  manager = false,
-  joined = false
-} = {}) {
+function isRecord(value) {
+  return typeof value === 'object' && value !== null;
+}
+
+function safeDate(value) {
+  try {
+    const date = new Date(value as string | number);
+    return Number.isFinite(date.getTime()) ? date : null;
+  } catch {
+    return null;
+  }
+}
+
+export function renderChannelPublicationList(options = {}) {
+  const input = isRecord(options) ? options : {};
+  const posts = Array.isArray(input.posts) ? input.posts.filter(isRecord) : [];
+  const channel = isRecord(input.channel) ? input.channel : null;
+  const profileById = isRecord(input.profileById) ? input.profileById : {};
+  const reactions = Array.isArray(input.reactions) ? input.reactions.filter(isRecord) : [];
+  const userId = input.userId ?? '';
+  const manager = Boolean(input.manager);
+  const joined = Boolean(input.joined);
+
   const reactionsByPost = new Map();
-  for (const row of reactions || []) {
+  for (const row of reactions) {
     const key = String(row.post_id || '');
     if (!reactionsByPost.has(key)) reactionsByPost.set(key, []);
-    reactionsByPost.get(key).push(row);
+    reactionsByPost.get(key)?.push(row);
   }
 
   let previousPostDay = '';
-  const cards = (posts || []).map(post => {
-    const date = new Date(post.created_at);
-    const dayKey = Number.isFinite(date.getTime())
+  const cards = posts.map(post => {
+    const date = safeDate(post.created_at);
+    const dayKey = date
       ? [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
       : 'unknown';
     const dayHeader = dayKey !== previousPostDay
@@ -38,12 +52,12 @@ export function renderChannelPublicationList({
     previousPostDay = dayKey;
 
     const rx = reactionsByPost.get(String(post.id)) || [];
-    const author = profileById[String(post.author_id)] || {};
+    const author = isRecord(profileById[String(post.author_id)]) ? profileById[String(post.author_id)] : {};
     const channelTitle = escapeHtml(channel?.title || 'Канал');
     const authorLabel = escapeHtml(author.display_name || author.username || channel?.title || 'Канал');
     const e2ePost = channel?.e2e_mode === 'required' || channel?.e2e_mode === 'pending' || post._rimE2E === true;
     const postId = escapeHtml(post.id);
-    const visibleReactionEmoji = [...new Set([...rx.map(row => String(row.emoji || '')), ...DEFAULT_REACTIONS].filter(Boolean))].slice(0, 8);
+    const visibleReactionEmoji = [...new Set([...rx.map(row => String(row.emoji || '')), ...DEFAULT_REACTIONS].filter(value => value.length > 0))].slice(0, 8);
 
     const reactionButtons = e2ePost ? '' : visibleReactionEmoji.map(emoji => {
       const count = rx.filter(row => row.emoji === emoji).length;
@@ -60,7 +74,9 @@ export function renderChannelPublicationList({
 
     const postMenu = e2ePost ? '' : `<div class="rim-cf-post-context" hidden><button type="button" data-rim-cf-action="copy-post" data-post-id="${postId}">Копировать текст</button><button type="button" data-rim-cf-action="share-post" data-post-id="${postId}">Копировать ссылку</button><button type="button" data-rim-cf-action="forward-post" data-post-id="${postId}">Переслать в чат</button>${manager ? `<button type="button" data-rim-cf-action="pin" data-post-id="${postId}">${post.is_pinned ? 'Открепить' : 'Закрепить'}</button><button type="button" data-rim-cf-action="edit-post" data-post-id="${postId}">Изменить</button><button type="button" class="is-danger" data-rim-cf-action="delete-post" data-post-id="${postId}">Удалить</button>` : ''}</div>`;
 
-    const edited = post.edited_at && new Date(post.edited_at).getTime() > new Date(post.created_at).getTime();
+    const editedAt = safeDate(post.edited_at);
+    const createdAt = safeDate(post.created_at);
+    const edited = Boolean(editedAt && createdAt && editedAt.getTime() > createdAt.getTime());
     return `${dayHeader}<article class="rim-cf-post ${post.is_pinned ? 'is-pinned' : ''}" data-rim-post-id="${postId}" aria-label="Публикация канала ${channelTitle}, автор ${authorLabel}">
       ${post.is_pinned ? '<div class="rim-cf-pinned-label">📌 Закреплённая публикация</div>' : ''}
       <div class="rim-cf-post-topline">
