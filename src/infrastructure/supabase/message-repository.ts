@@ -46,7 +46,13 @@ const MAX_PAGE_SIZE = 100;
 const COLUMNS = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload';
 const SEARCH_COLUMNS = 'id,conversation_id,sender_id,body,created_at,edited_at';
 const ok = <T>(value: T): RepositoryResult<T> => Object.freeze({ ok: true, value });
-const err = (cause: unknown): RepositoryResult<never> => Object.freeze({ ok: false, error: cause instanceof Error ? cause : new Error(String(cause ?? 'Repository error')) });
+const err = (cause: unknown): RepositoryResult<never> => {
+  if (cause instanceof Error) return Object.freeze({ ok: false, error: cause });
+  if (record(cause) && typeof cause.message === 'string') {
+    return Object.freeze({ ok: false, error: Object.assign(new Error(cause.message), cause) });
+  }
+  return Object.freeze({ ok: false, error: new Error(String(cause ?? 'Repository error')) });
+};
 const limitOf = (value: unknown): number => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(number))) : DEFAULT_PAGE_SIZE;
