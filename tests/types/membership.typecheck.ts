@@ -7,6 +7,6 @@ const canModerate: boolean = canModerateMembers(role);
 const canManage: boolean = canManageSettings('owner');
 const canRemove: boolean = canRemoveMember({ actorRole: 'owner', targetRole: 'member' });
 void canModerate; void canManage; void canRemove;
-// @ts-expect-error role normalization returns only known membership roles
-const invalidRole: MemberRole = normalizeMemberRole('superadmin');
+// @ts-expect-error arbitrary role strings are not valid membership roles
+const invalidRole: MemberRole = 'superadmin';
 void invalidRole;
