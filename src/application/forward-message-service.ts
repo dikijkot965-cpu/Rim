@@ -181,8 +181,8 @@ export class ForwardMessageService {
 
   chooseTarget(messageId: string | number): void {
     const activeId = this.getActiveConversation?.()?.id;
-    const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(c?.type) && String(c.id) !== String(activeId));
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
+    const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(String(c?.type || '')) && String(c.id) !== String(activeId));
+    const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch]);
     const id = esc(messageId);
@@ -252,7 +252,7 @@ export class ForwardMessageService {
       if (typeof e2eScopeRepository?.getScope !== 'function') {
         return Err(new Error('Не удалось проверить E2E исходной переписки; пересылка остановлена.'));
       }
-      let sourceScopeInput = null;
+      let sourceScopeInput: ForwardScopeInput | null = null;
       if (sourceConversation.type === 'direct') {
         sourceScopeInput = { type: 'direct', id: String(sourceConversation.id) };
       } else if (sourceConversation.type === 'group' && typeof sourceConversation.is_private === 'boolean') {
@@ -278,7 +278,7 @@ export class ForwardMessageService {
       if (me) return Err(me);
       if (!member) return Err(new Error('Нет доступа к выбранному чату.'));
 
-      if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+      if (typeof e2eScopeRepository?.getScope !== 'function') {
         return Err(new Error('Не удалось проверить E2E целевой переписки; пересылка остановлена.'));
       }
       const targetResult = await client.from('conversations')
@@ -309,9 +309,9 @@ export class ForwardMessageService {
         client_message_id: createClientMessageId()
       };
 
-      const copiedPaths = [];
+      const copiedPaths: string[] = [];
       const fileExt = (name: unknown): string => {
-        const x = String(name || 'file').split('.').pop().toLowerCase();
+        const x = String(name || 'file').split('.').pop()?.toLowerCase() || '';
         return /^[a-z0-9]{1,8}$/.test(x) ? x : 'bin';
       };
       const clonePath = async (path: unknown, name: unknown): Promise<string | null> => {
@@ -329,7 +329,7 @@ export class ForwardMessageService {
       let captionMessageId: string | number | null = null;
       try {
         if (captionText) {
-          const { data: captionData, error: captionError } = await this.client
+          const { data: captionData, error: captionError } = await client
             .from('chat_messages')
             .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText, client_message_id: createClientMessageId() })
             .select('id')
@@ -348,7 +348,7 @@ export class ForwardMessageService {
           }
         }
 
-        const { data, error } = await this.client
+        const { data, error } = await client
           .from('chat_messages')
           .insert(payload)
           .select('id,conversation_id,created_at')
@@ -357,7 +357,7 @@ export class ForwardMessageService {
         if (!isRecord(data) || !isIdentifier(data.id)) throw new Error('Не удалось подтвердить создание пересланного сообщения.');
         insertedMessageId = data.id;
 
-        const { data: rows, error: attError } = await this.client
+        const { data: rows, error: attError } = await client
           .from('chat_message_attachments')
           .select('*')
           .eq('message_id', source.id);
@@ -397,7 +397,7 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const { data: deletedMessage, error: cleanupError } = await this.client
+            const { data: deletedMessage, error: cleanupError } = await client
               .from('chat_messages')
               .delete()
               .eq('id', insertedMessageId)
@@ -418,7 +418,7 @@ export class ForwardMessageService {
         }
         if (captionMessageId) {
           try {
-            const { data: deletedCaption, error: captionCleanupError } = await this.client
+            const { data: deletedCaption, error: captionCleanupError } = await client
               .from('chat_messages')
               .delete()
               .eq('id', captionMessageId)
@@ -437,7 +437,7 @@ export class ForwardMessageService {
         }
         if (messageCleanupSucceeded && copiedPaths.length) {
           try {
-            const { error: storageCleanupError } = await this.client.storage.from('chat-files').remove(copiedPaths);
+            const { error: storageCleanupError } = await client.storage.from('chat-files').remove(copiedPaths);
             if (storageCleanupError) {
               this.logger?.error?.('message.forward.storage_cleanup.failed', {
                 message: storageCleanupError.message || String(storageCleanupError),

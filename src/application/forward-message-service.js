@@ -1,6 +1,10 @@
 import { Err, Ok } from '../core/result.js';
 import { createClientMessageId } from '../domain/message.js';
 
+function isRecord(value) { return typeof value === 'object' && value !== null; }
+function isIdentifier(value) { return typeof value === 'string' || typeof value === 'number'; }
+function errorText(error) { return error instanceof Error ? error.message : String(error); }
+
 /**
  * Forward message into another conversation the user belongs to.
  */
@@ -83,13 +87,13 @@ export class ForwardMessageService {
     if (this.inFlight.has(key)) return Err(new Error('Операция уже выполняется.'));
     this.inFlight.add(key);
     try { return await operation(); }
-    catch (error) { return Err(error); }
+    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
     finally { this.inFlight.delete(key); }
   }
 
   chooseTarget(messageId) {
     const activeId = this.getActiveConversation?.()?.id;
-    const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(c?.type) && String(c.id) !== String(activeId));
+    const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(String(c?.type || '')) && String(c.id) !== String(activeId));
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch]);
@@ -144,6 +148,8 @@ export class ForwardMessageService {
     return this.exclusive(`forward:${messageId}:${conversationId}`, async () => {
       const source = (this.getMessages?.() || []).find(row => String(row.id) === String(messageId));
       if (!source) return Err(new Error('Исходное сообщение не найдено.'));
+      const client = this.client;
+      if (!client) return Err(new Error('Сервис пересылки недоступен.'));
       const sourceConversation = this.getActiveConversation?.();
       if (!sourceConversation?.id || (source.conversation_id != null && String(source.conversation_id) !== String(sourceConversation.id))) {
         return Err(new Error('Не удалось подтвердить исходную переписку; пересылка остановлена.'));
@@ -154,7 +160,8 @@ export class ForwardMessageService {
         || ['pending', 'required'].includes(String(sourceConversation.e2e_mode || ''))) {
         return Err(new Error('Пересылка E2E-сообщений пока не подключена; открытый текст не будет скопирован в другую переписку.'));
       }
-      if (typeof this.e2eScopeRepository?.getScope !== 'function') {
+      const e2eScopeRepository = this.e2eScopeRepository;
+      if (typeof e2eScopeRepository?.getScope !== 'function') {
         return Err(new Error('Не удалось проверить E2E исходной переписки; пересылка остановлена.'));
       }
       let sourceScopeInput = null;
@@ -166,7 +173,7 @@ export class ForwardMessageService {
         return Err(new Error('Тип исходной переписки не распознан; пересылка остановлена.'));
       }
       if (sourceScopeInput) {
-        const sourceScope = await this.e2eScopeRepository.getScope(sourceScopeInput, user.id);
+        const sourceScope = await e2eScopeRepository.getScope(sourceScopeInput, user.id);
         if (!sourceScope?.ok) return Err(sourceScope?.error || new Error('Не удалось проверить E2E исходной переписки.'));
         if (typeof sourceScope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E исходной переписки; пересылка остановлена.'));
         if (sourceScope.value.enabled || sourceScope.value.pendingActivation === true) {
@@ -174,7 +181,7 @@ export class ForwardMessageService {
         }
       }
 
-      const { data: member, error: me } = await this.client
+      const { data: member, error: me } = await client
         .from('conversation_members')
         .select('conversation_id')
         .eq('conversation_id', conversationId)
@@ -186,17 +193,18 @@ export class ForwardMessageService {
       if (typeof this.e2eScopeRepository?.getScope !== 'function') {
         return Err(new Error('Не удалось проверить E2E целевой переписки; пересылка остановлена.'));
       }
-      const targetResult = await this.client.from('conversations')
+      const targetResult = await client.from('conversations')
         .select('id,type,is_private').eq('id', conversationId).maybeSingle();
       if (targetResult.error) return Err(targetResult.error);
       if (!targetResult.data) return Err(new Error('Не удалось проверить режим целевой переписки.'));
+      if (!isRecord(targetResult.data) || !isIdentifier(targetResult.data.id)) return Err(new Error('Не удалось проверить режим целевой переписки.'));
       const target = targetResult.data;
-      if (!['direct', 'group'].includes(target.type)) return Err(new Error('Тип целевой переписки не распознан; пересылка остановлена.'));
+      if (typeof target.type !== 'string' || !['direct', 'group'].includes(target.type)) return Err(new Error('Тип целевой переписки не распознан; пересылка остановлена.'));
       if (target.type === 'group' && typeof target.is_private !== 'boolean') return Err(new Error('Не удалось подтвердить приватность целевой группы; пересылка остановлена.'));
       const scopeInput = target.type === 'direct'
-        ? { type: 'direct', id: target.id }
-        : { type: 'group', id: target.id, is_private: target.is_private };
-      const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
+        ? { type: 'direct', id: String(target.id) }
+        : { type: 'group', id: String(target.id), is_private: target.is_private };
+      const scope = await e2eScopeRepository.getScope(scopeInput, user.id);
       if (!scope?.ok) return Err(scope?.error || new Error('Не удалось проверить E2E целевой переписки.'));
       if (typeof scope.value?.enabled !== 'boolean') return Err(new Error('Не удалось подтвердить режим E2E целевой переписки; пересылка остановлена.'));
       if (scope.value.enabled || scope.value.pendingActivation === true) return Err(new Error('Целевая переписка требует E2E. Пересылка через открытый серверный механизм запрещена.'));
@@ -215,7 +223,7 @@ export class ForwardMessageService {
 
       const copiedPaths = [];
       const fileExt = (name) => {
-        const x = String(name || 'file').split('.').pop().toLowerCase();
+        const x = String(name || 'file').split('.').pop()?.toLowerCase() || '';
         return /^[a-z0-9]{1,8}$/.test(x) ? x : 'bin';
       };
       const clonePath = async (path, name) => {
@@ -223,7 +231,7 @@ export class ForwardMessageService {
         const objectId = globalThis.crypto?.randomUUID?.();
         if (!objectId) throw new Error('Безопасный генератор идентификаторов вложений недоступен.');
         const target = `${user.id}/${conversationId}/${objectId}.${fileExt(name || path)}`;
-        const { error: copyError } = await this.client.storage.from('chat-files').copy(path, target);
+        const { error: copyError } = await client.storage.from('chat-files').copy(path, target);
         if (copyError) throw copyError;
         copiedPaths.push(target);
         return target;
@@ -233,13 +241,13 @@ export class ForwardMessageService {
       let captionMessageId = null;
       try {
         if (captionText) {
-          const { data: captionData, error: captionError } = await this.client
+          const { data: captionData, error: captionError } = await client
             .from('chat_messages')
             .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText, client_message_id: createClientMessageId() })
             .select('id')
             .single();
           if (captionError) throw captionError;
-          if (!captionData?.id) throw new Error('Не удалось подтвердить отправку подписи к пересылке.');
+          if (!isRecord(captionData) || !isIdentifier(captionData.id)) throw new Error('Не удалось подтвердить отправку подписи к пересылке.');
           captionMessageId = captionData.id;
         }
         if (source.image_path) {
@@ -252,27 +260,29 @@ export class ForwardMessageService {
           }
         }
 
-        const { data, error } = await this.client
+        const { data, error } = await client
           .from('chat_messages')
           .insert(payload)
           .select('id,conversation_id,created_at')
           .single();
         if (error) throw error;
-        if (!data?.id) throw new Error('Не удалось подтвердить создание пересланного сообщения.');
+        if (!isRecord(data) || !isIdentifier(data.id)) throw new Error('Не удалось подтвердить создание пересланного сообщения.');
         insertedMessageId = data.id;
 
-        const { data: rows, error: attError } = await this.client
+        const { data: rows, error: attError } = await client
           .from('chat_message_attachments')
           .select('*')
           .eq('message_id', source.id);
         if (attError) throw attError;
         if (!Array.isArray(rows)) throw new Error('Не удалось проверить вложения исходного сообщения.');
 
-        for (const row of rows) {
-          if (!row?.storage_path) throw new Error('У вложения отсутствует путь в хранилище; пересылка отменена.');
+        for (const value of rows) {
+          if (!isRecord(value)) throw new Error('Метаданные вложения имеют неверный формат.');
+          const row = value;
+          if (!row.storage_path) throw new Error('У вложения отсутствует путь в хранилище; пересылка отменена.');
           const storagePath = await clonePath(row.storage_path, row.file_name);
           if (!storagePath) throw new Error('Не удалось скопировать вложение; пересылка отменена.');
-          const { error: metaError } = await this.client.from('chat_message_attachments').insert({
+          const { error: metaError } = await client.from('chat_message_attachments').insert({
             message_id: data.id,
             storage_path: storagePath,
             file_name: row.file_name,
@@ -299,7 +309,7 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const { data: deletedMessage, error: cleanupError } = await this.client
+            const { data: deletedMessage, error: cleanupError } = await client
               .from('chat_messages')
               .delete()
               .eq('id', insertedMessageId)
@@ -307,39 +317,39 @@ export class ForwardMessageService {
               .select('id')
               .maybeSingle();
             if (cleanupError) throw cleanupError;
-            if (String(deletedMessage?.id || '') !== String(insertedMessageId)) {
+            if (!isRecord(deletedMessage) || String(deletedMessage.id || '') !== String(insertedMessageId)) {
               throw new Error('Не удалось подтвердить удаление частично созданного сообщения; копии вложений сохранены.');
             }
             messageCleanupSucceeded = true;
           } catch (cleanupError) {
             this.logger?.error?.('message.forward.rollback.failed', {
               messageId: String(insertedMessageId),
-              message: cleanupError?.message || String(cleanupError)
+              message: errorText(cleanupError)
             });
           }
         }
         if (captionMessageId) {
           try {
-            const { data: deletedCaption, error: captionCleanupError } = await this.client
+            const { data: deletedCaption, error: captionCleanupError } = await client
               .from('chat_messages')
               .delete()
               .eq('id', captionMessageId)
               .eq('sender_id', user.id)
               .select('id')
               .maybeSingle();
-            if (captionCleanupError || String(deletedCaption?.id || '') !== String(captionMessageId)) {
+            if (captionCleanupError || !isRecord(deletedCaption) || String(deletedCaption.id || '') !== String(captionMessageId)) {
               throw captionCleanupError || new Error('Не удалось подтвердить удаление подписи.');
             }
           } catch (captionCleanupError) {
             this.logger?.error?.('message.forward.caption_rollback.failed', {
               messageId: String(captionMessageId),
-              message: captionCleanupError?.message || String(captionCleanupError)
+              message: errorText(captionCleanupError)
             });
           }
         }
         if (messageCleanupSucceeded && copiedPaths.length) {
           try {
-            const { error: storageCleanupError } = await this.client.storage.from('chat-files').remove(copiedPaths);
+            const { error: storageCleanupError } = await client.storage.from('chat-files').remove(copiedPaths);
             if (storageCleanupError) {
               this.logger?.error?.('message.forward.storage_cleanup.failed', {
                 message: storageCleanupError.message || String(storageCleanupError),
