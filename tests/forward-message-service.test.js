@@ -60,7 +60,7 @@ test('forward fails closed when E2E scope verification is unavailable', async ()
   const { service, getInsertCalls } = forwardHarness();
   const result = await service.forward('source-1', 'target-group');
   assert.equal(result.ok, false);
-  assert.match(result.error.message, /проверить E2E целевой переписки/i);
+  assert.match(result.error.message, /проверить E2E исходной переписки/i);
   assert.equal(getInsertCalls(), 0);
 });
 
