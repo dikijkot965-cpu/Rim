@@ -1,3 +1,10 @@
+## Unreleased — TypeScript message timeline migration and Realtime catch-up hardening
+
+- Migrated the 506-line message timeline controller to strict TypeScript with explicit repository, Realtime channel, account, offline-cache, E2E local-history and history-window contracts.
+- Preserved the existing JavaScript ESM entrypoint through generated runtime output and added compile-time/runtime regression coverage.
+- Fixed a stale Realtime catch-up race: a response from a detached/replaced subscription can no longer overwrite the active timeline, including when the same conversation is reopened under the same account.
+- Bound catch-up commits to the subscription epoch as well as conversation and account identity; no database schema, RLS, Signal wire-format or ciphertext changes.
+
 ## Unreleased — TypeScript message search migration
 
 - Moved conversation-scoped message search orchestration to strict TypeScript with explicit repository, encrypted local-store and timeline ports.

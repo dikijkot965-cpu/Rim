@@ -3,7 +3,7 @@
 > Living engineering charter for turning RIM (Русский Императорский Мессенджер) into a dependable, secure, maintainable application. This document describes intended architecture and acceptance criteria; it is not a claim that every item is already implemented.
 
 **Status baseline:** 2026-12-25  
-**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 16 strict TypeScript runtime modules plus two shared `.d.ts` declaration files and 186 committed JavaScript runtime files. The sync manifest generates matching JavaScript for all 16 TypeScript modules before tests/builds; 14 compatibility entrypoints are committed in source and the two newly migrated modules are generated in the build workspace. The remaining 172 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
+**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 17 strict TypeScript runtime modules plus three shared `.d.ts` declaration files and 187 committed JavaScript runtime files. The sync manifest generates matching JavaScript for all 17 TypeScript modules before tests/builds; 15 compatibility entrypoints are committed in source and the two newly migrated modules are generated in the build workspace. The remaining 171 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
 **Current production posture:** the repository retains its Supabase-backed services, Signal-based E2E subsystem and Cloudflare static build. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
 
 ## 1. Product principles
@@ -72,7 +72,8 @@ Each feature owns its domain contracts, application services, infrastructure ada
 - [ ] Convert message command service and its ports.
 - [ ] Convert message repository and Supabase row mappers.
 - [ ] Convert E2E runtime interfaces, local message store and relay adapters.
-- [ ] Convert timeline/search/reaction/forwarding application services.
+- [x] Convert the message timeline controller with typed repository, Realtime, offline-cache and E2E local-history ports; guard catch-up commits by subscription epoch.
+- [ ] Convert search/reaction/forwarding application services.
 - [ ] Convert composition and presentation feature-by-feature.
 - [x] Convert conversation navigation/open controllers and the viewport controller.
 - [x] Convert pure delivery, connection, conversation, channel and membership domain helpers.
