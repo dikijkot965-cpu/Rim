@@ -2,6 +2,41 @@ import { messageCursor, mergeMessageEvent } from '../infrastructure/supabase/mes
 import type { MessageCursor, MessageEventPayload, MessageRepositoryClient, MessageRow } from '../infrastructure/supabase/message-repository.ts';
 import { mergeRimE2ETimelineMessages } from '../security/e2e/e2e-timeline-adapter.js';
 
+export interface TimelineMessage extends MessageRow { readonly _rimLocalOnly?: boolean }
+export interface TimelineConversation { readonly id: string; readonly type?: string; readonly is_secret?: boolean; readonly is_private?: boolean; readonly e2e_mode?: string; readonly [field: string]: unknown }
+export interface TimelineUser { readonly id?: string | number }
+export interface TimelineLogger { warn?: (event: string, context?: Record<string, unknown>) => void }
+export interface TimelineHistoryWindow { readonly id: string; readonly startCursor: MessageCursor | null; readonly endCursor: MessageCursor | null; readonly hasOlder: boolean; readonly hasNewer: boolean; readonly rows: TimelineMessage[]; readonly updatedAt: number }
+export interface TimelineHistoryWindowOptions { readonly hasOlder?: boolean; readonly hasNewer?: boolean; readonly anchorId?: string | number | null }
+export type TimelineResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: Error };
+export interface TimelineMessageWindow { readonly rows: TimelineMessage[]; readonly hasOlder: boolean; readonly hasNewer: boolean }
+export interface TimelineRealtimeChannel {
+  on(event: string, filter: Record<string, string>, handler: (payload: MessageEventPayload) => void): TimelineRealtimeChannel;
+  subscribe(handler: (status: string) => void): TimelineRealtimeChannel;
+}
+export interface TimelineRealtimeClient { channel(topic: string): TimelineRealtimeChannel; removeChannel(channel: TimelineRealtimeChannel): Promise<unknown> }
+export interface TimelineOfflineCache {
+  read(userId: string, conversation: TimelineConversation): Promise<TimelineMessage[] | null | undefined>;
+  write(userId: string, conversation: TimelineConversation, rows: TimelineMessage[]): Promise<boolean>;
+}
+export interface TimelineRepository {
+  readonly client: MessageRepositoryClient & TimelineRealtimeClient;
+  getLatest(conversationId: string, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
+  getBefore(conversationId: string, cursor: MessageCursor | null, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
+  getAfter(conversationId: string, cursor: MessageCursor | null, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
+  getAround(conversationId: string, target: TimelineMessage, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessageWindow>>;
+}
+export interface MessageTimelineOptions {
+  readonly repository: TimelineRepository; readonly getConversation: () => TimelineConversation | null | undefined;
+  readonly getMessages: () => TimelineMessage[]; readonly setMessages: (rows: TimelineMessage[]) => void;
+  readonly render: () => Promise<void> | void; readonly logger?: TimelineLogger | null; readonly pageSize?: number;
+  readonly documentRef?: Document;
+  readonly loadLocalMessages?: (conversation: TimelineConversation, options?: { readonly limit?: number }) => Promise<readonly unknown[]>;
+  readonly getUser?: () => TimelineUser | null | undefined; readonly offlineCache?: TimelineOfflineCache | null;
+  readonly requestTimeoutMs?: number;
+}
+type TimelineServerOutcome = { readonly kind: 'result'; readonly value: TimelineResult<TimelineMessage[]> } | { readonly kind: 'error'; readonly error: Error };
+
 export class MessageTimelineController {
 
   declare repository: TimelineRepository;
@@ -15,7 +50,7 @@ export class MessageTimelineController {
   declare getUser: MessageTimelineOptions['getUser'] | null;
   declare offlineCache: TimelineOfflineCache | null; declare requestTimeoutMs: number;
   declare offlineFallback: boolean; declare channel: TimelineRealtimeChannel | null;
-  declare channelId: string | null; declare channelUserId: string | null;
+  declare channelId: string | null; declare channelUserId: string | null | undefined;
   declare detachPromise: Promise<void>; declare subscribeRequestSequence: number;
   declare generation: number; declare subscriptionEpoch: number;
   declare hasOlder: boolean; declare hasNewer: boolean;
@@ -66,7 +101,11 @@ export class MessageTimelineController {
     if (!key || !Array.isArray(rows)) return;
     this.memoryTimelineCache.delete(key);
     this.memoryTimelineCache.set(key, rows.slice(-Math.max(this.pageSize, 50)));
-    while (this.memoryTimelineCache.size > 80) this.memoryTimelineCache.delete(this.memoryTimelineCache.keys().next().value);
+    while (this.memoryTimelineCache.size > 80) {
+      const oldestKey = this.memoryTimelineCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.memoryTimelineCache.delete(oldestKey);
+    }
   }
 
   clearMemoryCache() { this.memoryTimelineCache.clear(); }
@@ -180,7 +219,7 @@ export class MessageTimelineController {
       })]);
     } finally { if (timer != null) clearTimeout(timer); }
     if (!this.isRequestCurrent(conversation, generation, userId)) return;
-    const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось обновить историю переписки.') };
+    const result: TimelineResult<TimelineMessage[]> = outcome.kind === 'result' ? outcome.value : { ok: false, error: outcome.error };
     if (!result?.ok) {
       this.offlineFallback = true;
       this.logger?.warn?.('messages.timeline.refresh.failed', { conversationId: conversation.id, message: result.error?.message || String(result.error) });
@@ -208,10 +247,11 @@ export class MessageTimelineController {
     this.hasOlder = false;
     this.hasNewer = false;
     const sequenceAtStart = this.realtimeSequence;
-    const userId = String(String(this.getUser?.()?.id || ''));
-    const remembered = this.memoryTimelineCache.get(this.memoryCacheKey(conversation, userId));
+    const userId = String(this.getUser?.()?.id || '');
+    const memoryKey = this.memoryCacheKey(conversation, userId);
+    const remembered = memoryKey ? this.memoryTimelineCache.get(memoryKey) : undefined;
     let cached = Array.isArray(remembered) && remembered.length ? remembered : null;
-    const cacheRead = Promise.resolve().then(() => this.offlineCache?.read?.(userId, conversation)).catch(error => {
+    const cacheRead: Promise<TimelineMessage[] | null | undefined> = Promise.resolve().then(() => this.offlineCache?.read?.(userId, conversation)).catch(error => {
       this.logger?.warn?.('messages.offline_cache.read.failed', { conversationId: conversation.id, message: error instanceof Error ? error.message : String(error) });
       return [];
     });
@@ -219,7 +259,7 @@ export class MessageTimelineController {
       .then(value => ({ kind: 'result', value }), error => ({ kind: 'error', error }));
     let outcome: TimelineServerOutcome | null = null;
     if (!cached) {
-      let timer = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
       try {
         const early = await Promise.race([
           cacheRead.then(rows => ({ kind: 'cache', rows })),
@@ -252,7 +292,7 @@ export class MessageTimelineController {
       } finally { if (timer != null) clearTimeout(timer); }
     }
     if (!this.isRequestCurrent(conversation, generation, userId)) return;
-    const result = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error || new Error('Не удалось получить историю переписки.') };
+    const result: TimelineResult<TimelineMessage[]> = outcome?.kind === 'result' ? outcome.value : { ok: false, error: outcome?.error instanceof Error ? outcome.error : new Error('Не удалось получить историю переписки.') };
     if (!result?.ok) {
       if (!cached?.length) {
         let timer = null;

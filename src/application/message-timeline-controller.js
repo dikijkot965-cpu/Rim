@@ -42,7 +42,11 @@ export class MessageTimelineController {
     if (!key || !Array.isArray(rows)) return;
     this.memoryTimelineCache.delete(key);
     this.memoryTimelineCache.set(key, rows.slice(-Math.max(this.pageSize, 50)));
-    while (this.memoryTimelineCache.size > 80) this.memoryTimelineCache.delete(this.memoryTimelineCache.keys().next().value);
+    while (this.memoryTimelineCache.size > 80) {
+      const oldestKey = this.memoryTimelineCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.memoryTimelineCache.delete(oldestKey);
+    }
   }
 
   clearMemoryCache() { this.memoryTimelineCache.clear(); }
@@ -185,7 +189,8 @@ export class MessageTimelineController {
     this.hasNewer = false;
     const sequenceAtStart = this.realtimeSequence;
     const userId = String(this.getUser?.()?.id || '');
-    const remembered = this.memoryTimelineCache.get(this.memoryCacheKey(conversation, userId));
+    const memoryKey = this.memoryCacheKey(conversation, userId);
+    const remembered = memoryKey ? this.memoryTimelineCache.get(memoryKey) : void 0;
     let cached = Array.isArray(remembered) && remembered.length ? remembered : null;
     const cacheRead = Promise.resolve().then(() => this.offlineCache?.read?.(userId, conversation)).catch(error => {
       this.logger?.warn?.('messages.offline_cache.read.failed', { conversationId: conversation.id, message: error?.message || String(error) });
