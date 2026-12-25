@@ -1,3 +1,9 @@
+## 2026-12-25 — TypeScript connection-status domain
+
+- Migrate the pure connectivity/transport status resolver to strict TypeScript with closed status and severity unions.
+- Preserve offline-first precedence and the reconnecting state until transport confirmation; retain the JavaScript runtime import path through generated output.
+- Add compile-time checks for valid transport states and severity values.
+
 ## 2026-12-25 — TypeScript delivery-status domain
 
 - Migrate the pure message-delivery status rules to strict TypeScript with explicit message, context and presentation-result contracts.
