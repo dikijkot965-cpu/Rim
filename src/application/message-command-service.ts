@@ -5,7 +5,7 @@
  * Those adapters are isolated behind explicit ports; their wire payloads remain
  * runtime-validated by the existing fail-closed E2E and repository checks.
  */
-import { Err, Ok } from '../core/result.js';
+import { Err, Ok, type Result } from '../core/result.js';
 import { encryptE2EMedia } from '../security/e2e/media-crypto.js';
 import {
   MESSAGE_BODY_MAX_LENGTH,
@@ -38,28 +38,51 @@ export interface MessageCommandContext {
   readonly conversation: MessageCommandConversation;
 }
 
-/** Runtime adapter boundary for legacy Supabase/Signal values. */
+/** Explicitly typed result contract for persistence operations. */
+export type MessageCommandResult<T> = Result<T, Error>;
+/** Runtime adapter boundary for legacy Supabase/Signal values not yet migrated. */
 export type MessageCommandRuntimeValue = any;
 export interface MessageCommandRepositoryPort {
-  insert(payload: Record<string, unknown>): Promise<MessageCommandRuntimeValue>;
-  update(messageId: MessageCommandRuntimeValue, userId: MessageCommandRuntimeValue, body: string, conversationId: MessageCommandRuntimeValue): Promise<MessageCommandRuntimeValue>;
-  remove(messageId: MessageCommandRuntimeValue, userId: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue): Promise<MessageCommandRuntimeValue>;
-  react(payload: Record<string, unknown>): Promise<MessageCommandRuntimeValue>;
+  insert(payload: Record<string, unknown>): Promise<MessageCommandResult<MessageCommandMessage>>;
+  update(messageId: unknown, userId: unknown, body: string, conversationId: unknown): Promise<MessageCommandResult<unknown>>;
+  remove(messageId: unknown, userId: unknown, conversationId: unknown): Promise<MessageCommandResult<unknown>>;
+  react(payload: Record<string, unknown>): Promise<MessageCommandResult<unknown>>;
+}
+export interface MessageCommandStoragePort {
+  from(bucket: string): {
+    upload(path: string, file: Blob, options: { readonly contentType: string; readonly upsert: boolean }): Promise<{ readonly error: Error | null }>;
+    remove(paths: readonly string[]): Promise<{ readonly error: Error | null }>;
+  };
+}
+export interface MessageCommandSendOptions {
+  readonly clientMessageId?: string;
+  readonly conversationId?: string;
+  readonly conversationIsPrivate?: boolean;
+  readonly conversationType?: 'direct' | 'group' | string;
+  readonly expectedE2E?: boolean;
+  readonly expectedScopeEpoch?: number;
+  readonly expectedUserId?: string;
+  readonly fromOutbox?: boolean;
+  readonly optimisticId?: string;
+  readonly outboxId?: string;
+  readonly replyToMessageId?: string | null;
+  readonly topicId?: string | null;
+  readonly [key: string]: any;
 }
 export interface MessageCommandServiceOptions {
   readonly repository: MessageCommandRepositoryPort;
-  readonly storage?: MessageCommandRuntimeValue;
-  readonly getUser: () => MessageCommandRuntimeValue;
-  readonly getConversation: () => MessageCommandRuntimeValue;
-  readonly getReplyTarget?: () => MessageCommandRuntimeValue;
-  readonly getTopicId?: () => MessageCommandRuntimeValue;
+  readonly storage?: MessageCommandStoragePort | null;
+  readonly getUser: () => MessageCommandUser | null;
+  readonly getConversation: () => MessageCommandConversation | null;
+  readonly getReplyTarget?: () => MessageCommandMessage | null;
+  readonly getTopicId?: () => string | null;
   readonly getMessages?: () => readonly MessageCommandMessage[];
   readonly setMessages?: MessageCommandRuntimeValue;
-  readonly canSend?: (context: MessageCommandRuntimeValue) => boolean | Error | Promise<boolean | Error>;
+  readonly canSend?: (context: MessageCommandContext) => boolean | Error | Promise<boolean | Error>;
   readonly e2eScopeRepository?: MessageCommandRuntimeValue;
   readonly e2eRuntime?: MessageCommandRuntimeValue;
   readonly e2eEncryptedMediaStorageEnabled?: boolean;
-  readonly notify?: (...args: MessageCommandRuntimeValue[]) => void;
+  readonly notify?: (...args: unknown[]) => void;
   readonly reload?: () => Promise<void>;
   readonly refreshReactions?: ((conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
   readonly applyLocal?: ((message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
@@ -67,12 +90,19 @@ export interface MessageCommandServiceOptions {
   readonly onSent?: ((message: MessageCommandRuntimeValue, conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
   readonly notifyPush?: ((message: MessageCommandRuntimeValue) => Promise<void> | void) | null;
 }
-type MessageCommandSendOptions = Record<string, MessageCommandRuntimeValue>;
 const MAX_BODY_LENGTH = MESSAGE_BODY_MAX_LENGTH;
 const MAX_IMAGE_BYTES = MESSAGE_IMAGE_MAX_BYTES;
 const IMAGE_EXTENSIONS = MESSAGE_IMAGE_EXTENSIONS;
 export class MessageCommandService {
   [key: string]: any;
+  private readonly repository: MessageCommandRepositoryPort;
+  private readonly storage: MessageCommandStoragePort | null | undefined;
+  private readonly getUser: () => MessageCommandUser | null;
+  private readonly getConversation: () => MessageCommandConversation | null;
+  private readonly getReplyTarget: () => MessageCommandMessage | null;
+  private readonly getTopicId: () => string | null;
+  private readonly getMessages: () => readonly MessageCommandMessage[];
+  private readonly canSend: (context: MessageCommandContext) => boolean | Error | Promise<boolean | Error>;
   constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, refreshReactions = null, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }: MessageCommandServiceOptions) {
     this.repository = repository;
     this.storage = storage;
@@ -108,7 +138,7 @@ export class MessageCommandService {
     finally { this.inFlight.delete(key); }
   }
 
-  context(): MessageCommandContext | any {
+  context(): Result<MessageCommandContext> {
     const user = this.getUser();
     const conversation = this.getConversation();
     if (!user?.id) return Err(new Error('Необходимо войти в аккаунт.'));
@@ -134,11 +164,11 @@ export class MessageCommandService {
     }
   }
 
-  messageInCurrentConversation(messageId: any, conversationId: any): boolean {
+  messageInCurrentConversation(messageId: unknown, conversationId: unknown): boolean {
     return (this.getMessages() || []).some((row: MessageCommandMessage) => String(row.id) === String(messageId) && String(row.conversation_id) === String(conversationId));
   }
 
-  isLocalE2EMessage(messageId: any): boolean {
+  isLocalE2EMessage(messageId: unknown): boolean {
     return (this.getMessages() || []).some((row: MessageCommandMessage) => String(row.id) === String(messageId) && (row._rimLocalOnly === true || row._rimE2E === true));
   }
 
@@ -239,7 +269,7 @@ export class MessageCommandService {
     return Ok(true);
   }
 
-  assertSendPolicy(conversationId: any): any {
+  assertSendPolicy(conversationId: unknown): Result<true> {
     const key = String(conversationId || '');
     const recent = this.sendTimestampsByConversation.get(key) || [];
     const decision = evaluateSendAllowed(recent, Date.now());
@@ -247,13 +277,13 @@ export class MessageCommandService {
     return Ok(true);
   }
 
-  noteSuccessfulSend(conversationId: any): void {
+  noteSuccessfulSend(conversationId: unknown): void {
     const key = String(conversationId || '');
     const recent = this.sendTimestampsByConversation.get(key) || [];
     this.sendTimestampsByConversation.set(key, recordSendTimestamp(recent, Date.now()));
   }
 
-  async prepareSend() {
+  async prepareSend(): Promise<Result<MessageCommandContext>> {
     const context = this.context();
     if (!context.ok) return context;
     const allowed = await this.canSend(context.value);
@@ -261,7 +291,7 @@ export class MessageCommandService {
     return context;
   }
 
-  async sendTextToConversation(rawBody: unknown, targetConversation: any, { expectedUserId = null }: { expectedUserId?: any } = {}): Promise<any> {
+  async sendTextToConversation(rawBody: unknown, targetConversation: MessageCommandConversation, { expectedUserId = null }: { expectedUserId?: string | null } = {}): Promise<any> {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     if (!targetConversation?.id || !['direct', 'group'].includes(targetConversation.type)) {
@@ -669,7 +699,7 @@ export class MessageCommandService {
     });
   }
 
-  async edit(messageId: any, rawBody: unknown): Promise<any> {
+  async edit(messageId: unknown, rawBody: unknown): Promise<any> {
     const normalized = normalizeMessageBody(rawBody);
     if (!normalized.ok) return Err(new Error(normalized.error));
     const body = normalized.body;
@@ -691,7 +721,7 @@ export class MessageCommandService {
     });
   }
 
-  async remove(messageId: any): Promise<any> {
+  async remove(messageId: unknown): Promise<any> {
     const context = this.context();
     if (!context.ok) return context;
     if (!this.messageInCurrentConversation(messageId, context.value.conversation.id)) return Err(new Error('Сообщение не найдено в открытой переписке.'));
@@ -710,7 +740,7 @@ export class MessageCommandService {
     });
   }
 
-  async react(messageId: any, emoji: unknown): Promise<any> {
+  async react(messageId: unknown, emoji: unknown): Promise<any> {
     const context = this.context();
     if (!context.ok) return context;
     if (!messageId) return Err(new Error('Не указано сообщение.'));
