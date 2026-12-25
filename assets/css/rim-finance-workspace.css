@@ -128,3 +128,36 @@
 .rim-username-market-workspace .rim-finance-section-title{margin-top:20px}
 @media(max-width:760px){.rim-username-market-search{grid-template-columns:1fr}.rim-username-market-layout{grid-template-columns:1fr}.rim-username-listing{grid-template-columns:minmax(0,1fr) auto}.rim-username-listing button{grid-column:1/-1;width:100%}}
 @media(max-width:420px){.rim-username-listing{grid-template-columns:1fr}.rim-username-listing button{grid-column:auto}}
+
+
+/* RIM Market completion: detail, seller and verified-review surfaces */
+.rim-market-product-details{margin:16px 0;padding:16px;border:1px solid var(--rim-finance-border,rgba(130,145,170,.22));border-radius:16px;background:var(--rim-finance-card,rgba(255,255,255,.035))}
+.rim-market-detail-head,.rim-market-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rim-market-detail-head h3{margin:4px 0 0}
+.rim-market-detail-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}
+.rim-market-detail-gallery img{width:100%;height:130px;object-fit:cover;border-radius:10px;background:rgba(120,130,150,.08)}
+.rim-market-detail-price{display:block;font-size:24px;margin:10px 0}
+.rim-market-attributes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:14px 0}
+.rim-market-attributes>div{padding:9px;border-radius:9px;background:rgba(120,130,150,.07)}
+.rim-market-attributes dt{font-size:11px;color:var(--rim-finance-muted,#8d98a9)}
+.rim-market-attributes dd{margin:3px 0 0;overflow-wrap:anywhere}
+.rim-market-detail-reviews{margin-top:16px}
+.rim-market-review{padding:10px 0;border-top:1px solid var(--rim-finance-border,rgba(130,145,170,.22))}
+.rim-market-review>div{display:flex;justify-content:space-between;gap:8px}
+.rim-market-review span{color:#d5a94a;letter-spacing:1px}
+.rim-market-review p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rim-market-dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:12px 0}
+.rim-market-dashboard-grid>div{display:grid;gap:4px;padding:10px;border-radius:10px;background:rgba(120,130,150,.07)}
+.rim-market-dashboard-grid small{font-size:11px;color:var(--rim-finance-muted,#8d98a9)}
+.rim-market-dashboard-grid strong{font-size:20px}
+.rim-market-dashboard-head>span{font-size:12px;color:var(--rim-finance-muted,#8d98a9)}
+.rim-market-revenue{display:grid;gap:6px}
+.rim-market-revenue h5{margin:8px 0 2px}
+.rim-market-revenue>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--rim-finance-border,rgba(130,145,170,.22))}
+.rim-market-inventory-row{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;align-items:end;gap:8px;padding:10px 0;border-bottom:1px solid var(--rim-finance-border,rgba(130,145,170,.22))}
+.rim-market-inventory-row>div{display:grid;gap:4px;min-width:0}
+.rim-market-inventory-row small{color:var(--rim-finance-muted,#8d98a9)}
+.rim-market-inventory-row input{width:100%;min-width:0}
+.rim-market-review-form{display:grid;gap:8px;margin-top:8px}
+.rim-market-review-form label{display:grid;gap:4px}
+@media(max-width:520px){.rim-market-inventory-row{grid-template-columns:minmax(0,1fr) 90px}.rim-market-inventory-row button{grid-column:1/-1;width:100%}.rim-market-detail-gallery img{height:105px}}

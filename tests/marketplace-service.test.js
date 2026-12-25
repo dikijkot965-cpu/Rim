@@ -22,6 +22,15 @@ test('marketplace product input rejects credential-bearing HTTPS images and over
   assert.equal((await service.createProduct({...base,attributes:many})).ok,false);
 });
 
+test('shipment metadata validates carrier, tracking number and safe HTTPS URL',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.shipOrder({orderId:'order-1',carrier:'RIM Delivery',trackingNumber:'TRACK-0001',trackingUrl:'https://track.example.test/1'})).ok,true);
+ assert.equal((await service.shipOrder({orderId:'order-1',carrier:'x',trackingNumber:'TRACK-0001'})).ok,false);
+ assert.equal((await service.shipOrder({orderId:'order-1',carrier:'RIM Delivery',trackingNumber:'x'})).ok,false);
+ assert.equal((await service.shipOrder({orderId:'order-1',carrier:'RIM Delivery',trackingNumber:'TRACK-0001',trackingUrl:'http://track.example.test/1'})).ok,false);
+ assert.equal((await service.shipOrder({orderId:'order-1',carrier:'RIM Delivery',trackingNumber:'TRACK-0001',trackingUrl:'https://user:pass@track.example.test/1'})).ok,false);
+ assert.deepEqual(calls.map(x=>x[0]),['shipOrder']);
+});
 test('escrow and dispute service validates inputs before RPC',async()=>{
  const {service,calls}=makeService();
  assert.equal((await service.cancelOrder('order-1')).ok,true);
@@ -32,4 +41,35 @@ test('escrow and dispute service validates inputs before RPC',async()=>{
  assert.equal((await service.resolveDispute({disputeId:'dispute-1',decision:'pay_admin',note:'invalid'})).ok,false);
  assert.equal((await service.resolveDispute({disputeId:'dispute-1',decision:'refund_buyer',note:'Evidence supports buyer refund'})).ok,true);
  assert.deepEqual(calls.map(x=>x[0]),['cancelOrder','openDispute','respondToDispute','resolveDispute']);
+});
+
+test('seller inventory and dashboard methods validate identity and pagination',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.listSellerProducts({limit:101})).ok,false);
+ assert.equal((await service.updateStock({productId:'product-1',stockQuantity:-1})).ok,false);
+ assert.equal((await service.updateStock({productId:'product-1',stockQuantity:5})).ok,true);
+ assert.equal((await service.getSellerDashboard()).ok,true);
+ assert.deepEqual(calls.map(x=>x[0]),['updateStock','getSellerDashboard']);
+});
+test('product review feed validates product identity and bounded pagination',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.listProductReviews({productId:'product-1',limit:51})).ok,false);
+ assert.equal((await service.listProductReviews({productId:'product-1',limit:20,offset:0})).ok,true);
+ assert.deepEqual(calls[0],['listProductReviews',{productId:'product-1',limit:20,offset:0}]);
+});
+
+test('seller and review repository adapters map to exact RPC contracts',async()=>{
+ const calls=[];const repo=new MarketplaceRepository({rpc:async(name,args)=>{calls.push([name,args]);return{data:[],error:null};}});
+ await repo.listProductReviews({productId:'p1',limit:10,offset:20});
+ await repo.shipOrder({orderId:'o1',carrier:'RIM Delivery',trackingNumber:'TRACK-0001',trackingUrl:'https://track.example.test/1'});
+ await repo.listSellerProducts(25);
+ await repo.updateStock({productId:'p1',stockQuantity:9});
+ await repo.getSellerDashboard();
+ assert.deepEqual(calls,[
+  ['rim_market_product_reviews',{p_product_id:'p1',p_limit:10,p_offset:20}],
+  ['rim_market_seller_ship_order_with_tracking',{p_order_id:'o1',p_carrier:'RIM Delivery',p_tracking_number:'TRACK-0001',p_tracking_url:'https://track.example.test/1'}],
+  ['rim_market_seller_list_products',{p_limit:25}],
+  ['rim_market_seller_update_stock',{p_product_id:'p1',p_stock_quantity:9}],
+  ['rim_market_seller_dashboard',{}]
+ ]);
 });
