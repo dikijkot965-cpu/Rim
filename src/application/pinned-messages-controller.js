@@ -49,7 +49,7 @@ export class PinnedMessagesController {
       if (!button) return;
       const action = button.dataset?.rimPinnedAction;
       const messageId = button.dataset?.messageId || '';
-      if (action === 'jump') this.window?.jumpToMessage?.(messageId, button.dataset.conversationId || this.getActiveConversation?.()?.id, button.dataset.createdAt || null);
+      if (action === 'jump') this.window?.jumpToMessage?.(messageId, button.dataset.conversationId || this.getActiveConversation?.()?.id || undefined, button.dataset.createdAt || null);
       else if (action === 'unpin') { this.window?.unpinMessage?.(messageId); this.window?.openPinnedMessages?.(); }
       else if (action === 'close') { this.#detachModalListeners(); this.window?.closeModal?.(); }
     };
