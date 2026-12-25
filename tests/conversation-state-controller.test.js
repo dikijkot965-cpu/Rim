@@ -682,3 +682,29 @@ test('activity hydration runs independent 200-conversation pages concurrently wi
   assert.equal(requests, 3);
   assert.equal(peak, 3, 'three independent pages should overlap rather than serialize');
 });
+
+
+test('secret preview hydration can update state without rendering an intermediate chat list', async () => {
+  const chat = { id: 'secret-1', is_secret: true, last_message_at: '2026-12-20T10:00:00.000Z' };
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {},
+    client: null,
+    getConversations: () => [chat],
+    getUser: () => ({ id: 'me' }),
+    getE2EMessageStore: () => ({
+      async getConversation() {
+        return [{ timestamp: Date.parse('2026-12-20T11:00:00.000Z'), body: 'Локальное сообщение', direction: 'incoming' }];
+      }
+    }),
+    renderList: () => { renders += 1; },
+    logger: { warn() {} }
+  });
+
+  await controller.hydrateSecretPreviews('me', { render: false });
+  assert.equal(chat._rimLastMessagePreview, 'Локальное сообщение');
+  assert.equal(renders, 0, 'render suppression must keep the first-paint barrier intact');
+
+  await controller.hydrateSecretPreviews('me');
+  assert.equal(renders, 1, 'normal refreshes still render after local E2E hydration');
+});
