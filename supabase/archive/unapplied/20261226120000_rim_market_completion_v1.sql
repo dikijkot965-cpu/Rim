@@ -8,16 +8,16 @@ returns table(product_id uuid,category text,name text,price_minor_units bigint,c
 language plpgsql stable security definer
 set search_path=pg_catalog,auth,rim_private
 as $$
-declare actor_id uuid:=auth.uid(); seller_id uuid;
+declare actor_id uuid:=auth.uid(); v_seller_id uuid;
 begin
   if actor_id is null then raise exception 'authentication_required' using errcode='28000'; end if;
-  select s.id into seller_id from rim_private.marketplace_sellers s
+  select s.id into v_seller_id from rim_private.marketplace_sellers s
     where s.user_id=actor_id and s.status='active';
-  if seller_id is null then raise exception 'active_seller_required' using errcode='42501'; end if;
+  if v_seller_id is null then raise exception 'active_seller_required' using errcode='42501'; end if;
   return query
     select p.id,p.category,p.name,p.price_minor_units,p.currency_code,p.stock_quantity,p.status,p.created_at
     from rim_private.marketplace_products p
-    where p.seller_id=seller_id
+    where p.seller_id=v_seller_id
     order by p.created_at desc,p.id
     limit least(greatest(coalesce(p_limit,50),1),100);
 end;
@@ -27,18 +27,18 @@ create or replace function public.rim_market_seller_update_stock(p_product_id uu
 returns boolean language plpgsql security definer
 set search_path=pg_catalog,auth,rim_private
 as $$
-declare actor_id uuid:=auth.uid(); seller_id uuid;
+declare actor_id uuid:=auth.uid(); v_seller_id uuid;
 begin
   if actor_id is null then raise exception 'authentication_required' using errcode='28000'; end if;
   if p_product_id is null or p_stock_quantity is null or p_stock_quantity not between 0 and 1000000 then
     raise exception 'invalid_market_stock_quantity' using errcode='22023';
   end if;
-  select s.id into seller_id from rim_private.marketplace_sellers s
+  select s.id into v_seller_id from rim_private.marketplace_sellers s
     where s.user_id=actor_id and s.status='active';
-  if seller_id is null then raise exception 'active_seller_required' using errcode='42501'; end if;
+  if v_seller_id is null then raise exception 'active_seller_required' using errcode='42501'; end if;
   update rim_private.marketplace_products p
     set stock_quantity=p_stock_quantity,updated_at=clock_timestamp()
-    where p.id=p_product_id and p.seller_id=seller_id and p.status in ('draft','active','rejected');
+    where p.id=p_product_id and p.seller_id=v_seller_id and p.status in ('draft','active','rejected');
   if not found then raise exception 'market_product_not_owned_or_editable' using errcode='42501'; end if;
   return true;
 end;
