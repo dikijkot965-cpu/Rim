@@ -236,8 +236,7 @@ export class ForwardMessageService {
     return this.exclusive(`forward:${messageId}:${conversationId}`, async () => {
       const source = (this.getMessages?.() || []).find(row => String(row.id) === String(messageId));
       if (!source) return Err(new Error('Исходное сообщение не найдено.'));
-      const client = this.client;
-      if (!client) return Err(new Error('Сервис пересылки недоступен.'));
+      if (!this.client) return Err(new Error('Сервис пересылки недоступен.'));
       const sourceConversation = this.getActiveConversation?.();
       if (!sourceConversation?.id || (source.conversation_id != null && String(source.conversation_id) !== String(sourceConversation.id))) {
         return Err(new Error('Не удалось подтвердить исходную переписку; пересылка остановлена.'));
@@ -281,7 +280,7 @@ export class ForwardMessageService {
       if (typeof e2eScopeRepository?.getScope !== 'function') {
         return Err(new Error('Не удалось проверить E2E целевой переписки; пересылка остановлена.'));
       }
-      const targetResult = await client.from('conversations')
+      const targetResult = await this.client!.from('conversations')
         .select('id,type,is_private').eq('id', conversationId).maybeSingle();
       if (targetResult.error) return Err(targetResult.error);
       if (!targetResult.data) return Err(new Error('Не удалось проверить режим целевой переписки.'));
@@ -320,7 +319,7 @@ export class ForwardMessageService {
         const objectId = globalThis.crypto?.randomUUID?.();
         if (!objectId) throw new Error('Безопасный генератор идентификаторов вложений недоступен.');
         const target = `${user.id}/${conversationId}/${objectId}.${fileExt(name || path)}`;
-        const { error: copyError } = await client.storage.from('chat-files').copy(sourcePath, target);
+        const { error: copyError } = await this.client!.storage.from('chat-files').copy(sourcePath, target);
         if (copyError) throw copyError;
         copiedPaths.push(target);
         return target;
@@ -371,7 +370,7 @@ export class ForwardMessageService {
           if (!row.storage_path) throw new Error('У вложения отсутствует путь в хранилище; пересылка отменена.');
           const storagePath = await clonePath(row.storage_path, row.file_name);
           if (!storagePath) throw new Error('Не удалось скопировать вложение; пересылка отменена.');
-          const { error: metaError } = await client.from('chat_message_attachments').insert({
+          const { error: metaError } = await this.client!.from('chat_message_attachments').insert({
             message_id: data.id,
             storage_path: storagePath,
             file_name: row.file_name,
@@ -438,7 +437,7 @@ export class ForwardMessageService {
         }
         if (messageCleanupSucceeded && copiedPaths.length) {
           try {
-            const { error: storageCleanupError } = await client.storage.from('chat-files').remove(copiedPaths);
+            const { error: storageCleanupError } = await this.client!.storage.from('chat-files').remove(copiedPaths);
             if (storageCleanupError) {
               this.logger?.error?.('message.forward.storage_cleanup.failed', {
                 message: storageCleanupError.message || String(storageCleanupError),
