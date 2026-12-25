@@ -70,6 +70,8 @@ test('shipment migration persists bounded tracking metadata and keeps the legacy
  assert.match(shipmentMigration,/grant execute on function public\.rim_market_seller_ship_order_with_tracking\(uuid,text,text,text\) to authenticated/);
  assert.match(shipmentMigration,/shipping_carrier text,tracking_number text,tracking_url text/);
  assert.equal(shipmentMigration.toLowerCase().split('commit;').length-1,1);
+ assert.equal(shipmentMigration.trimEnd().toLowerCase().endsWith('commit;'),true);
+ assert.equal(shipmentMigration.toLowerCase().split('commit;')[1].trim(),'');
 });
 test('shipment PostgreSQL fixture rejects insecure URLs and verifies idempotent tracking persistence',()=>{
  for(const token of ['20261226180000_rim_market_shipment_tracking_v1.sql','http://track.example.test/001','shipment retry was not idempotent','shipment tracking details missing from order history','authenticated\',\'public.rim_market_seller_ship_order(uuid)\',\'execute']) assert.ok(integration.includes(token),'missing '+token);
