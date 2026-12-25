@@ -16,7 +16,8 @@ test('completion RPC migration remains staged and never grants direct table acce
 test('seller inventory mutation is owner-scoped and bounded',()=>{
  assert.match(migration,/where s\.user_id=actor_id and s\.status='active'/);
  assert.match(migration,/p_stock_quantity not between 0 and 1000000/);
- assert.match(migration,/p\.seller_id=seller_id and p\.status in \('draft','active','rejected'\)/);
+ assert.match(migration,/p\.seller_id=v_seller_id and p\.status in \('draft','active','rejected'\)/);
+ assert.doesNotMatch(migration,/p\.seller_id=seller_id/);
 });
 test('dashboard aggregates only the authenticated seller own records',()=>{
  assert.match(migration,/where seller_user_id=actor_id/);
