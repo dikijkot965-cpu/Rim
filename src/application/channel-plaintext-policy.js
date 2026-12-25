@@ -2,6 +2,14 @@
  * Fail-closed policy gate for legacy channel features that persist plaintext.
  * E2E-enabled private channels must never silently fall back to these paths.
  */
+function errorMessage(error) {
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = error.message;
+    if (message) return String(message);
+  }
+  return String(error);
+}
+
 export function createChannelPlaintextGate({
   getUser,
   getChannel,
@@ -33,14 +41,14 @@ export function createChannelPlaintextGate({
       result = await e2eScopeRepository.getScope({ type: 'private_channel', id: channel.id, is_public: false }, user.id);
     } catch (error) {
       logger?.warn?.('channels.plaintext_operation.scope_lookup_failed', {
-        operation: String(operation || 'unknown'), channelId: String(channel.id), message: String(error?.message || error)
+        operation: String(operation || 'unknown'), channelId: String(channel.id), message: errorMessage(error)
       });
       return reject('Не удалось проверить режим защиты канала. Операция остановлена.');
     }
     if (!sameContext()) return reject('Операция отменена: аккаунт или канал изменился.');
     if (!result?.ok) {
       logger?.warn?.('channels.plaintext_operation.scope_lookup_failed', {
-        operation: String(operation || 'unknown'), channelId: String(channel.id), message: String(result?.error?.message || 'unknown')
+        operation: String(operation || 'unknown'), channelId: String(channel.id), message: result?.error ? errorMessage(result.error) : 'unknown'
       });
       return reject('Не удалось проверить режим защиты канала. Операция остановлена.');
     }
