@@ -22,6 +22,7 @@ test('dashboard aggregates only the authenticated seller own records',()=>{
  assert.match(migration,/where seller_user_id=actor_id/);
  assert.match(migration,/status='completed'/);
  assert.match(migration,/settled_by_currency/);
+ assert.match(migration,/sum\(total_minor_units\)::text as gross_minor_units/);
 });
 test('review feed is authenticated, active-product scoped and paginated',()=>{
  assert.match(migration,/p\.status='active'/);
