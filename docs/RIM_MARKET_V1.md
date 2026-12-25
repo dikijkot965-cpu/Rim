@@ -37,4 +37,4 @@ Run the marketplace service contract tests with:
 node --test tests/marketplace-service.test.js
 ```
 
-The PostgreSQL 17 integration fixture passed on main commit `b4914c23`, covering seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
+The base catalogue and escrow fixture previously passed on main commit `b4914c23`, covering seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. PR #115 adds the completion migration and extends the same disposable PostgreSQL 17 fixture with seller inventory authorization, seller dashboard aggregates, public-safe review discovery and review state in private order history. The updated CI run is the acceptance gate for those additions; no passing result is claimed until GitHub reports it. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
