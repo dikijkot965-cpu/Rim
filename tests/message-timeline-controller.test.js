@@ -519,3 +519,18 @@ test('loadNewer leaves scroll restoration to the message renderer', async () => 
   await f.controller.loadNewer();
   assert.equal(box.scrollTop, 42, 'the timeline controller must not apply a second height-based correction');
 });
+
+
+test('stale Realtime catch-up cannot overwrite the current timeline after its subscription epoch changes', async () => {
+  const f = fixture();
+  let release;
+  f.controller.repository.getLatest = () => new Promise(resolve => { release = resolve; });
+  const subscriptionEpoch = f.controller.subscriptionEpoch;
+  const pending = f.controller.catchUp('c1', '', subscriptionEpoch);
+  await Promise.resolve();
+  f.controller.setMessages([{ id: 'current', conversation_id: 'c1', body: 'new state', created_at: '2026-11-13T10:02:00Z' }]);
+  await f.controller.detachSubscription();
+  release({ ok: true, value: [{ id: 'stale', conversation_id: 'c1', body: 'stale catch-up', created_at: '2026-11-13T10:01:00Z' }] });
+  await pending;
+  assert.deepEqual(f.rows.map(row => row.id), ['current']);
+});

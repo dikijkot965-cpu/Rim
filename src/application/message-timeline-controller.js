@@ -454,22 +454,25 @@ export class MessageTimelineController {
         if (subscriptionGeneration !== this.subscriptionEpoch || this.channelId !== String(conversation.id)
           || this.channelUserId !== String(this.getUser?.()?.id ?? '')) return;
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') this.logger?.warn?.('messages.realtime.status', { status, conversationId: conversation.id });
-        if (status === 'SUBSCRIBED') this.catchUp(conversation.id, userId).catch(error => this.logger?.warn?.('messages.realtime.catchup.failed', { message: error?.message }));
+        if (status === 'SUBSCRIBED') this.catchUp(conversation.id, userId, subscriptionGeneration).catch(error => this.logger?.warn?.('messages.realtime.catchup.failed', { message: error?.message }));
       });
   }
 
-  async catchUp(conversationId, userId = String(this.getUser?.()?.id ?? '')) {
-    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
+  async catchUp(conversationId, userId = String(this.getUser?.()?.id ?? ''), expectedSubscriptionEpoch = this.subscriptionEpoch) {
+    const isCurrent = () => expectedSubscriptionEpoch === this.subscriptionEpoch
+      && String(this.getConversation()?.id) === String(conversationId)
+      && String(this.getUser?.()?.id ?? '') === userId;
+    if (!isCurrent()) return;
     const sequenceAtStart = this.realtimeSequence;
     const result = await this.repository.getLatest(conversationId, { limit: this.pageSize });
-    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
+    if (!isCurrent()) return;
     if (!result.ok) throw result.error;
     const current = this.getMessages() || [];
     const byId = new Map(current.map(row => [String(row.id), row]));
     for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
     const merged = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
-    if (String(this.getConversation()?.id) !== String(conversationId) || String(this.getUser?.()?.id ?? '') !== userId) return;
+    if (!isCurrent()) return;
     this.setMessages(withLocal);
     this.rememberRows(this.getConversation(), withLocal);
     await this.render();
