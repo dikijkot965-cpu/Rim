@@ -1,7 +1,6 @@
 /**
  * Pure delivery-status rules for chat messages.
  */
-
 export const DELIVERY = Object.freeze({
   QUEUED: 'queued',
   SENDING: 'sending',
@@ -9,12 +8,8 @@ export const DELIVERY = Object.freeze({
   READ: 'read',
   FAILED: 'failed'
 });
-
 /**
  * Resolve client-visible delivery state for an own message.
- * @param {object} message
- * @param {{ peerReadAt?: number|null, receiptsEnabled?: boolean }} [ctx]
- * @returns {{ status: string, label: string, ticks: string }}
  */
 export function resolveDeliveryStatus(message, ctx = {}) {
   if (message?._rimOutboxPending || message?._rimOutboxStatus === 'pending') {
@@ -26,7 +21,6 @@ export function resolveDeliveryStatus(message, ctx = {}) {
   if (message?._rimOutboxStatus === 'failed' || message?._rimSendFailed) {
     return { status: DELIVERY.FAILED, label: 'Не доставлено', ticks: '!' };
   }
-
   const receiptsEnabled = ctx.receiptsEnabled !== false;
   const peerReadAt = ctx.peerReadAt;
   if (receiptsEnabled && peerReadAt != null) {
@@ -35,14 +29,11 @@ export function resolveDeliveryStatus(message, ctx = {}) {
       return { status: DELIVERY.READ, label: 'Прочитано', ticks: '✓✓' };
     }
   }
-
   if (message?.id && !String(message.id).startsWith('outbox:')) {
     return { status: DELIVERY.SENT, label: 'Отправлено', ticks: '✓' };
   }
-
   return { status: DELIVERY.SENT, label: 'Отправлено', ticks: '✓' };
 }
-
 export function shouldShowDeliveryTicks(message, currentUserId) {
   if (!message) return false;
   if (message._rimOutboxPending) return true;

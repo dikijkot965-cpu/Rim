@@ -1,3 +1,9 @@
+## 2026-12-25 — TypeScript delivery-status domain
+
+- Migrate the pure message-delivery status rules to strict TypeScript with explicit message, context and presentation-result contracts.
+- Preserve the existing JavaScript ESM entrypoint by generating it from the TypeScript source during the repository sync step.
+- Add compile-time checks for the closed delivery-state union and numeric receipt timestamp contract; retain the existing runtime regression tests.
+
 ## 2026-12-25 — TypeScript conversation navigation controllers
 
 - Migrate `ConversationNavigationController` and `ConversationOpenCoordinator` to strict TypeScript source with explicit conversation identity, request-token, preflight, opener, post-open and logger contracts.
