@@ -95,7 +95,7 @@ begin
     perform public.rim_market_create_review(v_order_id,4::smallint,'Duplicate review');
     raise exception 'duplicate review accepted';
   exception when unique_violation then null; end;
-  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed')<>1 then
+  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed' and o.review_id is not null)<>1 then
     raise exception 'completed order missing from buyer history';
   end if;
 
