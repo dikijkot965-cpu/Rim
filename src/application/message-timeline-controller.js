@@ -71,6 +71,7 @@ export class MessageTimelineController {
     const serverRows = ordered.filter(row => row?._rimLocalOnly !== true);
     const first = serverRows[0] || ordered[0];
     const last = serverRows.at(-1) || ordered.at(-1);
+    if (!first || !last) return null;
     const startCursor = messageCursor(first);
     const endCursor = messageCursor(last);
     const compare = (a, b) => {
@@ -132,7 +133,7 @@ export class MessageTimelineController {
   }
 
   async persistOfflineRows(rows, conversation = this.getConversation(), expectedUserId = this.getUser?.()?.id) {
-    if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
+    if (!this.offlineCache || !conversation?.id || (conversation.type !== 'direct' && conversation.type !== 'group') || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
     const userId = String(expectedUserId ?? '');
     if (!userId || String(this.getUser?.()?.id ?? '') !== userId) return false;
     const existing = await this.offlineCache.read(userId, conversation);
@@ -188,7 +189,7 @@ export class MessageTimelineController {
     this.hasOlder = false;
     this.hasNewer = false;
     const sequenceAtStart = this.realtimeSequence;
-    const userId = String(this.getUser?.()?.id || '');
+    const userId = String(String(this.getUser?.()?.id || ''));
     const memoryKey = this.memoryCacheKey(conversation, userId);
     const remembered = memoryKey ? this.memoryTimelineCache.get(memoryKey) : void 0;
     let cached = Array.isArray(remembered) && remembered.length ? remembered : null;
@@ -314,7 +315,7 @@ export class MessageTimelineController {
     // Local E2E IDs are not Supabase chat_messages cursors. Paginate using
     // the oldest server-backed row only.
     const cursor = messageCursor(rows.find(row => !row?._rimLocalOnly));
-    if (!conversationId || !cursor || !this.hasOlder || this.loadingOlderConversationIds.has(conversationId)) return [];
+    if (!conversation || !conversationId || !cursor || !this.hasOlder || this.loadingOlderConversationIds.has(conversationId)) return [];
 
     this.loadingOlderConversationIds.add(conversationId);
     const generation = this.generation;
@@ -351,7 +352,7 @@ export class MessageTimelineController {
     const rows = this.getMessages() || [];
     const serverRows = rows.filter(row => row?._rimLocalOnly !== true);
     const cursor = messageCursor(serverRows.at(-1));
-    if (!conversationId || !cursor || !this.hasNewer || this.loadingNewerConversationIds.has(conversationId)) return [];
+    if (!conversation || !conversationId || !cursor || !this.hasNewer || this.loadingNewerConversationIds.has(conversationId)) return [];
     this.loadingNewerConversationIds.add(conversationId);
     const generation = this.generation;
     const userId = String(this.getUser?.()?.id ?? '');
@@ -475,7 +476,7 @@ export class MessageTimelineController {
     const current = this.getMessages() || [];
     const byId = new Map(current.map(row => [String(row.id), row]));
     for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
-    const merged = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id)));
+    const merged = [...byId.values()].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
     if (!isCurrent()) return;
     this.setMessages(withLocal);

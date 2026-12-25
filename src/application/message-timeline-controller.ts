@@ -31,8 +31,8 @@ export interface MessageTimelineOptions {
   readonly getMessages: () => TimelineMessage[]; readonly setMessages: (rows: TimelineMessage[]) => void;
   readonly render: () => Promise<void> | void; readonly logger?: TimelineLogger | null; readonly pageSize?: number;
   readonly documentRef?: Document;
-  readonly loadLocalMessages?: (conversation: TimelineConversation, options?: { readonly limit?: number }) => Promise<readonly unknown[]>;
-  readonly getUser?: () => TimelineUser | null | undefined; readonly offlineCache?: TimelineOfflineCache | null;
+  readonly loadLocalMessages?: ((conversation: TimelineConversation, options?: { readonly limit?: number }) => Promise<readonly unknown[]>) | null;
+  readonly getUser?: (() => TimelineUser | null | undefined) | null; readonly offlineCache?: TimelineOfflineCache | null;
   readonly requestTimeoutMs?: number;
 }
 type TimelineServerOutcome = { readonly kind: 'result'; readonly value: TimelineResult<TimelineMessage[]> } | { readonly kind: 'error'; readonly error: Error };
@@ -130,6 +130,7 @@ export class MessageTimelineController {
     const serverRows = ordered.filter(row => row?._rimLocalOnly !== true);
     const first = serverRows[0] || ordered[0];
     const last = serverRows.at(-1) || ordered.at(-1);
+    if (!first || !last) return null;
     const startCursor = messageCursor(first);
     const endCursor = messageCursor(last);
     const compare = (a: MessageCursor | null, b: MessageCursor | null): number => {
@@ -191,7 +192,7 @@ export class MessageTimelineController {
   }
 
   async persistOfflineRows(rows: TimelineMessage[], conversation: TimelineConversation | null | undefined = this.getConversation(), expectedUserId: string | number | undefined = this.getUser?.()?.id): Promise<boolean> {
-    if (!this.offlineCache || !conversation?.id || !['direct', 'group'].includes(conversation.type) || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
+    if (!this.offlineCache || !conversation?.id || (conversation.type !== 'direct' && conversation.type !== 'group') || conversation.is_secret === true || conversation.e2e_mode !== 'off') return false;
     const userId = String(expectedUserId ?? '');
     if (!userId || String(this.getUser?.()?.id ?? '') !== userId) return false;
     const existing = await this.offlineCache.read(userId, conversation);
@@ -214,7 +215,7 @@ export class MessageTimelineController {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let outcome: TimelineServerOutcome;
     try {
-      outcome = await Promise.race([serverRequest, new Promise(resolve => {
+      outcome = await Promise.race([serverRequest, new Promise<{ kind: 'error'; error: Error }>(resolve => {
         timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
       })]);
     } finally { if (timer != null) clearTimeout(timer); }
@@ -261,13 +262,13 @@ export class MessageTimelineController {
     if (!cached) {
       let timer: ReturnType<typeof setTimeout> | null = null;
       try {
-        const early = await Promise.race([
-          cacheRead.then(rows => ({ kind: 'cache', rows })),
+        const early: TimelineServerOutcome | { kind: 'cache'; rows: TimelineMessage[] | null | undefined } | { kind: 'continue' } = await Promise.race([
+          cacheRead.then(rows => ({ kind: 'cache' as const, rows })),
           serverRequest,
           new Promise<{ kind: 'continue' }>(resolve => { timer = setTimeout(() => resolve({ kind: 'continue' }), 300); })
         ]);
-        if (early?.kind === 'cache' && early.rows?.length) cached = early.rows;
-        else if (early?.kind === 'result' || early?.kind === 'error') outcome = early;
+        if (early.kind === 'cache' && early.rows?.length) cached = early.rows;
+        else if (early.kind === 'result' || early.kind === 'error') outcome = early;
       } finally { if (timer != null) clearTimeout(timer); }
     }
     if (cached?.length) {
@@ -286,7 +287,7 @@ export class MessageTimelineController {
     if (!outcome) {
       let timer = null;
       try {
-        outcome = await Promise.race([serverRequest, new Promise(resolve => {
+        outcome = await Promise.race([serverRequest, new Promise<{ kind: 'error'; error: Error }>(resolve => {
           timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
         })]);
       } finally { if (timer != null) clearTimeout(timer); }
@@ -338,7 +339,7 @@ export class MessageTimelineController {
     if (target._rimLocalOnly === true && (e2eDirect || e2ePrivateGroup) && typeof this.loadLocalMessages === 'function') {
       const localRows = await this.loadLocalMessages(conversation, { limit: 5000 });
       if (!this.isRequestCurrent(conversation, generation, userId)) return [];
-      const merged = mergeRimE2ETimelineMessages([], localRows || [], this.getUser?.()?.id || '');
+      const merged = mergeRimE2ETimelineMessages([], localRows || [], String(this.getUser?.()?.id || ''));
       const index = merged.findIndex(row => String(row.id) === String(target.id));
       if (index < 0) return [];
       const halfWindow = Math.max(10, Math.floor(this.pageSize / 2));
@@ -373,7 +374,7 @@ export class MessageTimelineController {
     // Local E2E IDs are not Supabase chat_messages cursors. Paginate using
     // the oldest server-backed row only.
     const cursor = messageCursor(rows.find(row => !row?._rimLocalOnly));
-    if (!conversationId || !cursor || !this.hasOlder || this.loadingOlderConversationIds.has(conversationId)) return [];
+    if (!conversation || !conversationId || !cursor || !this.hasOlder || this.loadingOlderConversationIds.has(conversationId)) return [];
 
     this.loadingOlderConversationIds.add(conversationId);
     const generation = this.generation;
@@ -410,7 +411,7 @@ export class MessageTimelineController {
     const rows = this.getMessages() || [];
     const serverRows = rows.filter(row => row?._rimLocalOnly !== true);
     const cursor = messageCursor(serverRows.at(-1));
-    if (!conversationId || !cursor || !this.hasNewer || this.loadingNewerConversationIds.has(conversationId)) return [];
+    if (!conversation || !conversationId || !cursor || !this.hasNewer || this.loadingNewerConversationIds.has(conversationId)) return [];
     this.loadingNewerConversationIds.add(conversationId);
     const generation = this.generation;
     const userId = String(this.getUser?.()?.id ?? '');
@@ -445,7 +446,7 @@ export class MessageTimelineController {
     if (!(e2eDirect || e2ePrivateGroup) || typeof this.loadLocalMessages !== 'function') return serverRows;
     try {
       const localRows = await this.loadLocalMessages(conversation);
-      return mergeRimE2ETimelineMessages(serverRows, localRows || [], this.getUser?.()?.id || '');
+      return mergeRimE2ETimelineMessages(serverRows, localRows || [], String(this.getUser?.()?.id || ''));
     } catch (error) {
       // A local E2E database failure must not prevent legacy/server history
       // from rendering. It is logged distinctly and never falls back to plaintext.
@@ -534,7 +535,7 @@ export class MessageTimelineController {
     const current = this.getMessages() || [];
     const byId = new Map(current.map(row => [String(row.id), row]));
     for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
-    const merged = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id)));
+    const merged = [...byId.values()].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
     if (!isCurrent()) return;
     this.setMessages(withLocal);
