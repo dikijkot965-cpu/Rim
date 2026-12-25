@@ -58,7 +58,7 @@ export interface ForwardMessageServiceOptions {
   readonly getActiveConversation?: () => ForwardConversation | null | undefined;
   readonly notify?: (message: string) => void; readonly closeModal?: (() => void) | null;
   readonly showModal?: ((html: string) => void) | null; readonly reloadMessages?: () => Promise<void>;
-  readonly windowRef?: ForwardWindow; readonly documentRef?: Document; readonly logger?: ForwardLogger | null;
+  readonly windowRef?: Window | ForwardWindow; readonly documentRef?: Document; readonly logger?: ForwardLogger | null;
 }
 export type ForwardResult<T> = Result<T, Error>;
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,7 +119,7 @@ export class ForwardMessageService {
     this.closeModal = closeModal || (() => this.window?.closeModal?.());
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.reloadMessages = reloadMessages;
-    this.window = windowRef;
+    this.window = windowRef as ForwardWindow | undefined;
     this.document = documentRef;
     this.logger = logger;
     this.inFlight = new Set();
@@ -184,7 +184,7 @@ export class ForwardMessageService {
     const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(String(c?.type || '')) && String(c.id) !== String(activeId));
     const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch]);
+    })[ch] || ch);
     const id = esc(messageId);
     const list = chats.map(c => {
       const peer = c.other_profile || c.peer_profile || null;
@@ -316,10 +316,11 @@ export class ForwardMessageService {
       };
       const clonePath = async (path: unknown, name: unknown): Promise<string | null> => {
         if (!path) return null;
+        const sourcePath = String(path);
         const objectId = globalThis.crypto?.randomUUID?.();
         if (!objectId) throw new Error('Безопасный генератор идентификаторов вложений недоступен.');
         const target = `${user.id}/${conversationId}/${objectId}.${fileExt(name || path)}`;
-        const { error: copyError } = await client.storage.from('chat-files').copy(path, target);
+        const { error: copyError } = await client.storage.from('chat-files').copy(sourcePath, target);
         if (copyError) throw copyError;
         copiedPaths.push(target);
         return target;
@@ -390,7 +391,7 @@ export class ForwardMessageService {
         if (String(this.getActiveConversation?.()?.id) === String(conversationId)) {
           await this.reloadMessages();
         }
-        return Ok(data as ForwardCreatedMessage);
+        return Ok(data as unknown as ForwardCreatedMessage);
       } catch (error: unknown) {
         // A failed attachment read/copy must not leave a partially forwarded message.
         // Delete is constrained to the rows just created by this authenticated sender.

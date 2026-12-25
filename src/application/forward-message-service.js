@@ -96,7 +96,7 @@ export class ForwardMessageService {
     const chats = (this.getConversations?.() || []).filter(c => ['direct', 'group'].includes(String(c?.type || '')) && String(c.id) !== String(activeId));
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch]);
+    })[ch] || ch);
     const id = esc(messageId);
     const list = chats.map(c => {
       const peer = c.other_profile || c.peer_profile || null;
@@ -228,10 +228,11 @@ export class ForwardMessageService {
       };
       const clonePath = async (path, name) => {
         if (!path) return null;
+        const sourcePath = String(path);
         const objectId = globalThis.crypto?.randomUUID?.();
         if (!objectId) throw new Error('Безопасный генератор идентификаторов вложений недоступен.');
         const target = `${user.id}/${conversationId}/${objectId}.${fileExt(name || path)}`;
-        const { error: copyError } = await client.storage.from('chat-files').copy(path, target);
+        const { error: copyError } = await client.storage.from('chat-files').copy(sourcePath, target);
         if (copyError) throw copyError;
         copiedPaths.push(target);
         return target;
