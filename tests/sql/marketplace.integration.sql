@@ -104,7 +104,7 @@ begin
   if order_result->>'status'<>'escrowed' then raise exception 'cancel order did not enter escrow'; end if;
   if not public.rim_market_cancel_order(v_order_id) then raise exception 'pre-shipment cancellation failed'; end if;
   select * into snapshot from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id;
-  if snapshot.stock_quantity<>8 then raise exception 'cancelled order did not restore stock'; end if;
+  if snapshot.stock_quantity<>10 then raise exception 'cancelled order did not restore stock'; end if;
   order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0001');
   v_order_id:=(order_result->>'order_id')::uuid;
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_as_described','The item does not match the listing description.');
