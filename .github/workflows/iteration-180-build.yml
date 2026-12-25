@@ -185,17 +185,39 @@ jobs:
         with:
           name: rim-release-inputs
           path: ${{ runner.temp }}/rim-release-inputs
-      - name: Publish verified browser assets to main
+      - name: Publish verified browser and TypeScript runtime assets to main
         run: |
           cp -a "$RUNNER_TEMP/rim-release-inputs/assets/js/." assets/js/
+          ARCHIVE="$(find "$RUNNER_TEMP/rim-release-inputs" -maxdepth 1 -type f -name 'RIM_*.zip' -print -quit)"
+          test -s "$ARCHIVE"
+          # The verified source archive is created after sync:typescript. Publish
+          # those exact generated compatibility entrypoints with the browser bundle.
+          node --input-type=module - "$ARCHIVE" <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { execFileSync } from 'node:child_process';
+          const archive = process.argv[2];
+          const syncSource = fs.readFileSync('scripts/sync-typescript-runtime.mjs', 'utf8');
+          const modules = syncSource.split('\\n')
+            .filter(line => line.trim().startsWith("['src/"))
+            .map(line => { const fields = line.split("'"); return [fields[1], fields[3]]; });
+          if (!modules.length) throw new Error('No TypeScript runtime modules found in sync manifest.');
+          for (const [sourcePath, outputPath] of modules) {
+            const generated = execFileSync('unzip', ['-p', archive, outputPath], { encoding: 'utf8' });
+            if (!generated.trim()) throw new Error('Generated compatibility entrypoint is empty: ' + outputPath);
+            fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+            fs.writeFileSync(outputPath, generated);
+            console.log('Published ' + outputPath + ' from verified ' + sourcePath);
+          }
+          NODE
           test -s assets/js/rim-app.bundle.js
           test -d assets/js/chunks
           test "$(find assets/js/chunks -maxdepth 1 -type f -name '*.js' | wc -l)" -gt 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/js/
+          git add assets/js/ src/
           if git diff --cached --quiet; then
-            echo "Generated browser assets are already current."
+            echo "Generated browser and TypeScript runtime assets are already current."
             exit 0
           fi
           VERSION="$(node -p "require('./package.json').version")"
@@ -210,9 +232,9 @@ jobs:
               exit 1
             fi
             git reset --mixed "$REMOTE_MAIN"
-            git add assets/js/
+            git add assets/js/ src/
             if git diff --cached --quiet; then
-              echo "The verified browser bundle is already published on the advanced main branch."
+              echo "The verified browser and TypeScript runtime assets are already published on the advanced main branch."
               exit 0
             fi
             git commit -m "Build RIM ${VERSION} browser assets"
