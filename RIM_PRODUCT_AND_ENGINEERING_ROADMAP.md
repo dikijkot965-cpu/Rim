@@ -2,8 +2,9 @@
 
 > Living engineering charter for turning RIM (Русский Императорский Мессенджер) into a dependable, secure, maintainable application. This document describes intended architecture and acceptance criteria; it is not a claim that every item is already implemented.
 
-**Status baseline:** 2026-12-24  
-**Current production posture:** the repository contains an established JavaScript application, Supabase-backed services, a Signal-based E2E subsystem, a Cloudflare static build, and a growing automated test suite. Recent message-delivery/history hardening is merged to `main`. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
+**Status baseline:** 2026-12-25  
+**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 12 strict TypeScript source modules and 186 JavaScript runtime files; 12 of those JavaScript files are generated compatibility entrypoints for the TypeScript sources, leaving 174 JavaScript-only modules in this tree. Strict compiler, generated-runtime parity and build checks are active. This is an incremental typed foundation, not project-wide type safety.  
+**Current production posture:** the repository retains its Supabase-backed services, Signal-based E2E subsystem and Cloudflare static build. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
 
 ## 1. Product principles
 
@@ -65,13 +66,16 @@ Each feature owns its domain contracts, application services, infrastructure ada
 ### Initial migration order
 
 - [x] Add an initial TypeScript contract module for message and E2E boundaries.
-- [ ] Add compiler dependency and lockfile update; introduce strict typecheck CI.
-- [ ] Convert `src/domain/message.js` and `src/domain/outbox.js` as one tested domain slice.
-- [ ] Convert message command/outbox services and their ports.
+- [x] Introduce the strict TypeScript 5.9.3 compiler invocation and required typecheck CI gate. The compiler is pinned in the npm script via `npx`; moving it into `devDependencies` and the lockfile remains a reproducibility follow-up.
+- [x] Convert `src/domain/message.js` and `src/domain/outbox.js` as one tested domain slice.
+- [x] Convert the message outbox application service and its injected ports. Message command service migration remains open.
+- [ ] Convert message command service and its ports.
 - [ ] Convert message repository and Supabase row mappers.
 - [ ] Convert E2E runtime interfaces, local message store and relay adapters.
 - [ ] Convert timeline/search/reaction/forwarding application services.
 - [ ] Convert composition and presentation feature-by-feature.
+- [x] Convert conversation navigation/open controllers and the viewport controller.
+- [x] Convert pure delivery, connection, conversation, channel and membership domain helpers.
 - [ ] Reach zero untyped application-owned JavaScript; keep only deliberate platform/legacy adapters.
 
 ## 4. Messaging: delivery, history and synchronization
@@ -298,3 +302,21 @@ The first runtime vertical slice is now implemented rather than only specified:
 The slice retains the existing message ID, retry timing, account isolation, Web Locks, auth listener and offline behavior. It does not change the Signal wire protocol, plaintext/E2E boundary, database schema, RLS, Storage policies or production deployment.
 
 **Still not implemented:** typed message-command service/repositories, E2E reaction runtime events, E2E forwarding, encrypted media destination re-encryption, and the remaining application/composition migration. Proposed E2E contracts remain non-runtime declarations until their authorization, persistence and two-account integration tests exist.
+
+
+## 17. TypeScript migration execution checkpoint — 2026-12-25
+
+The incremental migration has expanded from the initial message/outbox slice into navigation and core domain helpers.
+
+- PR #111 (`refactor(types): migrate conversation navigation controllers`) was reviewed against its CI and squash-merged to `main` as `e843baa78ea2ecc27301b01ff34b84e73eaa3f4a`.
+- The current `src/` TypeScript source set is: `domain/message-contracts.ts`, `domain/message.ts`, `domain/outbox.ts`, `domain/delivery.ts`, `domain/connection.ts`, `domain/conversation.ts`, `domain/channel.ts`, `domain/membership.ts`, `application/message-outbox-service.ts`, `application/viewport-controller.ts`, `application/conversation-navigation-controller.ts` and `application/conversation-open-coordinator.ts`.
+- `scripts/sync-typescript-runtime.mjs` generates the corresponding JavaScript compatibility entrypoints. Existing browser/Node ESM imports and the established runtime paths remain unchanged.
+- Compile-time tests cover delivery status unions, receipt timestamp types, connection state/severity unions, conversation field/date contracts, channel role/validation contracts, membership role unions and navigation contracts.
+- Existing runtime suites remain JavaScript and exercise the established behavior for delivery, connection, conversation ordering/titles/previews, channel validation/permissions and membership authorization.
+- The final code commit for this checkpoint is `ce8f60b010fd137ee47a6c9a98eb2b4aa8596fe7`. Its GitHub TypeScript workflow, strict typecheck, generated-runtime compatibility checks, build and platform verification all completed successfully. GitHub Pages deployment completed successfully.
+- Seven external Cloudflare Workers Builds checks (`rim`, `rimx2`, `rimx3`, `rimx4`, `rimx7`, `rimx8`, `rimx9`) reported failures. These are separate from the successful GitHub build/typecheck/verification and Pages deployment; their failure cause is not established by this checkpoint.
+- No SQL migration, Supabase schema/RLS policy, Edge Function, Signal protocol, cryptographic behavior, message payload or E2E wire contract was changed in this TypeScript expansion.
+
+**Remaining boundary:** 174 source modules under `src/` are still JavaScript-only. TypeScript is not yet a whole-project guarantee; `bot-runtime/`, `cloudflare-pages/`, legacy assets and most application/infrastructure modules remain outside strict TypeScript coverage. The compiler is pinned by version in the npm script but is not yet a declared `devDependency` in `package-lock.json`.
+
+**Next migration slice:** type the message-command service and its validation/authorization ports, then the message repository and Supabase row mappers. Preserve runtime validation at every external boundary; do not treat compile-time interfaces as validation of untrusted data.
