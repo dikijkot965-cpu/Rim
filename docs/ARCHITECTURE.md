@@ -190,3 +190,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Null, primitive and malformed media rows produce the existing unavailable-attachment placeholder; they cannot crash the publication list renderer.
 - The allowlisted media URL, escaped attributes, native media controls, file-size labels and legacy single-image fallback remain unchanged.
 - No database, RLS or E2E protocol changes were made.
+
+
+## Runtime modernization increment 4.0.0 — typed channel publication renderer
+
+- The channel publication-card renderer now has a strict TypeScript options contract and runtime narrowing for untrusted post, reaction, channel and profile records.
+- Invalid/null publication and reaction rows are isolated rather than crashing the entire feed. Invalid dates fall back to the existing no-date presentation.
+- Manager-only actions, E2E plaintext-action suppression, escaped markup, date separators, reaction counts and media integration are preserved.
+- No database schema, RLS or E2E protocol changes were made.
