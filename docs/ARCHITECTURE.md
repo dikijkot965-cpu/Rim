@@ -148,3 +148,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Repository, realtime channel, account identity, history-window, offline-cache and local E2E adapter boundaries are represented by explicit ports. This controller does not own SQL authorization or cryptographic key management.
 - Every Realtime catch-up request captures the active subscription epoch. Its result is committed only while the epoch, conversation and account still match. Detaching or replacing a subscription invalidates all older catch-up responses, including a reopen of the same conversation by the same account.
 - This is a frontend race-safety guarantee, not a substitute for RLS, backend membership checks, or an end-to-end browser test with two real accounts.
+
+
+## Runtime modernization increment 4.0.0 — TypeScript forwarding service
+
+- 'src/application/forward-message-service.ts' is the authoritative typed implementation for the existing JavaScript forwarding entrypoint. Supabase query/storage, source/target conversation, account, E2E scope and modal event contracts are explicit.
+- A server-side forward now verifies both the active source conversation and the destination. Direct/group source scopes are checked through the E2E scope repository; encrypted/local-only rows and pending/required E2E scopes are rejected before any plaintext destination insert or attachment copy.
+- Channel sources remain eligible for ordinary forwarding only when no secret/E2E-required state is present. Cross-scope E2E forwarding still requires a separate decrypt-and-re-encrypt protocol and is not implemented here.
+- The picker removes prior delegated listeners before rebinding and exposes deterministic disposal, preventing repeated opens from accumulating event handlers.

@@ -53,7 +53,7 @@ test('forward inserts into target conversation', async () => {
     e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'm1', body: 'hello', sender_id: 'u2' }],
-    getActiveConversation: () => ({ id: 'c1' }),
+    getActiveConversation: () => ({ id: 'c1', type: 'direct' }),
     closeModal: () => calls.push('close'),
     notify: () => {}
   });

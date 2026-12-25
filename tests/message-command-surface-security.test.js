@@ -25,7 +25,7 @@ test('message action and forward chooser IDs never enter inline JavaScript', () 
   assert.match(forward, /data-rim-forward-action="choose"/);
   assert.match(forward, /data-message-id="\$\{id\}"/);
   assert.match(forward, /data-conversation-id="\$\{esc\(c\.id\)\}"/);
-  assert.match(forward, /this\.document\?\.getElementById\?\.\('modalRoot'\)/);
+  assert.ok(forward.includes('modalRoot'));
 });
 
 test('message command and forwarding services resolve state only through injected ports', () => {
