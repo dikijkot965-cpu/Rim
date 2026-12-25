@@ -17,6 +17,11 @@ import {
   createChannelPlaintextGate,
   type ChannelPlaintextScopeRepository
 } from '../../src/application/channel-plaintext-policy.ts';
+import {
+  escapeHtml,
+  getReactionCategory,
+  sum
+} from '../../src/application/channel-feed-render-utils.ts';
 
 const formatted: string[] = [
   formatWhen('2026-12-26T00:00:00Z'),
@@ -38,7 +43,10 @@ const gate = createChannelPlaintextGate({
   e2eScopeRepository: repository
 });
 const decision: Promise<boolean> = gate('comment');
-void [formatted, gesture, mediaUrl, focusIndex, html, decision];
+const escaped: string = escapeHtml('<RIM>');
+const reactionCategory = getReactionCategory('😀');
+const total: number = sum([{ count: '2' }], 'count');
+void [formatted, gesture, mediaUrl, focusIndex, html, decision, escaped, reactionCategory, total];
 // @ts-expect-error manager is a boolean policy flag
 getChannelTabs({ manager: 'yes' });
 // @ts-expect-error tab navigation requires a numeric index
