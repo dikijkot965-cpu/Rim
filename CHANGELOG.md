@@ -1,3 +1,17 @@
+## Unreleased — Seller-provided marketplace shipment tracking
+
+- Added authenticated seller shipment updates with validated carrier, tracking number and optional HTTPS tracking URL.
+- Exposed shipment metadata in buyer/seller order history; UI labels it as seller-provided and not carrier-verified.
+- Revoked the legacy no-tracking shipment RPC from API roles and added PostgreSQL integration coverage for tracking persistence and idempotent retries.
+
+## Unreleased — TypeScript forwarding service and E2E source-scope protection
+
+- Migrated `ForwardMessageService` to strict TypeScript with explicit Supabase query/storage, conversation, user, E2E-scope, result and modal event contracts; preserved the generated JavaScript ESM entrypoint.
+- Added a source-scope E2E preflight in addition to the existing destination-scope check. Forwarding stops if the source conversation cannot be identified, its scope cannot be verified, it is E2E-required/pending, or the message row contains encrypted payload metadata.
+- Fixed duplicate delegated modal listeners on repeated picker opens and added deterministic listener disposal.
+- Replaced an unguarded global crypto reference for copied attachment names with an explicit secure-random-ID availability check.
+- Standard plaintext forwarding remains supported for verified non-E2E direct/group conversations and channels. Cross-scope E2E forwarding is still not implemented; no SQL, RLS or Signal wire-format changes.
+
 ## Unreleased — RIM Market seller and product workflow completion
 
 - Add authenticated product-detail and verified-review discovery surfaces, including image gallery, structured characteristics and bounded review pagination.

@@ -139,7 +139,7 @@ test('forward copies image, attachment_path and attachment rows with cleanup lis
       attachment_mime_type: 'application/octet-stream'
     }]),
     getConversations: () => ([{ id: 't1', type: 'direct', title: 'Peer' }]),
-    getActiveConversation: () => ({ id: 'c0' }),
+    getActiveConversation: () => ({ id: 'c0', type: 'direct' }),
     notify: () => {},
     closeModal: () => {},
     reloadMessages: async () => {}
@@ -168,10 +168,10 @@ test('forward refuses a target conversation that requires E2E before copying att
   };
   const service = new ForwardMessageService({
     client,
-    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: true } }) },
+    e2eScopeRepository: { getScope: async input => ({ ok: true, value: { enabled: input.id === 'target' } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'source', sender_id: 'u2', body: 'private text', image_path: 'private.png' }],
-    getActiveConversation: () => ({ id: 'source-chat' }),
+    getActiveConversation: () => ({ id: 'source-chat', type: 'direct' }),
     notify: () => {}
   });
   const result = await service.forward('source', 'target');
@@ -238,7 +238,7 @@ test('forward rolls back the inserted message and copied files when attachment m
     e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'source', sender_id: 'u2', body: 'hello', image_path: 'source/image.png' }],
-    getActiveConversation: () => ({ id: 'source-chat' }),
+    getActiveConversation: () => ({ id: 'source-chat', type: 'direct' }),
     notify: () => {}
   });
 
@@ -308,7 +308,7 @@ test('forward does not remove copied files when rollback delete affects zero row
     e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
     getUser: () => ({ id: 'u1' }),
     getMessages: () => [{ id: 'source', sender_id: 'u2', body: 'hello', image_path: 'source/image.png' }],
-    getActiveConversation: () => ({ id: 'source-chat' }),
+    getActiveConversation: () => ({ id: 'source-chat', type: 'direct' }),
     notify: () => {},
     logger: { error: (event, details) => logs.push({ event, details }) }
   });

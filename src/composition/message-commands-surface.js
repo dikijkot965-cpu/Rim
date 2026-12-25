@@ -425,6 +425,7 @@ export function bindMessageCommandsSurface({
   };
   win.rimForwardMessage = win.rimDoForward;
   lifecycle?.add?.(() => {
+    forwardService.dispose();
     if (win.rimForwardChoose) delete win.rimForwardChoose;
     if (win.rimDoForward) delete win.rimDoForward;
     if (win.rimForwardMessage) delete win.rimForwardMessage;
