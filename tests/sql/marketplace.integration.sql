@@ -80,6 +80,10 @@ begin
     perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','http://track.example.test/001');
     raise exception 'shipment accepted a non-HTTPS tracking URL';
   exception when invalid_parameter_value then null; end;
+  begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://attacker@track.example.test/001');
+    raise exception 'shipment accepted a credential-bearing tracking URL';
+  exception when invalid_parameter_value then null; end;
   if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'seller shipment transition failed'; end if;
   if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'shipment retry was not idempotent'; end if;
   if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.shipping_carrier='RIM Delivery' and o.tracking_number='TRACK-TEST-001' and o.tracking_url='https://track.example.test/001')<>1 then raise exception 'shipment tracking details missing from order history'; end if;
