@@ -8,7 +8,7 @@ import { escapeHtml } from './channel-feed-render-utils.js';
 import { formatPostDay, formatPostTime } from './channel-feed-formatters.js';
 import { renderChannelPostMedia } from './channel-media-renderer.js';
 
-const DEFAULT_REACTIONS: readonly string[] = Object.freeze(['👍', '❤️', '🔥', '👏', '🎉']);
+const DEFAULT_REACTIONS = Object.freeze(['👍', '❤️', '🔥', '👏', '🎉']);
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null;
@@ -16,7 +16,7 @@ function isRecord(value) {
 
 function safeDate(value) {
   try {
-    const date = new Date(value as string | number);
+    const date = new Date(value);
     return Number.isFinite(date.getTime()) ? date : null;
   } catch {
     return null;
