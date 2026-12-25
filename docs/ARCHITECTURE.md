@@ -164,3 +164,13 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Pin reads capture the active account and conversation identity. Results are committed only if both still match after the asynchronous database read, preventing an old account/chat response from rendering in the current view.
 - Modal delegated click handlers are replaced rather than accumulated on repeated opens and are removed by 'dispose()' during module teardown.
 - No database schema, RLS or message storage semantics change.
+
+
+## Runtime modernization increment 4.0.0 — typed channel-feed policy boundary
+
+- Channel-feed date formatting, gesture recognition, media URL validation, tab availability/navigation and the legacy plaintext/E2E gate now have strict TypeScript source contracts.
+- Media URL policy remains an allowlist: absolute HTTP(S) URLs without embedded credentials and single-slash root-relative paths are accepted; script/data schemes, protocol-relative URLs, control characters and backslashes are rejected.
+- Swipe-to-reply accepts only finite numeric pointer coordinates and a predominantly horizontal leftward gesture. Malformed coordinates do not trigger reply actions.
+- Channel tab policy is presentation-only. Manager tab visibility does not grant authorization; Supabase RLS and RPC checks remain authoritative.
+- The private-channel plaintext gate remains fail-closed when account/channel context, E2E scope lookup or the scope result cannot be confirmed.
+- Existing JavaScript ESM paths remain available and are regenerated from TypeScript before tests and builds. No SQL or cryptographic behavior changed.
