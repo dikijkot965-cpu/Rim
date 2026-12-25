@@ -1,3 +1,10 @@
+## Unreleased — TypeScript pinned-message controller and stale-result guards
+
+- Migrated 'PinnedMessagesController' to strict TypeScript with typed Supabase query, user, conversation, DOM, modal and result contracts; preserved the generated JavaScript ESM entrypoint.
+- Added account/conversation identity guards after asynchronous pin reads so a response from a previous account or chat cannot replace the current pinned banner or modal.
+- Made modal click-listener binding idempotent and added deterministic disposal.
+- Hardened modal error handling and HTML escaping without changing database schema or pin storage semantics.
+
 ## Unreleased — TypeScript forwarding service and E2E source-scope protection
 
 - Migrated `ForwardMessageService` to strict TypeScript with explicit Supabase query/storage, conversation, user, E2E-scope, result and modal event contracts; preserved the generated JavaScript ESM entrypoint.
