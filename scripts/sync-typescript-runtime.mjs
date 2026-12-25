@@ -19,7 +19,8 @@ const modules = [
   ['src/domain/connection.ts', 'src/domain/connection.js'],
   ['src/domain/conversation.ts', 'src/domain/conversation.js'],
   ['src/domain/channel.ts', 'src/domain/channel.js'],
-  ['src/domain/membership.ts', 'src/domain/membership.js']
+  ['src/domain/membership.ts', 'src/domain/membership.js'],
+  ['src/infrastructure/supabase/message-repository.ts', 'src/infrastructure/supabase/message-repository.js']
 ];
 
 let failed = false;
