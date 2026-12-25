@@ -343,3 +343,8 @@ The next messaging infrastructure slice is now implemented and verified:
 **Current TypeScript boundary:** 14 runtime modules are authored in TypeScript. The source tree still contains 174 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
 
 **Next slice:** migrate `MessageCommandService` with explicit injected ports and typed operation results, then connect it to the typed repository contract. Preserve runtime validation for all data received from Supabase, storage, realtime, browser APIs and the E2E runtime. Do not change the Signal wire protocol as part of this migration.
+
+
+## TypeScript migration checkpoint — MessageCommandService
+
+The message mutation application boundary now has a TypeScript source at `src/application/message-command-service.ts`. Its constructor exposes explicit ports for repository mutations, account and conversation context, authorization, UI refresh/local-apply callbacks, notifications, and optional E2E adapters. The existing JavaScript entrypoint is generated from that source by `scripts/sync-typescript-runtime.mjs`, preserving browser imports while making the TypeScript module authoritative. The existing comprehensive `tests/message-command-service.test.js` suite is included in the TypeScript migration CI before and after runtime generation. Dynamic Signal and legacy storage payloads remain an explicitly marked adapter boundary; this checkpoint does not claim that all E2E wire payloads have been statically modeled.

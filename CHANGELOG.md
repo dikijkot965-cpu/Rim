@@ -1,3 +1,10 @@
+## Unreleased — TypeScript application-service migration
+
+- Added a typed TypeScript source for `MessageCommandService`, including explicit constructor ports for the message repository, current user/conversation accessors, authorization, local message updates, notifications, and refresh callbacks.
+- Added compile-time contract tests for required repository dependencies and callable account/context accessors.
+- Extended TypeScript runtime synchronization and CI compatibility coverage so the browser JavaScript entrypoint is generated from the TypeScript source before the full message-command regression suite.
+- Preserved the existing message send, forwarding, sticker, image, edit, delete, reaction, outbox, and fail-closed E2E behavior; the existing `tests/message-command-service.test.js` remains the runtime regression contract.
+
 ## 2026-12-25 — TypeScript message repository and send policy
 
 - Migrate the Supabase message repository to strict TypeScript with typed query, message-row, cursor, realtime-event, bounded-history and reaction contracts.
