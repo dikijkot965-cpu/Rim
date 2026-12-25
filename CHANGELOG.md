@@ -1,3 +1,11 @@
+## Unreleased — RIM Market seller and product workflow completion
+
+- Add authenticated product-detail and verified-review discovery surfaces, including image gallery, structured characteristics and bounded review pagination.
+- Add a seller dashboard with product/order status counts and settled revenue grouped by currency, plus seller-owned stock management.
+- Add verified-purchase review submission to completed buyer orders and expose review state in the private order-history RPC.
+- Stage a separate PostgreSQL RPC migration under `supabase/archive/unapplied`; production migration and deployment remain gated on isolated PostgreSQL 17 replay and live schema/RLS/function parity review.
+- Keep checkout on the existing RIM Ledger and preserve server-authoritative escrow, moderation, ownership and age eligibility rules.
+
 ## Unreleased — TypeScript message search migration
 
 - Moved conversation-scoped message search orchestration to strict TypeScript with explicit repository, encrypted local-store and timeline ports.
