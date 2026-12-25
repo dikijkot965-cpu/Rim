@@ -62,6 +62,11 @@ on:
       - "tests/domain-auth-message-98.test.js"
       - "tests/domain-outbox-118.test.js"
       - "tests/domain-message-typescript.test.js"
+      - "tests/channel-feed-formatters.test.js"
+      - "tests/channel-feed-input-policy.test.js"
+      - "tests/channel-feed-render-utils.test.js"
+      - "tests/channel-tab-policy.test.js"
+      - "tests/e2e-channel-plaintext-policy.test.js"
       - "package.json"
       - "package-lock.json"
       - "scripts/sync-typescript-runtime.mjs"
@@ -89,4 +94,4 @@ jobs:
       - name: Generate runtime-compatible JavaScript from the TypeScript sources
         run: node scripts/sync-typescript-runtime.mjs
       - name: Execute generated TypeScript runtime entrypoints
-        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/viewport-controller.test.js tests/regression-composer-viewport-106.test.js
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-feed-render-utils.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/viewport-controller.test.js tests/regression-composer-viewport-106.test.js
