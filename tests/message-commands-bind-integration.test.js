@@ -14,6 +14,7 @@ test('app.js invokes bindMessageCommandsSurface with client and canSend surface 
   assert.match(surface, /win\.sendMessage =/);
   assert.doesNotMatch(surface, /__RIM_MESSAGE_COMMANDS_OWNED/);
   assert.match(surface, /revRes|reverseBlock|ограничил переписку/);
+  assert.match(surface, /forwardService\.dispose\(\)/);
   assert.match(surface, /ограничил переписку/);
 });
 
@@ -23,4 +24,6 @@ test('forward service copies image attachment_path and normalized attachment row
   assert.match(source, /attachment_path/);
   assert.match(source, /storage\.from\('chat-files'\)\.copy/);
   assert.match(source, /copiedPaths/);
+  assert.match(source, /encrypted_payload/);
+  assert.match(source, /sourceScopeInput/);
 });

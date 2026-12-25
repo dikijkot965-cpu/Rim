@@ -13,8 +13,6 @@ on:
       - 'src/application/message-search-controller.ts'
       - 'src/application/message-timeline-controller.js'
       - 'src/application/message-timeline-controller.ts'
-      - 'src/application/forward-message-service.js'
-      - 'src/application/forward-message-service.ts'
       - 'src/security/e2e/e2e-timeline-adapter.d.ts'
       - 'src/core/html.d.ts'
       - 'src/composition/message-commands-surface.js'
@@ -27,8 +25,6 @@ on:
       - 'tests/message-command-service.test.js'
       - 'tests/message-search-controller.test.js'
       - 'tests/message-timeline-controller.test.js'
-      - 'tests/forward-message-service.test.js'
-      - 'tests/types/forward-message-service.typecheck.ts'
       - 'tests/types/message-timeline-controller.typecheck.ts'
       - 'tests/types/e2e-message-outbox.typecheck.ts'
       - 'tests/types/message-search-controller.typecheck.ts'
@@ -62,4 +58,4 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Verify E2E protocol, scope authorization, local history, encrypted offline queue, media, UI and two-account relay-adapter paths
-        run: node scripts/sync-typescript-runtime.mjs && node --test --test-concurrency=1 tests/e2e-*.test.js tests/manual-e2e-supabase-relay-two-account.mjs tests/message-command-service.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/message-list-renderer.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js
+        run: node scripts/sync-typescript-runtime.mjs && node --test --test-concurrency=1 tests/e2e-*.test.js tests/manual-e2e-supabase-relay-two-account.mjs tests/message-command-service.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/message-list-renderer.test.js tests/voice-message-controller.test.js tests/app-composition-e2e-scope.test.js
