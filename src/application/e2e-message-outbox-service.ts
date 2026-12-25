@@ -117,14 +117,15 @@ export class E2EMessageOutboxService {
   }
   async flush(): Promise<E2EOutboxResult<E2EFlushSummary>> {
     if (this.disposed) return err(new Error('E2E outbox is disposed.'));
-    if (!this.store) return err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
+    const store = this.store;
+    if (!store) return err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (this.flushPromise) return this.flushPromise;
     const userId = this.#userId();
     if (!userId) return err(new Error('Требуется вход в РИМ для отправки E2E-очереди.'));
     if (!this.#online()) return ok({ sent: 0, offline: true });
     const run = async (): Promise<E2EOutboxResult<E2EFlushSummary>> => {
       if (this.#userId() !== userId) return err(new Error('Аккаунт изменился перед отправкой E2E-очереди.'));
-      const pending = await this.store.listPendingOutgoing({ expectedUserId: userId, limit: 100 });
+      const pending = await store.listPendingOutgoing({ expectedUserId: userId, limit: 100 });
       let sent = 0; let failed = 0;
       for (const item of pending) {
         if (this.disposed || this.#userId() !== userId || !this.#online()) break;
@@ -143,7 +144,7 @@ export class E2EMessageOutboxService {
           this.logger?.warn?.('e2e.outbox.delivery_failed', { conversationId: item.conversationId, messageId: item.messageId, message: errorMessage(error) });
           if (isNetworkLikeError(error) || !this.#online()) break;
           try {
-            await this.store.updateOutgoingDeliveryState(item.messageId, 'failed', {
+            await store.updateOutgoingDeliveryState(item.messageId, 'failed', {
               expectedUserId: userId, expectedCurrentState: 'pending', lastError: errorMessage(error)
             });
           } catch (stateError) {
@@ -152,12 +153,12 @@ export class E2EMessageOutboxService {
           continue;
         }
         if (this.#userId() !== userId) break;
-        try { await this.store.updateOutgoingDeliveryState(item.messageId, 'sent', { expectedUserId: userId }); }
+        try { await store.updateOutgoingDeliveryState(item.messageId, 'sent', { expectedUserId: userId }); }
         catch (error) { this.logger?.warn?.('e2e.outbox.mark_sent_failed', { messageId: item.messageId, message: errorMessage(error) }); }
         sent += 1;
       }
       if (this.#userId() !== userId) return err(new Error('Аккаунт изменился во время отправки E2E-очереди.'));
-      const remaining = await this.store.listPendingOutgoing({ expectedUserId: userId, limit: 100 });
+      const remaining = await store.listPendingOutgoing({ expectedUserId: userId, limit: 100 });
       return ok({ sent, failed, remaining: remaining.length });
     };
     this.flushPromise = (async () => {
