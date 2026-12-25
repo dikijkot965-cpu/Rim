@@ -1,9 +1,3 @@
-/**
- * JavaScript compatibility implementation for direct source-serving clients.
- * The TypeScript module is authoritative; npm check/test/build hooks regenerate
- * this ESM file from the typed source before validation and production bundling.
- */
-import { Err, Ok } from '../core/result.js';
 import {
   createOutboxItem,
   markOutboxSending,
@@ -11,19 +5,33 @@ import {
   markOutboxFailed,
   listRetryable,
   isNetworkLikeError
-} from '../domain/outbox.js';
-
-const STORAGE_PREFIX = 'rim.outbox.v2.';
-
-/**
- * Local outbox for text messages when the network fails or the device is offline.
- * Flush is idempotent per item id; successful items are dropped from storage.
- */
-export class MessageOutboxService {
+} from "../domain/outbox.js";
+const STORAGE_PREFIX = "rim.outbox.v2.";
+function ok(value) {
+  return Object.freeze({ ok: true, value });
+}
+function err(error) {
+  return Object.freeze({ ok: false, error });
+}
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+class MessageOutboxService {
+  storage;
+  sendText;
+  notify;
+  logger;
+  window;
+  getUserId;
+  flushing = false;
+  authSource = null;
+  authSubscription = null;
+  _onOnline;
   constructor({
     storage = globalThis.localStorage,
     sendText = null,
-    notify = () => {},
+    notify = () => {
+    },
     logger = null,
     windowRef = globalThis.window,
     getUserId = () => null
@@ -34,20 +42,17 @@ export class MessageOutboxService {
     this.logger = logger;
     this.window = windowRef;
     this.getUserId = getUserId;
-    this.flushing = false;
-    this.authSource = null;
-    this._onOnline = () => { void this.flush(); };
+    this._onOnline = () => {
+      void this.flush();
+    };
   }
-
   #ownerId() {
     const value = this.getUserId?.();
-    return value == null ? '' : String(value).trim();
+    return value == null ? "" : String(value).trim();
   }
-
   #storageKey(ownerId = this.#ownerId()) {
     return ownerId ? `${STORAGE_PREFIX}${encodeURIComponent(ownerId)}` : null;
   }
-
   #read(ownerId = this.#ownerId()) {
     const key = this.#storageKey(ownerId);
     if (!key) return [];
@@ -55,43 +60,37 @@ export class MessageOutboxService {
       const raw = this.storage?.getItem?.(key);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) throw new Error('Некорректный формат очереди сообщений.');
-      // A tab may have closed while an item was in flight. Requeue it safely;
-      // the server-side client_message_id makes retries idempotent.
-      return parsed
-        .filter(item => item && item.userId === ownerId && item.id && item.conversationId && item.body)
-        .map(item => item.status === 'sending' ? { ...item, status: 'pending' } : item);
+      if (!Array.isArray(parsed)) throw new Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439.");
+      return parsed.filter(
+        (item) => isRecord(item) && item.userId === ownerId && Boolean(item.id) && Boolean(item.conversationId) && Boolean(item.body)
+      ).map((item) => item.status === "sending" ? { ...item, status: "pending" } : item);
     } catch (error) {
-      this.logger?.warn?.('outbox.read.failed', { ownerId, message: error?.message || String(error) });
+      this.logger?.warn?.("outbox.read.failed", { ownerId, message: error instanceof Error ? error.message : String(error) });
       return [];
     }
   }
-
   #write(items, ownerId = this.#ownerId()) {
     const key = this.#storageKey(ownerId);
     if (!key) return false;
     try {
-      const live = (items || []).filter(item => item && item.userId === ownerId && item.status !== 'sent');
-      if (!this.storage?.setItem) throw new Error('Локальное хранилище недоступно.');
+      const live = items.filter((item) => item.userId === ownerId && item.status !== "sent");
+      if (!this.storage?.setItem) throw new Error("\u041B\u043E\u043A\u0430\u043B\u044C\u043D\u043E\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E.");
       this.storage.setItem(key, JSON.stringify(live));
       return true;
     } catch (error) {
-      this.logger?.warn?.('outbox.persist.failed', { ownerId, message: error?.message || String(error) });
+      this.logger?.warn?.("outbox.persist.failed", { ownerId, message: error instanceof Error ? error.message : String(error) });
       return false;
     }
   }
-
   list() {
     return this.#read();
   }
-
   listForConversation(conversationId) {
-    const id = String(conversationId || '');
-    return this.#read().filter(i => i && String(i.conversationId) === id && i.status !== 'sent');
+    const id = String(conversationId || "");
+    return this.#read().filter((item) => String(item.conversationId) === id && item.status !== "sent");
   }
-
   toLocalMessages(conversationId, userId) {
-    return this.listForConversation(conversationId).map(item => ({
+    return this.listForConversation(conversationId).map((item) => ({
       id: `outbox:${item.id}`,
       conversation_id: item.conversationId,
       sender_id: userId,
@@ -103,9 +102,17 @@ export class MessageOutboxService {
       _rimOutboxStatus: item.status
     }));
   }
-
-  enqueueText({ userId = this.#ownerId(), conversationId, conversationType = '', conversationIsPrivate = null, body, replyToMessageId = null, topicId = null, clientMessageId = null }) {
-    if (!userId || String(userId) !== this.#ownerId()) return Err(new Error('Очередь доступна только текущему аккаунту.'));
+  enqueueText({
+    userId = this.#ownerId(),
+    conversationId,
+    conversationType = "",
+    conversationIsPrivate = null,
+    body,
+    replyToMessageId = null,
+    topicId = null,
+    clientMessageId = null
+  }) {
+    if (!userId || String(userId) !== this.#ownerId()) return err(new Error("\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0443\u0449\u0435\u043C\u0443 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443."));
     const created = createOutboxItem({
       userId,
       conversationId,
@@ -116,50 +123,37 @@ export class MessageOutboxService {
       topicId,
       clientMessageId
     });
-    if (!created.ok) return Err(new Error(created.error));
+    if (!created.ok) return err(new Error(created.error));
     const items = this.#read();
     items.push(created.value);
-    if (!this.#write(items, String(userId))) return Err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
-    this.logger?.info?.('outbox.enqueued', { id: created.value.id, conversationId });
-    return Ok(created.value);
+    if (!this.#write(items, String(userId))) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u0435 \u043C\u0435\u0441\u0442\u043E \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443."));
+    this.logger?.info?.("outbox.enqueued", { id: created.value.id, conversationId });
+    return ok(created.value);
   }
-
   async flush() {
-    if (this.flushing) return Ok({ skipped: true });
-    if (!this.sendText) return Err(new Error('sendText не привязан к outbox.'));
+    if (this.flushing) return ok({ skipped: true });
+    if (!this.sendText) return err(new Error("sendText \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D \u043A outbox."));
     const ownerId = this.#ownerId();
-    if (!ownerId) return Err(new Error('Для отправки очереди необходимо войти в аккаунт.'));
-    if (this.window?.navigator && this.window.navigator.onLine === false) {
-      return Ok({ offline: true });
-    }
-
+    if (!ownerId) return err(new Error("\u0414\u043B\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0435\u043E\u0431\u0445\u043E\u0434\u0438\u043C\u043E \u0432\u043E\u0439\u0442\u0438 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442."));
+    if (this.window?.navigator && this.window.navigator.onLine === false) return ok({ offline: true });
     this.flushing = true;
     try {
-      // Web Locks coordinate independent tabs/windows that share this account's
-      // localStorage queue. Waiting (rather than ifAvailable) ensures a second
-      // tab re-reads the queue after the first tab has finished.
       const locks = this.window?.navigator?.locks;
-      if (typeof locks?.request === 'function') {
+      if (typeof locks?.request === "function") {
         return await locks.request(
           `rim-message-outbox:${encodeURIComponent(ownerId)}`,
-          { mode: 'exclusive' },
+          { mode: "exclusive" },
           () => this.#flushOwner(ownerId)
         );
       }
-      // Older browsers retain the original per-instance protection. The
-      // server-side client_message_id remains the final idempotency boundary.
       return await this.#flushOwner(ownerId);
     } catch (error) {
-      this.logger?.warn?.('outbox.flush.lock.failed', {
-        ownerId,
-        message: error?.message || String(error)
-      });
-      return Err(new Error('Не удалось безопасно синхронизировать очередь между вкладками. Повторите попытку.'));
+      this.logger?.warn?.("outbox.flush.lock.failed", { ownerId, message: error instanceof Error ? error.message : String(error) });
+      return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043C\u0435\u0436\u0434\u0443 \u0432\u043A\u043B\u0430\u0434\u043A\u0430\u043C\u0438. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443."));
     } finally {
       this.flushing = false;
     }
   }
-
   async #flushOwner(ownerId) {
     let items = this.#read(ownerId);
     const retryable = listRetryable(items);
@@ -168,8 +162,8 @@ export class MessageOutboxService {
       if (this.#ownerId() !== ownerId) break;
       const sending = markOutboxSending(item);
       if (!sending.ok) continue;
-      items = items.map(i => (i.id === item.id ? sending.value : i));
-      if (!this.#write(items, ownerId)) return Err(new Error('Не удалось обновить локальную очередь. Отправка остановлена.'));
+      items = items.map((candidate) => candidate.id === item.id ? sending.value : candidate);
+      if (!this.#write(items, ownerId)) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
       try {
         const result = await this.sendText(item.body, {
           conversationId: item.conversationId,
@@ -182,73 +176,73 @@ export class MessageOutboxService {
           skipPolicy: true,
           expectedUserId: ownerId
         });
-        if (result && result.ok === false) {
-          throw result.error || new Error('Не удалось отправить из outbox.');
-        }
+        if (result && result.ok === false) throw result.error || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0438\u0437 outbox.");
         markOutboxSent(sending.value);
-        items = items.filter(i => i.id !== item.id);
-        if (!this.#write(items, ownerId)) return Err(new Error('Сообщение отправлено, но локальную очередь не удалось обновить.'));
+        items = items.filter((candidate) => candidate.id !== item.id);
+        if (!this.#write(items, ownerId)) return err(new Error("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C."));
         sent += 1;
-        this.logger?.info?.('outbox.sent', { id: item.id });
+        this.logger?.info?.("outbox.sent", { id: item.id });
       } catch (error) {
-        const failed = markOutboxFailed(sending.value, error?.message || error);
-        items = items.map(i => (i.id === item.id ? failed.value : i));
+        const failed = markOutboxFailed(sending.value, error instanceof Error ? error.message : error);
+        if (!failed.ok) continue;
+        items = items.map((candidate) => candidate.id === item.id ? failed.value : candidate);
         this.#write(items, ownerId);
-        this.logger?.warn?.('outbox.item.failed', { id: item.id, message: error?.message });
-        if (!isNetworkLikeError(error)) {
-          // permanent-ish failure: keep failed for manual retry, continue others
-          continue;
-        }
-        // network: stop flush to avoid tight loop
+        this.logger?.warn?.("outbox.item.failed", { id: item.id, message: error instanceof Error ? error.message : String(error) });
+        if (!isNetworkLikeError(error)) continue;
         break;
       }
     }
-    return Ok({ sent, remaining: listRetryable(this.#read(ownerId)).length });
+    return ok({ sent, remaining: listRetryable(this.#read(ownerId)).length });
   }
-
   bindOnlineListener() {
     try {
-      this.window?.addEventListener?.('online', this._onOnline);
-    } catch { /* ignore */ }
+      this.window?.addEventListener?.("online", this._onOnline);
+    } catch {
+    }
   }
-
   bindAuthListener(auth) {
     if (!auth?.onAuthStateChange || this.authSource === auth) return false;
-
-    // A runtime may rebind after auth-client replacement. Release the previous
-    // subscription first so only one listener can schedule queue flushes.
-    try { this.authSubscription?.unsubscribe?.(); } catch (error) {
-      this.logger?.warn?.('outbox.auth.unsubscribe.failed', { message: error?.message || String(error) });
+    try {
+      this.authSubscription?.unsubscribe?.();
+    } catch (error) {
+      this.logger?.warn?.("outbox.auth.unsubscribe.failed", { message: error instanceof Error ? error.message : String(error) });
     }
     this.authSubscription = null;
     this.authSource = null;
-
     let registration;
     try {
       registration = auth.onAuthStateChange((event, session) => {
-        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user?.id) {
-          queueMicrotask(() => { void this.flush(); });
+        if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user?.id) {
+          queueMicrotask(() => {
+            void this.flush();
+          });
         }
       });
     } catch (error) {
-      this.logger?.warn?.('outbox.auth.subscribe.failed', { message: error?.message || String(error) });
+      this.logger?.warn?.("outbox.auth.subscribe.failed", { message: error instanceof Error ? error.message : String(error) });
       return false;
     }
-
     this.authSource = auth;
     this.authSubscription = registration?.data?.subscription || null;
-    if (this.#ownerId()) queueMicrotask(() => { void this.flush(); });
+    if (this.#ownerId()) queueMicrotask(() => {
+      void this.flush();
+    });
     return true;
   }
-
   dispose() {
-    try { this.authSubscription?.unsubscribe?.(); } catch { /* best effort */ }
+    try {
+      this.authSubscription?.unsubscribe?.();
+    } catch {
+    }
     this.authSubscription = null;
     this.authSource = null;
     try {
-      this.window?.removeEventListener?.('online', this._onOnline);
-    } catch { /* ignore */ }
+      this.window?.removeEventListener?.("online", this._onOnline);
+    } catch {
+    }
   }
 }
-
-export { isNetworkLikeError };
+export {
+  MessageOutboxService,
+  isNetworkLikeError
+};
