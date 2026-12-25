@@ -534,3 +534,29 @@ test('stale Realtime catch-up cannot overwrite the current timeline after its su
   await pending;
   assert.deepEqual(f.rows.map(row => row.id), ['current']);
 });
+
+
+test('stale catch-up cannot commit after asynchronous local E2E history reconciliation', async () => {
+  const f = fixture();
+  f.conversation = { id: 'c1', type: 'direct', e2e_mode: 'required' };
+  f.controller.getUser = () => ({ id: 'u1' });
+  f.controller.repository.getLatest = async () => ({
+    ok: true,
+    value: [{ id: 'server-row', conversation_id: 'c1', body: 'server', created_at: '2026-11-13T10:00:00Z' }]
+  });
+  let releaseLocal;
+  let markLocalStarted;
+  const localStarted = new Promise(resolve => { markLocalStarted = resolve; });
+  f.controller.loadLocalMessages = () => {
+    markLocalStarted();
+    return new Promise(resolve => { releaseLocal = resolve; });
+  };
+  const epoch = f.controller.subscriptionEpoch;
+  const pending = f.controller.catchUp('c1', 'u1', epoch);
+  await localStarted;
+  f.controller.setMessages([{ id: 'current', conversation_id: 'c1', body: 'current state', created_at: '2026-11-13T10:02:00Z' }]);
+  await f.controller.detachSubscription();
+  releaseLocal([]);
+  await pending;
+  assert.deepEqual(f.rows.map(row => row.id), ['current']);
+});
