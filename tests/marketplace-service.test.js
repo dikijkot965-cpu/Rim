@@ -33,3 +33,18 @@ test('escrow and dispute service validates inputs before RPC',async()=>{
  assert.equal((await service.resolveDispute({disputeId:'dispute-1',decision:'refund_buyer',note:'Evidence supports buyer refund'})).ok,true);
  assert.deepEqual(calls.map(x=>x[0]),['cancelOrder','openDispute','respondToDispute','resolveDispute']);
 });
+
+test('seller inventory and dashboard methods validate identity and pagination',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.listSellerProducts({limit:101})).ok,false);
+ assert.equal((await service.updateStock({productId:'product-1',stockQuantity:-1})).ok,false);
+ assert.equal((await service.updateStock({productId:'product-1',stockQuantity:5})).ok,true);
+ assert.equal((await service.getSellerDashboard()).ok,true);
+ assert.deepEqual(calls.map(x=>x[0]),['updateStock','getSellerDashboard']);
+});
+test('product review feed validates product identity and bounded pagination',async()=>{
+ const {service,calls}=makeService();
+ assert.equal((await service.listProductReviews({productId:'product-1',limit:51})).ok,false);
+ assert.equal((await service.listProductReviews({productId:'product-1',limit:20,offset:0})).ok,true);
+ assert.deepEqual(calls[0],['listProductReviews',{productId:'product-1',limit:20,offset:0}]);
+});
