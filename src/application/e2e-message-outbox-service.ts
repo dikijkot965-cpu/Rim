@@ -62,7 +62,7 @@ function createClientMessageId(cryptoRef: CryptoPort | undefined): string {
 }
 /** E2E-only queue. Bodies are persisted only through the encrypted IndexedDB local-message store. */
 export class E2EMessageOutboxService {
-  private readonly store: E2EMessageStorePort;
+  private readonly store: E2EMessageStorePort | null | undefined;
   sendText: E2ESendText | null | undefined;
   private readonly getUser: () => E2EOutboxUser | null | undefined;
   private readonly windowRef: WindowPort | undefined;
@@ -77,7 +77,7 @@ export class E2EMessageOutboxService {
   private relaySource: RelayPort | null = null;
   private relayUnsubscribe: (() => void) | null = null;
   constructor({ store, sendText, getUser, windowRef = globalThis.window, logger = console }: {
-    store: E2EMessageStorePort; sendText?: E2ESendText | null;
+    store: E2EMessageStorePort | null | undefined; sendText?: E2ESendText | null;
     getUser: () => E2EOutboxUser | null | undefined; windowRef?: WindowPort; logger?: E2EOutboxLogger | null;
   }) {
     this.store = store; this.sendText = sendText; this.getUser = getUser;
@@ -117,6 +117,7 @@ export class E2EMessageOutboxService {
   }
   async flush(): Promise<E2EOutboxResult<E2EFlushSummary>> {
     if (this.disposed) return err(new Error('E2E outbox is disposed.'));
+    if (!this.store) return err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (this.flushPromise) return this.flushPromise;
     const userId = this.#userId();
     if (!userId) return err(new Error('Требуется вход в РИМ для отправки E2E-очереди.'));
@@ -186,6 +187,7 @@ export class E2EMessageOutboxService {
   async retry(messageId: unknown): Promise<E2EOutboxResult<E2EFlushSummary>> {
     const userId = this.#userId();
     if (!userId || !messageId) return err(new Error('Требуется активный аккаунт и сообщение для повтора.'));
+    if (!this.store) return err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (!this.#online()) return ok({ sent: 0, offline: true });
     try {
       const restored = await this.store.updateOutgoingDeliveryState(String(messageId), 'pending', { expectedUserId: userId, expectedCurrentState: 'failed' });

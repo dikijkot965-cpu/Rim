@@ -152,3 +152,20 @@ test('E2E outbox returns a typed error for an unconvertible scope epoch', async 
   assert.match(result.error.message, /invalid epoch/);
   service.dispose();
 });
+
+
+test('E2E outbox fails explicitly when encrypted local storage is unavailable', async () => {
+  const service = new E2EMessageOutboxService({
+    store: null,
+    getUser: () => ({ id: 'user-a' }),
+    windowRef: { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} }
+  });
+  const flushed = await service.flush();
+  const retried = await service.retry('message-1');
+  const queued = await service.enqueueText({ conversationId: 'direct-1', body: 'secret', scopeType: 'direct', scopeEpoch: 1 });
+  assert.equal(flushed.ok, false);
+  assert.equal(retried.ok, false);
+  assert.equal(queued.ok, false);
+  assert.match(flushed.error.message, /локальное хранилище E2E недоступно/);
+  service.dispose();
+});

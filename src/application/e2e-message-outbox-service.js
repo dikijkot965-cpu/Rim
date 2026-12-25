@@ -74,6 +74,7 @@ export class E2EMessageOutboxService {
 
   async flush() {
     if (this.disposed) return Err(new Error('E2E outbox is disposed.'));
+    if (!this.store) return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (this.flushPromise) return this.flushPromise;
     const userId = this.#userId();
     if (!userId) return Err(new Error('Требуется вход в РИМ для отправки E2E-очереди.'));
@@ -161,6 +162,7 @@ export class E2EMessageOutboxService {
   async retry(messageId) {
     const userId = this.#userId();
     if (!userId || !messageId) return Err(new Error('Требуется активный аккаунт и сообщение для повтора.'));
+    if (!this.store) return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (!this.#online()) return Ok({ sent: 0, offline: true });
     try {
       const restored = await this.store.updateOutgoingDeliveryState(String(messageId), 'pending', {
