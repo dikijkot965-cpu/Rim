@@ -129,17 +129,17 @@ export class MessageCommandService {
         return;
       }
       await this.reload();
-    } catch (error) {
+    } catch (error: any) {
       this.notify(`Сообщение сохранено, но обновить переписку не удалось: ${error?.message || error}`);
     }
   }
 
   messageInCurrentConversation(messageId: any, conversationId: any): boolean {
-    return (this.getMessages() || []).some(row => String(row.id) === String(messageId) && String(row.conversation_id) === String(conversationId));
+    return (this.getMessages() || []).some((row: MessageCommandMessage) => String(row.id) === String(messageId) && String(row.conversation_id) === String(conversationId));
   }
 
   isLocalE2EMessage(messageId: any): boolean {
-    return (this.getMessages() || []).some(row => String(row.id) === String(messageId) && (row._rimLocalOnly === true || row._rimE2E === true));
+    return (this.getMessages() || []).some((row: MessageCommandMessage) => String(row.id) === String(messageId) && (row._rimLocalOnly === true || row._rimE2E === true));
   }
 
   e2eScopeInput(conversation: any): any {
@@ -160,7 +160,7 @@ export class MessageCommandService {
     }
     let input;
     try { input = this.e2eScopeInput(conversation); }
-    catch (error) { return Err(error); }
+    catch (error: any) { return Err(error); }
     if (!input) return Err(new Error('Не удалось подтвердить тип переписки; открытый текст не отправлен.'));
     try {
       const result = await this.e2eScopeRepository.getScope(input, user?.id);
@@ -174,14 +174,14 @@ export class MessageCommandService {
         const scopeEpoch = Number(result.value.scope?.e2e_epoch ?? 0);
         if (scopeType && Number.isSafeInteger(scopeEpoch) && scopeEpoch >= 0) {
           try { await this.e2eMessageStore.putScopeMetadata({ conversationId: String(conversation.id), scopeType, scopeEpoch }, { expectedUserId: String(user?.id || '') }); }
-          catch (error) { this.logger?.warn?.('e2e.scope_metadata.persist_failed', { conversationId: String(conversation.id), message: error?.message || String(error) }); }
+          catch (error: any) { this.logger?.warn?.('e2e.scope_metadata.persist_failed', { conversationId: String(conversation.id), message: error?.message || String(error) }); }
         }
       }
       if (result.value.pendingActivation === true && result.value.enabled !== true) {
         return Err(new Error('Состояние ожидания E2E противоречиво; открытый текст не отправлен.'));
       }
       return result;
-    } catch (error) {
+    } catch (error: any) {
       return Err(error instanceof Error ? error : new Error(String(error || 'Не удалось проверить режим E2E.')));
     }
   }
@@ -276,7 +276,7 @@ export class MessageCommandService {
     const policy = this.assertSendPolicy(targetConversation.id);
     if (!policy.ok) return policy;
     let randomId;
-    try { randomId = createClientMessageId(); } catch (error) { return Err(error); }
+    try { randomId = createClientMessageId(); } catch (error: any) { return Err(error); }
     const result = await this.sendText(rawBody, {
       fromOutbox: true,
       conversationId: String(targetConversation.id),
@@ -297,7 +297,7 @@ export class MessageCommandService {
     if (Array.from(body).length > MAX_BODY_LENGTH) return Err(new Error(`Сообщение не должно превышать ${MAX_BODY_LENGTH} символов.`));
     let clientMessageId;
     try { clientMessageId = normalizeClientMessageId(options.clientMessageId || options.outboxId || createClientMessageId(), 90); }
-    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
+    catch (error: any) { return Err(error instanceof Error ? error : new Error(String(error))); }
     const fromOutbox = Boolean(options.fromOutbox);
     const reply = fromOutbox
       ? (options.replyToMessageId ? { id: options.replyToMessageId } : null)
@@ -368,7 +368,7 @@ export class MessageCommandService {
               if (!refreshed.ok) return Err(refreshed.error);
               protectedScope = refreshed.value;
               readiness = protectedScope.readiness;
-            } catch (error) {
+            } catch (error: any) {
               return Err(new Error(`Не удалось подготовить защищённую доставку Signal: ${error?.message || error}. Открытый текст не отправлен.`));
             }
           }
@@ -510,7 +510,7 @@ export class MessageCommandService {
         protectedScope = refreshed.value;
         if (!protectedScope?.enabled) return Err(new Error('E2E-режим изменился во время подготовки вложения.'));
         readiness = protectedScope.readiness;
-      } catch (error) {
+      } catch (error: any) {
         return Err(new Error(`Не удалось подготовить Signal для E2E-вложения: ${error?.message || error}`));
       }
     }
@@ -542,7 +542,7 @@ export class MessageCommandService {
       plaintextBytes.fill(0);
       plaintextBytes = null;
       const media = { ...encrypted.descriptor, messageId, senderId: userId, path };
-      ciphertextBlob = new Blob([encrypted.ciphertext], { type: 'application/octet-stream' });
+      ciphertextBlob = new Blob([encrypted.ciphertext.slice().buffer as ArrayBuffer], { type: 'application/octet-stream' });
       encrypted.ciphertext.fill(0);
       this.notify('Загружаю зашифрованное изображение…');
       const upload = await this.storage.from('chat-files').upload(path, ciphertextBlob, {
@@ -599,7 +599,7 @@ export class MessageCommandService {
       this.noteSuccessfulSend(conversationId);
       await this.refreshIfCurrent(conversationId, sentMessage);
       return Ok(sentMessage);
-    } catch (error) {
+    } catch (error: any) {
       if (uploaded && !accepted) {
         try {
           const cleanup = await this.storage.from('chat-files').remove([path]);
@@ -657,8 +657,8 @@ export class MessageCommandService {
         try {
           const cleanup = await this.storage.from('chat-files').remove([path]);
           if (cleanup.error) return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; файл остался в хранилище: ${path}`, { cause: result.error }));
-        } catch (cleanupError) {
-          return Err(new Error(`${result.error?.message || 'Не удалось создать сообщение.'}; автоматическая очистка файла также завершилась ошибкой: ${cleanupError?.message || cleanupError}`, { cause: result.error }));
+        } catch (cleanupError: any) {
+          return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; автоматическая очистка файла также завершилась ошибкой: ${cleanupError?.message || cleanupError}`, { cause: result.error }));
         }
         return result;
       }
@@ -682,7 +682,7 @@ export class MessageCommandService {
       if (result.ok) {
         if (typeof this.refreshReactions === 'function') {
           try { await this.refreshReactions(context.value.conversation.id); }
-          catch (error) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
+          catch (error: any) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
         } else {
           await this.refreshIfCurrent(context.value.conversation.id);
         }
@@ -701,7 +701,7 @@ export class MessageCommandService {
       if (result.ok) {
         if (typeof this.refreshReactions === 'function') {
           try { await this.refreshReactions(context.value.conversation.id); }
-          catch (error) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
+          catch (error: any) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
         } else {
           await this.refreshIfCurrent(context.value.conversation.id);
         }
