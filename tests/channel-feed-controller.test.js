@@ -812,7 +812,9 @@ test('channel media URL validation rejects executable and ambiguous schemes', ()
 test('channel feed media rendering and viewer sanitize media URLs at their boundaries', () => {
   const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   const renderer = fs.readFileSync(new URL('../src/application/channel-media-renderer.js', import.meta.url), 'utf8');
-  assert.match(renderer, /const url = sanitizeChannelMediaUrl\(item\?\.media_url\)/);
+  assert.match(renderer, /function isRecord\(value\)/);
+  assert.match(renderer, /const media = isRecord\(item\) \? item : null/);
+  assert.match(renderer, /const url = sanitizeChannelMediaUrl\(media\?\.media_url\)/);
   assert.match(source, /sanitizeChannelMediaUrl\(node\.currentSrc/);
   assert.match(source, /const source = sanitizeChannelMediaUrl\(url\)/);
   assert.match(source, /this\.mediaViewerItems = items\.length \? items/);
