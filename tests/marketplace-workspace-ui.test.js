@@ -21,3 +21,8 @@ test('marketplace client remains RPC-only',()=>{
  assert.match(repository,/client\.rpc\(name,args\)/);
  assert.doesNotMatch(repository,/\.from\s*\(/);
 });
+
+test('product detail requests cannot overwrite a newer selection after navigation',()=>{
+ assert.match(surface,/marketplaceProductDetailsRequestId/);
+ assert.match(surface,/requestId!==marketplaceProductDetailsRequestId/);
+});
