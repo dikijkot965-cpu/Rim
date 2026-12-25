@@ -268,7 +268,7 @@ export class ForwardMessageService {
         }
       }
 
-      const { data: member, error: me } = await client
+      const { data: member, error: me } = await this.client!
         .from('conversation_members')
         .select('conversation_id')
         .eq('conversation_id', conversationId)
@@ -329,7 +329,7 @@ export class ForwardMessageService {
       let captionMessageId: string | number | null = null;
       try {
         if (captionText) {
-          const { data: captionData, error: captionError } = await client
+          const { data: captionData, error: captionError } = await this.client!
             .from('chat_messages')
             .insert({ conversation_id: conversationId, sender_id: user.id, body: captionText, client_message_id: createClientMessageId() })
             .select('id')
@@ -348,7 +348,7 @@ export class ForwardMessageService {
           }
         }
 
-        const { data, error } = await client
+        const { data, error } = await this.client!
           .from('chat_messages')
           .insert(payload)
           .select('id,conversation_id,created_at')
@@ -357,7 +357,7 @@ export class ForwardMessageService {
         if (!isRecord(data) || !isIdentifier(data.id)) throw new Error('Не удалось подтвердить создание пересланного сообщения.');
         insertedMessageId = data.id;
 
-        const { data: rows, error: attError } = await client
+        const { data: rows, error: attError } = await this.client!
           .from('chat_message_attachments')
           .select('*')
           .eq('message_id', source.id);
@@ -397,7 +397,7 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const { data: deletedMessage, error: cleanupError } = await client
+            const { data: deletedMessage, error: cleanupError } = await this.client!
               .from('chat_messages')
               .delete()
               .eq('id', insertedMessageId)
@@ -418,7 +418,7 @@ export class ForwardMessageService {
         }
         if (captionMessageId) {
           try {
-            const { data: deletedCaption, error: captionCleanupError } = await client
+            const { data: deletedCaption, error: captionCleanupError } = await this.client!
               .from('chat_messages')
               .delete()
               .eq('id', captionMessageId)
