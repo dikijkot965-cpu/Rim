@@ -1,3 +1,11 @@
+## Unreleased — TypeScript channel-feed policies and input validation
+
+- Migrated channel-feed date formatters, gesture validation, media URL allowlisting, tab policy/rendering and the fail-closed plaintext/E2E gate to strict TypeScript contracts.
+- Preserved the existing JavaScript ESM import surface through the TypeScript runtime synchronization manifest.
+- Added direct regressions for malformed pointer data, horizontal swipe thresholds, unsafe media URL schemes, credential-bearing URLs and root-relative media paths.
+- Added compile-time contracts for formatter inputs, tab policy options, gesture validation and the E2E scope repository port.
+- No database schema, RLS policy, Signal protocol, encrypted payload or message wire-format changes.
+
 ## Unreleased — TypeScript pinned-message controller and stale-result guards
 
 - Migrated 'PinnedMessagesController' to strict TypeScript with typed Supabase query, user, conversation, DOM, modal and result contracts; preserved the generated JavaScript ESM entrypoint.
