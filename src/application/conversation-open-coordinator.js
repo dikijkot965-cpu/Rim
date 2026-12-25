@@ -1,11 +1,19 @@
 /** Coordinates navigation preflight and latest-request-only post-open effects. */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export class ConversationOpenCoordinator {
+  beforeOpen;
+  afterOpen;
+  logger;
+  sequence = 0;
+  disposed = false;
+
   constructor({ beforeOpen = async () => true, afterOpen = async () => {}, logger } = {}) {
     this.beforeOpen = beforeOpen;
     this.afterOpen = afterOpen;
     this.logger = logger;
-    this.sequence = 0;
-    this.disposed = false;
   }
 
   isCurrent(sequence) {
@@ -28,7 +36,14 @@ export class ConversationOpenCoordinator {
     if (canContinue === false || !this.isCurrent(sequence)) return undefined;
 
     const result = await opener(id);
-    if (!this.isCurrent(sequence) || result?.ok === false || result?.value?.cancelled === true || result?.value?.stale === true) return result;
+    const resultRecord = isRecord(result) ? result : null;
+    const resultValue = isRecord(resultRecord?.value) ? resultRecord.value : null;
+    if (
+      !this.isCurrent(sequence)
+      || resultRecord?.ok === false
+      || resultValue?.cancelled === true
+      || resultValue?.stale === true
+    ) return result;
 
     try {
       await this.afterOpen({ ...context, result, isCurrent: () => this.isCurrent(sequence) });

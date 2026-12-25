@@ -12,7 +12,9 @@ const modules = [
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
   ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js'],
-  ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js']
+  ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js'],
+  ['src/application/conversation-navigation-controller.ts', 'src/application/conversation-navigation-controller.js'],
+  ['src/application/conversation-open-coordinator.ts', 'src/application/conversation-open-coordinator.js']
 ];
 
 let failed = false;
