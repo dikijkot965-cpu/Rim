@@ -17,6 +17,7 @@ const modules = [
   ['src/application/message-search-controller.ts', 'src/application/message-search-controller.js'],
   ['src/application/message-timeline-controller.ts', 'src/application/message-timeline-controller.js'],
   ['src/application/forward-message-service.ts', 'src/application/forward-message-service.js'],
+  ['src/application/pinned-messages-controller.ts', 'src/application/pinned-messages-controller.js'],
   ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js'],
   ['src/application/conversation-navigation-controller.ts', 'src/application/conversation-navigation-controller.js'],
   ['src/application/conversation-open-coordinator.ts', 'src/application/conversation-open-coordinator.js'],

@@ -167,3 +167,75 @@ test('compact banner shows the latest pinned message and jumps to its source', a
   inserted.node.listeners.click();
   assert.equal(jumped, 'm-latest');
 });
+
+
+test('open discards stale results after the account changes', async () => {
+  let release;
+  let currentUser = { id: 'u1' };
+  let modalHtml = '';
+  const client = {
+    from() {
+      const query = { select() { return query; }, eq() { return query; }, order() { return new Promise(resolve => { release = resolve; }); } };
+      return query;
+    }
+  };
+  const ctrl = new PinnedMessagesController({
+    client, getUser: () => currentUser, getActiveConversation: () => ({ id: 'c1' }),
+    showModal: html => { modalHtml = html; }
+  });
+  const pending = ctrl.open();
+  await Promise.resolve();
+  currentUser = { id: 'u2' };
+  release({ data: [{ message_id: 'm1', chat_messages: { body: 'old account pin' } }], error: null });
+  const result = await pending;
+  assert.equal(result.ok, true);
+  assert.equal(result.value.stale, true);
+  assert.equal(modalHtml, '');
+});
+
+test('compact banner discards stale results after the account changes', async () => {
+  let release;
+  let currentUser = { id: 'u1' };
+  let inserted = 0;
+  const messagesNode = { parentNode: { insertBefore() { inserted += 1; } } };
+  const documentRef = {
+    getElementById: id => id === 'messages' ? messagesNode : null,
+    createElement: () => ({ dataset: {}, setAttribute() {}, append() {}, addEventListener() {} })
+  };
+  const client = {
+    from() {
+      const query = { select() { return query; }, eq() { return query; }, order() { return query; }, limit() { return query; }, maybeSingle() { return new Promise(resolve => { release = resolve; }); } };
+      return query;
+    }
+  };
+  const ctrl = new PinnedMessagesController({
+    client, getUser: () => currentUser, getActiveConversation: () => ({ id: 'c1' }), documentRef
+  });
+  const pending = ctrl.renderCompactBanner({ force: true });
+  await Promise.resolve();
+  currentUser = { id: 'u2' };
+  release({ data: { message_id: 'm1', chat_messages: { body: 'old account pin' } }, error: null });
+  const result = await pending;
+  assert.equal(result.ok, true);
+  assert.equal(result.value.stale, true);
+  assert.equal(inserted, 0);
+});
+
+test('pinned modal listeners are idempotent and disposable', async () => {
+  const listeners = new Map();
+  const root = {
+    addEventListener(type, handler) { listeners.set(type, handler); },
+    removeEventListener(type, handler) { if (listeners.get(type) === handler) listeners.delete(type); }
+  };
+  const documentRef = { getElementById: id => id === 'modalRoot' ? root : null };
+  const ctrl = new PinnedMessagesController({
+    client: makeClient([]), getUser: () => ({ id: 'u1' }), getActiveConversation: () => ({ id: 'c1' }),
+    documentRef, showModal: () => {}
+  });
+  await ctrl.open();
+  await ctrl.open();
+  assert.equal(listeners.size, 1);
+  assert.equal(typeof listeners.get('click'), 'function');
+  ctrl.dispose();
+  assert.equal(listeners.size, 0);
+});
