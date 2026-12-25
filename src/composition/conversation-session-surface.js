@@ -97,7 +97,7 @@ export function bindConversationSessionSurface({
   lifecycle?.add?.(() => unsubscribeE2EPreviewEvents.forEach(unsubscribe => unsubscribe?.()));
   // Startup list load waits for this projection before painting, so the first
   // visible order already reflects last-message activity.
-  conversationList.hydrateActivity = ids => conversationState.hydrateActivity(ids);
+  conversationList.hydrateActivity = (ids, options) => conversationState.hydrateActivity(ids, options);
   lifecycle?.add?.(() => conversationState.stopRealtime?.());
 
   const conversationShell = new ConversationShellController({
