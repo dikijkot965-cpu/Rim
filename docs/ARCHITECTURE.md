@@ -198,3 +198,12 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Invalid/null publication and reaction rows are isolated rather than crashing the entire feed. Invalid dates fall back to the existing no-date presentation.
 - Manager-only actions, E2E plaintext-action suppression, escaped markup, date separators, reaction counts and media integration are preserved.
 - No database schema, RLS or E2E protocol changes were made.
+
+
+## Conversation-list startup consistency and query fan-out
+
+- The initial conversation membership snapshot is published once. Direct-peer identity and message activity are then hydrated concurrently, while a first-paint token prevents profile/Realtime callbacks from rendering an intermediate state.
+- The first-paint token is invalidated on account changes, explicit controller invalidation, and failed hydration. Stale completions clear only their own token, preventing an old request from unblocking or blocking a newer user's list.
+- Activity and device-local E2E preview hydration support `render: false`, allowing startup to join all data before a single DOM reconciliation.
+- Channel latest-post preview queries now run in parallel with conversation and channel metadata queries, in bounded batches of at most 200 channel IDs. The previous implementation queried only the first 200 IDs and awaited the preview query sequentially.
+- No RLS, SQL schema, E2E storage or Signal protocol changes were made.
