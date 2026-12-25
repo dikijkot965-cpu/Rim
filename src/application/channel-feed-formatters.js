@@ -1,46 +1,42 @@
-/**
- * Pure date/time presentation helpers for channel posts and activity.
- * Kept outside the DOM controller to make invalid-date behavior testable.
- */
-export function formatWhen(value) {
-  if (!value) return '—';
+function formatWhen(value) {
+  if (!value) return "\u2014";
   try {
     const date = new Date(value);
-    return Number.isFinite(date.getTime()) ? date.toLocaleString('ru-RU') : '—';
+    return Number.isFinite(date.getTime()) ? date.toLocaleString("ru-RU") : "\u2014";
   } catch {
-    return '—';
+    return "\u2014";
   }
 }
-
-export function formatPostDay(value, now = new Date()) {
+function formatPostDay(value, now = /* @__PURE__ */ new Date()) {
   let date;
   let today;
   try {
     date = new Date(value);
     today = now instanceof Date ? new Date(now.getTime()) : new Date(now);
   } catch {
-    return 'Без даты';
+    return "\u0411\u0435\u0437 \u0434\u0430\u0442\u044B";
   }
-  if (!Number.isFinite(date.getTime()) || !Number.isFinite(today.getTime())) return 'Без даты';
-
-  const start = current => new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
-  const delta = Math.round((start(today) - start(date)) / 86400000);
-  if (delta === 0) return 'Сегодня';
-  if (delta === 1) return 'Вчера';
-  return date.toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+  if (!Number.isFinite(date.getTime()) || !Number.isFinite(today.getTime())) return "\u0411\u0435\u0437 \u0434\u0430\u0442\u044B";
+  const start = (current) => new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
+  const delta = Math.round((start(today) - start(date)) / 864e5);
+  if (delta === 0) return "\u0421\u0435\u0433\u043E\u0434\u043D\u044F";
+  if (delta === 1) return "\u0412\u0447\u0435\u0440\u0430";
+  return date.toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: date.getFullYear() === today.getFullYear() ? void 0 : "numeric"
   });
 }
-
-export function formatPostTime(value) {
+function formatPostTime(value) {
   try {
     const date = new Date(value);
-    return Number.isFinite(date.getTime())
-      ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-      : '—';
+    return Number.isFinite(date.getTime()) ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "\u2014";
   } catch {
-    return '—';
+    return "\u2014";
   }
 }
+export {
+  formatPostDay,
+  formatPostTime,
+  formatWhen
+};
