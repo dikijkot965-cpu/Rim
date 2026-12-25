@@ -2,7 +2,7 @@ import { MessageCommandService, type MessageCommandServiceOptions, type MessageC
 
 const options: MessageCommandServiceOptions = {
   repository: {
-    insert: async () => ({ ok: true, value: { id: 'm1' } }),
+    insert: async () => ({ ok: true, value: { id: 'm1', conversation_id: 'c1', sender_id: 'u1', body: 'hello' } }),
     update: async () => ({ ok: true, value: null }),
     remove: async () => ({ ok: true, value: null }),
     react: async () => ({ ok: true, value: null })
