@@ -3,7 +3,7 @@
 > Living engineering charter for turning RIM (Русский Императорский Мессенджер) into a dependable, secure, maintainable application. This document describes intended architecture and acceptance criteria; it is not a claim that every item is already implemented.
 
 **Status baseline:** 2026-12-25  
-**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 25 strict TypeScript runtime modules plus three shared `.d.ts` declaration files and 189 committed JavaScript runtime files. The sync manifest covers all 25 TypeScript runtime modules and generates their JavaScript ESM compatibility entrypoints before tests/builds. The remaining 164 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
+**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 26 strict TypeScript runtime modules plus three shared `.d.ts` declaration files and 189 committed JavaScript runtime files. The sync manifest covers all 26 TypeScript runtime modules and generates their JavaScript ESM compatibility entrypoints before tests/builds. The remaining 163 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
 **Current production posture:** the repository retains its Supabase-backed services, Signal-based E2E subsystem and Cloudflare static build. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
 
 ## 1. Product principles
@@ -341,7 +341,7 @@ The next messaging infrastructure slice is now implemented and verified:
 - Seven external Cloudflare Workers Builds checks (`rim`, `rimx2`, `rimx3`, `rimx4`, `rimx7`, `rimx8`, `rimx9`) still report failures. The GitHub workflow evidence does not expose their underlying Cloudflare build logs, so their cause is not attributed to this TypeScript change.
 - No SQL migration, Supabase schema, RLS policy, Edge Function, Storage policy, Signal protocol, cryptographic implementation, message wire payload or production database state was changed.
 
-**Current TypeScript boundary:** 25 runtime modules are authored in TypeScript. The source tree still contains 164 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
+**Current TypeScript boundary:** 26 runtime modules are authored in TypeScript. The source tree still contains 163 JavaScript-only modules; the migration is not complete. The TypeScript compiler remains pinned in the `typecheck` script through `npx --package typescript@5.9.3`; adding it as a locked `devDependency` remains a reproducibility task.
 
 **Next slice:** migrate `MessageCommandService` with explicit injected ports and typed operation results, then connect it to the typed repository contract. Preserve runtime validation for all data received from Supabase, storage, realtime, browser APIs and the E2E runtime. Do not change the Signal wire protocol as part of this migration.
 
