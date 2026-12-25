@@ -198,7 +198,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
           const archive = process.argv[2];
           const syncSource = fs.readFileSync('scripts/sync-typescript-runtime.mjs', 'utf8');
-          const modules = syncSource.split('\\n')
+          const modules = syncSource.split(String.fromCharCode(10))
             .filter(line => line.trim().startsWith("['src/"))
             .map(line => { const fields = line.split("'"); return [fields[1], fields[3]]; });
           if (!modules.length) throw new Error('No TypeScript runtime modules found in sync manifest.');
