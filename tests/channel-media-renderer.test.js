@@ -45,3 +45,11 @@ test('supports the legacy single-image field and empty posts', () => {
   assert.match(renderChannelPostMedia({ image_url: 'https://cdn.example.test/legacy.jpg' }), /legacy\.jpg/);
   assert.equal(renderChannelPostMedia({ body: 'text only' }), '');
 });
+
+test('malformed attachment rows never throw or create unsafe markup', () => {
+  const html = renderChannelPostMedia({ media_items: [null, 42, 'not-an-object', { media_url: 'javascript:alert(1)' }] });
+  assert.equal((html.match(/rim-cf-media-unavailable/g) || []).length, 4);
+  assert.doesNotMatch(html, /javascript:|undefined|NaN/);
+  assert.equal(renderChannelPostMedia(null), '');
+  assert.equal(renderChannelPostMedia(undefined), '');
+});
