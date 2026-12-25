@@ -128,7 +128,7 @@ begin
   order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0002');
   v_order_id:=(order_result->>'order_id')::uuid;
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  perform public.rim_market_seller_ship_order(v_order_id);
+  perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-DISPUTE-001','https://track.example.test/dispute');
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_received','The delivery confirmation is disputed by the buyer.');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
