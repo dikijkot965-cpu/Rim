@@ -32,3 +32,10 @@ test('review feed is authenticated, active-product scoped and paginated',()=>{
 test('PostgreSQL fixture applies completion migration and checks inventory, reviews and seller metrics',()=>{
  for(const token of ['20261226120000_rim_market_completion_v1.sql','rim_market_seller_update_stock','rim_market_product_reviews','rim_market_seller_dashboard','buyer was allowed to update seller inventory']) assert.ok(integration.includes(token),'missing '+token);
 });
+
+test('order history exposes whether a completed order already has a verified review',()=>{
+ assert.match(migration,/drop function public\.rim_market_my_orders\(integer\)/);
+ assert.match(migration,/left join rim_private\.marketplace_reviews r on r\.order_id=o\.id/);
+ assert.match(migration,/dispute_reason_code text,review_id uuid/);
+ assert.match(integration,/o\.review_id is not null/);
+});
