@@ -46,3 +46,8 @@ test('replacement order-history RPC has a valid dollar-quoted SQL body',()=>{
  assert.match(migration,/language sql stable security definer set search_path=pg_catalog,auth,rim_private as \$\$/);
  assert.match(migration,/order by o\.created_at desc,o\.id desc limit least\(greatest\(coalesce\(p_limit,50\),1\),100\)\s+\$\$;/);
 });
+
+test('review RPC uses a minimal trusted search path',()=>{
+ assert.doesNotMatch(migration,/set search_path=pg_catalog,auth,public,rim_private/);
+ assert.match(migration,/left join public\.profiles profile/);
+});
