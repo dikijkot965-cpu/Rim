@@ -7,7 +7,7 @@ const [html,controller,migration,app,messageService,zladenConsole,zladenFilters,
  readFile(new URL('src/application/channel-feed-controller.js',root),'utf8'),
  readFile(new URL('supabase/migrations/20261124102503_rim_iteration_178_channel_feed_crossposts.sql',root),'utf8'),
  readFile(new URL('src/app.js',root),'utf8'),
- readFile(new URL('src/application/message-command-service.js',root),'utf8'),
+ readFile(new URL('src/application/message-command-service.ts',root),'utf8'),
  readFile(new URL('src/application/zladen-group-console-controller.js',root),'utf8'),
  readFile(new URL('supabase/migrations/20261124103001_rim_iteration_178_zladen_content_filters.sql',root),'utf8'),
  readFile(new URL('supabase/migrations/20261124103102_rim_iteration_178_zladen_filter_hardening.sql',root),'utf8')
