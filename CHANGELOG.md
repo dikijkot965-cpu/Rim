@@ -1,3 +1,10 @@
+## Unreleased — TypeScript channel publication renderer and malformed-row isolation
+
+- Migrated the Telegram-style channel publication card renderer to strict TypeScript with explicit options and runtime record narrowing.
+- Fixed feed crashes caused by malformed/null publication or reaction rows; invalid rows are now ignored, and malformed dates safely use the existing fallback.
+- Preserved E2E post suppression of plaintext reaction/comment controls, manager-only actions, escaped reaction attributes, date separators and media rendering.
+- Added malformed publication/reaction regressions and compile-time option contracts.
+
 ## Unreleased — TypeScript channel media renderer and malformed-row handling
 
 - Migrated channel media markup generation to strict TypeScript with an explicit post input contract and runtime narrowing for untrusted attachment rows.
