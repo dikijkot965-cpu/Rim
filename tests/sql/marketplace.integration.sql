@@ -84,8 +84,8 @@ begin
   if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'shipment retry was not idempotent'; end if;
   if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.shipping_carrier='RIM Delivery' and o.tracking_number='TRACK-TEST-001' and o.tracking_url='https://track.example.test/001')<>1 then raise exception 'shipment tracking details missing from order history'; end if;
   begin
-    perform public.rim_market_seller_ship_order(v_order_id);
-    raise exception 'seller shipped an order twice';
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'Different Carrier','TRACK-CHANGED','https://track.example.test/changed');
+    raise exception 'seller changed shipment metadata after shipping';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion transition failed'; end if;
@@ -146,6 +146,10 @@ begin
   -- The authorization assertion must execute as the buyer, not as the
   -- administrator who just resolved the dispute above.
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
+  begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'Unauthorized Carrier','TRACK-UNAUTHORIZED','https://track.example.test/unauthorized');
+    raise exception 'buyer was allowed to update seller shipment';
+  exception when insufficient_privilege then null; end;
   begin
     perform public.rim_market_seller_update_stock(v_product_id,99);
     raise exception 'buyer was allowed to update seller inventory';
