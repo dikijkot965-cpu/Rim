@@ -1,5 +1,9 @@
 import { Err, Ok } from '../core/result.js';
 
+function isRecord(value) { return typeof value === 'object' && value !== null; }
+function isIdentifier(value) { return typeof value === 'string' || typeof value === 'number'; }
+function errorText(error) { return error instanceof Error ? error.message : String(error); }
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;',
@@ -33,7 +37,7 @@ export class PinnedMessagesController {
     this.notify = notify;
     this.featureError = featureError || ((msg, err) => {
       this.notify?.(msg);
-      this.logger?.warn?.('pinned.featureError', { msg, error: err?.message || err });
+      this.logger?.warn?.('pinned.featureError', { msg, error: errorText(err) });
     });
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.window = windowRef;
