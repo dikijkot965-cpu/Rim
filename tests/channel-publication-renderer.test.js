@@ -58,7 +58,6 @@ test('escapes reaction emoji attributes and preserves date separators', () => {
   assert.doesNotMatch(html, /data-emoji="🔥" onmouseover=/);
 });
 
-
 test('renders Telegram-like channel message structure with compact attribution and message timestamp', () => {
   const html = renderChannelPublicationList({
     channel,
@@ -75,4 +74,16 @@ test('renders Telegram-like channel message structure with compact attribution a
   assert.match(html, /class="rim-cf-post-edited">изменено/);
   assert.match(html, /aria-label="Публикация канала Новости, автор Автор"/);
   assert.doesNotMatch(html, /rim-cf-post-author/);
+});
+
+test('malformed post and reaction rows are ignored without crashing the feed', () => {
+  const html = renderChannelPublicationList({
+    channel,
+    posts: [null, 42, { id: 'valid', body: 'valid body', created_at: Symbol('invalid-date') }],
+    reactions: [null, 42, { post_id: 'valid', emoji: '🔥' }]
+  });
+  assert.match(html, /valid body/);
+  assert.doesNotMatch(html, /undefined|NaN/);
+  assert.equal(renderChannelPublicationList({ posts: { not: 'an array' } }).includes('Публикаций пока нет'), true);
+  assert.equal(renderChannelPublicationList(null).includes('Публикаций пока нет'), true);
 });
