@@ -10,11 +10,12 @@ export function escapeHtml(value) {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  })[character]);
+  })[character] || character);
 }
 
 export function getReactionCategory(emoji) {
-  const cp = emoji.codePointAt(0);
+  if (typeof emoji !== 'string' || emoji.length === 0) return 'symbols';
+  const cp = emoji.codePointAt(0) ?? 0;
   if (cp >= 0x1F600 && cp <= 0x1F64F || cp >= 0x1F910 && cp <= 0x1F92F || cp >= 0x1F970 && cp <= 0x1F976 || cp >= 0x1F978 && cp <= 0x1F97A) return 'faces';
   if (['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','💕','💖','💗','💓','💞','💘','💝','💟','❣️'].includes(emoji)) return 'hearts';
   if (cp >= 0x1F400 && cp <= 0x1F43F || cp >= 0x1F980 && cp <= 0x1F9AE) return 'animals';
@@ -26,5 +27,9 @@ export function getReactionCategory(emoji) {
 }
 
 export function sum(rows, key) {
-  return (rows || []).reduce((total, row) => total + Number(row?.[key] || 0), 0);
+  const values = Array.isArray(rows) ? rows : [];
+  return values.reduce((total, row) => {
+    const value = typeof row === 'object' && row !== null ? row[key] : undefined;
+    return total + Number(value || 0);
+  }, 0);
 }
