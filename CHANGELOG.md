@@ -1,3 +1,9 @@
+## 2026-12-25 — TypeScript conversation domain
+
+- Migrate pure conversation identity, title, activity ordering, filtering, subtitle and message-preview helpers to strict TypeScript contracts.
+- Preserve existing ordering, search, preview and Russian fallback behavior while retaining the generated JavaScript runtime import surface.
+- Add compile-time checks for conversation fields and date inputs.
+
 ## 2026-12-25 — TypeScript connection-status domain
 
 - Migrate the pure connectivity/transport status resolver to strict TypeScript with closed status and severity unions.
