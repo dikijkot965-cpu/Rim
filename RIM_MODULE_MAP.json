@@ -1202,7 +1202,8 @@
       "docs/FINANCE_EXCHANGE_MARKETPLACE_ITERATION_246.md",
       "docs/CHANNEL_SECURITIES_MARKET_V1.md",
       "docs/adr/ADR-0006-channel-securities-market.md",
-      "docs/USERNAME_EXCHANGE_AUDIT.md"
+      "docs/USERNAME_EXCHANGE_AUDIT.md",
+      "docs/adr/ADR-0007-rim-market-v1-workflows.md"
     ],
     "status": "RIM Market completion staged in PR #115; all marketplace migrations remain unapplied to production.",
     "database_migrations": [
@@ -1489,6 +1490,10 @@
       "production migration and deployment"
     ],
     "rollout": "All three migrations remain under supabase/archive/unapplied. Run the complete disposable PostgreSQL 17 fixture, review live schema/RLS/function parity, then perform a separately approved production rollout. No production DDL or deployment is claimed.",
-    "pull_request": 115
+    "pull_request": 115,
+    "documentation": [
+      "docs/RIM_MARKET_V1.md",
+      "docs/adr/ADR-0007-rim-market-v1-workflows.md"
+    ]
   }
 }
