@@ -198,7 +198,7 @@ export class MessageTimelineController {
       return [];
     });
     const serverRequest = Promise.resolve().then(() => this.repository.getLatest(conversation.id, { limit: this.pageSize }))
-      .then(value => ({ kind: 'result', value }), error => ({ kind: 'error', error }));
+      .then(value => ({ kind: 'result', value }), error => ({ kind: 'error', error: error instanceof Error ? error : new Error(String(error)) }));
     let outcome = null;
     if (!cached) {
       let timer = null;
