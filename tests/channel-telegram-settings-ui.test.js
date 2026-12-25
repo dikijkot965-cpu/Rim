@@ -43,15 +43,15 @@ test('Telegram-style channel feed includes channel search and delegated filterin
 
 test('channel feed preserves Telegram-style navigation and moderation surfaces', async () => {
   const { readFile } = await import('node:fs/promises');
-  const [source, tabPolicy] = await Promise.all([
-    readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8'),
-    readFile(new URL('../src/application/channel-tab-policy.js', import.meta.url), 'utf8')
-  ]);
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const { getChannelTabs, renderChannelTabs } = await import('../src/application/channel-tab-policy.js');
+  const managerLabels = getChannelTabs({ manager: true }).map(tab => tab.label);
   for (const token of ['Публикации', 'Медиа', 'Ссылки', 'О канале', 'Подписчики', 'Администраторы', 'Заявки', 'Отложенные']) {
-    assert.ok(tabPolicy.includes(token), 'missing channel section: ' + token);
+    assert.ok(managerLabels.includes(token), 'missing channel section: ' + token);
   }
-  assert.match(tabPolicy, /role="tablist"/);
-  assert.match(tabPolicy, /aria-selected=/);
+  const markup = renderChannelTabs({ manager: true });
+  assert.match(markup, /role="tablist"/);
+  assert.match(markup, /aria-selected=/);
   for (const action of ['pin', 'edit-post', 'delete-post', 'comments', 'review-request', 'publish-scheduled']) {
     assert.ok(source.includes("case '" + action + "'"), 'missing feed action: ' + action);
   }
