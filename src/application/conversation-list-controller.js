@@ -36,6 +36,8 @@ export class ConversationListController {
     });
     this.renderToken = 0;
     this.loadSequence = 0;
+    this.pendingFirstPaintToken = null;
+    this.pendingFirstPaintUserId = null;
     this.onPeersResolved = null;
   }
 
@@ -57,6 +59,10 @@ export class ConversationListController {
     const user = this.getUser?.();
     const sequence = ++this.loadSequence;
     const userId = user?.id == null ? null : String(user.id);
+    if (this.pendingFirstPaintUserId !== null && this.pendingFirstPaintUserId !== userId) {
+      this.pendingFirstPaintToken = null;
+      this.pendingFirstPaintUserId = null;
+    }
 
     const hasVisibleConversations = Boolean(list?.querySelector?.('[data-conversation-id]'));
     if (list && !hasVisibleConversations) {
@@ -71,6 +77,8 @@ export class ConversationListController {
       }
     }
     if (!user?.id) {
+      this.pendingFirstPaintToken = null;
+      this.pendingFirstPaintUserId = null;
       if (list) list.innerHTML = '<div class="notice">Не удалось определить пользователя.</div>';
       return [];
     }
@@ -78,6 +86,7 @@ export class ConversationListController {
       throw new Error('Conversation list load requires setConversations.');
     }
 
+    let firstPaintToken = null;
     try {
       const result = await this.repository.listForUser(user.id);
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
@@ -97,28 +106,40 @@ export class ConversationListController {
           if (previous?.peer_profile) chat.peer_profile = peer;
         }
       }
-      // Resolve identity and activity before publishing the new projection.
-      // The list receives one stable first paint instead of cycling through
-      // generic labels, fallback previews and replacement avatars.
+      // Publish the membership snapshot once, then hydrate peer identity and
+      // activity concurrently. Realtime refresh/paint requests are held until
+      // both independent reads finish, so no partial list reaches the DOM.
       const renderToken = ++this.renderToken;
-      try {
-        await this.resolveDirectPeers(result.value, userId, renderToken);
-      } catch (error) {
-        this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
-      }
-      if (sequence !== this.loadSequence || renderToken !== this.renderToken
-        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      // Publish only the fully identified list. Realtime callbacks must not
-      // observe an intermediate projection while peer lookup is still pending.
+      firstPaintToken = renderToken;
+      this.pendingFirstPaintToken = renderToken;
+      this.pendingFirstPaintUserId = userId;
       this.setConversations(result.value);
-      if (typeof this.hydrateActivity === 'function') {
-        try { await this.hydrateActivity(); }
+      const peerHydration = (async () => {
+        try { await this.resolveDirectPeers(result.value, userId, renderToken); }
+        catch (error) {
+          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+        }
+      })();
+      const activityHydration = (async () => {
+        if (typeof this.hydrateActivity !== 'function') return;
+        try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
           this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
         }
-      }
+      })();
+      await Promise.all([peerHydration, activityHydration]);
       if (sequence !== this.loadSequence || renderToken !== this.renderToken
-        || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
+        || String(this.getUser?.()?.id ?? '') !== userId) {
+        if (this.pendingFirstPaintToken === renderToken) {
+          this.pendingFirstPaintToken = null;
+          this.pendingFirstPaintUserId = null;
+        }
+        return this.getConversations?.() || [];
+      }
+      if (this.pendingFirstPaintToken === renderToken) {
+        this.pendingFirstPaintToken = null;
+        this.pendingFirstPaintUserId = null;
+      }
       this.paintList();
       this.ensureFavoritesRow();
       await this.refresh({ resolvePeers: false });
@@ -126,6 +147,10 @@ export class ConversationListController {
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       return result.value;
     } catch (error) {
+      if (firstPaintToken !== null && this.pendingFirstPaintToken === firstPaintToken) {
+        this.pendingFirstPaintToken = null;
+        this.pendingFirstPaintUserId = null;
+      }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
       const message = error?.message || String(error);
@@ -141,6 +166,8 @@ export class ConversationListController {
   invalidate() {
     this.loadSequence += 1;
     this.renderToken += 1;
+    this.pendingFirstPaintToken = null;
+    this.pendingFirstPaintUserId = null;
   }
 
   conversationIdFromNode(node) {
@@ -210,6 +237,7 @@ export class ConversationListController {
   }
 
   async refresh({ resolvePeers = true } = {}) {
+    if (this.pendingFirstPaintToken !== null) return this.getConversations?.() || [];
     const token = ++this.renderToken;
     const conversations = this.getConversations?.() || [];
     const user = this.getUser?.();
@@ -297,6 +325,7 @@ export class ConversationListController {
    * sidebar on every preview, unread-count or active-conversation update.
    */
   paintList() {
+    if (this.pendingFirstPaintToken !== null) return;
     const list = this.document?.getElementById?.('chatList');
     if (!list) return;
 
