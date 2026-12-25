@@ -130,3 +130,42 @@ test('E2E outbox marks permanent failures and permits an explicit retry', async 
   assert.equal(rows[0].deliveryState, 'sent');
   service.dispose();
 });
+
+
+test('E2E outbox returns a typed error for an unconvertible scope epoch', async () => {
+  const service = new E2EMessageOutboxService({
+    store: {
+      async putPendingOutgoing() { throw new Error('must not persist an invalid scope'); },
+      async listPendingOutgoing() { return []; },
+      async updateOutgoingDeliveryState() { return false; }
+    },
+    getUser: () => ({ id: 'user-a' }),
+    windowRef: { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} }
+  });
+  const result = await service.enqueueText({
+    conversationId: 'direct-1',
+    body: 'secret',
+    scopeType: 'direct',
+    scopeEpoch: { valueOf() { throw new Error('invalid epoch'); } }
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /invalid epoch/);
+  service.dispose();
+});
+
+
+test('E2E outbox fails explicitly when encrypted local storage is unavailable', async () => {
+  const service = new E2EMessageOutboxService({
+    store: null,
+    getUser: () => ({ id: 'user-a' }),
+    windowRef: { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} }
+  });
+  const flushed = await service.flush();
+  const retried = await service.retry('message-1');
+  const queued = await service.enqueueText({ conversationId: 'direct-1', body: 'secret', scopeType: 'direct', scopeEpoch: 1 });
+  assert.equal(flushed.ok, false);
+  assert.equal(retried.ok, false);
+  assert.equal(queued.ok, false);
+  assert.match(flushed.error.message, /локальное хранилище E2E недоступно/);
+  service.dispose();
+});

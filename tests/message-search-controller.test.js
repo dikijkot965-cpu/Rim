@@ -95,3 +95,37 @@ test('secret chat search fails closed when local history is unavailable', async 
   assert.match(output.innerHTML, /Локальный поиск E2E-истории недоступен/);
   controller.dispose();
 });
+
+
+test('openHit catches repository failures instead of leaking an unhandled rejection', async () => {
+  const notices = [];
+  const input = { value: 'phrase' };
+  const root = { querySelector: () => input, remove() {} };
+  const controller = new MessageSearchController({
+    repository: { async searchInConversation() { throw new Error('search offline'); } },
+    getConversation: () => ({ id: 'c1', is_secret: false, e2e_mode: 'off' }),
+    timeline: {},
+    documentRef: {},
+    windowRef: { toast: message => notices.push(message) }
+  });
+  controller.root = root;
+  await assert.doesNotReject(controller.openHit('m1'));
+  assert.deepEqual(notices, ['search offline']);
+  controller.dispose();
+});
+
+test('openHit ignores results when the active conversation changes during search', async () => {
+  let active = { id: 'c1', is_secret: false, e2e_mode: 'off' };
+  let loaded = 0;
+  const controller = new MessageSearchController({
+    repository: { async searchInConversation() { active = { id: 'c2', is_secret: false, e2e_mode: 'off' }; return { ok: true, value: [{ id: 'm1', body: 'phrase' }] }; } },
+    getConversation: () => active,
+    timeline: { async loadAround() { loaded += 1; } },
+    documentRef: {},
+    windowRef: { toast() {} }
+  });
+  controller.root = { querySelector: () => ({ value: 'phrase' }), remove() {} };
+  await controller.openHit('m1');
+  assert.equal(loaded, 0);
+  controller.dispose();
+});

@@ -45,7 +45,9 @@ export class E2EMessageOutboxService {
     const userId = this.#userId();
     const id = String(conversationId || '');
     const type = String(scopeType || '');
-    const epoch = Number(scopeEpoch);
+    let epoch;
+    try { epoch = Number(scopeEpoch); }
+    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
     const text = String(body ?? '');
     if (!userId || !id || !['direct', 'group'].includes(type) || scopeEpoch == null || !Number.isSafeInteger(epoch) || epoch < 0 || !text.trim() || text.length > 10000) {
       return Err(new Error('Недостаточно проверенных данных для зашифрованной офлайн-очереди.'));
@@ -72,6 +74,7 @@ export class E2EMessageOutboxService {
 
   async flush() {
     if (this.disposed) return Err(new Error('E2E outbox is disposed.'));
+    if (!this.store) return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (this.flushPromise) return this.flushPromise;
     const userId = this.#userId();
     if (!userId) return Err(new Error('Требуется вход в РИМ для отправки E2E-очереди.'));
@@ -159,6 +162,7 @@ export class E2EMessageOutboxService {
   async retry(messageId) {
     const userId = this.#userId();
     if (!userId || !messageId) return Err(new Error('Требуется активный аккаунт и сообщение для повтора.'));
+    if (!this.store) return Err(new Error('Зашифрованное локальное хранилище E2E недоступно.'));
     if (!this.#online()) return Ok({ sent: 0, offline: true });
     try {
       const restored = await this.store.updateOutgoingDeliveryState(String(messageId), 'pending', {
