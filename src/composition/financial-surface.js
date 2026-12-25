@@ -733,9 +733,11 @@ export function bindFinancialSurface({ client, getUser, documentRef = globalThis
     renderMarketplaceProducts(marketplaceProductsCache);
     if(orders.ok)renderMarketplaceOrders(orders.value||[]);
     else {const target=overlay?.querySelector('[data-market-orders]');if(target)target.textContent=marketplaceRpcMessage(orders.error);}
-    const [sellerDashboard,sellerProducts]=await Promise.all([marketplaceService.getSellerDashboard(),marketplaceService.listSellerProducts({limit:50})]);
+    const sellerDashboard=await marketplaceService.getSellerDashboard();
     if(sellerDashboard.ok)renderMarketplaceSellerDashboard(sellerDashboard.value);
     else {const dashboard=overlay?.querySelector('[data-market-seller-dashboard]');if(dashboard)dashboard.textContent=marketplaceRpcMessage(sellerDashboard.error);}
+    const sellerProducts=sellerDashboard.ok&&sellerDashboard.value?.seller?.status==='active'
+      ? await marketplaceService.listSellerProducts({limit:50}) : {ok:true,value:[]};
     if(sellerProducts.ok)renderMarketplaceSellerProducts(sellerProducts.value||[]);
     else {const inventory=overlay?.querySelector('[data-market-seller-products]');if(inventory)inventory.textContent=marketplaceRpcMessage(sellerProducts.error);}
     const [pendingSellers,pendingProducts,pendingDisputes]=await Promise.all([
