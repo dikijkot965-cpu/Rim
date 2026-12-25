@@ -1,3 +1,10 @@
+## Unreleased — TypeScript E2E outbox migration
+
+- Added strict TypeScript contracts for the encrypted E2E offline outbox, including its encrypted local-store port, stable message identity, account scope, send options, auth/relay listeners and browser lock boundary.
+- Guarded scope-epoch conversion so malformed runtime values return a typed error result rather than escaping as an unhandled exception.
+- Kept E2E message persistence on the encrypted IndexedDB store; no plaintext localStorage fallback, SQL changes, Signal wire-format changes or protocol changes were introduced.
+- Extended TypeScript runtime generation and CI regression coverage for E2E outbox account binding, retry, relay reconnect and delivery-state behavior.
+
 ## Unreleased — TypeScript application-service migration
 
 - Added a typed TypeScript source for `MessageCommandService`, including explicit constructor ports for the message repository, current user/conversation accessors, authorization, local message updates, notifications, and refresh callbacks.
