@@ -257,7 +257,7 @@ export class MessageTimelineController {
       return [];
     });
     const serverRequest: Promise<TimelineServerOutcome> = Promise.resolve().then(() => this.repository.getLatest(conversation.id, { limit: this.pageSize }))
-      .then(value => ({ kind: 'result', value }), error => ({ kind: 'error', error }));
+      .then(value => ({ kind: 'result' as const, value }), error => ({ kind: 'error' as const, error: error instanceof Error ? error : new Error(String(error)) }));
     let outcome: TimelineServerOutcome | null = null;
     if (!cached) {
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -285,7 +285,7 @@ export class MessageTimelineController {
       return cached;
     }
     if (!outcome) {
-      let timer = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
       try {
         outcome = await Promise.race([serverRequest, new Promise<{ kind: 'error'; error: Error }>(resolve => {
           timer = setTimeout(() => resolve({ kind: 'error', error: new Error('Сервер переписок не ответил за ' + Math.round(this.requestTimeoutMs / 1000) + ' секунд.') }), this.requestTimeoutMs);
