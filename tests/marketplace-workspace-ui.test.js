@@ -22,6 +22,12 @@ test('marketplace client remains RPC-only',()=>{
  assert.doesNotMatch(repository,/\.from\s*\(/);
 });
 
+test('seller shipment form collects tracking details and clearly labels unverified carrier status',()=>{
+ assert.match(surface,/data-market-ship-form/);
+ assert.match(surface,/trackingNumber/);
+ assert.match(surface,/Статус доставки не подтверждён перевозчиком/);
+ assert.match(surface,/rel=\"noopener noreferrer\"/);
+});
 test('product detail requests cannot overwrite a newer selection after navigation',()=>{
  assert.match(surface,/marketplaceProductDetailsRequestId/);
  assert.match(surface,/requestId!==marketplaceProductDetailsRequestId/);

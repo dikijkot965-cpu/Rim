@@ -1,5 +1,10 @@
 # RIM Market v1 — staged implementation
 
+
+## Seller-provided shipment tracking
+
+The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the staged migration. The migration remains under `supabase/archive/unapplied` until the marketplace rollout gate is approved.
+
 ## Delivered in this iteration
 
 - Seller registration with administrator approval/suspension.

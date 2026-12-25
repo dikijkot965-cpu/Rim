@@ -4,6 +4,7 @@
 \i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
 \i supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
 \i supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql
+\i supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
 
@@ -75,7 +76,13 @@ begin
   if not public.rim_market_seller_update_stock(v_product_id,10) then raise exception 'seller stock update failed'; end if;
   if (select stock_quantity from public.rim_market_seller_list_products(20) where product_id=v_product_id)<>10 then raise exception 'seller inventory view returned wrong stock'; end if;
   if (public.rim_market_seller_dashboard()->'products'->>'active')::integer<2 then raise exception 'seller dashboard omitted active products'; end if;
-  if not public.rim_market_seller_ship_order(v_order_id) then raise exception 'seller shipment transition failed'; end if;
+  begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','http://track.example.test/001');
+    raise exception 'shipment accepted a non-HTTPS tracking URL';
+  exception when invalid_parameter_value then null; end;
+  if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'seller shipment transition failed'; end if;
+  if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'shipment retry was not idempotent'; end if;
+  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.shipping_carrier='RIM Delivery' and o.tracking_number='TRACK-TEST-001' and o.tracking_url='https://track.example.test/001')<>1 then raise exception 'shipment tracking details missing from order history'; end if;
   begin
     perform public.rim_market_seller_ship_order(v_order_id);
     raise exception 'seller shipped an order twice';
@@ -166,6 +173,9 @@ begin
      or has_function_privilege('anon','public.rim_market_product_reviews(uuid,integer,integer)','execute')
      or not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
      or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_seller_ship_order_with_tracking(uuid,text,text,text)','execute')
+     or has_function_privilege('anon','public.rim_market_seller_ship_order_with_tracking(uuid,text,text,text)','execute')
+     or has_function_privilege('authenticated','public.rim_market_seller_ship_order(uuid)','execute')
      or not has_function_privilege('authenticated','public.rim_market_open_dispute(uuid,text,text)','execute')
      or has_function_privilege('anon','public.rim_market_admin_resolve_dispute(uuid,text,text)','execute') then
     raise exception 'marketplace order RPC grants are incorrect';
