@@ -45,7 +45,9 @@ export class E2EMessageOutboxService {
     const userId = this.#userId();
     const id = String(conversationId || '');
     const type = String(scopeType || '');
-    const epoch = Number(scopeEpoch);
+    let epoch;
+    try { epoch = Number(scopeEpoch); }
+    catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
     const text = String(body ?? '');
     if (!userId || !id || !['direct', 'group'].includes(type) || scopeEpoch == null || !Number.isSafeInteger(epoch) || epoch < 0 || !text.trim() || text.length > 10000) {
       return Err(new Error('Недостаточно проверенных данных для зашифрованной офлайн-очереди.'));
