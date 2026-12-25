@@ -174,3 +174,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Channel tab policy is presentation-only. Manager tab visibility does not grant authorization; Supabase RLS and RPC checks remain authoritative.
 - The private-channel plaintext gate remains fail-closed when account/channel context, E2E scope lookup or the scope result cannot be confirmed.
 - Existing JavaScript ESM paths remain available and are regenerated from TypeScript before tests and builds. No SQL or cryptographic behavior changed.
+
+
+## Runtime modernization increment 4.0.0 — typed channel-feed rendering helpers
+
+- HTML escaping, reaction categorization and numeric aggregation now have strict TypeScript contracts.
+- Reaction categorization validates the input before calling `codePointAt`; malformed or missing values safely fall back to `symbols` rather than throwing during feed rendering.
+- Aggregation now ignores non-array inputs and non-record rows while preserving existing numeric-string and null-value semantics.
+- The JavaScript ESM entrypoint remains generated from the TypeScript source. No channel data authorization or storage behavior changed.
