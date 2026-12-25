@@ -115,13 +115,25 @@ export class ConversationRepository {
       ...channelMemberships.value.map(row => row.channel_id),
       ...ownedChannels.value.map(row => row.id)
     ]);
-    const [conversationResponses, channelResponses] = await Promise.all([
+    // Latest channel posts are independent of membership metadata. Fetch them
+    // concurrently and in bounded batches so channels beyond the first 200
+    // still receive an activity preview without adding a sequential round trip.
+    const latestPostsPromise = channelIds.length
+      ? mapBatches(chunks(channelIds, Math.min(this.batchSize, 200)), batch =>
+        this.client.from('channel_posts')
+          .select('id,channel_id,body,image_path,created_at')
+          .in('channel_id', batch)
+          .order('created_at', { ascending: false })
+          .limit(Math.min(500, Math.max(50, batch.length * 3))))
+      : Promise.resolve([]);
+    const [conversationResponses, channelResponses, latestPostsResponse] = await Promise.all([
       mapBatches(chunks(ids, this.batchSize), batch => this.client.from('conversations')
         .select('id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
         .in('id', batch).order('created_at', { ascending: false })),
       mapBatches(chunks(channelIds, this.batchSize), batch => this.client.from('channels')
         .select('id,title,description,username,is_public,created_at,avatar_path,e2e_mode')
-        .in('id', batch))
+        .in('id', batch)),
+      latestPostsPromise
     ]);
     const conversationError = conversationResponses.find(response => response?.error)?.error;
     if (conversationError) return Err(conversationError);
@@ -136,17 +148,15 @@ export class ConversationRepository {
       ...channel, type: 'channel', _rimEntityKind: 'channel', is_private: channel.is_public === false
     }))));
 
+    const latestPostsError = latestPostsResponse.find(response => response?.error)?.error;
+    if (latestPostsError) return Err(latestPostsError);
     if (channelIds.length) {
-      const latestPosts = await this.client.from('channel_posts')
-        .select('id,channel_id,body,image_path,created_at')
-        .in('channel_id', channelIds.slice(0, 200))
-        .order('created_at', { ascending: false })
-        .limit(Math.min(500, Math.max(50, channelIds.length * 3)));
-      if (latestPosts.error) return Err(latestPosts.error);
       const latestByChannel = new Map();
-      for (const post of latestPosts.data || []) {
-        const id = String(post.channel_id);
-        if (!latestByChannel.has(id)) latestByChannel.set(id, post);
+      for (const response of latestPostsResponse) {
+        for (const post of response.data || []) {
+          const id = String(post.channel_id);
+          if (!latestByChannel.has(id)) latestByChannel.set(id, post);
+        }
       }
       for (const channel of conversations) {
         if (channel._rimEntityKind !== 'channel') continue;
