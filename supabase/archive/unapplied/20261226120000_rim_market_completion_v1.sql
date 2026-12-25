@@ -118,7 +118,7 @@ create function public.rim_market_my_orders(p_limit integer default 50)
 returns table(order_id uuid,product_id uuid,product_name text,quantity integer,total_minor_units bigint,currency_code text,status text,
 created_at timestamptz,shipped_at timestamptz,completed_at timestamptz,buyer_user_id uuid,seller_user_id uuid,
 dispute_id uuid,dispute_status text,dispute_reason_code text,review_id uuid)
-language sql stable security definer set search_path=pg_catalog,auth,rim_private as $
+language sql stable security definer set search_path=pg_catalog,auth,rim_private as $$
  select o.id,o.product_id,p.name,o.quantity,o.total_minor_units,o.currency_code,o.status,o.created_at,o.shipped_at,o.completed_at,
  o.buyer_user_id,o.seller_user_id,d.id,d.status,d.reason_code,r.id
  from rim_private.marketplace_orders o
@@ -127,7 +127,7 @@ language sql stable security definer set search_path=pg_catalog,auth,rim_private
  left join rim_private.marketplace_reviews r on r.order_id=o.id
  where o.buyer_user_id=auth.uid() or o.seller_user_id=auth.uid()
  order by o.created_at desc,o.id desc limit least(greatest(coalesce(p_limit,50),1),100)
-$;
+$$;
 revoke all on function public.rim_market_my_orders(integer) from public,anon,authenticated;
 grant execute on function public.rim_market_my_orders(integer) to authenticated;
 
