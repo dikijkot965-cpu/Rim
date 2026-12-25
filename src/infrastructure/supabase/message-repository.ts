@@ -81,10 +81,6 @@ export interface MessageRepositoryClient {
   from(table: 'chat_messages' | 'conversations' | 'message_reactions'): QueryBuilder;
 }
 
-type RepositoryResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: DatabaseError };
-
 function normalizeLimit(value: unknown): number {
   const number = Number(value);
   if (!Number.isFinite(number)) return DEFAULT_PAGE_SIZE;
@@ -98,7 +94,7 @@ function isMessageRow(value: unknown): value is MessageRow {
 }
 
 function rowsFrom(value: unknown): MessageRow[] {
-  return Array.isArray(value) ? value.filter(isMessageRow) : [];
+  return Array.isArray(value) ? value as MessageRow[] : [];
 }
 
 function asDatabaseError(error: unknown): DatabaseError {
@@ -131,17 +127,17 @@ export function messageCursor(message: MessageRow | null | undefined): MessageCu
 }
 
 export function mergeMessageEvent(
-  rows: readonly MessageRow[],
+  rows: MessageRow[],
   payload: MessageEventPayload | null | undefined
 ): MessageRow[] {
   const event = payload?.eventType || payload?.event;
   const record = event === 'DELETE' ? payload?.old : payload?.new;
-  if (!record?.id) return [...rows];
+  if (!record?.id) return rows;
   const index = rows.findIndex(item => String(item.id) === String(record.id));
   if (event === 'DELETE') {
-    return index < 0 ? [...rows] : rows.filter(item => String(item.id) !== String(record.id));
+    return index < 0 ? rows : rows.filter(item => String(item.id) !== String(record.id));
   }
-  if (index < 0) return event === 'INSERT' ? [...rows, record].sort(compareMessages) : [...rows];
+  if (index < 0) return event === 'INSERT' ? [...rows, record].sort(compareMessages) : rows;
   const next = rows.slice();
   next[index] = { ...next[index], ...record };
   return next.sort(compareMessages);
@@ -251,8 +247,8 @@ export class MessageRepository {
     let response: DatabaseResponse;
     try { response = await this.requestWithTimeout(query); } catch (error) { return Err(asDatabaseError(error)); }
     if (response.error) return Err(response.error);
-    if (!isMessageRow(response.data)) return Err(new Error('Сообщение не найдено в этой переписке.'));
-    return Ok(response.data);
+    if (!response.data) return Err(new Error('Сообщение не найдено в этой переписке.'));
+    return Ok(response.data as MessageRow);
   }
 
   async searchInConversation(conversationId: string, rawQuery: string, { limit = 30 }: { readonly limit?: number } = {}) {
@@ -330,7 +326,7 @@ export class MessageRepository {
     }
     const operation: Record<string, unknown> = { ...payload, client_message_id: clientMessageId };
     const defaults: Readonly<Record<string, unknown>> = { body: '', forwarded_hide_sender: false };
-    const matchesOperation = (row: unknown): row is MessageRow => {
+    const matchesOperation = (row: unknown): boolean => {
       if (!row || typeof row !== 'object') return false;
       const record = row as Record<string, unknown>;
       return MUTATION_FIELDS.every(field => {
@@ -354,14 +350,14 @@ export class MessageRepository {
         .select(MESSAGE_FIELDS).maybeSingle());
     } catch (error) { return Err(asDatabaseError(error)); }
     if (response.error) return Err(response.error);
-    if (response.data) return matchesOperation(response.data) ? Ok(response.data) : conflict();
+    if (response.data) return matchesOperation(response.data) ? Ok(response.data as MessageRow) : conflict();
     let existing: DatabaseResponse;
     try {
       existing = await this.requestWithTimeout(this.client.from('chat_messages').select(MESSAGE_FIELDS)
         .eq('sender_id', operation.sender_id).eq('client_message_id', clientMessageId).single());
     } catch (error) { return Err(asDatabaseError(error)); }
     if (existing.error) return Err(existing.error);
-    return matchesOperation(existing.data) ? Ok(existing.data) : conflict();
+    return matchesOperation(existing.data) ? Ok(existing.data as MessageRow) : conflict();
   }
 
   async update(messageId: string, userId: string, body: string, conversationId?: string | null) {
