@@ -1,3 +1,10 @@
+## Unreleased — TypeScript message search migration
+
+- Moved conversation-scoped message search orchestration to strict TypeScript with explicit repository, encrypted local-store and timeline ports.
+- Added request-generation and active-conversation guards so delayed search responses cannot overwrite results for a different conversation or navigate from stale results.
+- Wrapped asynchronous result navigation in an error boundary; search failures now surface through the existing toast/logger path rather than becoming unhandled promise rejections.
+- Preserved local-only E2E search and server-side search for ordinary conversations.
+
 ## Unreleased — TypeScript E2E outbox migration
 
 - Added strict TypeScript contracts for the encrypted E2E offline outbox, including its encrypted local-store port, stable message identity, account scope, send options, auth/relay listeners and browser lock boundary.

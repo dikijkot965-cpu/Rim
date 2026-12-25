@@ -58,6 +58,7 @@ export class MessageSearchController {
     out.innerHTML = '<div class="notice">Поиск…</div>';
     const conversation = this.getConversation?.();
     if (!conversation?.id) { out.innerHTML = '<div class="notice">Переписка уже закрыта.</div>'; return; }
+    const conversationId = String(conversation.id);
     try {
       const protectedScope = conversation.is_secret === true || conversation.e2e_mode === 'required';
       let rows = [];
@@ -69,7 +70,7 @@ export class MessageSearchController {
         if (!result.ok) throw result.error;
         rows = result.value || [];
       }
-      if (sequence !== this.sequence || !this.root) return;
+      if (sequence !== this.sequence || !this.root || String(this.getConversation?.()?.id ?? '') !== conversationId) return;
       out.innerHTML = rows.length ? rows.map(row => {
         const id = row.id || row.messageId;
         const createdAt = row.created_at || new Date(row.timestamp || Date.now()).toISOString();
@@ -78,7 +79,7 @@ export class MessageSearchController {
           '</span><b>' + escapeHtml(row.body || 'Вложение') + '</b></button>';
       }).join('') : '<div class="empty-state">Совпадений не найдено.</div>';
     } catch (error) {
-      if (sequence !== this.sequence || !this.root) return;
+      if (sequence !== this.sequence || !this.root || String(this.getConversation?.()?.id ?? '') !== conversationId) return;
       this.logger?.warn?.('messages.search.failed', { message: error?.message || String(error) });
       out.innerHTML = `<div class="notice">${escapeHtml(error?.message || error)}</div>`;
     }
@@ -86,27 +87,31 @@ export class MessageSearchController {
 
   async openHit(messageId) {
     const conversation = this.getConversation?.();
-    if (!conversation?.id || !messageId) return;
-    const query = String(this.root?.querySelector?.('#rimConversationSearchInput')?.value || '').trim();
+    if (!conversation?.id || !messageId || !this.root) return;
+    const sequence = this.sequence;
+    const conversationId = String(conversation.id);
+    const query = String(this.root.querySelector?.('#rimConversationSearchInput')?.value || '').trim();
     const protectedScope = conversation.is_secret === true || conversation.e2e_mode === 'required';
-    let target;
-    if (protectedScope) {
-      const rows = await this.e2eMessageStore?.searchConversation?.(conversation.id, query, { limit: 500 }) || [];
-      const match = rows.find(item => String(item.messageId || item.id) === String(messageId));
-      if (match) target = {
-        id: String(match.messageId || match.id),
-        conversation_id: String(match.conversationId || conversation.id),
-        created_at: new Date(Number(match.timestamp || Date.now())).toISOString(),
-        _rimLocalOnly: true
-      };
-    } else {
-      const results = await this.repository.searchInConversation(conversation.id, query, { limit: 30 });
-      if (!results.ok) { this.window?.toast?.(results.error?.message || 'Не удалось открыть найденное сообщение.'); return; }
-      target = (results.value || []).find(item => String(item.id) === String(messageId));
-    }
-    if (!target) { this.window?.toast?.('Сообщение больше недоступно в локальной истории.'); return; }
     try {
+      let target;
+      if (protectedScope) {
+        const rows = await this.e2eMessageStore?.searchConversation?.(conversation.id, query, { limit: 500 }) || [];
+        const match = rows.find(item => String(item.messageId || item.id) === String(messageId));
+        if (match) target = {
+          id: String(match.messageId || match.id),
+          conversation_id: String(match.conversationId || conversation.id),
+          created_at: new Date(Number(match.timestamp || Date.now())).toISOString(),
+          _rimLocalOnly: true
+        };
+      } else {
+        const results = await this.repository.searchInConversation(conversation.id, query, { limit: 30 });
+        if (!results.ok) throw results.error || new Error('Не удалось открыть найденное сообщение.');
+        target = (results.value || []).find(item => String(item.id) === String(messageId));
+      }
+      if (sequence !== this.sequence || !this.root || String(this.getConversation?.()?.id ?? '') !== conversationId) return;
+      if (!target) { this.window?.toast?.('Сообщение больше недоступно в локальной истории.'); return; }
       await this.timeline.loadAround(target);
+      if (sequence !== this.sequence || !this.root || String(this.getConversation?.()?.id ?? '') !== conversationId) return;
       this.close();
       const selector = `.message[data-id="${this.window?.CSS?.escape ? this.window.CSS.escape(messageId) : String(messageId).replace(/[^a-zA-Z0-9_-]/g, '')}"]`;
       const node = this.document.querySelector(selector);
@@ -114,6 +119,7 @@ export class MessageSearchController {
       node?.classList?.add('rim-search-hit-active');
       setTimeout(() => node?.classList?.remove('rim-search-hit-active'), 2200);
     } catch (error) {
+      if (sequence !== this.sequence || !this.root || String(this.getConversation?.()?.id ?? '') !== conversationId) return;
       this.logger?.warn?.('messages.search.open_hit.failed', { message: error?.message || String(error) });
       this.window?.toast?.(error?.message || 'Не удалось перейти к сообщению.');
     }
