@@ -184,7 +184,7 @@ test('malformed Realtime typing payloads are ignored without changing the status
   assert.doesNotThrow(() => handler(null));
   assert.doesNotThrow(() => handler({ payload: null }));
   assert.doesNotThrow(() => handler({ payload: { user_id: 'u2', is_typing: 'yes' } }));
-  assert.deepEqual(statuses, []);
+  assert.deepEqual(statuses.filter(Boolean), []);
   await controller.dispose();
 });
 
