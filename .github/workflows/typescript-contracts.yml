@@ -49,7 +49,6 @@ on:
       - "tests/read-receipt-controller.test.js"
       - "tests/connection-status-controller.test.js"
       - "tests/peer-avatar-service.test.js"
-      - "tests/peer-avatar-service.test.js"
       - "tests/typing-presence-controller.test.js"
       - "tests/typing-presence-transport-recovery.test.js"
       - "tests/conversation-shell-controller.test.js"
