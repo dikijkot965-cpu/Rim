@@ -447,7 +447,14 @@ if (!fs.existsSync(mapPath)) {
 } else {
   let moduleMap;
   try {
-    moduleMap = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+    const moduleMapSource = fs.readFileSync(mapPath, 'utf8');
+    const iterationKeys = [...moduleMapSource.matchAll(/^  "(iteration_\d+)"\s*:/gm)].map(match => match[1]);
+    const seenIterationKeys = new Set();
+    for (const key of iterationKeys) {
+      if (seenIterationKeys.has(key)) report(`Duplicate top-level architecture iteration key: ${key}`);
+      seenIterationKeys.add(key);
+    }
+    moduleMap = JSON.parse(moduleMapSource);
   } catch (error) {
     report(`Invalid RIM_MODULE_MAP.json: ${error.message}`);
   }

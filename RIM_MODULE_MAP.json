@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.255",
+  "version": "4.1.8-iteration.256",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1225,7 +1225,7 @@
     "realtime_table": "public.rim_security_quote_ticks",
     "rollout": "Requires passing isolated PostgreSQL 17 CI and a reviewed live schema/RLS/function diff before production application."
   },
-  "iteration_248": {
+  "iteration_248_channel_securities_market": {
     "title": "Channel securities market v1",
     "status": "staged_not_production_applied",
     "migration": "20261217150000_rim_channel_securities_market_v1.sql",
@@ -1356,7 +1356,7 @@
     "supabase/functions/telegram-auth/index.ts",
     "supabase/functions/telegram-channel-bridge/index.ts"
   ],
-  "iteration_248": {
+  "iteration_248_zlydya_runtime": {
     "title": "Zlydya Russian-first command runtime, threaded replies, onboarding and analytics",
     "status": "production_applied_ci_passed",
     "migrations": [
@@ -1445,5 +1445,9 @@
     "typescript_privacy_settings": "PrivacySettingsService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; local storage, Supabase user_settings/profiles boundaries and save results are typed, malformed persisted values normalize safely, and storage/logger failures cannot mask local updates.",
     "release_version": "4.1.8-iteration.255",
     "compatibility": "No database schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
+  },
+  "iteration_256": {
+    "architecture_map_integrity": "Resolved duplicate top-level iteration_248 keys by assigning descriptive unique identifiers to both existing records. Both records and their nested migration/source metadata remain intact. Added a project-check guard that rejects duplicate top-level iteration keys.",
+    "release_version": "4.1.8-iteration.256"
   }
 }
