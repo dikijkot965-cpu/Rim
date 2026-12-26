@@ -1,6 +1,15 @@
+function isRecord(value) {
+  return typeof value === 'object' && value !== null;
+}
+function hasIdentifier(value) {
+  return (typeof value === 'string' || typeof value === 'number') && String(value).trim() !== '';
+}
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
 function isMissingPresenceRpc(error) {
-  const code = String(error?.code || '').toUpperCase();
-  const message = String(error?.message || error || '');
+  const code = String(isRecord(error) ? error.code || '' : '').toUpperCase();
+  const message = String(isRecord(error) ? error.message || '' : error || '');
   return code === 'PGRST202' || code === '42883'
     || /could not find the function|function .* does not exist|schema cache.*rim_touch_own_presence/i.test(message);
 }
@@ -21,7 +30,7 @@ export class OwnPresenceController {
     this.client = client;
     this.getUser = getUser;
     this.logger = logger;
-    this.intervalMs = intervalMs;
+    this.intervalMs = Number.isFinite(intervalMs) && intervalMs > 0 ? Math.max(1000, Math.floor(intervalMs)) : 60000;
     this.document = documentRef;
     this.window = windowRef;
     this.timer = null;
@@ -30,43 +39,65 @@ export class OwnPresenceController {
     this.networkBound = false;
     this.disposed = false;
     this.visibilityHandler = null;
-    this.networkHandler = () => {
-      if (this.window?.navigator?.onLine !== false) void this.touch();
-    };
+    this.networkHandler = () => { void this.touch(); };
     this.legacyFallbackWarned = false;
     this.presenceRpcUnavailable = false;
+    this.lifecycleSequence = 0;
+  }
+
+  #warn(event, context) {
+    try { this.logger?.warn?.(event, context); } catch { /* logging must not reject heartbeat */ }
+  }
+
+  #isCurrentSession(client, userId, generation) {
+    if (this.disposed || this.lifecycleSequence !== generation || this.client !== client) return false;
+    try { return String(this.getUser?.()?.id ?? '') === userId; }
+    catch { return false; }
   }
 
   async touch() {
     if (this.disposed) return;
     if (this.busy) {
-      // Coalesce overlapping triggers into one retry after the active request settles.
       this.pendingTouch = true;
       return;
     }
-    const user = this.getUser?.();
-    if (!this.client || !user?.id) return;
-    if (this.document?.visibilityState === 'hidden') return;
-    if (this.window?.navigator?.onLine === false) return;
 
+    const client = this.client;
+    let user;
+    try { user = this.getUser?.(); }
+    catch (error) {
+      this.#warn('presence.own.touch.failed', { message: errorMessage(error), stage: 'get_user' });
+      return;
+    }
+    if (!client || !user || !hasIdentifier(user.id)) return;
+    try {
+      if (this.document?.visibilityState === 'hidden') return;
+      if (this.window?.navigator?.onLine === false) return;
+    } catch (error) {
+      this.#warn('presence.own.touch.failed', { message: errorMessage(error), stage: 'environment' });
+      return;
+    }
+
+    const userId = String(user.id);
+    const generation = this.lifecycleSequence;
     this.busy = true;
     try {
       if (this.presenceRpcUnavailable) {
-        await this.#legacyHeartbeatFallback(user.id);
+        await this.#legacyHeartbeatFallback(client, userId, undefined, generation);
       } else {
-        const { error } = await this.client.rpc('rim_touch_own_presence');
+        const { error } = await client.rpc('rim_touch_own_presence');
         if (error && isMissingPresenceRpc(error)) {
           this.presenceRpcUnavailable = true;
-          await this.#legacyHeartbeatFallback(user.id, error);
+          if (this.#isCurrentSession(client, userId, generation)) await this.#legacyHeartbeatFallback(client, userId, error, generation);
         } else if (error) {
-          this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+          this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
         }
       }
     } catch (error) {
       if (isMissingPresenceRpc(error)) {
         this.presenceRpcUnavailable = true;
-        await this.#legacyHeartbeatFallback(user.id, error);
-      } else this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
+        if (this.#isCurrentSession(client, userId, generation)) await this.#legacyHeartbeatFallback(client, userId, error, generation);
+      } else this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
     } finally {
       this.busy = false;
       if (this.pendingTouch) {
@@ -76,38 +107,37 @@ export class OwnPresenceController {
     }
   }
 
-  async #legacyHeartbeatFallback(userId, rpcError) {
+  async #legacyHeartbeatFallback(client, userId, rpcError, generation) {
     try {
-      const { error } = await this.client
-        .from('profiles')
+      if (!this.#isCurrentSession(client, userId, generation)) return;
+      const { error } = await client.from('profiles')
         .update({ last_seen_at: new Date().toISOString() })
         .eq('id', userId);
       if (error) {
-        this.logger?.warn?.('presence.own.touch.failed', { message: error.message });
+        this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
         return;
       }
       if (!this.legacyFallbackWarned) {
         this.legacyFallbackWarned = true;
-        this.logger?.warn?.('presence.own.touch.legacy_fallback_active', {
+        this.#warn('presence.own.touch.legacy_fallback_active', {
           reason: 'server_rpc_not_installed',
-          message: rpcError?.message || 'rim_touch_own_presence is not installed'
+          message: isRecord(rpcError) ? String(rpcError.message || 'rim_touch_own_presence is not installed') : (rpcError ? errorMessage(rpcError) : 'rim_touch_own_presence is not installed')
         });
       }
     } catch (error) {
-      this.logger?.warn?.('presence.own.touch.failed', { message: error?.message });
+      this.#warn('presence.own.touch.failed', { message: errorMessage(error), stage: 'legacy_fallback' });
     }
   }
 
   start() {
     if (this.disposed) return;
+    this.lifecycleSequence += 1;
     this.stopTimerOnly();
     void this.touch();
     this.timer = setInterval(() => { void this.touch(); }, this.intervalMs);
     if (this.document && !this.visibilityHandler) {
-      this.visibilityHandler = () => {
-        if (this.document.visibilityState === 'visible') void this.touch();
-      };
-      this.document.addEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = () => { void this.touch(); };
+      this.document.addEventListener?.('visibilitychange', this.visibilityHandler);
     }
     if (this.window?.addEventListener && !this.networkBound) {
       this.window.addEventListener('online', this.networkHandler);
@@ -116,18 +146,18 @@ export class OwnPresenceController {
   }
 
   stopTimerOnly() {
-    if (this.timer) {
+    if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
     }
   }
 
   stop() {
-    // A sign-out or explicit stop must cancel any coalesced follow-up heartbeat.
+    this.lifecycleSequence += 1;
     this.pendingTouch = false;
     this.stopTimerOnly();
     if (this.document && this.visibilityHandler) {
-      this.document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.document.removeEventListener?.('visibilitychange', this.visibilityHandler);
       this.visibilityHandler = null;
     }
     if (this.networkBound) {
@@ -137,6 +167,7 @@ export class OwnPresenceController {
   }
 
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     this.stop();
   }

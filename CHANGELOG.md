@@ -1,3 +1,11 @@
+## 2026-12-26 — TypeScript own-presence controller migration
+
+- Migrate the authenticated-user heartbeat controller to strict TypeScript and preserve the generated JavaScript ESM runtime entrypoint.
+- Guard session/environment adapter failures and contain logger exceptions so visibility/network callbacks cannot create unhandled rejections.
+- Revalidate authenticated identity, client and lifecycle generation before invoking the temporary legacy profile-update fallback when the RPC is missing; sign-out/stop and disposal invalidate in-flight fallbacks.
+- Keep the server-authoritative RPC as the normal path; direct profile updates remain limited to the explicit missing-RPC compatibility fallback.
+- Add compile-time adapter contracts, account-switch/disposal/stop regressions, ADR and CI coverage.
+
 ## 2026-12-26 — TypeScript conversation shell controller migration
 
 - Clear active shell state and cancel long-press timers when returning to the chat list; preserve suppression after a completed long-press when the pointer is cancelled.

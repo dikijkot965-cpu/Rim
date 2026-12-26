@@ -22,6 +22,7 @@ const modules = [
   ['src/application/typing-presence-controller.ts', 'src/application/typing-presence-controller.js'],
   ['src/application/conversation-open-service.ts', 'src/application/conversation-open-service.js'],
   ['src/application/conversation-shell-controller.ts', 'src/application/conversation-shell-controller.js'],
+  ['src/application/own-presence-controller.ts', 'src/application/own-presence-controller.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
