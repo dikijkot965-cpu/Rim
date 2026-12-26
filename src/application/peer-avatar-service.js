@@ -93,7 +93,8 @@ export class PeerAvatarService {
             }))
           };
         }
-        for (const item of result.data || []) {
+        const items = Array.isArray(result) ? result : result.data || [];
+        for (const item of items) {
           if (item.path) resolved.set(String(item.path), item.signedUrl || "");
         }
       } catch (error) {
