@@ -504,6 +504,9 @@ export class MessageCommandService {
       if (!policy.ok) return policy;
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
+      if (String(this.getUser?.()?.id || '') !== String(user.id)) {
+        return Err(new Error('Аккаунт изменился во время подготовки отправки. Сообщение не отправлено.'));
+      }
       const result = await this.repository.insert({
         conversation_id: conversation.id, sender_id: user.id, body: '', sticker_id: value,
         ...(topicId ? { topic_id: topicId } : {})
