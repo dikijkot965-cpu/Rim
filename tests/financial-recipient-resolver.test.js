@@ -50,3 +50,10 @@ test('a profile without a valid UUID is rejected', async () => {
   });
   await assert.rejects(() => resolver.resolve('@russia'), /UUID/);
 });
+
+test('an empty successful lookup returns a controlled missing-profile error', async () => {
+  const resolver = new FinancialRecipientResolver({
+    profileRepository: { getByUsername: async () => ({ ok: true, value: undefined }) }
+  });
+  await assert.rejects(() => resolver.resolve('@russia'), /Профиль получателя не найден/);
+});
