@@ -1312,3 +1312,6 @@ body[data-theme="new-year"] {
   #rimChannelFull .rim-cf-admin-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
   #rimChannelFull .rim-cf-admin-actions button { flex:1 1 calc(50% - 6px)!important; }
 }
+
+#rimChannelFull .rim-cf-admin-panel[hidden],
+#rimChannelFull .rim-cf-admin-panel-host[hidden] { display:none!important; }
