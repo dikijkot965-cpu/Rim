@@ -109,3 +109,50 @@ test('urlFor batches concurrent avatar paths into one signed-URL request and ded
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].paths, ['users/a.png', 'users/b.png']);
 });
+
+test('dispose settles an in-flight signed URL request and prevents cache repopulation', async () => {
+  let complete;
+  const service = new PeerAvatarService({
+    storage: {
+      from: () => ({
+        createSignedUrls: () => new Promise(resolve => { complete = resolve; })
+      })
+    }
+  });
+  const pending = service.urlFor({ avatar_path: 'users/pending.png' });
+  await Promise.resolve();
+  assert.equal(typeof complete, 'function');
+  service.dispose();
+  assert.equal(await pending, null);
+  complete({ data: [{ path: 'users/pending.png', signedUrl: 'https://cdn.example/stale.png' }] });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(service.cache.size, 0);
+  assert.equal(await service.urlFor({ avatar_path: 'users/pending.png' }), null);
+});
+
+test('dispose before the scheduled batch flush settles queued requests without storage access', async () => {
+  let storageCalls = 0;
+  const service = new PeerAvatarService({
+    storage: { from: () => { storageCalls += 1; return {}; } }
+  });
+  const pending = service.urlFor({ avatar_path: 'users/queued.png' });
+  service.dispose();
+  assert.equal(await pending, null);
+  await Promise.resolve();
+  assert.equal(storageCalls, 0);
+});
+
+test('urlFor accepts a raw signed URL batch result from a structural storage adapter', async () => {
+  const service = new PeerAvatarService({
+    storage: {
+      from: () => ({
+        createSignedUrls: async paths => paths.map(path => ({
+          path,
+          signedUrl: `https://cdn.example/raw/${path}`
+        }))
+      })
+    }
+  });
+  assert.equal(await service.urlFor({ avatar_path: 'users/raw.png' }), 'https://cdn.example/raw/users/raw.png');
+});
