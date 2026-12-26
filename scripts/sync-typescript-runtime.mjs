@@ -36,6 +36,7 @@ const modules = [
   ['src/application/community-creation-service.ts', 'src/application/community-creation-service.js'],
   ['src/application/appearance-preferences-service.ts', 'src/application/appearance-preferences-service.js'],
   ['src/application/block-list-service.ts', 'src/application/block-list-service.js'],
+  ['src/application/notification-preferences-service.ts', 'src/application/notification-preferences-service.js'],
   ['src/application/member-card-controller.ts', 'src/application/member-card-controller.js'],
   ['src/application/navigation-section-controller.ts', 'src/application/navigation-section-controller.js'],
   ['src/application/reply-target-controller.ts', 'src/application/reply-target-controller.js'],
