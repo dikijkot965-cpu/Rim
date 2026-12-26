@@ -48,7 +48,6 @@
       "src/application/auth-form-controller.js",
       "src/application/avatar-image-processor.js",
       "src/application/banking-service.js",
-      "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
       "src/application/central-bank-policy-service.js",
