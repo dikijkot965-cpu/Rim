@@ -1,42 +1,64 @@
-import { Err, Ok } from '../core/result.js';
-
-const THEME_KEY = 'rim_theme';
-const LANGUAGE_KEY = 'rim_language';
-const ALLOWED_LANGUAGES = ['ru','be','pl','fi','en'];
+import { Err, Ok } from "../core/result.js";
+const THEME_KEY = "rim_theme";
+const LANGUAGE_KEY = "rim_language";
+const ALLOWED_LANGUAGES = ["ru", "be", "pl", "fi", "en"];
 const ALLOWED_THEMES = Object.freeze([
-  'imperial',
-  'dark',
-  'light',
-  'halloween',
-  'halloween-imperial',
-  'new-year'
+  "imperial",
+  "dark",
+  "light",
+  "halloween",
+  "halloween-imperial",
+  "new-year"
 ]);
 const THEME_COLORS = Object.freeze({
-  imperial: '#17130e',
-  dark: '#101216',
-  light: '#f1f2f5',
-  halloween: '#160e20',
-  'halloween-imperial': '#100d19',
-  'new-year': '#101b2a'
+  imperial: "#17130e",
+  dark: "#101216",
+  light: "#f1f2f5",
+  halloween: "#160e20",
+  "halloween-imperial": "#100d19",
+  "new-year": "#101b2a"
 });
-// DB CHECK historically allows halloween but not halloween-imperial.
 const DB_THEME_ALIAS = Object.freeze({
-  'halloween-imperial': 'halloween',
-  'new-year': 'imperial'
+  "halloween-imperial": "halloween",
+  "new-year": "imperial"
 });
-
-/**
- * Theme + language preference boundary.
- * Applies DOM theme tokens and optionally upserts user_settings.
- */
-export class AppearancePreferencesService {
+const LANGUAGE_LABELS = Object.freeze({
+  ru: { chats: "\u0427\u0430\u0442\u044B", channels: "\u041A\u0430\u043D\u0430\u043B\u044B", music: "\u041C\u0443\u0437\u044B\u043A\u0430", search: "\u041F\u043E\u0438\u0441\u043A", message: "\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435" },
+  be: { chats: "\u0427\u0430\u0442\u044B", channels: "\u041A\u0430\u043D\u0430\u043B\u044B", music: "\u041C\u0443\u0437\u044B\u043A\u0430", search: "\u041F\u043E\u0448\u0443\u043A", message: "\u041F\u0430\u0432\u0435\u0434\u0430\u043C\u043B\u0435\u043D\u043D\u0435" },
+  en: { chats: "Chats", channels: "Channels", music: "Music", search: "Search", message: "Message" },
+  pl: { chats: "Czaty", channels: "Kana\u0142y", music: "Muzyka", search: "Szukaj", message: "Wiadomo\u015B\u0107" },
+  fi: { chats: "Keskustelut", channels: "Kanavat", music: "Musiikki", search: "Haku", message: "Viesti" }
+});
+function isTheme(value) {
+  return ALLOWED_THEMES.includes(value);
+}
+function isLanguage(value) {
+  return ALLOWED_LANGUAGES.includes(value);
+}
+function toError(value) {
+  if (value instanceof Error) return value;
+  if (value && typeof value === "object" && "message" in value) {
+    return new Error(String(value.message));
+  }
+  return new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0432\u044B\u043F\u043E\u043B\u043D\u0438\u0442\u044C \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u044E \u0441 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u043C\u0438 \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F.");
+}
+class AppearancePreferencesService {
+  client;
+  getUser;
+  document;
+  window;
+  storage;
+  notify;
+  applyLanguageLabels;
+  logger;
   constructor({
     client,
     getUser,
     documentRef = globalThis.document,
     windowRef = globalThis.window,
     storage = globalThis.localStorage,
-    notify = () => {},
+    notify = () => {
+    },
     applyLanguageLabels = null,
     logger = null
   } = {}) {
@@ -49,125 +71,127 @@ export class AppearancePreferencesService {
     this.applyLanguageLabels = applyLanguageLabels;
     this.logger = logger;
   }
-
   getTheme() {
     try {
-      return this.storage?.getItem?.(THEME_KEY)
-        || this.window?.currentTheme
-        || 'imperial';
+      const stored = this.storage?.getItem?.(THEME_KEY);
+      const current = this.window?.currentTheme;
+      return stored && isTheme(stored) ? stored : current && isTheme(current) ? current : "imperial";
     } catch {
-      return 'imperial';
+      return "imperial";
     }
   }
-
   getLanguage() {
     try {
-      return this.window?.currentLanguage
-        || this.storage?.getItem?.(LANGUAGE_KEY)
-        || 'ru';
+      const current = this.window?.currentLanguage;
+      const stored = this.storage?.getItem?.(LANGUAGE_KEY);
+      return current && isLanguage(current) ? current : stored && isLanguage(stored) ? stored : "ru";
     } catch {
-      return 'ru';
+      return "ru";
     }
   }
-
   applyTheme(theme = this.getTheme()) {
-    let value = String(theme || 'imperial');
-    if (!ALLOWED_THEMES.includes(value)) value = 'imperial';
-    try { this.window.currentTheme = value; } catch { /* ignore */ }
-    try { this.storage?.setItem?.(THEME_KEY, value); } catch { /* ignore */ }
+    const raw = String(theme || "imperial");
+    const value = isTheme(raw) ? raw : "imperial";
+    try {
+      if (this.window) this.window.currentTheme = value;
+    } catch {
+    }
+    try {
+      this.storage?.setItem?.(THEME_KEY, value);
+    } catch {
+    }
     try {
       if (this.document?.body) this.document.body.dataset.theme = value;
       if (this.document?.documentElement?.style) {
         this.document.documentElement.style.backgroundColor = THEME_COLORS[value] || THEME_COLORS.imperial;
       }
-    } catch { /* ignore */ }
+    } catch {
+    }
     const systemBarColor = THEME_COLORS[value] || THEME_COLORS.imperial;
     try {
       const meta = this.document?.querySelector?.('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', systemBarColor);
-    } catch { /* ignore */ }
-    try { this.window?.RIMNativeTheme?.setSystemBars?.(systemBarColor, value === 'light'); } catch { /* native bridge is optional in browser/PWA */ }
+      if (meta) meta.setAttribute?.("content", systemBarColor);
+    } catch {
+    }
+    try {
+      this.window?.RIMNativeTheme?.setSystemBars?.(systemBarColor, value === "light");
+    } catch {
+    }
     return value;
   }
-
   applyLanguage(language = this.getLanguage()) {
-    const value = String(language || 'ru');
-    try { this.window.currentLanguage = value; } catch { /* ignore */ }
-    try { this.storage?.setItem?.(LANGUAGE_KEY, value); } catch { /* ignore */ }
-    try { this.applyLanguageLabels?.(value); } catch { /* ignore */ }
-    // Fallback tab labels if no i18n helper is wired.
+    const value = String(language || "ru");
     try {
-      const map = {
-        ru: { chats: 'Чаты', channels: 'Каналы', music: 'Музыка', search: 'Поиск', message: 'Сообщение' },
-        be: { chats: 'Чаты', channels: 'Каналы', music: 'Музыка', search: 'Пошук', message: 'Паведамленне' },
-        en: { chats: 'Chats', channels: 'Channels', music: 'Music', search: 'Search', message: 'Message' },
-        pl: { chats: 'Czaty', channels: 'Kanały', music: 'Muzyka', search: 'Szukaj', message: 'Wiadomość' },
-        fi: { chats: 'Keskustelut', channels: 'Kanavat', music: 'Musiikki', search: 'Haku', message: 'Viesti' }
-      };
-      const labels = map[value] || map.ru;
+      if (this.window) this.window.currentLanguage = value;
+    } catch {
+    }
+    try {
+      this.storage?.setItem?.(LANGUAGE_KEY, value);
+    } catch {
+    }
+    try {
+      this.applyLanguageLabels?.(value);
+    } catch {
+    }
+    try {
+      const labels = LANGUAGE_LABELS[value] || LANGUAGE_LABELS.ru;
       const set = (id, text) => {
         const node = this.document?.getElementById?.(id);
         if (node) node.textContent = text;
       };
-      set('tabChats', labels.chats);
-      set('tabChannels', labels.channels);
-      set('tabMusic', labels.music);
-      const search = this.document?.getElementById?.('chatSearch');
+      set("tabChats", labels.chats);
+      set("tabChannels", labels.channels);
+      set("tabMusic", labels.music);
+      const search = this.document?.getElementById?.("chatSearch");
       if (search) search.placeholder = labels.search;
-      const input = this.document?.getElementById?.('messageInput');
+      const input = this.document?.getElementById?.("messageInput");
       if (input) input.placeholder = labels.message;
-    } catch { /* ignore */ }
+    } catch {
+    }
     return value;
   }
-
   async saveSettings() {
     const user = this.getUser?.();
     const theme = this.getTheme();
     const language = this.getLanguage();
     if (!user?.id) return Ok({ synced: false, theme, language });
-
+    if (!this.client) return Err(new Error("Supabase client \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D. \u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435."));
     const dbTheme = DB_THEME_ALIAS[theme] || theme;
     try {
-      const { error } = await this.client.from('user_settings').upsert({
+      const { error } = await this.client.from("user_settings").upsert({
         user_id: user.id,
         theme: dbTheme,
         theme_preference: theme,
         language,
-        updated_at: new Date().toISOString()
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
       });
       if (error) {
-        this.notify(`Не удалось сохранить настройки: ${error.message}`);
+        this.notify(`\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438: ${error.message}`);
         return Err(error);
       }
       return Ok({ synced: true, theme, language, dbTheme });
     } catch (error) {
-      this.logger?.warn?.('appearance.save.failed', { message: error?.message });
-      return Err(error);
+      this.logger?.warn?.("appearance.save.failed", { message: toError(error).message });
+      return Err(toError(error));
     }
   }
-
   async changeTheme(value) {
-    if (!ALLOWED_THEMES.includes(String(value))) {
-      return Err(new Error('Неизвестная тема.'));
-    }
+    if (!isTheme(String(value))) return Err(new Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u0442\u0435\u043C\u0430."));
     this.applyTheme(value);
     return this.saveSettings();
   }
-
   async changeLanguage(value) {
-    let language = String(value || '').trim();
-    if (!language) return Err(new Error('Не указан язык.'));
-    if (language === 'uk' || language === 'kk') language = 'ru';
-    if (!ALLOWED_LANGUAGES.includes(language)) language = 'ru';
+    let language = String(value || "").trim();
+    if (!language) return Err(new Error("\u041D\u0435 \u0443\u043A\u0430\u0437\u0430\u043D \u044F\u0437\u044B\u043A."));
+    if (language === "uk" || language === "kk") language = "ru";
+    if (!isLanguage(language)) language = "ru";
     this.applyLanguage(language);
     return this.saveSettings();
   }
-
   bootstrap() {
     this.applyTheme(this.getTheme());
     this.applyLanguage(this.getLanguage());
   }
-
   /**
    * Hydrate theme/language from user_settings (server), then apply.
    * Falls back to local storage values when offline or row missing.
@@ -176,39 +200,38 @@ export class AppearancePreferencesService {
     const user = this.getUser?.();
     if (!user?.id || !this.client) {
       this.bootstrap();
-      return Ok({ source: 'local', theme: this.getTheme(), language: this.getLanguage() });
+      return Ok({ source: "local", theme: this.getTheme(), language: this.getLanguage() });
     }
     try {
-      const { data, error } = await this.client
-        .from('user_settings')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const { data, error } = await this.client.from("user_settings").select("*").eq("user_id", user.id).maybeSingle();
       if (error) {
-        this.logger?.warn?.('appearance.load.failed', { message: error.message });
+        this.logger?.warn?.("appearance.load.failed", { message: error.message });
         this.bootstrap();
         return Err(error);
       }
       if (data) {
-        let theme = data.theme_preference || data.theme || 'imperial';
+        let themeValue = data.theme_preference || data.theme || "imperial";
         const localTheme = this.storage?.getItem?.(THEME_KEY);
+        let theme = String(themeValue);
         if (!data.theme_preference && localTheme && DB_THEME_ALIAS[localTheme] === theme) theme = localTheme;
-        if (theme === 'halloween' && localTheme === 'halloween-imperial') theme = 'halloween-imperial';
-        if (!ALLOWED_THEMES.includes(theme)) theme = 'imperial';
-        let language = data.language || 'ru';
-        if (language === 'uk' || language === 'kk') language = 'ru';
-        if (!ALLOWED_LANGUAGES.includes(language)) language = 'ru';
-        this.applyTheme(theme);
-        this.applyLanguage(language);
-        return Ok({ source: 'server', theme, language });
+        if (theme === "halloween" && localTheme === "halloween-imperial") theme = "halloween-imperial";
+        const resolvedTheme = isTheme(theme) ? theme : "imperial";
+        let language = String(data.language || "ru");
+        if (language === "uk" || language === "kk") language = "ru";
+        const resolvedLanguage = isLanguage(language) ? language : "ru";
+        this.applyTheme(resolvedTheme);
+        this.applyLanguage(resolvedLanguage);
+        return Ok({ source: "server", theme: resolvedTheme, language: resolvedLanguage });
       }
       this.bootstrap();
-      return Ok({ source: 'local', theme: this.getTheme(), language: this.getLanguage() });
+      return Ok({ source: "local", theme: this.getTheme(), language: this.getLanguage() });
     } catch (error) {
-      this.logger?.warn?.('appearance.load.failed', { message: error?.message });
+      this.logger?.warn?.("appearance.load.failed", { message: toError(error).message });
       this.bootstrap();
-      return Err(error);
+      return Err(toError(error));
     }
   }
 }
-
+export {
+  AppearancePreferencesService
+};
