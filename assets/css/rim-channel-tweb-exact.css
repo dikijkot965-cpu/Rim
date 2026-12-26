@@ -899,3 +899,15 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
 @media (prefers-reduced-motion:reduce) {
   #rimChannelFull *, .rim-channel-settings * { scroll-behavior:auto!important;transition:none!important;animation:none!important; }
 }
+
+
+/* Final alignment with TWeb's responsive chat topbar: back navigation is handheld-only. */
+#rimChannelFull .rim-cf-head-action svg,
+#rimChannelFull .rim-cf-back svg { display:block;width:21px;height:21px; }
+#rimChannelFull .rim-cf-head-action { margin-inline:2px!important; }
+#rimChannelFull .rim-cf-back { margin-inline-end:3px!important; }
+#rimChannelFull .rim-cf-tab-content[aria-label="posts"] > .rim-cf-section-heading { display:none!important; }
+@media (min-width:700px) {
+  #rimChannelFull .rim-cf-back { display:none!important; }
+  #rimChannelFull .rim-cf-head-avatar { margin-left:6px!important; }
+}
