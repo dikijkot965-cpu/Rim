@@ -527,11 +527,7 @@ export class ChannelSettingsController {
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;
-      if (data) {
-        this.window.currentChannel = data;
-        try { this.window.__rimCurrentChannelId = data.id; } catch { /* ignore */ }
-        return data;
-      }
+      if (data) return data;
     } catch (error) {
       this.logger?.warn?.('channels.settings.resolve.failed', { message: error?.message });
     }
@@ -539,8 +535,13 @@ export class ChannelSettingsController {
   }
 
   async open() {
+    // Invalidate older opens before awaiting channel resolution. Otherwise a
+    // slow lookup for a previously selected channel can win the race and
+    // replace the settings modal after the user has switched channels.
+    const sequence = ++this.requestSequence;
     const user = this.getUser?.();
     const channel = await this.#resolveChannel();
+    if (sequence !== this.requestSequence) return null;
     if (!user?.id) {
       this.#say('Требуется вход в РИМ.');
       return null;
@@ -549,8 +550,6 @@ export class ChannelSettingsController {
       this.#say('Канал не выбран. Откройте канал и нажмите ⚙ снова.');
       return null;
     }
-
-    const sequence = ++this.requestSequence;
 
     try {
       const manageResult = await this.repository.canManage(channel, user.id);
@@ -561,6 +560,8 @@ export class ChannelSettingsController {
         return null;
       }
 
+      this.window.currentChannel = channel;
+      try { this.window.__rimCurrentChannelId = channel.id; } catch { /* ignore */ }
       const canManageRoles = String(channel.owner_id) === String(user.id) || this.window?.isImperator?.() === true;
       const canManageTelegramBridge = String(channel.owner_id) === String(user.id);
       const html = renderChannelSettingsShell(channel, { canManageRoles, canManageTelegramBridge });
