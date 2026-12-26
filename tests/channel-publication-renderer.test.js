@@ -94,6 +94,8 @@ test('malformed post and reaction rows are ignored without crashing the feed', (
 test('reaction row only renders reactions that users actually selected', () => {
   const html = renderChannelPublicationList({ channel, posts: [{ id: 'post-reactions', body: 'No reactions yet', created_at: '2026-12-20T10:00:00Z' }] });
   assert.match(html, /class="rim-cf-reaction-more"/);
+  assert.match(html, /class="rim-cf-reaction-more"[^>]*><svg/);
+  assert.doesNotMatch(html, /aria-label="Все реакции">🙌/);
   assert.doesNotMatch(html, /data-rim-cf-action="react" data-post-id="post-reactions"/);
   assert.doesNotMatch(html, /data-emoji="👍"|data-emoji="❤️"|data-emoji="🔥"|data-emoji="👏"|data-emoji="🎉"/);
 });
