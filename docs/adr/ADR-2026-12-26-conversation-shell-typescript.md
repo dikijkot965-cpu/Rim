@@ -12,6 +12,7 @@ Add strict TypeScript contracts for conversation records, the Supabase Storage s
 ## Correctness and security
 - A pending header long-press is cancelled on conversation changes and checks its captured conversation ID before firing.
 - Signed avatar URLs are validated before use; image nodes are created through DOM APIs rather than interpolating a URL into `innerHTML`.
+- Closing the shell cancels pending long-press work and releases the active conversation; pointer cancellation preserves an already-triggered long-press suppression.
 - Disposal is idempotent, invalidates pending avatar work, and releases header listeners.
 - Async compatibility list rendering is observed for rejection.
 - No SQL, RLS, authentication, E2E cryptography, or message wire-format changes.
