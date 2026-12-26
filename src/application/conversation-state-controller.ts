@@ -169,6 +169,24 @@ function applyLatestMessage(chat: ConversationStateRecord | null | undefined, me
 }
 
 export class ConversationStateController {
+  readonly repository: ConversationStateRepository;
+  readonly client: ConversationStateClient | null;
+  readonly getConversations: () => ConversationStateRecord[];
+  readonly getUser: () => { id?: string | number | null } | null;
+  readonly getPreferences: () => { showRead?: boolean };
+  readonly getE2EMessageStore: (() => ConversationStateE2EStore | null) | null;
+  readonly getActiveConversation: () => ConversationStateRecord | null;
+  readonly getMessages: () => ConversationStateMessage[];
+  readonly renderList: () => void;
+  readonly logger: ConversationStateControllerOptions['logger'];
+  readonly maxConcurrentCounts: number;
+  refreshToken: number;
+  activityRefreshToken: number;
+  messageChannel: ConversationStateRealtimeChannel | null;
+  readStateChannel: ConversationStateRealtimeChannel | null;
+  startedForUser: string | null;
+  realtimeSequence: number;
+  lastMarkedMessageByConversation: Map<string, string>;
   constructor({ repository, client = null, getConversations, getUser, getPreferences = () => ({}), getE2EMessageStore = null, getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }: ConversationStateControllerOptions) {
     this.repository = repository;
     this.client = client;
