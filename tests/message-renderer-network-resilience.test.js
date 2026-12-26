@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const source = fs.readFileSync(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../src/application/message-list-renderer.ts', import.meta.url), 'utf8');
 
 test('message text is painted before asynchronous profile and media enrichment', () => {
   const paintIndex = source.indexOf('else box.innerHTML = html');
