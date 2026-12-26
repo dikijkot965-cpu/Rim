@@ -1,3 +1,13 @@
+## 2026-12-26 — TypeScript conversation shell controller migration
+
+- Clear active shell state and cancel long-press timers when returning to the chat list; preserve suppression after a completed long-press when the pointer is cancelled.
+
+- Migrate the chat-shell controller to strict TypeScript while retaining the generated JavaScript ESM runtime entrypoint.
+- Cancel pending long-press actions when the selected conversation changes and fence the timer against stale conversation IDs.
+- Render signed group avatars with DOM image nodes instead of interpolated HTML; reject non-HTTP(S) URLs and allow HTTP only for local development hosts.
+- Make disposal idempotent and clear the active conversation; contain asynchronous list-renderer failures.
+- Add compile-time contracts, stale-gesture/avatar regressions, ADR and CI coverage.
+
 ## 2026-12-26 — TypeScript conversation-open service migration
 
 - Migrated the modular conversation opener to strict TypeScript contracts while preserving its JavaScript ESM runtime entrypoint.

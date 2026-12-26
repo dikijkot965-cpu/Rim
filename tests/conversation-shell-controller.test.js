@@ -113,3 +113,94 @@ test('shell can skip its compatibility list renderer when the open service owns 
   assert.equal(renderCalls, 1);
   controller.dispose();
 });
+
+
+test('changing the active conversation cancels a pending header long-press action', async () => {
+  const documentRef = createDocument();
+  let searches = 0;
+  const controller = new ConversationShellController({
+    client: {},
+    documentRef,
+    windowRef: { rimSearchInConversation() { searches += 1; } }
+  });
+  controller.paintProvisionalHeader({ id: 'old-dm', type: 'direct' });
+  controller.headerPointerDownHandler({
+    isPrimary: true, button: 0, clientX: 10, clientY: 10,
+    target: { closest() { return null; } }
+  });
+  assert.ok(controller.longPressTimer);
+  controller.paintProvisionalHeader({ id: 'new-dm', type: 'direct' });
+  await new Promise(resolve => setTimeout(resolve, 560));
+  assert.equal(searches, 0);
+  assert.equal(controller.longPressTimer, null);
+  controller.dispose();
+});
+
+test('group avatar is rendered as an image node and rejects unsafe URL schemes', async () => {
+  const documentRef = createDocument();
+  const inserted = [];
+  documentRef._nodes.chatHeadAvatar.replaceChildren = (...nodes) => inserted.push(...nodes);
+  documentRef.createElement = tag => {
+    if (tag === 'img') return { src: '', alt: '', style: {} };
+    return { id: '', type: '', className: '', title: '', textContent: '', addEventListener() {}, tag };
+  };
+  const warnings = [];
+  const controller = new ConversationShellController({
+    client: { storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'javascript:alert(1)' }, error: null }) }) } },
+    documentRef, windowRef: {},
+    logger: { warn(event) { warnings.push(event); } }
+  });
+  const result = await controller.applyGroupAvatar({ id: 'g1', type: 'group', avatar_path: 'g1/avatar.webp' });
+  assert.equal(result, null);
+  assert.equal(inserted.length, 0);
+  assert.ok(warnings.includes('chat.shell.group_avatar.invalid_url'));
+  await controller.dispose();
+});
+
+test('group avatar uses a DOM image node rather than interpolated HTML', async () => {
+  const documentRef = createDocument();
+  let inserted = null;
+  documentRef._nodes.chatHeadAvatar.replaceChildren = node => { inserted = node; };
+  documentRef.createElement = tag => tag === 'img'
+    ? { src: '', alt: '', style: {} }
+    : { id: '', type: '', className: '', title: '', textContent: '', addEventListener() {}, tag };
+  const controller = new ConversationShellController({
+    client: { storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'https://cdn.example.test/avatar.webp?sig=ok' }, error: null }) }) } },
+    documentRef, windowRef: {}
+  });
+  const result = await controller.applyGroupAvatar({ id: 'g1', type: 'group', avatar_path: 'g1/avatar.webp' });
+  assert.equal(result, 'https://cdn.example.test/avatar.webp?sig=ok');
+  assert.equal(inserted.alt, 'Аватар группы');
+  assert.equal(inserted.src, result);
+  assert.equal(typeof inserted.style.objectFit, 'string');
+  assert.equal(documentRef._nodes.chatHeadAvatar.innerHTML, '');
+  await controller.dispose();
+});
+
+test('dispose is idempotent and invalidates the active conversation', () => {
+  const controller = new ConversationShellController({ client: {}, documentRef: createDocument(), windowRef: {} });
+  controller.paintProvisionalHeader({ id: 'g1', type: 'group' });
+  controller.dispose();
+  assert.doesNotThrow(() => controller.dispose());
+  assert.equal(controller.activeConversation, null);
+});
+
+
+test('closing the shell cancels a pending long-press and releases the active conversation', async () => {
+  const documentRef = createDocument();
+  let searches = 0;
+  const controller = new ConversationShellController({
+    client: {}, documentRef,
+    windowRef: { rimSearchInConversation() { searches += 1; } }
+  });
+  controller.paintProvisionalHeader({ id: 'dm-before-back', type: 'direct' });
+  controller.headerPointerDownHandler({
+    isPrimary: true, button: 0, clientX: 4, clientY: 4,
+    target: { closest() { return null; } }
+  });
+  controller.closeMobileShell();
+  assert.equal(controller.activeConversation, null);
+  await new Promise(resolve => setTimeout(resolve, 560));
+  assert.equal(searches, 0);
+  controller.dispose();
+});
