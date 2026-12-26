@@ -10,15 +10,17 @@ import {
 
 test('public members receive only public channel tabs', () => {
   assert.deepEqual(getChannelTabs().map(tab => tab.key), ['posts', 'media', 'links', 'about']);
-  for (const key of ['members', 'admins', 'requests', 'scheduled', 'audit']) {
+  for (const key of ['stats', 'members', 'admins', 'requests', 'scheduled', 'audit']) {
     assert.equal(isChannelTabAvailable(key), false);
   }
 });
 
 test('channel managers receive management tabs', () => {
   assert.deepEqual(getChannelTabs({ manager: true }).map(tab => tab.key), [
-    'posts', 'media', 'links', 'about', 'members', 'admins', 'requests', 'scheduled', 'audit'
+    'posts', 'media', 'links', 'about', 'stats', 'members', 'admins', 'requests', 'scheduled', 'audit'
   ]);
+  assert.equal(isChannelTabAvailable('stats', { manager: true }), true);
+  assert.equal(isChannelTabAvailable('stats'), false);
   assert.equal(isChannelTabAvailable('scheduled', { manager: true }), true);
   assert.equal(isChannelTabAvailable('audit', { manager: true }), true);
 });
@@ -35,7 +37,7 @@ test('tab renderer exposes an accessible tablist and one selected tab', () => {
   assert.match(html, /role="tablist"/);
   assert.match(html, /data-tab="media" aria-selected="true" aria-controls="rimChannelTabPanel" tabindex="0"/);
   assert.equal((html.match(/aria-selected="true"/g) || []).length, 1);
-  assert.equal((html.match(/role="tab"/g) || []).length, 9);
+  assert.equal((html.match(/role="tab"/g) || []).length, 10);
 });
 
 test('tab renderer falls back to the public posts tab for unauthorized state', () => {
