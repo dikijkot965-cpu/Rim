@@ -189,8 +189,8 @@ export function bindChannelsSurface({
     if (result?.ok) notify?.('Аватар канала обновлён.');
     return result;
   };
-  win.rimChannelCreateInvite = async () => {
-    const result = report(await channelCommands.createInvite());
+  win.rimChannelCreateInvite = async options => {
+    const result = report(await channelCommands.createInvite(options));
     if (result?.ok && !result.value?.cancelled && result.value) {
       const code = result.value.code || result.value.invite_code || result.value.id;
       try {
@@ -201,6 +201,31 @@ export function bindChannelsSurface({
       }
     }
     return result;
+  };
+  win.rimOpenChannelInviteCreator = () => {
+    win.showModal?.('<section class="rim-tweb-channel-create"><h2 class="modal-title">Новая ссылка-приглашение</h2><p class="rim-tweb-create-hint">Задайте срок действия и число использований. Пустое поле означает отсутствие ограничения.</p><form id="rimChannelInviteCreateForm"><label for="rimInviteMaxUses">Лимит использований</label><input class="field" id="rimInviteMaxUses" name="maxUses" type="number" min="1" max="100000" step="1" placeholder="Без лимита"><label for="rimInviteDays">Срок действия, дней</label><input class="field" id="rimInviteDays" name="days" type="number" min="1" max="3650" step="1" placeholder="Без срока"><p class="rim-tweb-create-error" data-rim-invite-error role="alert" hidden></p><footer><button class="action-btn" type="button" data-rim-invite-cancel>Отмена</button><button class="primary-btn" type="submit">Создать ссылку</button></footer></form></section>');
+    const form = doc.getElementById('rimChannelInviteCreateForm');
+    if (!form) return;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const maxRaw = String(form.querySelector('[name="maxUses"]')?.value || '').trim();
+      const daysRaw = String(form.querySelector('[name="days"]')?.value || '').trim();
+      const maxUses = maxRaw ? Number(maxRaw) : null;
+      const days = daysRaw ? Number(daysRaw) : null;
+      const error = form.querySelector('[data-rim-invite-error]');
+      const submit = form.querySelector('button[type="submit"]');
+      const message = maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100000)
+        ? 'Лимит должен быть целым числом от 1 до 100000.'
+        : days !== null && (!Number.isInteger(days) || days < 1 || days > 3650)
+          ? 'Срок должен быть целым числом от 1 до 3650 дней.' : '';
+      if (message) { if (error) { error.textContent = message; error.hidden = false; } return; }
+      if (submit?.disabled) return;
+      if (submit) { submit.disabled = true; submit.textContent = 'Создаём…'; }
+      const result = await win.rimChannelCreateInvite({ maxUses, days });
+      if (result?.ok && !result.value?.cancelled) win.closeModal?.();
+      else if (submit) { submit.disabled = false; submit.textContent = 'Создать ссылку'; }
+    });
+    form.querySelector('[data-rim-invite-cancel]')?.addEventListener('click', () => win.closeModal?.());
   };
   win.rimChannelRevokeInvite = async id => report(await channelCommands.revokeInvite(id));
   win.rimChannelCopyInvite = async code => {
