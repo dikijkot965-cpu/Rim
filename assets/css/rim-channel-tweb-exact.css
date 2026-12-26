@@ -978,3 +978,28 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
 @media(max-width:600px) {
   .rim-tweb-channel-create { width:100%!important;max-height:90dvh!important;padding:16px!important;border-radius:12px 12px 0 0!important; }
 }
+
+
+/* Loading shell follows the same chat geometry instead of a dashboard skeleton. */
+#rimChannelFull .rim-cf-loading-surface { justify-content:flex-start!important; }
+#rimChannelFull .rim-cf-loading-card {
+  width:min(86%,680px)!important;min-height:84px!important;margin:6px auto!important;
+  padding:12px!important;border:0!important;border-radius:12px!important;
+  background:var(--rim-tg-bubble)!important;box-shadow:var(--rim-tg-bubble-shadow)!important;
+}
+#rimChannelFull .rim-cf-loading-card span {
+  display:block!important;height:9px!important;margin:7px 0!important;border-radius:6px!important;
+  background:linear-gradient(90deg,var(--rim-tg-chip),rgba(150,165,175,.22),var(--rim-tg-chip))!important;
+  background-size:200% 100%!important;animation:rim-tg-skeleton 1.25s ease-in-out infinite;
+}
+#rimChannelFull .rim-cf-loading-card span:nth-child(1) { width:42%; }
+#rimChannelFull .rim-cf-loading-card span:nth-child(2) { width:86%; }
+#rimChannelFull .rim-cf-loading-card span:nth-child(3) { width:64%; }
+@keyframes rim-tg-skeleton { to { background-position:-200% 0; } }
+#rimChannelFull .rim-cf-media-hint { overflow-wrap:anywhere; }
+#rimChannelFull .rim-cf-emoji-custom { display:flex;gap:6px;margin:6px 0; }
+#rimChannelFull .rim-cf-emoji-custom input { flex:1;min-width:0; }
+#rimChannelFull .rim-cf-emoji-custom button {
+  min-height:34px;padding:0 10px;border:0;border-radius:7px;
+  color:#fff;background:var(--rim-tg-blue);font-size:11px;
+}
