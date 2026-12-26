@@ -173,7 +173,7 @@ test('group avatar uses a DOM image node rather than interpolated HTML', async (
   assert.equal(inserted.alt, 'Аватар группы');
   assert.equal(inserted.src, result);
   assert.equal(typeof inserted.style.objectFit, 'string');
-  assert.equal('innerHTML' in documentRef._nodes.chatHeadAvatar, false);
+  assert.equal(documentRef._nodes.chatHeadAvatar.innerHTML, '');
   await controller.dispose();
 });
 
