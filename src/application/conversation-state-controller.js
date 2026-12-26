@@ -182,8 +182,11 @@ export class ConversationStateController {
       // a fabricated "read" state.
       const showReadReceipts = this.getPreferences?.()?.showRead !== false;
       const directIds = showReadReceipts ? eligibleRows
-        .filter(chat => chat.type === 'direct' && latest.get(String(chat.id))?.sender_id != null
-          && String(latest.get(String(chat.id)).sender_id) === userId)
+        .filter(chat => {
+          const latestMessage = latest.get(String(chat.id));
+          return chat.type === 'direct' && latestMessage?.sender_id != null
+            && String(latestMessage.sender_id) === userId;
+        })
         .map(chat => String(chat.id)) : [];
       const peerReadAt = new Map();
       for (let offset = 0; offset < directIds.length; offset += 200) {
@@ -345,9 +348,10 @@ export class ConversationStateController {
       for (const chat of conversations) chat._rimUnreadCount = 0;
       return;
     }
+    const userId = user.id;
     const ids = conversations.map(chat => String(chat.id)).filter(Boolean);
     try {
-      const states = resultValue(await this.repository.getReadStates(ids, user.id), []);
+      const states = resultValue(await this.repository.getReadStates(ids, userId), []);
       const readAt = new Map((states || []).map(row => [String(row.conversation_id), row.last_read_at || null]));
       const counts = new Map();
       let cursor = 0;
@@ -355,12 +359,12 @@ export class ConversationStateController {
         while (cursor < ids.length) {
           const index = cursor++;
           const id = ids[index];
-          const count = resultValue(await this.repository.countUnreadMessages(id, user.id, readAt.get(id)), 0);
+          const count = resultValue(await this.repository.countUnreadMessages(id, userId, readAt.get(id)), 0);
           counts.set(id, Number(count) || 0);
         }
       });
       await Promise.all(workers);
-      if (token !== this.refreshToken || String(this.getUser?.()?.id) !== String(user.id)) return;
+      if (token !== this.refreshToken || String(this.getUser?.()?.id) !== String(userId)) return;
       for (const chat of conversations) chat._rimUnreadCount = counts.get(String(chat.id)) || 0;
       this.renderList?.();
     } catch (error) {
