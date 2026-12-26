@@ -73,7 +73,8 @@ class NavigationSectionController {
     if (name === "music") invokeSafely(this.loadMusic, this.logger, "section.music.load");
   }
   bindGlobals() {
-    this.window.showSection = (section) => this.show(section);
+    const win = this.window;
+    win.showSection = (section) => this.show(section);
   }
   dispose() {
   }
