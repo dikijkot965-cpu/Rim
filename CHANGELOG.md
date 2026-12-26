@@ -1,3 +1,10 @@
+## 2026-12-26 — TypeScript typing/presence controller migration
+
+- Added strict TypeScript contracts for conversation-scoped typing, peer presence, Supabase queries, Realtime channels, timers, and DOM listeners.
+- Preserved the JavaScript ESM runtime entrypoint through the existing TypeScript synchronization pipeline.
+- Added compile-time adapter contracts and CI coverage for the existing typing/presence regression suite.
+- Hardened malformed Realtime payload and peer/profile result handling without changing the broadcast payload or database schema.
+
 ## Unreleased — TypeScript read-receipt controller and malformed-row guards
 
 - Migrated the read-receipt controller to strict TypeScript with typed Supabase query, Realtime, user, conversation, message, preference and logger contracts.
