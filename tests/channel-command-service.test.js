@@ -190,13 +190,12 @@ test('createInvite accepts explicit unlimited settings without prompting and ref
     getUser: () => ({ id: 'u1' }),
     getChannel: () => ({ id: 'c1' }),
     prompt: () => { throw new Error('explicit options must not prompt'); },
-    reopenSettings: async () => calls.push('refresh')
+    reopenSettings: async () => calls.push('unexpected-refresh')
   });
   const result = await service.createInvite({ maxUses: null, days: null });
   assert.equal(result.ok, true);
   assert.deepEqual(calls, [
-    { name: 'rim_channel_create_invite', args: { p_channel_id: 'c1', p_max_uses: null, p_expires_at: null } },
-    'refresh'
+    { name: 'rim_channel_create_invite', args: { p_channel_id: 'c1', p_max_uses: null, p_expires_at: null } }
   ]);
 });
 
