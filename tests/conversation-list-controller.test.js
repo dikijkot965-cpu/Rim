@@ -739,3 +739,69 @@ test('realtime render requests are held until first chat-list hydration complete
   assert.equal(created, 1, 'normal painting resumes after hydration');
   assert.equal(appended, 1);
 });
+
+
+test('conversation list discards a pending account snapshot after the active account changes', async () => {
+  let currentUser = { id: 'account-a' };
+  let releaseList;
+  let stored = [{ id: 'existing', type: 'group', title: 'Existing' }];
+  let paints = 0;
+  const controller = new ConversationListController({
+    repository: {
+      listForUser(userId) {
+        assert.equal(userId, 'account-a');
+        return new Promise(resolve => { releaseList = resolve; });
+      }
+    },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => currentUser,
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: {}
+  });
+  controller.paintList = () => { paints += 1; };
+
+  const pending = controller.load();
+  currentUser = { id: 'account-b' };
+  releaseList({ ok: true, value: [{ id: 'private-a', type: 'direct', title: 'Account A conversation' }] });
+  await pending;
+
+  assert.deepEqual(stored, [{ id: 'existing', type: 'group', title: 'Existing' }],
+    'a late response from account A must not replace account B state');
+  assert.equal(paints, 0, 'a stale account snapshot must never paint');
+});
+
+
+test('conversation list still refreshes cached rows when optional peer hydration fails', async () => {
+  const name = Object.assign(new FakeNode(), { selector: '.chat-item-name' });
+  const preview = Object.assign(new FakeNode(), { selector: '.chat-item-preview' });
+  const avatar = Object.assign(new FakeNode(), { selector: '.avatar' });
+  const row = new FakeNode();
+  row.dataset.conversationId = 'c1';
+  row.children = [name, preview, avatar];
+  const list = { querySelectorAll: () => [row] };
+  let warnings = 0;
+  const controller = new ConversationListController({
+    repository: {
+      async getDirectPeers() { throw new Error('temporary peer lookup failure'); }
+    },
+    getConversations: () => [{
+      id: 'c1',
+      type: 'direct',
+      other_profile: { id: 'peer-1', display_name: 'Сохранённый собеседник' },
+      _rimLastMessagePreview: 'Последнее сообщение'
+    }],
+    getUser: () => ({ id: 'me' }),
+    avatarUrlFor: async () => null,
+    logger: { warn() { warnings += 1; } },
+    documentRef: { getElementById: () => list, createElement: tag => Object.assign(new FakeNode(), { tagName: tag }) }
+  });
+
+  await assert.doesNotReject(() => controller.refresh());
+  assert.equal(name.textContent, 'Сохранённый собеседник');
+  assert.equal(preview.textContent, 'Последнее сообщение');
+  assert.equal(avatar.textContent, 'С');
+  assert.equal(warnings, 1);
+});

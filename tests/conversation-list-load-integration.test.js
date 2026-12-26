@@ -27,7 +27,7 @@ test('conversation repository defines listForUser', () => {
 
 
 test('initial chat list hydrates peer identity and activity concurrently before its first paint', () => {
-  const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
+  const list = readFileSync(join(root, 'src/application/conversation-list-controller.ts'), 'utf8');
   const repo = readFileSync(join(root, 'src/infrastructure/supabase/conversation-repository.js'), 'utf8');
   const state = readFileSync(join(root, 'src/application/conversation-state-controller.js'), 'utf8');
   const composition = readFileSync(join(root, 'src/composition/conversation-session-surface.js'), 'utf8');

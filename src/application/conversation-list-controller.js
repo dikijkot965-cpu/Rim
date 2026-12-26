@@ -1,5 +1,11 @@
 import { displayConversationTitle, conversationSubtitle } from '../domain/conversation.js';
 import { escapeHtml } from '../core/html.js';
+function conversationListErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
 /**
  * Conversation list projection.
  * Resolves peer identity in batches and paints avatars concurrently.
@@ -88,7 +94,7 @@ export class ConversationListController {
 
     let firstPaintToken = null;
     try {
-      const result = await this.repository.listForUser(user.id);
+      const result = await this.repository.listForUser(userId);
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
@@ -117,14 +123,14 @@ export class ConversationListController {
       const peerHydration = (async () => {
         try { await this.resolveDirectPeers(result.value, userId, renderToken); }
         catch (error) {
-          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.peers.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       const activityHydration = (async () => {
         if (typeof this.hydrateActivity !== 'function') return;
         try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
-          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       await Promise.all([peerHydration, activityHydration]);
@@ -152,8 +158,8 @@ export class ConversationListController {
         this.pendingFirstPaintUserId = null;
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
-      const message = error?.message || String(error);
+      this.logger?.warn?.('conversations.list.load.failed', { message: conversationListErrorMessage(error) });
+      const message = conversationListErrorMessage(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
       } else if (list) {
@@ -192,7 +198,7 @@ export class ConversationListController {
     }
     let src = null;
     try { src = await this.avatarUrlFor(peer); }
-    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error?.message }); }
+    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: conversationListErrorMessage(error) }); }
     if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) {
       if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token)) {
         delete node.dataset.rimAvatarPendingSignature;
@@ -216,7 +222,7 @@ export class ConversationListController {
     image.referrerPolicy = 'no-referrer';
     image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
     const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token);
-    image.onload = () => {
+    const handleLoad = () => {
       if (!current()) return;
       node.replaceChildren(image);
       node.dataset.rimPeerId = peerId;
@@ -224,6 +230,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingSignature;
       delete node.dataset.rimAvatarPendingToken;
     };
+    image.onload = handleLoad;
     image.onerror = () => {
       if (!current()) return;
       if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
@@ -233,7 +240,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingToken;
     };
     image.src = src;
-    if (image.complete && Number(image.naturalWidth) > 0) image.onload();
+    if (image.complete && Number(image.naturalWidth) > 0) handleLoad();
   }
 
   async refresh({ resolvePeers = true } = {}) {
@@ -243,7 +250,12 @@ export class ConversationListController {
     const user = this.getUser?.();
     if (!user?.id || !conversations.length) return;
     const userId = String(user.id);
-    if (resolvePeers) await this.resolveDirectPeers(conversations, userId, token);
+    if (resolvePeers) {
+      try { await this.resolveDirectPeers(conversations, userId, token); }
+      catch (error) {
+        this.logger?.warn?.('chat.list.peers.failed', { message: conversationListErrorMessage(error) });
+      }
+    }
     if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     const list = this.document.getElementById('chatList');
     if (!list) return;
