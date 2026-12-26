@@ -498,7 +498,7 @@ export class MessageListRenderer {
   }
 
   #closeSheet(): void {
-    this.window?.document?.getElementById?.('rimMsgSheet')?.remove();
+    this.document?.getElementById?.('rimMsgSheet')?.remove();
   }
 
   #openMessageSheet(messageId: string, anchor: HTMLElement): void {
