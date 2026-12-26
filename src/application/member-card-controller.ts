@@ -77,7 +77,7 @@ export class MemberCardController {
     const profile = data || this.getProfile?.() || {};
     let created = '—';
     if (profile.created_at) {
-      const date = new Date(profile.created_at);
+      const date = profile.created_at instanceof Date ? profile.created_at : new Date(profile.created_at);
       if (Number.isFinite(date.getTime())) created = date.toLocaleDateString('ru-RU');
     }
     const name = this.#esc(profile.display_name || profile.username || 'Участник');
