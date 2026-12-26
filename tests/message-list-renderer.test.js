@@ -308,7 +308,7 @@ test('message action sheet and emoji grid retain compact mobile dimensions', () 
 
 
 test('mobile message action popup is anchored to the selected bubble rather than docked to the screen edge', () => {
-  const source = fs.readFileSync(new URL('../src/application/message-list-renderer.js', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../src/application/message-list-renderer.ts', import.meta.url), 'utf8');
   const styles = fs.readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
   assert.match(source, /preferredLeft = rect \? \(mine \? rect\.right - width : rect\.left\)/);
   assert.match(source, /rect\.bottom \+ 8/);
