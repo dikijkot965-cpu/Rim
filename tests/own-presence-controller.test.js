@@ -228,3 +228,138 @@ test('stopping presence cancels a coalesced heartbeat retry', async () => {
   assert.equal(calls, 1);
   controller.dispose();
 });
+
+
+test('own presence does not reject when the session accessor throws', async () => {
+  const warnings = [];
+  let calls = 0;
+  const controller = new OwnPresenceController({
+    client: { async rpc() { calls += 1; return { data: null, error: null }; } },
+    getUser() { throw new Error('auth store unavailable'); },
+    logger: { warn(event, context) { warnings.push({ event, context }); } },
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  await assert.doesNotReject(controller.touch());
+  assert.equal(calls, 0);
+  assert.equal(warnings[0].context.stage, 'get_user');
+  controller.dispose();
+});
+
+test('missing RPC fallback is skipped after the authenticated account changes in flight', async () => {
+  let userId = 'u1';
+  let releaseRpc;
+  let fallbackWrites = 0;
+  const client = {
+    rpc() { return new Promise(resolve => { releaseRpc = resolve; }); },
+    from() {
+      return {
+        update() { fallbackWrites += 1; return this; },
+        eq() { return Promise.resolve({ error: null }); }
+      };
+    }
+  };
+  const controller = new OwnPresenceController({
+    client, getUser: () => ({ id: userId }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  const pending = controller.touch();
+  await Promise.resolve();
+  userId = 'u2';
+  releaseRpc({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.rim_touch_own_presence' } });
+  await pending;
+  assert.equal(fallbackWrites, 0);
+  assert.equal(controller.presenceRpcUnavailable, true);
+  controller.dispose();
+});
+
+test('heartbeat logger failures never escape touch()', async () => {
+  const controller = new OwnPresenceController({
+    client: { async rpc() { return { data: null, error: { code: '42501', message: 'permission denied' } }; } },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn() { throw new Error('logger failure'); } },
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  await assert.doesNotReject(controller.touch());
+  controller.dispose();
+});
+
+
+test('visibility and network callbacks delegate environment checks to guarded touch()', async () => {
+  let visibilityHandler = null;
+  let onlineHandler = null;
+  const documentRef = {
+    get visibilityState() { throw new Error('visibility adapter failed'); },
+    addEventListener(_type, handler) { visibilityHandler = handler; },
+    removeEventListener() {}
+  };
+  const windowRef = {
+    navigator: { onLine: true },
+    addEventListener(_type, handler) { onlineHandler = handler; },
+    removeEventListener() {}
+  };
+  const warnings = [];
+  const controller = new OwnPresenceController({
+    client: { async rpc() { return { data: null, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef, windowRef,
+    logger: { warn(event, context) { warnings.push({ event, context }); } }
+  });
+  controller.start();
+  assert.equal(typeof visibilityHandler, 'function');
+  assert.equal(typeof onlineHandler, 'function');
+  assert.doesNotThrow(() => visibilityHandler());
+  assert.doesNotThrow(() => onlineHandler());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(warnings.some(row => row.context.stage === 'environment'));
+  controller.dispose();
+});
+
+
+test('disposing during a missing-RPC request prevents the legacy fallback from running', async () => {
+  let releaseRpc;
+  let fallbackWrites = 0;
+  const client = {
+    rpc() { return new Promise(resolve => { releaseRpc = resolve; }); },
+    from() {
+      return {
+        update() { fallbackWrites += 1; return this; },
+        eq() { return Promise.resolve({ error: null }); }
+      };
+    }
+  };
+  const controller = new OwnPresenceController({
+    client, getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  const pending = controller.touch();
+  await Promise.resolve();
+  controller.dispose();
+  releaseRpc({ data: null, error: { code: 'PGRST202', message: 'Could not find function public.rim_touch_own_presence' } });
+  await pending;
+  assert.equal(fallbackWrites, 0);
+});
+
+
+test('stopping heartbeat during a missing-RPC request invalidates the legacy fallback', async () => {
+  let releaseRpc;
+  let fallbackWrites = 0;
+  const client = {
+    rpc() { return new Promise(resolve => { releaseRpc = resolve; }); },
+    from() {
+      return {
+        update() { fallbackWrites += 1; return this; },
+        eq() { return Promise.resolve({ error: null }); }
+      };
+    }
+  };
+  const controller = new OwnPresenceController({
+    client, getUser: () => ({ id: 'u1' }),
+    documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  });
+  const pending = controller.touch();
+  await Promise.resolve();
+  controller.stop();
+  releaseRpc({ data: null, error: { code: 'PGRST202', message: 'Could not find function public.rim_touch_own_presence' } });
+  await pending;
+  assert.equal(fallbackWrites, 0);
+});
