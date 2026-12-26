@@ -789,6 +789,10 @@ export class MessageListRenderer {
     // stores or test/offline projections; never reuse another chat's DOM.
     const contextKey = JSON.stringify([user?.id || null, conversationId, this.peerReadAt ?? null, this.receiptsEnabled !== false]);
     const contextChanged = this.renderedContextKey !== contextKey;
+    if (contextChanged) {
+      this.#clearPointerGesture();
+      this.#closeSheet();
+    }
     // A previous chat may have been scrolled far above its bottom. That scroll
     // position must never leak into a newly selected conversation: opening a
     // chat always starts at its newest message, while same-chat refreshes keep
@@ -956,6 +960,7 @@ export class MessageListRenderer {
   }
 
   dispose(): void {
+    this.#closeSheet();
     this.disposed = true;
     this.renderSequence += 1;
     this.renderedMessageOffsets = new Map();
