@@ -185,7 +185,7 @@ export class MessageListRenderer {
     this.pointerDownHandler = this.#onPointerDown.bind(this);
     this.pointerMoveHandler = this.#onPointerMove.bind(this);
     this.pointerUpHandler = this.#onPointerUp.bind(this);
-    this.pointerCancelHandler = this.#clearPointerGesture.bind(this);
+    this.pointerCancelHandler = this.#onPointerCancel.bind(this);
     this.contextMenuHandler = this.#onContextMenu.bind(this);
   }
 
@@ -213,6 +213,7 @@ export class MessageListRenderer {
     if (!msg || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
     if (event.target?.closest?.('a,button,input,textarea,img')) return;
+    if (this.pointerStart && this.pointerStart.pointerId !== event.pointerId) return;
     this.#clearPointerGesture();
     this.pointerStart = { x: event.clientX, y: event.clientY, id: msg.dataset.id, node: msg, pointerId: event.pointerId };
     if (event.pointerType !== 'mouse') {
@@ -236,6 +237,7 @@ export class MessageListRenderer {
 
   #onPointerMove(event) {
     if (!this.pointerStart) return;
+    if (Number.isFinite(event.pointerId) && this.pointerStart.pointerId !== event.pointerId) return;
     const dx = event.clientX - this.pointerStart.x;
     const dy = event.clientY - this.pointerStart.y;
     if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
@@ -247,6 +249,7 @@ export class MessageListRenderer {
   #onPointerUp(event) {
     const start = this.pointerStart;
     if (!start) return;
+    if (Number.isFinite(event.pointerId) && start.pointerId !== event.pointerId) return;
     if (this.longPressTimer) clearTimeout(this.longPressTimer);
     this.longPressTimer = null;
     this.pointerStart = null;
@@ -278,6 +281,11 @@ export class MessageListRenderer {
         if (this.boundRoot?.contains?.(msg) && msg.isConnected) this.#openMessageSheet(start.id, msg);
       }, MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS);
     }
+  }
+
+  #onPointerCancel(event) {
+    if (this.pointerStart && Number.isFinite(event?.pointerId) && this.pointerStart.pointerId !== event.pointerId) return;
+    this.#clearPointerGesture();
   }
 
   #clearPointerGesture() {
