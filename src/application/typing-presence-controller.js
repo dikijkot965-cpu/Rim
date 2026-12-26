@@ -126,7 +126,7 @@ export class TypingPresenceController {
       }
 
       channel.on('broadcast', { event: 'typing' }, event => {
-        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
+        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId) || !this.#identityMatches(userId)) return;
         const payload = isRecord(event) && isRecord(event.payload) ? event.payload : null;
         const peerUserId = payload?.user_id;
         if (!payload || (typeof peerUserId !== 'string' && typeof peerUserId !== 'number')
@@ -136,7 +136,7 @@ export class TypingPresenceController {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
           this.peerTypingTimer = setTimeout(() => {
-            if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
+            if (sequence === this.bindSequence && this.#conversationMatches(conversationId) && this.#identityMatches(userId)) {
               void this.refreshPeerPresence(conversation, sequence);
             }
           }, this.peerTypingHoldMs);
@@ -146,7 +146,7 @@ export class TypingPresenceController {
       });
 
       channel.subscribe((status) => {
-        if (sequence !== this.bindSequence) return;
+        if (sequence !== this.bindSequence || !this.#identityMatches(userId)) return;
         if (status === 'SUBSCRIBED') {
           this.connectionStatus?.markReconnecting?.(false);
           return;
