@@ -37,7 +37,9 @@ test('peer avatar delegates profile activation to the chat shell and profile exp
   const shell = read('src/application/conversation-shell-controller.ts');
   const social = read('src/composition/social-surface.js');
   assert.match(header, /avatarNode\.onclick = null/);
-  assert.match(header, /ConversationShellController owns click and keyboard activation/);
+  assert.match(header, /titleNode\.onclick = null/);
+  assert.match(header, /titleNode\.setAttribute\(["']role["'], canOpenProfile \? ["']button["'] : ["']heading["']\)/);
+  assert.match(header, /avatarNode\.setAttribute\(["']role["'], canOpenProfile \? ["']button["'] : ["']img["']\)/);
   assert.match(shell, /headerClickHandler = event =>/);
   assert.match(shell, /openUserProfile/);
   assert.match(social, /startSecretChatWith\('\$\{esc\(profile\?\.id\)\}'\)/);

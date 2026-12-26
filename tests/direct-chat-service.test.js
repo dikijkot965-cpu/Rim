@@ -61,3 +61,12 @@ test('findByUsername strips @ and normalizes case before lookup', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(calls, [['username', 'alice'], 'show']);
 });
+
+
+test('direct-chat operations return a domain error when the repository client is unavailable', async () => {
+  const service = new DirectChatService({ getUser: () => ({ id: 'user-a' }) });
+  const result = await service.startWith('user-b');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Сервис переписок недоступен/);
+  assert.equal(service.inFlight.size, 0);
+});

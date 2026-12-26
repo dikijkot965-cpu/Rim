@@ -204,3 +204,24 @@ test('closing the shell cancels a pending long-press and releases the active con
   assert.equal(searches, 0);
   controller.dispose();
 });
+
+
+test('closing the shell invalidates a pending group-avatar request', async () => {
+  const documentRef = createDocument();
+  let resolveSignedUrl;
+  const inserted = [];
+  documentRef._nodes.chatHeadAvatar.replaceChildren = (...nodes) => inserted.push(...nodes);
+  documentRef.createElement = tag => tag === 'img'
+    ? { src: '', alt: '', style: {} }
+    : { id: '', type: '', className: '', title: '', textContent: '', addEventListener() {}, tag };
+  const controller = new ConversationShellController({
+    client: { storage: { from: () => ({ createSignedUrl: () => new Promise(resolve => { resolveSignedUrl = resolve; }) }) } },
+    documentRef, windowRef: {}
+  });
+  const pending = controller.applyGroupAvatar({ id: 'g-pending', type: 'group', avatar_path: 'g-pending/avatar.webp' });
+  controller.closeMobileShell();
+  resolveSignedUrl({ data: { signedUrl: 'https://cdn.example.test/avatar.webp' }, error: null });
+  assert.equal(await pending, null);
+  assert.equal(inserted.length, 0, 'a stale request must not paint into a closed chat header');
+  controller.dispose();
+});

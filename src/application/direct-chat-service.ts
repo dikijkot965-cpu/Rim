@@ -50,14 +50,16 @@ export class DirectChatService {
     const name = String(username ?? '').trim().replace(/^@/, '').toLowerCase();
     if (!name) return Err(new Error('Укажите username.'));
     return this.exclusive(`find:${name}`, async () => {
-      const { data, error } = await this.client!.from('profiles')
+      const client = this.client;
+      if (!client) return Err(new Error('Сервис переписок недоступен.'));
+      const { data, error } = await client.from('profiles')
         .select('id,username,display_name,bio,avatar_url,avatar_path,show_online')
         .eq('username', name).maybeSingle();
       if (error) return Err(error);
       if (!data) return Err(new Error('Пользователь не найден.'));
-      if (data.avatar_path && !data.avatar_url) {
+      if (data.avatar_path && !data.avatar_url && client.storage) {
         try {
-          const { data: signed } = await this.client!.storage!.from('avatars').createSignedUrl(data.avatar_path, 3600);
+          const { data: signed } = await client.storage.from('avatars').createSignedUrl(data.avatar_path, 3600);
           if (signed?.signedUrl) data.avatar_url = signed.signedUrl;
         } catch { /* ignore optional avatar signing failure */ }
       }
@@ -75,7 +77,9 @@ export class DirectChatService {
     const targetUserId = String(userId ?? '');
     if (!targetUserId || targetUserId === currentUserId) return Err(new Error('Нельзя создать секретный чат с самим собой.'));
     return this.exclusive(`secret:${currentUserId}:${targetUserId}`, async () => {
-      const { data, error } = await this.client!.rpc('rim_create_secret_direct_chat', { p_other_user: targetUserId });
+      const client = this.client;
+      if (!client) return Err(new Error('Сервис переписок недоступен.'));
+      const { data, error } = await client.rpc('rim_create_secret_direct_chat', { p_other_user: targetUserId });
       if (error) return Err(error);
       if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
       const conversationId = typeof data === 'string' ? data : (typeof data === 'object' && data !== null && 'id' in data && typeof data.id === 'string' ? data.id : null);
@@ -95,7 +99,9 @@ export class DirectChatService {
     if (!targetUserId) return Err(new Error('Не указан пользователь.'));
     if (targetUserId === currentUserId) return Err(new Error('Нельзя начать чат с самим собой.'));
     return this.exclusive(`start:${currentUserId}:${targetUserId}`, async () => {
-      const { data, error } = await this.client!.rpc('start_direct_chat', { other_user: targetUserId });
+      const client = this.client;
+      if (!client) return Err(new Error('Сервис переписок недоступен.'));
+      const { data, error } = await client.rpc('start_direct_chat', { other_user: targetUserId });
       if (error) return Err(error);
       if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
       const conversationId = typeof data === 'string' ? data : (typeof data === 'object' && data !== null && 'id' in data && typeof data.id === 'string' ? data.id : null);
