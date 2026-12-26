@@ -33,7 +33,7 @@ test('main header retains Римъ and keeps search as the trailing control', as
 
 test('search mode hides the complete topbar and restores it when search closes', async () => {
   const search = await read('../src/application/search-controller.js');
-  assert.match(search, /classList\.add\\('rim-search-open'\\)/);
+  assert.match(search, /classList\.add\('rim-search-open'\)/);
   const removed = [];
   const page = new ShellPageController({
     documentRef: {
@@ -47,5 +47,5 @@ test('search mode hides the complete topbar and restores it when search closes',
   });
   page.closePage();
   assert.deepEqual(removed, ['page', 'rim-search-open']);
-  assert.match(await read('../assets/css/rim.css'), /#app\.rim-search-open > \.topbar\\s*\\{\\s*display:none!important;/);
+  assert.match(await read('../assets/css/rim.css'), /#app\.rim-search-open > \.topbar\s*\{\s*display:none!important;/);
 });
