@@ -95,11 +95,12 @@ export async function paintDirectPeerHeader({
     }
     const seenAt = peer.last_seen_at ? new Date(peer.last_seen_at) : null;
     const visible = peer.showOnline === true || peer.show_online === true;
-    const validSeen = seenAt && Number.isFinite(seenAt.getTime()) && seenAt.getTime() <= Date.now();
-    const online = visible && validSeen && (Date.now() - seenAt.getTime() < 120000);
+    const validSeen = Boolean(seenAt && Number.isFinite(seenAt.getTime()) && seenAt.getTime() <= Date.now());
+    const online = Boolean(visible && validSeen && seenAt && (Date.now() - seenAt.getTime() < 120000));
+    const seenAtLabel = seenAt && validSeen ? seenAt.toLocaleString('ru-RU') : '';
     status.textContent = !visible
       ? 'Статус скрыт'
-      : (online ? 'В сети' : (validSeen ? `Был(а) в сети ${seenAt.toLocaleString('ru-RU')}` : ''));
+      : (online ? 'В сети' : (seenAtLabel ? `Был(а) в сети ${seenAtLabel}` : ''));
     status.hidden = !status.textContent;
     status.setAttribute('aria-hidden', status.hidden ? 'true' : 'false');
   };
