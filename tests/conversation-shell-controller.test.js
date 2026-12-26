@@ -184,3 +184,23 @@ test('dispose is idempotent and invalidates the active conversation', () => {
   assert.doesNotThrow(() => controller.dispose());
   assert.equal(controller.activeConversation, null);
 });
+
+
+test('closing the shell cancels a pending long-press and releases the active conversation', async () => {
+  const documentRef = createDocument();
+  let searches = 0;
+  const controller = new ConversationShellController({
+    client: {}, documentRef,
+    windowRef: { rimSearchInConversation() { searches += 1; } }
+  });
+  controller.paintProvisionalHeader({ id: 'dm-before-back', type: 'direct' });
+  controller.headerPointerDownHandler({
+    isPrimary: true, button: 0, clientX: 4, clientY: 4,
+    target: { closest() { return null; } }
+  });
+  controller.closeMobileShell();
+  assert.equal(controller.activeConversation, null);
+  await new Promise(resolve => setTimeout(resolve, 560));
+  assert.equal(searches, 0);
+  controller.dispose();
+});
