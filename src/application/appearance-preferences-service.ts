@@ -147,7 +147,7 @@ export class AppearancePreferencesService {
     client,
     getUser,
     documentRef = globalThis.document,
-    windowRef = globalThis.window,
+    windowRef = globalThis.window as unknown as AppearanceWindow,
     storage = globalThis.localStorage,
     notify = () => {},
     applyLanguageLabels = null,
@@ -299,13 +299,13 @@ export class AppearancePreferencesService {
         let theme = String(themeValue);
         if (!data.theme_preference && localTheme && DB_THEME_ALIAS[localTheme as AppearanceTheme] === theme) theme = localTheme;
         if (theme === 'halloween' && localTheme === 'halloween-imperial') theme = 'halloween-imperial';
-        if (!isTheme(theme)) theme = 'imperial';
+        const resolvedTheme: AppearanceTheme = isTheme(theme) ? theme : 'imperial';
         let language = String(data.language || 'ru');
         if (language === 'uk' || language === 'kk') language = 'ru';
-        if (!isLanguage(language)) language = 'ru';
-        this.applyTheme(theme);
-        this.applyLanguage(language);
-        return Ok({ source: 'server', theme, language });
+        const resolvedLanguage: AppearanceLanguage = isLanguage(language) ? language : 'ru';
+        this.applyTheme(resolvedTheme);
+        this.applyLanguage(resolvedLanguage);
+        return Ok({ source: 'server', theme: resolvedTheme, language: resolvedLanguage });
       }
       this.bootstrap();
       return Ok({ source: 'local', theme: this.getTheme(), language: this.getLanguage() });
