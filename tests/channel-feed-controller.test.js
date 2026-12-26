@@ -271,11 +271,14 @@ test('channel feed keeps manager shortcuts in hidden fallback and dedicated mana
   const controller = new ChannelFeedController({ repository, getUser: () => ({ id: 'owner-1' }), documentRef, windowRef: {}, notify: () => {} });
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
+  assert.match(html, /class="rim-cf-admin-panel" hidden/);
   assert.match(html, /106/);
   assert.match(html, /команда: 3/);
   assert.match(html, /data-rim-cf-action=\"invite\"/);
   assert.match(html, /data-rim-cf-action=\"new-post\"/);
   assert.match(html, /data-rim-cf-action=\"discussion\"/);
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /managerPanelMarkup = manager && active === 'management'/);
   controller.dispose();
 });
 
