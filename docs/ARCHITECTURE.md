@@ -3,14 +3,14 @@
 ## TypeScript migration snapshot — 2026-12-26
 
 - `ConversationListController` now has a strict TypeScript source module and generated JavaScript ESM compatibility entrypoint. The source contract covers conversation metadata, peer profiles, repository reads, account identity, avatar resolution and browser DOM interactions.
-- The migration manifest currently registers 50 runtime TypeScript modules; six additional `.ts` modules are type-only contracts. The existing runtime inventory contains 187 JavaScript modules, leaving 137 JavaScript-only modules outside the runtime TypeScript manifest. Runtime TypeScript coverage is approximately 26.7% by file count, not lines of code.
+- The migration manifest currently registers 50 runtime TypeScript modules; seven additional `.ts` modules are type-only contracts. The existing runtime inventory contains 187 JavaScript modules, leaving 137 JavaScript-only modules outside the runtime TypeScript manifest. Runtime TypeScript coverage is approximately 26.7% by file count, not lines of code.
 - Conversation-list refresh treats peer identity enrichment as optional: a failed batch lookup is logged while the cached row, message preview and avatar fallback continue to render. Account-bound load sequence checks still discard stale responses.
 - `ConversationStateController` now owns a typed conversation/message/realtime contract. Its shared timestamp-plus-message-ID comparator prevents a delayed E2E event or local-store hydration result with the same timestamp but an older ID from replacing the newer sidebar preview.
 - `MessageListRenderer` is now a typed rendering boundary for messages, profiles, Supabase storage and browser events. Pointer identity guards isolate touch gestures; action sheets and pending gestures are cleared when the conversation context changes or the renderer is disposed.
 - TypeScript migration remains incremental. Generated `.js` entrypoints are compatibility artifacts; `.ts` files are the source of truth for migrated modules.
 
 
-## Typed direct-peer header projection — 2026-12-26
+## Typed chat and navigation application services — 2026-12-26
 
 - `src/application/navigation-section-controller.ts` now owns typed primary-tab navigation and catches both synchronous loader errors and rejected asynchronous section loads, preventing unhandled promise rejections during channel/music/feed navigation.
 - `src/application/member-card-controller.ts` now types the member-card profile query, rendering and delegated close action. Malformed profile dates fall back to an em dash instead of rendering `Invalid Date`.
