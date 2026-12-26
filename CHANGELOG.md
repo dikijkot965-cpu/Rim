@@ -1,5 +1,7 @@
 ## 2026-12-26 — Typing/presence lifecycle hardening
 
+- Require Realtime send and channel-removal capabilities before accepting a channel; clear stale peer status and send a final `typing=false` event when unbinding.
+
 - Unbind stale typing channels when identity or conversation preconditions disappear.
 - Rebind the same conversation when the authenticated account changes and reject stale-account broadcasts.
 - Validate peer identities and membership rows; clear typing idle timers on blur and disposal.
