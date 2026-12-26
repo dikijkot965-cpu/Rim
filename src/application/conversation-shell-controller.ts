@@ -160,14 +160,14 @@ export class ConversationShellController {
       if (this.longPressTriggered) event.preventDefault();
     };
 
-    this.header?.addEventListener('pointerdown', this.headerPointerDownHandler);
-    this.header?.addEventListener('pointerup', this.headerPointerEndHandler);
-    this.header?.addEventListener('pointermove', this.headerPointerMoveHandler);
-    this.header?.addEventListener('pointerleave', this.headerPointerEndHandler);
-    this.header?.addEventListener('pointercancel', this.headerPointerCancelHandler);
-    this.header?.addEventListener('click', this.headerClickHandler);
-    this.header?.addEventListener('keydown', this.headerKeydownHandler);
-    this.header?.addEventListener('contextmenu', this.headerContextMenuHandler);
+    this.header?.addEventListener?.('pointerdown', this.headerPointerDownHandler);
+    this.header?.addEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.addEventListener?.('pointermove', this.headerPointerMoveHandler);
+    this.header?.addEventListener?.('pointerleave', this.headerPointerEndHandler);
+    this.header?.addEventListener?.('pointercancel', this.headerPointerCancelHandler);
+    this.header?.addEventListener?.('click', this.headerClickHandler);
+    this.header?.addEventListener?.('keydown', this.headerKeydownHandler);
+    this.header?.addEventListener?.('contextmenu', this.headerContextMenuHandler);
   }
 
   clearLongPress(): void {
@@ -366,14 +366,14 @@ export class ConversationShellController {
     this.clearLongPress();
     this.headerPointerOrigin = null;
     this.activeConversation = null;
-    this.header?.removeEventListener('pointerdown', this.headerPointerDownHandler);
-    this.header?.removeEventListener('pointerup', this.headerPointerEndHandler);
-    this.header?.removeEventListener('pointermove', this.headerPointerMoveHandler);
-    this.header?.removeEventListener('pointerleave', this.headerPointerEndHandler);
-    this.header?.removeEventListener('pointercancel', this.headerPointerCancelHandler);
-    this.header?.removeEventListener('click', this.headerClickHandler);
-    this.header?.removeEventListener('keydown', this.headerKeydownHandler);
-    this.header?.removeEventListener('contextmenu', this.headerContextMenuHandler);
+    this.header?.removeEventListener?.('pointerdown', this.headerPointerDownHandler);
+    this.header?.removeEventListener?.('pointerup', this.headerPointerEndHandler);
+    this.header?.removeEventListener?.('pointermove', this.headerPointerMoveHandler);
+    this.header?.removeEventListener?.('pointerleave', this.headerPointerEndHandler);
+    this.header?.removeEventListener?.('pointercancel', this.headerPointerCancelHandler);
+    this.header?.removeEventListener?.('click', this.headerClickHandler);
+    this.header?.removeEventListener?.('keydown', this.headerKeydownHandler);
+    this.header?.removeEventListener?.('contextmenu', this.headerContextMenuHandler);
     this.getEl('rimGroupSettingsButton')?.remove();
   }
 }
