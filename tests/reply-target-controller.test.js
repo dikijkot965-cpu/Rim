@@ -29,3 +29,29 @@ test('setReply updates target and reply bar', () => {
   assert.equal(targets[1], null);
   controller.dispose();
 });
+
+test('setReply rejects missing identifiers instead of matching malformed rows', () => {
+  let selected = 0;
+  const controller = new ReplyTargetController({
+    getMessages: () => [{ body: 'orphaned row' }],
+    setReplyTarget: () => { selected += 1; },
+    documentRef: {}
+  });
+  assert.equal(controller.setReply(undefined), false);
+  assert.equal(controller.setReply(null), false);
+  assert.equal(controller.setReply(''), false);
+  assert.equal(selected, 0);
+});
+
+test('disposed reply controller cannot mutate composer reply state', () => {
+  let selected = 0;
+  const controller = new ReplyTargetController({
+    getMessages: () => [{ id: 'm1', body: 'reply' }],
+    setReplyTarget: () => { selected += 1; },
+    documentRef: {}
+  });
+  controller.dispose();
+  assert.equal(controller.setReply('m1'), false);
+  assert.equal(controller.cancel(), undefined);
+  assert.equal(selected, 0);
+});
