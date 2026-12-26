@@ -260,7 +260,11 @@ export class TypingPresenceController {
       // Realtime adapters may return a Promise or a thenable; neither a
       // synchronous transport exception nor an asynchronous rejection should
       // interrupt the message composer.
-      Promise.resolve(result).catch(error => {
+      Promise.resolve(result).then(status => {
+        if (status === 'error' || status === 'timed out') {
+          this.logger?.warn?.('typing.broadcast.failed', { conversationId: this.activeConversationId, status });
+        }
+      }).catch(error => {
         this.logger?.warn?.('typing.broadcast.failed', {
           conversationId: this.activeConversationId,
           message: error?.message || String(error)
