@@ -21,7 +21,7 @@ class MemberCardController {
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
-    })[ch]);
+    })[ch] ?? ch);
   }
   async open() {
     const user = this.getUser?.();
