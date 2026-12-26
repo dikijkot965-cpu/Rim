@@ -172,7 +172,7 @@ export class ConversationListController {
         if (typeof this.hydrateActivity !== 'function') return;
         try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
-          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: (error instanceof Error ? error.message : String(error)) });
         }
       })();
       await Promise.all([peerHydration, activityHydration]);
@@ -201,7 +201,7 @@ export class ConversationListController {
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error instanceof Error ? error.message : String(error) });
-      const message = error?.message || String(error);
+      const message = (error instanceof Error ? error.message : String(error));
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
       } else if (list) {
@@ -240,7 +240,7 @@ export class ConversationListController {
     }
     let src = null;
     try { src = await this.avatarUrlFor(peer); }
-    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error?.message }); }
+    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error instanceof Error ? error.message : String(error) }); }
     if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) {
       if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token)) {
         delete node.dataset.rimAvatarPendingSignature;
