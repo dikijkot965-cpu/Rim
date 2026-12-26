@@ -1,3 +1,9 @@
+## 2026-12-26 — Typing/presence lifecycle hardening
+
+- Unbind stale typing channels when identity or conversation preconditions disappear.
+- Rebind the same conversation when the authenticated account changes and reject stale-account broadcasts.
+- Validate peer identities and membership rows; clear typing idle timers on blur and disposal.
+
 ## 2026-12-26 — TypeScript typing/presence controller migration
 
 - Added strict TypeScript contracts for conversation-scoped typing, peer presence, Supabase queries, Realtime channels, timers, and DOM listeners.
