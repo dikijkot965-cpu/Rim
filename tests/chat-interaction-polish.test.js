@@ -51,7 +51,7 @@ test('composer reinitialization does not bind duplicate microphone click handler
 
 test('profile, message reactions and header gesture contracts remain present', async () => {
   const css = await readFile(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
-  const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  const shell = await readFile(new URL('../src/application/conversation-shell-controller.ts', import.meta.url), 'utf8');
   const decorations = await readFile(new URL('../src/application/message-decorations-controller.js', import.meta.url), 'utf8');
   const seasonalCss = await readFile(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -84,14 +84,14 @@ test('message action sheet has accessible dialog semantics and seasonal sticker 
 
 
 test('direct chat exposes the right-side overflow action', async () => {
-  const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  const shell = await readFile(new URL('../src/application/conversation-shell-controller.ts', import.meta.url), 'utf8');
   assert.match(shell, /getEl\('rimChatMoreBtn'\)/);
   assert.match(shell, /more\.hidden = false/);
 });
 
 
 test('direct header strips information and pinned shortcuts while preserving search/call/overflow', async () => {
-  const shell = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  const shell = await readFile(new URL('../src/application/conversation-shell-controller.ts', import.meta.url), 'utf8');
   assert.match(shell, /Информация о переписке/);
   assert.match(shell, /pinnedShortcut/);
   assert.match(shell, /getEl\('rimChatCallPlaceholder'\)/);
@@ -122,7 +122,7 @@ test('existing microphone has one click owner across voice and composer controll
 
 test('public profile does not hijack header gestures; chat shell owns long-press search', async () => {
   const profileSource = await readFile(new URL('../src/application/profile-controller.js', import.meta.url), 'utf8');
-  const shellSource = await readFile(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+  const shellSource = await readFile(new URL('../src/application/conversation-shell-controller.ts', import.meta.url), 'utf8');
   const controller = new ProfileController({
     client: {},
     getUser: () => ({ id: 'u1' }),
