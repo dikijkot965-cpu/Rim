@@ -119,11 +119,11 @@ function rendererErrorMessage(error: unknown): string {
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  let timer;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     Promise.resolve(promise),
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), timeoutMs); })
-  ]).finally(() => clearTimeout(timer));
+    new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), timeoutMs); })
+  ]).finally(() => { if (timer !== undefined) clearTimeout(timer); });
 }
 
 export const MESSAGE_SHEET_TOUCH_OPEN_DELAY_MS = 50;
@@ -161,9 +161,9 @@ export function buildMessageArticleHtml(message: MessageRendererMessage, {
   messageById = null,
   peerReadAt = null,
   receiptsEnabled = true
-}: MessageArticleOptions = {}) {
+}: MessageArticleOptions = {}): string {
   const mine = message._rimOutboxPending || String(message.sender_id) === String(currentUserId);
-  const profile = profiles[message.sender_id] || profiles[String(message.sender_id)] || {};
+  const profile: MessageRendererProfile = profiles[String(message.sender_id)] || { id: message.sender_id };
   const author = escapeHtml(profile.display_name || profile.username || 'Пользователь');
   const reply = message.reply_to_message_id == null ? null : (messageById instanceof Map
     ? messageById.get(String(message.reply_to_message_id))
@@ -341,7 +341,7 @@ export class MessageListRenderer {
       return;
     }
     const message = (event.target as HTMLElement | null)?.closest?.('.message[data-id]') as HTMLElement | null;
-    if (!message || !this.boundRoot?.contains?.(message)) return;
+    if (!message?.dataset.id || !this.boundRoot?.contains?.(message)) return;
     if (message.dataset.rimLocalOnly === 'true' || message.dataset.rimPending === 'true') return;
     if (Date.now() < this.suppressClickUntil) return;
     if ((event.target as HTMLElement | null)?.closest?.('a,button,input,textarea,img')) return;
@@ -353,9 +353,9 @@ export class MessageListRenderer {
 
   #onPointerDown(event: PointerEvent): void {
     const msg = (event.target as HTMLElement | null)?.closest?.('.message[data-id]') as HTMLElement | null;
-    if (!msg || !this.boundRoot?.contains?.(msg)) return;
+    if (!msg?.dataset.id || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
-    if (event.target?.closest?.('a,button,input,textarea,img')) return;
+    if ((event.target as HTMLElement | null)?.closest?.('a,button,input,textarea,img')) return;
     if (this.pointerStart && this.pointerStart.pointerId !== event.pointerId) return;
     this.#clearPointerGesture();
     this.pointerStart = { x: event.clientX, y: event.clientY, id: msg.dataset.id, node: msg, pointerId: event.pointerId };
@@ -414,7 +414,7 @@ export class MessageListRenderer {
     const selection = this.window?.getSelection?.();
     if (event.pointerType !== 'mouse' && dx <= 10 && dy <= 10
       && !String(selection || '').trim()
-      && !event.target?.closest?.('a,button,input,textarea,img')) {
+      && !(event.target as HTMLElement | null)?.closest?.('a,button,input,textarea,img')) {
       // Android WebView may hit-test its synthesized click against a popup
       // inserted during pointerup. Defer insertion until that click has ended.
       this.suppressClickUntil = Date.now() + 500;
@@ -441,7 +441,7 @@ export class MessageListRenderer {
 
   #onContextMenu(event: MouseEvent): void {
     const msg = (event.target as HTMLElement | null)?.closest?.('.message[data-id]') as HTMLElement | null;
-    if (!msg || !this.boundRoot?.contains?.(msg)) return;
+    if (!msg?.dataset.id || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
     const selection = this.window?.getSelection?.();
     if (String(selection || '').trim()) return;
@@ -455,18 +455,19 @@ export class MessageListRenderer {
       const status = sheet?.querySelector<HTMLElement>('[data-rim-reaction-status]');
       const buttons = [...(sheet?.querySelectorAll<HTMLElement>('[data-rim-msg-action="react"]') || [])];
       buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
-      let result;
+      let result: MessageRendererReactionResult | undefined;
       try {
         result = await this.window?.reactToMessage?.(messageId, emoji || '👍');
       } catch (error) {
-        result = { ok: false, error };
+        result = { ok: false, error: error instanceof Error ? error : new Error(String(error)) };
       }
       if (result?.ok) {
         this.#closeSheet();
         return result;
       }
       buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
-      const message = result?.error?.message || result?.error || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.';
+      const resultError = result?.error;
+      const message = resultError instanceof Error ? resultError.message : (resultError || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.');
       if (status) status.textContent = String(message);
       else {
         const panel = sheet?.querySelector<HTMLElement>('.rim-msg-sheet-panel');
@@ -503,14 +504,14 @@ export class MessageListRenderer {
   #openMessageSheet(messageId: string, anchor: HTMLElement): void {
     this.#closeSheet();
     const doc = this.document;
-    const mine = anchor?.classList?.contains?.('mine');
+    const mine = anchor.classList.contains('mine');
     const sheet = doc.createElement('div');
     sheet.id = 'rimMsgSheet';
     sheet.className = 'rim-msg-sheet';
-    sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type);
+    sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type || null);
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector<HTMLElement>('.rim-msg-sheet-panel');
-    const rect = anchor?.getBoundingClientRect?.();
+    const rect = anchor.getBoundingClientRect();
     const viewportWidth = Number(this.window?.visualViewport?.width || this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
     const viewportHeight = Number(this.window?.visualViewport?.height || this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
     if (panel) {
@@ -539,7 +540,8 @@ export class MessageListRenderer {
     }
     try { panel?.focus?.({ preventScroll: true }); } catch { panel?.focus?.(); }
     sheet.addEventListener('click', (event) => {
-      if (event.target?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
+      const eventTarget = event.target as HTMLElement | null;
+      if (eventTarget?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
       const openPicker = (event.target as HTMLElement | null)?.closest?.('[data-rim-emoji-open]') as HTMLElement | null;
       if (openPicker) {
         const picker = sheet.querySelector<HTMLElement>('[data-rim-emoji-picker]');
@@ -591,13 +593,13 @@ export class MessageListRenderer {
     const search = sheet.querySelector<HTMLInputElement>('[data-rim-emoji-search]');
     search?.addEventListener?.('input', () => {
       const query = String(search.value || '').trim().toLocaleLowerCase();
-      const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
-      picker?.querySelectorAll?.('[data-rim-emoji-choice]')?.forEach(choice => {
+      const picker = sheet.querySelector<HTMLElement>('[data-rim-emoji-picker]');
+      picker?.querySelectorAll<HTMLElement>('[data-rim-emoji-choice]')?.forEach(choice => {
         const matches = !query || (choice.dataset.emojiSearch || '').toLocaleLowerCase().includes(query)
           || (choice.dataset.emoji || '').includes(query);
         choice.hidden = !matches;
       });
-      if (query) picker?.querySelectorAll?.('[data-rim-emoji-filter]')?.forEach(button => {
+      if (query) picker?.querySelectorAll<HTMLElement>('[data-rim-emoji-filter]')?.forEach(button => {
         button.classList?.toggle?.('active', button.dataset.rimEmojiFilter === 'all');
         button.setAttribute?.('aria-pressed', button.dataset.rimEmojiFilter === 'all' ? 'true' : 'false');
       });
@@ -703,7 +705,7 @@ export class MessageListRenderer {
       const profile = profiles?.[message?.sender_id] || profiles?.[String(message?.sender_id)] || null;
       if (!profile) continue;
       const row = rowsById.get(String(message?.id ?? ''));
-      const author = row?.querySelector?.('.message-author');
+      const author = row?.querySelector<HTMLElement>('.message-author');
       if (!author) continue;
       author.textContent = profile.display_name || profile.username || 'Пользователь';
       const color = profile.name_color;
@@ -738,17 +740,18 @@ export class MessageListRenderer {
 
   async #loadImageUrls(messages: MessageRendererMessage[]): Promise<Record<string, string>> {
     const withImages = (messages || []).filter(message => message?.image_path);
-    if (!withImages.length || !this.client?.storage) return {};
+    const storage = this.client.storage;
+    if (!withImages.length || !storage) return {};
     const entries = await Promise.all(withImages.map(async message => {
       try {
-        const { data, error } = await this.client.storage.from('chat-files').createSignedUrl(message.image_path, 1800);
+        const { data, error } = await storage.from('chat-files').createSignedUrl(message.image_path || '', 1800);
         if (error || !data?.signedUrl) return null;
         return [String(message.id), data.signedUrl];
       } catch {
         return null;
       }
     }));
-    const urls = {};
+    const urls: Record<string, string> = {};
     for (const entry of entries) if (entry) urls[entry[0]] = entry[1];
     return urls;
   }
