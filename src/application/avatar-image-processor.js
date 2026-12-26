@@ -1,4 +1,4 @@
-const SUPPORTED_IMAGE_TYPES = new Set([
+const SUPPORTED_IMAGE_TYPES = /* @__PURE__ */ new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -27,7 +27,9 @@ async function prepareAvatarImage(file, {
   if (!Number.isFinite(maxPixels) || maxPixels < 1) {
     throw new Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u043B\u0438\u043C\u0438\u0442 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F.");
   }
-  if (typeof createImageBitmapRef !== "function" || typeof documentRef?.createElement !== "function") return file;
+  if (typeof createImageBitmapRef !== "function" || typeof documentRef?.createElement !== "function") {
+    return file;
+  }
   let bitmap;
   try {
     bitmap = await createImageBitmapRef(file);
@@ -56,7 +58,9 @@ async function prepareAvatarImage(file, {
       outputSize,
       outputSize
     );
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+    const blob = await new Promise(
+      (resolve) => canvas.toBlob(resolve, "image/webp", 0.9)
+    );
     if (!blob) throw new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u044C \u0430\u0432\u0430\u0442\u0430\u0440.");
     if (typeof globalThis.File === "function") {
       return new globalThis.File([blob], "rim-avatar.webp", {

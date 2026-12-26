@@ -1,6 +1,14 @@
 const PUBLIC_PROFILE_FIELDS = Object.freeze([
-  "id", "username", "display_name", "avatar_url", "avatar_path", "bio",
-  "name_color", "cover_path", "profile_visibility", "show_online"
+  "id",
+  "username",
+  "display_name",
+  "avatar_url",
+  "avatar_path",
+  "bio",
+  "name_color",
+  "cover_path",
+  "profile_visibility",
+  "show_online"
 ]);
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -71,7 +79,9 @@ class ProfileRealtimeController {
     };
     this.focusHandler = () => {
       if (this.disposed) return;
-      void Promise.resolve(this.conversationList?.refresh?.({ resolvePeers: true })).catch((error) => this.warn("profiles.focus.refresh.failed", error));
+      void Promise.resolve(this.conversationList?.refresh?.({ resolvePeers: true })).catch(
+        (error) => this.warn("profiles.focus.refresh.failed", error)
+      );
       void this.sync();
     };
   }
@@ -135,7 +145,9 @@ class ProfileRealtimeController {
       if (desired.has(key)) continue;
       this.channels.delete(key);
       try {
-        Promise.resolve(this.client.removeChannel?.(channel)).catch((error) => this.warn("profiles.realtime.remove.failed", error));
+        Promise.resolve(this.client.removeChannel?.(channel)).catch(
+          (error) => this.warn("profiles.realtime.remove.failed", error)
+        );
       } catch (error) {
         this.warn("profiles.realtime.remove.failed", error);
       }
@@ -185,7 +197,9 @@ class ProfileRealtimeController {
     const active = this.getActiveConversation();
     const activeUpdated = updateConversation(active);
     try {
-      Promise.resolve(this.conversationList?.refresh?.({ resolvePeers: false })).catch((error) => this.warn("profiles.list.refresh.failed", error));
+      Promise.resolve(this.conversationList?.refresh?.({ resolvePeers: false })).catch(
+        (error) => this.warn("profiles.list.refresh.failed", error)
+      );
     } catch {
     }
     try {
@@ -203,7 +217,7 @@ class ProfileRealtimeController {
           Promise.resolve(this.applyPeerAvatar(
             avatar,
             profile,
-            String(profile.display_name || profile.username || "П"),
+            String(profile.display_name || profile.username || "\u041F"),
             this.getHeaderSequence()
           )).catch((error) => this.warn("profiles.header.avatar.failed", error));
         } catch (error) {
