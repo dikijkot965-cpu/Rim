@@ -130,7 +130,7 @@ export class PeerAvatarService {
       try {
         const storage = this.storage?.from('avatars');
         if (!storage) throw new Error('Avatar storage is unavailable.');
-        let result: AvatarStorageResult;
+        let result: AvatarStorageBatchResult;
         if (typeof storage.createSignedUrls === 'function') {
           result = await storage.createSignedUrls(batch, this.signTtlSec);
         } else {
