@@ -39,10 +39,6 @@ export function sanitizeChannelMediaUrl(value: unknown): string {
     try {
       const parsed = new URL(raw);
       if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) return '';
-      // Signed Storage URLs are HTTPS in production. Permit plain HTTP only
-      // for loopback development endpoints, never arbitrary remote hosts.
-      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname.toLowerCase());
-      if (parsed.protocol === 'http:' && !loopback) return '';
       if (parsed.username || parsed.password) return '';
       return raw;
     } catch {
