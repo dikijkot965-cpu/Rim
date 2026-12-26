@@ -11,6 +11,13 @@ import {
 
 export { conversationActivityTime, compareConversations, messagePreview };
 
+function isNewerMessage(incomingTime, incomingId, currentTime, currentId) {
+  if (!Number.isFinite(incomingTime)) return false;
+  if (incomingTime > currentTime) return true;
+  if (incomingTime < currentTime) return false;
+  return !currentId || String(incomingId ?? '').localeCompare(String(currentId)) > 0;
+}
+
 function resultValue(result, fallback) {
   if (!result?.ok) throw result?.error || new Error('Conversation state operation failed');
   return result.value ?? fallback;
@@ -23,9 +30,7 @@ function applyLatestMessage(chat, message) {
   if (!Number.isFinite(incomingTime)) return false;
   const incomingId = String(message.id ?? '');
   const currentId = String(chat._rimLastMessageId ?? '');
-  const isNewer = incomingTime > currentTime
-    || (incomingTime === currentTime && (!currentId || incomingId.localeCompare(currentId) > 0));
-  if (!isNewer) return false;
+  if (!isNewerMessage(incomingTime, incomingId, currentTime, currentId)) return false;
   chat._rimLastMessageAt = message.created_at;
   chat._rimLastMessageCreatedAt = message.created_at;
   chat._rimLastMessageId = message.id || null;
@@ -252,7 +257,9 @@ export class ConversationStateController {
           const createdAt = Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp).toISOString() : null;
           if (!createdAt) continue;
           const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
-          if (Date.parse(createdAt) < currentTime) continue;
+          const incomingId = String(latest.messageId || latest.id || '');
+          const currentId = String(chat._rimLastMessageId || '');
+          if (!isNewerMessage(Date.parse(createdAt) || 0, incomingId, currentTime, currentId)) continue;
           chat._rimLastMessageCreatedAt = createdAt;
           const activityWatermark = Math.max(
             Date.parse(chat.last_message_at || '') || 0,
@@ -296,7 +303,9 @@ export class ConversationStateController {
       : (message?.created_at || new Date().toISOString());
     const incomingTime = Date.parse(createdAt) || 0;
     const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
-    if (incomingTime < currentTime) return false;
+    const incomingId = String(message.messageId || message.id || '');
+    const currentId = String(chat._rimLastMessageId || '');
+    if (!isNewerMessage(incomingTime, incomingId, currentTime, currentId)) return false;
     const activityWatermark = Math.max(
       Date.parse(chat.last_message_at || '') || 0,
       Date.parse(createdAt) || 0
