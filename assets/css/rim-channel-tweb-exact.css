@@ -1232,6 +1232,14 @@ body[data-theme="halloween"] {
   --rim-tg-bubble:#30213c; --rim-tg-bubble-shadow:0 1px 3px rgba(0,0,0,.35);
   --rim-tg-chip:#402b4e; --rim-tg-pattern:rgba(255,151,73,.075);
 }
+body[data-theme="halloween-imperial"] {
+  --rim-tg-blue:#d4a65c; --rim-tg-blue-hover:#e3ba78;
+  --rim-tg-text:#f4ecdf; --rim-tg-secondary:#b9a98e;
+  --rim-tg-border:rgba(220,190,135,.13); --rim-tg-surface:#241d27;
+  --rim-tg-panel:#2d2430; --rim-tg-input:#392d3b; --rim-tg-chat-bg:#19131d;
+  --rim-tg-bubble:#34283a; --rim-tg-bubble-shadow:0 1px 3px rgba(0,0,0,.36);
+  --rim-tg-chip:#49364b; --rim-tg-pattern:rgba(210,164,92,.075);
+}
 body[data-theme="new-year"] {
   --rim-tg-blue:#398bc7; --rim-tg-blue-hover:#2676b2;
   --rim-tg-text:#203344; --rim-tg-secondary:#6d8497;
@@ -1317,3 +1325,40 @@ body[data-theme="new-year"] {
 #rimChannelFull .rim-cf-stats-footnote{margin:10px 0 0!important}
 
 body.rim-cf-comments-open { overflow:hidden!important; }
+
+/* Compact fixed-bottom composer: one-line input, attach/poll/send controls. */
+#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:104px!important; }
+#rimChannelFull .rim-cf-composer {
+  position:fixed!important; left:50%!important; bottom:0!important; transform:translateX(-50%)!important;
+  z-index:10070!important; width:min(calc(100% - 24px),760px)!important; margin:0!important;
+  padding:7px 0 calc(8px + env(safe-area-inset-bottom))!important; border:0!important; border-radius:0!important;
+  background:linear-gradient(180deg,transparent 0,var(--rim-tg-chat-bg) 18px)!important;
+  box-shadow:none!important; pointer-events:none!important;
+}
+#rimChannelFull .rim-cf-composer-row {
+  display:flex!important; align-items:center!important; gap:7px!important; width:100%!important;
+  padding:6px!important; border:1px solid var(--rim-tg-border)!important; border-radius:24px!important;
+  background:var(--rim-tg-panel)!important; box-shadow:0 2px 9px rgba(0,0,0,.12)!important;
+  pointer-events:auto!important;
+}
+#rimChannelFull .rim-cf-composer textarea {
+  flex:1 1 auto!important; width:100%!important; min-width:0!important; height:42px!important;
+  min-height:42px!important; max-height:42px!important; padding:10px 11px!important; resize:none!important;
+  overflow-y:auto!important; border:0!important; border-radius:18px!important;
+  color:var(--rim-tg-text)!important; background:transparent!important; font-size:14px!important; line-height:20px!important;
+}
+#rimChannelFull .rim-cf-composer-tool,
+#rimChannelFull .rim-cf-composer-send {
+  display:grid!important; place-items:center!important; flex:0 0 36px!important; width:36px!important;
+  height:36px!important; min-height:36px!important; padding:0!important; border:0!important; border-radius:50%!important;
+}
+#rimChannelFull .rim-cf-composer-tool { color:var(--rim-tg-secondary)!important; background:transparent!important; }
+#rimChannelFull .rim-cf-composer-tool svg,
+#rimChannelFull .rim-cf-composer-send svg { width:20px!important; height:20px!important; }
+#rimChannelFull .rim-cf-composer-send { color:#fff!important; background:var(--rim-tg-blue)!important; }
+#rimChannelFull .rim-cf-media-input,
+#rimChannelFull .rim-cf-media-hint { display:none!important; }
+@media(max-width:560px) {
+  #rimChannelFull .rim-cf-composer { width:100%!important; padding-right:8px!important; padding-left:8px!important; }
+  #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:100px!important; }
+}
