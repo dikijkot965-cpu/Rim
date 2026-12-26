@@ -15,7 +15,7 @@
 ## 2026-12-26 — TypeScript connection-status controller and listener lifecycle fix
 
 - Migrated the browser connectivity/status controller to strict TypeScript while preserving its JavaScript ESM entrypoint.
-- Made online/offline listener binding atomic: if the second registration fails, the first is rolled back and the controller remains retryable.
+- Made online/offline listener binding atomic: if the second registration fails, the first is rolled back; failed rollback state is retained so a later dispose can retry cleanup without duplicating listeners.
 - Made disposal attempt both listener removals independently so one throwing removal cannot prevent cleanup of the other.
 - Avoid false `bound` state when the browser event APIs are unavailable; contain logger failures during cleanup.
 - Added runtime regressions, compile-time adapter contracts, CI coverage and an architecture decision record.
