@@ -275,7 +275,7 @@ export class ConversationListController {
     }
     let src = null;
     try { src = await this.avatarUrlFor(peer); }
-    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: error instanceof Error ? error.message : String(error) }); }
+    catch (error) { this.logger?.warn?.('chat.avatar.resolve.failed', { message: conversationListErrorMessage(error) }); }
     if (token !== this.renderToken || !node.isConnected || node.dataset.rimAvatarSignature !== signature) {
       if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token)) {
         delete node.dataset.rimAvatarPendingSignature;
