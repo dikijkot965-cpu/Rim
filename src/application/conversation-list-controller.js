@@ -1,5 +1,11 @@
 import { displayConversationTitle, conversationSubtitle } from '../domain/conversation.js';
 import { escapeHtml } from '../core/html.js';
+function conversationListErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
 /**
  * Conversation list projection.
  * Resolves peer identity in batches and paints avatars concurrently.
@@ -88,7 +94,7 @@ export class ConversationListController {
 
     let firstPaintToken = null;
     try {
-      const result = await this.repository.listForUser(user.id);
+      const result = await this.repository.listForUser(userId);
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
@@ -117,7 +123,7 @@ export class ConversationListController {
       const peerHydration = (async () => {
         try { await this.resolveDirectPeers(result.value, userId, renderToken); }
         catch (error) {
-          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.peers.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       const activityHydration = (async () => {
@@ -153,7 +159,7 @@ export class ConversationListController {
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
-      const message = error?.message || String(error);
+      const message = conversationListErrorMessage(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
       } else if (list) {
