@@ -152,8 +152,11 @@ export function renderChannelInvites(rows, channelId, error) {
   if (error) return `<div class="notice">${escapeHtml(error.message || error)}</div>`;
   if (!rows?.length) return '<p class="feature-small">Пригласительных ссылок пока нет.</p>';
   return rows.map(row => {
-    const expired = row.expires_at && new Date(row.expires_at).getTime() <= Date.now();
-    const status = row.revoked ? 'Отозвана' : expired ? 'Истекла' : 'Активна';
+    const expiryTime = row.expires_at ? new Date(row.expires_at).getTime() : null;
+    // Fail closed for malformed persisted expiry values: never present an
+    // invalid invite as active or offer a misleading revoke action.
+    const expired = expiryTime !== null && (!Number.isFinite(expiryTime) || expiryTime <= Date.now());
+    const status = row.revoked ? 'Отозвана' : expired ? 'Истекла или недействительна' : 'Активна';
     const usage = row.max_uses == null ? String(row.uses_count || 0) : `${row.uses_count || 0} / ${row.max_uses}`;
     const revoke = row.revoked || expired ? '' : `<button class="action-btn danger-btn" type="button" data-rim-cs-action="revoke-invite" data-invite-id="${escapeHtml(row.id)}">Отозвать</button>`;
     return `<div class="rim-channel-member"><div><b>${escapeHtml(row.invite_code || 'Код недоступен')}</b><div class="feature-small">${escapeHtml(status)} · Использовано: ${escapeHtml(usage)} · ${escapeHtml(formatWhen(row.expires_at))}</div></div><div class="rim-channel-member-actions"><button class="action-btn" type="button" data-rim-cs-action="copy-invite" data-invite-code="${escapeHtml(row.invite_code || '')}">Копировать</button>${revoke}</div></div>`;
