@@ -12,7 +12,7 @@ The connection indicator combines browser connectivity hints with the active Rea
 
 Move the controller to strict TypeScript with explicit document, window and logger ports. Preserve the existing JavaScript ESM import path by generating it from the TypeScript source through the runtime synchronization manifest.
 
-Listener registration is treated as one transaction: attach `online`, then `offline`; if either attachment fails, roll back any successful earlier attachment. Set `bound` only after both registrations succeed. Disposal marks the controller unbound first and attempts both removals independently.
+Listener registration is treated as one transaction: attach `online`, then `offline`; if either attachment fails, roll back any successful earlier attachment. Set `bound` only after both registrations succeed. Disposal marks the controller unbound first and attempts both removals independently. Per-listener attachment flags retain failed cleanup state; a later bind retries cleanup before registering again, preventing duplicate subscriptions after a failed rollback.
 
 ## Compatibility and safety
 
