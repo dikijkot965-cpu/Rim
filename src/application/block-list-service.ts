@@ -151,7 +151,7 @@ export class BlockListService {
       if (error) return Err(error);
 
       const rows = data || [];
-      const ids = [...new Set(rows.map(row => row.blocked_id).filter((id): id is string => Boolean(id)))];
+      // A malformed/repeated ID should not trigger duplicate profile fetches.\n      const ids = [...new Set(rows.map(row => row.blocked_id).filter((id): id is string => Boolean(id)))];
       let profiles: BlockListProfile[] = [];
       if (ids.length) {
         const response = await this.client
