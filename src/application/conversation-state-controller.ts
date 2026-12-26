@@ -14,7 +14,7 @@ import {
 export { conversationActivityTime, compareConversations, messagePreview };
 
 export interface ConversationStateRecord {
-  id?: string | number | null;
+  id: string | number;
   type?: string | null;
   title?: string | null;
   username?: string | null;
@@ -213,7 +213,8 @@ export class ConversationStateController {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
     if (!userId) return;
-    if (!this.client) { await this.hydrateSecretPreviews(userId, { render }); return; }
+    const client = this.client;
+    if (!client) { await this.hydrateSecretPreviews(userId, { render }); return; }
     // Legacy chat_messages previews/read cursors are not authoritative for
     // device-local E2E conversations. Keep their encrypted/local projection
     // out of this plaintext hydration path.
@@ -239,7 +240,7 @@ export class ConversationStateController {
         while (batchCursor < batches.length) {
           const index = batchCursor++;
           const batch = batches[index];
-          const { data, error } = await this.client
+          const { data, error } = await client
             .from<ConversationStateMessage[]>('chat_messages')
             .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
             .in('conversation_id', batch.ids)
@@ -283,7 +284,7 @@ export class ConversationStateController {
               if (result?.ok && result.value) latest.set(String(id), result.value);
             } catch (fallbackError) {
               this.logger?.warn?.('conversations.activity.latest_fallback.failed', {
-                conversationId: id, message: fallbackError?.message || String(fallbackError)
+                conversationId: id, message: conversationStateErrorMessage(fallbackError)
               });
             }
           }
@@ -303,7 +304,7 @@ export class ConversationStateController {
       for (let offset = 0; offset < directIds.length; offset += 200) {
         const batch = directIds.slice(offset, offset + 200);
         try {
-          const { data, error } = await this.client.from<ConversationStateReadState[]>('conversation_read_state')
+          const { data, error } = await client.from<ConversationStateReadState[]>('conversation_read_state')
             .select('conversation_id,last_read_at')
             .neq('user_id', userId)
             .in('conversation_id', batch);
@@ -328,7 +329,7 @@ export class ConversationStateController {
         const message = latest.get(String(chat.id));
         chat._rimLastMessagePreviewResolved = true;
         if (!message) continue;
-        const incomingTime = Date.parse(message.created_at || '') || 0;
+        const incomingTime = timestampValue(message.created_at);
         const currentTime = conversationActivityTime(chat);
         const currentId = String(chat._rimLastMessageId || '');
         const incomingId = String(message.id || '');
@@ -426,7 +427,7 @@ export class ConversationStateController {
       ? new Date(rawTimestamp).toISOString()
       : (message?.created_at || new Date().toISOString());
     const incomingTime = timestampValue(createdAt);
-    const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
+    const currentTime = timestampValue(chat._rimLastMessageCreatedAt);
     const incomingId = String(message.messageId || message.id || '');
     const currentId = String(chat._rimLastMessageId || '');
     if (!isNewerMessage(incomingTime, incomingId, currentTime, currentId)) return false;
@@ -564,7 +565,8 @@ export class ConversationStateController {
 
   async startRealtime(): Promise<void> {
     const user = this.getUser?.();
-    if (!user?.id || !this.client) return;
+    const client = this.client;
+    if (!user?.id || !client) return;
     const userId = String(user.id);
     if (this.startedForUser === userId && this.messageChannel && this.readStateChannel) return;
     const sequence = ++this.realtimeSequence;
@@ -572,7 +574,7 @@ export class ConversationStateController {
     if (sequence !== this.realtimeSequence || String(this.getUser?.()?.id ?? '') !== userId) return;
 
     this.startedForUser = userId;
-    this.messageChannel = this.client.channel('rim-conversation-projection-' + userId)
+    this.messageChannel = client.channel('rim-conversation-projection-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
@@ -583,7 +585,7 @@ export class ConversationStateController {
     // account's cursor. Subscribe to visible read-state changes and locally
     // accept only conversations in the current membership projection.
     // Supabase Realtime still applies the table's RLS policies.
-    this.readStateChannel = this.client.channel('rim-conversation-read-cursor-' + userId)
+    this.readStateChannel = client.channel('rim-conversation-read-cursor-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
@@ -597,7 +599,7 @@ export class ConversationStateController {
         );
         if (!knownConversation) return;
         if (String(row?.user_id ?? '') === userId) {
-          this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
+          this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: conversationStateErrorMessage(error) }));
         }
         this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
       })
