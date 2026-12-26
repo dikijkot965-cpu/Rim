@@ -280,10 +280,11 @@ export class ConversationShellController {
     if (this.disposed) return;
     this.getEl('rimGroupSettingsButton')?.remove();
     if (!conversation || conversation.type !== 'group') return;
-    const head = this.document?.getElementById?.('rimChatHeadActionsLeft')
-      || this.document?.querySelector?.('#chatWindow .chat-head');
-    if (!head || !this.document?.createElement) return;
-    const button = this.document.createElement('button');
+    const documentRef = this.document;
+    const head = documentRef?.getElementById?.('rimChatHeadActionsLeft')
+      || documentRef?.querySelector?.('#chatWindow .chat-head');
+    if (!head || !documentRef || typeof documentRef.createElement !== 'function') return;
+    const button = documentRef.createElement('button');
     button.id = 'rimGroupSettingsButton';
     button.type = 'button';
     button.className = 'icon-btn';
