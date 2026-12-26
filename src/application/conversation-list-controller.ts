@@ -112,7 +112,7 @@ export class ConversationListController {
     this.logger = logger;
     this.document = documentRef;
     this.window = windowRef;
-    this.notify = notify || ((message) => {
+    this.notify = notify || ((message: string) => {
       const fn = this.window?.toast || this.window?.notify;
       if (typeof fn === 'function') fn(String(message));
       else console.info(String(message));
