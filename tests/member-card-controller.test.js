@@ -24,3 +24,18 @@ test('member card closes through a delegated DOM action without inline JavaScrip
   clickHandler({ target: { closest: selector => selector === '[data-rim-member-card-action="close"]' ? {} : null } });
   assert.equal(closed, 1);
 });
+
+
+test('member card renders an em dash instead of Invalid Date for malformed profile dates', async () => {
+  let html = '';
+  const controller = new MemberCardController({
+    client: { from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { username: 'captain', display_name: 'Captain', member_number: 42, created_at: 'not-a-date' }, error: null }) }; } },
+    getUser: () => ({ id: 'u1' }),
+    showModal: value => { html = value; },
+    windowRef: { document: { getElementById: () => null, querySelector: () => null } }
+  });
+  const result = await controller.open();
+  assert.equal(result.ok, true);
+  assert.match(html, /В системе с —/);
+  assert.doesNotMatch(html, /Invalid Date/);
+});

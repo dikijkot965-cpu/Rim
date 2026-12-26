@@ -16,8 +16,7 @@ function sanitizeChannelMediaUrl(value) {
     try {
       const parsed = new URL(raw);
       if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) return "";
-      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname.toLowerCase());
-      if (parsed.protocol === "http:" && !loopback) return "";
+      // HTTP(S) media URLs are part of the public contract; browsers enforce mixed-content rules.
       if (parsed.username || parsed.password) return "";
       return raw;
     } catch {
