@@ -2,7 +2,7 @@ import { BlockListService, type BlockListClient, type BlockListOptions } from '.
 
 const client: BlockListClient = {
   from(_table) {
-    const query = {
+    const query: ReturnType<BlockListClient['from']> = {
       select(_columns: string) { return query; },
       eq(_column: string, _value: string) { return query; },
       async in(_column: string, _values: readonly string[]) { return { data: [], error: null }; },
