@@ -37,7 +37,9 @@ test('channel directory and settings are covered by the same Telegram visual sys
     '.rim-channel-settings .rim-cs-tabs',
     '.rim-channel-settings .rim-cs-profile',
     '.rim-channel-settings .rim-cs-card',
-    '.rim-channel-settings .rim-cs-footer'
+    '.rim-channel-settings .rim-cs-footer',
+    '.rim-tweb-channel-create .rim-tweb-create-avatar',
+    '.rim-tweb-channel-create footer .primary-btn'
   ]) assert.ok(css.includes(selector), 'Missing visual contract: ' + selector);
 });
 
