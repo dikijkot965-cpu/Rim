@@ -34,6 +34,7 @@ const modules = [
   ['src/application/financial-recipient-resolver.ts', 'src/application/financial-recipient-resolver.js'],
   ['src/application/shell-page-controller.ts', 'src/application/shell-page-controller.js'],
   ['src/application/community-creation-service.ts', 'src/application/community-creation-service.js'],
+  ['src/application/appearance-preferences-service.ts', 'src/application/appearance-preferences-service.js'],
   ['src/application/member-card-controller.ts', 'src/application/member-card-controller.js'],
   ['src/application/navigation-section-controller.ts', 'src/application/navigation-section-controller.js'],
   ['src/application/reply-target-controller.ts', 'src/application/reply-target-controller.js'],

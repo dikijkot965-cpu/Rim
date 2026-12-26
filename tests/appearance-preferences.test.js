@@ -115,3 +115,25 @@ test('applying a theme updates the document underlay used by Android system navi
   service.applyTheme('new-year');
   assert.equal(rootStyle.backgroundColor, '#101b2a');
 });
+
+test('invalid persisted theme falls back to the supported in-memory theme', () => {
+  const service = new AppearancePreferencesService({
+    getUser: () => null,
+    windowRef: { currentTheme: 'new-year' },
+    storage: { getItem: () => 'not-a-rim-theme', setItem() {} },
+    documentRef: { body: { dataset: {} }, querySelector: () => null }
+  });
+  assert.equal(service.getTheme(), 'new-year');
+});
+
+test('missing Supabase client returns a controlled local-sync error', async () => {
+  const service = new AppearancePreferencesService({
+    getUser: () => ({ id: 'u1' }),
+    windowRef: { currentTheme: 'imperial', currentLanguage: 'ru' },
+    storage: { getItem: () => null, setItem() {} },
+    documentRef: { body: { dataset: {} }, querySelector: () => null }
+  });
+  const result = await service.saveSettings();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Supabase client/);
+});
