@@ -2,7 +2,7 @@ import { resolveConnectionStatus, type ConnectionStatusView } from '../domain/co
 
 export interface ConnectionStatusElement {
   textContent: string | null;
-  dataset: Record<string, string>;
+  dataset: Record<string, string | undefined>;
 }
 
 export interface ConnectionStatusDocumentPort {
