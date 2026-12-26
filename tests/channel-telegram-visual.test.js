@@ -77,3 +77,20 @@ test('every static channel UI class has a rule in the Telegram visual layer', ()
   }
   for (const name of classes) assert.ok(css.includes('.' + name), 'Unstyled channel class: ' + name);
 });
+
+
+test('channel themes follow every selectable application theme', () => {
+  for (const theme of ['imperial', 'light', 'dark', 'halloween', 'new-year']) {
+    assert.ok(css.includes('body[data-theme="' + theme + '"]'), 'Missing channel palette for ' + theme);
+  }
+});
+
+test('admin tools are restored while inactive panels keep their hidden state', () => {
+  assert.match(css, /#rimChannelFull \.rim-cf-admin-panel-host,\s*#rimChannelFull \.rim-cf-admin-panel\s*\{\s*display:block!important/);
+  assert.match(css, /\.rim-cf-admin-panel\[hidden\][\s\S]*display:none!important/);
+});
+
+test('channel composer is compact and section tabs are no longer pinned to the main timeline', () => {
+  assert.match(css, /#rimChannelFull \.rim-cf-composer textarea\s*\{[^}]*height:42px!important/);
+  assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
+});
