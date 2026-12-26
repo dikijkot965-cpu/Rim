@@ -5,7 +5,7 @@ import { normalizeChannelHandle } from '../domain/channel.ts';
 export type CommunityKind = 'group' | 'channel';
 export type CommunityVisibility = 'public' | 'private' | 'secret';
 export interface CommunityCreationOptions {
-  readonly kind: CommunityKind | string;
+  readonly kind?: CommunityKind | string;
   readonly visibility?: CommunityVisibility | string;
   readonly title?: string;
   readonly description?: string;
@@ -57,7 +57,7 @@ export class CommunityCreationService {
     username = null,
     memberUsernames = [],
     avatarFile = null
-  }: CommunityCreationOptions): Promise<unknown> {
+  }: CommunityCreationOptions = {}): Promise<unknown> {
     if (!KINDS.has(kind)) return Err(new Error('Выберите: группа или канал.'));
     if (!VISIBILITIES.has(visibility)) return Err(new Error('Выберите публичный, частный или секретный доступ.'));
     if (kind === 'group') {
