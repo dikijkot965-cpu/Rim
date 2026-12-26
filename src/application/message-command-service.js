@@ -642,15 +642,7 @@ class MessageCommandService {
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.update(messageId, context.value.user.id, body, context.value.conversation.id);
       if (result.ok) {
-        if (typeof this.refreshReactions === "function") {
-          try {
-            await this.refreshReactions(context.value.conversation.id);
-          } catch (error) {
-            this.notify(`\u0420\u0435\u0430\u043A\u0446\u0438\u044F \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430, \u043D\u043E \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0435\u0451 \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C: ${error?.message || error}`);
-          }
-        } else {
-          await this.refreshIfCurrent(context.value.conversation.id);
-        }
+        await this.refreshIfCurrent(context.value.conversation.id);
       }
       return result;
     });
@@ -663,15 +655,7 @@ class MessageCommandService {
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
       if (result.ok) {
-        if (typeof this.refreshReactions === "function") {
-          try {
-            await this.refreshReactions(context.value.conversation.id);
-          } catch (error) {
-            this.notify(`\u0420\u0435\u0430\u043A\u0446\u0438\u044F \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430, \u043D\u043E \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0435\u0451 \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C: ${error?.message || error}`);
-          }
-        } else {
-          await this.refreshIfCurrent(context.value.conversation.id);
-        }
+        await this.refreshIfCurrent(context.value.conversation.id);
       }
       return result;
     });
@@ -694,6 +678,7 @@ class MessageCommandService {
       });
       if (result.ok) {
         const conversationId = context.value.conversation.id;
+        if (String(this.getConversation()?.id) !== String(conversationId)) return result;
         if (typeof this.refreshReactions === "function") {
           try {
             await this.refreshReactions(conversationId);
