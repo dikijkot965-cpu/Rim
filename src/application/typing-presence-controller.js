@@ -69,6 +69,7 @@ export class TypingPresenceController {
   async unbind() {
     const sequence = ++this.bindSequence;
     this.sendTyping(false);
+    try { this.setStatus(''); } catch { /* detached status node */ }
     this.activeConversationId = null;
     this.activeUserId = null;
     this.#clearTimers();
@@ -87,7 +88,7 @@ export class TypingPresenceController {
   async bind(conversation) {
     if (this.disposed) return false;
     const user = this.getUser?.();
-    if (!this.client || user?.id === undefined || user.id === null || String(user.id).trim() === '' || !conversation?.id) {
+    if (!this.client || typeof this.client.removeChannel !== 'function' || user?.id === undefined || user.id === null || String(user.id).trim() === '' || !conversation?.id) {
       await this.unbind();
       return false;
     }
@@ -121,7 +122,7 @@ export class TypingPresenceController {
       channel = this.client.channel(`rim-typing-${conversationId}`, {
         config: { broadcast: { self: false } }
       });
-      if (!channel || typeof channel.on !== 'function' || typeof channel.subscribe !== 'function') {
+      if (!channel || typeof channel.on !== 'function' || typeof channel.subscribe !== 'function' || typeof channel.send !== 'function') {
         throw new Error('Realtime channel does not expose the required subscription API.');
       }
 
