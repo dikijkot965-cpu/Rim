@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 254 (client source); Android host 4.1.8-android.4
+RIM 4.1.8 — Iteration 255 (client source); Android host 4.1.8-android.4
 
 - Added a standalone Android Gradle application under native/android/app.
 - WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
@@ -17,3 +17,5 @@ RIM 4.1.8 — Iteration 254 (client source); Android host 4.1.8-android.4
 - Iteration 253: BlockListService migrated to strict TypeScript with a generated JavaScript compatibility entrypoint. Supabase errors are normalized into Result failures, duplicate-key retries are idempotent, and profile hydration deduplicates IDs. No RLS/schema or E2E behavior changed.
 
 - Iteration 254: NotificationPreferencesService migrated to strict TypeScript with typed Supabase, DOM, Service Worker and Push API boundaries. Modal listeners now detach when the modal root changes or the service is disposed; missing clients return controlled failures. No schema, RLS or E2E behavior changed.
+
+- Iteration 255: PrivacySettingsService migrated to strict TypeScript with typed local storage, Supabase user_settings/profiles boundaries and normalized errors. Malformed persisted values are normalized safely; storage/logger failures cannot mask the local result. No schema, RLS or E2E behavior changed.
