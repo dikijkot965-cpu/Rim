@@ -99,6 +99,7 @@ export class TypingPresenceController {
 
     const sequence = ++this.bindSequence;
     this.sendTyping(false);
+    try { this.setStatus(''); } catch { /* detached status node */ }
     // Timers and throttle state belong to the previous conversation. A recent
     // typing event in chat A must not suppress the first event in chat B.
     this.activeConversationId = null;
