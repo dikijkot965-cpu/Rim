@@ -222,7 +222,7 @@ export class ConversationListController {
     image.referrerPolicy = 'no-referrer';
     image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
     const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token);
-    image.onload = () => {
+    const handleLoad = () => {
       if (!current()) return;
       node.replaceChildren(image);
       node.dataset.rimPeerId = peerId;
@@ -230,6 +230,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingSignature;
       delete node.dataset.rimAvatarPendingToken;
     };
+    image.onload = handleLoad;
     image.onerror = () => {
       if (!current()) return;
       if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
@@ -239,7 +240,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingToken;
     };
     image.src = src;
-    if (image.complete && Number(image.naturalWidth) > 0) image.onload();
+    if (image.complete && Number(image.naturalWidth) > 0) handleLoad();
   }
 
   async refresh({ resolvePeers = true } = {}) {
