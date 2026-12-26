@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.252",
+  "version": "4.1.8-iteration.253",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1430,5 +1430,10 @@
     "typescript_appearance_preferences": "AppearancePreferencesService has a strict TypeScript source and generated JavaScript compatibility entrypoint; theme/language validation and Supabase/DOM/native-theme ports are typed, invalid persisted values fall back safely, and missing authenticated sync client state returns a controlled error.",
     "release_version": "4.1.8-iteration.252",
     "compatibility": "No database schema, RLS, auth, message delivery or E2E cryptographic behavior changed."
+  },
+  "iteration_253": {
+    "typescript_block_list_service": "BlockListService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; Supabase query boundaries are typed, unavailable/rejected requests return controlled Result failures, duplicate-key insert retries are idempotent, and profile IDs are deduplicated before hydration.",
+    "release_version": "4.1.8-iteration.253",
+    "compatibility": "No schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
   }
 }
