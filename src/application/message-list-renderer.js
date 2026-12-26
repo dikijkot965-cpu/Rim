@@ -718,9 +718,11 @@ export class MessageListRenderer {
           const rect = node?.getBoundingClientRect?.();
           if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
           const cached = this.renderedMessageOffsets.get(id);
-          const height = Number.isFinite(cached?.height) ? cached.height : rect.bottom - rect.top;
-          const viewportOffset = Number.isFinite(cached?.contentTop)
-            ? cached.contentTop - previousScrollTop
+          const cachedHeight = cached?.height;
+          const cachedContentTop = cached?.contentTop;
+          const height = typeof cachedHeight === 'number' && Number.isFinite(cachedHeight) ? cachedHeight : rect.bottom - rect.top;
+          const viewportOffset = typeof cachedContentTop === 'number' && Number.isFinite(cachedContentTop)
+            ? cachedContentTop - previousScrollTop
             : rect.top - viewportRect.top;
           const viewportBottom = viewportOffset + height;
           const distance = viewportBottom > 0
