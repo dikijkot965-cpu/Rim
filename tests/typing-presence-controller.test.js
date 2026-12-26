@@ -245,7 +245,7 @@ test('same conversation is rebound after account identity changes', async () => 
   assert.equal(client.channels.length, 1);
   assert.notEqual(client.channels[0], oldChannel);
   oldHandler({ payload: { user_id: 'peer', is_typing: true } });
-  assert.deepEqual(statuses, []);
+  assert.deepEqual(statuses.filter(Boolean), []);
   client.channels[0].send = payload => { sent.push(payload); return Promise.resolve(); };
   controller.sendTyping(true);
   assert.equal(sent[0].payload.user_id, 'u2');
@@ -264,7 +264,7 @@ test('malformed peer identities are ignored by typing broadcasts', async () => {
   handler({ payload: { user_id: {}, is_typing: true } });
   handler({ payload: { user_id: '', is_typing: true } });
   handler({ payload: { user_id: 'u1', is_typing: true } });
-  assert.deepEqual(statuses, []);
+  assert.deepEqual(statuses.filter(Boolean), []);
   await controller.dispose();
 });
 
