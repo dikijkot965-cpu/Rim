@@ -1,15 +1,11 @@
-/**
- * Signed avatar URL cache + sequence-safe DOM paint for peer/header avatars.
- * Disposal is terminal and settles both queued and already in-flight lookups.
- */
-export class PeerAvatarService {
+class PeerAvatarService {
   storage;
   logger;
   signedTtlMs;
   signTtlSec;
-  cache = new Map();
-  pendingSignRequests = new Map();
-  activeResolvers = new Set();
+  cache = /* @__PURE__ */ new Map();
+  pendingSignRequests = /* @__PURE__ */ new Map();
+  activeResolvers = /* @__PURE__ */ new Set();
   signFlushScheduled = false;
   headerSequence = 0;
   generation = 0;
@@ -17,7 +13,7 @@ export class PeerAvatarService {
   constructor({
     storage = null,
     logger = null,
-    signedTtlMs = 25 * 60 * 1000,
+    signedTtlMs = 25 * 60 * 1e3,
     signTtlSec = 1800
   } = {}) {
     this.storage = storage;
@@ -55,7 +51,7 @@ export class PeerAvatarService {
     const promise = new Promise((resolve) => {
       this.pendingSignRequests.set(key, resolve);
     });
-    this.cache.set(key, { promise, expiresAt: Date.now() + 30_000 });
+    this.cache.set(key, { promise, expiresAt: Date.now() + 3e4 });
     if (!this.signFlushScheduled) {
       this.signFlushScheduled = true;
       queueMicrotask(() => {
@@ -72,7 +68,7 @@ export class PeerAvatarService {
     const generation = this.generation;
     for (const [, resolve] of pending) this.activeResolvers.add(resolve);
     const paths = pending.map(([path]) => path);
-    const resolved = new Map();
+    const resolved = /* @__PURE__ */ new Map();
     const batches = [];
     for (let offset = 0; offset < paths.length; offset += 100) batches.push(paths.slice(offset, offset + 100));
     await Promise.all(batches.map(async (batch) => {
@@ -116,7 +112,7 @@ export class PeerAvatarService {
       resolve(url);
     }
   }
-  async apply(node, peer, fallback = "П", sequence = this.headerSequence) {
+  async apply(node, peer, fallback = "\u041F", sequence = this.headerSequence) {
     if (!node || this.disposed) return;
     const peerId = String(peer?.id ?? "");
     const avatarPath = String(peer?.avatar_path ?? "");
@@ -140,7 +136,7 @@ export class PeerAvatarService {
         return;
       }
       node.replaceChildren();
-      node.textContent = (fallback || "П").trim().slice(0, 1).toUpperCase();
+      node.textContent = (fallback || "\u041F").trim().slice(0, 1).toUpperCase();
       node.dataset.rimAvatarPeerId = peerId;
       node.dataset.rimAvatarAppliedSignature = signature;
       delete node.dataset.rimAvatarPendingSignature;
@@ -166,7 +162,7 @@ export class PeerAvatarService {
     image.onerror = () => {
       if (!isCurrent()) return;
       if (!node.querySelector?.("img")) {
-        node.textContent = (fallback || "П").trim().slice(0, 1).toUpperCase();
+        node.textContent = (fallback || "\u041F").trim().slice(0, 1).toUpperCase();
         node.dataset.rimAvatarPeerId = peerId;
         node.dataset.rimAvatarAppliedSignature = signature;
       }
@@ -188,3 +184,6 @@ export class PeerAvatarService {
     this.cache.clear();
   }
 }
+export {
+  PeerAvatarService
+};

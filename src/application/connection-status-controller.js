@@ -1,9 +1,5 @@
-import { resolveConnectionStatus } from '../domain/connection.js';
-/**
- * Mirrors browser connectivity and the active Realtime channel lifecycle.
- * navigator.onLine is only a network hint; channel status is the transport signal.
- */
-export class ConnectionStatusController {
+import { resolveConnectionStatus } from "../domain/connection.js";
+class ConnectionStatusController {
   document;
   window;
   statusElementId;
@@ -22,7 +18,7 @@ export class ConnectionStatusController {
   constructor({
     documentRef = globalThis.document,
     windowRef = globalThis.window,
-    statusElementId = 'chatHeadStatus',
+    statusElementId = "chatHeadStatus",
     logger = null
   } = {}) {
     this.document = documentRef;
@@ -40,7 +36,7 @@ export class ConnectionStatusController {
     let online = null;
     try {
       const value = this.window?.navigator?.onLine;
-      if (typeof value === 'boolean') online = value;
+      if (typeof value === "boolean") online = value;
     } catch {
       online = null;
     }
@@ -66,32 +62,32 @@ export class ConnectionStatusController {
     if (this.onlineBound || this.offlineBound) return this.refresh();
     const add = this.window?.addEventListener;
     const remove = this.window?.removeEventListener;
-    if (typeof add !== 'function' || typeof remove !== 'function') return this.refresh();
+    if (typeof add !== "function" || typeof remove !== "function") return this.refresh();
     try {
-      add.call(this.window, 'online', this.onOnline);
+      add.call(this.window, "online", this.onOnline);
       this.onlineBound = true;
-      add.call(this.window, 'offline', this.onOffline);
+      add.call(this.window, "offline", this.onOffline);
       this.offlineBound = true;
       this.bound = true;
     } catch (error) {
       if (this.offlineBound) {
         try {
-          remove.call(this.window, 'offline', this.onOffline);
+          remove.call(this.window, "offline", this.onOffline);
           this.offlineBound = false;
         } catch (cleanupError) {
-          this.warn('connection.bind.rollback.failed', cleanupError);
+          this.warn("connection.bind.rollback.failed", cleanupError);
         }
       }
       if (this.onlineBound) {
         try {
-          remove.call(this.window, 'online', this.onOnline);
+          remove.call(this.window, "online", this.onOnline);
           this.onlineBound = false;
         } catch (cleanupError) {
-          this.warn('connection.bind.rollback.failed', cleanupError);
+          this.warn("connection.bind.rollback.failed", cleanupError);
         }
       }
       this.bound = false;
-      this.warn('connection.bind.failed', error);
+      this.warn("connection.bind.failed", error);
     }
     return this.refresh();
   }
@@ -102,22 +98,25 @@ export class ConnectionStatusController {
     }
     this.bound = false;
     const remove = this.window?.removeEventListener;
-    if (typeof remove !== 'function') return;
+    if (typeof remove !== "function") return;
     if (this.onlineBound) {
       try {
-        remove.call(this.window, 'online', this.onOnline);
+        remove.call(this.window, "online", this.onOnline);
         this.onlineBound = false;
       } catch (error) {
-        this.warn('connection.dispose.online.failed', error);
+        this.warn("connection.dispose.online.failed", error);
       }
     }
     if (this.offlineBound) {
       try {
-        remove.call(this.window, 'offline', this.onOffline);
+        remove.call(this.window, "offline", this.onOffline);
         this.offlineBound = false;
       } catch (error) {
-        this.warn('connection.dispose.offline.failed', error);
+        this.warn("connection.dispose.offline.failed", error);
       }
     }
   }
 }
+export {
+  ConnectionStatusController
+};

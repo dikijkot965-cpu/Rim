@@ -1,8 +1,4 @@
-/**
- * Owns reply-bar UI and reply target selection for the composer.
- * State is written through the legacy compatibility setters when provided.
- */
-export class ReplyTargetController {
+class ReplyTargetController {
   getMessages;
   setReplyTarget;
   document;
@@ -28,7 +24,7 @@ export class ReplyTargetController {
     if (!message) return false;
     this.setReplyTarget(message);
     const text = this.document?.getElementById?.("replyText");
-    if (text) text.textContent = "Ответ: " + (message.body || "Вложение");
+    if (text) text.textContent = "\u041E\u0442\u0432\u0435\u0442: " + (message.body || "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u0435");
     this.document?.getElementById?.("replyBar")?.classList?.remove?.("hidden");
     this.document?.getElementById?.("messageInput")?.focus?.();
     return true;
@@ -44,3 +40,6 @@ export class ReplyTargetController {
     this.disposed = true;
   }
 }
+export {
+  ReplyTargetController
+};
