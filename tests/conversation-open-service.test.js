@@ -154,3 +154,125 @@ test('complete shell is applied once before slow message history resolves', asyn
     'shell:slow-dm:renderList=false', 'render-list', 'history-start', 'subscribe', 'mark-read'
   ]);
 });
+
+
+test('stale navigation during realtime subscribe cannot mark a different conversation read', async () => {
+  let current = true;
+  let releaseSubscribe;
+  const calls = [];
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    beginNavigation: () => ({ id: 'token' }),
+    isNavigationCurrent: () => current,
+    commitSelection: () => true,
+    shell: { applyAfterSelection() {} },
+    loadMessages: async () => {},
+    subscribeMessages: () => new Promise(resolve => { releaseSubscribe = resolve; }),
+    markRead: () => calls.push('mark-read'),
+    trackOpen: () => calls.push('track'),
+    documentRef: { getElementById: () => ({}) },
+    notify() {}
+  });
+  const pending = service.open('c1');
+  await Promise.resolve();
+  current = false;
+  releaseSubscribe();
+  const result = await pending;
+  assert.equal(result.value.stale, true);
+  assert.deepEqual(calls, []);
+});
+
+test('stale navigation during mark-read prevents subsequent analytics side effects', async () => {
+  let current = true;
+  let releaseMarkRead;
+  const calls = [];
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    beginNavigation: () => ({ id: 'token' }),
+    isNavigationCurrent: () => current,
+    commitSelection: () => true,
+    shell: { applyAfterSelection() {} },
+    loadMessages: async () => {},
+    subscribeMessages: async () => {},
+    markRead: () => new Promise(resolve => { releaseMarkRead = resolve; }),
+    trackOpen: () => calls.push('track'),
+    documentRef: { getElementById: () => ({}) },
+    notify() {}
+  });
+  const pending = service.open('c1');
+  await Promise.resolve();
+  await Promise.resolve();
+  current = false;
+  releaseMarkRead();
+  const result = await pending;
+  assert.equal(result.value.stale, true);
+  assert.deepEqual(calls, []);
+});
+
+test('resolver cannot substitute a different conversation ID', async () => {
+  const calls = [];
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [],
+    resolveConversation: async () => ({ id: 'other-chat', type: 'direct' }),
+    beginNavigation: () => ({ id: 'token' }),
+    isNavigationCurrent: () => true,
+    commitSelection: () => true,
+    shell: { applyAfterSelection() { calls.push('shell'); } },
+    loadMessages: async () => calls.push('load'),
+    documentRef: { getElementById: () => ({}) },
+    notify() {}
+  });
+  const result = await service.open('requested-chat');
+  assert.equal(result.ok, false);
+  assert.deepEqual(calls, []);
+});
+
+test('missing history loader fails instead of reporting an empty successful open', async () => {
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    documentRef: { getElementById: () => ({}) },
+    notify() {}
+  });
+  const result = await service.open('c1');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /истории сообщений не подключён/);
+});
+
+test('navigation adapter exceptions return a typed error result instead of rejecting open()', async () => {
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    beginNavigation() { throw new Error('navigation adapter failed'); },
+    documentRef: { getElementById: () => ({}) },
+    notify() {}
+  });
+  await assert.doesNotReject(async () => {
+    const result = await service.open('c1');
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /navigation adapter failed/);
+  });
+});
+
+test('asynchronous shell decoration failures are logged without stranding the conversation open', async () => {
+  const warnings = [];
+  const calls = [];
+  const service = new ConversationOpenService({
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [{ id: 'c1', type: 'direct' }],
+    shell: { applyAfterSelection: async () => { throw new Error('decoration failed'); } },
+    loadMessages: async () => calls.push('load'),
+    subscribeMessages: async () => calls.push('subscribe'),
+    documentRef: { getElementById: () => ({}) },
+    logger: { warn(event) { warnings.push(event); } },
+    notify() {}
+  });
+  const result = await service.open('c1');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, ['load', 'subscribe']);
+  assert.ok(warnings.includes('chat.open.shell_setup.failed'));
+});
