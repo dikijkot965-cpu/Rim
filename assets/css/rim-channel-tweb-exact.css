@@ -1403,3 +1403,10 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 
 #rimChannelFull .rim-cf-admin-panel[hidden] { display:none!important; }
 #rimChannelFull .rim-cf-management-hint { width:min(100%,760px)!important; margin:0 auto 10px!important; color:var(--rim-tg-secondary)!important; font-size:12px!important; }
+
+/* TWeb reaction row: centered below the bubble, with a neutral add affordance. */
+#rimChannelFull .rim-cf-post-footer { justify-content:center!important; margin-top:4px!important; }
+#rimChannelFull .rim-cf-reactions { justify-content:center!important; position:relative!important; margin:0 auto!important; }
+#rimChannelFull .rim-cf-post-admin-actions { margin-left:auto!important; }
+#rimChannelFull .rim-cf-reaction-more { display:grid!important; place-items:center!important; font-size:0!important; }
+#rimChannelFull .rim-cf-reaction-more svg { width:13px!important; height:13px!important; }
