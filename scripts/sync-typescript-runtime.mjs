@@ -19,6 +19,8 @@ const modules = [
   ['src/application/forward-message-service.ts', 'src/application/forward-message-service.js'],
   ['src/application/pinned-messages-controller.ts', 'src/application/pinned-messages-controller.js'],
   ['src/application/read-receipt-controller.ts', 'src/application/read-receipt-controller.js'],
+  ['src/application/typing-presence-controller.ts', 'src/application/typing-presence-controller.js'],
+  ['src/application/conversation-open-service.ts', 'src/application/conversation-open-service.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],

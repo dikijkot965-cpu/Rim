@@ -1,8 +1,22 @@
 import { Ok, Err } from '../core/result.js';
 
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function hasIdentifier(value) {
+  return (typeof value === 'string' || typeof value === 'number') && String(value).trim() !== '';
+}
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function isThenable(value) {
+  return (typeof value === 'object' || typeof value === 'function')
+    && value !== null && typeof value.then === 'function';
+}
+
 /**
  * Modular conversation open path: resolve → commit → shell → messages → subscribe.
- * Replaces the legacy openConversation body when bound as the coordinator opener.
+ * Every asynchronous side effect is fenced by the navigation token and account identity.
  */
 export class ConversationOpenService {
   constructor({
@@ -36,106 +50,126 @@ export class ConversationOpenService {
     this.subscribeMessages = subscribeMessages;
     this.markRead = markRead;
     this.cancelReply = cancelReply;
-    this.notify = notify || (() => {});
-    this.trackOpen = trackOpen || (async () => {});
+    this.notify = message => {
+      try { notify?.(message); } catch { /* notifications must not replace the operation result */ }
+    };
+    this.trackOpen = trackOpen;
     this.renderConversationList = renderConversationList;
     this.document = documentRef;
     this.logger = logger;
   }
 
-  async open(id) {
-    const user = this.getUser?.();
-    const host = this.document?.getElementById?.('chatWindow');
-    if (!id || !user?.id || !host) {
-      this.notify('Не удалось открыть чат: отсутствует идентификатор переписки или сессия.');
-      return Err(new Error('open.preconditions'));
-    }
+  #stale() {
+    return Ok({ cancelled: true, stale: true });
+  }
 
-    const token = this.beginNavigation?.(id) || null;
-    const userId = String(user.id);
-    const isCurrent = () => (!token || !this.isNavigationCurrent || this.isNavigationCurrent(token))
-      && String(this.getUser?.()?.id ?? '') === userId;
+  #isCurrent(token, userId) {
+    try {
+      return (!token || !this.isNavigationCurrent || this.isNavigationCurrent(token))
+        && String(this.getUser?.()?.id ?? '') === userId;
+    } catch {
+      return false;
+    }
+  }
+
+  #warn(event, context) {
+    try { this.logger?.warn?.(event, context); } catch { /* logging is non-critical */ }
+  }
+
+  async open(id) {
+    let userId = '';
+    let token = null;
+    const isCurrent = () => Boolean(userId) && this.#isCurrent(token, userId);
 
     try {
-      let list = this.getConversations?.() || [];
-      let chat = list.find(c => String(c.id) === String(id));
+      const user = this.getUser?.();
+      const host = this.document?.getElementById?.('chatWindow');
+      if (!user || !hasIdentifier(id) || !hasIdentifier(user.id) || !host) {
+        this.notify('Не удалось открыть чат: отсутствует идентификатор переписки или сессия.');
+        return Err(new Error('open.preconditions'));
+      }
+      userId = String(user.id);
+      token = this.beginNavigation?.(id) ?? null;
+
+      const listValue = this.getConversations?.() ?? [];
+      if (!Array.isArray(listValue)) throw new TypeError('Conversation list adapter must return an array.');
+      const list = [...listValue];
+      let chat = list.find(row => isRecord(row) && hasIdentifier(row.id) && String(row.id) === String(id));
 
       if (!chat && this.resolveConversation) {
         const resolved = await this.resolveConversation(id, user.id);
-        if (!isCurrent()) return Ok({ cancelled: true, stale: true });
-        chat = resolved;
-        if (chat) {
-          const next = [chat, ...list.filter(c => String(c.id) !== String(chat.id))];
-          this.setConversations?.(next);
+        if (!isCurrent()) return this.#stale();
+        if (resolved !== null && resolved !== undefined) {
+          if (!isRecord(resolved) || !hasIdentifier(resolved.id) || String(resolved.id) !== String(id)) {
+            throw new Error('Conversation resolver returned a mismatched or invalid conversation.');
+          }
+          chat = resolved;
+          const next = [chat, ...list.filter(row => String(row.id) !== String(chat.id))];
+          this.setConversations(next);
         }
       }
 
-      if (!chat) {
-        throw new Error('Переписка не найдена или у аккаунта нет доступа.');
+      if (!chat) throw new Error('Переписка не найдена или у аккаунта нет доступа.');
+      if (!isCurrent()) return this.#stale();
+
+      try { this.cancelReply?.(); }
+      catch (error) {
+        this.#warn('chat.open.reply_cleanup.failed', { conversationId: id, message: errorMessage(error) });
+      }
+      if (!isCurrent()) return this.#stale();
+
+      if (token !== null && token !== undefined) {
+        if (!this.commitSelection) throw new Error('Navigation token cannot be committed: commitSelection adapter is missing.');
+        if (this.commitSelection(token, chat) === false) return this.#stale();
       }
 
-      if (!isCurrent()) {
-        return Ok({ cancelled: true, stale: true });
-      }
-
-      try { this.cancelReply?.(); } catch (error) {
-        this.logger?.warn?.('chat.open.reply_cleanup.failed', { conversationId: id, message: error?.message || String(error) });
-      }
-
-      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
-      if (token) {
-        const committed = this.commitSelection?.(token, chat);
-        if (committed === false) return Ok({ cancelled: true, stale: true });
-      }
-
-      // Complete the visible shell synchronously at selection time. Waiting
-      // until after history loading left legacy header actions in place during
-      // slow requests and repeated the same shell/list work a second time.
       try {
         if (typeof this.shell?.applyAfterSelection === 'function') {
-          this.shell.applyAfterSelection(chat, { isCurrent, renderList: false });
+          const result = this.shell.applyAfterSelection(chat, { isCurrent, renderList: false });
+          if (isThenable(result)) Promise.resolve(result).catch(error => this.#warn('chat.open.shell_setup.failed', { conversationId: id, message: errorMessage(error) }));
         } else {
           this.shell?.paintProvisionalHeader?.(chat);
           this.shell?.openMobileShell?.();
           this.shell?.ensureDirectHeaderActions?.();
           this.shell?.ensureGroupSettingsButton?.(chat);
           if (chat.type === 'group' && chat.avatar_path) {
-            try { void this.shell?.applyGroupAvatar?.(chat, { isCurrent }); } catch { /* optional */ }
+            const avatar = this.shell?.applyGroupAvatar?.(chat, { isCurrent });
+            if (isThenable(avatar)) Promise.resolve(avatar).catch(error => this.#warn('chat.open.group_avatar.failed', { conversationId: id, message: errorMessage(error) }));
           }
         }
       } catch (error) {
-        // Decoration must not strand navigation after the active conversation
-        // has already been committed. Preserve the minimum usable chat shell.
-        this.logger?.warn?.('chat.open.shell_setup.failed', { conversationId: id, message: error?.message || String(error) });
-        try { this.shell?.paintProvisionalHeader?.(chat); } catch { /* best effort */ }
-        try { this.shell?.openMobileShell?.(); } catch { /* best effort */ }
+        this.#warn('chat.open.shell_setup.failed', { conversationId: id, message: errorMessage(error) });
+        try { this.shell?.paintProvisionalHeader?.(chat); } catch { /* minimum shell fallback */ }
+        try { this.shell?.openMobileShell?.(); } catch { /* minimum shell fallback */ }
       }
-      try { this.renderConversationList?.(); } catch (error) {
-        this.logger?.warn?.('chat.open.list_refresh.failed', { conversationId: id, message: error?.message || String(error) });
-      }
-
-      if (typeof this.loadMessages === 'function') {
-        await this.loadMessages(chat);
-      }
-      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
-
-      try { await this.subscribeMessages?.({ force: true }); } catch (error) {
-        this.logger?.warn?.('chat.open.realtime_subscribe.failed', { conversationId: id, message: error?.message || String(error) });
-      }
-      try { await this.markRead?.(); } catch (error) {
-        this.logger?.warn?.('chat.open.mark_read.failed', { conversationId: id, message: error?.message || String(error) });
-      }
-      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
-
       try {
-        await this.trackOpen?.({ conversation_id: id, type: chat.type });
-      } catch { /* analytics optional */ }
+        const rendered = this.renderConversationList?.();
+        if (isThenable(rendered)) Promise.resolve(rendered).catch(error => this.#warn('chat.open.list_refresh.failed', { conversationId: id, message: errorMessage(error) }));
+      } catch (error) {
+        this.#warn('chat.open.list_refresh.failed', { conversationId: id, message: errorMessage(error) });
+      }
 
-      if (!isCurrent()) return Ok({ cancelled: true, stale: true });
+      if (typeof this.loadMessages !== 'function') throw new Error('Модуль истории сообщений не подключён.');
+      await this.loadMessages(chat);
+      if (!isCurrent()) return this.#stale();
+
+      try { await this.subscribeMessages?.({ force: true }); }
+      catch (error) { this.#warn('chat.open.realtime_subscribe.failed', { conversationId: id, message: errorMessage(error) }); }
+      if (!isCurrent()) return this.#stale();
+
+      try { await this.markRead?.(); }
+      catch (error) { this.#warn('chat.open.mark_read.failed', { conversationId: id, message: errorMessage(error) }); }
+      if (!isCurrent()) return this.#stale();
+
+      try { await this.trackOpen?.({ conversation_id: id, type: chat.type }); }
+      catch { /* analytics is optional */ }
+      if (!isCurrent()) return this.#stale();
+
       return Ok({ conversation: chat });
     } catch (error) {
-      this.logger?.error?.('chat.open.modular.failed', error, { conversationId: id });
-      this.notify(`Не удалось открыть чат: ${error?.message || error}`);
+      if (userId && !isCurrent()) return this.#stale();
+      try { this.logger?.error?.('chat.open.modular.failed', error, { conversationId: id }); } catch { /* logging is non-critical */ }
+      this.notify(`Не удалось открыть чат: ${errorMessage(error)}`);
       return Err(error);
     }
   }

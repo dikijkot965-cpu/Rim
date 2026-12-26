@@ -3,6 +3,10 @@
  * Prevents stale channel handlers from writing into a newer active chat.
  * Read-receipt tick painting remains with ReadReceiptController / legacy helpers.
  */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export class TypingPresenceController {
   constructor({
     client,
@@ -32,6 +36,7 @@ export class TypingPresenceController {
 
     this.bindSequence = 0;
     this.activeConversationId = null;
+    this.activeUserId = null;
     this.typingChannel = null;
     this.localTypingTimer = null;
     this.peerTypingTimer = null;
@@ -44,6 +49,10 @@ export class TypingPresenceController {
 
   #conversationMatches(conversationId) {
     return String(this.activeConversationId || '') === String(conversationId || '');
+  }
+
+  #identityMatches(userId) {
+    return this.activeUserId === userId && String(this.getUser?.()?.id ?? '') === userId;
   }
 
   #clearTimers() {
@@ -59,7 +68,10 @@ export class TypingPresenceController {
 
   async unbind() {
     const sequence = ++this.bindSequence;
+    this.sendTyping(false);
+    try { this.setStatus(''); } catch { /* detached status node */ }
     this.activeConversationId = null;
+    this.activeUserId = null;
     this.#clearTimers();
     const channel = this.typingChannel;
     this.typingChannel = null;
@@ -76,26 +88,34 @@ export class TypingPresenceController {
   async bind(conversation) {
     if (this.disposed) return false;
     const user = this.getUser?.();
-    if (!this.client || !user?.id || !conversation?.id) return false;
+    if (!this.client || typeof this.client.removeChannel !== 'function' || user?.id === undefined || user.id === null || String(user.id).trim() === '' || !conversation?.id) {
+      await this.unbind();
+      return false;
+    }
 
+    const userId = String(user.id);
     const conversationId = String(conversation.id);
-    if (this.#conversationMatches(conversationId) && this.typingChannel) return true;
+    if (this.#conversationMatches(conversationId) && this.activeUserId === userId && this.typingChannel) return true;
 
     const sequence = ++this.bindSequence;
+    this.sendTyping(false);
+    try { this.setStatus(''); } catch { /* detached status node */ }
     // Timers and throttle state belong to the previous conversation. A recent
     // typing event in chat A must not suppress the first event in chat B.
     this.activeConversationId = null;
+    this.activeUserId = null;
     this.#clearTimers();
     this.typingSentAt = 0;
     await this.#replaceChannel(null);
     if (sequence !== this.bindSequence) return false;
 
     this.activeConversationId = conversationId;
+    this.activeUserId = userId;
     this.connectionStatus?.markReconnecting?.(true);
 
     if (conversation.type === 'direct') {
       await this.refreshPeerPresence(conversation, sequence);
-      if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return false;
+      if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId) || !this.#identityMatches(userId)) return false;
     }
 
     let channel = null;
@@ -103,18 +123,22 @@ export class TypingPresenceController {
       channel = this.client.channel(`rim-typing-${conversationId}`, {
         config: { broadcast: { self: false } }
       });
-      if (!channel || typeof channel.on !== 'function' || typeof channel.subscribe !== 'function') {
+      if (!channel || typeof channel.on !== 'function' || typeof channel.subscribe !== 'function' || typeof channel.send !== 'function') {
         throw new Error('Realtime channel does not expose the required subscription API.');
       }
 
-      channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
-        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
-        if (!payload || String(payload.user_id) === String(user.id)) return;
+      channel.on('broadcast', { event: 'typing' }, event => {
+        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId) || !this.#identityMatches(userId)) return;
+        const payload = isRecord(event) && isRecord(event.payload) ? event.payload : null;
+        const peerUserId = payload?.user_id;
+        if (!payload || (typeof peerUserId !== 'string' && typeof peerUserId !== 'number')
+          || String(peerUserId).trim() === '' || String(peerUserId) === userId
+          || typeof payload.is_typing !== 'boolean') return;
         if (payload.is_typing) {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
           this.peerTypingTimer = setTimeout(() => {
-            if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
+            if (sequence === this.bindSequence && this.#conversationMatches(conversationId) && this.#identityMatches(userId)) {
               void this.refreshPeerPresence(conversation, sequence);
             }
           }, this.peerTypingHoldMs);
@@ -124,7 +148,7 @@ export class TypingPresenceController {
       });
 
       channel.subscribe((status) => {
-        if (sequence !== this.bindSequence) return;
+        if (sequence !== this.bindSequence || !this.#identityMatches(userId)) return;
         if (status === 'SUBSCRIBED') {
           this.connectionStatus?.markReconnecting?.(false);
           return;
@@ -146,6 +170,7 @@ export class TypingPresenceController {
       }
       if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
         this.activeConversationId = null;
+        this.activeUserId = null;
         this.connectionStatus?.markReconnecting?.(false);
       }
       this.logger?.warn?.('typing.channel.bind.failed', {
@@ -183,10 +208,13 @@ export class TypingPresenceController {
         .select('user_id')
         .eq('conversation_id', conversation.id);
       if (members.error) throw members.error;
-      if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id)) return;
+      if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id) || !this.#identityMatches(userId)) return;
 
-      const peer = (members.data || []).find(row => String(row.user_id) !== String(user.id));
-      if (!peer) return;
+      const rows = Array.isArray(members.data) ? members.data : [];
+      const peer = rows.find(row => isRecord(row)
+        && (typeof row.user_id === 'string' || typeof row.user_id === 'number')
+        && String(row.user_id).trim() !== '' && String(row.user_id) !== userId);
+      if (!peer || !isRecord(peer)) return;
 
       const profile = await this.client
         .from('profiles')
@@ -194,16 +222,16 @@ export class TypingPresenceController {
         .eq('id', peer.user_id)
         .maybeSingle();
       if (profile.error) throw profile.error;
-      if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id)) return;
+      if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id) || !this.#identityMatches(userId)) return;
 
-      const row = profile.data;
-      const stamp = row?.last_seen_at;
+      const row = isRecord(profile.data) ? profile.data : null;
+      const stamp = typeof row?.last_seen_at === 'string' ? row.last_seen_at : null;
       const visible = row?.show_online !== false;
       if (!visible) {
         this.setStatus('Статус скрыт');
         return;
       }
-      if (stamp) {
+      if (stamp && Number.isFinite(Date.parse(stamp))) {
         const text = 'Был(а) в сети ' + new Date(stamp).toLocaleString('ru-RU', {
           day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
         });
@@ -217,9 +245,9 @@ export class TypingPresenceController {
   }
 
   sendTyping(isTyping) {
-    if (!this.typingChannel || this.disposed) return;
+    if (!this.typingChannel || this.disposed || !this.activeUserId) return;
     const user = this.getUser?.();
-    if (!user?.id) return;
+    if (user?.id === undefined || user.id === null || String(user.id) !== this.activeUserId) return;
     const now = Date.now();
     if (isTyping && now - this.typingSentAt < this.sendThrottleMs) return;
     this.typingSentAt = now;
@@ -232,7 +260,11 @@ export class TypingPresenceController {
       // Realtime adapters may return a Promise or a thenable; neither a
       // synchronous transport exception nor an asynchronous rejection should
       // interrupt the message composer.
-      Promise.resolve(result).catch(error => {
+      Promise.resolve(result).then(status => {
+        if (status === 'error' || status === 'timed out') {
+          this.logger?.warn?.('typing.broadcast.failed', { conversationId: this.activeConversationId, status });
+        }
+      }).catch(error => {
         this.logger?.warn?.('typing.broadcast.failed', {
           conversationId: this.activeConversationId,
           message: error?.message || String(error)
@@ -249,28 +281,40 @@ export class TypingPresenceController {
   bindInput() {
     if (this.inputBound || this.disposed) return;
     const input = this.document?.getElementById?.('messageInput');
-    if (!input) return;
+    if (!input || !('value' in input) || typeof input.value !== 'string'
+      || typeof input.addEventListener !== 'function' || typeof input.removeEventListener !== 'function') return;
 
     this.inputBound = true;
     this.inputHandler = () => {
       const on = !!input.value.trim();
-      this.sendTyping(on);
       if (this.localTypingTimer) clearTimeout(this.localTypingTimer);
+      this.localTypingTimer = null;
+      this.sendTyping(on);
       if (on) {
-        this.localTypingTimer = setTimeout(() => this.sendTyping(false), this.typingIdleMs);
+        this.localTypingTimer = setTimeout(() => {
+          this.localTypingTimer = null;
+          this.sendTyping(false);
+        }, this.typingIdleMs);
       }
     };
-    this.blurHandler = () => this.sendTyping(false);
+    this.blurHandler = () => {
+      if (this.localTypingTimer) clearTimeout(this.localTypingTimer);
+      this.localTypingTimer = null;
+      this.sendTyping(false);
+    };
     input.addEventListener('input', this.inputHandler);
     input.addEventListener('blur', this.blurHandler);
   }
 
   async dispose() {
+    this.sendTyping(false);
     this.disposed = true;
     const input = this.document?.getElementById?.('messageInput');
-    if (input && this.inputHandler) input.removeEventListener('input', this.inputHandler);
-    if (input && this.blurHandler) input.removeEventListener('blur', this.blurHandler);
+    if (input && typeof input.removeEventListener === 'function' && this.inputHandler) input.removeEventListener('input', this.inputHandler);
+    if (input && typeof input.removeEventListener === 'function' && this.blurHandler) input.removeEventListener('blur', this.blurHandler);
     this.inputBound = false;
+    this.inputHandler = null;
+    this.blurHandler = null;
     await this.unbind();
   }
 }

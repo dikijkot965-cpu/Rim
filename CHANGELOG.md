@@ -1,3 +1,28 @@
+## 2026-12-26 — TypeScript conversation-open service migration
+
+- Migrated the modular conversation opener to strict TypeScript contracts while preserving its JavaScript ESM runtime entrypoint.
+- Reject mismatched conversation resolver results and fail closed when the history loader or navigation commit adapter is missing.
+- Recheck account/navigation ownership after each asynchronous subscribe and read operation, preventing stale opens from marking the newly selected conversation read or recording stale analytics.
+- Contain synchronous and asynchronous shell/list decoration failures without leaving unhandled rejections.
+- Added compile-time adapter contracts and regressions for resolver identity, missing adapters and stale asynchronous side effects.
+
+## 2026-12-26 — Typing/presence lifecycle hardening
+
+- Detect Supabase Realtime's resolved `error` and `timed out` send results so typing transport failures are observable even when the promise does not reject.
+
+- Require Realtime send and channel-removal capabilities before accepting a channel; clear stale peer status and send a final `typing=false` event when unbinding.
+
+- Unbind stale typing channels when identity or conversation preconditions disappear.
+- Rebind the same conversation when the authenticated account changes and reject stale-account broadcasts.
+- Validate peer identities and membership rows; clear typing idle timers on blur and disposal.
+
+## 2026-12-26 — TypeScript typing/presence controller migration
+
+- Added strict TypeScript contracts for conversation-scoped typing, peer presence, Supabase queries, Realtime channels, timers, and DOM listeners.
+- Preserved the JavaScript ESM runtime entrypoint through the existing TypeScript synchronization pipeline.
+- Added compile-time adapter contracts and CI coverage for the existing typing/presence regression suite.
+- Hardened malformed Realtime payload and peer/profile result handling without changing the broadcast payload or database schema.
+
 ## Unreleased — TypeScript read-receipt controller and malformed-row guards
 
 - Migrated the read-receipt controller to strict TypeScript with typed Supabase query, Realtime, user, conversation, message, preference and logger contracts.
