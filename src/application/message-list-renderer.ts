@@ -511,7 +511,7 @@ export class MessageListRenderer {
     sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type || null);
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector<HTMLElement>('.rim-msg-sheet-panel');
-    const rect = anchor.getBoundingClientRect();
+    const rect = anchor.getBoundingClientRect?.();
     const viewportWidth = Number(this.window?.visualViewport?.width || this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
     const viewportHeight = Number(this.window?.visualViewport?.height || this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
     if (panel) {
