@@ -1,14 +1,41 @@
 import { displayConversationTitle, conversationSubtitle } from '../domain/conversation.js';
 import { escapeHtml } from '../core/html.js';
 
-export interface ConversationListRecord {
-  id: string | number;
-  type?: 'direct' | 'group' | 'channel' | string;
-  [key: string]: any;
+export interface ConversationListProfile {
+  readonly id?: string | number;
+  readonly display_name?: string | null;
+  readonly username?: string | null;
+  readonly avatar_path?: string | null;
+  readonly avatar_url?: string | null;
 }
+export interface ConversationListRecord {
+  readonly id: string | number;
+  readonly type?: string | null;
+  readonly title?: string | null;
+  readonly username?: string | null;
+  readonly other_profile?: ConversationListProfile | null;
+  readonly peer_profile?: ConversationListProfile | null;
+  readonly is_secret?: boolean;
+  readonly e2e_mode?: string | null;
+  readonly _rimEntityKind?: string | null;
+  readonly _rimUnreadCount?: number | string | null;
+  readonly _rimLastMessagePreview?: string | null;
+  readonly last_message_preview?: string | null;
+  readonly _rimLastMessagePreviewResolved?: boolean;
+  readonly _rimLastMessageCreatedAt?: string | number | Date | null;
+  readonly last_message_at?: string | number | Date | null;
+  readonly _rimLastMessageSenderId?: string | number | null;
+  readonly _rimLastMessageDeliveryState?: string | null;
+  readonly _rimLastMessageRead?: boolean;
+  readonly _rimLastMessageAt?: string | number | Date | null;
+  readonly updated_at?: string | number | Date | null;
+  readonly created_at?: string | number | Date | null;
+  readonly [key: string]: unknown;
+}
+export type ConversationListAvatarSource = ConversationListProfile | ConversationListRecord;
 export interface ConversationListRepository {
   listForUser(userId: string): Promise<{ ok: boolean; value: ConversationListRecord[]; error?: Error }>;
-  getDirectPeers?: (ids: Array<string | number>, userId: string, options: { includePresence: false }) => Promise<{ ok: boolean; value: Record<string, ConversationListRecord>; error?: Error }>;
+  getDirectPeers?: (ids: Array<string | number>, userId: string, options: { includePresence: false }) => Promise<{ ok: boolean; value: Record<string, ConversationListProfile>; error?: Error }>;
 }
 export interface ConversationListWindow extends Window {
   toast?: (message: string) => void;
@@ -16,16 +43,16 @@ export interface ConversationListWindow extends Window {
   openChannel?: (id: string) => void;
   openConversation?: (id: string) => void;
   openFavorites?: () => void;
-  RIM?: any;
+  RIM?: { features?: { favorites?: { mount?: () => void } } };
 }
 export interface ConversationListControllerOptions {
   repository: ConversationListRepository;
   getConversations: () => ConversationListRecord[];
   setConversations?: ((rows: ConversationListRecord[]) => void) | null;
   getUser: () => { id?: string | number | null } | null;
-  getPreferences?: () => Record<string, any>;
+  getPreferences?: () => { blurLastMessagePreviews?: boolean; showRead?: boolean };
   getActiveConversation?: () => { id?: string | number } | null;
-  avatarUrlFor: (peer: ConversationListRecord | null) => Promise<string | null>;
+  avatarUrlFor: (peer: ConversationListAvatarSource | null) => Promise<string | null>;
   logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null;
   documentRef?: Document;
   windowRef?: ConversationListWindow;
@@ -41,9 +68,9 @@ export class ConversationListController {
   readonly getConversations: () => ConversationListRecord[];
   readonly setConversations: ((rows: ConversationListRecord[]) => void) | null;
   readonly getUser: () => { id?: string | number | null } | null;
-  readonly getPreferences: () => Record<string, any>;
+  readonly getPreferences: () => { blurLastMessagePreviews?: boolean; showRead?: boolean };
   readonly getActiveConversation: (() => { id?: string | number } | null) | null;
-  readonly avatarUrlFor: (peer: ConversationListRecord | null) => Promise<string | null>;
+  readonly avatarUrlFor: (peer: ConversationListAvatarSource | null) => Promise<string | null>;
   readonly logger: ConversationListControllerOptions['logger'];
   readonly document: Document;
   readonly window: ConversationListWindow;
@@ -223,7 +250,7 @@ export class ConversationListController {
     return id == null || id === '' ? null : String(id);
   }
 
-  async paintAvatar(node: HTMLElement, peer: ConversationListRecord | null, title: string, token: number): Promise<void> {
+  async paintAvatar(node: HTMLElement, peer: ConversationListAvatarSource | null, title: string, token: number): Promise<void> {
     if (!node) return;
     const peerId = peer?.id == null ? '' : String(peer.id);
     const signature = `${peerId}:${peer?.avatar_path || ''}:${peer?.avatar_url || ''}`;
