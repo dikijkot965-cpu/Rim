@@ -13,6 +13,8 @@ export interface ConversationListRecord {
   readonly type?: string | null;
   readonly title?: string | null;
   readonly username?: string | null;
+  readonly avatar_path?: string | null;
+  readonly avatar_url?: string | null;
   other_profile?: ConversationListProfile | null;
   peer_profile?: ConversationListProfile | null;
   readonly is_secret?: boolean;
@@ -205,7 +207,7 @@ export class ConversationListController {
         if (typeof this.hydrateActivity !== 'function') return;
         try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
-          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: (error instanceof Error ? error.message : String(error)) });
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       await Promise.all([peerHydration, activityHydration]);
@@ -233,8 +235,8 @@ export class ConversationListController {
         this.pendingFirstPaintUserId = null;
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      this.logger?.warn?.('conversations.list.load.failed', { message: error instanceof Error ? error.message : String(error) });
-      const message = (error instanceof Error ? error.message : String(error));
+      this.logger?.warn?.('conversations.list.load.failed', { message: conversationListErrorMessage(error) });
+      const message = conversationListErrorMessage(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
       } else if (list) {
