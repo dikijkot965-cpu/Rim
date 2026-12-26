@@ -51,8 +51,7 @@ export class FinancialRecipientResolver {
     if (!validation.ok) throw new TypeError(validation.error);
     const lookup = await this.profileRepository.getByUsername(validation.username);
     if (!lookup?.ok) {
-      const cause = lookup?.error;
-      throw cause instanceof Error ? cause : new Error('Не удалось найти получателя.');
+      throw lookup?.error || new Error('Не удалось найти получателя.');
     }
     const profile = lookup.value;
     const userId = String(profile?.id ?? '');
