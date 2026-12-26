@@ -6,6 +6,12 @@
 import { escapeHtml } from '../core/html.js';
 import { resolveDeliveryStatus, shouldShowDeliveryTicks } from '../domain/delivery.js';
 
+function rendererErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
 function withTimeout(promise, timeoutMs, message) {
   let timer;
   return Promise.race([
@@ -51,7 +57,7 @@ export function buildMessageArticleHtml(message, {
   receiptsEnabled = true
 } = {}) {
   const mine = message._rimOutboxPending || String(message.sender_id) === String(currentUserId);
-  const profile = profiles[message.sender_id] || profiles[String(message.sender_id)] || {};
+  const profile = profiles[String(message.sender_id)] || { id: message.sender_id };
   const author = escapeHtml(profile.display_name || profile.username || 'Пользователь');
   const reply = message.reply_to_message_id == null ? null : (messageById instanceof Map
     ? messageById.get(String(message.reply_to_message_id))
@@ -198,7 +204,7 @@ export class MessageListRenderer {
       return;
     }
     const message = event.target?.closest?.('.message[data-id]');
-    if (!message || !this.boundRoot?.contains?.(message)) return;
+    if (!message?.dataset.id || !this.boundRoot?.contains?.(message)) return;
     if (message.dataset.rimLocalOnly === 'true' || message.dataset.rimPending === 'true') return;
     if (Date.now() < this.suppressClickUntil) return;
     if (event.target?.closest?.('a,button,input,textarea,img')) return;
@@ -210,7 +216,7 @@ export class MessageListRenderer {
 
   #onPointerDown(event) {
     const msg = event.target?.closest?.('.message[data-id]');
-    if (!msg || !this.boundRoot?.contains?.(msg)) return;
+    if (!msg?.dataset.id || !this.boundRoot?.contains?.(msg)) return;
     if (msg.dataset.rimLocalOnly === 'true' || msg.dataset.rimPending === 'true') return;
     if (event.target?.closest?.('a,button,input,textarea,img')) return;
     if (this.pointerStart && this.pointerStart.pointerId !== event.pointerId) return;
@@ -316,14 +322,15 @@ export class MessageListRenderer {
       try {
         result = await this.window?.reactToMessage?.(messageId, emoji || '👍');
       } catch (error) {
-        result = { ok: false, error };
+        result = { ok: false, error: error instanceof Error ? error : new Error(String(error)) };
       }
       if (result?.ok) {
         this.#closeSheet();
         return result;
       }
       buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
-      const message = result?.error?.message || result?.error || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.';
+      const resultError = result?.error;
+      const message = resultError instanceof Error ? resultError.message : (resultError || 'Не удалось поставить реакцию. Проверьте соединение и повторите попытку.');
       if (status) status.textContent = String(message);
       else {
         const panel = sheet?.querySelector?.('.rim-msg-sheet-panel');
@@ -360,14 +367,14 @@ export class MessageListRenderer {
   #openMessageSheet(messageId, anchor) {
     this.#closeSheet();
     const doc = this.document;
-    const mine = anchor?.classList?.contains?.('mine');
+    const mine = anchor.classList.contains('mine');
     const sheet = doc.createElement('div');
     sheet.id = 'rimMsgSheet';
     sheet.className = 'rim-msg-sheet';
-    sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type);
+    sheet.innerHTML = buildMessageActionSheetHtml(messageId, mine, this.getActiveConversation?.()?.type || null);
     doc.body.appendChild(sheet);
     const panel = sheet.querySelector?.('.rim-msg-sheet-panel');
-    const rect = anchor?.getBoundingClientRect?.();
+    const rect = anchor.getBoundingClientRect();
     const viewportWidth = Number(this.window?.visualViewport?.width || this.window?.innerWidth || doc.documentElement?.clientWidth || 360);
     const viewportHeight = Number(this.window?.visualViewport?.height || this.window?.innerHeight || doc.documentElement?.clientHeight || 640);
     if (panel) {
@@ -396,10 +403,11 @@ export class MessageListRenderer {
     }
     try { panel?.focus?.({ preventScroll: true }); } catch { panel?.focus?.(); }
     sheet.addEventListener('click', (event) => {
-      if (event.target?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
+      const eventTarget = event.target;
+      if (eventTarget?.closest?.('[data-rim-sheet-close]')) { this.#closeSheet(); return; }
       const openPicker = event.target?.closest?.('[data-rim-emoji-open]');
       if (openPicker) {
-        const picker = sheet.querySelector?.('[data-rim-emoji-picker]');
+        const picker = sheet.querySelector('[data-rim-emoji-picker]');
         picker?.classList?.toggle?.('hidden');
         // Search is optional. Opening the picker must not summon the mobile keyboard.
         return;
@@ -589,16 +597,17 @@ export class MessageListRenderer {
       this.#renderMessageColors(box, messages, profiles);
       this.#captureMessageOffsets(box);
     } catch (error) {
-      this.logger?.warn?.('messages.profiles.degraded', { message: error?.message || String(error) });
+      this.logger?.warn?.('messages.profiles.degraded', { message: rendererErrorMessage(error) });
     }
   }
 
   async #loadImageUrls(messages) {
     const withImages = (messages || []).filter(message => message?.image_path);
-    if (!withImages.length || !this.client?.storage) return {};
+    const storage = this.client?.storage;
+    if (!withImages.length || !storage) return {};
     const entries = await Promise.all(withImages.map(async message => {
       try {
-        const { data, error } = await this.client.storage.from('chat-files').createSignedUrl(message.image_path, 1800);
+        const { data, error } = await storage.from('chat-files').createSignedUrl(message.image_path || '', 1800);
         if (error || !data?.signedUrl) return null;
         return [String(message.id), data.signedUrl];
       } catch {
@@ -621,7 +630,7 @@ export class MessageListRenderer {
     this.profileCache.set(id, { value: profile, expiresAt: Date.now() + this.profileCacheTtlMs });
     this.hasRenderedTimeline = false;
     this.renderedMessageSignatures = [];
-    void this.render().catch(error => this.logger?.warn?.('messages.profile.refresh.failed', { message: error?.message || String(error) }));
+    void this.render().catch(error => this.logger?.warn?.('messages.profile.refresh.failed', { message: rendererErrorMessage(error) }));
     return true;
   }
 
@@ -787,7 +796,9 @@ export class MessageListRenderer {
         const slot = findElementByDataValue(box, '[data-rim-image-slot]', 'rimImageSlot', message.id);
         if (!slot) continue;
         try {
-          const request = this.client.storage.from('chat-files').createSignedUrl(message.image_path, 1800);
+          const storage = this.client.storage;
+          if (!storage) return;
+          const request = storage.from('chat-files').createSignedUrl(message.image_path || '', 1800);
           const result = await withTimeout(request, 5000, 'media_url_timeout');
           if (sequence !== this.renderSequence || this.disposed || !slot.isConnected) return;
           if (result?.error || !result?.data?.signedUrl) { slot.textContent = 'Вложение временно недоступно'; continue; }
@@ -797,7 +808,7 @@ export class MessageListRenderer {
         } catch (error) {
           if (sequence !== this.renderSequence || this.disposed) return;
           if (slot.isConnected) slot.textContent = 'Не удалось загрузить изображение';
-          this.logger?.warn?.('messages.media.hydration.failed', { messageId: message.id, message: error?.message || String(error) });
+          this.logger?.warn?.('messages.media.hydration.failed', { messageId: message.id, message: rendererErrorMessage(error) });
         }
       }
     };
