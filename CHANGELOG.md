@@ -1,3 +1,11 @@
+## 2026-12-26 — TypeScript message list renderer migration
+
+- Migrated `MessageListRenderer` to strict TypeScript with explicit message, profile, Supabase storage/query, browser-window, DOM and pointer-event contracts; retained the generated JavaScript ESM compatibility entrypoint.
+- Fixed multi-pointer interference in long-press/swipe gestures so unrelated touch pointers cannot replace or cancel the active gesture.
+- Close message action sheets and clear pending pointer timers when conversation/account context changes or the renderer is disposed; use the injected document for cleanup.
+- Added multi-pointer and action-sheet lifecycle regressions plus a compile-time renderer API contract.
+- No database/RLS, message encryption, Signal protocol, Edge Function or production configuration changes.
+
 ## 2026-12-26 — TypeScript conversation-state controller migration
 
 - Migrated `ConversationStateController` to strict TypeScript with explicit conversation/message, repository, local E2E store, Supabase query and Realtime contracts; retained the generated JavaScript ESM compatibility entrypoint.
