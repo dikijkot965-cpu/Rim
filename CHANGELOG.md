@@ -1,3 +1,11 @@
+## 2026-12-26 — TypeScript conversation-open service migration
+
+- Migrated the modular conversation opener to strict TypeScript contracts while preserving its JavaScript ESM runtime entrypoint.
+- Reject mismatched conversation resolver results and fail closed when the history loader or navigation commit adapter is missing.
+- Recheck account/navigation ownership after each asynchronous subscribe and read operation, preventing stale opens from marking the newly selected conversation read or recording stale analytics.
+- Contain synchronous and asynchronous shell/list decoration failures without leaving unhandled rejections.
+- Added compile-time adapter contracts and regressions for resolver identity, missing adapters and stale asynchronous side effects.
+
 ## 2026-12-26 — Typing/presence lifecycle hardening
 
 - Require Realtime send and channel-removal capabilities before accepting a channel; clear stale peer status and send a final `typing=false` event when unbinding.
