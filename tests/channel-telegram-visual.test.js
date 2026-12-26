@@ -20,6 +20,9 @@ test('channel chat uses Telegram message, topbar, wallpaper and media geometry t
     '#rimChannelFull .rim-cf-post',
     '#rimChannelFull .rim-cf-post-media',
     '#rimChannelFull .rim-cf-post-image',
+    'data-media-count="3"',
+    '.rim-cf-media-item.is-sticker',
+    '.rim-cf-post-video.is-round',
     '#rimChannelFull .rim-cf-reaction',
     '#rimChannelFull .rim-cf-lightbox'
   ]) assert.ok(css.includes(selector), 'Missing visual contract: ' + selector);
