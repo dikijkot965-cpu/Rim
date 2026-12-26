@@ -1,7 +1,7 @@
-import { AuthFormController } from './auth-form-controller.js';
+import { AuthFormController, type AuthClientPort } from './auth-form-controller.js';
 import { installRimMcpOAuthBridge, type RimMcpOAuthBridge } from './rim-mcp-oauth-bridge.js';
 
-export interface AuthEntrypointClient { readonly auth: object; }
+export interface AuthEntrypointClient extends AuthClientPort { readonly auth: NonNullable<AuthClientPort['auth']>; }
 export interface AuthEntrypointWindow extends Window {
   db?: AuthEntrypointClient;
   __RIM_APP_MODULES_READY_PROMISE?: Promise<unknown>;

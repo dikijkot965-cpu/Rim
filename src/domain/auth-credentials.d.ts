@@ -1,0 +1,10 @@
+export type EmailValidation = Readonly<{ ok: true; email: string }> | Readonly<{ ok: false; error: string }>;
+export type PasswordValidation = Readonly<{ ok: true; password: string }> | Readonly<{ ok: false; error: string }>;
+export type LoginCredentialsValidation = Readonly<{ ok: true; email: string; password: string }> | Readonly<{ ok: false; error: string }>;
+export type RegistrationCredentialsValidation = LoginCredentialsValidation;
+export function normalizeEmail(raw: unknown): string;
+export function validateEmail(raw: unknown): EmailValidation;
+export function validatePasswordForLogin(raw: unknown): PasswordValidation;
+export function validatePasswordForRegistration(raw: unknown, confirmRaw?: unknown): PasswordValidation;
+export function validateLoginCredentials(emailRaw: unknown, passwordRaw: unknown): LoginCredentialsValidation;
+export function validateRegistrationCredentials(emailRaw: unknown, passwordRaw: unknown, confirmRaw: unknown): RegistrationCredentialsValidation;

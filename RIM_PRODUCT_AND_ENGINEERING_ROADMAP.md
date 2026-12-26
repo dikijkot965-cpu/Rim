@@ -360,3 +360,11 @@ The message mutation application boundary now has a TypeScript source at `src/ap
 - Fixed an unhandled rejection during fire-and-forget Telegram callback bootstrap; unexpected failures are now surfaced through auth status and contained diagnostics.
 - Added compile-time auth entrypoint contracts and runtime regressions for the existing email/Telegram entrypoint integration and callback failure path.
 - Existing Telegram PKCE, recovery-code, Google OAuth and MCP OAuth services were not rewritten; no provider settings, SQL, RLS or token protocol changes.
+
+
+## TypeScript auth form controller checkpoint — 2026-12-26
+
+- Added `src/application/auth-form-controller.ts` as the authoritative typed auth-form orchestration module and registered its generated JavaScript entrypoint.
+- Added explicit ports for Supabase Auth, browser Window globals, DOM controls, logging, signed-in callbacks and provider-specific services.
+- Added declaration contracts for the existing credential validator, Telegram Auth service and recovery-code service.
+- Preserved existing email, registration, password-reset, recovery, Telegram and Google flows; no provider configuration, SQL/RLS, Edge Function or token protocol changes.

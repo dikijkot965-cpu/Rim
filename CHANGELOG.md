@@ -1,3 +1,10 @@
+## 2026-12-26 — TypeScript auth form controller migration
+
+- Migrated the email, registration, recovery, Telegram and Google auth-form orchestration to strict TypeScript with explicit Supabase Auth, browser, DOM, logger and callback contracts.
+- Preserved the existing generated JavaScript ESM entrypoint, form IDs, button state transitions, user-state bridge and dedicated Telegram/recovery services.
+- Added declaration boundaries for the existing credential validator, Telegram OIDC service and recovery-code service; runtime validation and server-side authorization remain authoritative.
+- Retained bounded sign-in/registration waits and the contained Telegram callback rejection path. No OAuth provider configuration, database schema, RLS or token protocol changed.
+
 ## 2026-12-26 — TypeScript auth entrypoint and Telegram callback failure containment
 
 - Migrated the early browser auth entrypoint to strict TypeScript with explicit window, document, Supabase-client and bootstrap-barrier contracts while preserving its generated JavaScript ESM path.

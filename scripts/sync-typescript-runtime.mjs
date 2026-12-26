@@ -29,6 +29,7 @@ const modules = [
   ['src/application/profile-realtime-controller.ts', 'src/application/profile-realtime-controller.js'],
   ['src/application/avatar-image-processor.ts', 'src/application/avatar-image-processor.js'],
   ['src/application/session-lifecycle-service.ts', 'src/application/session-lifecycle-service.js'],
+  ['src/application/auth-form-controller.ts', 'src/application/auth-form-controller.js'],
   ['src/application/auth-entrypoint.ts', 'src/application/auth-entrypoint.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],

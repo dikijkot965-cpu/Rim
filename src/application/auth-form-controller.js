@@ -7,6 +7,12 @@ import { Err, Ok } from '../core/result.js';
 import { TelegramAuthService } from './telegram-auth-service.js';
 import { RecoveryCodesService } from './recovery-codes-service.js';
 
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) return String(error.message ?? '');
+  return String(error);
+}
+
 /**
  * Owns auth form UX transitions + credential validation.
  * Network calls stay in the injected client (Supabase auth).
@@ -46,7 +52,7 @@ export class AuthFormController {
     // Updating window.currentUser alone is insufficient: legacy repositories and
     // composition services read currentUser through the injected runtime state adapter.
     try { this.window.__RIM_SET_CURRENT_USER?.(user || null); } catch (error) {
-      this.logger?.warn?.('auth.current_user_bridge.failed', { message: error?.message || String(error) });
+      this.logger?.warn?.('auth.current_user_bridge.failed', { message: errorMessage(error) });
     }
     this.window.currentUser = user || null;
   }
@@ -161,8 +167,8 @@ export class AuthFormController {
       this.#setStatus('Вход выполнен. Открываем RIM…');
       return Ok(data.user);
     } catch (error) {
-      this.#setStatus(error?.message || 'Не удалось выполнить вход. Проверьте соединение и повторите попытку.');
-      this.logger?.warn?.('auth.sign_in.failed', { message: error?.message || String(error) });
+      this.#setStatus(errorMessage(error) || 'Не удалось выполнить вход. Проверьте соединение и повторите попытку.');
+      this.logger?.warn?.('auth.sign_in.failed', { message: errorMessage(error) });
       return Err(error);
     } finally {
       this.busy = false;
@@ -215,7 +221,7 @@ export class AuthFormController {
       }
       return Ok(createdUser);
     } catch (error) {
-      const detail = error?.message || String(error);
+      const detail = errorMessage(error);
       this.#setStatus(createdUser
         ? `Аккаунт создан, но не удалось открыть RIM: ${detail}`
         : `Не удалось завершить регистрацию: ${detail}`);
@@ -246,7 +252,7 @@ export class AuthFormController {
       this.#setStatus('Если аккаунт с таким адресом существует, письмо для восстановления отправлено.');
       return Ok(true);
     } catch (error) {
-      this.#setStatus(error?.message || String(error));
+      this.#setStatus(errorMessage(error));
       return Err(error);
     }
   }
@@ -267,7 +273,7 @@ export class AuthFormController {
       await this.onSignedIn(user);
       return Ok(user);
     } catch (error) {
-      this.#setStatus(error?.message || 'Не удалось войти по секретной фразе.');
+      this.#setStatus(errorMessage(error) || 'Не удалось войти по секретной фразе.');
       return Err(error);
     } finally {
       this.busy = false;
@@ -291,7 +297,7 @@ export class AuthFormController {
       await this.onSignedIn(user);
       return Ok(user);
     } catch (error) {
-      this.#setStatus(error?.message || 'Не удалось восстановить доступ. Проверьте фразу.');
+      this.#setStatus(errorMessage(error) || 'Не удалось восстановить доступ. Проверьте фразу.');
       return Err(error);
     } finally {
       this.busy = false;
@@ -315,7 +321,7 @@ export class AuthFormController {
       await this.onSignedIn(user);
       return Ok(user);
     } catch (error) {
-      this.#setStatus(error?.message || 'Не удалось восстановить доступ. Проверьте код.');
+      this.#setStatus(errorMessage(error) || 'Не удалось восстановить доступ. Проверьте код.');
       return Err(error);
     } finally {
       this.busy = false;
@@ -333,7 +339,7 @@ export class AuthFormController {
       await this.telegramAuth.start();
       return Ok(true);
     } catch (error) {
-      this.#setStatus(error?.message || 'Не удалось начать вход через Telegram.');
+      this.#setStatus(errorMessage(error) || 'Не удалось начать вход через Telegram.');
       return Err(error);
     } finally {
       this.busy = false;
@@ -361,7 +367,7 @@ export class AuthFormController {
       this.#setStatus('Вход через Telegram подтверждён. Открываем RIM…');
       return Ok(result.user);
     } catch (error) {
-      this.#setStatus(`Telegram подтвердил вход, но РИМ не смог загрузить данные: ${error?.message || error}`);
+      this.#setStatus(`Telegram подтвердил вход, но РИМ не смог загрузить данные: ${errorMessage(error) || error}`);
       return Err(error);
     }
   }
@@ -409,7 +415,7 @@ export class AuthFormController {
       }
       return Ok(data || true);
     } catch (error) {
-      this.#setStatus(error?.message || String(error));
+      this.#setStatus(errorMessage(error));
       return Err(error);
     } finally {
       this.busy = false;
