@@ -221,12 +221,19 @@ export class ChannelCommandService {
       reasonText = reasonRaw || '';
     }
 
+    // Validate again after prompt handling: callers using skipPrompts must
+    // not be able to bypass the moderation command's input contract.
+    if (normalized === 'mute' && (!Number.isInteger(hours) || hours < 1 || hours > 8760)) {
+      return Err(new Error('Укажите целое число часов от 1 до 8760.'));
+    }
+    reasonText = String(reasonText ?? '').trim().slice(0, 500);
+
     return this.exclusive(`channel-mod:${channelId}:${userId}:${normalized}`, async () => {
       const { error } = await this.client.rpc('rim_channel_moderate_member', {
         p_channel_id: channelId,
         p_user_id: userId,
         p_action: normalized,
-        p_reason: reasonText || '',
+        p_reason: reasonText,
         p_duration_hours: normalized === 'mute' ? hours : null
       });
       if (error) return Err(error);
@@ -433,6 +440,9 @@ export class ChannelCommandService {
     if (!channel?.id) return Err(new Error('Канал не выбран.'));
     const name = String(username ?? '').trim().replace(/^@/, '');
     if (!name) return Err(new Error('Введите username участника.'));
+    if (!/^[A-Za-z0-9_]{3,32}$/.test(name)) {
+      return Err(new Error('Username должен содержать 3–32 латинских символа, цифры или подчёркивания.'));
+    }
     const normalizedRole = String(role ?? '').trim();
     if (!Object.values(CHANNEL_MEMBER_ROLES).includes(normalizedRole)) {
       return Err(new Error('Недопустимая роль канала.'));
