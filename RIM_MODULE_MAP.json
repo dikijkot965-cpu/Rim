@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.254",
+  "version": "4.1.8-iteration.255",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1439,6 +1439,11 @@
   "iteration_254": {
     "typescript_notification_preferences": "NotificationPreferencesService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; Supabase, DOM, Service Worker and Push API boundaries are typed, modal listeners are detached on root replacement/disposal, and unavailable clients return controlled Result failures.",
     "release_version": "4.1.8-iteration.254",
+    "compatibility": "No database schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
+  },
+  "iteration_255": {
+    "typescript_privacy_settings": "PrivacySettingsService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; local storage, Supabase user_settings/profiles boundaries and save results are typed, malformed persisted values normalize safely, and storage/logger failures cannot mask local updates.",
+    "release_version": "4.1.8-iteration.255",
     "compatibility": "No database schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
   }
 }
