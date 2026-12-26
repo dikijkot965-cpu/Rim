@@ -297,7 +297,7 @@ export class ConversationStateController {
           while (cursor < missingLatestIds.length) {
             const id = missingLatestIds[cursor++];
             try {
-              const result = await this.repository.getLatestMessage(id);
+              const result = await this.repository.getLatestMessage!(id);
               if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
               if (result?.ok && result.value) latest.set(String(id), result.value);
             } catch (fallbackError) {
@@ -315,8 +315,11 @@ export class ConversationStateController {
       // a fabricated "read" state.
       const showReadReceipts = this.getPreferences?.()?.showRead !== false;
       const directIds = showReadReceipts ? eligibleRows
-        .filter(chat => chat.type === 'direct' && latest.get(String(chat.id))?.sender_id != null
-          && String(latest.get(String(chat.id)).sender_id) === userId)
+        .filter(chat => {
+          const latestMessage = latest.get(String(chat.id));
+          return chat.type === 'direct' && latestMessage?.sender_id != null
+            && String(latestMessage.sender_id) === userId;
+        })
         .map(chat => String(chat.id)) : [];
       const peerReadAt = new Map<string, number>();
       for (let offset = 0; offset < directIds.length; offset += 200) {
@@ -478,9 +481,10 @@ export class ConversationStateController {
       for (const chat of conversations) chat._rimUnreadCount = 0;
       return;
     }
+    const userId = user.id;
     const ids = conversations.map(chat => String(chat.id)).filter(Boolean);
     try {
-      const states = resultValue(await this.repository.getReadStates(ids, user.id), []);
+      const states = resultValue(await this.repository.getReadStates(ids, userId), []);
       const readAt = new Map<string, string | null>((states || []).map(row => [String(row.conversation_id), row.last_read_at || null] as const));
       const counts = new Map<string, number>();
       let cursor = 0;
@@ -488,12 +492,12 @@ export class ConversationStateController {
         while (cursor < ids.length) {
           const index = cursor++;
           const id = ids[index];
-          const count = resultValue(await this.repository.countUnreadMessages(id, user.id, readAt.get(id)), 0);
+          const count = resultValue(await this.repository.countUnreadMessages(id, userId, readAt.get(id)), 0);
           counts.set(id, Number(count) || 0);
         }
       });
       await Promise.all(workers);
-      if (token !== this.refreshToken || String(this.getUser?.()?.id) !== String(user.id)) return;
+      if (token !== this.refreshToken || String(this.getUser?.()?.id) !== String(userId)) return;
       for (const chat of conversations) chat._rimUnreadCount = counts.get(String(chat.id)) || 0;
       this.renderList?.();
     } catch (error) {
@@ -510,7 +514,7 @@ export class ConversationStateController {
     if (conversation.is_secret === true || conversation.e2e_mode === 'required') return false;
     const messages = this.getMessages?.() || [];
     if (!messages.length) return false;
-    const latest = messages.reduce((best, row) => {
+    const latest = messages.reduce<ConversationStateMessage | null>((best, row) => {
       if (!best) return row;
       const delta = timestampValue(row.created_at) - timestampValue(best.created_at);
       return delta > 0 || (delta === 0 && String(row.id) > String(best.id)) ? row : best;
