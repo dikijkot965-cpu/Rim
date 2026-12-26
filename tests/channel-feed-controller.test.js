@@ -663,6 +663,7 @@ test('channel feed groups posts by date and exposes expanded reactions and post 
 });
 
 
+// A manager panel may exist in the DOM while hidden; owner settings stay absent for admins.
 test('channel administrators receive scoped controls but not owner-only settings', async () => {
   const documentRef = createDocument();
   const shell = createShell({ channel: { owner_id: 'owner-1' }, membership: { role: 'admin' } });
