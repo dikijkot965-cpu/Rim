@@ -10,6 +10,7 @@
 - Migrated signed avatar URL batching/cache and sequence-safe DOM painting to strict TypeScript with explicit Storage, peer, logger and DOM contracts.
 - Fixed a lifecycle leak: disposal now settles queued and already in-flight signed-URL promises immediately, invalidates the batch generation and prevents late responses from repopulating the cache or painting disposed UI.
 - Treat disposal as terminal and make repeated disposal safe; calls after disposal return no URL.
+- Preserve both Supabase `{ data }` and raw-array signed-URL batch adapter results.
 - Added regression coverage for in-flight and pre-flush disposal plus compile-time contracts, runtime synchronization, CI and ADR updates.
 
 ## 2026-12-26 — TypeScript connection-status controller and listener lifecycle fix
