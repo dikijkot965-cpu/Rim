@@ -1,5 +1,13 @@
 import { Err, Ok } from '../core/result.js';
 
+function errorMessage(error) {
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = error.message;
+    if (message) return String(message);
+  }
+  return String(error);
+}
+
 /**
  * Explicit sign-out boundary: auth revoke + local state wipe + screen swap.
  * Realtime channel teardown is delegated via onBeforeSignOut hooks.
@@ -53,7 +61,7 @@ export class SessionLifecycleService {
     this.inFlight = true;
     try {
       try { await this.#runHook(() => this.onBeforeSignOut()); } catch (error) {
-        this.#warn('session.beforeSignOut.failed', { message: error?.message });
+        this.#warn('session.beforeSignOut.failed', { message: errorMessage(error) });
       }
 
       // Tear down legacy channels independently: one failed unsubscribe must
@@ -61,8 +69,9 @@ export class SessionLifecycleService {
       // reference when the SDK reports a timeout/error so it remains diagnosable.
       const db = this.client;
       for (const key of ['realtimeChannel', 'reactionChannel']) {
-        const channel = this.window?.[key];
-        if (!channel) continue;
+        const win = this.window;
+        const channel = win?.[key];
+        if (!win || !channel) continue;
         if (typeof db?.removeChannel !== 'function') {
           this.#warn('session.channel_cleanup.unavailable', { channel: key });
           continue;
@@ -74,14 +83,14 @@ export class SessionLifecycleService {
           });
           const status = await Promise.race([db.removeChannel(channel), timeout]);
           if (status === 'ok') {
-            this.window[key] = null;
+            win[key] = null;
           } else {
             this.#warn('session.channel_cleanup.incomplete', { channel: key, status });
           }
         } catch (error) {
           this.#warn('session.channel_cleanup.failed', {
             channel: key,
-            message: error?.message || String(error)
+            message: errorMessage(error)
           });
         } finally {
           if (timeoutId !== undefined) clearTimeout(timeoutId);
@@ -161,7 +170,7 @@ export class SessionLifecycleService {
       return Ok(true);
     } catch (error) {
       this.#warn('session.signOut.failed', { message: error?.message });
-      try { this.notify(`Не удалось завершить сеанс: ${error?.message || 'неизвестная ошибка'}`); } catch { /* notification must not mask the auth error */ }
+      try { this.notify(`Не удалось завершить сеанс: ${errorMessage(error) || 'неизвестная ошибка'}`); } catch { /* notification must not mask the auth error */ }
       return Err(error);
     } finally {
       this.inFlight = false;

@@ -1,3 +1,8 @@
+## 2026-12-26 — TypeScript session lifecycle and sign-out boundary
+- Migrated the session sign-out coordinator to strict TypeScript contracts for Supabase auth, Realtime cleanup, browser state, DOM status, lifecycle hooks and diagnostics.
+- Preserved local-device-only sign-out, fail-closed session verification, independent bounded channel cleanup, legacy lexical-state clearing and the existing JavaScript ESM entrypoint.
+- Added a compile-time adapter contract and retained the full sign-out lifecycle regression suite; no database, RLS or cryptographic behavior changed.
+
 ## 2026-12-26 — TypeScript profile realtime and avatar image processing
 - Migrated profile Realtime subscriptions, profile projection and active-header updates to strict TypeScript while retaining the JavaScript ESM entrypoint.
 - Migrated avatar validation and center-crop processing to strict TypeScript; reject oversized decoded images and invalid output dimensions before canvas work.

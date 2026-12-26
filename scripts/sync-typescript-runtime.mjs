@@ -28,6 +28,7 @@ const modules = [
   ['src/application/reply-target-controller.ts', 'src/application/reply-target-controller.js'],
   ['src/application/profile-realtime-controller.ts', 'src/application/profile-realtime-controller.js'],
   ['src/application/avatar-image-processor.ts', 'src/application/avatar-image-processor.js'],
+  ['src/application/session-lifecycle-service.ts', 'src/application/session-lifecycle-service.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
