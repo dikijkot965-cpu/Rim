@@ -1196,3 +1196,119 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
   color:var(--rim-tg-blue)!important;background:var(--rim-tg-chip)!important;
 }
 .rim-channel-settings .rim-cs-security-card { border-bottom:0!important; }
+
+
+/* RIM channel themes follow the app's selected theme instead of forcing
+   every channel into the light palette. */
+body[data-theme="light"] {
+  --rim-tg-blue:#3390ec; --rim-tg-blue-hover:#2b83db;
+  --rim-tg-text:#17212b; --rim-tg-secondary:#707579;
+  --rim-tg-border:rgba(0,0,0,.08); --rim-tg-surface:#fff;
+  --rim-tg-panel:#fff; --rim-tg-input:#fff; --rim-tg-chat-bg:#dce5ec;
+  --rim-tg-bubble:#fff; --rim-tg-bubble-shadow:0 1px 2px rgba(16,35,47,.16);
+  --rim-tg-chip:#edf2f5; --rim-tg-pattern:rgba(80,111,132,.10);
+}
+body[data-theme="imperial"] {
+  --rim-tg-blue:#9a7438; --rim-tg-blue-hover:#805f2e;
+  --rim-tg-text:#29251f; --rim-tg-secondary:#81796c;
+  --rim-tg-border:rgba(76,58,31,.14); --rim-tg-surface:#f6f1e7;
+  --rim-tg-panel:#fffdf8; --rim-tg-input:#fffdf8; --rim-tg-chat-bg:#e9e1d2;
+  --rim-tg-bubble:#fffdf8; --rim-tg-bubble-shadow:0 1px 2px rgba(55,43,25,.14);
+  --rim-tg-chip:#eee6d7; --rim-tg-pattern:rgba(111,88,49,.09);
+}
+body[data-theme="dark"] {
+  --rim-tg-blue:#6ab3f3; --rim-tg-blue-hover:#80c1fa;
+  --rim-tg-text:#f1f3f5; --rim-tg-secondary:#a6b0bb;
+  --rim-tg-border:rgba(255,255,255,.09); --rim-tg-surface:#212121;
+  --rim-tg-panel:#17212b; --rim-tg-input:#242f3d; --rim-tg-chat-bg:#0e1621;
+  --rim-tg-bubble:#182533; --rim-tg-bubble-shadow:0 1px 2px rgba(0,0,0,.24);
+  --rim-tg-chip:#263746; --rim-tg-pattern:rgba(130,166,190,.055);
+}
+body[data-theme="halloween"] {
+  --rim-tg-blue:#ff9b45; --rim-tg-blue-hover:#ffb36e;
+  --rim-tg-text:#f4edf8; --rim-tg-secondary:#b7a7c2;
+  --rim-tg-border:rgba(255,255,255,.10); --rim-tg-surface:#21172b;
+  --rim-tg-panel:#281c35; --rim-tg-input:#342440; --rim-tg-chat-bg:#17101f;
+  --rim-tg-bubble:#30213c; --rim-tg-bubble-shadow:0 1px 3px rgba(0,0,0,.35);
+  --rim-tg-chip:#402b4e; --rim-tg-pattern:rgba(255,151,73,.075);
+}
+body[data-theme="new-year"] {
+  --rim-tg-blue:#398bc7; --rim-tg-blue-hover:#2676b2;
+  --rim-tg-text:#203344; --rim-tg-secondary:#6d8497;
+  --rim-tg-border:rgba(54,91,120,.13); --rim-tg-surface:#f7fbff;
+  --rim-tg-panel:#ffffff; --rim-tg-input:#f7fbff; --rim-tg-chat-bg:#dcecf7;
+  --rim-tg-bubble:#ffffff; --rim-tg-bubble-shadow:0 1px 2px rgba(38,73,103,.15);
+  --rim-tg-chip:#e6f1f9; --rim-tg-pattern:rgba(62,126,171,.10);
+}
+
+/* Channel navigation belongs to the channel information/section views, not
+   the primary publication timeline. The info icon in the header opens it. */
+#rimChannelFull .rim-cf-tabs {
+  position:relative!important; top:auto!important; margin:0 auto 12px!important;
+  width:min(100%,760px)!important; border-radius:0!important;
+}
+#rimChannelFull .rim-cf-tab-content { width:min(100%,760px)!important; }
+#rimChannelFull .rim-cf-admin-panel-host,
+#rimChannelFull .rim-cf-admin-panel {
+  display:block!important; visibility:visible!important;
+}
+#rimChannelFull .rim-cf-admin-panel-host {
+  width:min(100%,760px)!important; margin:0 auto 12px!important;
+}
+#rimChannelFull .rim-cf-admin-panel {
+  width:100%!important; margin:0!important; padding:12px!important;
+  border:1px solid var(--rim-tg-border)!important; border-radius:12px!important;
+  color:var(--rim-tg-text)!important; background:var(--rim-tg-panel)!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.06)!important;
+}
+#rimChannelFull .rim-cf-admin-grid {
+  display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:7px!important;
+}
+#rimChannelFull .rim-cf-admin-grid button {
+  min-width:0!important; min-height:58px!important; padding:8px 5px!important;
+  border:1px solid var(--rim-tg-border)!important; border-radius:9px!important;
+  color:var(--rim-tg-text)!important; background:var(--rim-tg-chip)!important;
+}
+#rimChannelFull .rim-cf-admin-grid button b { display:block!important;font-size:17px!important; }
+#rimChannelFull .rim-cf-admin-grid button span { display:block!important;color:var(--rim-tg-secondary)!important;font-size:10px!important; }
+#rimChannelFull .rim-cf-admin-actions { display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:9px!important; }
+#rimChannelFull .rim-cf-admin-actions button {
+  min-height:34px!important;padding:0 10px!important;border:1px solid var(--rim-tg-border)!important;
+  border-radius:8px!important;color:var(--rim-tg-blue)!important;background:var(--rim-tg-chip)!important;
+  font-size:12px!important;
+}
+
+/* Compact Telegram-like publication composer. */
+#rimChannelFull .rim-cf-composer {
+  width:min(100%,760px)!important; margin:10px auto 0!important;
+  padding:7px 8px!important; border-radius:12px!important;
+}
+#rimChannelFull .rim-cf-composer textarea {
+  height:42px!important; min-height:42px!important; max-height:120px!important;
+  padding:10px 12px!important; resize:none!important; overflow-y:auto!important;
+  line-height:20px!important;
+}
+#rimChannelFull .rim-cf-composer-actions { gap:5px!important;margin-top:5px!important; }
+#rimChannelFull .rim-cf-composer-tool,
+#rimChannelFull .rim-cf-composer-actions .primary-btn {
+  min-height:32px!important;height:32px!important;padding:0 10px!important;font-size:12px!important;
+}
+#rimChannelFull .rim-cf-media-hint { display:none!important; }
+#rimChannelFull .rim-cf-media-input { display:none!important; }
+
+/* Keep all channel settings surfaces legible in every theme. */
+.rim-channel-settings { color:var(--rim-tg-text)!important;background:var(--rim-tg-panel)!important; }
+.rim-channel-settings .rim-cs-card,
+.rim-channel-settings .rim-cs-profile,
+.rim-channel-settings .rim-cs-header,
+.rim-channel-settings .rim-cs-tabs { color:var(--rim-tg-text)!important;background:var(--rim-tg-panel)!important; }
+.rim-channel-settings .field,
+.rim-channel-settings input.field,
+.rim-channel-settings textarea.field,
+.rim-channel-settings select.field {
+  color:var(--rim-tg-text)!important;background:var(--rim-tg-input)!important;
+}
+@media (max-width:560px) {
+  #rimChannelFull .rim-cf-admin-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #rimChannelFull .rim-cf-admin-actions button { flex:1 1 calc(50% - 6px)!important; }
+}
