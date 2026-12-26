@@ -37,6 +37,7 @@ const modules = [
   ['src/application/channel-feed-render-utils.ts', 'src/application/channel-feed-render-utils.js'],
   ['src/application/channel-media-renderer.ts', 'src/application/channel-media-renderer.js'],
   ['src/application/channel-publication-renderer.ts', 'src/application/channel-publication-renderer.js'],
+  ['src/application/channel-create-controller.ts', 'src/application/channel-create-controller.js'],
   ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js'],
   ['src/application/conversation-navigation-controller.ts', 'src/application/conversation-navigation-controller.js'],
   ['src/application/conversation-open-coordinator.ts', 'src/application/conversation-open-coordinator.js'],
