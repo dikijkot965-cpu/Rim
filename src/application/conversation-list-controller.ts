@@ -53,7 +53,7 @@ export interface ConversationListControllerOptions {
   setConversations?: ((rows: ConversationListRecord[]) => void) | null;
   getUser: () => { id?: string | number | null } | null;
   getPreferences?: () => { blurLastMessagePreviews?: boolean; showRead?: boolean };
-  getActiveConversation?: () => { id?: string | number } | null;
+  getActiveConversation?: (() => { id?: string | number } | null) | null;
   avatarUrlFor: (peer: ConversationListAvatarSource | null) => Promise<string | null>;
   logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null;
   documentRef?: Document;
@@ -299,7 +299,7 @@ export class ConversationListController {
     image.referrerPolicy = 'no-referrer';
     image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
     const current = () => token === this.renderToken && node.isConnected && node.dataset.rimAvatarSignature === signature && node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingToken === String(token);
-    image.onload = () => {
+    const handleLoad = () => {
       if (!current()) return;
       node.replaceChildren(image);
       node.dataset.rimPeerId = peerId;
@@ -307,6 +307,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingSignature;
       delete node.dataset.rimAvatarPendingToken;
     };
+    image.onload = handleLoad;
     image.onerror = () => {
       if (!current()) return;
       if (!node.querySelector?.('img')) node.textContent = (title || 'П').trim().slice(0, 1).toUpperCase();
@@ -316,7 +317,7 @@ export class ConversationListController {
       delete node.dataset.rimAvatarPendingToken;
     };
     image.src = src;
-    if (image.complete && Number(image.naturalWidth) > 0) image.onload();
+    if (image.complete && Number(image.naturalWidth) > 0) handleLoad();
   }
 
   async refresh({ resolvePeers = true }: { resolvePeers?: boolean } = {}): Promise<ConversationListRecord[] | void> {
@@ -643,7 +644,7 @@ export class ConversationListController {
     });
     list.addEventListener('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
-      const item = (event.target as Element | null)?.closest?.('[data-conversation-id]');
+      const item = (event.target as HTMLElement | null)?.closest?.('[data-conversation-id]') as HTMLElement | null;
       if (!item || !list.contains(item)) return;
       event.preventDefault();
       const id = item.getAttribute('data-conversation-id');
