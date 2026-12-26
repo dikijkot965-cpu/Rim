@@ -37,6 +37,8 @@ export class ConnectionStatusController {
   private readonly logger: ConnectionStatusLoggerPort | null | undefined;
   private reconnecting = false;
   private bound = false;
+  private onlineBound = false;
+  private offlineBound = false;
   private readonly onOnline = (): void => {
     // The browser is reachable again, but the Realtime channel must confirm recovery.
     this.refresh();
@@ -92,20 +94,28 @@ export class ConnectionStatusController {
 
   bind(): ConnectionStatusView {
     if (this.bound) return this.refresh();
+    // A previous rollback may have failed. Retry cleanup before registering again.
+    if (this.onlineBound || this.offlineBound) this.dispose();
+    if (this.onlineBound || this.offlineBound) return this.refresh();
     const add = this.window?.addEventListener;
     const remove = this.window?.removeEventListener;
     if (typeof add !== 'function' || typeof remove !== 'function') return this.refresh();
 
-    let onlineAttached = false;
     try {
       add.call(this.window, 'online', this.onOnline);
-      onlineAttached = true;
+      this.onlineBound = true;
       add.call(this.window, 'offline', this.onOffline);
+      this.offlineBound = true;
       this.bound = true;
     } catch (error) {
-      // Binding is atomic: do not leave half a lifecycle subscription behind.
-      if (onlineAttached) {
-        try { remove.call(this.window, 'online', this.onOnline); }
+      // Binding is atomic where the host permits rollback. Retain flags for any
+      // listener whose removal failed so dispose() can retry instead of leaking it.
+      if (this.offlineBound) {
+        try { remove.call(this.window, 'offline', this.onOffline); this.offlineBound = false; }
+        catch (cleanupError) { this.warn('connection.bind.rollback.failed', cleanupError); }
+      }
+      if (this.onlineBound) {
+        try { remove.call(this.window, 'online', this.onOnline); this.onlineBound = false; }
         catch (cleanupError) { this.warn('connection.bind.rollback.failed', cleanupError); }
       }
       this.bound = false;
@@ -115,14 +125,21 @@ export class ConnectionStatusController {
   }
 
   dispose(): void {
-    if (!this.bound) return;
+    if (!this.onlineBound && !this.offlineBound) {
+      this.bound = false;
+      return;
+    }
     this.bound = false;
     const remove = this.window?.removeEventListener;
     if (typeof remove !== 'function') return;
-    // Attempt both removals independently; one broken listener must not leak the other.
-    try { remove.call(this.window, 'online', this.onOnline); }
-    catch (error) { this.warn('connection.dispose.online.failed', error); }
-    try { remove.call(this.window, 'offline', this.onOffline); }
-    catch (error) { this.warn('connection.dispose.offline.failed', error); }
+    // Attempt both removals independently; retain failed removals for a later retry.
+    if (this.onlineBound) {
+      try { remove.call(this.window, 'online', this.onOnline); this.onlineBound = false; }
+      catch (error) { this.warn('connection.dispose.online.failed', error); }
+    }
+    if (this.offlineBound) {
+      try { remove.call(this.window, 'offline', this.onOffline); this.offlineBound = false; }
+      catch (error) { this.warn('connection.dispose.offline.failed', error); }
+    }
   }
 }
