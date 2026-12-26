@@ -280,3 +280,13 @@ test('invalid moderation expiry dates render as no expiry instead of Invalid Dat
   assert.match(html, /без срока/);
   assert.doesNotMatch(html, /Invalid Date/);
 });
+
+
+test('malformed invite expiry is treated as inactive and cannot be revoked from the UI', async () => {
+  const { renderChannelInvites } = await import('../src/application/channel-settings-controller.js');
+  const html = renderChannelInvites([
+    { id: 'bad-expiry', invite_code: 'abc', max_uses: null, uses_count: 0, expires_at: 'not-a-date', revoked: false }
+  ], 'channel-1');
+  assert.match(html, /Истекла или недействительна/);
+  assert.doesNotMatch(html, /data-rim-cs-action="revoke-invite"/);
+});
