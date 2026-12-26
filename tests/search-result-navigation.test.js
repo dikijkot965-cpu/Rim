@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { ShellPageController } from '../src/application/shell-page-controller.js';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
