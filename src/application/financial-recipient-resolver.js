@@ -28,6 +28,7 @@ export class FinancialRecipientResolver {
     const lookup = await this.profileRepository.getByUsername(validation.username);
     if (!lookup?.ok) throw lookup?.error || new Error('Не удалось найти получателя.');
     const profile = lookup.value;
+    if (!profile) throw new Error('Профиль получателя не найден.');
     const userId = String(profile?.id ?? '');
     if (!UUID_PATTERN.test(userId)) throw new Error('Профиль получателя вернул некорректный UUID.');
     if (normalizeUsername(profile.username) !== validation.username) {

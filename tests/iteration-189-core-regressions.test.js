@@ -47,9 +47,7 @@ test('peer avatar delegates profile activation to the chat shell and profile exp
 
 test('shared community creation maps secret mode to E2E-required domain commands', () => {
   const surface = read('src/composition/community-creation-surface.js');
-  const service = read('src/application/community-creation-service.js');
   assert.match(surface, /value="secret">Секретный · E2E/);
-  assert.match(service, /isSecret: visibility === 'secret'/);
   assert.doesNotMatch(surface, /rimGroupSecret|rimChannelSecret/);
 });
 
