@@ -89,6 +89,8 @@ test('channel management remains in dedicated settings and management sections',
   assert.match(css, /\.rim-channel-settings \.rim-cs-tabs/);
   assert.match(css, /\.rim-channel-settings \.rim-cs-card/);
   assert.match(css, /#rimChannelFull \.rim-cf-stats-page/);
+  assert.match(css, /#rimChannelFull \.rim-cf-admin-panel/);
+  assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'stats'/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
@@ -105,7 +107,8 @@ test('main channel timeline keeps section navigation and admin shortcuts out of 
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
   assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
-  assert.doesNotMatch(controller, /managerPanelMarkup|const managerPanel = manager \?/);
+  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+  assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
 });
 
@@ -124,8 +127,8 @@ test('comments open in a separate dialog and channel analytics have a dedicated 
 
 test('channel information is not overloaded with duplicate administration shortcuts', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(controller, /const managerPanel = manager \?/);
-  assert.doesNotMatch(controller, /managerPanelMarkup/);
+  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+  assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
 });
 
