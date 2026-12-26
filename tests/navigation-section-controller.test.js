@@ -57,3 +57,33 @@ test('unknown section requests fall back to chats instead of hiding every sectio
   assert.equal(ids.tabChats.attributes['aria-current'], 'page');
   assert.equal(ids.rimCreateFab.hidden, false);
 });
+
+
+test('rejected section loaders are logged and do not escape as unhandled rejections', async () => {
+  const { doc } = fixture();
+  const warnings = [];
+  const controller = new NavigationSectionController({
+    documentRef: doc,
+    windowRef: {},
+    loadChannels: async () => { throw new Error('channel loader failed'); },
+    logger: { warn: event => warnings.push(event) }
+  });
+  controller.show('channels');
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(warnings, ['section.channels.load']);
+});
+
+test('synchronous section loader errors are logged without breaking navigation', () => {
+  const { ids, doc } = fixture();
+  const warnings = [];
+  const controller = new NavigationSectionController({
+    documentRef: doc,
+    windowRef: {},
+    loadMusic: () => { throw new Error('music loader failed'); },
+    logger: { warn: event => warnings.push(event) }
+  });
+  assert.doesNotThrow(() => controller.show('music'));
+  assert.deepEqual(warnings, ['section.music.load']);
+  assert.equal(ids.musicSection.classList.contains('hidden'), false);
+});
