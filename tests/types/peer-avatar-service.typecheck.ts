@@ -10,3 +10,11 @@ const url: Promise<string | null> = service.urlFor({ id: 'peer-1', avatar_path: 
 void url;
 service.setHeaderSequence(2);
 service.dispose();
+
+const rawArrayStorage: AvatarStoragePort = {
+  from: () => ({
+    createSignedUrls: async paths => paths.map(path => ({ path, signedUrl: 'https://cdn.example/' + path }))
+  })
+};
+const rawArrayService = new PeerAvatarService({ storage: rawArrayStorage });
+void rawArrayService.urlFor({ avatar_path: 'peer-1/avatar.png' });
