@@ -1,3 +1,8 @@
+## 2026-12-26 — TypeScript profile realtime and avatar image processing
+- Migrated profile Realtime subscriptions, profile projection and active-header updates to strict TypeScript while retaining the JavaScript ESM entrypoint.
+- Migrated avatar validation and center-crop processing to strict TypeScript; reject oversized decoded images and invalid output dimensions before canvas work.
+- Added runtime regressions and compile-time contracts for profile updates, avatar processing, decode limits, crop geometry and browser fallback.
+
 ## 2026-12-26 — TypeScript reply-target controller and malformed-ID guard
 
 - Migrated reply-bar state and composer focus orchestration to strict TypeScript with typed message and DOM contracts.
