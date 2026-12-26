@@ -19,7 +19,8 @@ test('malformed pointer coordinates and thresholds never trigger reply', () => {
 
 test('channel media URLs allow HTTP(S) and same-origin root-relative paths only', () => {
   assert.equal(sanitizeChannelMediaUrl('https://cdn.example.test/image.webp'), 'https://cdn.example.test/image.webp');
-  assert.equal(sanitizeChannelMediaUrl('http://cdn.example.test/image.webp'), 'http://cdn.example.test/image.webp');
+  assert.equal(sanitizeChannelMediaUrl('http://cdn.example.test/image.webp'), '');
+  assert.equal(sanitizeChannelMediaUrl('http://127.0.0.1:54321/storage/image.webp'), 'http://127.0.0.1:54321/storage/image.webp');
   assert.equal(sanitizeChannelMediaUrl('/storage/v1/object/public/channel/image.webp'), '/storage/v1/object/public/channel/image.webp');
   assert.equal(sanitizeChannelMediaUrl('javascript:alert(1)'), '');
   assert.equal(sanitizeChannelMediaUrl('data:image/svg+xml,<svg/>'), '');
