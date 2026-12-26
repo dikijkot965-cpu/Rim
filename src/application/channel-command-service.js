@@ -356,15 +356,17 @@ export class ChannelCommandService {
     });
   }
 
-  async createInvite({ maxUses = null, days = null } = {}) {
+  async createInvite(options = {}) {
     const user = this.#requireUser();
     if (!user.ok) return user;
     const channel = this.getChannel?.() || null;
     if (!channel?.id) return Err(new Error('Канал не выбран.'));
 
-    let max = maxUses;
-    let dayCount = days;
-    if (max === undefined || max === null) {
+    const hasMaxUses = Object.prototype.hasOwnProperty.call(options, 'maxUses');
+    const hasDays = Object.prototype.hasOwnProperty.call(options, 'days');
+    let max = options.maxUses ?? null;
+    let dayCount = options.days ?? null;
+    if (!hasMaxUses) {
       const maxRaw = this.prompt('Лимит использований (пусто — без лимита):', '');
       if (maxRaw === null) return Ok({ cancelled: true });
       max = maxRaw.trim() ? Number(maxRaw) : null;
@@ -372,7 +374,7 @@ export class ChannelCommandService {
     if (max !== null && (!Number.isInteger(max) || max < 1 || max > 100000)) {
       return Err(new Error('Введите целое число от 1 до 100000.'));
     }
-    if (dayCount === undefined || dayCount === null) {
+    if (!hasDays) {
       const daysRaw = this.prompt('Срок действия в днях (пусто — без срока):', '');
       if (daysRaw === null) return Ok({ cancelled: true });
       dayCount = daysRaw.trim() ? Number(daysRaw) : null;
@@ -391,6 +393,7 @@ export class ChannelCommandService {
       if (error) return Err(error);
       const item = Array.isArray(data) ? data[0] : data;
       if (!item) return Err(new Error('Сервер не вернул код приглашения.'));
+      await this.#runUiEffect('invite.create.refresh', () => this.reopenSettings(), { channelId: channel.id });
       return Ok(item);
     });
   }
