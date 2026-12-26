@@ -357,7 +357,7 @@ export class AuthFormController {
     this.#setCurrentUser(result.user);
     if (result.linked) {
       this.#setStatus('Telegram привязан к текущему аккаунту RIM.');
-      try { this.window.dispatchEvent?.(new this.window.Event('rim:telegram-account-linked')); } catch { /* optional UI event */ }
+      try { this.window.dispatchEvent?.(new Event('rim:telegram-account-linked')); } catch { /* optional UI event */ }
       this.window.showToast?.('Telegram привязан к существующему аккаунту RIM.');
       return Ok(result.user);
     }

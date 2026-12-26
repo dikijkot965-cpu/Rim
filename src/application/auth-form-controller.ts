@@ -171,7 +171,7 @@ export class AuthFormController {
   }
 
   togglePassword(id: string, button?: HTMLElement | null): void {
-    const input = this.#el(id);
+    const input = this.#el<HTMLInputElement>(id);
     if (!input) return;
     input.type = input.type === 'password' ? 'text' : 'password';
     if (button) button.textContent = input.type === 'password' ? 'Показать' : 'Скрыть';
@@ -410,7 +410,7 @@ export class AuthFormController {
     this.#setCurrentUser(result.user);
     if (result.linked) {
       this.#setStatus('Telegram привязан к текущему аккаунту RIM.');
-      try { this.window.dispatchEvent?.(new this.window.Event('rim:telegram-account-linked')); } catch { /* optional UI event */ }
+      try { this.window.dispatchEvent?.(new Event('rim:telegram-account-linked')); } catch { /* optional UI event */ }
       this.window.showToast?.('Telegram привязан к существующему аккаунту RIM.');
       return Ok(result.user);
     }
