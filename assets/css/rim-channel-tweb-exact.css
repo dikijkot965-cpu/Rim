@@ -1354,3 +1354,5 @@ body[data-theme="new-year"] {
 #rimChannelFull .rim-cf-stats-bar i{display:block!important;width:min(100%,16px)!important;min-height:3px!important;border-radius:4px 4px 0 0!important;background:var(--rim-tg-blue)!important}
 #rimChannelFull .rim-cf-stats-bar span{white-space:nowrap!important;font-size:8px!important}
 #rimChannelFull .rim-cf-stats-footnote{margin:10px 0 0!important}
+
+body.rim-cf-comments-open { overflow:hidden!important; }
