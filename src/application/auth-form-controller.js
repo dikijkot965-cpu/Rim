@@ -434,6 +434,15 @@ export class AuthFormController {
     win.__RIM_AUTH_FORM_SIGN_IN_WITH_TELEGRAM = win.signInWithTelegram;
     win.signInWithGithub = () => this.signInWithGithub();
     win.signInWithVk = () => this.signInWithVk();
-    void this.handleTelegramCallback();
+    // Callback processing is intentionally fire-and-forget during bootstrap, but
+    // its rejection must never become an unhandled promise rejection.
+    void this.handleTelegramCallback().catch(error => {
+      this.#setStatus(error instanceof Error ? error.message : String(error));
+      try {
+        this.logger?.warn?.('auth.telegram_callback.unexpected_failure', {
+          message: error instanceof Error ? error.message : String(error)
+        });
+      } catch { /* diagnostics must not hide auth bootstrap state */ }
+    });
   }
 }
