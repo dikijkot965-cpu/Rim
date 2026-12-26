@@ -8,6 +8,8 @@
 
 ## 2026-12-26 — Typing/presence lifecycle hardening
 
+- Detect Supabase Realtime's resolved `error` and `timed out` send results so typing transport failures are observable even when the promise does not reject.
+
 - Require Realtime send and channel-removal capabilities before accepting a channel; clear stale peer status and send a final `typing=false` event when unbinding.
 
 - Unbind stale typing channels when identity or conversation preconditions disappear.
