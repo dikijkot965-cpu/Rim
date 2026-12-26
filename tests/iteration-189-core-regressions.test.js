@@ -34,7 +34,7 @@ test('voice recording stop is separate from sending and previews remain chat-sco
 
 test('peer avatar delegates profile activation to the chat shell and profile exposes secret-chat action', () => {
   const header = read('src/application/paint-direct-peer-header.js');
-  const shell = read('src/application/conversation-shell-controller.js');
+  const shell = read('src/application/conversation-shell-controller.ts');
   const social = read('src/composition/social-surface.js');
   assert.match(header, /avatarNode\.onclick = null/);
   assert.match(header, /ConversationShellController owns click and keyboard activation/);
