@@ -1362,3 +1362,44 @@ body.rim-cf-comments-open { overflow:hidden!important; }
   #rimChannelFull .rim-cf-composer { width:100%!important; padding-right:8px!important; padding-left:8px!important; }
   #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:100px!important; }
 }
+
+/* Channel navigation belongs to the channel information/section views, not
+   the primary publication timeline. The info icon in the header opens it. */
+#rimChannelFull .rim-cf-tabs {
+  position:relative!important; top:auto!important; margin:0 auto 12px!important;
+  width:min(100%,760px)!important; border-radius:0!important;
+}
+#rimChannelFull .rim-cf-tab-content { width:min(100%,760px)!important; }
+#rimChannelFull .rim-cf-admin-panel-host,
+#rimChannelFull .rim-cf-admin-panel {
+  display:block!important; visibility:visible!important;
+}
+#rimChannelFull .rim-cf-admin-panel-host {
+  width:min(100%,760px)!important; margin:0 auto 12px!important;
+}
+#rimChannelFull .rim-cf-admin-panel {
+  width:100%!important; margin:0!important; padding:12px!important;
+  border:1px solid var(--rim-tg-border)!important; border-radius:12px!important;
+  color:var(--rim-tg-text)!important; background:var(--rim-tg-panel)!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.06)!important;
+}
+#rimChannelFull .rim-cf-admin-grid {
+  display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:7px!important;
+}
+#rimChannelFull .rim-cf-admin-grid button {
+  min-width:0!important; min-height:58px!important; padding:8px 5px!important;
+  border:1px solid var(--rim-tg-border)!important; border-radius:9px!important;
+  color:var(--rim-tg-text)!important; background:var(--rim-tg-chip)!important;
+}
+#rimChannelFull .rim-cf-admin-grid button b { display:block!important;font-size:17px!important; }
+#rimChannelFull .rim-cf-admin-grid button span { display:block!important;color:var(--rim-tg-secondary)!important;font-size:10px!important; }
+#rimChannelFull .rim-cf-admin-actions { display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:9px!important; }
+#rimChannelFull .rim-cf-admin-actions button {
+  min-height:34px!important;padding:0 10px!important;border:1px solid var(--rim-tg-border)!important;
+  border-radius:8px!important;color:var(--rim-tg-blue)!important;background:var(--rim-tg-chip)!important;
+  font-size:12px!important;
+}
+
+
+#rimChannelFull .rim-cf-admin-panel[hidden] { display:none!important; }
+#rimChannelFull .rim-cf-management-hint { width:min(100%,760px)!important; margin:0 auto 10px!important; color:var(--rim-tg-secondary)!important; font-size:12px!important; }
