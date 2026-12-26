@@ -105,7 +105,9 @@ export class AuthFormController {
     // Updating window.currentUser alone is insufficient: legacy repositories and
     // composition services read currentUser through the injected runtime state adapter.
     try { this.window.__RIM_SET_CURRENT_USER?.(user || null); } catch (error) {
-      this.logger?.warn?.('auth.current_user_bridge.failed', { message: errorMessage(error) });
+      try {
+        this.logger?.warn?.('auth.current_user_bridge.failed', { message: errorMessage(error) });
+      } catch { /* diagnostics must not interrupt the auth state mirror */ }
     }
     this.window.currentUser = user || null;
   }
@@ -462,11 +464,10 @@ export class AuthFormController {
         this.#setStatus(error.message || 'Не удалось начать вход через Google.');
         return Err(error);
       }
-      // Browser navigates to data.url when using default redirect flow.
-      if (data?.url) {
-        this.window.location.href = data.url;
-      }
-      return Ok(data || true);
+      // A successful OAuth response without a redirect URL cannot complete login.
+      if (!data?.url) throw new Error('Supabase не вернул адрес перенаправления Google OAuth.');
+      this.window.location.href = data.url;
+      return Ok(data);
     } catch (error) {
       this.#setStatus(errorMessage(error));
       return Err(error);

@@ -252,6 +252,7 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - The entrypoint explicitly models the browser readiness promise/state, initialization callback, optional security onboarding hook and the minimal Supabase Auth capability required to install the existing controller.
 - Credential validation, Telegram OIDC/PKCE, recovery-code handling and MCP OAuth consent remain in their existing dedicated services; this migration does not duplicate or redefine those protocols.
 - Unexpected asynchronous Telegram callback bootstrap failures are contained and surfaced through the auth status/logger boundary. They must not become unhandled promise rejections.
+- The current-user bridge is authoritative for the legacy runtime; a failing logger must never interrupt the fallback window-state mirror. Google OAuth must return a redirect URL before the controller reports success.
 
 
 ## TypeScript auth form controller boundary

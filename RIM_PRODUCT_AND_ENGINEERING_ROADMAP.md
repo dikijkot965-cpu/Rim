@@ -368,3 +368,4 @@ The message mutation application boundary now has a TypeScript source at `src/ap
 - Added explicit ports for Supabase Auth, browser Window globals, DOM controls, logging, signed-in callbacks and provider-specific services.
 - Added declaration contracts for the existing credential validator, Telegram Auth service and recovery-code service.
 - Preserved existing email, registration, password-reset, recovery, Telegram and Google flows; no provider configuration, SQL/RLS, Edge Function or token protocol changes.
+- Added regression coverage for logger failure during current-user mirroring and Google OAuth responses that omit the redirect URL.
