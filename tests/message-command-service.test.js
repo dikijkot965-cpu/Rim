@@ -847,3 +847,21 @@ test('completed edit, delete and reaction mutations do not refresh a newly selec
   assert.equal(state.reloads, 0);
   assert.equal(state.reactionRefreshes, 0);
 });
+
+
+test('sticker send is cancelled when the authenticated account changes during E2E preflight', async () => {
+  let state;
+  const { service, state: fixtureState } = fixture({
+    e2eScopeRepository: {
+      async getScope() {
+        state.user = { id: 'user-2' };
+        return Ok({ enabled: false });
+      }
+    }
+  });
+  state = fixtureState;
+  const result = await service.sendSticker('⚜');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Аккаунт изменился во время подготовки отправки/);
+  assert.equal(state.inserted.length, 0);
+});
