@@ -393,7 +393,6 @@ export class ChannelCommandService {
       if (error) return Err(error);
       const item = Array.isArray(data) ? data[0] : data;
       if (!item) return Err(new Error('Сервер не вернул код приглашения.'));
-      await this.#runUiEffect('invite.create.refresh', () => this.reopenSettings(), { channelId: channel.id });
       return Ok(item);
     });
   }
