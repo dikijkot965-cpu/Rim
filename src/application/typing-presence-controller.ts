@@ -159,6 +159,7 @@ export class TypingPresenceController {
         const envelope = isRecord(event) ? event : null;
         const payload = envelope && isRecord(envelope.payload) ? envelope.payload : null;
         if (!payload || String(payload.user_id ?? '') === String(user.id)) return;
+        if (typeof payload.is_typing !== 'boolean') return;
         if (payload.is_typing) {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
