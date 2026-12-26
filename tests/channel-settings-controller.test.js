@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ChannelSettingsController,
   renderChannelSettingsShell,
-  renderChannelMembers
+  renderChannelMembers,
+  renderChannelModeration
 } from '../src/application/channel-settings-controller.js';
 import { Ok, Err } from '../src/core/result.js';
 
@@ -256,4 +257,26 @@ test('channel settings tabs expose accessible tab semantics and initial selectio
   assert.match(html, /data-rim-cs-tab="moderation"/);
   assert.match(html, /data-rim-cs-tab="integrations"/);
   assert.match(html, /data-rim-cs-tab="security"/);
+});
+
+
+test('channel settings reject unsafe avatar schemes and preserve the fallback avatar', () => {
+  const html = renderChannelSettingsShell({
+    id: 'ch-unsafe-avatar',
+    title: 'News',
+    avatar_url: 'javascript:alert(1)',
+    is_public: true
+  });
+  assert.match(html, /<span aria-hidden="true">⚜<\\/span>/);
+  assert.doesNotMatch(html, /javascript:alert/);
+  assert.doesNotMatch(html, /<img[^>]+src="javascript:/);
+});
+
+test('invalid moderation expiry dates render as no expiry instead of Invalid Date', () => {
+  const html = renderChannelModeration([
+    { user_id: 'user-1', action: 'mute', expires_at: 'not-a-date' }
+  ], 'channel-1');
+  assert.match(html, /Ограничен в комментариях/);
+  assert.match(html, /без срока/);
+  assert.doesNotMatch(html, /Invalid Date/);
 });
