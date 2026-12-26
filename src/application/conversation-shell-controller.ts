@@ -129,7 +129,6 @@ export class ConversationShellController {
     this.headerPointerCancelHandler = () => {
       this.clearLongPress();
       this.headerPointerOrigin = null;
-      this.longPressTriggered = false;
     };
     this.headerClickHandler = event => {
       if (this.longPressTriggered) {
@@ -271,6 +270,10 @@ export class ConversationShellController {
 
   closeMobileShell(): void {
     if (this.disposed) return;
+    this.clearLongPress();
+    this.headerPointerOrigin = null;
+    this.longPressTriggered = false;
+    this.activeConversation = null;
     this.getEl('app')?.classList?.remove('rim-chat-focus');
     this.getEl('chatWindow')?.classList?.remove('open', 'mobile-active');
     this.getEl('sidebar')?.classList?.remove('mobile-hidden');
