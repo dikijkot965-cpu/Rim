@@ -582,15 +582,17 @@ test('a second touch pointer cannot cancel or complete the active message gestur
   };
   const panel = { style: {}, focus() {} };
   let appendedSheet = null;
+  let activeConversation = { id: 'dm-multitouch', type: 'direct' };
   const documentRef = {
     body: { appendChild(node) { appendedSheet = node; } },
     documentElement: { clientWidth: 390, clientHeight: 780 },
-    getElementById(id) { return id === 'messages' ? root : null; },
+    getElementById(id) { return id === 'messages' ? root : (id === 'rimMsgSheet' ? appendedSheet : null); },
     createElement() {
       return {
         style: {}, dataset: {},
         querySelector(selector) { return selector === '.rim-msg-sheet-panel' ? panel : null; },
-        addEventListener() {}
+        addEventListener() {},
+        remove() { appendedSheet = null; }
       };
     }
   };
@@ -604,7 +606,7 @@ test('a second touch pointer cannot cancel or complete the active message gestur
   } };
   const renderer = new MessageListRenderer({
     client: {}, getUser: () => ({ id: 'me' }), getMessages: () => [],
-    getActiveConversation: () => ({ id: 'dm-multitouch', type: 'direct' }),
+    getActiveConversation: () => activeConversation,
     documentRef, windowRef: { innerWidth: 390, innerHeight: 780, getSelection: () => '' }
   });
   await renderer.render();
@@ -623,5 +625,8 @@ test('a second touch pointer cannot cancel or complete the active message gestur
   await new Promise(resolve => setTimeout(resolve, 60));
   assert.ok(appendedSheet, 'the original pointer must retain ownership of its tap');
   assert.equal(appendedSheet.id, 'rimMsgSheet');
+  activeConversation = { id: 'dm-other', type: 'direct' };
+  await renderer.render();
+  assert.equal(appendedSheet, null, 'switching conversations must close the previous message action sheet');
   renderer.dispose();
 });
