@@ -52,6 +52,7 @@
       "src/application/calls-placeholder-controller.js",
       "src/application/central-bank-policy-service.js",
       "src/application/channel-command-service.js",
+      "src/application/channel-create-controller.js",
       "src/application/channel-directory-controller.js",
       "src/application/channel-feed-controller.js",
       "src/application/channel-feed-formatters.js",
