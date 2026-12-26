@@ -1,3 +1,10 @@
+## 2026-12-26 — Message mutation and account-switch correctness
+
+- Fixed successful message edits/deletes to refresh the message timeline instead of only reaction badges.
+- Prevented stale edit/delete/reaction completions from refreshing a newly selected conversation.
+- Recheck account identity after sticker-send E2E preflight to prevent delayed sends after account switching.
+- Added regressions for timeline refresh, navigation races and sticker account-switch races.
+
 ## 2026-12-26 — TypeScript own-presence controller migration
 
 - Migrate the authenticated-user heartbeat controller to strict TypeScript and preserve the generated JavaScript ESM runtime entrypoint.
