@@ -290,3 +290,38 @@ test('malformed invite expiry is treated as inactive and cannot be revoked from 
   assert.match(html, /Истекла или недействительна/);
   assert.doesNotMatch(html, /data-rim-cs-action="revoke-invite"/);
 });
+
+
+test('avatar input is reset after upload so the same file can be selected again', async () => {
+  const handlers = new Map();
+  const file = { name: 'avatar.png', type: 'image/png', size: 128 };
+  const input = { id: 'rimChannelAvatarFile', files: [file], value: 'C:\\fakepath\\avatar.png', disabled: false };
+  const root = {
+    addEventListener(type, handler) { handlers.set(type, handler); },
+    removeEventListener(type) { handlers.delete(type); },
+    contains() { return true; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+  let received = null;
+  const controller = new ChannelSettingsController({
+    repository: {
+      canManage: async () => Ok(true),
+      getAncillary: async () => Ok({ groups: [], groupsError: null, members: [], moderation: [], moderationError: null, invites: [], invitesError: null })
+    },
+    getUser: () => ({ id: 'owner' }),
+    getChannel: () => ({ id: 'avatar-retry', owner_id: 'owner', title: 'Channel', is_public: true }),
+    documentRef: { querySelector: () => root, getElementById: () => input },
+    windowRef: { rimChangeChannelAvatar: async value => { received = value; } },
+    showModal: () => {},
+    notify: () => {}
+  });
+  await controller.open();
+  handlers.get('change')({ target: input });
+  assert.equal(input.disabled, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(received, file);
+  assert.equal(input.value, '');
+  assert.equal(input.disabled, false);
+  controller.dispose();
+});
