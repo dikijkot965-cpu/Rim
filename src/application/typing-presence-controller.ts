@@ -170,7 +170,7 @@ export class TypingPresenceController {
         throw new Error('Realtime channel does not expose the required subscription API.');
       }
       channel.on('broadcast', { event: 'typing' }, (event: unknown) => {
-        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
+        if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId) || !this.#identityMatches(userId)) return;
         const envelope = isRecord(event) ? event : null;
         const payload = envelope && isRecord(envelope.payload) ? envelope.payload : null;
         const peerUserId = payload?.user_id;
@@ -181,7 +181,7 @@ export class TypingPresenceController {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
           this.peerTypingTimer = setTimeout(() => {
-            if (sequence === this.bindSequence && this.#conversationMatches(conversationId)) {
+            if (sequence === this.bindSequence && this.#conversationMatches(conversationId) && this.#identityMatches(userId)) {
               void this.refreshPeerPresence(conversation, sequence);
             }
           }, this.peerTypingHoldMs);
@@ -190,7 +190,7 @@ export class TypingPresenceController {
         }
       });
       channel.subscribe((status: string) => {
-        if (sequence !== this.bindSequence) return;
+        if (sequence !== this.bindSequence || !this.#identityMatches(userId)) return;
         if (status === 'SUBSCRIBED') {
           this.connectionStatus?.markReconnecting?.(false);
           return;
