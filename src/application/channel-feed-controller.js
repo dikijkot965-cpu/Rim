@@ -65,6 +65,8 @@ export class ChannelFeedController {
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
     this.mediaViewerReturnFocus = null;
+    this.commentDialogReturnFocus = null;
+    this.commentDialogPostId = null;
     this.mediaRefreshAttempts = new Map();
     this.mediaErrorHandler = event => this.#onMediaError(event);
     this.window?.addEventListener?.('keydown', this.keydownHandler);
@@ -299,6 +301,9 @@ export class ChannelFeedController {
       case 'comments':
         void this.loadComments(actionEl, postId);
         break;
+      case 'close-comments':
+        this.#closeCommentsDialog();
+        break;
       case 'cancel-comment-reply': {
         const form = actionEl.closest?.('.rim-cf-comment-form');
         const target = form?.querySelector?.('[data-rim-cf-reply-target]');
@@ -527,7 +532,7 @@ export class ChannelFeedController {
     if (!isCommentSwipeReplyGesture(start, { x: event.clientX, y: event.clientY })) return;
     const comment = start.comment;
     const post = comment.closest?.('.rim-cf-post');
-    const form = post?.querySelector?.('.rim-cf-comment-form');
+    const form = comment.closest?.('.rim-cf-comments-dialog')?.querySelector?.('.rim-cf-comment-form');
     if (!form) return;
     const target = form.querySelector?.('[data-rim-cf-reply-target]');
     const preview = form.querySelector?.('[data-rim-cf-reply-preview]');
@@ -581,15 +586,14 @@ export class ChannelFeedController {
       const preview = form.querySelector?.('[data-rim-cf-reply-preview]');
       if (target) target.value = '';
       if (preview) { preview.hidden = true; const label = preview.querySelector?.('span'); if (label) label.textContent = ''; }
-      const panel = form.closest?.('.rim-cf-comments');
-      const toggle = panel?.previousElementSibling;
+      const panel = form.closest?.('.rim-cf-comments-dialog-body');
+      const toggle = this.boundRoot?.querySelector?.('.rim-cf-comment-toggle[data-post-id="' + postId.replace(/["\\]/g, '') + '"]');
       const result = await this.repository.getComments(postId);
-      if (result?.ok && panel?.isConnected) {
-        panel.innerHTML = this.#renderCommentRows(result.value.comments, result.value.profileById);
-        panel.append(form);
+      if (result?.ok && panel?.isConnected && this.commentDialogPostId === postId) {
+        panel.innerHTML = (result.value.comments.length ? this.#renderCommentRows(result.value.comments, result.value.profileById) : '<div class="rim-cf-comments-empty">Комментариев пока нет.</div>') + this.#renderCommentForm(postId);
         if (toggle) {
-          toggle.dataset.loaded = '1';
-          toggle.textContent = 'Комментарии · ' + result.value.comments.length;
+          toggle.dataset.commentCount = String(result.value.comments.length);
+          toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 8v5.5a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-6.5A2.5 2.5 0 0 1 4 11V5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Комментарии</span><b>' + result.value.comments.length + '</b>';
         }
       }
       this.#say(replyToCommentId ? 'Ответ добавлен.' : 'Комментарий добавлен.');
@@ -654,7 +658,8 @@ export class ChannelFeedController {
       <div class="rim-cf-head-avatar">${avatar}</div>
       <div class="rim-cf-head-copy"><h2>${escapeHtml(channel.title)}</h2><p>${memberCount.toLocaleString('ru-RU')} подписчиков${channel.username ? ' · @' + escapeHtml(channel.username) : ''}${manager ? ' · команда: ' + managerCount.toLocaleString('ru-RU') : ''}</p></div>
       <button class="rim-cf-head-action rim-cf-search-trigger" type="button" data-rim-cf-action="search-toggle" aria-label="Поиск по публикациям" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-      ${isOwner ? '<button class="rim-cf-head-action" type="button" data-rim-cf-action="settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0-5.2 1 .2.7 2.3a7 7 0 0 1 1.7.7l2.1-1 1.5 1.5-1 2.1c.3.5.6 1.1.7 1.7l2.3.7.2 1-.2 1-2.3.7a7 7 0 0 1-.7 1.7l1 2.1-1.5 1.5-2.1-1a7 7 0 0 1-1.7.7l-.7 2.3-1 .2-1-.2-.7-2.3a7 7 0 0 1-1.7-.7l-2.1 1L5 18.7l1-2.1a7 7 0 0 1-.7-1.7L3 14.2l-.2-1 .2-1 2.3-.7c.1-.6.4-1.2.7-1.7L5 7.7l1.5-1.5 2.1 1c.5-.3 1.1-.6 1.7-.7L11 4l1-.2Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg></button>' : '<button class="rim-cf-head-action" type="button" data-rim-cf-action="tab" data-tab="about" aria-label="Информация"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>'}
+      <button class="rim-cf-head-action" type="button" data-rim-cf-action="tab" data-tab="about" aria-label="Информация"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      ${isOwner ? '<button class="rim-cf-head-action" type="button" data-rim-cf-action="settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0-5.2 1 .2.7 2.3a7 7 0 0 1 1.7.7l2.1-1 1.5 1.5-1 2.1c.3.5.6 1.1.7 1.7l2.3.7.2 1-.2 1-2.3.7a7 7 0 0 1-.7 1.7l1 2.1-1.5 1.5-2.1-1a7 7 0 0 1-1.7.7l-.7 2.3-1 .2-1-.2-.7-2.3a7 7 0 0 1-1.7-.7l-2.1 1L5 18.7l1-2.1a7 7 0 0 1-.7-1.7L3 14.2l-.2-1 .2-1 2.3-.7c.1-.6.4-1.2.7-1.7L5 7.7l1.5-1.5 2.1 1c.5-.3 1.1-.6 1.7-.7L11 4l1-.2Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg></button>' : ''}
     </header>
     <main class="rim-cf-scroll">
       <div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>
@@ -690,14 +695,27 @@ export class ChannelFeedController {
     if (active === 'posts') content = `${e2eActionHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}${composerHtml}`;
     else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>{const url=sanitizeChannelMediaUrl(item.media_url);if(!url)return '';const safeUrl=escapeHtml(url);const video=String(item.mime_type||'').toLowerCase().startsWith('video/')||['video','animation','video_note'].includes(String(item.kind||''));const media=video?`<video src="${safeUrl}" muted playsinline preload="metadata"></video><i>▶</i>`:`<img src="${safeUrl}" alt="Медиа канала" loading="lazy">`;return `<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${safeUrl}" data-media-alt="Медиа канала" data-media-type="${video?'video':'image'}">${media}<span>${formatWhen(item.created_at)}</span></button>`}).filter(Boolean).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
-    else if (active === 'about') content = `${tabHtml}${profileDetailsHtml}${manager?`<section class="rim-cf-admin-metrics"><h3>Статистика за 30 дней</h3><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><p>Показатели основаны на сохранённых дневных агрегатах. Если статистика ещё не собиралась, значения будут нулевыми.</p></section>`:''}`;
+    else if (active === 'about') content = `${tabHtml}${profileDetailsHtml}`;
+    else if (active === 'stats') {
+      const dailyRows = Array.isArray(profileDetails.dailyStats) ? [...profileDetails.dailyStats].sort((a, b) => new Date(a.stat_date || a.date || a.day || a.created_at || 0) - new Date(b.stat_date || b.date || b.day || b.created_at || 0)).slice(-30) : [];
+      const maxViews = Math.max(1, ...dailyRows.map(row => Number(row.views_count) || 0));
+      const bars = dailyRows.map(row => {
+        const views = Math.max(0, Number(row.views_count) || 0);
+        const dateValue = row.stat_date || row.date || row.day || row.created_at;
+        const date = dateValue ? new Date(dateValue) : null;
+        const label = date && Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) : '—';
+        const height = Math.max(3, Math.round(views / maxViews * 100));
+        return `<div class="rim-cf-stats-bar" title="${escapeHtml(label)} · ${views.toLocaleString('ru-RU')} просмотров"><i style="height:${height}%"></i><span>${escapeHtml(label)}</span></div>`;
+      }).join('');
+      content = manager ? `<section class="rim-cf-admin-metrics rim-cf-stats-page"><div class="rim-cf-stats-heading"><div><span>АНАЛИТИКА КАНАЛА</span><h3>Статистика</h3><p>Сводные показатели по сохранённым дневным агрегатам за последние 30 дней.</p></div></div><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><section class="rim-cf-stats-chart-card"><h4>Просмотры по дням</h4>${bars ? `<div class="rim-cf-stats-chart">${bars}</div>` : '<div class="rim-cf-empty">Ежедневные агрегаты ещё не накоплены.</div>'}</section><p class="rim-cf-stats-footnote">Показатели основаны на сохранённых дневных агрегатах. Если сбор статистики ещё не запускался, нулевые значения не означают отсутствие просмотров.</p></section>` : profileDetailsHtml;
+    }
     else if (active === 'members' || active === 'admins') { const rows=(state.roster||[]).filter(row=>active==='members'||['owner','admin','moderator'].includes(String(row.role||'').toLowerCase())); content=manager?`<section class="rim-cf-info-card"><h3>${active==='admins'?'Админ-команда канала':'Подписчики канала'}</h3><p>${state.rosterLoading?'Загружаем список…':state.rosterError?'Не удалось загрузить список участников. Проверьте права доступа.':`${rows.length} записей загружено`}</p>${rows.map(row=>{const profile=row.profile||{};const name=escapeHtml(profile.display_name||profile.username||'Участник');const role=escapeHtml(row.role||'subscriber');const avatar=profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>';return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${avatar}</div><div class="rim-cf-member-copy"><b>${name}</b><small>${role} · ${formatWhen(row.joined_at)}</small></div>${String(row.user_id)!==String(channel.owner_id)&&String(row.user_id)!==String(userId)?`<button type="button" data-rim-cf-action="moderate-member" data-channel-id="${id}" data-user-id="${escapeHtml(row.user_id)}" data-moderation="kick">Удалить</button>`:''}</div>`}).join('')||'<div class="rim-cf-empty">Список пуст или недоступен.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
     else if (active === 'audit') { const rows=state.adminActionLog||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Журнал действий</h3><span>${state.auditLoading?'Загрузка…':rows.length}</span></div>${state.auditError?'<div class="rim-cf-empty">Не удалось загрузить журнал.</div>':rows.map(row=>{const profile=row.profile||{};return `<article class="rim-cf-audit-row"><div><b>${escapeHtml(profile.display_name||profile.username||'Администратор')}</b><span>${escapeHtml(row.action)}</span></div><small>${escapeHtml(row.target_type||'—')} ${escapeHtml(row.target_id||'')} · ${formatWhen(row.created_at)}</small></article>`}).join('')||'<div class="rim-cf-empty">Действий пока нет.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
     const managerPanelMarkup = manager && active === 'about' ? `<div class="rim-cf-admin-panel-host" data-active-tab="${active}">${managerPanel}</div>` : '';
     const sectionTabs = active !== 'posts' && active !== 'about' ? tabHtml : '';
-    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div>`;
+    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><button class="rim-cf-comments-backdrop" type="button" data-rim-cf-action="close-comments" aria-label="Закрыть комментарии"></button><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
   }
 
 
@@ -777,6 +795,12 @@ export class ChannelFeedController {
         tabs[nextIndex].click?.();
         return;
       }
+    }
+    const commentsDialog = this.boundRoot?.querySelector?.('.rim-cf-comments-dialog:not([hidden])');
+    if (commentsDialog && event.key === 'Escape') { event.preventDefault?.(); this.#closeCommentsDialog(); return; }
+    if (commentsDialog && event.key === 'Tab') {
+      const focusable = [...(commentsDialog.querySelectorAll?.('button:not([hidden]),input:not([hidden]),textarea,select') || [])].filter(node => !node.disabled);
+      if (focusable.length) { const first = focusable[0]; const last = focusable[focusable.length - 1]; if (event.shiftKey && this.document?.activeElement === first) { event.preventDefault?.(); last.focus?.(); return; } if (!event.shiftKey && this.document?.activeElement === last) { event.preventDefault?.(); first.focus?.(); return; } }
     }
     const viewer = this.boundRoot?.querySelector?.('.rim-cf-lightbox:not([hidden])');
     if (!viewer) return;
@@ -1092,6 +1116,7 @@ export class ChannelFeedController {
     this.forwardModalHandler = null;
     this.forwardCancelHandler = null;
     if (hadForwardPicker) this.window?.closeModal?.();
+    this.#closeCommentsDialog();
     this.boundRoot = null;
     this.document?.getElementById?.('rimChannelFull')?.remove?.();
     this.document?.getElementById?.('app')?.classList.remove('rim-channel-focus');
@@ -1186,44 +1211,74 @@ export class ChannelFeedController {
     }
   }
 
+  #renderCommentForm(postId) {
+    const state = this.feedState;
+    const channel = state?.channel || this.channel;
+    if (!state || !channel || ['required', 'pending'].includes(String(channel.e2e_mode || '').toLowerCase())) {
+      return '<div class="rim-cf-comments-note">Комментарии для E2E-публикаций недоступны.</div>';
+    }
+    if (!state.joined && channel.is_public !== true) {
+      return '<div class="rim-cf-comments-note">Подпишитесь на канал, чтобы комментировать.</div>';
+    }
+    return `<form class="rim-cf-comment-form" data-post-id="${escapeHtml(postId)}">
+      <div class="rim-cf-comment-reply-preview" data-rim-cf-reply-preview hidden><span></span><button type="button" data-rim-cf-action="cancel-comment-reply" aria-label="Отменить ответ">×</button></div>
+      <input type="hidden" data-rim-cf-reply-target>
+      <input class="field" maxlength="2000" placeholder="Написать комментарий…" aria-label="Текст комментария">
+      <button class="primary-btn" type="submit" aria-label="Отправить комментарий">Отправить</button>
+    </form>`;
+  }
+
+  #closeCommentsDialog() {
+    const dialog = this.boundRoot?.querySelector?.('.rim-cf-comments-dialog');
+    if (dialog) { dialog.hidden = true; dialog.setAttribute?.('aria-hidden', 'true'); }
+    const postId = String(this.commentDialogPostId || '').replace(/["\\]/g, '');
+    const toggle = postId ? this.boundRoot?.querySelector?.('.rim-cf-comment-toggle[data-post-id="' + postId + '"]') : null;
+    toggle?.setAttribute?.('aria-expanded', 'false');
+    this.document?.body?.classList?.remove?.('rim-cf-comments-open');
+    const focus = this.commentDialogReturnFocus;
+    this.commentDialogReturnFocus = null;
+    this.commentDialogPostId = null;
+    focus?.focus?.({ preventScroll: true });
+  }
+
   async loadComments(button, postId) {
-    const panel = button?.nextElementSibling;
-    if (!panel?.classList?.contains?.('rim-cf-comments')) return;
-
-    const open = panel.classList.toggle('open');
-    button.setAttribute('aria-expanded', String(open));
-    if (!open || button.dataset.loaded === '1' || button.dataset.loading === '1') return;
-
+    const dialog = this.boundRoot?.querySelector?.('.rim-cf-comments-dialog');
+    const body = dialog?.querySelector?.('[data-rim-cf-comments-body]');
+    if (!dialog || !body || !postId) return;
+    if (!dialog.hidden && this.commentDialogPostId === String(postId)) { this.#closeCommentsDialog(); return; }
     const channelId = this.activeChannelId;
     const epoch = this.requestEpoch;
-    button.dataset.loading = '1';
-    const previous = panel.querySelector('.rim-update-muted');
-    if (previous) previous.textContent = 'Загружаем комментарии…';
-
+    const state = this.feedState;
+    this.commentDialogPostId = String(postId);
+    this.commentDialogReturnFocus = button || this.document?.activeElement || null;
+    button?.setAttribute?.('aria-expanded', 'true');
+    const post = state?.posts?.find(item => String(item.id) === String(postId));
+    const title = dialog.querySelector?.('[data-rim-cf-comments-post-title]');
+    if (title) title.textContent = post?.body ? String(post.body).slice(0, 90) : (state?.channel?.title || 'Публикация канала');
+    dialog.hidden = false;
+    dialog.setAttribute?.('aria-hidden', 'false');
+    this.document?.body?.classList?.add?.('rim-cf-comments-open');
+    body.innerHTML = '<div class="rim-cf-comments-loading" role="status">Загружаем комментарии…</div>' + this.#renderCommentForm(postId);
+    dialog.querySelector?.('[data-rim-cf-action="close-comments"]')?.focus?.();
+    if (button?.dataset?.loading === '1') return;
+    if (button) button.dataset.loading = '1';
     try {
       const result = await this.repository.getComments(postId);
-      if (epoch !== this.requestEpoch || channelId !== this.activeChannelId || !panel.isConnected) return;
-      if (!result.ok) throw result.error;
-
-      const { comments, profileById } = result.value;
-      const form = panel.querySelector('.rim-cf-comment-form');
-      const html = comments.length
-        ? this.#renderCommentRows(comments, profileById)
-        : '<div class="rim-update-muted">Комментариев пока нет.</div>';
-
-      panel.innerHTML = html;
-      if (form) panel.append(form);
-      button.textContent = 'Комментарии · ' + comments.length;
-      button.dataset.loaded = '1';
-    } catch (error) {
-      if (epoch === this.requestEpoch && panel.isConnected) {
-        if (previous) previous.textContent = 'Не удалось загрузить комментарии. Закройте и откройте раздел повторно.';
-        button.dataset.loaded = '0';
+      if (epoch !== this.requestEpoch || channelId !== this.activeChannelId || state !== this.feedState ||
+          this.commentDialogPostId !== String(postId) || dialog.hidden || !body.isConnected) return;
+      if (!result?.ok) throw result?.error || new Error('Не удалось загрузить комментарии.');
+      const comments = Array.isArray(result.value?.comments) ? result.value.comments : [];
+      body.innerHTML = (comments.length ? this.#renderCommentRows(comments, result.value.profileById || {}) : '<div class="rim-cf-comments-empty">Комментариев пока нет.</div>') + this.#renderCommentForm(postId);
+      if (button) {
+        button.dataset.commentCount = String(comments.length);
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 8v5.5a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-6.5A2.5 2.5 0 0 1 4 11V5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Комментарии</span>' + (comments.length ? '<b>' + comments.length + '</b>' : '');
       }
-      this.logger?.warn?.('channels.comments.load.failed', { message: error?.message });
-    } finally {
-      delete button.dataset.loading;
-    }
+    } catch (error) {
+      if (epoch === this.requestEpoch && this.commentDialogPostId === String(postId) && !dialog.hidden) {
+        body.innerHTML = '<div class="rim-cf-comments-error">Не удалось загрузить комментарии. Закройте окно и повторите попытку.</div>' + this.#renderCommentForm(postId);
+      }
+      this.logger?.warn?.('channels.comments.load.failed', { message: error?.message || String(error) });
+    } finally { if (button) delete button.dataset.loading; }
   }
 
   async #ensureJoinRequests() {
