@@ -32,6 +32,7 @@ const modules = [
   ['src/application/resolve-chat-header.ts', 'src/application/resolve-chat-header.js'],
   ['src/application/direct-chat-service.ts', 'src/application/direct-chat-service.js'],
   ['src/application/member-card-controller.ts', 'src/application/member-card-controller.js'],
+  ['src/application/navigation-section-controller.ts', 'src/application/navigation-section-controller.js'],
   ['src/application/reply-target-controller.ts', 'src/application/reply-target-controller.js'],
   ['src/application/profile-realtime-controller.ts', 'src/application/profile-realtime-controller.js'],
   ['src/application/avatar-image-processor.ts', 'src/application/avatar-image-processor.js'],
