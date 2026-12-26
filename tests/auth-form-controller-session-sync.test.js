@@ -200,3 +200,46 @@ test('Telegram callback bootstrap rejection is contained and reported', async ()
   assert.equal(warnings[0].event, 'auth.telegram_callback.unexpected_failure');
   assert.match(warnings[0].details.message, /callback parser failed/);
 });
+
+
+test('state bridge logging failure cannot prevent mirroring the authenticated user', async () => {
+  const user = { id: 'bridge-failure-user', email: 'person@example.com' };
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: 'correct-horse-battery' },
+    authStatus: { textContent: '' },
+    loginBtn: { disabled: false }
+  };
+  const win = {
+    location: { origin: 'https://rim.example', pathname: '/', href: '' },
+    __RIM_SET_CURRENT_USER() { throw new Error('legacy bridge unavailable'); }
+  };
+  const controller = new AuthFormController({
+    client: { auth: { async signInWithPassword() { return { data: { user }, error: null }; } } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: win,
+    logger: { warn() { throw new Error('logger unavailable'); } }
+  });
+
+  const result = await controller.signIn();
+  assert.equal(result.ok, true);
+  assert.equal(win.currentUser, user);
+  assert.equal(elements.loginBtn.disabled, false);
+});
+
+test('Google OAuth rejects a successful response without a redirect URL', async () => {
+  const elements = { authStatus: { textContent: '' }, googleAuthBtn: { disabled: false } };
+  const win = { location: { origin: 'https://rim.example', pathname: '/', href: '' } };
+  const controller = new AuthFormController({
+    client: { auth: { async signInWithOAuth() { return { data: {}, error: null }; } } },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: win
+  });
+
+  const result = await controller.signInWithGoogle();
+  assert.equal(result.ok, false);
+  assert.match(elements.authStatus.textContent, /не вернул адрес перенаправления Google OAuth/);
+  assert.equal(elements.googleAuthBtn.disabled, false);
+  assert.equal(controller.busy, false);
+  assert.equal(win.location.href, '');
+});
