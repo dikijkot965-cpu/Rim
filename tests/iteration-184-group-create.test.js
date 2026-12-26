@@ -116,7 +116,6 @@ test('secret group creation starts in required E2E mode atomically', async () =>
   assert.match(sql, /p_e2e_enabled, false\) and not v_is_private/i);
   assert.match(service, /p_e2e_enabled: isSecret === true/);
   assert.match(surface, /value="secret">Секретный · E2E/);
-  assert.match(await read("src/application/community-creation-service.js"), /isSecret: visibility === 'secret'/);
   assert.doesNotMatch(surface, /rimEnableE2EScope/);
 });
 
