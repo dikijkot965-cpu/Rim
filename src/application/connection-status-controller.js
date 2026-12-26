@@ -10,6 +10,8 @@ export class ConnectionStatusController {
   logger;
   reconnecting = false;
   bound = false;
+  onlineBound = false;
+  offlineBound = false;
   onOnline = () => {
     this.refresh();
   };
