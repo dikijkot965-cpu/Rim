@@ -94,3 +94,11 @@ test('channel composer is compact and section tabs are no longer pinned to the m
   assert.match(css, /#rimChannelFull \.rim-cf-composer textarea\s*\{[^}]*height:42px!important/);
   assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
 });
+
+
+test('main channel timeline keeps section navigation out of the publication feed', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
+  assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /manager && active === 'about'/);
+});
