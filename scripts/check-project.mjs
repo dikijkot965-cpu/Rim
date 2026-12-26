@@ -448,7 +448,7 @@ if (!fs.existsSync(mapPath)) {
   let moduleMap;
   try {
     const moduleMapSource = fs.readFileSync(mapPath, 'utf8');
-    const iterationKeys = [...moduleMapSource.matchAll(/^  "(iteration_\\d+)"\\s*:/gm)].map(match => match[1]);
+    const iterationKeys = [...moduleMapSource.matchAll(/^  "(iteration_\d+)"\s*:/gm)].map(match => match[1]);
     const seenIterationKeys = new Set();
     for (const key of iterationKeys) {
       if (seenIterationKeys.has(key)) report(`Duplicate top-level architecture iteration key: ${key}`);
