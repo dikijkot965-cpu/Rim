@@ -177,7 +177,7 @@ export class ConversationListController {
       // authoritative batch lookup is pending. Do not publish the new list
       // projection until its direct-chat identities have been enriched: other
       // realtime/render callbacks may run during this await.
-      const previousById = new Map((this.getConversations?.() || []).map(chat => [String(chat.id), chat]));
+      const previousById = new Map<string, ConversationListRecord>((this.getConversations?.() || []).map(chat => [String(chat.id), chat] as const));
       for (const chat of result.value || []) {
         if (chat?.type !== 'direct' || chat.other_profile || chat.peer_profile) continue;
         const previous = previousById.get(String(chat.id));
@@ -329,7 +329,7 @@ export class ConversationListController {
     const list = this.document.getElementById('chatList');
     if (!list) return;
     const nodes = [...list.querySelectorAll<HTMLElement>('.chat-item')];
-    const conversationsById = new Map(conversations.map(chat => [String(chat.id), chat]));
+    const conversationsById = new Map<string, ConversationListRecord>(conversations.map(chat => [String(chat.id), chat] as const));
     const jobs = [];
     for (const node of nodes) {
       const id = this.conversationIdFromNode(node);
