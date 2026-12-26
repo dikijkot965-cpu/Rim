@@ -62,19 +62,30 @@ export class ConnectionStatusController {
   }
   bind() {
     if (this.bound) return this.refresh();
+    if (this.onlineBound || this.offlineBound) this.dispose();
+    if (this.onlineBound || this.offlineBound) return this.refresh();
     const add = this.window?.addEventListener;
     const remove = this.window?.removeEventListener;
     if (typeof add !== 'function' || typeof remove !== 'function') return this.refresh();
-    let onlineAttached = false;
     try {
       add.call(this.window, 'online', this.onOnline);
-      onlineAttached = true;
+      this.onlineBound = true;
       add.call(this.window, 'offline', this.onOffline);
+      this.offlineBound = true;
       this.bound = true;
     } catch (error) {
-      if (onlineAttached) {
+      if (this.offlineBound) {
+        try {
+          remove.call(this.window, 'offline', this.onOffline);
+          this.offlineBound = false;
+        } catch (cleanupError) {
+          this.warn('connection.bind.rollback.failed', cleanupError);
+        }
+      }
+      if (this.onlineBound) {
         try {
           remove.call(this.window, 'online', this.onOnline);
+          this.onlineBound = false;
         } catch (cleanupError) {
           this.warn('connection.bind.rollback.failed', cleanupError);
         }
@@ -85,19 +96,28 @@ export class ConnectionStatusController {
     return this.refresh();
   }
   dispose() {
-    if (!this.bound) return;
+    if (!this.onlineBound && !this.offlineBound) {
+      this.bound = false;
+      return;
+    }
     this.bound = false;
     const remove = this.window?.removeEventListener;
     if (typeof remove !== 'function') return;
-    try {
-      remove.call(this.window, 'online', this.onOnline);
-    } catch (error) {
-      this.warn('connection.dispose.online.failed', error);
+    if (this.onlineBound) {
+      try {
+        remove.call(this.window, 'online', this.onOnline);
+        this.onlineBound = false;
+      } catch (error) {
+        this.warn('connection.dispose.online.failed', error);
+      }
     }
-    try {
-      remove.call(this.window, 'offline', this.onOffline);
-    } catch (error) {
-      this.warn('connection.dispose.offline.failed', error);
+    if (this.offlineBound) {
+      try {
+        remove.call(this.window, 'offline', this.onOffline);
+        this.offlineBound = false;
+      } catch (error) {
+        this.warn('connection.dispose.offline.failed', error);
+      }
     }
   }
 }
