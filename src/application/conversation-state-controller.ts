@@ -601,7 +601,7 @@ export class ConversationStateController {
         if (String(row?.user_id ?? '') === userId) {
           this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: conversationStateErrorMessage(error) }));
         }
-        this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
+        this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: conversationStateErrorMessage(error) }));
       })
       .subscribe();
   }
@@ -615,7 +615,7 @@ export class ConversationStateController {
     this.startedForUser = null;
     await Promise.all(channels.map(async channel => {
       try { if (this.client?.removeChannel) await this.client.removeChannel(channel); }
-      catch (error) { this.logger?.warn?.('chat.list.realtime.dispose.failed', { message: error?.message }); }
+      catch (error) { this.logger?.warn?.('chat.list.realtime.dispose.failed', { message: conversationStateErrorMessage(error) }); }
     }));
   }
 }
