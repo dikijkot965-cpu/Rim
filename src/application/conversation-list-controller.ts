@@ -58,6 +58,12 @@ export interface ConversationListControllerOptions {
   windowRef?: ConversationListWindow;
   notify?: ((message: string) => void) | null;
 }
+function conversationListErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
 /**
  * Conversation list projection.
  * Resolves peer identity in batches and paints avatars concurrently.
@@ -192,7 +198,7 @@ export class ConversationListController {
       const peerHydration = (async () => {
         try { await this.resolveDirectPeers(result.value, userId, renderToken); }
         catch (error) {
-          this.logger?.warn?.('chat.list.peers.failed', { message: (error instanceof Error ? error.message : String(error)) });
+          this.logger?.warn?.('chat.list.peers.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       const activityHydration = (async () => {
@@ -517,7 +523,7 @@ export class ConversationListController {
     // only a real message timestamp may be shown as the preview's send time.
     const raw = chat?._rimLastMessageCreatedAt || chat?.last_message_at;
     if (!raw) return '';
-    const date = new Date(raw instanceof Date ? raw.getTime() : raw);
+    const date = new Date(raw as string | number);
     if (!Number.isFinite(date.getTime())) return '';
     const now = new Date();
     const sameDay = date.getFullYear() === now.getFullYear()
