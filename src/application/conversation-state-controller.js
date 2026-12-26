@@ -11,6 +11,18 @@ import {
 
 export { conversationActivityTime, compareConversations, messagePreview };
 
+function conversationStateErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
+function timestampValue(value) {
+  if (value == null || value === '') return 0;
+  const timestamp = new Date(value instanceof Date ? value.getTime() : value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
 function isNewerMessage(incomingTime, incomingId, currentTime, currentId) {
   if (!Number.isFinite(incomingTime)) return false;
   if (incomingTime > currentTime) return true;
@@ -25,7 +37,7 @@ function resultValue(result, fallback) {
 
 function applyLatestMessage(chat, message) {
   if (!chat || !message?.created_at) return false;
-  const incomingTime = new Date(message.created_at).getTime();
+  const incomingTime = timestampValue(message.created_at);
   const currentTime = conversationActivityTime(chat);
   if (!Number.isFinite(incomingTime)) return false;
   const incomingId = String(message.id ?? '');
@@ -65,7 +77,7 @@ export class ConversationStateController {
 
   sort() {
     const rows = this.getConversations?.() || [];
-    rows.sort(compareConversations);
+    rows.sort((a, b) => compareConversations(a, b));
     return rows;
   }
 
@@ -86,7 +98,8 @@ export class ConversationStateController {
     const rows = this.getConversations?.() || [];
     const userId = String(this.getUser?.()?.id ?? '');
     if (!userId) return;
-    if (!this.client) { await this.hydrateSecretPreviews(userId, { render }); return; }
+    const client = this.client;
+    if (!client) { await this.hydrateSecretPreviews(userId, { render }); return; }
     // Legacy chat_messages previews/read cursors are not authoritative for
     // device-local E2E conversations. Keep their encrypted/local projection
     // out of this plaintext hydration path.
@@ -112,7 +125,7 @@ export class ConversationStateController {
         while (batchCursor < batches.length) {
           const index = batchCursor++;
           const batch = batches[index];
-          const { data, error } = await this.client
+          const { data, error } = await client
             .from('chat_messages')
             .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
             .in('conversation_id', batch.ids)
@@ -133,8 +146,8 @@ export class ConversationStateController {
         for (const message of data) {
           const key = String(message.conversation_id);
           const current = latest.get(key);
-          const incomingTime = Date.parse(message.created_at || '') || 0;
-          const currentTime = Date.parse(current?.created_at || '') || 0;
+          const incomingTime = timestampValue(message.created_at);
+          const currentTime = timestampValue(current?.created_at);
           if (!current || incomingTime > currentTime
             || (incomingTime === currentTime && String(message.id || '').localeCompare(String(current.id || '')) > 0)) {
             latest.set(key, message);
@@ -156,7 +169,7 @@ export class ConversationStateController {
               if (result?.ok && result.value) latest.set(String(id), result.value);
             } catch (fallbackError) {
               this.logger?.warn?.('conversations.activity.latest_fallback.failed', {
-                conversationId: id, message: fallbackError?.message || String(fallbackError)
+                conversationId: id, message: conversationStateErrorMessage(fallbackError)
               });
             }
           }
@@ -176,19 +189,19 @@ export class ConversationStateController {
       for (let offset = 0; offset < directIds.length; offset += 200) {
         const batch = directIds.slice(offset, offset + 200);
         try {
-          const { data, error } = await this.client.from('conversation_read_state')
+          const { data, error } = await client.from('conversation_read_state')
             .select('conversation_id,last_read_at')
             .neq('user_id', userId)
             .in('conversation_id', batch);
           if (error) throw error;
           for (const state of data || []) {
-            const value = Date.parse(state.last_read_at || '') || 0;
+            const value = timestampValue(state.last_read_at);
             const key = String(state.conversation_id);
             if (value > (peerReadAt.get(key) || 0)) peerReadAt.set(key, value);
           }
         } catch (error) {
           this.logger?.warn?.('conversations.preview.read_receipts.failed', {
-            message: error?.message || String(error)
+            message: conversationStateErrorMessage(error) || String(error)
           });
           break;
         }
@@ -256,15 +269,12 @@ export class ConversationStateController {
           const timestamp = Number(latest.timestamp);
           const createdAt = Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp).toISOString() : null;
           if (!createdAt) continue;
-          const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
+          const currentTime = timestampValue(chat._rimLastMessageCreatedAt);
           const incomingId = String(latest.messageId || latest.id || '');
           const currentId = String(chat._rimLastMessageId || '');
-          if (!isNewerMessage(Date.parse(createdAt) || 0, incomingId, currentTime, currentId)) continue;
+          if (!isNewerMessage(timestampValue(createdAt), incomingId, currentTime, currentId)) continue;
           chat._rimLastMessageCreatedAt = createdAt;
-          const activityWatermark = Math.max(
-            Date.parse(chat.last_message_at || '') || 0,
-            Date.parse(createdAt) || 0
-          );
+          const activityWatermark = Math.max(timestampValue(chat.last_message_at), timestampValue(createdAt));
           chat._rimLastMessageAt = activityWatermark ? new Date(activityWatermark).toISOString() : createdAt;
           chat._rimLastMessageId = latest.messageId || null;
           chat._rimLastMessageSenderId = latest.senderId || null;
@@ -301,15 +311,12 @@ export class ConversationStateController {
     const createdAt = Number.isFinite(rawTimestamp) && rawTimestamp > 0
       ? new Date(rawTimestamp).toISOString()
       : (message?.created_at || new Date().toISOString());
-    const incomingTime = Date.parse(createdAt) || 0;
+    const incomingTime = timestampValue(createdAt);
     const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
     const incomingId = String(message.messageId || message.id || '');
     const currentId = String(chat._rimLastMessageId || '');
     if (!isNewerMessage(incomingTime, incomingId, currentTime, currentId)) return false;
-    const activityWatermark = Math.max(
-      Date.parse(chat.last_message_at || '') || 0,
-      Date.parse(createdAt) || 0
-    );
+    const activityWatermark = Math.max(timestampValue(chat.last_message_at), timestampValue(createdAt));
     chat._rimLastMessageAt = activityWatermark ? new Date(activityWatermark).toISOString() : createdAt;
     chat._rimLastMessageCreatedAt = createdAt;
     chat._rimLastMessageId = message.messageId || message.id || null;
@@ -372,7 +379,7 @@ export class ConversationStateController {
     if (!messages.length) return false;
     const latest = messages.reduce((best, row) => {
       if (!best) return row;
-      const delta = new Date(row.created_at || 0).getTime() - new Date(best.created_at || 0).getTime();
+      const delta = timestampValue(row.created_at) - timestampValue(best.created_at);
       return delta > 0 || (delta === 0 && String(row.id) > String(best.id)) ? row : best;
     }, null);
     if (!latest?.id || !latest.created_at) return false;
@@ -421,9 +428,10 @@ export class ConversationStateController {
     } else if (event === 'UPDATE' || event === 'DELETE') {
       const knownLatest = chat._rimLastMessageId
         ? String(chat._rimLastMessageId) === String(message.id)
-        : (!chat._rimLastMessageAt && !chat.last_message_at) || new Date(message.created_at || 0).getTime() >= conversationActivityTime(chat);
+        : (!chat._rimLastMessageAt && !chat.last_message_at) || timestampValue(message.created_at) >= conversationActivityTime(chat);
       if (knownLatest && event === 'UPDATE') chat._rimLastMessagePreview = messagePreview(message);
       if (knownLatest && event === 'DELETE') {
+        if (typeof this.repository.getLatestMessage !== 'function') return;
         const latest = resultValue(await this.repository.getLatestMessage(chat.id), null);
         if (String(this.getUser?.()?.id ?? '') !== userId
           || !(this.getConversations?.() || []).some(row => String(row.id) === String(chat.id))) return;
@@ -442,7 +450,8 @@ export class ConversationStateController {
 
   async startRealtime() {
     const user = this.getUser?.();
-    if (!user?.id || !this.client) return;
+    const client = this.client;
+    if (!user?.id || !client) return;
     const userId = String(user.id);
     if (this.startedForUser === userId && this.messageChannel && this.readStateChannel) return;
     const sequence = ++this.realtimeSequence;
@@ -450,7 +459,7 @@ export class ConversationStateController {
     if (sequence !== this.realtimeSequence || String(this.getUser?.()?.id ?? '') !== userId) return;
 
     this.startedForUser = userId;
-    this.messageChannel = this.client.channel('rim-conversation-projection-' + userId)
+    this.messageChannel = client.channel('rim-conversation-projection-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
@@ -461,11 +470,12 @@ export class ConversationStateController {
     // account's cursor. Subscribe to visible read-state changes and locally
     // accept only conversations in the current membership projection.
     // Supabase Realtime still applies the table's RLS policies.
-    this.readStateChannel = this.client.channel('rim-conversation-read-cursor-' + userId)
+    this.readStateChannel = client.channel('rim-conversation-read-cursor-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_read_state' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
-        const row = payload?.new || payload?.old;
+        const readPayload = payload;
+        const row = readPayload?.new || readPayload?.old;
         const conversationId = row?.conversation_id;
         if (!conversationId) return;
         const knownConversation = (this.getConversations?.() || []).some(chat =>
