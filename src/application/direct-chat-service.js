@@ -47,13 +47,14 @@ class DirectChatService {
     const name = String(username ?? "").trim().replace(/^@/, "").toLowerCase();
     if (!name) return Err(new Error("\u0423\u043A\u0430\u0436\u0438\u0442\u0435 username."));
     return this.exclusive(`find:${name}`, async () => {
-      if (!this.client) return Err(new Error("Сервис переписок недоступен."));
-      const { data, error } = await this.client.from("profiles").select("id,username,display_name,bio,avatar_url,avatar_path,show_online").eq("username", name).maybeSingle();
+      const client = this.client;
+      if (!client) return Err(new Error("\u0421\u0435\u0440\u0432\u0438\u0441 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043E\u043A \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D."));
+      const { data, error } = await client.from("profiles").select("id,username,display_name,bio,avatar_url,avatar_path,show_online").eq("username", name).maybeSingle();
       if (error) return Err(error);
       if (!data) return Err(new Error("\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D."));
-      if (data.avatar_path && !data.avatar_url) {
+      if (data.avatar_path && !data.avatar_url && client.storage) {
         try {
-          const { data: signed } = await this.client.storage.from("avatars").createSignedUrl(data.avatar_path, 3600);
+          const { data: signed } = await client.storage.from("avatars").createSignedUrl(data.avatar_path, 3600);
           if (signed?.signedUrl) data.avatar_url = signed.signedUrl;
         } catch {
         }
@@ -73,8 +74,9 @@ class DirectChatService {
     const targetUserId = String(userId ?? "");
     if (!targetUserId || targetUserId === currentUserId) return Err(new Error("\u041D\u0435\u043B\u044C\u0437\u044F \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0439 \u0447\u0430\u0442 \u0441 \u0441\u0430\u043C\u0438\u043C \u0441\u043E\u0431\u043E\u0439."));
     return this.exclusive(`secret:${currentUserId}:${targetUserId}`, async () => {
-      if (!this.client) return Err(new Error("Сервис переписок недоступен."));
-      const { data, error } = await this.client.rpc("rim_create_secret_direct_chat", { p_other_user: targetUserId });
+      const client = this.client;
+      if (!client) return Err(new Error("\u0421\u0435\u0440\u0432\u0438\u0441 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043E\u043A \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D."));
+      const { data, error } = await client.rpc("rim_create_secret_direct_chat", { p_other_user: targetUserId });
       if (error) return Err(error);
       if (!this.#isCurrentUser(currentUserId)) return Err(new Error("\u0421\u0435\u0430\u043D\u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u044E."));
       const conversationId = typeof data === "string" ? data : typeof data === "object" && data !== null && "id" in data && typeof data.id === "string" ? data.id : null;
@@ -93,8 +95,9 @@ class DirectChatService {
     if (!targetUserId) return Err(new Error("\u041D\u0435 \u0443\u043A\u0430\u0437\u0430\u043D \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C."));
     if (targetUserId === currentUserId) return Err(new Error("\u041D\u0435\u043B\u044C\u0437\u044F \u043D\u0430\u0447\u0430\u0442\u044C \u0447\u0430\u0442 \u0441 \u0441\u0430\u043C\u0438\u043C \u0441\u043E\u0431\u043E\u0439."));
     return this.exclusive(`start:${currentUserId}:${targetUserId}`, async () => {
-      if (!this.client) return Err(new Error("Сервис переписок недоступен."));
-      const { data, error } = await this.client.rpc("start_direct_chat", { other_user: targetUserId });
+      const client = this.client;
+      if (!client) return Err(new Error("\u0421\u0435\u0440\u0432\u0438\u0441 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043E\u043A \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D."));
+      const { data, error } = await client.rpc("start_direct_chat", { other_user: targetUserId });
       if (error) return Err(error);
       if (!this.#isCurrentUser(currentUserId)) return Err(new Error("\u0421\u0435\u0430\u043D\u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u044E."));
       const conversationId = typeof data === "string" ? data : typeof data === "object" && data !== null && "id" in data && typeof data.id === "string" ? data.id : null;

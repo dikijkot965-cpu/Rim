@@ -14,9 +14,20 @@ function invokeSafely(operation, logger, event) {
   }
 }
 class NavigationSectionController {
-  constructor({ documentRef = globalThis.document, windowRef = globalThis.window, loadChannels = async () => {
-  }, loadMusic = async () => {
-  }, logger = null } = {}) {
+  document;
+  window;
+  loadChannels;
+  loadMusic;
+  logger;
+  constructor({
+    documentRef = globalThis.document,
+    windowRef = globalThis.window,
+    loadChannels = async () => {
+    },
+    loadMusic = async () => {
+    },
+    logger = null
+  } = {}) {
     this.document = documentRef;
     this.window = windowRef;
     this.loadChannels = loadChannels;
