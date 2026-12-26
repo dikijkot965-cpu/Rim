@@ -3,7 +3,7 @@
 ## TypeScript migration snapshot — 2026-12-27
 
 - `ConversationListController` now has a strict TypeScript source module and generated JavaScript ESM compatibility entrypoint. The source contract covers conversation metadata, peer profiles, repository reads, account identity, avatar resolution and browser DOM interactions.
-- The migration manifest registers 53 unique runtime TypeScript modules; two additional `.ts` modules are type-only contracts. The current `src/` runtime inventory contains 187 JavaScript modules, leaving 134 JavaScript-only modules outside the runtime TypeScript manifest. Runtime TypeScript coverage is approximately 28.3% by file count, not lines of code. The manifest is checked for duplicate source and output entries.
+- The migration manifest registers 54 unique runtime TypeScript modules; two additional `.ts` modules are type-only contracts. The current `src/` runtime inventory contains 187 JavaScript modules, leaving 133 JavaScript-only modules outside the runtime TypeScript manifest. Runtime TypeScript coverage is approximately 28.9% by file count, not lines of code. The manifest is checked for duplicate source and output entries.
 - Conversation-list refresh treats peer identity enrichment as optional: a failed batch lookup is logged while the cached row, message preview and avatar fallback continue to render. Account-bound load sequence checks still discard stale responses.
 - `ConversationStateController` now owns a typed conversation/message/realtime contract. Its shared timestamp-plus-message-ID comparator prevents a delayed E2E event or local-store hydration result with the same timestamp but an older ID from replacing the newer sidebar preview.
 - `MessageListRenderer` is now a typed rendering boundary for messages, profiles, Supabase storage and browser events. Pointer identity guards isolate touch gestures; action sheets and pending gestures are cleared when the conversation context changes or the renderer is disposed.
@@ -28,6 +28,12 @@
 - `community-creation-service.ts` types the existing group/channel command boundary, including the separate group-invite username and channel-handle validation contracts.
 - `shell-page-controller.ts` types the full-page overlay and legacy navigation-global bridge while retaining the existing DOM/CSS contract. Disposal now restores prior globals only when the controller still owns them, so stale shell callbacks do not survive teardown and later owners are not overwritten.
 - Runtime synchronization now registers these four modules and rejects duplicate TypeScript source/output mappings. No database schema, RLS policy, Storage policy, message payload or E2E cryptographic behavior was changed.
+
+## Typed appearance preferences — 2026-12-27
+
+- `src/application/appearance-preferences-service.ts` is now the strict TypeScript source for theme and language preference hydration, local application, and `user_settings` synchronization. Its contracts cover the supported theme/language values, storage, Supabase query boundary, DOM labels, and optional Android native system-bar bridge.
+- Invalid persisted theme/language values are rejected in favor of a supported preference; missing Supabase client state for a signed-in user's save returns a controlled synchronization error rather than leaking a property-access exception.
+- The generated JavaScript ESM entrypoint remains the runtime compatibility path. Existing theme aliases (`halloween-imperial` and `new-year`), storage keys, settings payload, and native system-bar behavior are preserved. No schema, RLS, auth, message delivery or E2E cryptography changed.
 
 ## Current runtime status — 2026-12-17
 
