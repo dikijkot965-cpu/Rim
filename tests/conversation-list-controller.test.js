@@ -739,3 +739,36 @@ test('realtime render requests are held until first chat-list hydration complete
   assert.equal(created, 1, 'normal painting resumes after hydration');
   assert.equal(appended, 1);
 });
+
+
+test('conversation list discards a pending account snapshot after the active account changes', async () => {
+  let currentUser = { id: 'account-a' };
+  let releaseList;
+  let stored = [{ id: 'existing', type: 'group', title: 'Existing' }];
+  let paints = 0;
+  const controller = new ConversationListController({
+    repository: {
+      listForUser(userId) {
+        assert.equal(userId, 'account-a');
+        return new Promise(resolve => { releaseList = resolve; });
+      }
+    },
+    getConversations: () => stored,
+    setConversations: rows => { stored = rows; },
+    getUser: () => currentUser,
+    avatarUrlFor: async () => null,
+    logger: { warn() {} },
+    documentRef: { getElementById: () => null },
+    windowRef: {}
+  });
+  controller.paintList = () => { paints += 1; };
+
+  const pending = controller.load();
+  currentUser = { id: 'account-b' };
+  releaseList({ ok: true, value: [{ id: 'private-a', type: 'direct', title: 'Account A conversation' }] });
+  await pending;
+
+  assert.deepEqual(stored, [{ id: 'existing', type: 'group', title: 'Existing' }],
+    'a late response from account A must not replace account B state');
+  assert.equal(paints, 0, 'a stale account snapshot must never paint');
+});
