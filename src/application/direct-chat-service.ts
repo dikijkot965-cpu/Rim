@@ -5,7 +5,7 @@ export interface DirectChatServiceOptions {
   readonly client?: ChatServiceClient;
   readonly getUser?: () => ChatServiceUser | null;
   readonly notify?: (message: string) => void;
-  readonly showProfile?: (profile: ChatServiceProfile) => void;
+  readonly showProfile?: ((profile: ChatServiceProfile) => void) | null;
   readonly reloadConversations?: () => Promise<unknown>;
   readonly openConversation?: (conversationId: string) => Promise<unknown>;
   readonly logger?: ChatServiceLogger | null;
