@@ -202,6 +202,7 @@ export function bindChannelsSurface({
     }
     return result;
   };
+  // Adapted from TWeb editChatInviteLink.tsx; RIM uses its own RPC contract.
   win.rimOpenChannelInviteCreator = () => {
     win.showModal?.('<section class="rim-tweb-channel-create"><h2 class="modal-title">Новая ссылка-приглашение</h2><p class="rim-tweb-create-hint">Задайте срок действия и число использований. Пустое поле означает отсутствие ограничения.</p><form id="rimChannelInviteCreateForm"><label for="rimInviteMaxUses">Лимит использований</label><input class="field" id="rimInviteMaxUses" name="maxUses" type="number" min="1" max="100000" step="1" placeholder="Без лимита"><label for="rimInviteDays">Срок действия, дней</label><input class="field" id="rimInviteDays" name="days" type="number" min="1" max="3650" step="1" placeholder="Без срока"><p class="rim-tweb-create-error" data-rim-invite-error role="alert" hidden></p><footer><button class="action-btn" type="button" data-rim-invite-cancel>Отмена</button><button class="primary-btn" type="submit">Создать ссылку</button></footer></form></section>');
     const form = doc.getElementById('rimChannelInviteCreateForm');
