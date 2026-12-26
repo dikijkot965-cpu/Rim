@@ -708,3 +708,80 @@ test('secret preview hydration can update state without rendering an intermediat
   await controller.hydrateSecretPreviews('me');
   assert.equal(renders, 1, 'normal refreshes still render after local E2E hydration');
 });
+
+
+test('E2E realtime projection rejects an older message ID at the same timestamp', () => {
+  const timestamp = 1798118400000;
+  const createdAt = new Date(timestamp).toISOString();
+  const chats = [{
+    id: 'secret-1',
+    type: 'direct',
+    is_secret: true,
+    e2e_mode: 'required',
+    _rimLastMessageCreatedAt: createdAt,
+    _rimLastMessageId: 'm-z',
+    _rimLastMessagePreview: 'Новое локальное сообщение'
+  }];
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {},
+    client: {},
+    getConversations: () => chats,
+    getUser: () => ({ id: 'me' }),
+    getActiveConversation: () => null,
+    getMessages: () => [],
+    renderList() { renders += 1; },
+    logger: { warn() {} }
+  });
+
+  assert.equal(controller.noteE2EMessage({
+    conversationId: 'secret-1',
+    messageId: 'm-a',
+    senderId: 'me',
+    body: 'Устаревшее сообщение',
+    timestamp
+  }), false);
+  assert.equal(chats[0]._rimLastMessageId, 'm-z');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новое локальное сообщение');
+  assert.equal(renders, 0);
+});
+
+test('local E2E hydration cannot replace the current preview with an older same-timestamp ID', async () => {
+  const timestamp = 1798118400000;
+  const createdAt = new Date(timestamp).toISOString();
+  const chats = [{
+    id: 'secret-1',
+    type: 'direct',
+    is_secret: true,
+    e2e_mode: 'required',
+    _rimLastMessageCreatedAt: createdAt,
+    _rimLastMessageId: 'm-z',
+    _rimLastMessagePreview: 'Новое локальное сообщение'
+  }];
+  let renders = 0;
+  const controller = new ConversationStateController({
+    repository: {},
+    client: {},
+    getConversations: () => chats,
+    getUser: () => ({ id: 'me' }),
+    getE2EMessageStore: () => ({
+      async getConversation() {
+        return [{
+          messageId: 'm-a',
+          body: 'Устаревшее сообщение',
+          senderId: 'me',
+          timestamp
+        }];
+      }
+    }),
+    getActiveConversation: () => null,
+    getMessages: () => [],
+    renderList() { renders += 1; },
+    logger: { warn() {} }
+  });
+
+  await controller.hydrateSecretPreviews('me', { render: true });
+  assert.equal(chats[0]._rimLastMessageId, 'm-z');
+  assert.equal(chats[0]._rimLastMessagePreview, 'Новое локальное сообщение');
+  assert.equal(renders, 0);
+});
