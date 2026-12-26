@@ -1,3 +1,5 @@
+// Modified from the Telegram Web K newChannel.tsx flow (GPL-3.0); adapted for RIM on 2026-12-26.
+// Upstream: https://github.com/morethanwords/tweb/blob/master/src/components/sidebarLeft/tabs/newChannel.tsx
 import { escapeHtml } from '../core/html.js';
 
 const FORM_ID = 'rimChannelCreateForm';
