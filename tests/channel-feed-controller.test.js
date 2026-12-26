@@ -653,7 +653,8 @@ test('channel feed groups posts by date and exposes expanded reactions and post 
   assert.match(html, /data-rim-cf-action="copy-post"/);
   assert.match(html, /data-rim-cf-action="forward-post"/);
   assert.match(html, /08:15|09:30/);
-  assert.ok((html.match(/data-rim-cf-action="react"/g) || []).length >= 5);
+  assert.equal((html.match(/data-rim-cf-action="react"/g) || []).length, 0);
+  assert.match(html, /class="rim-cf-reaction-more"/);
   assert.match(html, /<div class="rim-cf-emoji-grid"><\/div>/);
   controller.dispose();
 });
