@@ -6,7 +6,7 @@ export interface ConnectionStatusElement {
 }
 
 export interface ConnectionStatusDocumentPort {
-  getElementById(id: string): ConnectionStatusElement | null;
+  getElementById?(id: string): ConnectionStatusElement | null;
 }
 
 export interface ConnectionStatusWindowPort {
@@ -76,7 +76,7 @@ export class ConnectionStatusController {
 
   refresh(): ConnectionStatusView {
     const resolved = resolveConnectionStatus(this.snapshot());
-    const element = this.document?.getElementById(this.statusElementId);
+    const element = this.document?.getElementById?.(this.statusElementId);
     if (element) {
       element.textContent = resolved.label;
       element.dataset.rimConnection = resolved.status;
