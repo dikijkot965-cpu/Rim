@@ -193,30 +193,30 @@ export class ConversationShellController {
     if (title) {
       title.onclick = null;
       if (title.style) title.style.cursor = conversation.type === 'direct' ? 'pointer' : '';
-      title.setAttribute('role', conversation.type === 'direct' ? 'button' : 'heading');
-      title.setAttribute('tabindex', conversation.type === 'direct' ? '0' : '-1');
+      title.setAttribute?.('role', conversation.type === 'direct' ? 'button' : 'heading');
+      title.setAttribute?.('tabindex', conversation.type === 'direct' ? '0' : '-1');
       const peer = conversation.other_profile || conversation.peer_profile || conversation.other_user || null;
       const cachedName = peer?.display_name?.trim() || peer?.username?.trim() || '';
       const fallbackTitle = String(conversation.title || '').trim();
       const genericTitle = ['Личная переписка', 'Личные сообщения', 'Переписка'].includes(fallbackTitle);
       title.textContent = isGroup ? (fallbackTitle || 'Групповая беседа') : (cachedName || (!genericTitle ? fallbackTitle : '') || '\u00a0');
-      title.setAttribute('aria-label', isGroup ? (fallbackTitle || 'Групповая беседа') : (cachedName || fallbackTitle || 'Личный чат'));
+      title.setAttribute?.('aria-label', isGroup ? (fallbackTitle || 'Групповая беседа') : (cachedName || fallbackTitle || 'Личный чат'));
     }
     if (status) {
       status.textContent = isGroup ? 'Групповая беседа' : '';
       status.hidden = !isGroup;
-      status.setAttribute('aria-hidden', isGroup ? 'false' : 'true');
+      status.setAttribute?.('aria-hidden', isGroup ? 'false' : 'true');
     }
     this.avatarSequence += 1;
     if (avatar) {
       if (avatar.style) avatar.style.cursor = conversation.type === 'direct' ? 'pointer' : '';
-      avatar.setAttribute('role', conversation.type === 'direct' ? 'button' : 'img');
-      avatar.setAttribute('tabindex', conversation.type === 'direct' ? '0' : '-1');
-      avatar.setAttribute('aria-label', conversation.type === 'direct' ? 'Открыть профиль собеседника' : 'Аватар переписки');
+      avatar.setAttribute?.('role', conversation.type === 'direct' ? 'button' : 'img');
+      avatar.setAttribute?.('tabindex', conversation.type === 'direct' ? '0' : '-1');
+      avatar.setAttribute?.('aria-label', conversation.type === 'direct' ? 'Открыть профиль собеседника' : 'Аватар переписки');
       const avatarScope = String(conversation.type || 'chat') + ':' + String(conversation.id ?? '');
       const sameConversationAvatar = avatar.dataset?.rimAvatarScope === avatarScope;
       if (!sameConversationAvatar) {
-        avatar.replaceChildren();
+        avatar.replaceChildren?.();
         avatar.textContent = isGroup ? '♧' : '♙';
         if (avatar.dataset) {
           avatar.dataset.rimAvatarScope = avatarScope;
@@ -241,8 +241,8 @@ export class ConversationShellController {
     if (!rail) return;
     const chatHead = rail.closest?.('.chat-head') || this.header;
     for (const button of chatHead?.querySelectorAll?.('button') || []) {
-      const descriptor = [button.id, button.className, button.title, button.getAttribute('aria-label'), button.dataset?.action, button.dataset?.rimHeaderAction, button.textContent].join(' ');
-      if (/(?:pinned|pushpin|(?:^|[\s_-])pin(?:$|[\s_-])|закреп|📌)/i.test(descriptor)) button.remove();
+      const descriptor = [button.id, button.className, button.title, button.getAttribute?.('aria-label'), button.dataset?.action, button.dataset?.rimHeaderAction, button.textContent].join(' ');
+      if (/(?:pinned|pushpin|(?:^|[\s_-])pin(?:$|[\s_-])|закреп|📌)/i.test(descriptor)) button.remove?.();
     }
     const more = this.getEl('rimChatMoreBtn');
     const search = this.getEl('rimChatSearchButton')
@@ -252,15 +252,15 @@ export class ConversationShellController {
     if (search && more && search.parentNode !== rail) rail.insertBefore(search, more);
     if (search && more && search.nextSibling !== more) rail.insertBefore(search, more);
     legacyRail?.querySelector?.('button[onclick="openChatInfo()"], button[aria-label="Информация о переписке"], button[title="Информация о переписке"]')?.remove();
-    legacyRail?.querySelectorAll?.('[data-rim-pinned-shortcut], .rim-pinned-shortcut, #pinnedShortcut')?.forEach(node => node.remove());
-    legacyRail?.remove();
+    legacyRail?.querySelectorAll?.('[data-rim-pinned-shortcut], .rim-pinned-shortcut, #pinnedShortcut')?.forEach(node => node.remove?.());
+    legacyRail?.remove?.();
 
     const call = this.getEl('rimChatCallPlaceholder') as HTMLButtonElement | null;
     if (call) {
       call.disabled = true;
-      call.setAttribute('aria-disabled', 'true');
+      call.setAttribute?.('aria-disabled', 'true');
       call.title = 'Звонки скоро появятся';
-      call.setAttribute('aria-label', 'Звонки пока недоступны');
+      call.setAttribute?.('aria-label', 'Звонки пока недоступны');
     }
   }
 
@@ -284,7 +284,7 @@ export class ConversationShellController {
 
   ensureGroupSettingsButton(conversation: ShellConversation | null | undefined): void {
     if (this.disposed) return;
-    this.getEl('rimGroupSettingsButton')?.remove();
+    this.getEl('rimGroupSettingsButton')?.remove?.();
     if (!conversation || conversation.type !== 'group') return;
     const documentRef = this.document;
     const head = documentRef?.getElementById?.('rimChatHeadActionsLeft')
@@ -297,11 +297,11 @@ export class ConversationShellController {
     button.title = 'Настройки группы';
     button.textContent = '⚙';
     const conversationId = conversation.id;
-    button.addEventListener('click', event => {
+    button.addEventListener?.('click', event => {
       event.preventDefault();
       this.window?.rimOpenGroupSettings?.(conversationId);
     });
-    head.append(button);
+    head.append?.(button);
   }
 
   async applyGroupAvatar(
@@ -328,7 +328,7 @@ export class ConversationShellController {
       image.style.height = '100%';
       image.style.objectFit = 'cover';
       image.style.borderRadius = 'inherit';
-      avatar.replaceChildren(image);
+      avatar.replaceChildren?.(image);
       return signedUrl;
     } catch (error) {
       this.logger?.warn?.('chat.shell.group_avatar.failed', { message: errorMessage(error) });
@@ -374,6 +374,6 @@ export class ConversationShellController {
     this.header?.removeEventListener?.('click', this.headerClickHandler);
     this.header?.removeEventListener?.('keydown', this.headerKeydownHandler);
     this.header?.removeEventListener?.('contextmenu', this.headerContextMenuHandler);
-    this.getEl('rimGroupSettingsButton')?.remove();
+    this.getEl('rimGroupSettingsButton')?.remove?.();
   }
 }
