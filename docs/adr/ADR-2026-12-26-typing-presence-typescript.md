@@ -21,6 +21,7 @@ Run `npm run typecheck`, `npm run sync:typescript`, and `node --test tests/typin
 - Peer broadcast identities must be primitive, non-empty IDs; malformed member rows are ignored.
 - Conversation changes and disposal send a final non-typing signal when the current identity still owns the channel. Input blur clears the idle timer.
 - Realtime adapters must expose both `send` and `removeChannel`; incomplete adapters fail closed instead of creating channels that cannot broadcast or be released.
+- Treat Supabase's resolved `error`/`timed out` send statuses as delivery failures, not only rejected promises.
 - Unbind clears stale peer status text.
 
 ## Limitations
