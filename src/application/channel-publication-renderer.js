@@ -20,7 +20,6 @@ function renderChannelPublicationList(options = {}) {
   const reactions = Array.isArray(input.reactions) ? input.reactions.filter(isRecord) : [];
   const userId = input.userId ?? "";
   const manager = Boolean(input.manager);
-  const joined = Boolean(input.joined);
   const reactionsByPost = /* @__PURE__ */ new Map();
   for (const row of reactions) {
     const key = String(row.post_id || "");
