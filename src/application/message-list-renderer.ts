@@ -453,7 +453,7 @@ export class MessageListRenderer {
     if (action === 'react') {
       const sheet = this.document?.getElementById?.('rimMsgSheet');
       const status = sheet?.querySelector<HTMLElement>('[data-rim-reaction-status]');
-      const buttons = [...(sheet?.querySelectorAll<HTMLElement>('[data-rim-msg-action="react"]') || [])];
+      const buttons = [...(sheet?.querySelectorAll<HTMLButtonElement>('[data-rim-msg-action="react"]') || [])];
       buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
       let result: MessageRendererReactionResult | undefined;
       try {
@@ -855,9 +855,11 @@ export class MessageListRenderer {
           const rect = node?.getBoundingClientRect?.();
           if (!id || !rect || !Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)) continue;
           const cached = this.renderedMessageOffsets.get(id);
-          const height = Number.isFinite(cached?.height) ? cached.height : rect.bottom - rect.top;
-          const viewportOffset = Number.isFinite(cached?.contentTop)
-            ? cached.contentTop - previousScrollTop
+          const cachedHeight = cached?.height;
+          const cachedContentTop = cached?.contentTop;
+          const height = typeof cachedHeight === 'number' && Number.isFinite(cachedHeight) ? cachedHeight : rect.bottom - rect.top;
+          const viewportOffset = typeof cachedContentTop === 'number' && Number.isFinite(cachedContentTop)
+            ? cachedContentTop - previousScrollTop
             : rect.top - viewportRect.top;
           const viewportBottom = viewportOffset + height;
           const distance = viewportBottom > 0
