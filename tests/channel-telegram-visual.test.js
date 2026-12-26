@@ -90,6 +90,8 @@ test('channel management remains in dedicated settings and management sections',
   assert.match(css, /\.rim-channel-settings \.rim-cs-card/);
   assert.match(css, /#rimChannelFull \.rim-cf-stats-page/);
   assert.match(css, /#rimChannelFull \.rim-cf-admin-panel/);
+  assert.match(css, /#rimChannelFull \.rim-cf-post-footer \{[^}]*justify-content:center!important/);
+  assert.match(css, /#rimChannelFull \.rim-cf-reactions \{[^}]*justify-content:center!important/);
   assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'stats'/);
