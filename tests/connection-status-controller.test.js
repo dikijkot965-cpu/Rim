@@ -5,16 +5,20 @@ import { ConnectionStatusController } from '../src/application/connection-status
 function fixture({ online = true, failAdd = null, failRemove = null } = {}) {
   const listeners = new Map();
   const removals = [];
+  const additions = [];
   const element = { textContent: '', dataset: {} };
   const windowRef = {
     navigator: { onLine: online },
+    failAdd,
+    failRemove,
     addEventListener(type, listener) {
-      if (type === failAdd) throw new Error('attach failed');
+      additions.push(type);
+      if (type === this.failAdd) throw new Error('attach failed');
       listeners.set(type, listener);
     },
     removeEventListener(type, listener) {
       removals.push(type);
-      if (type === failRemove) throw new Error('detach failed');
+      if (type === this.failRemove) throw new Error('detach failed');
       if (listeners.get(type) === listener) listeners.delete(type);
     }
   };
@@ -24,7 +28,7 @@ function fixture({ online = true, failAdd = null, failRemove = null } = {}) {
     windowRef,
     logger: { warn: (...args) => warnings.push(args) }
   });
-  return { controller, listeners, removals, element, windowRef, warnings };
+  return { controller, listeners, removals, additions, element, windowRef, warnings };
 }
 
 test('connection status reflects offline, reconnecting and confirmed online states', () => {
@@ -79,4 +83,21 @@ test('missing browser event APIs do not create a false bound state', () => {
   const controller = new ConnectionStatusController({ windowRef: {}, documentRef: {} });
   controller.bind();
   assert.equal(controller.bound, false);
+});
+
+test('failed rollback remains tracked, blocks duplicate binding and can be cleaned later', () => {
+  const state = fixture({ failAdd: 'offline', failRemove: 'online' });
+  state.controller.bind();
+  assert.equal(state.controller.bound, false);
+  assert.equal(state.listeners.has('online'), true);
+  state.windowRef.failAdd = null;
+  state.controller.bind();
+  assert.deepEqual(state.additions, ['online', 'offline']);
+  assert.equal(state.listeners.has('online'), true);
+  state.windowRef.failRemove = null;
+  state.controller.dispose();
+  assert.equal(state.listeners.size, 0);
+  state.controller.bind();
+  assert.equal(state.controller.bound, true);
+  assert.deepEqual(state.additions, ['online', 'offline', 'online', 'offline']);
 });
