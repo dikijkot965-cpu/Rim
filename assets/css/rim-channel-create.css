@@ -1,0 +1,16 @@
+/* Scoped adaptation of Telegram Web K's new-channel layout. */
+.rim-tweb-channel-create{max-height:min(82vh,760px);overflow:auto;padding:4px 2px;color:var(--text)}
+.rim-tweb-create-heading{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.rim-tweb-create-heading h2{margin:0 0 4px}.rim-tweb-create-heading p,.rim-tweb-create-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.rim-tweb-create-avatar{width:64px;height:64px;flex:0 0 64px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--panel2);border:1px solid var(--border);font-size:26px}
+.rim-tweb-create-avatar img{width:100%;height:100%;object-fit:cover}
+.rim-tweb-channel-create form>label{display:block;margin:12px 0 5px;color:var(--muted);font-size:12px}
+.rim-tweb-channel-create input.field,.rim-tweb-channel-create textarea.field{width:100%;box-sizing:border-box}
+.rim-tweb-create-counter{text-align:right;color:var(--muted);font-size:10px;margin-top:3px}
+.rim-tweb-create-handle{display:flex;align-items:center;gap:7px}.rim-tweb-create-handle>span{color:var(--muted)}.rim-tweb-create-handle input{flex:1;min-width:0}
+.rim-tweb-create-privacy{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:16px 0 10px}
+.rim-tweb-create-privacy legend{padding:0 5px;color:var(--muted);font-size:12px}
+.rim-tweb-create-privacy label,.rim-tweb-create-e2e{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--text);font-size:13px}
+.rim-tweb-create-hint{margin:5px 0 12px}.rim-tweb-create-error{color:var(--danger,#d65b5b);font-size:12px}
+.rim-tweb-channel-create footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.rim-tweb-create-entry{width:100%;margin:0 0 10px}
+@media(max-width:520px){.rim-tweb-channel-create{max-height:78vh}.rim-tweb-create-heading{gap:10px}.rim-tweb-create-avatar{width:54px;height:54px;flex-basis:54px}}
