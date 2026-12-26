@@ -72,7 +72,10 @@ export class ShellPageController {
   dispose() {
     const win = this.window;
     if (!this.boundGlobals || !this.previousGlobals) return;
+    const globalNames = ['fullPage', 'rimClosePage', 'closePage', 'setNavActive'];
+    const stillOwnsAllGlobals = globalNames.every(name => win[name] === this.boundGlobals[name]);
     for (const name of Object.keys(this.boundGlobals)) {
+      if (name === '__RIM_SHELL_PAGE_OWNED' && !stillOwnsAllGlobals) continue;
       if (win[name] !== this.boundGlobals[name]) continue;
       const previous = this.previousGlobals[name];
       if (previous === undefined) delete win[name];
