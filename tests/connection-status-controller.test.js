@@ -70,7 +70,7 @@ test('dispose attempts both listener removals even when the first one throws', (
   state.controller.bind();
   state.controller.dispose();
   assert.equal(state.controller.bound, false);
-  assert.deepEqual(state.removals, ['online', 'online', 'offline']);
+  assert.deepEqual(state.removals, ['online', 'offline']);
   assert.equal(state.warnings.filter(item => item[0] === 'connection.dispose.online.failed').length, 1);
   assert.equal(state.listeners.has('offline'), false);
 });
