@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.247",
+  "version": "4.1.8-iteration.248",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -885,7 +885,7 @@
     ],
     "status": "Production migration 20261209043314 applied and catalog-verified. Three private RLS-protected tables; six authenticated-only RPCs; zero anon EXECUTE; no seeded markets/orders/trades."
   },
-  "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry cash journals, holds and FX quote calculations remain the existing RIM financial foundation. Iteration 247 adds an isolated append-only securities-unit journal and atomic cash+securities settlement RPCs; the new migration is staged and not applied to production.",
+  "finance_domain_foundation": "Exact integer minor-unit arithmetic, balanced double-entry cash journals, holds and FX quote calculations remain the existing RIM financial foundation. Iteration 248 adds an isolated append-only securities-unit journal and atomic cash+securities settlement RPCs; the new migration is staged and not applied to production.",
   "mcp_core": {
     "migration": "supabase/migrations/20261209045346_rim_mcp_v1.sql",
     "endpoint": "https://xxvcsaomkyknudoaixbs.supabase.co/functions/v1/rim-mcp",
@@ -1159,7 +1159,7 @@
     "pending_local_versions": 1
   },
   "channel_assets_marketplace": {
-    "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 247 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
+    "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
     "domain": [
       "src/domain/channel-securities.js",
       "src/domain/username-marketplace.js",
@@ -1225,7 +1225,7 @@
     "realtime_table": "public.rim_security_quote_ticks",
     "rollout": "Requires passing isolated PostgreSQL 17 CI and a reviewed live schema/RLS/function diff before production application."
   },
-  "iteration_247": {
+  "iteration_248": {
     "title": "Channel securities market v1",
     "status": "staged_not_production_applied",
     "migration": "20261217150000_rim_channel_securities_market_v1.sql",
