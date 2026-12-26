@@ -85,7 +85,7 @@ test('chat actions menu exposes wallpaper, scoped search, secret direct creation
 });
 
 test('secret direct conversations are visually distinct in the chat list and open chat chrome', () => {
-  const list = read('src/application/conversation-list-controller.js');
+  const list = read('src/application/conversation-list-controller.ts');
   const open = read('src/composition/conversation-open-surface.js');
   const css = read('assets/css/rim.css');
   assert.match(list, /rim-secret-chat-indicator/);
