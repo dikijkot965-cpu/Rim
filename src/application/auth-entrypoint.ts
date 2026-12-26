@@ -1,5 +1,5 @@
 import { AuthFormController } from './auth-form-controller.js';
-import { installRimMcpOAuthBridge } from './rim-mcp-oauth-bridge.js';
+import { installRimMcpOAuthBridge, type RimMcpOAuthBridge } from './rim-mcp-oauth-bridge.js';
 
 export interface AuthEntrypointClient { readonly auth: object; }
 export interface AuthEntrypointWindow extends Window {
@@ -9,8 +9,8 @@ export interface AuthEntrypointWindow extends Window {
   __RIM_APP_MODULES_READY_ERROR?: string;
   initializeApp?: () => void | Promise<void>;
   rimMaybeShowSecurityOnboarding?: () => void | Promise<void>;
-  __RIM_AUTH_FORM_CONTROLLER?: unknown;
-  __RIM_MCP_OAUTH_BRIDGE?: unknown;
+  __RIM_AUTH_FORM_CONTROLLER?: AuthFormController;
+  __RIM_MCP_OAUTH_BRIDGE?: RimMcpOAuthBridge;
   __RIM_AUTH_FORM_READY?: boolean;
 }
 export interface AuthEntrypointOptions {
@@ -31,7 +31,7 @@ export function installAuthEntrypoint({
   documentRef = globalThis.document,
   client = windowRef?.db,
   logger = console
-}: AuthEntrypointOptions = {}): unknown {
+}: AuthEntrypointOptions = {}): AuthFormController {
   if (!windowRef || !documentRef) throw new Error('RIM auth: browser window/document are unavailable.');
   if (!client?.auth) throw new Error('RIM auth: Supabase client is unavailable.');
   const mcpOAuthBridge = installRimMcpOAuthBridge({ client, windowRef, documentRef, logger });
