@@ -276,3 +276,50 @@ test('typing input cleanup tolerates non-removable structural input nodes', asyn
   assert.doesNotThrow(() => controller.bindInput());
   await assert.doesNotReject(controller.dispose());
 });
+
+
+test('binding fails closed when the realtime adapter cannot clean up channels', async () => {
+  let created = false;
+  const controller = new TypingPresenceController({
+    client: { channel() { created = true; return createClient().channel('unused'); } },
+    getUser: () => ({ id: 'u1' }), setStatus() {},
+    documentRef: { getElementById() { return null; } }
+  });
+  assert.equal(await controller.bind({ id: 'c1', type: 'group' }), false);
+  assert.equal(created, false);
+  await controller.dispose();
+});
+
+test('typing channel must expose a send method before it is accepted', async () => {
+  const removed = [];
+  const controller = new TypingPresenceController({
+    client: {
+      channel() { return { on() { return this; }, subscribe() { return this; } }; },
+      async removeChannel(channel) { removed.push(channel); }
+    },
+    getUser: () => ({ id: 'u1' }), setStatus() {},
+    documentRef: { getElementById() { return null; } }
+  });
+  assert.equal(await controller.bind({ id: 'c1', type: 'group' }), false);
+  assert.equal(removed.length, 1);
+  assert.equal(controller.typingChannel, null);
+  await controller.dispose();
+});
+
+test('unbind emits a final typing=false event and clears the peer status', async () => {
+  const client = createClient();
+  const statuses = [];
+  const sent = [];
+  const controller = new TypingPresenceController({
+    client, getUser: () => ({ id: 'u1' }), setStatus: value => statuses.push(value),
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  client.channels[0].send = payload => { sent.push(payload); return Promise.resolve(); };
+  controller.sendTyping(true);
+  await controller.unbind();
+  assert.equal(sent.at(-1).payload.is_typing, false);
+  assert.equal(statuses.at(-1), '');
+  assert.equal(client.channels.length, 0);
+  await controller.dispose();
+});
