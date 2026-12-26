@@ -25,12 +25,14 @@ export class ConversationShellController {
     this.headerPointerDownHandler = event => {
       if (event.isPrimary === false || (event.button != null && event.button !== 0)) return;
       if (event.target?.closest?.('button,a,input,textarea,select,[role="button"]')) return;
-      if (!this.activeConversation?.id) return;
+      if (!this.activeConversation || this.activeConversation.id == null) return;
       this.longPressTriggered = false;
       this.clearLongPress();
       this.headerPointerOrigin = { x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 };
+      const conversationId = String(this.activeConversation.id);
       this.longPressTimer = setTimeout(() => {
         this.longPressTimer = null;
+        if (this.disposed || String(this.activeConversation?.id ?? '') !== conversationId) return;
         this.longPressTriggered = true;
         this.window?.rimSearchInConversation?.();
       }, 520);
@@ -101,6 +103,9 @@ export class ConversationShellController {
 
   paintProvisionalHeader(conversation) {
     if (this.disposed || !conversation) return;
+    this.clearLongPress();
+    this.headerPointerOrigin = null;
+    this.longPressTriggered = false;
     this.activeConversation = conversation;
     const title = this.getEl('chatHeadName');
     const status = this.getEl('chatHeadStatus');
@@ -219,7 +224,7 @@ export class ConversationShellController {
 
     const head = this.document?.getElementById?.('rimChatHeadActionsLeft')
       || this.document?.querySelector?.('#chatWindow .chat-head');
-    if (!head) return;
+    if (!head || typeof this.document?.createElement !== 'function') return;
 
     const button = this.document.createElement('button');
     button.id = 'rimGroupSettingsButton';
@@ -249,10 +254,21 @@ export class ConversationShellController {
         .createSignedUrl(conversation.avatar_path, 1800);
       if (error) throw error;
       if (sequence !== this.avatarSequence || !isCurrent()) return null;
-      if (data?.signedUrl) {
-        avatar.innerHTML = `<img src="${escapeAttr(data.signedUrl)}" alt="Аватар группы" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;
+      const signedUrl = safeImageUrl(data?.signedUrl);
+      if (!signedUrl) {
+        this.logger?.warn?.('chat.shell.group_avatar.invalid_url', { conversationId: conversation.id });
+        return null;
       }
-      return data?.signedUrl || null;
+      const image = this.document?.createElement?.('img');
+      if (!image) return null;
+      image.src = signedUrl;
+      image.alt = 'Аватар группы';
+      image.style.width = '100%';
+      image.style.height = '100%';
+      image.style.objectFit = 'cover';
+      image.style.borderRadius = 'inherit';
+      avatar.replaceChildren(image);
+      return signedUrl;
     } catch (error) {
       this.logger?.warn?.('chat.shell.group_avatar.failed', { message: error?.message });
       return null;
@@ -274,18 +290,24 @@ export class ConversationShellController {
     const avatarTask = this.applyGroupAvatar(conversation, { isCurrent });
     if (renderList) {
       try {
-        this.window?.renderConversationList?.();
+        const rendered = this.window?.renderConversationList?.();
+        if (rendered && typeof rendered.then === 'function') {
+          Promise.resolve(rendered).catch(error => this.logger?.warn?.('chat.shell.list.refresh.failed', { message: error?.message || String(error) }));
+        }
       } catch (error) {
-        this.logger?.warn?.('chat.shell.list.refresh.failed', { message: error?.message });
+        this.logger?.warn?.('chat.shell.list.refresh.failed', { message: error?.message || String(error) });
       }
     }
     return avatarTask;
   }
 
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     this.avatarSequence += 1;
     this.clearLongPress();
+    this.headerPointerOrigin = null;
+    this.activeConversation = null;
     this.header?.removeEventListener?.('pointerdown', this.headerPointerDownHandler);
     this.header?.removeEventListener?.('pointerup', this.headerPointerEndHandler);
     this.header?.removeEventListener?.('pointermove', this.headerPointerMoveHandler);
@@ -298,6 +320,12 @@ export class ConversationShellController {
   }
 }
 
-function escapeAttr(value) {
-  return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function safeImageUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:') return url.href;
+    if (url.protocol === 'http:' && ['localhost', '127.0.0.1', '::1'].includes(url.hostname)) return url.href;
+  } catch { /* malformed URL */ }
+  return null;
 }
