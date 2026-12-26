@@ -36,7 +36,24 @@ export interface ConversationListControllerOptions {
  * Resolves peer identity in batches and paints avatars concurrently.
  * The legacy DOM remains the presentation contract until the list renderer is migrated.
  */
-export class ConversationListController {\n  readonly repository: ConversationListRepository;\n  readonly getConversations: () => ConversationListRecord[];\n  readonly setConversations: ((rows: ConversationListRecord[]) => void) | null;\n  readonly getUser: () => { id?: string | number | null } | null;\n  readonly getPreferences: () => Record<string, any>;\n  readonly getActiveConversation: (() => { id?: string | number } | null) | null;\n  readonly avatarUrlFor: (peer: ConversationListRecord | null) => Promise<string | null>;\n  readonly logger: ConversationListControllerOptions['logger'];\n  readonly document: Document;\n  readonly window: ConversationListWindow;\n  readonly notify: (message: string) => void;\n  renderToken: number;\n  loadSequence: number;\n  pendingFirstPaintToken: number | null;\n  pendingFirstPaintUserId: string | null;\n  onPeersResolved: (() => void) | null;\n  hydrateActivity?: (ids: string[] | null, options: { render: false }) => Promise<unknown>;
+export class ConversationListController {
+  readonly repository: ConversationListRepository;
+  readonly getConversations: () => ConversationListRecord[];
+  readonly setConversations: ((rows: ConversationListRecord[]) => void) | null;
+  readonly getUser: () => { id?: string | number | null } | null;
+  readonly getPreferences: () => Record<string, any>;
+  readonly getActiveConversation: (() => { id?: string | number } | null) | null;
+  readonly avatarUrlFor: (peer: ConversationListRecord | null) => Promise<string | null>;
+  readonly logger: ConversationListControllerOptions['logger'];
+  readonly document: Document;
+  readonly window: ConversationListWindow;
+  readonly notify: (message: string) => void;
+  renderToken: number;
+  loadSequence: number;
+  pendingFirstPaintToken: number | null;
+  pendingFirstPaintUserId: string | null;
+  onPeersResolved: (() => void) | null;
+  hydrateActivity?: (ids: string[] | null, options: { render: false }) => Promise<unknown>;
   constructor({
     repository,
     getConversations,
@@ -49,7 +66,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     documentRef = document,
     windowRef = globalThis.window,
     notify = null
-  }) {
+  }: ConversationListControllerOptions) {
     this.repository = repository;
     this.getConversations = getConversations;
     this.setConversations = setConversations;
@@ -171,8 +188,8 @@ export class ConversationListController {\n  readonly repository: ConversationLi
         this.pendingFirstPaintToken = null;
         this.pendingFirstPaintUserId = null;
       }
-      this.paintList(): void;
-      this.ensureFavoritesRow(): HTMLElement | undefined;
+      this.paintList();
+      this.ensureFavoritesRow();
       await this.refresh({ resolvePeers: false });
       if (sequence !== this.loadSequence
         || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
@@ -206,7 +223,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     return id == null || id === '' ? null : String(id);
   }
 
-  async paintAvatar(node: HTMLElement | null, peer: ConversationListRecord | null, title: string, token: number): Promise<void> {
+  async paintAvatar(node: any, peer: ConversationListRecord | null, title: string, token: number): Promise<void> {
     if (!node) return;
     const peerId = peer?.id == null ? '' : String(peer.id);
     const signature = `${peerId}:${peer?.avatar_path || ''}:${peer?.avatar_url || ''}`;
@@ -278,7 +295,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     const list = this.document.getElementById('chatList');
     if (!list) return;
-    const nodes = [...list.querySelectorAll('.chat-item')];
+    const nodes = [...list.querySelectorAll<HTMLElement>('.chat-item')];
     const conversationsById = new Map(conversations.map(chat => [String(chat.id), chat]));
     const jobs = [];
     for (const node of nodes) {
@@ -291,39 +308,39 @@ export class ConversationListController {\n  readonly repository: ConversationLi
       const title = chat.type === 'direct'
         ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
         : (chat.title?.trim() || 'Групповая беседа');
-      const name = node.querySelector('.chat-item-name');
+      const name = node.querySelector<HTMLElement>('.chat-item-name');
       if (name && name.textContent !== title) name.textContent = title;
 
-      const preview = node.querySelector('.chat-item-preview');
+      const preview = node.querySelector<HTMLElement>('.chat-item-preview');
       if (preview) {
         const value = this.previewText(chat, preview.textContent);
         if (preview.textContent !== value) preview.textContent = value;
-        this.applyPreviewBlur(preview: HTMLElement | null): void;
-        const ticks = this.lastMessageTicks(chat: ConversationListRecord): string;
+        this.applyPreviewBlur(preview);
+        const ticks = this.lastMessageTicks(chat);
         if (preview.dataset) {
           preview.dataset.rimTicks = ticks;
           preview.dataset.rimTicksState = ticks === '✓✓' ? 'read' : ticks === '✓' ? 'sent' : '';
         }
       }
-      const time = this.formatLastMessageTime(chat: ConversationListRecord): string;
+      const time = this.formatLastMessageTime(chat);
       if (name?.dataset) name.dataset.rimTime = time;
       if (name?.setAttribute) name.setAttribute('title', time ? 'Последнее сообщение: ' + time : title);
 
       const isSecret = chat.is_secret === true || chat.e2e_mode === 'required';
       node.classList?.toggle('rim-secret-chat', isSecret);
       if (node.dataset) node.dataset.rimE2E = isSecret ? 'required' : 'off';
-      const securityMark = node.querySelector?.('.rim-secret-chat-indicator');
+      const securityMark = node.querySelector<HTMLElement>('.rim-secret-chat-indicator');
       if (securityMark) securityMark.hidden = !isSecret;
 
       const unread = Math.max(0, Number(chat._rimUnreadCount) || 0);
-      let badge = name?.querySelector('.feature-count');
+      let badge = name?.querySelector<HTMLElement>('.feature-count');
       if (unread > 0 && name) {
         if (!badge) { badge = this.document.createElement('span'); badge.className = 'feature-count'; name.append(badge); }
         badge.textContent = unread > 99 ? '99+' : String(unread);
         badge.setAttribute?.('aria-label', `${unread} непрочитанных сообщений`);
       } else badge?.remove?.();
 
-      const avatar = node.querySelector('.avatar');
+      const avatar = node.querySelector<HTMLElement>('.avatar');
       const avatarSource = chat.type === 'direct' ? peer : chat;
       if (avatar) jobs.push(this.paintAvatar(avatar, avatarSource, title, token));
     }
@@ -355,7 +372,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
    * Existing rows are moved/updated in place instead of recreating the whole
    * sidebar on every preview, unread-count or active-conversation update.
    */
-  paintList() {
+  paintList(): void {
     if (this.pendingFirstPaintToken !== null) return;
     const list = this.document?.getElementById?.('chatList');
     if (!list) return;
@@ -369,12 +386,12 @@ export class ConversationListController {\n  readonly repository: ConversationLi
       && Array.isArray(list.children) === false;
 
     if (!canReconcile) {
-      this.paintListLegacy(list: HTMLElement, rows: ConversationListRecord[], activeId: string | number | undefined): void;
+      this.paintListLegacy(list, rows, activeId);
       this.ensureFavoritesRow();
       return;
     }
 
-    this.bindListEvents(list: HTMLElement): void;
+    this.bindListEvents(list);
     this.ensureFavoritesRow();
     list.querySelector?.('.loading')?.remove?.();
     list.querySelector?.('.notice')?.remove?.();
@@ -402,8 +419,8 @@ export class ConversationListController {\n  readonly repository: ConversationLi
       const id = String(chat.id);
       if (!id || id === 'undefined') continue;
       let node = existing.get(id);
-      if (!node) node = this.createConversationRow(chat: ConversationListRecord): HTMLDivElement;
-      this.updateConversationRow(node: HTMLElement, chat: ConversationListRecord, activeId: string | number | undefined): void;
+      if (!node) node = this.createConversationRow(chat);
+      this.updateConversationRow(node, chat, activeId);
       // Insert only when the row is not already at its target position. This
       // avoids needless detach/reattach layout work on unchanged list renders.
       const next = cursor ? cursor.nextSibling : list.firstChild;
@@ -414,7 +431,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     for (const stale of existing.values()) stale.remove?.();
   }
 
-  paintListLegacy(list, rows, activeId) {
+  paintListLegacy(list: HTMLElement, rows: ConversationListRecord[], activeId: string | number | undefined): void {
     if (!rows.length) {
       list.innerHTML = '<div class="empty-state">Пока нет переписок.<br>Создай новый чат кнопкой ＋</div>';
       return;
@@ -441,7 +458,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     }).join('');
   }
 
-  createConversationRow(chat) {
+  createConversationRow(chat: ConversationListRecord): HTMLDivElement {
     const row = this.document.createElement('div');
     row.className = 'chat-item';
     row.setAttribute('role', 'button');
@@ -468,7 +485,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     return row;
   }
 
-  formatLastMessageTime(chat) {
+  formatLastMessageTime(chat: ConversationListRecord): string {
     // _rimLastMessageAt is also a stable sorting fallback for empty chats;
     // only a real message timestamp may be shown as the preview's send time.
     const raw = chat?._rimLastMessageCreatedAt || chat?.last_message_at;
@@ -510,7 +527,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     return conversationSubtitle(chat) || 'Переписка';
   }
 
-  applyPreviewBlur(preview) {
+  applyPreviewBlur(preview: HTMLElement | null): void {
     if (!preview) return;
     const shouldBlur = this.getPreferences?.()?.blurLastMessagePreviews === true;
     if (preview.classList?.toggle) preview.classList.toggle('rim-preview-blurred', shouldBlur);
@@ -522,7 +539,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     }
   }
 
-  lastMessageTicks(chat) {
+  lastMessageTicks(chat: ConversationListRecord): string {
     const userId = String(this.getUser?.()?.id ?? '');
     if (!userId) return '';
     const isSecret = this.isSecretConversation(chat);
@@ -539,7 +556,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
   }
 
-  updateConversationRow(node, chat, activeId) {
+  updateConversationRow(node: any, chat: ConversationListRecord, activeId: string | number | undefined): void {
     const id = String(chat.id);
     node.dataset.conversationId = id;
     node.dataset.rimEntityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
@@ -547,7 +564,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     node.className = `chat-item${String(chat.id) === String(activeId) ? ' active' : ''}${isSecret ? ' rim-secret-chat' : ''}`;
     node.dataset.rimE2E = isSecret ? 'required' : 'off';
     node.setAttribute?.('aria-label', `${isSecret ? 'Секретный чат с E2E: ' : ''}${this.conversationTitle(chat)}`);
-    let securityMark = node.querySelector?.('.rim-secret-chat-indicator');
+    let securityMark = node.querySelector<HTMLElement>('.rim-secret-chat-indicator');
     if (isSecret && !securityMark && this.document?.createElement) {
       securityMark = this.document.createElement('span');
       securityMark.className = 'rim-secret-chat-indicator';
@@ -562,9 +579,9 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     const title = chat.type === 'direct'
       ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
       : (chat.title?.trim() || (chat.type === 'channel' ? 'Канал' : 'Групповая беседа'));
-    const preview = this.previewText(chat, node.querySelector?.('.chat-item-preview')?.textContent || '');
+    const preview = this.previewText(chat, node.querySelector<HTMLElement>('.chat-item-preview')?.textContent || '');
     const name = node.querySelector?.('.chat-item-name');
-    const subtitle = node.querySelector?.('.chat-item-preview');
+    const subtitle = node.querySelector<HTMLElement>('.chat-item-preview');
     if (name && name.textContent !== title) name.textContent = title;
     if (subtitle && subtitle.textContent !== preview) subtitle.textContent = preview;
     this.applyPreviewBlur(subtitle);
@@ -578,7 +595,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     }
   }
 
-  bindListEvents(list) {
+  bindListEvents(list: HTMLElement): void {
     if (list.dataset?.rimListBound === '1') return;
     if (list.dataset) list.dataset.rimListBound = '1';
     list.addEventListener('click', event => {
@@ -618,7 +635,7 @@ export class ConversationListController {\n  readonly repository: ConversationLi
     } catch { /* ignore */ }
   }
 
-  ensureFavoritesRow() {
+  ensureFavoritesRow(): HTMLElement | undefined {
     const list = this.document?.getElementById?.('chatList');
     if (!list || typeof this.document?.createElement !== 'function') return;
     const existing = Array.from(list.querySelectorAll?.('#rimFavoritesRow, #rimFavoritesRowStable') || []);
