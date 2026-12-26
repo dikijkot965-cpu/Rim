@@ -99,6 +99,7 @@ export class ProfileRealtimeController {
   private readonly getMessages: NonNullable<ProfileRealtimeControllerOptions['getMessages']>;
   private readonly conversationList: ProfileRealtimeControllerOptions['conversationList'];
   private readonly conversationShell: ProfileRealtimeControllerOptions['conversationShell'];
+  private readonly avatarUrlFor: NonNullable<ProfileRealtimeControllerOptions['avatarUrlFor']>;
   private readonly applyPeerAvatar: ProfileRealtimeControllerOptions['applyPeerAvatar'];
   private readonly getHeaderSequence: NonNullable<ProfileRealtimeControllerOptions['getHeaderSequence']>;
   private readonly document: ProfileRealtimeControllerOptions['documentRef'];
@@ -131,6 +132,7 @@ export class ProfileRealtimeController {
     this.getMessages = getMessages;
     this.conversationList = conversationList;
     this.conversationShell = conversationShell;
+    this.avatarUrlFor = _avatarUrlFor;
     this.applyPeerAvatar = applyPeerAvatar;
     this.getHeaderSequence = getHeaderSequence;
     this.document = documentRef;
@@ -149,9 +151,10 @@ export class ProfileRealtimeController {
     };
   }
 
-  private warn(event: string, error: unknown): void {
+  private warn(event: string, error: unknown, context: Record<string, unknown> = {}): void {
     try {
       this.logger?.warn?.(event, {
+        ...context,
         message: error instanceof Error ? error.message : String(error)
       });
     } catch { /* diagnostics must not interrupt realtime cleanup */ }
@@ -235,10 +238,7 @@ export class ProfileRealtimeController {
           if (profile) this.applyProfile(profile);
         }).subscribe(status => {
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            this.logger?.warn?.('profiles.realtime.status', {
-              status,
-              profileCount: value.chunk.length
-            });
+            this.warn('profiles.realtime.status', status, { status, profileCount: value.chunk.length });
           }
         });
         this.channels.set(key, channel);
