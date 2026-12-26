@@ -136,7 +136,7 @@ export class ConversationListController {
 
     let firstPaintToken = null;
     try {
-      const result = await this.repository.listForUser(user.id);
+      const result = await this.repository.listForUser(userId);
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
       if (!result.ok) throw result.error;
 
@@ -395,8 +395,8 @@ export class ConversationListController {
     this.ensureFavoritesRow();
     list.querySelector?.('.loading')?.remove?.();
     list.querySelector?.('.notice')?.remove?.();
-    const existing = new Map();
-    for (const node of Array.from(list.children || [])) {
+    const existing = new Map<string, HTMLElement>();
+    for (const node of Array.from(list.children || []) as HTMLElement[]) {
       const id = node?.dataset?.conversationId;
       if (id != null) existing.set(String(id), node);
     }
@@ -414,7 +414,7 @@ export class ConversationListController {
     }
 
     list.querySelector?.('.empty-state')?.remove?.();
-    let cursor = Array.from(list.children || []).find(node => node?.dataset?.rimFavorites === '1') || null;
+    let cursor = (Array.from(list.children || []) as HTMLElement[]).find(node => node?.dataset?.rimFavorites === '1') || null;
     for (const chat of rows) {
       const id = String(chat.id);
       if (!id || id === 'undefined') continue;
@@ -580,7 +580,7 @@ export class ConversationListController {
       ? (peer?.display_name?.trim() || peer?.username?.trim() || chat.title?.trim() || 'Личные сообщения')
       : (chat.title?.trim() || (chat.type === 'channel' ? 'Канал' : 'Групповая беседа'));
     const preview = this.previewText(chat, node.querySelector<HTMLElement>('.chat-item-preview')?.textContent || '');
-    const name = node.querySelector?.('.chat-item-name');
+    const name = node.querySelector<HTMLElement>('.chat-item-name');
     const subtitle = node.querySelector<HTMLElement>('.chat-item-preview');
     if (name && name.textContent !== title) name.textContent = title;
     if (subtitle && subtitle.textContent !== preview) subtitle.textContent = preview;
@@ -599,7 +599,7 @@ export class ConversationListController {
     if (list.dataset?.rimListBound === '1') return;
     if (list.dataset) list.dataset.rimListBound = '1';
     list.addEventListener('click', event => {
-      const item = (event.target as Element | null)?.closest?.('[data-conversation-id]');
+      const item = (event.target as HTMLElement | null)?.closest?.('[data-conversation-id]') as HTMLElement | null;
       if (!item || !list.contains(item)) return;
       const id = item.getAttribute('data-conversation-id');
       if (!id) return;
@@ -638,7 +638,7 @@ export class ConversationListController {
   ensureFavoritesRow(): HTMLElement | undefined {
     const list = this.document?.getElementById?.('chatList');
     if (!list || typeof this.document?.createElement !== 'function') return;
-    const existing = Array.from(list.querySelectorAll?.('#rimFavoritesRow, #rimFavoritesRowStable') || []);
+    const existing = Array.from(list.querySelectorAll<HTMLElement>('#rimFavoritesRow, #rimFavoritesRowStable') || []);
     let row = existing.shift() || null;
     for (const duplicate of existing) duplicate.remove?.();
     if (row) {
