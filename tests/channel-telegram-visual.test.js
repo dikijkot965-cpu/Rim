@@ -127,3 +127,13 @@ test('channel information is not overloaded with duplicate administration shortc
   assert.doesNotMatch(controller, /managerPanelMarkup/);
   assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
 });
+
+test('all supported account themes map to a channel palette and composer stays one line', () => {
+  for (const theme of ['imperial','dark','light','halloween','halloween-imperial','new-year']) {
+    assert.match(css, new RegExp('body\\[data-theme="' + theme + '"\\]'));
+  }
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /rows="1"/);
+  assert.match(controller, /rim-cf-composer-row/);
+  assert.doesNotMatch(controller, /managerPanelHtml|rim-cf-admin-panel/);
+});
