@@ -49,5 +49,5 @@ test('shell page controller does not overwrite globals installed by a later owne
   win.fullPage = laterFullPage;
   controller.dispose();
   assert.equal(win.fullPage, laterFullPage);
-  assert.equal(win.__RIM_SHELL_PAGE_OWNED, undefined);
+  assert.equal(win.__RIM_SHELL_PAGE_OWNED, true, 'do not clear the ownership marker while another owner has replaced a global');
 });
