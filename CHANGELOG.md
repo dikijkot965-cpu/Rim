@@ -1,3 +1,10 @@
+## Unreleased — message mutation refresh correctness
+
+- Fixed edit and delete success paths so they refresh the active message timeline instead of refreshing only reaction badges.
+- Guarded post-mutation reaction refresh against conversation switches while the repository request is in flight.
+- Added regressions for timeline refresh after edit/delete and stale edit/delete/reaction completion after navigation.
+- Preserved repository authorization scopes and the existing E2E-local-message restrictions.
+
 ## Unreleased — TypeScript read-receipt controller and malformed-row guards
 
 - Migrated the read-receipt controller to strict TypeScript with typed Supabase query, Realtime, user, conversation, message, preference and logger contracts.
