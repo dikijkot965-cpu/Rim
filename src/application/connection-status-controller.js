@@ -46,7 +46,7 @@ export class ConnectionStatusController {
   }
   refresh() {
     const resolved = resolveConnectionStatus(this.snapshot());
-    const element = this.document?.getElementById(this.statusElementId);
+    const element = this.document?.getElementById?.(this.statusElementId);
     if (element) {
       element.textContent = resolved.label;
       element.dataset.rimConnection = resolved.status;
