@@ -667,7 +667,7 @@ test('channel administrators receive scoped controls but not owner-only settings
   const documentRef = createDocument();
   const shell = createShell({ channel: { owner_id: 'owner-1' }, membership: { role: 'admin' } });
   const controller = new ChannelFeedController({
-    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Err(new Error('defer enriched view')) },
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
     getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
   });
   await controller.open('ch1');
@@ -678,6 +678,7 @@ test('channel administrators receive scoped controls but not owner-only settings
   assert.match(html, /class=\"rim-cf-admin-panel\" hidden/);
   const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(source, /managerPanelMarkup = manager && active === 'management'/);
+  assert.match(source, /data-rim-cf-action=\"telegram-bridge-settings\"/);
   assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
   controller.dispose();
 });
