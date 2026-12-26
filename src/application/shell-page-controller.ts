@@ -25,6 +25,8 @@ const NAV_MAP: Readonly<Record<string, string>> = Object.freeze({
 export class ShellPageController {
   private readonly document: ShellPageDocument;
   private readonly window: ShellPageWindow;
+  private previousGlobals: Record<string, unknown> | null = null;
+  private boundGlobals: Record<string, unknown> | null = null;
 
   constructor({
     documentRef = globalThis.document,
@@ -65,16 +67,36 @@ export class ShellPageController {
   }
 
   bindGlobals(): void {
-    this.window.fullPage = (title: string, body: string) => this.fullPage(title, body);
-    this.window.rimClosePage = () => this.closePage();
-    this.window.closePage = () => this.closePage();
-    this.window.setNavActive = (which: string) => this.setNavActive(which);
-    this.window.__RIM_SHELL_PAGE_OWNED = true;
+    if (this.boundGlobals) return;
+    const win = this.window;
+    this.previousGlobals = {
+      fullPage: win.fullPage,
+      rimClosePage: win.rimClosePage,
+      closePage: win.closePage,
+      setNavActive: win.setNavActive,
+      __RIM_SHELL_PAGE_OWNED: win.__RIM_SHELL_PAGE_OWNED
+    };
+    const bound = {
+      fullPage: (title: string, body: string) => this.fullPage(title, body),
+      rimClosePage: () => this.closePage(),
+      closePage: () => this.closePage(),
+      setNavActive: (which: string) => this.setNavActive(which),
+      __RIM_SHELL_PAGE_OWNED: true
+    };
+    this.boundGlobals = bound;
+    Object.assign(win, bound);
   }
 
   dispose(): void {
-    try {
-      this.window.__RIM_SHELL_PAGE_OWNED = false;
-    } catch { /* ignore */ }
+    const win = this.window;
+    if (!this.boundGlobals || !this.previousGlobals) return;
+    for (const name of Object.keys(this.boundGlobals)) {
+      if (win[name] !== this.boundGlobals[name]) continue;
+      const previous = this.previousGlobals[name];
+      if (previous === undefined) delete win[name];
+      else win[name] = previous;
+    }
+    this.boundGlobals = null;
+    this.previousGlobals = null;
   }
 }
