@@ -102,3 +102,14 @@ test('main channel timeline keeps section navigation out of the publication feed
   assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
   assert.match(controller, /manager && active === 'about'/);
 });
+
+test('comments open in a separate dialog and channel analytics have a dedicated view', () => {
+  for (const selector of ['.rim-cf-comments-dialog','.rim-cf-comments-window','.rim-cf-comments-dialog-body','.rim-cf-stats-chart','.rim-cf-stats-bar']) {
+    assert.ok(css.includes(selector), 'Missing channel interaction surface: ' + selector);
+  }
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /#renderCommentForm\(postId\)/);
+  assert.match(controller, /#closeCommentsDialog\(\)/);
+  assert.match(controller, /active === 'stats'/);
+  assert.match(controller, /data-tab="about" aria-label="Информация"/);
+});
