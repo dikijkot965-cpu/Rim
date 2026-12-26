@@ -37,7 +37,7 @@ export class ChannelCreateController {
     this.document.getElementById('rimOpenCreateChannel')?.removeEventListener('click', this.open);
     this.revokePreview();
   }
-  private open = (): void => {
+  open = (): void => {
     this.revokePreview(); this.window.showModal?.(renderChannelCreateForm());
     const form = this.document.getElementById(FORM_ID) as HTMLFormElement | null;
     if (!form) return;
