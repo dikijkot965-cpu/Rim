@@ -48,7 +48,7 @@ import { bindFinancialSurface } from './composition/financial-surface.js';
 const legacy = createLegacyBridge(window.__RIM_LEGACY_CONTEXT);
 const financialSurface = bindFinancialSurface({ client: legacy.db, getUser: legacy.getUser, notify: message => legacy.notify(message) });
 const container = new Container();
-const logger = new Logger({ version: '4.1.8-iteration.253' });
+const logger = new Logger({ version: '4.1.8-iteration.254' });
 const events = new EventBus();
 const health = new HealthRegistry();
 const lifecycle = new DisposableScope({ onError: error => logger.error('lifecycle.dispose.failed', error) });
@@ -500,7 +500,7 @@ const writer = featuresSurface.writer;
 const music = featuresSurface.music;
 
 window.RIM = Object.freeze({
-  version: '4.1.8-iteration.253',
+  version: '4.1.8-iteration.254',
   container,
   events,
   logger,
@@ -901,4 +901,4 @@ logger.info('app.ready', { modules: ['core', 'supabase-adapter', 'chat-identity'
 // and every global compatibility wrapper has been installed. This prevents a
 // fast Supabase session restore from running the temporary no-op chat loader.
 window.__rimMarkAppModulesReady?.();
-window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.253' } }));
+window.dispatchEvent(new CustomEvent('rim:ready', { detail: { version: '4.1.8-iteration.254' } }));

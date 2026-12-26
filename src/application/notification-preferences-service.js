@@ -56,6 +56,7 @@ export class NotificationPreferencesService {
     this.window = windowRef;
     this.logger = logger;
     this.pushSubscribePromise = null;
+    this.boundModalRoot = null;
     this.handleModalAction = event => {
       const button = event.target?.closest?.('[data-rim-notification-action]');
       if (!button) return;
@@ -69,16 +70,26 @@ export class NotificationPreferencesService {
 
   #show(html) {
     this.showModal(html);
-    const root = this.document?.getElementById?.('modalRoot');
-    // modalRoot is reused; prevent delegated click handlers accumulating on reopen.
-    root?.removeEventListener?.('click', this.handleModalAction);
-    root?.addEventListener?.('click', this.handleModalAction);
+    const root = this.document?.getElementById?.('modalRoot') || null;
+    if (root !== this.boundModalRoot) {
+      this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
+      this.boundModalRoot = root;
+    } else {
+      this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
+    }
+    this.boundModalRoot?.addEventListener?.('click', this.handleModalAction);
+  }
+
+  dispose() {
+    this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
+    this.boundModalRoot = null;
   }
 
   async open() {
     try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
+    if (!this.client) return Err(new Error('Сервис настроек уведомлений недоступен.'));
     const { data, error } = await this.client
       .from('notification_preferences')
       .select('*')
@@ -119,6 +130,7 @@ export class NotificationPreferencesService {
     try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется войти в РИМ.'));
+    if (!this.client) return Err(new Error('Сервис push-уведомлений недоступен.'));
     const nav = this.window?.navigator;
     if (!nav?.serviceWorker || !this.window?.PushManager || !this.window?.Notification) {
       return Err(new Error('Этот браузер не поддерживает push-уведомления.'));
@@ -163,6 +175,7 @@ export class NotificationPreferencesService {
     try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется войти в РИМ.'));
+    if (!this.client) return Err(new Error('Сервис push-уведомлений недоступен.'));
     const registration = await this.window?.navigator?.serviceWorker?.getRegistration?.('/');
     const subscription = await registration?.pushManager?.getSubscription?.();
     if (subscription) {
@@ -187,16 +200,17 @@ export class NotificationPreferencesService {
       return Err(error instanceof Error ? error : new Error(String(error)));
     }
   }
-  async saveFromDom() {
+  async saveFromDom(preferences = {}) {
     try {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
+    if (!this.client) return Err(new Error('Сервис настроек уведомлений недоступен.'));
     const payload = {
       user_id: user.id,
       updated_at: new Date().toISOString()
     };
     for (const [key] of FIELDS) {
-      payload[key] = !!this.document.getElementById(`np_${key}`)?.checked;
+      payload[key] = preferences[key] ?? !!this.document?.getElementById?.(`np_${key}`)?.checked;
     }
     const { error } = await this.client.from('notification_preferences').upsert(payload);
     if (error) return Err(error);

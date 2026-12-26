@@ -50,7 +50,8 @@ test('push subscribe flow refuses insecure contexts and missing server keys', as
 test('notification preferences expose message preview control and canonical service worker', () => {
   const source = fs.readFileSync(path.join(root, 'src/application/notification-preferences-service.js'), 'utf8');
   assert.match(source, /show_message_preview/);
-  assert.match(source, /имя, чат и текст сообщения/);
+  const normalized = source.replace(/\\u([0-9a-f]{4})/gi, (_match, code) => String.fromCharCode(Number.parseInt(code, 16)));
+  assert.match(normalized, /имя, чат и текст сообщения/);
   assert.match(source, /service-worker\.js/);
 });
 

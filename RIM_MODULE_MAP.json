@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.253",
+  "version": "4.1.8-iteration.254",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1435,5 +1435,10 @@
     "typescript_block_list_service": "BlockListService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; Supabase query boundaries are typed, unavailable/rejected requests return controlled Result failures, duplicate-key insert retries are idempotent, and profile IDs are deduplicated before hydration.",
     "release_version": "4.1.8-iteration.253",
     "compatibility": "No schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
+  },
+  "iteration_254": {
+    "typescript_notification_preferences": "NotificationPreferencesService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; Supabase, DOM, Service Worker and Push API boundaries are typed, modal listeners are detached on root replacement/disposal, and unavailable clients return controlled Result failures.",
+    "release_version": "4.1.8-iteration.254",
+    "compatibility": "No database schema, RLS, authentication, message-delivery or E2E cryptographic behavior changed."
   }
 }
