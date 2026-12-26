@@ -163,3 +163,14 @@ test('Realtime read-state subscription is scoped and removed when disposed', asy
   await controller.dispose();
   assert.equal(removed, 1);
 });
+
+
+test('peer read cursor ignores malformed containers and malformed rows', () => {
+  assert.equal(latestPeerReadTimestamp({ last_read_at: '2026-11-14T11:00:00Z' }), null);
+  assert.equal(latestPeerReadTimestamp([null, 7, 'bad', {}, { last_read_at: 'invalid' }]), null);
+});
+
+test('message ownership rejects absent sender IDs instead of matching stringified missing identifiers', () => {
+  assert.equal(isOwnMessage({}, 'undefined'), false);
+  assert.equal(isOwnMessage({ sender_id: null }, 'null'), false);
+});

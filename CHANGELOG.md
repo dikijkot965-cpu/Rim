@@ -1,3 +1,11 @@
+## Unreleased — TypeScript read-receipt controller and malformed-row guards
+
+- Migrated the read-receipt controller to strict TypeScript with typed Supabase query, Realtime, user, conversation, message, preference and logger contracts.
+- Preserved the browser JavaScript ESM entrypoint and existing receipt UI/query semantics.
+- Hardened runtime parsing so non-array containers and malformed rows cannot crash timestamp aggregation; missing sender IDs no longer accidentally match stringified missing identifiers.
+- Injected document/window references and clear the bound account identity on unbind.
+- No SQL/RLS, Signal protocol, ciphertext or message wire-format changes.
+
 ## Unreleased — stable parallel chat-list hydration and complete channel previews
 
 - Chat-list startup now publishes one membership snapshot and hydrates direct-peer identity and message activity concurrently.
