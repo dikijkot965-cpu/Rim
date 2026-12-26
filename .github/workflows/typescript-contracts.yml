@@ -71,7 +71,7 @@ on:
       - "tests/domain-outbox-118.test.js"
       - "tests/domain-message-typescript.test.js"
       - "tests/viewport-controller.test.js"
-      - "tests/regression-composer-viewport-106.test.js"
+      - "tests/regression-composer-viewport-106.test.js tests/session-lifecycle-service.test.js"
       - "tests/message-list-renderer.test.js"
       - "package.json"
       - "package-lock.json"
