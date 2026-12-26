@@ -214,7 +214,7 @@ export class ConversationStateController {
         const message = latest.get(String(chat.id));
         chat._rimLastMessagePreviewResolved = true;
         if (!message) continue;
-        const incomingTime = Date.parse(message.created_at || '') || 0;
+        const incomingTime = timestampValue(message.created_at);
         const currentTime = conversationActivityTime(chat);
         const currentId = String(chat._rimLastMessageId || '');
         const incomingId = String(message.id || '');
@@ -236,7 +236,7 @@ export class ConversationStateController {
         try { this.renderList?.(); } catch { /* ignore */ }
       }
     } catch (error) {
-      this.logger?.warn?.('conversations.activity.hydrate.failed', { message: error?.message });
+      this.logger?.warn?.('conversations.activity.hydrate.failed', { message: conversationStateErrorMessage(error) });
     }
     await this.hydrateSecretPreviews(userId, { render });
   }
@@ -288,7 +288,7 @@ export class ConversationStateController {
           changed = true;
         } catch (error) {
           this.logger?.warn?.('conversations.secret_preview.local_hydration.failed', {
-            conversationId: String(chat.id), message: error?.message || String(error)
+            conversationId: String(chat.id), message: conversationStateErrorMessage(error)
           });
         }
       }
@@ -312,7 +312,7 @@ export class ConversationStateController {
       ? new Date(rawTimestamp).toISOString()
       : (message?.created_at || new Date().toISOString());
     const incomingTime = timestampValue(createdAt);
-    const currentTime = Date.parse(chat._rimLastMessageCreatedAt || '') || 0;
+    const currentTime = timestampValue(chat._rimLastMessageCreatedAt);
     const incomingId = String(message.messageId || message.id || '');
     const currentId = String(chat._rimLastMessageId || '');
     if (!isNewerMessage(incomingTime, incomingId, currentTime, currentId)) return false;
@@ -364,7 +364,7 @@ export class ConversationStateController {
       for (const chat of conversations) chat._rimUnreadCount = counts.get(String(chat.id)) || 0;
       this.renderList?.();
     } catch (error) {
-      if (token === this.refreshToken) this.logger?.warn?.('chat.unread.refresh.failed', { message: error?.message });
+      if (token === this.refreshToken) this.logger?.warn?.('chat.unread.refresh.failed', { message: conversationStateErrorMessage(error) });
     }
   }
 
@@ -463,7 +463,7 @@ export class ConversationStateController {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, payload => {
         if (sequence !== this.realtimeSequence || this.startedForUser !== userId
           || String(this.getUser?.()?.id ?? '') !== userId) return;
-        this.applyMessageEvent(payload, userId).catch(error => this.logger?.warn?.('chat.list.realtime.failed', { message: error?.message }));
+        this.applyMessageEvent(payload, userId).catch(error => this.logger?.warn?.('chat.list.realtime.failed', { message: conversationStateErrorMessage(error) }));
       })
       .subscribe();
     // Sidebar read ticks depend on the peer's cursor, not only this
@@ -484,9 +484,9 @@ export class ConversationStateController {
         );
         if (!knownConversation) return;
         if (String(row?.user_id ?? '') === userId) {
-          this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: error?.message }));
+          this.refreshUnread([conversationId]).catch(error => this.logger?.warn?.('chat.unread.realtime.failed', { message: conversationStateErrorMessage(error) }));
         }
-        this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: error?.message }));
+        this.hydrateActivity([conversationId]).catch(error => this.logger?.warn?.('chat.preview.read_receipt.failed', { message: conversationStateErrorMessage(error) }));
       })
       .subscribe();
   }
@@ -500,7 +500,7 @@ export class ConversationStateController {
     this.startedForUser = null;
     await Promise.all(channels.map(async channel => {
       try { if (this.client?.removeChannel) await this.client.removeChannel(channel); }
-      catch (error) { this.logger?.warn?.('chat.list.realtime.dispose.failed', { message: error?.message }); }
+      catch (error) { this.logger?.warn?.('chat.list.realtime.dispose.failed', { message: conversationStateErrorMessage(error) }); }
     }));
   }
 }
