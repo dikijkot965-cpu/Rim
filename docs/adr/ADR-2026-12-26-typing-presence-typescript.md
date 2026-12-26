@@ -20,6 +20,8 @@ Run `npm run typecheck`, `npm run sync:typescript`, and `node --test tests/typin
 - Rebinding the same conversation after an account switch replaces the old channel; outgoing typing events are gated by the bound identity.
 - Peer broadcast identities must be primitive, non-empty IDs; malformed member rows are ignored.
 - Conversation changes and disposal send a final non-typing signal when the current identity still owns the channel. Input blur clears the idle timer.
+- Realtime adapters must expose both `send` and `removeChannel`; incomplete adapters fail closed instead of creating channels that cannot broadcast or be released.
+- Unbind clears stale peer status text.
 
 ## Limitations
 The legacy browser bootstrap still constructs this controller through JavaScript. Runtime adapter validation remains defensive; the TypeScript contracts protect future callers at compile time.
