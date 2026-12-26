@@ -1,3 +1,10 @@
+## 2026-12-26 — TypeScript reply-target controller and malformed-ID guard
+
+- Migrated reply-bar state and composer focus orchestration to strict TypeScript with typed message and DOM contracts.
+- Reject null, missing and blank message identifiers before lookup; malformed rows without IDs can no longer be selected accidentally by stringifying two missing identifiers.
+- Preserve the existing reply/cancel UI behavior and JavaScript ESM import path.
+- Added regression tests for malformed IDs and disposal, compile-time contracts, runtime sync, CI and ADR coverage.
+
 ## 2026-12-26 — TypeScript peer-avatar service and disposal safety
 
 - Migrated signed avatar URL batching/cache and sequence-safe DOM painting to strict TypeScript with explicit Storage, peer, logger and DOM contracts.
