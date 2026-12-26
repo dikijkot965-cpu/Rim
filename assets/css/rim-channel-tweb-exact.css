@@ -1003,3 +1003,62 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
   min-height:34px;padding:0 10px;border:0;border-radius:7px;
   color:#fff;background:var(--rim-tg-blue);font-size:11px;
 }
+
+
+/* Telegram media albums, stickers and round video notes. */
+#rimChannelFull .rim-cf-post-media[data-media-count="2"] {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(130px,220px)!important;
+}
+#rimChannelFull .rim-cf-post-media[data-media-count="3"] {
+  grid-template-columns:1.2fr 1fr!important;
+  grid-template-rows:repeat(2,minmax(110px,170px))!important;
+}
+#rimChannelFull .rim-cf-post-media[data-media-count="3"] .rim-cf-media-item:first-child { grid-row:1 / span 2; }
+#rimChannelFull .rim-cf-post-media[data-media-count="4"] {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(120px,190px)!important;
+}
+#rimChannelFull .rim-cf-post-media[data-media-count="5"],
+#rimChannelFull .rim-cf-post-media[data-media-count="6"],
+#rimChannelFull .rim-cf-post-media[data-media-count="7"],
+#rimChannelFull .rim-cf-post-media[data-media-count="8"],
+#rimChannelFull .rim-cf-post-media[data-media-count="9"],
+#rimChannelFull .rim-cf-post-media[data-media-count="10"] {
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(92px,150px)!important;
+}
+#rimChannelFull .rim-cf-post-media[data-media-count="2"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="3"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="4"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="5"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="6"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="7"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="8"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="9"] .rim-cf-media-item,
+#rimChannelFull .rim-cf-post-media[data-media-count="10"] .rim-cf-media-item { min-height:0!important;height:100%!important; }
+#rimChannelFull .rim-cf-post-media[data-media-count="2"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="3"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="4"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="5"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="6"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="7"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="8"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="9"] .rim-cf-post-image,
+#rimChannelFull .rim-cf-post-media[data-media-count="10"] .rim-cf-post-image { height:100%!important;max-height:none!important;object-fit:cover!important; }
+#rimChannelFull .rim-cf-media-item.is-sticker { display:grid!important;place-items:center!important;padding:8px!important;background:transparent!important; }
+#rimChannelFull .rim-cf-media-item.is-sticker .rim-cf-image-open { width:auto!important;max-width:100%!important; }
+#rimChannelFull .rim-cf-media-item.is-sticker .rim-cf-post-image { width:auto!important;max-width:min(190px,100%)!important;height:auto!important;max-height:190px!important;object-fit:contain!important; }
+#rimChannelFull .rim-cf-media-item.is-video-note { display:grid!important;place-items:center!important;padding:8px!important;background:transparent!important; }
+#rimChannelFull .rim-cf-post-video.is-round { width:min(240px,100%)!important;aspect-ratio:1!important;max-height:none!important;border-radius:50%!important;object-fit:cover!important; }
+@media(max-width:600px) {
+  #rimChannelFull .rim-cf-post-media[data-media-count="2"] { grid-auto-rows:minmax(110px,170px)!important; }
+  #rimChannelFull .rim-cf-post-media[data-media-count="3"] { grid-template-rows:repeat(2,minmax(90px,130px))!important; }
+  #rimChannelFull .rim-cf-post-media[data-media-count="4"] { grid-auto-rows:minmax(95px,140px)!important; }
+  #rimChannelFull .rim-cf-post-media[data-media-count="5"],
+  #rimChannelFull .rim-cf-post-media[data-media-count="6"],
+  #rimChannelFull .rim-cf-post-media[data-media-count="7"],
+  #rimChannelFull .rim-cf-post-media[data-media-count="8"],
+  #rimChannelFull .rim-cf-post-media[data-media-count="9"],
+  #rimChannelFull .rim-cf-post-media[data-media-count="10"] { grid-auto-rows:minmax(78px,112px)!important; }
+}
