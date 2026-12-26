@@ -14,10 +14,11 @@ export interface PresenceQuery extends PromiseLike<PresenceQueryResult> {
   eq(column: string, value: unknown): PresenceQuery;
   maybeSingle(): Promise<PresenceQueryResult>;
 }
+export type PresenceSendStatus = 'ok' | 'timed out' | 'error';
 export interface PresenceChannel {
   on(event: string, filter: Record<string, unknown>, handler: (payload: unknown) => void): PresenceChannel;
   subscribe(callback?: (status: string) => void): PresenceChannel;
-  send(payload: { readonly type: 'broadcast'; readonly event: 'typing'; readonly payload: { readonly user_id: string | number; readonly is_typing: boolean } }): unknown;
+  send(payload: { readonly type: 'broadcast'; readonly event: 'typing'; readonly payload: { readonly user_id: string | number; readonly is_typing: boolean } }): Promise<PresenceSendStatus> | PresenceSendStatus;
 }
 export interface PresenceClient {
   from(table: string): PresenceQuery;
@@ -280,7 +281,11 @@ export class TypingPresenceController {
       const result = this.typingChannel.send?.({
         type: 'broadcast', event: 'typing', payload: { user_id: user.id, is_typing: !!isTyping }
       });
-      Promise.resolve(result).catch((error: unknown) => {
+      Promise.resolve(result).then(status => {
+        if (status === 'error' || status === 'timed out') {
+          this.logger?.warn?.('typing.broadcast.failed', { conversationId: this.activeConversationId, status });
+        }
+      }).catch((error: unknown) => {
         this.logger?.warn?.('typing.broadcast.failed', {
           conversationId: this.activeConversationId, message: errorMessage(error)
         });
