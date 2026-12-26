@@ -1226,29 +1226,46 @@
     "rollout": "Requires passing isolated PostgreSQL 17 CI and a reviewed live schema/RLS/function diff before production application."
   },
   "iteration_248": {
-    "title": "Channel securities market v1",
-    "status": "staged_not_production_applied",
-    "migration": "20261217150000_rim_channel_securities_market_v1.sql",
-    "workflow": ".github/workflows/financial-ledger-integration.yml",
-    "integration_test": "tests/sql/channel-securities-market.integration.sql",
-    "ui": "src/composition/financial-surface.js",
-    "capabilities": [
-      "channel-owned equity and bond issuance",
-      "atomic cash and security journal settlement",
-      "limit order matching",
-      "cash and security reservations",
-      "positions and personal orders",
-      "public-safe realtime quote ticks",
-      "responsive Exchanges workspace"
+    "title": "Zlydya Russian-first command runtime, threaded replies, onboarding and analytics",
+    "status": "production_applied_ci_passed",
+    "migrations": [
+      "supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql",
+      "supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql",
+      "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
+      "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
+      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
+      "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql"
     ],
-    "explicit_gaps": [
-      "coupon payment distribution",
-      "bond maturity redemption",
-      "dividends and voting",
-      "fractional shares",
-      "external brokerage and custody",
-      "production deployment pending isolated CI and schema review"
-    ]
+    "source_files": [
+      "src/application/zladen-group-console-controller.js",
+      "src/app.js"
+    ],
+    "tests": [
+      "tests/zladen-group-console-controller.test.js",
+      "tests/zladen-group-picker.test.js",
+      "tests/zladen-russian-command-runtime.test.js",
+      "tests/zladen-group-analytics.test.js",
+      "tests/zladen-fast-path-russian-arcade.test.js"
+    ],
+    "verified": [
+      "Russian natural-language aliases for supported commands with legacy slash compatibility",
+      "Russian subcommand normalization for filters, clans, triggers, aliases, command permissions, reminders and antispam",
+      "fast exits for ordinary messages in command-only triggers",
+      "central BEFORE INSERT reply-parent attachment for Zlydya command responses",
+      "transactional integration checks for Russian menu, filter, trigger, alias and permission command routing",
+      "admin-only analytics RPC with E2E exclusion and group console dashboard",
+      "group onboarding picker awaits the add operation, handles failure and opens the management console",
+      "remaining purchase command usage copy localized to Russian"
+    ],
+    "deferred": [
+      "unreviewed game-content migrations remain archived and are not production-applied",
+      "group networks, group catalog and VIP entitlement rules require a defined product model before schema changes"
+    ],
+    "ci_verification_run": 50262488276,
+    "unit_tests": 1833,
+    "signal_relay_tests": 6,
+    "browser_smoke_tests": 3
   },
   "rin_market_policy": {
     "catalogue": "Only allowlisted product categories are available to RIN.",
@@ -1356,60 +1373,10 @@
     "supabase/functions/telegram-auth/index.ts",
     "supabase/functions/telegram-channel-bridge/index.ts"
   ],
-  "iteration_248": {
-    "title": "Zlydya Russian-first command runtime, threaded replies, onboarding and analytics",
-    "status": "production_applied_ci_passed",
-    "migrations": [
-      "supabase/migrations/20261218083541_rim_zladen_russian_command_runtime.sql",
-      "supabase/migrations/20261218084124_rim_zladen_plural_trigger_alias.sql",
-      "supabase/migrations/20261218084224_rim_zladen_plural_trigger_alias.sql",
-      "supabase/migrations/20261218084848_rim_zladen_russian_onboarding_copy.sql",
-      "supabase/migrations/20261218085319_rim_zladen_russian_onboarding_copy.sql",
-      "supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql",
-      "supabase/migrations/20261218085853_rim_zladen_localize_buy_usage.sql"
-    ],
-    "source_files": [
-      "src/application/zladen-group-console-controller.js",
-      "src/app.js"
-    ],
-    "tests": [
-      "tests/zladen-group-console-controller.test.js",
-      "tests/zladen-group-picker.test.js",
-      "tests/zladen-russian-command-runtime.test.js",
-      "tests/zladen-group-analytics.test.js",
-      "tests/zladen-fast-path-russian-arcade.test.js"
-    ],
-    "verified": [
-      "Russian natural-language aliases for supported commands with legacy slash compatibility",
-      "Russian subcommand normalization for filters, clans, triggers, aliases, command permissions, reminders and antispam",
-      "fast exits for ordinary messages in command-only triggers",
-      "central BEFORE INSERT reply-parent attachment for Zlydya command responses",
-      "transactional integration checks for Russian menu, filter, trigger, alias and permission command routing",
-      "admin-only analytics RPC with E2E exclusion and group console dashboard",
-      "group onboarding picker awaits the add operation, handles failure and opens the management console",
-      "remaining purchase command usage copy localized to Russian"
-    ],
-    "deferred": [
-      "unreviewed game-content migrations remain archived and are not production-applied",
-      "group networks, group catalog and VIP entitlement rules require a defined product model before schema changes"
-    ],
-    "ci_verification_run": 50262488276,
-    "unit_tests": 1833,
-    "signal_relay_tests": 6,
-    "browser_smoke_tests": 3
-  },
   "iteration_249": {
-    "status": "verified",
-    "main_commit": "8dc8456f8f80cb9254d649cc2c590df53afddb81",
-    "summary": "Custom bot runtime delivery hardening: per-bot leases, fair active-bot rotation, durable update claim/ack, exponential retry/dead-letter after five attempts, service-role-only RPCs and E2E/secret conversation isolation. Zlydia group console now explicitly rejects secret conversations. Production reply-parent smoke passed for eight safe command prefixes.",
-    "unit_tests": 1838,
-    "signal_relay_tests": 6,
-    "browser_smoke_tests": 3,
-    "production_migration": "20261218113046",
-    "custom_bot_runtime_host": "not_deployed",
-    "pending_custom_bot_updates": 19,
-    "running_runtime_rows": 0,
-    "dead_lettered_updates": 0
+    "typescript_appearance_preferences": "AppearancePreferencesService now has a strict TypeScript source and generated JavaScript compatibility entrypoint; supported theme/language values and Supabase/DOM/native-theme ports are typed, invalid persisted values fall back safely, and missing authenticated sync client state returns a controlled error.",
+    "release_version": "4.1.8-iteration.249",
+    "compatibility": "No database schema, RLS, auth, message delivery or E2E cryptographic behavior changed."
   },
   "iteration_250": {
     "status": "production_migration_applied_ci_pending",
