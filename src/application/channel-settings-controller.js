@@ -488,7 +488,26 @@ export class ChannelSettingsController {
     if (input.id === 'rimChannelMemberRoleFilter') { this.#filterMembers(); return; }
     if (input.id !== 'rimChannelAvatarFile' || !this.boundRoot?.contains?.(input)) return;
     const file = input.files?.[0];
-    if (file) this.window?.rimChangeChannelAvatar?.(file);
+    if (!file || input.disabled) return;
+    const changeAvatar = this.window?.rimChangeChannelAvatar;
+    if (typeof changeAvatar !== 'function') {
+      this.#say('Загрузка аватара временно недоступна.');
+      input.value = '';
+      return;
+    }
+    input.disabled = true;
+    Promise.resolve()
+      .then(() => changeAvatar.call(this.window, file))
+      .catch(error => {
+        this.logger?.warn?.('channels.settings.avatar.upload.failed', { message: error?.message || String(error) });
+        this.#say(error?.message || 'Не удалось загрузить аватар канала.');
+      })
+      .finally(() => {
+        // Clearing the file input permits selecting the same file again after
+        // either success or failure; the File object remains valid meanwhile.
+        input.value = '';
+        input.disabled = false;
+      });
   }
 
   async #resolveChannel() {
