@@ -3,6 +3,10 @@
  * Prevents stale channel handlers from writing into a newer active chat.
  * Read-receipt tick painting remains with ReadReceiptController / legacy helpers.
  */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export class TypingPresenceController {
   constructor({
     client,
@@ -107,9 +111,10 @@ export class TypingPresenceController {
         throw new Error('Realtime channel does not expose the required subscription API.');
       }
 
-      channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
+      channel.on('broadcast', { event: 'typing' }, event => {
         if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
-        if (!payload || String(payload.user_id) === String(user.id)) return;
+        const payload = isRecord(event) && isRecord(event.payload) ? event.payload : null;
+        if (!payload || String(payload.user_id ?? '') === String(user.id)) return;
         if (payload.is_typing) {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
@@ -185,8 +190,9 @@ export class TypingPresenceController {
       if (members.error) throw members.error;
       if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id)) return;
 
-      const peer = (members.data || []).find(row => String(row.user_id) !== String(user.id));
-      if (!peer) return;
+      const rows = Array.isArray(members.data) ? members.data : [];
+      const peer = rows.find(row => isRecord(row) && String(row.user_id ?? '') !== String(user.id));
+      if (!peer || !isRecord(peer)) return;
 
       const profile = await this.client
         .from('profiles')
@@ -196,14 +202,14 @@ export class TypingPresenceController {
       if (profile.error) throw profile.error;
       if (sequence !== this.bindSequence || !this.#conversationMatches(conversation.id)) return;
 
-      const row = profile.data;
-      const stamp = row?.last_seen_at;
+      const row = isRecord(profile.data) ? profile.data : null;
+      const stamp = typeof row?.last_seen_at === 'string' ? row.last_seen_at : null;
       const visible = row?.show_online !== false;
       if (!visible) {
         this.setStatus('Статус скрыт');
         return;
       }
-      if (stamp) {
+      if (stamp && Number.isFinite(Date.parse(stamp))) {
         const text = 'Был(а) в сети ' + new Date(stamp).toLocaleString('ru-RU', {
           day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
         });
@@ -249,7 +255,8 @@ export class TypingPresenceController {
   bindInput() {
     if (this.inputBound || this.disposed) return;
     const input = this.document?.getElementById?.('messageInput');
-    if (!input) return;
+    if (!input || !('value' in input) || typeof input.value !== 'string'
+      || typeof input.addEventListener !== 'function') return;
 
     this.inputBound = true;
     this.inputHandler = () => {
@@ -271,6 +278,8 @@ export class TypingPresenceController {
     if (input && this.inputHandler) input.removeEventListener('input', this.inputHandler);
     if (input && this.blurHandler) input.removeEventListener('blur', this.blurHandler);
     this.inputBound = false;
+    this.inputHandler = null;
+    this.blurHandler = null;
     await this.unbind();
   }
 }
