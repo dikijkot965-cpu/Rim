@@ -106,7 +106,8 @@ export class NavigationSectionController {
   }
 
   bindGlobals(): void {
-    this.window.showSection = section => this.show(section);
+    const win = this.window;
+    win.showSection = section => this.show(section);
   }
 
   dispose(): void {}
