@@ -1,3 +1,13 @@
+## 2026-12-26 — Own presence heartbeat migration and message mutation hardening
+
+- Migrated the authenticated user's own-presence heartbeat to strict TypeScript with generated JavaScript ESM compatibility.
+- Kept the legacy profile-update fallback narrowly scoped to missing-RPC deployments; revalidate client, account and lifecycle generation before fallback writes.
+- Coalesced overlapping heartbeat calls and invalidate stale work on stop/dispose; contain environment and logger failures.
+- Fixed successful message edits/deletes to refresh the message timeline instead of only reaction badges.
+- Prevented stale edit/delete/reaction completions from refreshing a newly selected conversation.
+- Recheck account identity after sticker-send E2E preflight to prevent delayed sends after account switching.
+- Added compile-time contracts and regression coverage for heartbeat lifecycle, fallback ownership, message refresh and account/navigation races.
+
 ## 2026-12-26 — TypeScript conversation shell controller migration
 
 - Clear active shell state and cancel long-press timers when returning to the chat list; preserve suppression after a completed long-press when the pointer is cancelled.
