@@ -26,5 +26,6 @@ void paintDirectPeerHeader({
   documentRef: { getElementById: () => null }
 });
 
-// @ts-expect-error Non-direct conversations are rejected by the caller-facing contract.
-void paintDirectPeerHeader({ conversation: { id: 'group-1', type: 'group' }, resolveChatHeader: async () => ({ title: 'Group' }) });
+// @ts-expect-error Peer identifiers must be scalar database identifiers.
+const invalidPeer: DirectPeerHeaderProfile = { id: { nested: true } };
+void invalidPeer;
