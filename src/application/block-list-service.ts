@@ -18,11 +18,11 @@ export interface BlockListError {
 interface BlockListQuery {
   select(columns: string): BlockListQuery;
   eq(column: string, value: string): BlockListQuery;
-  in(column: string, values: readonly string[]): BlockListQuery;
+  in(column: string, values: readonly string[]): Promise<{ data: BlockListProfile[] | null; error: BlockListError | null }>;
   order(column: string, options: { ascending: boolean }): Promise<{ data: BlockListRow[] | null; error: BlockListError | null }>;
   maybeSingle(): Promise<{ data: BlockListProfile | null; error: BlockListError | null }>;
   insert(values: { blocker_id: string; blocked_id: string }): Promise<{ error: BlockListError | null }>;
-  delete(): BlockListQuery;
+  delete(): { eq(column: string, value: string): { eq(column: string, value: string): Promise<{ error: BlockListError | null }> } };
 }
 export interface BlockListClient {
   from(table: 'user_blocks' | 'profiles'): BlockListQuery;
