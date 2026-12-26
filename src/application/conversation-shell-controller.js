@@ -236,11 +236,11 @@ export class ConversationShellController {
     button.title = 'Настройки группы';
     button.textContent = '⚙';
     const conversationId = conversation.id;
-    button.addEventListener('click', event => {
+    button.addEventListener?.('click', event => {
       event.preventDefault();
       this.window?.rimOpenGroupSettings?.(conversationId);
     });
-    head.append(button);
+    head.append?.(button);
   }
 
 
@@ -270,7 +270,7 @@ export class ConversationShellController {
       image.style.height = '100%';
       image.style.objectFit = 'cover';
       image.style.borderRadius = 'inherit';
-      avatar.replaceChildren(image);
+      avatar.replaceChildren?.(image);
       return signedUrl;
     } catch (error) {
       this.logger?.warn?.('chat.shell.group_avatar.failed', { message: error?.message });
