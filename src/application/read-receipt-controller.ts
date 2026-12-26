@@ -22,7 +22,7 @@ export interface ReadReceiptControllerOptions {
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null }
 function timestampOf(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
-  const timestamp = new Date(value as string | number | Date).getTime();
+  const timestamp = value instanceof Date ? value.getTime() : new Date(value as string | number).getTime();
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 function cssEscape(value: string): string {
