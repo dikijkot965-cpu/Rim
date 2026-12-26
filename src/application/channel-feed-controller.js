@@ -65,6 +65,8 @@ export class ChannelFeedController {
     this.mediaViewerItems = [];
     this.mediaViewerIndex = -1;
     this.mediaViewerReturnFocus = null;
+    this.mediaRefreshAttempts = new Map();
+    this.mediaErrorHandler = event => this.#onMediaError(event);
     this.window?.addEventListener?.('keydown', this.keydownHandler);
     this.boundRoot = null;
   }
@@ -82,6 +84,7 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
     this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
     this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
+    this.boundRoot?.removeEventListener?.('error', this.mediaErrorHandler, true);
     this.boundRoot = root;
     this.boundRoot?.addEventListener?.('click', this.clickHandler);
     this.boundRoot?.addEventListener?.('submit', this.submitHandler);
@@ -90,6 +93,49 @@ export class ChannelFeedController {
     this.boundRoot?.addEventListener?.('pointerdown', this.commentPointerDownHandler, { passive: true });
     this.boundRoot?.addEventListener?.('pointerup', this.commentPointerUpHandler, { passive: true });
     this.boundRoot?.addEventListener?.('pointercancel', this.commentPointerCancelHandler, { passive: true });
+    // Storage signed URLs expire. Capture media errors and transparently renew
+    // the affected post's URLs instead of leaving a broken attachment forever.
+    this.boundRoot?.addEventListener?.('error', this.mediaErrorHandler, true);
+  }
+
+  #onMediaError(event) {
+    const target = event?.target;
+    if (!target || !target.matches?.('img,video,audio,source')) return;
+    const mediaContainer = target.closest?.('.rim-cf-post-media');
+    const postElement = target.closest?.('[data-rim-post-id]');
+    const postId = postElement?.dataset?.rimPostId;
+    if (!mediaContainer || !postId) return;
+    void this.refreshPostMedia(postId, mediaContainer);
+  }
+
+  async refreshPostMedia(postId, mediaContainer) {
+    const state = this.feedState;
+    const post = state?.posts?.find(item => String(item.id) === String(postId));
+    if (!state || !post || !mediaContainer || typeof this.repository?.signPosts !== 'function') return false;
+    const key = `${state.channel.id}:${postId}`;
+    const attempts = this.mediaRefreshAttempts.get(key) || 0;
+    if (attempts >= 2) {
+      mediaContainer.innerHTML = '<div class="rim-cf-media-unavailable">Вложение временно недоступно</div>';
+      return false;
+    }
+    this.mediaRefreshAttempts.set(key, attempts + 1);
+    const channelId = String(state.channel.id);
+    try {
+      const result = await this.repository.signPosts([post]);
+      if (this.feedState !== state || String(this.activeChannelId) !== channelId || !mediaContainer.isConnected) return false;
+      if (!result?.ok) throw result?.error || new Error('Не удалось обновить ссылку на вложение.');
+      mediaContainer.innerHTML = renderChannelPostMedia(post)
+        || '<div class="rim-cf-media-unavailable">Вложение временно недоступно</div>';
+      return true;
+    } catch (error) {
+      this.logger?.warn?.('channels.feed.media_url.refresh.failed', {
+        channelId, postId: String(postId), message: error?.message || String(error)
+      });
+      if ((this.mediaRefreshAttempts.get(key) || 0) >= 2 && mediaContainer.isConnected) {
+        mediaContainer.innerHTML = '<div class="rim-cf-media-unavailable">Вложение временно недоступно</div>';
+      }
+      return false;
+    }
   }
 
   #onClick(event) {
@@ -849,6 +895,7 @@ export class ChannelFeedController {
     const epoch = ++this.requestEpoch;
     this.searchRequestEpoch += 1;
     this.activeChannelId = channelId;
+    this.mediaRefreshAttempts.clear();
     // A previous channel's pending pagination must not lock this channel.
     this.loadingOlderPosts = false;
     this.publishingPost = false;
@@ -1029,6 +1076,8 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
     this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
     this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
+    this.boundRoot?.removeEventListener?.('error', this.mediaErrorHandler, true);
+    this.mediaRefreshAttempts.clear();
     this.commentPointerStart = null;
     const modalRoot = this.document?.getElementById?.('modalRoot');
     const hadForwardPicker = !!(this.forwardModalHandler || this.forwardCancelHandler);
