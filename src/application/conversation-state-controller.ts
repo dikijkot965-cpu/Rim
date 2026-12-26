@@ -6,27 +6,154 @@
 import {
   conversationActivityTime,
   compareConversationsByActivity as compareConversations,
-  messagePreview
+  messagePreview,
+  type ConversationSummary,
+  type MessagePreviewInput
 } from '../domain/conversation.js';
 
 export { conversationActivityTime, compareConversations, messagePreview };
 
-function isNewerMessage(incomingTime, incomingId, currentTime, currentId) {
+export interface ConversationStateRecord {
+  id?: string | number | null;
+  type?: string | null;
+  title?: string | null;
+  username?: string | null;
+  other_profile?: { display_name?: string | null } | null;
+  peer_profile?: { display_name?: string | null } | null;
+  _rimEntityKind?: string | null;
+  is_secret?: boolean;
+  e2e_mode?: string | null;
+  last_message_at?: string | number | Date | null;
+  updated_at?: string | number | Date | null;
+  created_at?: string | number | Date | null;
+  _rimLastMessageAt?: string | number | Date | null;
+  _rimLastMessageCreatedAt?: string | number | Date | null;
+  _rimLastMessageId?: string | number | null;
+  _rimLastMessageSenderId?: string | number | null;
+  _rimLastMessageRead?: boolean;
+  _rimLastMessagePreview?: string | null;
+  _rimLastMessagePreviewResolved?: boolean;
+  _rimLastMessageDeliveryState?: string | null;
+  _rimUnreadCount?: number;
+}
+export interface ConversationStateMessage extends MessagePreviewInput {
+  id?: string | number | null;
+  conversation_id?: string | number | null;
+  sender_id?: string | number | null;
+  created_at?: string | number | Date | null;
+}
+export interface ConversationStateReadState {
+  conversation_id: string | number;
+  user_id?: string | number;
+  last_read_at?: string | null;
+}
+export interface ConversationStateE2EMessage {
+  id?: string | number | null;
+  messageId?: string | number | null;
+  conversationId?: string | number | null;
+  conversation_id?: string | number | null;
+  senderId?: string | number | null;
+  sender_id?: string | number | null;
+  deliveryState?: string | null;
+  direction?: string | null;
+  timestamp?: string | number | null;
+  created_at?: string | Date | null;
+  body?: unknown;
+  media?: { mimeType?: string | null } | null;
+}
+export interface ConversationStateE2EStore {
+  getConversation(conversationId: string, options: { limit: number; expectedUserId: string }): Promise<ConversationStateE2EMessage[] | null | undefined>;
+  getLatestConversationMessage?: (conversationId: string, options: { expectedUserId: string }) => Promise<ConversationStateE2EMessage | null | undefined>;
+}
+export interface ConversationStateOperationResult<T> {
+  ok: boolean;
+  value?: T | null;
+  error?: Error | null;
+}
+export interface ConversationStateRepository {
+  getReadStates(conversationIds: string[], userId: string | number): Promise<ConversationStateOperationResult<ConversationStateReadState[]>>;
+  countUnreadMessages(conversationId: string, userId: string | number, lastReadAt?: string | null): Promise<ConversationStateOperationResult<number>>;
+  getLatestMessage?: (conversationId: string | number) => Promise<ConversationStateOperationResult<ConversationStateMessage | null>>;
+  markRead(payload: {
+    user_id: string | number;
+    conversation_id: string | number;
+    last_read_message_id: string | number;
+    last_read_at: string | number | Date;
+  }): Promise<ConversationStateOperationResult<boolean>>;
+}
+export interface ConversationStateQueryResponse<T> {
+  data: T | null;
+  error: Error | null;
+  count?: number | null;
+}
+export interface ConversationStateQueryBuilder<T> extends PromiseLike<ConversationStateQueryResponse<T>> {
+  select(columns: string, options?: { count?: 'exact'; head?: boolean }): ConversationStateQueryBuilder<T>;
+  in(column: string, values: string[]): ConversationStateQueryBuilder<T>;
+  order(column: string, options: { ascending: boolean }): ConversationStateQueryBuilder<T>;
+  neq(column: string, value: string): ConversationStateQueryBuilder<T>;
+  limit(count: number): ConversationStateQueryBuilder<T>;
+}
+export interface ConversationStateRealtimeChannel {
+  on(event: 'postgres_changes', filter: { event: '*'; schema: 'public'; table: 'chat_messages' | 'conversation_read_state' }, callback: (payload: unknown) => void): ConversationStateRealtimeChannel;
+  subscribe(): ConversationStateRealtimeChannel;
+}
+export interface ConversationStateClient {
+  from<T = unknown>(table: string): ConversationStateQueryBuilder<T>;
+  channel(name: string): ConversationStateRealtimeChannel;
+  removeChannel?: (channel: ConversationStateRealtimeChannel) => Promise<unknown>;
+}
+export interface ConversationStateControllerOptions {
+  repository: ConversationStateRepository;
+  client?: ConversationStateClient | null;
+  getConversations: () => ConversationStateRecord[];
+  getUser: () => { id?: string | number | null } | null;
+  getPreferences?: () => { showRead?: boolean };
+  getE2EMessageStore?: (() => ConversationStateE2EStore | null) | null;
+  getActiveConversation: () => ConversationStateRecord | null;
+  getMessages: () => ConversationStateMessage[];
+  renderList: () => void;
+  logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null;
+  maxConcurrentCounts?: number;
+}
+export interface ConversationStateMessagePayload {
+  eventType?: string;
+  event?: string;
+  new?: ConversationStateMessage;
+  old?: ConversationStateMessage;
+}
+export interface ConversationStateReadStatePayload {
+  new?: ConversationStateReadState;
+  old?: ConversationStateReadState;
+}
+
+function conversationStateErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && error.message) return String(error.message);
+  return String(error);
+}
+
+function timestampValue(value: string | number | Date | null | undefined): number {
+  if (value == null || value === '') return 0;
+  const timestamp = new Date(value instanceof Date ? value.getTime() : value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function isNewerMessage(incomingTime: number, incomingId: string, currentTime: number, currentId: string): boolean {
   if (!Number.isFinite(incomingTime)) return false;
   if (incomingTime > currentTime) return true;
   if (incomingTime < currentTime) return false;
   return !currentId || String(incomingId ?? '').localeCompare(String(currentId)) > 0;
 }
 
-function resultValue(result, fallback) {
+function resultValue<T>(result: ConversationStateOperationResult<T> | null | undefined, fallback: T): T {
   if (!result?.ok) throw result?.error || new Error('Conversation state operation failed');
   return result.value ?? fallback;
 }
 
-function applyLatestMessage(chat, message) {
+function applyLatestMessage(chat: ConversationStateRecord | null | undefined, message: ConversationStateMessage | null | undefined): boolean {
   if (!chat || !message?.created_at) return false;
   const incomingTime = timestampValue(message.created_at);
-  const currentTime = conversationActivityTime(chat);
+  const currentTime = conversationActivityTime(chat as ConversationSummary);
   if (!Number.isFinite(incomingTime)) return false;
   const incomingId = String(message.id ?? '');
   const currentId = String(chat._rimLastMessageId ?? '');
@@ -42,24 +169,6 @@ function applyLatestMessage(chat, message) {
 }
 
 export class ConversationStateController {
-  readonly repository: ConversationStateRepository;
-  readonly client: ConversationStateClient | null;
-  readonly getConversations: () => ConversationStateRecord[];
-  readonly getUser: () => { id?: string | number | null } | null;
-  readonly getPreferences: () => { showRead?: boolean };
-  readonly getE2EMessageStore: (() => ConversationStateE2EStore | null) | null;
-  readonly getActiveConversation: () => ConversationStateRecord | null;
-  readonly getMessages: () => ConversationStateMessage[];
-  readonly renderList: () => void;
-  readonly logger: ConversationStateControllerOptions['logger'];
-  readonly maxConcurrentCounts: number;
-  refreshToken: number;
-  activityRefreshToken: number;
-  messageChannel: ConversationStateRealtimeChannel | null;
-  readStateChannel: ConversationStateRealtimeChannel | null;
-  startedForUser: string | null;
-  realtimeSequence: number;
-  lastMarkedMessageByConversation: Map<string, string>;
   constructor({ repository, client = null, getConversations, getUser, getPreferences = () => ({}), getE2EMessageStore = null, getActiveConversation, getMessages, renderList, logger, maxConcurrentCounts = 6 }: ConversationStateControllerOptions) {
     this.repository = repository;
     this.client = client;
@@ -119,7 +228,7 @@ export class ConversationStateController {
       // previous serial loop added one network round-trip per 200 chats to
       // startup even though all batches are independent.
       const latest = new Map<string, ConversationStateMessage>();
-      const batches = [];
+      const batches: Array<{ ids: string[]; limit: number }> = [];
       for (let offset = 0; offset < ids.length; offset += 200) {
         const batch = ids.slice(offset, offset + 200);
         batches.push({ ids: batch, limit: Math.min(1000, Math.max(100, batch.length * 5)) });
@@ -144,7 +253,7 @@ export class ConversationStateController {
       await Promise.all(batchWorkers);
       if (token !== this.activityRefreshToken || String(this.getUser?.()?.id ?? '') !== userId) return;
 
-      const missingLatestIds = [];
+      const missingLatestIds: string[] = [];
       for (let index = 0; index < batches.length; index += 1) {
         const batch = batches[index];
         const data = batchResults[index] || [];
@@ -277,7 +386,7 @@ export class ConversationStateController {
           const currentTime = timestampValue(chat._rimLastMessageCreatedAt);
           const incomingId = String(latest.messageId || latest.id || '');
           const currentId = String(chat._rimLastMessageId || '');
-          if (!isNewerMessage(Date.parse(createdAt) || 0, incomingId, currentTime, currentId)) continue;
+          if (!isNewerMessage(timestampValue(createdAt), incomingId, currentTime, currentId)) continue;
           chat._rimLastMessageCreatedAt = createdAt;
           const activityWatermark = Math.max(timestampValue(chat.last_message_at), timestampValue(createdAt));
           chat._rimLastMessageAt = activityWatermark ? new Date(activityWatermark).toISOString() : createdAt;
@@ -293,7 +402,7 @@ export class ConversationStateController {
           changed = true;
         } catch (error) {
           this.logger?.warn?.('conversations.secret_preview.local_hydration.failed', {
-            conversationId: String(chat.id), message: conversationStateErrorMessage(error)
+            conversationId: String(chat.id), message: conversationStateErrorMessage(error) || String(error)
           });
         }
       }
