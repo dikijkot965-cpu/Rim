@@ -12,7 +12,7 @@ export interface SessionDocument {
   getElementById?(id: string): SessionElement | null;
 }
 export interface SessionAuth {
-  signOut(options: { readonly scope: 'local' }): PromiseLike<{ readonly error?: unknown | null } | null | undefined>;
+  signOut(options: { readonly scope: 'local' }): PromiseLike<{ readonly error?: unknown | null }>;
   getSession?(): PromiseLike<{
     readonly data?: { readonly session?: unknown | null } | null;
     readonly error?: unknown | null;
