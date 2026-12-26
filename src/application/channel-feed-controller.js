@@ -1256,7 +1256,7 @@ export class ChannelFeedController {
     dialog.setAttribute?.('aria-hidden', 'false');
     this.document?.body?.classList?.add?.('rim-cf-comments-open');
     body.innerHTML = '<div class="rim-cf-comments-loading" role="status">Загружаем комментарии…</div>' + this.#renderCommentForm(postId);
-    dialog.querySelector?.('[data-rim-cf-action="close-comments"]')?.focus?.();
+    dialog.querySelector?.('.rim-cf-comments-close')?.focus?.();
     if (button?.dataset?.loading === '1') return;
     if (button) button.dataset.loading = '1';
     try {
