@@ -1,3 +1,11 @@
+## 2026-12-26 — TypeScript conversation-list controller migration
+
+- Migrated `ConversationListController` to strict TypeScript with explicit conversation/profile, repository, account-state, browser-window and DOM contracts; retained the generated JavaScript ESM compatibility entrypoint.
+- Registered the module in the TypeScript runtime manifest and added a compile-time controller contract.
+- Kept sidebar refresh and cached identity/preview/avatar rendering available when the optional direct-peer lookup temporarily fails.
+- Added regression coverage for stale account snapshots and peer-enrichment transport failures.
+- No SQL/RLS, Edge Function, Signal protocol, E2E cryptography or production configuration changes.
+
 ## 2026-12-26 — TypeScript direct-chat service migration
 
 - Migrated direct-chat discovery/start and compose entrypoints to strict TypeScript with explicit Supabase profile/RPC, user-session, logger and navigation callback contracts.
