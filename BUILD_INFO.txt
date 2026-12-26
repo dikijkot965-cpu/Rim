@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 252 (client source); Android host 4.1.8-android.4
+RIM 4.1.8 — Iteration 253 (client source); Android host 4.1.8-android.4
 
 - Added a standalone Android Gradle application under native/android/app.
 - WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
@@ -13,3 +13,5 @@ RIM 4.1.8 — Iteration 252 (client source); Android host 4.1.8-android.4
 - Direct-message history uses a per-account cache-first timeline; network-backed reactions, attachment URL resolution and read receipts run after the initial message paint.
 - Public profile changes are propagated to connected clients through Supabase Realtime; production publication migration 20261220112534 is applied.
 - Android system navigation colors follow the active RIM theme through the native WebView bridge.
+
+- Iteration 253: BlockListService migrated to strict TypeScript with a generated JavaScript compatibility entrypoint. Supabase errors are normalized into Result failures, duplicate-key retries are idempotent, and profile hydration deduplicates IDs. No RLS/schema or E2E behavior changed.
