@@ -124,7 +124,7 @@ export class ConversationListController {
         list.innerHTML = '<div class="loading">Загрузка...</div>';
       }
     }
-    if (!user?.id) {
+    if (!user?.id || !userId) {
       this.pendingFirstPaintToken = null;
       this.pendingFirstPaintUserId = null;
       if (list) list.innerHTML = '<div class="notice">Не удалось определить пользователя.</div>';
@@ -165,7 +165,7 @@ export class ConversationListController {
       const peerHydration = (async () => {
         try { await this.resolveDirectPeers(result.value, userId, renderToken); }
         catch (error) {
-          this.logger?.warn?.('chat.list.peers.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.peers.failed', { message: (error instanceof Error ? error.message : String(error)) });
         }
       })();
       const activityHydration = (async () => {
@@ -200,7 +200,7 @@ export class ConversationListController {
         this.pendingFirstPaintUserId = null;
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
+      this.logger?.warn?.('conversations.list.load.failed', { message: error instanceof Error ? error.message : String(error) });
       const message = error?.message || String(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
@@ -223,7 +223,7 @@ export class ConversationListController {
     return id == null || id === '' ? null : String(id);
   }
 
-  async paintAvatar(node: any, peer: ConversationListRecord | null, title: string, token: number): Promise<void> {
+  async paintAvatar(node: HTMLElement, peer: ConversationListRecord | null, title: string, token: number): Promise<void> {
     if (!node) return;
     const peerId = peer?.id == null ? '' : String(peer.id);
     const signature = `${peerId}:${peer?.avatar_path || ''}:${peer?.avatar_url || ''}`;
@@ -556,7 +556,7 @@ export class ConversationListController {
     return chat?._rimLastMessageRead === true ? '✓✓' : '✓';
   }
 
-  updateConversationRow(node: any, chat: ConversationListRecord, activeId: string | number | undefined): void {
+  updateConversationRow(node: HTMLElement, chat: ConversationListRecord, activeId: string | number | undefined): void {
     const id = String(chat.id);
     node.dataset.conversationId = id;
     node.dataset.rimEntityKind = chat._rimEntityKind === 'channel' ? 'channel' : 'conversation';
