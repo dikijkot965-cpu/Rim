@@ -25,10 +25,6 @@ function timestampOf(value: unknown): number | null {
   const timestamp = value instanceof Date ? value.getTime() : new Date(value as string | number).getTime();
   return Number.isFinite(timestamp) ? timestamp : null;
 }
-function cssEscape(value: string): string {
-  const escape = globalThis.CSS?.escape;
-  return typeof escape === 'function' ? escape(value) : value.replace(/[^a-zA-Z0-9_-]/g, character => `\\${character}`);
-}
 export function latestPeerReadTimestamp(rows: readonly unknown[] | null | undefined): number | null {
   if (!Array.isArray(rows)) return null;
   return rows.reduce<number | null>((latest, row) => {
@@ -86,9 +82,9 @@ export class ReadReceiptController {
     if (!documentRef) return;
     for (const message of messages) {
       if (message?._rimLocalOnly || !isOwnMessage(message, user.id)) continue;
-      const element = documentRef.querySelector(`.message[data-id="${cssEscape(String(message.id ?? ''))}"]`);
+      const element = Array.from(documentRef.querySelectorAll('.message[data-id]')).find(item => item.getAttribute('data-id') === String(message.id ?? ''));
       const meta = element?.querySelector('.message-meta'); if (!meta) continue;
-      let tick = meta.querySelector('.rim-send-check');
+      let tick = meta.querySelector<HTMLElement>('.rim-send-check');
       if (!tick) { tick = documentRef.createElement('span'); tick.className = 'rim-send-check'; tick.textContent = '✓'; tick.title = 'Отправлено'; meta.append(tick) }
       const read = isMessageRead(message, peerReadAt, enabled);
       tick.textContent = read ? '✓✓' : '✓'; tick.title = read ? 'Прочитано' : 'Отправлено'; tick.setAttribute('aria-label', tick.title);
