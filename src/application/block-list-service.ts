@@ -177,7 +177,7 @@ export class BlockListService {
     }
     const { rows, profiles } = result.value;
     const body = rows.map(row => {
-      const profile = profiles[row.blocked_id] || {};
+      const profile: BlockListProfile = profiles[row.blocked_id] || { id: row.blocked_id };
       const id = this.escape(row.blocked_id);
       const name = this.escape(profile.display_name || profile.username || 'Пользователь');
       const username = this.escape(profile.username || '');
