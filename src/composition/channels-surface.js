@@ -100,7 +100,15 @@ export function bindChannelsSurface({
   });
   container.value('channelSettings', channelSettings);
   win.__RIM_CHANNEL_SETTINGS_OWNED = true;
-  win.rimOpenChannelSettings = () => channelSettings.open();
+  win.rimOpenChannelSettings = async (initialTab = null) => {
+    const result = await channelSettings.open();
+    if (initialTab && result) {
+      const root = doc.querySelector?.('.rim-channel-settings');
+      const tab = root?.querySelector?.('[data-rim-cs-tab="' + String(initialTab).replace(/[^a-z-]/g, '') + '"]');
+      tab?.click?.();
+    }
+    return result;
+  };
   lifecycle?.add?.(() => {
     win.__RIM_CHANNEL_SETTINGS_OWNED = false;
     channelSettings.dispose();
