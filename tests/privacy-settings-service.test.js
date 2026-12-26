@@ -63,3 +63,62 @@ test('saving legacy privacy controls preserves a previously enabled local blur p
   await service.saveFromDom({ showOnline: true, allowForward: true, showRead: true });
   assert.equal(service.readLocal().blurLastMessagePreviews, true);
 });
+
+
+test('readLocal normalizes malformed and non-object persisted values', () => {
+  for (const raw of ['{broken', 'null', '[]', '"text"']) {
+    const service = new PrivacySettingsService({
+      storage: { getItem: () => raw, setItem() {} }
+    });
+    assert.deepEqual(service.readLocal(), {
+      showOnline: true,
+      allowForward: true,
+      showRead: true,
+      blurLastMessagePreviews: false
+    });
+  }
+});
+
+test('missing cloud client keeps the local projection and returns a controlled sync error', async () => {
+  const store = {};
+  const service = new PrivacySettingsService({
+    getUser: () => ({ id: 'u1' }),
+    storage: {
+      getItem: key => store[key] || null,
+      setItem: (key, value) => { store[key] = value; }
+    },
+    notify() {}
+  });
+  const result = await service.saveFromDom({ showOnline: false });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Supabase client/);
+  assert.equal(JSON.parse(store.rim_privacy_preferences_v1).showOnline, false);
+});
+
+test('storage and logger failures do not mask a valid local privacy update', () => {
+  const service = new PrivacySettingsService({
+    storage: { getItem: () => null, setItem() { throw new Error('storage full'); } },
+    logger: { warn() { throw new Error('logger failed'); } }
+  });
+  const result = service.writeLocal({ showOnline: false, allowForward: true, showRead: false });
+  assert.equal(result.showOnline, false);
+  assert.equal(result.showRead, false);
+});
+
+test('profile privacy sync failure reports partial cloud synchronization', async () => {
+  const service = new PrivacySettingsService({
+    client: {
+      from(table) {
+        if (table === 'user_settings') return { upsert: async () => ({ error: null }) };
+        return { update() { return { eq: async () => ({ error: { message: 'profile denied' } }) }; } };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    notify() {}
+  });
+  const result = await service.saveFromDom({ showOnline: false });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.synced, true);
+  assert.equal(result.value.profileSynced, false);
+  assert.match(result.value.warning, /profile denied/);
+});
