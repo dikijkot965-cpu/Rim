@@ -794,6 +794,8 @@ test('channel comment swipe binds pointerdown and pointerup to the same pointer'
 test('channel media URL validation rejects executable and ambiguous schemes', () => {
   assert.equal(sanitizeChannelMediaUrl('https://cdn.example.test/media/photo.webp'), 'https://cdn.example.test/media/photo.webp');
   assert.equal(sanitizeChannelMediaUrl('http://localhost:54321/storage/object'), 'http://localhost:54321/storage/object');
+  assert.equal(sanitizeChannelMediaUrl('http://media.example.test/object'), '');
+  assert.equal(sanitizeChannelMediaUrl('https://media.example.test/object'), 'https://media.example.test/object');
   assert.equal(sanitizeChannelMediaUrl('/storage/channel/photo.webp'), '/storage/channel/photo.webp');
   for (const unsafe of [
     'javascript:alert(1)',
