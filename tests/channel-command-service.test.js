@@ -210,3 +210,49 @@ test('createInvite rejects invalid explicit limits before RPC', async () => {
   assert.equal((await service.createInvite({ maxUses: null, days: 3651 })).ok, false);
   assert.equal(calls, 0);
 });
+
+
+test('setMemberRoleByUsername rejects malformed usernames before profile lookup', async () => {
+  let queries = 0;
+  const service = new ChannelCommandService({
+    client: { from: () => { queries += 1; throw new Error('must not query'); } },
+    getUser: () => ({ id: 'owner' }),
+    getChannel: () => ({ id: 'channel-1' })
+  });
+  for (const username of ['bad name', 'x', 'user<script>', 'user/name']) {
+    const result = await service.setMemberRoleByUsername({ username, role: 'admin' });
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /Username должен содержать/);
+  }
+  assert.equal(queries, 0);
+});
+
+test('moderate enforces mute duration even when prompts are skipped', async () => {
+  let calls = 0;
+  const service = new ChannelCommandService({
+    client: { rpc: async () => { calls += 1; return { error: null }; } },
+    getUser: () => ({ id: 'admin' })
+  });
+  for (const durationHours of [null, 0, -1, 8761, 1.5, '24']) {
+    const result = await service.moderate('channel-1', 'user-2', 'mute', { skipPrompts: true, durationHours });
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, /от 1 до 8760/);
+  }
+  assert.equal(calls, 0);
+});
+
+test('moderation reason is normalized and capped to the database contract', async () => {
+  let rpcArgs = null;
+  const service = new ChannelCommandService({
+    client: { rpc: async (_name, args) => { rpcArgs = args; return { error: null }; } },
+    getUser: () => ({ id: 'admin' })
+  });
+  const result = await service.moderate('channel-1', 'user-2', 'mute', {
+    skipPrompts: true,
+    durationHours: 24,
+    reason: '  ' + 'x'.repeat(700) + '  '
+  });
+  assert.equal(result.ok, true);
+  assert.equal(rpcArgs.p_reason.length, 500);
+  assert.equal(rpcArgs.p_reason, 'x'.repeat(500));
+});
