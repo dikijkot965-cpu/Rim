@@ -56,3 +56,24 @@ test('channel visual overrides remain scoped and do not restyle unrelated chats'
   assert.doesNotMatch(css, /(^|\n)\s*\.chat-head\s*\{/);
   assert.doesNotMatch(css, /(^|\n)\s*\.chat-window\s*\{/);
 });
+
+
+test('every static channel UI class has a rule in the Telegram visual layer', () => {
+  const sources = [
+    '../src/application/channel-feed-controller.js',
+    '../src/application/channel-publication-renderer.ts',
+    '../src/application/channel-media-renderer.ts',
+    '../src/application/channel-settings-controller.js',
+    '../src/application/channel-directory-controller.js'
+  ];
+  const classes = new Set();
+  for (const path of sources) {
+    const source = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+    for (const match of source.matchAll(/class=["'`]([^"'`$]+)["'`]/g)) {
+      for (const name of match[1].split(/\\s+/)) {
+        if (/^(rim-cf|rim-cs|rim-channel|rim-tweb)/.test(name)) classes.add(name);
+      }
+    }
+  }
+  for (const name of classes) assert.ok(css.includes('.' + name), 'Unstyled channel class: ' + name);
+});
