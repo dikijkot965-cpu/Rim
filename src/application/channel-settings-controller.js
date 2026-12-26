@@ -1,4 +1,5 @@
 import { CHANNEL_MEMBER_ROLES } from '../domain/channel.js';
+import { sanitizeChannelMediaUrl } from './channel-feed-input-policy.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -13,7 +14,9 @@ function escapeHtml(value) {
 function formatWhen(value) {
   if (!value) return 'без срока';
   try {
-    return 'до ' + new Date(value).toLocaleString('ru-RU');
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'без срока';
+    return 'до ' + date.toLocaleString('ru-RU');
   } catch {
     return 'без срока';
   }
@@ -24,7 +27,7 @@ export function renderChannelSettingsShell(channel, { canManageRoles = false, ca
   const title = escapeHtml(channel.title || '');
   const description = escapeHtml(channel.description || '');
   const username = escapeHtml(channel.username || '');
-  const avatarUrl = typeof channel.avatar_url === 'string' ? channel.avatar_url.trim() : '';
+  const avatarUrl = sanitizeChannelMediaUrl(channel.avatar_url);
   const avatarMarkup = avatarUrl
     ? `<img src="${escapeHtml(avatarUrl)}" alt="Аватар канала" loading="eager" referrerpolicy="no-referrer">`
     : '<span aria-hidden="true">⚜</span>';
