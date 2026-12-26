@@ -113,3 +113,10 @@ test('comments open in a separate dialog and channel analytics have a dedicated 
   assert.match(controller, /active === 'stats'/);
   assert.match(controller, /data-tab="about" aria-label="Информация"/);
 });
+
+test('channel information is not overloaded with duplicate administration shortcuts', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(controller, /const managerPanel = manager \?/);
+  assert.doesNotMatch(controller, /managerPanelMarkup/);
+  assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+});
