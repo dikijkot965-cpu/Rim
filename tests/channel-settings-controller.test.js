@@ -388,3 +388,15 @@ test('imperial administrator can open channel settings without channel membershi
   assert.match(opened, /data-rim-cs-tab="access"/);
   controller.dispose();
 });
+
+
+test('owner settings expose Telegram Bridge integration controls', () => {
+  const html = renderChannelSettingsShell(
+    { id: 'ch-bridge', owner_id: 'owner', title: 'Bridge channel', is_public: true },
+    { canManageRoles: true, canManageTelegramBridge: true }
+  );
+  assert.match(html, /data-rim-cs-tab="integrations"/);
+  assert.match(html, /class="rim-cs-card rim-cs-telegram-bridge" data-rim-cs-panel="integrations" hidden/);
+  assert.match(html, /id="rimTelegramBridgeSource"/);
+  assert.match(html, /data-rim-cs-action="telegram-bridge-create"/);
+});
