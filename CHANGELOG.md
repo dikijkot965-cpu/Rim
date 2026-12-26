@@ -1,3 +1,10 @@
+## 2026-12-26 — TypeScript conversation-state controller migration
+
+- Migrated `ConversationStateController` to strict TypeScript with explicit conversation/message, repository, local E2E store, Supabase query and Realtime contracts; retained the generated JavaScript ESM compatibility entrypoint.
+- Added a shared timestamp/message-ID ordering rule so equal-timestamp stale E2E events and local-cache hydration cannot regress the sidebar preview.
+- Added regressions for both decrypted realtime projection and local E2E-store hydration, plus a compile-time controller API contract.
+- No SQL/RLS, Signal protocol, Edge Function, or production configuration changes.
+
 ## 2026-12-26 — TypeScript conversation-list controller migration
 
 - Migrated `ConversationListController` to strict TypeScript with explicit conversation/profile, repository, account-state, browser-window and DOM contracts; retained the generated JavaScript ESM compatibility entrypoint.

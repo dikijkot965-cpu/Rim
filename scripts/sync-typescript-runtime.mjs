@@ -22,6 +22,7 @@ const modules = [
   ['src/application/typing-presence-controller.ts', 'src/application/typing-presence-controller.js'],
   ['src/application/conversation-open-service.ts', 'src/application/conversation-open-service.js'],
   ['src/application/conversation-list-controller.ts', 'src/application/conversation-list-controller.js'],
+  ['src/application/conversation-state-controller.ts', 'src/application/conversation-state-controller.js'],
   ['src/application/conversation-shell-controller.ts', 'src/application/conversation-shell-controller.js'],
   ['src/application/own-presence-controller.ts', 'src/application/own-presence-controller.js'],
   ['src/application/connection-status-controller.ts', 'src/application/connection-status-controller.js'],

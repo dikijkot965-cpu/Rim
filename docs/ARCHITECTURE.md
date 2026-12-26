@@ -3,8 +3,9 @@
 ## TypeScript migration snapshot — 2026-12-26
 
 - `ConversationListController` now has a strict TypeScript source module and generated JavaScript ESM compatibility entrypoint. The source contract covers conversation metadata, peer profiles, repository reads, account identity, avatar resolution and browser DOM interactions.
-- The migration manifest currently registers 43 runtime TypeScript modules; two additional `.ts` modules are type-only contracts. The existing runtime inventory contains 187 JavaScript modules, leaving 144 JavaScript-only modules outside the runtime TypeScript manifest. These are file-count metrics, not lines-of-code coverage.
+- The migration manifest currently registers 44 runtime TypeScript modules; two additional `.ts` modules are type-only contracts. The existing runtime inventory contains 187 JavaScript modules, leaving 143 JavaScript-only modules outside the runtime TypeScript manifest. Runtime TypeScript coverage is approximately 23.5% by file count, not lines of code.
 - Conversation-list refresh treats peer identity enrichment as optional: a failed batch lookup is logged while the cached row, message preview and avatar fallback continue to render. Account-bound load sequence checks still discard stale responses.
+- `ConversationStateController` now owns a typed conversation/message/realtime contract. Its shared timestamp-plus-message-ID comparator prevents a delayed E2E event or local-store hydration result with the same timestamp but an older ID from replacing the newer sidebar preview.
 - TypeScript migration remains incremental. Generated `.js` entrypoints are compatibility artifacts; `.ts` files are the source of truth for migrated modules.
 
 
