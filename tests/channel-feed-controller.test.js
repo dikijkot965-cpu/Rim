@@ -829,3 +829,70 @@ test('channel shell starts E2E relay after first feed paint instead of blocking 
   assert.ok(start >= 0 && bind > start && relay > bind);
   assert.doesNotMatch(source.slice(start, bind), /await this\.e2eRuntime\.startIncoming/);
 });
+
+
+test('channel feed renews an expired signed media URL and rerenders the attachment', async () => {
+  const documentRef = createDocument();
+  let signingCalls = 0;
+  const post = {
+    id: 'media-post',
+    author_id: 'owner-1',
+    body: 'Media survives expired URL',
+    created_at: '2026-01-01T00:00:00Z',
+    media_items: [{ kind: 'photo', mime_type: 'image/jpeg', path: 'u1/ch1/photo.jpg', media_url: '' }]
+  };
+  const repository = {
+    getShell: async () => Ok(createShell({ posts: [post] })),
+    signPosts: async posts => {
+      signingCalls += 1;
+      for (const item of posts) {
+        item.media_items = (item.media_items || []).map(media => ({
+          ...media,
+          media_url: 'https://cdn.example.test/refreshed-' + signingCalls + '.jpg'
+        }));
+      }
+      return Ok(posts);
+    },
+    getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+  };
+  const controller = new ChannelFeedController({
+    repository,
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+  await controller.open('ch1');
+  const mediaContainer = { innerHTML: '', isConnected: true };
+  const refreshed = await controller.refreshPostMedia('media-post', mediaContainer);
+  assert.equal(refreshed, true);
+  assert.match(mediaContainer.innerHTML, /refreshed-/);
+  assert.match(mediaContainer.innerHTML, /rim-cf-image-open/);
+  assert.ok(signingCalls >= 1);
+  controller.dispose();
+});
+
+test('channel feed bounds repeated signed media URL refresh attempts', async () => {
+  const documentRef = createDocument();
+  const post = { id: 'broken-media', body: 'post', media_items: [{ kind: 'photo', path: 'missing' }] };
+  let calls = 0;
+  const controller = new ChannelFeedController({
+    repository: {
+      getShell: async () => Ok(createShell({ posts: [post] })),
+      signPosts: async () => { calls += 1; return Err(new Error('storage unavailable')); },
+      getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} })
+    },
+    getUser: () => ({ id: 'u1' }),
+    documentRef,
+    windowRef: {},
+    notify: () => {}
+  });
+  await controller.open('ch1');
+  const mediaContainer = { innerHTML: '', isConnected: true };
+  assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
+  assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
+  assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
+  assert.equal(calls, 2);
+  assert.match(mediaContainer.innerHTML, /Вложение временно недоступно/);
+  controller.dispose();
+});
