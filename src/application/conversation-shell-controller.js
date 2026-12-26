@@ -210,6 +210,10 @@ export class ConversationShellController {
 
   closeMobileShell() {
     if (this.disposed) return;
+    this.clearLongPress();
+    this.headerPointerOrigin = null;
+    this.longPressTriggered = false;
+    this.activeConversation = null;
     this.getEl('app')?.classList?.remove?.('rim-chat-focus');
     this.getEl('chatWindow')?.classList?.remove?.('open', 'mobile-active');
     this.getEl('sidebar')?.classList?.remove?.('mobile-hidden');
