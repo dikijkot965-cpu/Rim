@@ -58,7 +58,7 @@ export class CommunityCreationService {
     memberUsernames = [],
     avatarFile = null
   }: CommunityCreationOptions = {}): Promise<unknown> {
-    if (!KINDS.has(kind)) return Err(new Error('Выберите: группа или канал.'));
+    if (typeof kind !== 'string' || !KINDS.has(kind)) return Err(new Error('Выберите: группа или канал.'));
     if (!VISIBILITIES.has(visibility)) return Err(new Error('Выберите публичный, частный или секретный доступ.'));
     if (kind === 'group') {
       if (!this.groupCommands?.create) return Err(new Error('Сервис создания групп не подключён.'));
