@@ -211,3 +211,68 @@ test('typing input binding uses structural DOM capabilities instead of global co
   await controller.dispose();
   assert.equal(listeners.size, 0);
 });
+
+
+test('binding an invalid or absent conversation releases the previous channel', async () => {
+  const client = createClient();
+  const controller = new TypingPresenceController({
+    client, getUser: () => ({ id: 'u1' }), setStatus() {},
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  assert.equal(client.channels.length, 1);
+  assert.equal(await controller.bind(null), false);
+  assert.equal(client.channels.length, 0);
+  assert.equal(controller.activeConversationId, null);
+  assert.equal(controller.activeUserId, null);
+  await controller.dispose();
+});
+
+test('same conversation is rebound after account identity changes', async () => {
+  const client = createClient();
+  let userId = 'u1';
+  const sent = [];
+  const statuses = [];
+  const controller = new TypingPresenceController({
+    client, getUser: () => ({ id: userId }), setStatus: value => statuses.push(value),
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  const oldChannel = client.channels[0];
+  const oldHandler = oldChannel.handlers[0].handler;
+  userId = 'u2';
+  await controller.bind({ id: 'c1', type: 'group' });
+  assert.equal(client.channels.length, 1);
+  assert.notEqual(client.channels[0], oldChannel);
+  oldHandler({ payload: { user_id: 'peer', is_typing: true } });
+  assert.deepEqual(statuses, []);
+  client.channels[0].send = payload => { sent.push(payload); return Promise.resolve(); };
+  controller.sendTyping(true);
+  assert.equal(sent[0].payload.user_id, 'u2');
+  await controller.dispose();
+});
+
+test('malformed peer identities are ignored by typing broadcasts', async () => {
+  const client = createClient();
+  const statuses = [];
+  const controller = new TypingPresenceController({
+    client, getUser: () => ({ id: 'u1' }), setStatus: value => statuses.push(value),
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  const handler = client.channels[0].handlers[0].handler;
+  handler({ payload: { user_id: {}, is_typing: true } });
+  handler({ payload: { user_id: '', is_typing: true } });
+  handler({ payload: { user_id: 'u1', is_typing: true } });
+  assert.deepEqual(statuses, []);
+  await controller.dispose();
+});
+
+test('typing input cleanup tolerates non-removable structural input nodes', async () => {
+  const controller = new TypingPresenceController({
+    getUser: () => ({ id: 'u1' }), setStatus() {},
+    documentRef: { getElementById() { return { value: '', addEventListener() {} }; } }
+  });
+  assert.doesNotThrow(() => controller.bindInput());
+  await assert.doesNotReject(controller.dispose());
+});
