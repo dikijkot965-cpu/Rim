@@ -714,7 +714,7 @@ export class MessageListRenderer {
   }
 
   #cachedProfiles(ids: Array<string | number | null | undefined>): Record<string, MessageRendererProfile> {
-    const result = {};
+    const result: Record<string, MessageRendererProfile> = {};
     const now = Date.now();
     for (const id of new Set((ids || []).filter(Boolean).map(String))) {
       const cached = this.profileCache.get(id);
