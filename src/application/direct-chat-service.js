@@ -32,8 +32,12 @@ export class DirectChatService {
     finally { this.inFlight.delete(key); }
   }
 
+  #isCurrentUser(userId) {
+    return String(this.getUser?.()?.id ?? '') === String(userId);
+  }
+
   async findByUsername(username) {
-    const name = String(username ?? '').trim().replace(/^@/, '');
+    const name = String(username ?? '').trim().replace(/^@/, '').toLowerCase();
     if (!name) return Err(new Error('Укажите username.'));
 
     return this.exclusive(`find:${name}`, async () => {
@@ -62,13 +66,17 @@ export class DirectChatService {
   async startSecretWith(userId) {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
-    if (!userId || String(userId) === String(user.id)) return Err(new Error('Нельзя создать секретный чат с самим собой.'));
-    return this.exclusive(`secret:${userId}`, async () => {
-      const { data, error } = await this.client.rpc('rim_create_secret_direct_chat', { p_other_user: userId });
+    const currentUserId = String(user.id);
+    const targetUserId = String(userId ?? '');
+    if (!targetUserId || targetUserId === currentUserId) return Err(new Error('Нельзя создать секретный чат с самим собой.'));
+    return this.exclusive(`secret:${currentUserId}:${targetUserId}`, async () => {
+      const { data, error } = await this.client.rpc('rim_create_secret_direct_chat', { p_other_user: targetUserId });
       if (error) return Err(error);
+      if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
       const conversationId = typeof data === 'string' ? data : data?.id;
-      if (!conversationId) return Err(new Error('Supabase не вернул ID секретного диалога.'));
+      if (typeof conversationId !== 'string' || !conversationId.trim()) return Err(new Error('Supabase не вернул ID секретного диалога.'));
       await this.reloadConversations();
+      if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
       await this.openConversation(conversationId);
       return Ok(conversationId);
     });
@@ -77,16 +85,21 @@ export class DirectChatService {
   async startWith(userId) {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
-    if (!userId) return Err(new Error('Не указан пользователь.'));
-    if (String(userId) === String(user.id)) return Err(new Error('Нельзя начать чат с самим собой.'));
+    const currentUserId = String(user.id);
+    const targetUserId = String(userId ?? '');
+    if (!targetUserId) return Err(new Error('Не указан пользователь.'));
+    if (targetUserId === currentUserId) return Err(new Error('Нельзя начать чат с самим собой.'));
 
-    return this.exclusive(`start:${userId}`, async () => {
-      const { data, error } = await this.client.rpc('start_direct_chat', { other_user: userId });
+    return this.exclusive(`start:${currentUserId}:${targetUserId}`, async () => {
+      const { data, error } = await this.client.rpc('start_direct_chat', { other_user: targetUserId });
       if (error) return Err(error);
+      if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
       const conversationId = typeof data === 'string' ? data : data?.id;
+      if (typeof conversationId !== 'string' || !conversationId.trim()) return Err(new Error('Supabase не вернул ID диалога.'));
       await this.reloadConversations();
-      if (conversationId) await this.openConversation(conversationId);
-      return Ok(conversationId || data);
+      if (!this.#isCurrentUser(currentUserId)) return Err(new Error('Сеанс пользователя изменился. Повторите операцию.'));
+      await this.openConversation(conversationId);
+      return Ok(conversationId);
     });
   }
 }

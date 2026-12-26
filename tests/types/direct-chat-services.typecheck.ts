@@ -1,0 +1,11 @@
+import { DirectChatService } from '../../src/application/direct-chat-service.ts';
+import { ComposeChatService } from '../../src/application/compose-chat-service.ts';
+import type { ChatServiceClient } from '../../src/domain/chat-service-contracts.ts';
+import type { Result } from '../../src/core/result.js';
+declare const client: ChatServiceClient;
+const direct = new DirectChatService({ client, getUser: () => ({ id: 'user-a' }) });
+const directResult: Promise<Result<string, unknown>> = direct.startWith('user-b');
+const compose = new ComposeChatService({ client, getUser: () => ({ id: 'user-a' }), prompt: () => null });
+const composeResult: Promise<Result<string | { readonly cancelled: true }, unknown>> = compose.newDirect();
+void directResult;
+void composeResult;

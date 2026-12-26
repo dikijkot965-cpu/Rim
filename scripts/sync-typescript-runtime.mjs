@@ -31,6 +31,8 @@ const modules = [
   ['src/application/session-lifecycle-service.ts', 'src/application/session-lifecycle-service.js'],
   ['src/application/auth-form-controller.ts', 'src/application/auth-form-controller.js'],
   ['src/application/auth-entrypoint.ts', 'src/application/auth-entrypoint.js'],
+  ['src/application/direct-chat-service.ts', 'src/application/direct-chat-service.js'],
+  ['src/application/compose-chat-service.ts', 'src/application/compose-chat-service.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],

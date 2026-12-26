@@ -369,3 +369,14 @@ The message mutation application boundary now has a TypeScript source at `src/ap
 - Added declaration contracts for the existing credential validator, Telegram Auth service and recovery-code service.
 - Preserved existing email, registration, password-reset, recovery, Telegram and Google flows; no provider configuration, SQL/RLS, Edge Function or token protocol changes.
 - Added regression coverage for logger failure during current-user mirroring and Google OAuth responses that omit the redirect URL.
+
+
+## TypeScript direct-chat services checkpoint — 2026-12-26
+
+- Added authoritative TypeScript implementations for `DirectChatService` and `ComposeChatService`, with generated JavaScript ESM compatibility entrypoints.
+- Added shared type-only contracts for Supabase profile queries/RPC, user identity and logging, plus the username-validator declaration.
+- Added account-switch guards before post-RPC reload/navigation and scoped in-flight operation keys by initiating account.
+- Direct and secret direct creation now reject missing conversation IDs instead of returning success with an unusable payload.
+- Added runtime regressions for missing IDs, account switches during profile/RPC awaits and normalized username lookup.
+- No SQL/RLS, Edge Function, E2E cryptography or Signal protocol changes.
+- Current inventory before this slice: 40 runtime TypeScript modules and 147 JavaScript-only modules; after integration: 42 runtime TypeScript modules and 145 JavaScript-only modules (one additional type-only contracts file).

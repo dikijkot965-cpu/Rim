@@ -261,3 +261,12 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Supabase Auth methods, browser Window globals, DOM inputs/buttons, logging and app-bootstrap callbacks are represented by explicit ports. Existing provider-specific protocols remain in `TelegramAuthService` and `RecoveryCodesService`.
 - Credential validator, Telegram and recovery JavaScript modules expose declaration contracts; the declarations do not replace runtime validation of credentials, OIDC state/PKCE, recovery secrets or server responses.
 - The generated JavaScript ESM entrypoint remains the runtime compatibility surface. This migration does not change Supabase configuration, database/RLS, Signal or token wire formats.
+
+
+## TypeScript direct-chat application boundary
+
+- `src/application/direct-chat-service.ts` owns username profile lookup, signed-avatar URL enrichment and the start-direct/secret-direct RPC boundary.
+- `src/application/compose-chat-service.ts` owns user-prompted direct and secret-direct creation orchestration. Both consume shared typed profile-query/RPC ports from `src/domain/chat-service-contracts.ts`.
+- Account identity is captured before asynchronous lookup/RPC work and revalidated before conversation reload/navigation. Idempotency keys include the initiating account, so one account's pending operation does not block another account's equivalent action.
+- A successful RPC response without a non-empty conversation ID is an error, not a successful no-op. Existing Supabase RPC names and argument shapes are unchanged.
+- These types describe trusted adapters only; Supabase authorization and runtime validation remain authoritative.
