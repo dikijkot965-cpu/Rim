@@ -267,7 +267,7 @@ test('channel settings reject unsafe avatar schemes and preserve the fallback av
     avatar_url: 'javascript:alert(1)',
     is_public: true
   });
-  assert.match(html, /<span aria-hidden="true">⚜<\\/span>/);
+  assert.ok(html.includes('<span aria-hidden="true">⚜</span>'));
   assert.doesNotMatch(html, /javascript:alert/);
   assert.doesNotMatch(html, /<img[^>]+src="javascript:/);
 });
