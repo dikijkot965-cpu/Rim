@@ -217,3 +217,34 @@ test('concurrent push subscribe clicks share one browser and server registration
   assert.equal(browserSubscriptions, 1);
   assert.deepEqual(actions, ['public_key', 'subscribe']);
 });
+
+
+test('notification modal listeners move with replaced roots and dispose cleanly', async () => {
+  let firstRemoved = 0;
+  let secondRemoved = 0;
+  const first = { addEventListener() {}, removeEventListener() { firstRemoved += 1; } };
+  const second = { addEventListener() {}, removeEventListener() { secondRemoved += 1; } };
+  let root = first;
+  const document = { getElementById: id => id === 'modalRoot' ? root : null };
+  const service = new NotificationPreferencesService({
+    client: { from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: {}, error: null }) }; } },
+    getUser: () => ({ id: 'u1' }),
+    documentRef: document,
+    showModal() {},
+    windowRef: { document }
+  });
+  await service.open();
+  root = second;
+  await service.open();
+  assert.equal(firstRemoved, 1);
+  service.dispose();
+  assert.equal(secondRemoved, 1);
+});
+
+test('notification service returns controlled errors when the Supabase client is absent', async () => {
+  const service = new NotificationPreferencesService({ getUser: () => ({ id: 'u1' }) });
+  assert.equal((await service.open()).ok, false);
+  assert.equal((await service.subscribePush()).ok, false);
+  assert.equal((await service.unsubscribePush()).ok, false);
+  assert.equal((await service.saveFromDom({ messages_enabled: true })).ok, false);
+});
