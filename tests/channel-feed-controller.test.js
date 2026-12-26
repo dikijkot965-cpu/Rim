@@ -894,7 +894,11 @@ test('channel feed bounds repeated signed media URL refresh attempts', async () 
   assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
   assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
   assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
-  assert.equal(calls, 2);
+  // One initial signing attempt runs after the first paint; the controller
+  // then allows exactly two bounded refresh attempts for the expired URL.
+  assert.equal(calls, 3);
+  assert.equal(await controller.refreshPostMedia('broken-media', mediaContainer), false);
+  assert.equal(calls, 3);
   assert.match(mediaContainer.innerHTML, /Вложение временно недоступно/);
   controller.dispose();
 });
