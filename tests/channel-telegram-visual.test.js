@@ -85,9 +85,13 @@ test('channel themes follow every selectable application theme', () => {
   }
 });
 
-test('admin tools are restored while inactive panels keep their hidden state', () => {
-  assert.match(css, /#rimChannelFull \.rim-cf-admin-panel-host,\s*#rimChannelFull \.rim-cf-admin-panel\s*\{\s*display:block!important/);
-  assert.match(css, /\.rim-cf-admin-panel\[hidden\][\s\S]*display:none!important/);
+test('channel management remains in dedicated settings and management sections', () => {
+  assert.match(css, /\.rim-channel-settings \.rim-cs-tabs/);
+  assert.match(css, /\.rim-channel-settings \.rim-cs-card/);
+  assert.match(css, /#rimChannelFull \.rim-cf-stats-page/);
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /active === 'stats'/);
+  assert.doesNotMatch(controller, /rim-cf-admin-panel/);
 });
 
 test('channel composer is compact and section tabs are no longer pinned to the main timeline', () => {
