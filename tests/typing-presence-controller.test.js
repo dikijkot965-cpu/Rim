@@ -323,3 +323,20 @@ test('unbind emits a final typing=false event and clears the peer status', async
   assert.equal(client.channels.length, 0);
   await controller.dispose();
 });
+
+
+test('resolved Realtime transport failures are reported even when send does not reject', async () => {
+  const warnings = [];
+  const client = createClient();
+  const controller = new TypingPresenceController({
+    client, getUser: () => ({ id: 'u1' }), setStatus() {},
+    logger: { warn(event, context) { warnings.push({ event, context }); } },
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  client.channels[0].send = () => Promise.resolve('timed out');
+  controller.sendTyping(true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(warnings.some(row => row.event === 'typing.broadcast.failed' && row.context.status === 'timed out'));
+  await controller.dispose();
+});
