@@ -20,6 +20,9 @@ test('renders complete publication cards with author, media, counts and comment 
   assert.match(html, /Автор/);
   assert.match(html, /data-rim-cf-action="comments"/);
   assert.match(html, /data-emoji="🔥">🔥<span>2<\/span>/);
+  assert.doesNotMatch(html, /data-emoji="👍"|data-emoji="❤️"|data-emoji="👏"|data-emoji="🎉"/);
+  assert.match(html, /data-comment-count="0"/);
+  assert.doesNotMatch(html, /class="rim-cf-comments"|class="rim-cf-comment-form"/);
   assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>bad/);
 });
@@ -40,7 +43,7 @@ test('E2E posts do not expose plaintext reaction or comment actions', () => {
   });
   assert.doesNotMatch(html, /data-rim-cf-action="react"/);
   assert.doesNotMatch(html, /data-rim-cf-action="comments"/);
-  assert.match(html, /Комментарии для E2E-публикаций недоступны/);
+  assert.doesNotMatch(html, /rim-cf-comment-toggle|rim-cf-comment-form/);
 });
 
 test('escapes reaction emoji attributes and preserves date separators', () => {
@@ -86,4 +89,18 @@ test('malformed post and reaction rows are ignored without crashing the feed', (
   assert.doesNotMatch(html, /undefined|NaN/);
   assert.equal(renderChannelPublicationList({ posts: { not: 'an array' } }).includes('Публикаций пока нет'), true);
   assert.equal(renderChannelPublicationList(null).includes('Публикаций пока нет'), true);
+});
+
+test('reaction row only renders reactions that users actually selected', () => {
+  const html = renderChannelPublicationList({ channel, posts: [{ id: 'post-reactions', body: 'No reactions yet', created_at: '2026-12-20T10:00:00Z' }] });
+  assert.match(html, /class="rim-cf-reaction-more"/);
+  assert.doesNotMatch(html, /data-rim-cf-action="react" data-post-id="post-reactions"/);
+  assert.doesNotMatch(html, /data-emoji="👍"|data-emoji="❤️"|data-emoji="🔥"|data-emoji="👏"|data-emoji="🎉"/);
+});
+
+test('comment affordance is a compact entry point and never embeds the discussion in the feed card', () => {
+  const html = renderChannelPublicationList({ channel, posts: [{ id: 'post-comments', body: 'Post', created_at: '2026-12-20T10:00:00Z' }] });
+  assert.match(html, /class="rim-cf-comment-toggle"/);
+  assert.match(html, /data-rim-cf-action="comments"/);
+  assert.doesNotMatch(html, /class="rim-cf-comments"|class="rim-cf-comment-form"/);
 });
