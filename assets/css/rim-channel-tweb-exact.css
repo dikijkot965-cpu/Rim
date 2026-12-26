@@ -911,3 +911,70 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
   #rimChannelFull .rim-cf-back { display:none!important; }
   #rimChannelFull .rim-cf-head-avatar { margin-left:6px!important; }
 }
+
+
+/* TWeb-style creation and invite dialogs, including the adapted new-channel form. */
+.rim-tweb-channel-create {
+  width:min(100%,480px)!important;
+  max-height:min(88dvh,760px)!important;
+  overflow:auto!important;
+  padding:18px!important;
+  border:0!important;
+  border-radius:12px!important;
+  color:var(--rim-tg-text)!important;
+  background:var(--rim-tg-panel)!important;
+  font-family:Roboto,"Helvetica Neue",Arial,sans-serif!important;
+}
+.rim-tweb-channel-create .modal-title,
+.rim-tweb-channel-create h2 {
+  margin:0 0 7px!important;color:var(--rim-tg-text)!important;
+  font-size:17px!important;font-weight:600!important;
+}
+.rim-tweb-channel-create p,
+.rim-tweb-channel-create .rim-tweb-create-hint {
+  color:var(--rim-tg-secondary)!important;font-size:12px!important;line-height:1.45!important;
+}
+.rim-tweb-channel-create label {
+  display:block!important;margin:13px 0 5px!important;
+  color:var(--rim-tg-secondary)!important;font-size:12px!important;
+}
+.rim-tweb-channel-create .field,
+.rim-tweb-channel-create input.field,
+.rim-tweb-channel-create textarea.field {
+  width:100%!important;min-height:42px!important;padding:10px 12px!important;
+  border:1px solid var(--rim-tg-border)!important;border-radius:8px!important;
+  color:var(--rim-tg-text)!important;background:var(--rim-tg-input)!important;
+  font-size:13px!important;box-shadow:none!important;
+}
+.rim-tweb-channel-create textarea.field { min-height:82px!important;resize:vertical!important; }
+.rim-tweb-channel-create .rim-tweb-create-avatar {
+  width:72px!important;height:72px!important;flex-basis:72px!important;
+  border:0!important;border-radius:50%!important;color:#fff!important;background:#6b9fbe!important;
+}
+.rim-tweb-channel-create .rim-tweb-create-privacy {
+  margin:14px 0!important;padding:10px 12px!important;
+  border:1px solid var(--rim-tg-border)!important;border-radius:9px!important;
+}
+.rim-tweb-channel-create .rim-tweb-create-privacy legend {
+  padding:0 5px!important;color:var(--rim-tg-secondary)!important;font-size:11px!important;
+}
+.rim-tweb-channel-create .rim-tweb-create-privacy label,
+.rim-tweb-channel-create .rim-tweb-create-e2e {
+  display:flex!important;align-items:center!important;gap:9px!important;
+  margin:8px 0!important;color:var(--rim-tg-text)!important;font-size:13px!important;
+}
+.rim-tweb-channel-create input[type="radio"],
+.rim-tweb-channel-create input[type="checkbox"] { width:17px;height:17px;accent-color:var(--rim-tg-blue); }
+.rim-tweb-channel-create footer {
+  display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:18px!important;
+}
+.rim-tweb-channel-create footer button {
+  min-height:38px!important;padding:0 16px!important;border:0!important;border-radius:8px!important;
+  font-size:13px!important;font-weight:600!important;
+}
+.rim-tweb-channel-create footer .primary-btn { color:#fff!important;background:var(--rim-tg-blue)!important; }
+.rim-tweb-channel-create footer .action-btn { color:var(--rim-tg-blue)!important;background:var(--rim-tg-chip)!important; }
+.rim-tweb-create-error { color:#df4b4b!important;font-size:12px!important; }
+@media(max-width:600px) {
+  .rim-tweb-channel-create { width:100%!important;max-height:90dvh!important;padding:16px!important;border-radius:12px 12px 0 0!important; }
+}
