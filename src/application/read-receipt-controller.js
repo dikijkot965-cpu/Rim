@@ -1,5 +1,13 @@
 function isRecord(value) { return typeof value === 'object' && value !== null; }
 function timestampOf(value) { if (value === null || value === undefined || value === '') return null; const timestamp = new Date(value).getTime(); return Number.isFinite(timestamp) ? timestamp : null; }
+export function latestPeerReadTimestamp(rows) {
+  if (!Array.isArray(rows)) return null;
+  return rows.reduce((latest, row) => {
+    if (!isRecord(row)) return latest;
+    const value = timestampOf(row.last_read_at);
+    return value !== null && (latest === null || value > latest) ? value : latest;
+  }, null);
+}
 export function isOwnMessage(message, userId) { return userId != null && message?.sender_id != null && String(message.sender_id) === String(userId); }
 export function isMessageRead(message, peerReadAt, enabled = true) {
   if (!enabled || peerReadAt === null || !Number.isFinite(peerReadAt)) return false;
@@ -30,7 +38,7 @@ export class ReadReceiptController {
       if (message?._rimLocalOnly || !isOwnMessage(message, user.id)) continue;
       const element = Array.from(documentRef.querySelectorAll('.message[data-id]')).find(item => item.getAttribute('data-id') === String(message.id ?? '')), meta = element?.querySelector('.message-meta');
       if (!meta) continue;
-      let tick = meta.querySelector<HTMLElement>('.rim-send-check');
+      let tick = meta.querySelector('.rim-send-check');
       if (!tick) { tick = documentRef.createElement('span'); tick.className = 'rim-send-check'; tick.textContent = '✓'; tick.title = 'Отправлено'; meta.append(tick) }
       const read = isMessageRead(message, peerReadAt, enabled);
       tick.textContent = read ? '✓✓' : '✓'; tick.title = read ? 'Прочитано' : 'Отправлено'; tick.setAttribute('aria-label', tick.title); meta.querySelector('.rim-read-check')?.remove();
