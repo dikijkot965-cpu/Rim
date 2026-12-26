@@ -2,8 +2,8 @@
 
 > Living engineering charter for turning RIM (Русский Императорский Мессенджер) into a dependable, secure, maintainable application. This document describes intended architecture and acceptance criteria; it is not a claim that every item is already implemented.
 
-**Status baseline:** 2026-12-25  
-**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 26 strict TypeScript runtime modules plus three shared `.d.ts` declaration files and 189 committed JavaScript runtime files. The sync manifest covers all 26 TypeScript runtime modules and generates their JavaScript ESM compatibility entrypoints before tests/builds. The remaining 163 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
+**Status baseline:** 2026-12-26  
+**Current code posture:** RIM is in a staged JavaScript/TypeScript transition. The `src/` tree contains 31 strict TypeScript runtime modules plus three shared `.d.ts` declaration files and 189 committed JavaScript runtime files. The sync manifest covers all 31 TypeScript runtime modules and generates their JavaScript ESM compatibility entrypoints before tests/builds. The remaining 158 JavaScript-only modules are not yet covered by strict TypeScript. This is an incremental typed foundation, not project-wide type safety.  
 **Current production posture:** the repository retains its Supabase-backed services, Signal-based E2E subsystem and Cloudflare static build. E2E reactions and cross-scope forwarding remain incomplete. Production deployment is a separate, explicitly authorized operation.
 
 ## 1. Product principles
@@ -41,6 +41,8 @@ Avoid importing infrastructure from domain/application. Avoid adding new `window
 Each feature owns its domain contracts, application services, infrastructure adapters, UI composition, and tests. Cross-feature calls go through explicit application interfaces or typed events—not direct DOM mutation or shared mutable globals.
 
 ## 3. TypeScript migration programme
+
+**2026-12-26 checkpoint:** The strict runtime manifest covers 31 modules, including own-presence heartbeat, conversation shell/open/navigation, typing, read receipts, message commands/outbox/search/timeline, forwarding, pinned messages, and channel feed/policy modules. Remaining work should prioritize high-risk application boundaries and stale-session regressions.
 
 ### Goals
 
