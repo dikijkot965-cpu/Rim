@@ -91,7 +91,8 @@ test('channel management remains in dedicated settings and management sections',
   assert.match(css, /#rimChannelFull \.rim-cf-stats-page/);
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'stats'/);
-  assert.doesNotMatch(controller, /rim-cf-admin-panel/);
+  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+  assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
 });
 
 test('channel composer is compact and section tabs are no longer pinned to the main timeline', () => {
@@ -135,5 +136,5 @@ test('all supported account themes map to a channel palette and composer stays o
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /rows="1"/);
   assert.match(controller, /rim-cf-composer-row/);
-  assert.doesNotMatch(controller, /managerPanelHtml|rim-cf-admin-panel/);
+  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
 });
