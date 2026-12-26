@@ -1,11 +1,15 @@
 import {
   PrivacySettingsService,
   type PrivacyClient,
-  type PrivacySettingsOptions
+  type PrivacySettingsOptions,
+  type UserSettingsTable,
+  type ProfilesTable
 } from '../src/application/privacy-settings-service.js';
 
-const client: PrivacyClient = {
-  from(table) {
+class FakePrivacyClient implements PrivacyClient {
+  from(table: 'user_settings'): UserSettingsTable;
+  from(table: 'profiles'): ProfilesTable;
+  from(table: 'user_settings' | 'profiles'): UserSettingsTable | ProfilesTable {
     if (table === 'user_settings') {
       return { async upsert(_payload) { return { error: null }; } };
     }
@@ -15,9 +19,9 @@ const client: PrivacyClient = {
       }
     };
   }
-};
+}
 const options: PrivacySettingsOptions = {
-  client,
+  client: new FakePrivacyClient(),
   getUser: () => ({ id: 'user-1' }),
   getTheme: () => 'dark',
   getLanguage: () => 'ru'
