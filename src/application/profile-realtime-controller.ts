@@ -64,7 +64,7 @@ interface ProfileRealtimeControllerOptions {
     profile: Profile,
     fallback: string,
     sequence: number
-  ) => Promise<void> | void;
+  ) => Promise<void> | void | null;
   getHeaderSequence?: () => number;
   documentRef?: Pick<Document, 'getElementById'>;
   windowRef?: ProfileRealtimeWindow;
