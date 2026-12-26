@@ -250,7 +250,12 @@ export class ConversationListController {
     const user = this.getUser?.();
     if (!user?.id || !conversations.length) return;
     const userId = String(user.id);
-    if (resolvePeers) await this.resolveDirectPeers(conversations, userId, token);
+    if (resolvePeers) {
+      try { await this.resolveDirectPeers(conversations, userId, token); }
+      catch (error) {
+        this.logger?.warn?.('chat.list.peers.failed', { message: conversationListErrorMessage(error) });
+      }
+    }
     if (token !== this.renderToken || String(this.getUser?.()?.id ?? '') !== userId) return;
     const list = this.document.getElementById('chatList');
     if (!list) return;
