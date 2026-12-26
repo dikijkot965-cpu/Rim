@@ -7,6 +7,7 @@ import { ChannelDirectoryController } from '../application/channel-directory-con
 import { ChannelFeedController } from '../application/channel-feed-controller.js';
 import { ChannelSettingsController } from '../application/channel-settings-controller.js';
 import { ChannelCommandService } from '../application/channel-command-service.js';
+import { ChannelCreateController } from '../application/channel-create-controller.js';
 import { createChannelPlaintextGate } from '../application/channel-plaintext-policy.js';
 
 function reportChannelCommand(result, { notify, logger } = {}) {
@@ -122,6 +123,32 @@ export function bindChannelsSurface({
   });
   container.value('channelCommands', channelCommands);
 
+  // TWeb's new-channel flow is adapted to the RIM command boundary; all
+  // persistence remains inside rim_create_channel and its RLS-protected RPC.
+  const channelCreate = new ChannelCreateController({
+    commands: channelCommands,
+    documentRef: doc,
+    windowRef: win,
+    notify
+  });
+  container.value('channelCreate', channelCreate);
+  win.rimOpenCreateChannel = () => channelCreate.open();
+  const mountChannelCreate = () => channelCreate.mount();
+  if (!mountChannelCreate()) {
+    doc.addEventListener?.('DOMContentLoaded', mountChannelCreate, { once: true });
+  }
+  const loadChannelsBeforeCreateMount = win.loadChannels;
+  win.loadChannels = async () => {
+    const result = await loadChannelsBeforeCreateMount?.();
+    mountChannelCreate();
+    return result;
+  };
+  lifecycle?.add?.(() => {
+    doc.removeEventListener?.('DOMContentLoaded', mountChannelCreate);
+    channelCreate.dispose();
+    if (win.rimOpenCreateChannel) delete win.rimOpenCreateChannel;
+  });
+
   const report = result => reportChannelCommand(result, { notify, logger });
   win.rimJoinChannel = async id => {
     const result = report(await channelCommands.join(id));
@@ -206,6 +233,7 @@ export function bindChannelsSurface({
     channelDirectory,
     channelFeed,
     channelSettings,
-    channelCommands
+    channelCommands,
+    channelCreate
   };
 }
