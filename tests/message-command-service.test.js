@@ -807,3 +807,61 @@ test('targeted text send validates target and enforces the per-chat send policy'
   assert.equal((await service.sendTextToConversation('x', { id: 'bad', type: 'channel' })).ok, false);
   assert.equal((await service.sendTextToConversation('x', { id: 'private-group', type: 'group' })).ok, false);
 });
+
+
+test('edit and delete refresh the message timeline instead of only refreshing reactions', async () => {
+  const { service, state } = fixture({ refreshReactions: async () => {} });
+  assert.equal((await service.edit('m1', 'edited')).ok, true);
+  assert.equal((await service.remove('m1')).ok, true);
+  assert.equal(state.reloads, 2);
+  assert.equal(state.reactionRefreshes, 0);
+});
+
+test('completed edit, delete and reaction mutations do not refresh a newly selected conversation', async () => {
+  const { service, state } = fixture({
+    update: async () => {
+      state.conversation = { id: 'conversation-2', type: 'group' };
+      return Ok({ id: 'm1' });
+    },
+    remove: async () => {
+      state.conversation = { id: 'conversation-2', type: 'group' };
+      return Ok({ id: 'm1' });
+    },
+    react: async () => {
+      state.conversation = { id: 'conversation-2', type: 'group' };
+      return Ok({ active: true });
+    },
+    refreshReactions: async () => {}
+  });
+  assert.equal((await service.edit('m1', 'edited')).ok, true);
+  assert.equal(state.reloads, 0);
+  assert.equal(state.reactionRefreshes, 0);
+
+  state.conversation = { id: 'conversation-1', type: 'group', is_private: false };
+  assert.equal((await service.remove('m1')).ok, true);
+  assert.equal(state.reloads, 0);
+  assert.equal(state.reactionRefreshes, 0);
+
+  state.conversation = { id: 'conversation-1', type: 'group', is_private: false };
+  assert.equal((await service.react('m1', '⚜')).ok, true);
+  assert.equal(state.reloads, 0);
+  assert.equal(state.reactionRefreshes, 0);
+});
+
+
+test('sticker send is cancelled when the authenticated account changes during E2E preflight', async () => {
+  let state;
+  const { service, state: fixtureState } = fixture({
+    e2eScopeRepository: {
+      async getScope() {
+        state.user = { id: 'user-2' };
+        return Ok({ enabled: false });
+      }
+    }
+  });
+  state = fixtureState;
+  const result = await service.sendSticker('⚜');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Аккаунт изменился во время подготовки отправки/);
+  assert.equal(state.inserted.length, 0);
+});
