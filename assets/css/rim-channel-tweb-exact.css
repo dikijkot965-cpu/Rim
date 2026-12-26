@@ -1178,3 +1178,21 @@ body[data-theme="dark"] #rimChannelFull .rim-cf-post-meta { color:#91a0ad!import
   .rim-channel-settings .rim-cs-member-row { align-items:flex-start!important;flex-direction:column!important; }
   .rim-channel-settings .rim-cs-telegram-bridge-row { align-items:flex-start;flex-direction:column; }
 }
+
+
+/* Small states and secondary controls not present in every channel. */
+#rimChannelFull .rim-cf-feed-state {
+  width:min(100%,680px)!important;margin:8px auto!important;padding:7px 10px!important;
+  color:var(--rim-tg-secondary)!important;font-size:11px!important;text-align:center!important;
+}
+#rimChannelFull .rim-cf-post-channel-label { color:var(--rim-tg-secondary);font-size:11px; }
+#rimChannelFull .rim-cf-search-trigger { flex:0 0 40px!important; }
+.rim-channel-empty {
+  margin:12px 0!important;padding:24px 14px!important;border:0!important;border-radius:10px!important;
+  color:var(--rim-tg-secondary)!important;background:var(--rim-tg-panel)!important;text-align:center!important;
+  font-size:13px!important;
+}
+.rim-channel-row-actions .rim-channel-open {
+  color:var(--rim-tg-blue)!important;background:var(--rim-tg-chip)!important;
+}
+.rim-channel-settings .rim-cs-security-card { border-bottom:0!important; }
