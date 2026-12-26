@@ -138,7 +138,8 @@ test('switching conversations cancels the previous typing-idle timer', async () 
   assert.equal(controller.localTypingTimer, null);
   await new Promise(resolve => setTimeout(resolve, 1800));
   assert.equal(channels[1].sent.length, 0);
-  assert.equal(channels[0].sent.length, 1);
+  assert.equal(channels[0].sent.length, 2);
+  assert.equal(channels[0].sent[1].payload.is_typing, false);
   await controller.dispose();
 });
 
