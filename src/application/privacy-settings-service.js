@@ -28,11 +28,12 @@ export class PrivacySettingsService {
     try {
       const raw = this.storage?.getItem?.(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
+      const value = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
       return {
-        showOnline: parsed.showOnline !== false,
-        allowForward: parsed.allowForward !== false,
-        showRead: parsed.showRead !== false,
-        blurLastMessagePreviews: parsed.blurLastMessagePreviews === true
+        showOnline: value.showOnline !== false,
+        allowForward: value.allowForward !== false,
+        showRead: value.showRead !== false,
+        blurLastMessagePreviews: value.blurLastMessagePreviews === true
       };
     } catch {
       return { showOnline: true, allowForward: true, showRead: true, blurLastMessagePreviews: false };
@@ -49,7 +50,7 @@ export class PrivacySettingsService {
     try {
       this.storage?.setItem?.(STORAGE_KEY, JSON.stringify(value));
     } catch (error) {
-      this.logger?.warn?.('privacy.local.write.failed', { message: error?.message });
+      try { this.logger?.warn?.('privacy.local.write.failed', { message: error?.message || String(error) }); } catch { /* diagnostics must not replace the local preference result */ }
     }
     return value;
   }
@@ -78,6 +79,10 @@ export class PrivacySettingsService {
     if (!user?.id) {
       this.notify('Сохранено на этом устройстве.');
       return Ok({ local, synced: false });
+    }
+    if (!this.client) {
+      this.notify('Локально сохранено. Облачная синхронизация недоступна.');
+      return Err(new Error('Supabase client недоступен. Настройки сохранены только на устройстве.'));
     }
 
     const payload = {
@@ -109,9 +114,9 @@ export class PrivacySettingsService {
       this.notify('Настройки конфиденциальности сохранены.');
       return Ok({ local, synced: true, profileSynced: true });
     } catch (error) {
-      this.logger?.warn?.('privacy.save.failed', { message: error?.message });
+      try { this.logger?.warn?.('privacy.save.failed', { message: error?.message || String(error) }); } catch { /* diagnostics must not replace the operation result */ }
       this.notify('Локально сохранено. Облачная синхронизация не удалась.');
-      return Err(error);
+      return Err(error instanceof Error ? error : new Error(String(error)));
     }
   }
 }
