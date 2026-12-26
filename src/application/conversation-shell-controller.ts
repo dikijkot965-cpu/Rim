@@ -75,13 +75,13 @@ export class ConversationShellController {
   declare longPressTriggered: boolean;
   declare headerPointerOrigin: { x: number; y: number } | null;
   declare header: Element | null;
-  declare headerPointerDownHandler: (event: PointerEvent) => void;
-  declare headerPointerMoveHandler: (event: PointerEvent) => void;
-  declare headerPointerEndHandler: () => void;
-  declare headerPointerCancelHandler: () => void;
-  declare headerClickHandler: (event: MouseEvent) => void;
-  declare headerKeydownHandler: (event: KeyboardEvent) => void;
-  declare headerContextMenuHandler: (event: MouseEvent) => void;
+  declare headerPointerDownHandler: EventListener;
+  declare headerPointerMoveHandler: EventListener;
+  declare headerPointerEndHandler: EventListener;
+  declare headerPointerCancelHandler: EventListener;
+  declare headerClickHandler: EventListener;
+  declare headerKeydownHandler: EventListener;
+  declare headerContextMenuHandler: EventListener;
 
   constructor({ client, documentRef = globalThis.document, windowRef = globalThis.window, logger = null }: ConversationShellOptions = {}) {
     this.client = client;
@@ -97,14 +97,15 @@ export class ConversationShellController {
     this.header = this.document?.querySelector?.('#chatWindow .chat-head') || null;
 
     this.headerPointerDownHandler = event => {
-      if (this.disposed || event.isPrimary === false || (event.button != null && event.button !== 0)) return;
+      const pointer = event as PointerEvent;
+      if (this.disposed || pointer.isPrimary === false || (pointer.button != null && pointer.button !== 0)) return;
       const target = event.target as Element | null;
       if (target?.closest?.('button,a,input,textarea,select,[role="button"]')) return;
       const conversation = this.activeConversation;
       if (!conversation || conversation.id === null || conversation.id === undefined) return;
       this.longPressTriggered = false;
       this.clearLongPress();
-      this.headerPointerOrigin = { x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 };
+      this.headerPointerOrigin = { x: Number(pointer.clientX) || 0, y: Number(pointer.clientY) || 0 };
       const conversationId = String(conversation.id);
       this.longPressTimer = setTimeout(() => {
         this.longPressTimer = null;
@@ -114,9 +115,10 @@ export class ConversationShellController {
       }, 520);
     };
     this.headerPointerMoveHandler = event => {
+      const pointer = event as PointerEvent;
       if (!this.headerPointerOrigin || this.longPressTimer == null) return;
-      const dx = (Number(event.clientX) || 0) - this.headerPointerOrigin.x;
-      const dy = (Number(event.clientY) || 0) - this.headerPointerOrigin.y;
+      const dx = (Number(pointer.clientX) || 0) - this.headerPointerOrigin.x;
+      const dy = (Number(pointer.clientY) || 0) - this.headerPointerOrigin.y;
       if ((dx * dx) + (dy * dy) > 100) {
         this.clearLongPress();
         this.headerPointerOrigin = null;
@@ -145,13 +147,14 @@ export class ConversationShellController {
       if (userId) this.window?.openUserProfile?.(userId);
     };
     this.headerKeydownHandler = event => {
-      if (!['Enter', ' '].includes(event.key)) return;
+      const keyboard = event as KeyboardEvent;
+      if (!['Enter', ' '].includes(keyboard.key)) return;
       const target = event.target as Element | null;
       const targetElement = target?.closest?.('#chatHeadAvatar, #chatHeadName')
         || (['chatHeadAvatar', 'chatHeadName'].includes((target as HTMLElement | null)?.id || '') ? target : null);
       if (!targetElement || this.activeConversation?.type !== 'direct') return;
-      event.preventDefault();
-      this.headerClickHandler(event as unknown as MouseEvent);
+      keyboard.preventDefault();
+      this.headerClickHandler(event);
     };
     this.headerContextMenuHandler = event => {
       if (this.longPressTriggered) event.preventDefault();
