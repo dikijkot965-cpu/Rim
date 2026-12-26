@@ -62,3 +62,33 @@ test('backToChats closes the chat shell and returns through canonical section na
   assert.ok(calls.includes('chat:remove:open,mobile-active'));
   assert.ok(calls.includes('sidebar:remove:mobile-hidden'));
 });
+
+
+test('sign-out invalidates navigation and releases typing/read-receipt subscriptions', async () => {
+  let authHandler = null;
+  const calls = [];
+  const client = {
+    auth: {
+      onAuthStateChange(handler) {
+        authHandler = handler;
+        return { data: { subscription: { unsubscribe() { calls.push('auth:unsubscribe'); } } } };
+      }
+    }
+  };
+  const lifecycle = { disposed: false, add() {} };
+  const windowRef = { showSection() {} };
+  const documentRef = { getElementById() { return null; } };
+  const typingPresence = { async unbind() { calls.push('typing:unbind'); } };
+  const readReceipts = { async unbind() { calls.push('receipts:unbind'); } };
+  bindConversationOpenSurface({
+    client, lifecycle, typingPresence, readReceipts,
+    getUser: () => ({ id: 'u1' }), getConversations: () => [],
+    getActiveConversation: () => null, setActiveConversation() {},
+    entrypoints: { wrap() {} }, documentRef, windowRef
+  });
+  assert.equal(typeof authHandler, 'function');
+  authHandler('SIGNED_OUT', null);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.includes('typing:unbind'));
+  assert.ok(calls.includes('receipts:unbind'));
+});
