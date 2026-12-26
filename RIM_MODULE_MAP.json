@@ -43,6 +43,7 @@
       "src/application/admin-command-service.js",
       "src/application/app-bootstrap-controller.js",
       "src/application/appearance-preferences-service.js",
+      "src/application/block-list-service.js",
       "src/application/auth-entrypoint.js",
       "src/application/auth-form-controller.js",
       "src/application/avatar-image-processor.js",
