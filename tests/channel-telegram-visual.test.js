@@ -96,11 +96,12 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 });
 
 
-test('main channel timeline keeps section navigation out of the publication feed', () => {
+test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
   assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
-  assert.match(controller, /manager && active === 'about'/);
+  assert.doesNotMatch(controller, /managerPanelMarkup|const managerPanel = manager \?/);
+  assert.match(controller, /active === 'stats'/);
 });
 
 test('comments open in a separate dialog and channel analytics have a dedicated view', () => {
