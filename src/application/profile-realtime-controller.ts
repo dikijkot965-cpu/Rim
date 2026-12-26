@@ -59,12 +59,12 @@ interface ProfileRealtimeControllerOptions {
   conversationList?: { refresh?(options: { resolvePeers: boolean }): Promise<unknown> | unknown } | null;
   conversationShell?: { paintProvisionalHeader?(conversation: ProfileConversation): void } | null;
   avatarUrlFor?: (profile: Profile) => Promise<string | null>;
-  applyPeerAvatar?: (
+  applyPeerAvatar?: ((
     node: HTMLElement,
     profile: Profile,
     fallback: string,
     sequence: number
-  ) => Promise<void> | void | null;
+  ) => Promise<void> | void) | null;
   getHeaderSequence?: () => number;
   documentRef?: Pick<Document, 'getElementById'>;
   windowRef?: ProfileRealtimeWindow;
