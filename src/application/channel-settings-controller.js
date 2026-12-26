@@ -555,14 +555,15 @@ export class ChannelSettingsController {
       const manageResult = await this.repository.canManage(channel, user.id);
       if (sequence !== this.requestSequence) return null;
       if (!manageResult.ok) throw manageResult.error;
-      if (!manageResult.value) {
+      const isImperator = this.window?.isImperator?.() === true;
+      if (!manageResult.value && !isImperator) {
         this.#say('Настройки доступны администраторам канала');
         return null;
       }
 
       this.window.currentChannel = channel;
       try { this.window.__rimCurrentChannelId = channel.id; } catch { /* ignore */ }
-      const canManageRoles = String(channel.owner_id) === String(user.id) || this.window?.isImperator?.() === true;
+      const canManageRoles = String(channel.owner_id) === String(user.id) || isImperator;
       const canManageTelegramBridge = String(channel.owner_id) === String(user.id);
       const html = renderChannelSettingsShell(channel, { canManageRoles, canManageTelegramBridge });
       this.showModal(html);
