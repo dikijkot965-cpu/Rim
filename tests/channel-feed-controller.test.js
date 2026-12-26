@@ -263,11 +263,11 @@ test('pinned channel summary can jump to its corresponding feed post', () => {
   assert.match(source, /scrollIntoView/);
 });
 
-test('channel feed renders manager shortcuts and separates manager metrics from subscriber view', async () => {
+test('channel feed keeps manager shortcuts in hidden fallback and dedicated management tab', async () => {
   const documentRef = createDocument();
   const shell = createShell({ channel: { discussion_conversation_id: 'discussion-1' } });
   shell.memberCount = 106; shell.managerCount = 3;
-  const repository = { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) };
+  const repository = { getShell: async () => Ok(shell), getEnrichment: async () => Err(new Error('defer enriched view')) };
   const controller = new ChannelFeedController({ repository, getUser: () => ({ id: 'owner-1' }), documentRef, windowRef: {}, notify: () => {} });
   await controller.open('ch1');
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
@@ -663,7 +663,7 @@ test('channel administrators receive scoped controls but not owner-only settings
   const documentRef = createDocument();
   const shell = createShell({ channel: { owner_id: 'owner-1' }, membership: { role: 'admin' } });
   const controller = new ChannelFeedController({
-    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Ok({ reactions: [], votes: [], profileById: {} }) },
+    repository: { getShell: async () => Ok(shell), getEnrichment: async () => Err(new Error('defer enriched view')) },
     getUser: () => ({ id: 'u1' }), documentRef, windowRef: {}, notify: () => {}
   });
   await controller.open('ch1');
@@ -671,6 +671,9 @@ test('channel administrators receive scoped controls but not owner-only settings
   assert.equal(controller.feedState.manager, true);
   assert.equal(controller.feedState.isOwner, false);
   assert.match(html, /Панель администратора/);
+  assert.match(html, /class=\"rim-cf-admin-panel\" hidden/);
+  const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
   controller.dispose();
 });
