@@ -244,7 +244,8 @@ export class ChannelSettingsController {
         this.window?.rimChannelUnrestrict?.(el.dataset.channelId, el.dataset.userId, el.dataset.modAction);
         break;
       case 'create-invite':
-        this.window?.rimChannelCreateInvite?.();
+        if (typeof this.window?.rimOpenChannelInviteCreator === 'function') this.window.rimOpenChannelInviteCreator();
+        else this.window?.rimChannelCreateInvite?.();
         break;
       case 'copy-invite':
         this.window?.rimChannelCopyInvite?.(el.dataset.inviteCode || '');
