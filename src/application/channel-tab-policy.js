@@ -5,6 +5,7 @@ const PUBLIC_TABS = Object.freeze([
   Object.freeze({ key: "about", label: "\u041E \u043A\u0430\u043D\u0430\u043B\u0435" })
 ]);
 const MANAGER_TABS = Object.freeze([
+  Object.freeze({ key: "stats", label: "\u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430" }),
   Object.freeze({ key: "members", label: "\u041F\u043E\u0434\u043F\u0438\u0441\u0447\u0438\u043A\u0438" }),
   Object.freeze({ key: "admins", label: "\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u044B" }),
   Object.freeze({ key: "requests", label: "\u0417\u0430\u044F\u0432\u043A\u0438" }),
