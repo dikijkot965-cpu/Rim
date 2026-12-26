@@ -23,7 +23,10 @@ const service = new SessionLifecycleService(options);
 const result: Promise<{ readonly ok: true; readonly value: true } | { readonly ok: false; readonly error: unknown }> = service.signOut();
 void result;
 
-const invalidScope: SessionLifecycleOptions['client'] = {
-  auth: {\n    // @ts-expect-error device logout must not permit global revocation\n    signOut: async (_input: { scope: 'global' }) => ({ error: null })\n  }
-};
+const invalidScope = {
+  auth: {
+    // @ts-expect-error ordinary device sign-out must not request global revocation
+    signOut: async (_input: { readonly scope: 'global' }) => ({ error: null })
+  }
+} satisfies NonNullable<SessionLifecycleOptions['client']>;
 void invalidScope;
