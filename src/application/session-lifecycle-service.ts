@@ -50,7 +50,11 @@ export interface SessionLifecycleOptions {
 type LegacyChannelKey = 'realtimeChannel' | 'reactionChannel';
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = (error as { readonly message?: unknown }).message;
+    if (message) return String(message);
+  }
+  return String(error);
 }
 
 /**
@@ -125,8 +129,9 @@ export class SessionLifecycleService {
       // reference when the SDK reports a timeout/error so it remains diagnosable.
       const db = this.client;
       for (const key of ['realtimeChannel', 'reactionChannel'] as const satisfies readonly LegacyChannelKey[]) {
-        const channel = this.window?.[key];
-        if (!channel) continue;
+        const win = this.window;
+        const channel = win?.[key];
+        if (!win || !channel) continue;
         if (typeof db?.removeChannel !== 'function') {
           this.#warn('session.channel_cleanup.unavailable', { channel: key });
           continue;
@@ -136,9 +141,9 @@ export class SessionLifecycleService {
           const timeout = new Promise<'timeout'>(resolve => {
             timeoutId = setTimeout(() => resolve('timeout'), this.channelCleanupTimeoutMs);
           });
-          const status = await Promise.race([Promise.resolve(db.removeChannel(channel)), timeout]);
+          const status = await Promise.race([db.removeChannel(channel), timeout]);
           if (status === 'ok') {
-            if (this.window) this.window[key] = null;
+            win[key] = null;
           } else {
             this.#warn('session.channel_cleanup.incomplete', { channel: key, status });
           }

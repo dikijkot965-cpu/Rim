@@ -359,3 +359,22 @@ test('a failing legacy bridge or logger cannot interrupt local sign-out cleanup'
   assert.deepEqual(f.windowRef.conversations, []);
   assert.deepEqual(warnings, ['session.current_user_bridge_clear.failed']);
 });
+
+
+test('plain-object auth errors retain their message in diagnostics and notification', async () => {
+  const warnings = [];
+  const notifications = [];
+  const f = fixture({
+    signOutResult: { error: { message: 'storage adapter failed' } },
+    sessionResult: { data: { session: { access_token: 'still-active' } } },
+    logger: { warn(event, detail) { warnings.push({ event, detail }); } },
+    notify: message => notifications.push(message)
+  });
+
+  const result = await f.service.signOut();
+
+  assert.equal(result.ok, false);
+  assert.ok(warnings.some(item => item.event === 'session.signOut.failed' && item.detail.message === 'storage adapter failed'));
+  assert.match(notifications[0], /storage adapter failed/);
+  assert.equal(f.windowRef.currentUser.id, 'signed-in-user');
+});

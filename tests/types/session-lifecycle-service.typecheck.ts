@@ -25,6 +25,6 @@ void result;
 
 // @ts-expect-error ordinary device sign-out must not request global revocation
 const invalidScope: SessionLifecycleOptions['client'] = {
-  auth: { signOut: async (_input: { scope: 'global' }) => ({ error: null }) }
+  auth: {\n    // @ts-expect-error device logout must not permit global revocation\n    signOut: async (_input: { scope: 'global' }) => ({ error: null })\n  }
 };
 void invalidScope;
