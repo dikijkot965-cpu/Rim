@@ -13,7 +13,7 @@ test('shell page controller provides fullPage for More/Tools', () => {
   assert.match(shell, /shellPage\.bindGlobals/);
 });
 test('favorites row uses chat-item structure', () => {
-  const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
+  const list = readFileSync(join(root, 'src/application/conversation-list-controller.ts'), 'utf8');
   assert.match(list, /chat-item-name">Избранное/);
   assert.match(list, /chat-item-preview">Личные заметки/);
 });
