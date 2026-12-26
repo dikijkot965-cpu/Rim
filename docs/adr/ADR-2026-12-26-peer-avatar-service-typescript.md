@@ -16,7 +16,7 @@ DOM image commits also check the disposed flag in addition to the existing seque
 
 ## Compatibility and safety
 
-- Signed URL requests remain deduplicated and batched at no more than 100 paths.
+- Signed URL requests remain deduplicated and batched at no more than 100 paths. Both Supabase-style `{ data }` results and raw-array structural adapter results remain supported.
 - The existing JavaScript ESM import path remains available through generated runtime synchronization.
 - HTTPS avatar URLs and same-origin URLs retain their existing acceptance behavior.
 - No Supabase schema, RLS, Storage bucket policy or authorization semantics change.
