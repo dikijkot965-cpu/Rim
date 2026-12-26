@@ -222,8 +222,10 @@ export function bindChannelsSurface({
       if (submit?.disabled) return;
       if (submit) { submit.disabled = true; submit.textContent = 'Создаём…'; }
       const result = await win.rimChannelCreateInvite({ maxUses, days });
-      if (result?.ok && !result.value?.cancelled) win.closeModal?.();
-      else if (submit) { submit.disabled = false; submit.textContent = 'Создать ссылку'; }
+      if (result?.ok && !result.value?.cancelled) {
+        win.closeModal?.();
+        await win.rimOpenChannelSettings?.();
+      } else if (submit) { submit.disabled = false; submit.textContent = 'Создать ссылку'; }
     });
     form.querySelector('[data-rim-invite-cancel]')?.addEventListener('click', () => win.closeModal?.());
   };
