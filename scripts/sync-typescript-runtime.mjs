@@ -26,6 +26,8 @@ const modules = [
   ['src/application/connection-status-controller.ts', 'src/application/connection-status-controller.js'],
   ['src/application/peer-avatar-service.ts', 'src/application/peer-avatar-service.js'],
   ['src/application/reply-target-controller.ts', 'src/application/reply-target-controller.js'],
+  ['src/application/profile-realtime-controller.ts', 'src/application/profile-realtime-controller.js'],
+  ['src/application/avatar-image-processor.ts', 'src/application/avatar-image-processor.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
