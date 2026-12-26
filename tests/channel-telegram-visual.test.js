@@ -70,7 +70,7 @@ test('every static channel UI class has a rule in the Telegram visual layer', ()
   for (const path of sources) {
     const source = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
     for (const match of source.matchAll(/class=["'`]([^"'`$]+)["'`]/g)) {
-      for (const name of match[1].split(/\\s+/)) {
+      for (const name of match[1].split(/\s+/)) {
         if (/^(rim-cf|rim-cs|rim-channel|rim-tweb)/.test(name)) classes.add(name);
       }
     }
