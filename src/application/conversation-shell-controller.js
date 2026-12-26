@@ -53,7 +53,6 @@ export class ConversationShellController {
     this.headerPointerCancelHandler = () => {
       this.clearLongPress();
       this.headerPointerOrigin = null;
-      this.longPressTriggered = false;
     };
     this.headerClickHandler = event => {
       if (this.longPressTriggered) {
