@@ -270,17 +270,19 @@ export class TypingPresenceController {
   bindInput(): void {
     if (this.inputBound || this.disposed) return;
     const input = this.document?.getElementById?.('messageInput');
-    if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+    if (!input || !('value' in input) || typeof input.value !== 'string'
+      || typeof input.addEventListener !== 'function') return;
+    const inputElement = input as HTMLInputElement | HTMLTextAreaElement;
     this.inputBound = true;
     this.inputHandler = () => {
-      const on = !!input.value.trim();
+      const on = !!inputElement.value.trim();
       this.sendTyping(on);
       if (this.localTypingTimer) clearTimeout(this.localTypingTimer);
       if (on) this.localTypingTimer = setTimeout(() => this.sendTyping(false), this.typingIdleMs);
     };
     this.blurHandler = () => this.sendTyping(false);
-    input.addEventListener('input', this.inputHandler);
-    input.addEventListener('blur', this.blurHandler);
+    inputElement.addEventListener('input', this.inputHandler);
+    inputElement.addEventListener('blur', this.blurHandler);
   }
 
   async dispose(): Promise<void> {
