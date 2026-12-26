@@ -115,6 +115,7 @@ export class TypingPresenceController {
         if (sequence !== this.bindSequence || !this.#conversationMatches(conversationId)) return;
         const payload = isRecord(event) && isRecord(event.payload) ? event.payload : null;
         if (!payload || String(payload.user_id ?? '') === String(user.id)) return;
+        if (typeof payload.is_typing !== 'boolean') return;
         if (payload.is_typing) {
           this.setStatus('Печатает…');
           if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
