@@ -351,3 +351,12 @@ The next messaging infrastructure slice is now implemented and verified:
 ## TypeScript migration checkpoint — MessageCommandService
 
 The message mutation application boundary now has a TypeScript source at `src/application/message-command-service.ts`. Its constructor exposes explicit ports for repository mutations, account and conversation context, authorization, UI refresh/local-apply callbacks, notifications, and optional E2E adapters. The existing JavaScript entrypoint is generated from that source by `scripts/sync-typescript-runtime.mjs`, preserving browser imports while making the TypeScript module authoritative. The existing comprehensive `tests/message-command-service.test.js` suite is included in the TypeScript migration CI before and after runtime generation. Dynamic Signal and legacy storage payloads remain an explicitly marked adapter boundary; this checkpoint does not claim that all E2E wire payloads have been statically modeled.
+
+
+## TypeScript auth entrypoint checkpoint — 2026-12-26
+
+- Migrated `src/application/auth-entrypoint.js` to authoritative strict TypeScript at `src/application/auth-entrypoint.ts`, retaining the existing generated ESM path and early-load ordering.
+- Added explicit contracts for the browser bootstrap readiness barrier, app initializer, optional security onboarding hook and minimal auth client capability.
+- Fixed an unhandled rejection during fire-and-forget Telegram callback bootstrap; unexpected failures are now surfaced through auth status and contained diagnostics.
+- Added compile-time auth entrypoint contracts and runtime regressions for the existing email/Telegram entrypoint integration and callback failure path.
+- Existing Telegram PKCE, recovery-code, Google OAuth and MCP OAuth services were not rewritten; no provider settings, SQL, RLS or token protocol changes.

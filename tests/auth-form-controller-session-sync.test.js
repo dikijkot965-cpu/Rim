@@ -182,3 +182,21 @@ test('redeemed recovery code input is cleared even if app bootstrap subsequently
   assert.equal(codeInput.value, '');
 });
 
+
+
+test('Telegram callback bootstrap rejection is contained and reported', async () => {
+  const elements = { authStatus: { textContent: '' } };
+  const warnings = [];
+  const controller = new AuthFormController({
+    client: { auth: {} },
+    documentRef: { getElementById(id) { return elements[id] || null; } },
+    windowRef: {},
+    logger: { warn(event, details) { warnings.push({ event, details }); } }
+  });
+  controller.handleTelegramCallback = async () => { throw new Error('callback parser failed'); };
+  controller.bindGlobals();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(elements.authStatus.textContent, /callback parser failed/);
+  assert.equal(warnings[0].event, 'auth.telegram_callback.unexpected_failure');
+  assert.match(warnings[0].details.message, /callback parser failed/);
+});

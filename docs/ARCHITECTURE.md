@@ -244,3 +244,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Existing fail-closed behavior is retained: malformed session reads never prove logout completion, failed channel cleanup does not block auth revocation, and local logout does not invalidate other devices.
 - No SQL schema, RLS policy, Signal protocol or message payload changes.
 
+
+
+## TypeScript auth entrypoint boundary
+
+- `src/application/auth-entrypoint.ts` is authoritative for the early browser auth bootstrap and is synchronized to the existing JavaScript ESM path.
+- The entrypoint explicitly models the browser readiness promise/state, initialization callback, optional security onboarding hook and the minimal Supabase Auth capability required to install the existing controller.
+- Credential validation, Telegram OIDC/PKCE, recovery-code handling and MCP OAuth consent remain in their existing dedicated services; this migration does not duplicate or redefine those protocols.
+- Unexpected asynchronous Telegram callback bootstrap failures are contained and surfaced through the auth status/logger boundary. They must not become unhandled promise rejections.

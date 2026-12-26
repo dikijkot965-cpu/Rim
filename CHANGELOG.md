@@ -1,3 +1,10 @@
+## 2026-12-26 — TypeScript auth entrypoint and Telegram callback failure containment
+
+- Migrated the early browser auth entrypoint to strict TypeScript with explicit window, document, Supabase-client and bootstrap-barrier contracts while preserving its generated JavaScript ESM path.
+- Fixed an unhandled-rejection path: unexpected Telegram callback bootstrap failures are now reported through auth status and contained diagnostics instead of escaping from fire-and-forget initialization.
+- Added auth entrypoint and callback regression coverage plus compile-time adapter contracts.
+- Existing email, Google, Telegram, recovery and MCP OAuth flows retain their current runtime services; no auth provider configuration, database schema, RLS or token protocol was changed.
+
 ## 2026-12-26 — TypeScript session lifecycle and sign-out boundary
 - Migrated the session sign-out coordinator to strict TypeScript contracts for Supabase auth, Realtime cleanup, browser state, DOM status, lifecycle hooks and diagnostics.
 - Preserved local-device-only sign-out, fail-closed session verification, independent bounded channel cleanup, legacy lexical-state clearing and the existing JavaScript ESM entrypoint.
