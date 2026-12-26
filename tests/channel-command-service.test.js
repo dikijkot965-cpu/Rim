@@ -181,3 +181,33 @@ test('setMemberRoleByUsername accepts only deployed role values', async () => {
   }
   assert.equal(calls.filter(call => call[0] === 'rpc').length, 3);
 });
+
+
+test('createInvite accepts explicit unlimited settings without prompting and refreshes settings', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: { rpc: async (name, args) => { calls.push({ name, args }); return { data: { id: 'invite-1', invite_code: 'abc' }, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' }),
+    prompt: () => { throw new Error('explicit options must not prompt'); },
+    reopenSettings: async () => calls.push('refresh')
+  });
+  const result = await service.createInvite({ maxUses: null, days: null });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [
+    { name: 'rim_channel_create_invite', args: { p_channel_id: 'c1', p_max_uses: null, p_expires_at: null } },
+    'refresh'
+  ]);
+});
+
+test('createInvite rejects invalid explicit limits before RPC', async () => {
+  let calls = 0;
+  const service = new ChannelCommandService({
+    client: { rpc: async () => { calls += 1; return { data: { id: 'invite-1' }, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    getChannel: () => ({ id: 'c1' })
+  });
+  assert.equal((await service.createInvite({ maxUses: 0, days: null })).ok, false);
+  assert.equal((await service.createInvite({ maxUses: null, days: 3651 })).ok, false);
+  assert.equal(calls, 0);
+});
