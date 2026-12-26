@@ -40,6 +40,7 @@ on:
       - "tests/forward-message-service.test.js"
       - "tests/pinned-messages-controller.test.js"
       - "tests/read-receipt-controller.test.js"
+      - "tests/typing-presence-controller.test.js"
       - "tests/e2e-message-outbox.test.js"
       - "tests/message-search-controller.test.js"
       - "tests/forward-message-service.test.js"
