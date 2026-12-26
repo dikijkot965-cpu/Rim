@@ -504,6 +504,9 @@ export class MessageCommandService {
       if (!policy.ok) return policy;
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
+      if (String(this.getUser?.()?.id || '') !== String(user.id)) {
+        return Err(new Error('Аккаунт изменился во время подготовки отправки. Сообщение не отправлено.'));
+      }
       const result = await this.repository.insert({
         conversation_id: conversation.id, sender_id: user.id, body: '', sticker_id: value,
         ...(topicId ? { topic_id: topicId } : {})
@@ -709,14 +712,7 @@ export class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error('E2E-сообщение хранится локально; изменение через старый серверный API запрещено.'));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.update(messageId, context.value.user.id, body, context.value.conversation.id);
-      if (result.ok) {
-        if (typeof this.refreshReactions === 'function') {
-          try { await this.refreshReactions(context.value.conversation.id); }
-          catch (error: any) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
-        } else {
-          await this.refreshIfCurrent(context.value.conversation.id);
-        }
-      }
+      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
       return result;
     });
   }
@@ -728,14 +724,7 @@ export class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error('E2E-сообщение хранится локально; удаление через старый серверный API запрещено.'));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
-      if (result.ok) {
-        if (typeof this.refreshReactions === 'function') {
-          try { await this.refreshReactions(context.value.conversation.id); }
-          catch (error: any) { this.notify(`Реакция сохранена, но обновить её отображение не удалось: ${error?.message || error}`); }
-        } else {
-          await this.refreshIfCurrent(context.value.conversation.id);
-        }
-      }
+      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
       return result;
     });
   }
@@ -758,6 +747,7 @@ export class MessageCommandService {
       });
       if (result.ok) {
         const conversationId = context.value.conversation.id;
+        if (String(this.getConversation()?.id) !== String(conversationId)) return result;
         if (typeof this.refreshReactions === 'function') {
           try { await this.refreshReactions(conversationId); }
           catch { await this.refreshIfCurrent(conversationId); }
