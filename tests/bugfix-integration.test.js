@@ -23,7 +23,7 @@ test('send path prefers local append over full reload', () => {
 });
 
 test('Favorites is pinned and restored after every conversation-list repaint', () => {
-  const list = readFileSync(join(root, 'src/application/conversation-list-controller.js'), 'utf8');
+  const list = readFileSync(join(root, 'src/application/conversation-list-controller.ts'), 'utf8');
   assert.match(list, /Favorites is a permanent first-party destination/);
   assert.match(list, /list\.prepend\(row\)/);
   assert.match(list, /this\.ensureFavoritesRow\(\)/);
