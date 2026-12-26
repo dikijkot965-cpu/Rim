@@ -360,3 +360,31 @@ test('settings open discards a delayed channel lookup invalidated by navigation'
   assert.equal(modalOpens, 0);
   controller.dispose();
 });
+
+
+test('imperial administrator can open channel settings without channel membership', async () => {
+  let opened = '';
+  const root = {
+    addEventListener() {},
+    removeEventListener() {},
+    contains() { return true; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+  const controller = new ChannelSettingsController({
+    repository: {
+      canManage: async () => Ok(false),
+      getAncillary: async () => Ok({ groups: [], groupsError: null, members: [], moderation: [], moderationError: null, invites: [], invitesError: null })
+    },
+    getUser: () => ({ id: 'imperial-admin' }),
+    getChannel: () => ({ id: 'managed-channel', owner_id: 'channel-owner', title: 'Channel', is_public: true }),
+    documentRef: { querySelector: () => root, getElementById: () => null },
+    windowRef: { isImperator: () => true },
+    showModal: html => { opened = html; },
+    notify: () => {}
+  });
+  const result = await controller.open();
+  assert.ok(result);
+  assert.match(opened, /data-rim-cs-tab="access"/);
+  controller.dispose();
+});
