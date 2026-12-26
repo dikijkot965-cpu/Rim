@@ -135,7 +135,7 @@ export class ConversationOpenService {
     try {
       const user = this.getUser?.();
       const host = this.document?.getElementById?.('chatWindow');
-      if (!hasIdentifier(id) || !hasIdentifier(user?.id) || !host) {
+      if (!user || !hasIdentifier(id) || !hasIdentifier(user.id) || !host) {
         this.notify('Не удалось открыть чат: отсутствует идентификатор переписки или сессия.');
         return Err(new Error('open.preconditions'));
       }
