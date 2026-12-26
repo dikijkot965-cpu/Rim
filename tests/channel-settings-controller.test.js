@@ -325,3 +325,38 @@ test('avatar input is reset after upload so the same file can be selected again'
   assert.equal(input.disabled, false);
   controller.dispose();
 });
+
+
+test('settings open discards a delayed channel lookup invalidated by navigation', async () => {
+  let resolveChannel;
+  let permissionChecks = 0;
+  let modalOpens = 0;
+  const controller = new ChannelSettingsController({
+    repository: {
+      client: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () => new Promise(resolve => { resolveChannel = resolve; })
+            })
+          })
+        })
+      },
+      canManage: async () => { permissionChecks += 1; return Ok(true); },
+      getAncillary: async () => Ok({ groups: [], groupsError: null, members: [], moderation: [], moderationError: null, invites: [], invitesError: null })
+    },
+    getUser: () => ({ id: 'owner' }),
+    getChannel: () => null,
+    documentRef: { querySelector: () => null, getElementById: () => null },
+    windowRef: { __rimCurrentChannelId: 'stale-channel' },
+    showModal: () => { modalOpens += 1; },
+    notify: () => {}
+  });
+  const pending = controller.open();
+  controller.invalidate();
+  resolveChannel({ data: { id: 'stale-channel', owner_id: 'owner', title: 'Stale', is_public: true }, error: null });
+  assert.equal(await pending, null);
+  assert.equal(permissionChecks, 0);
+  assert.equal(modalOpens, 0);
+  controller.dispose();
+});
