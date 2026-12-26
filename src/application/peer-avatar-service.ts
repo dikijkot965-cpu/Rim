@@ -10,13 +10,15 @@ export interface SignedAvatarUrl {
   readonly error?: unknown;
 }
 
+export type AvatarStorageBatchResult = AvatarStorageResult | readonly SignedAvatarUrl[];
+
 export interface AvatarStorageResult {
   readonly data?: readonly SignedAvatarUrl[] | null;
   readonly error?: unknown;
 }
 
 export interface AvatarStorageBucketPort {
-  createSignedUrls?(paths: readonly string[], expiresIn: number): Promise<AvatarStorageResult>;
+  createSignedUrls?(paths: readonly string[], expiresIn: number): Promise<AvatarStorageBatchResult>;
   createSignedUrl?(
     path: string,
     expiresIn: number
@@ -142,7 +144,10 @@ export class PeerAvatarService {
             }))
           };
         }
-        for (const item of result.data || []) {
+        const items = Array.isArray(result)
+          ? result as readonly SignedAvatarUrl[]
+          : (result as AvatarStorageResult).data || [];
+        for (const item of items) {
           if (item.path) resolved.set(String(item.path), item.signedUrl || '');
         }
       } catch (error) {
