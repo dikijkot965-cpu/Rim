@@ -16,7 +16,7 @@ const options: ConversationOpenServiceOptions = {
   loadMessages: async conversation => { void conversation.id; },
   subscribeMessages: async options => { void options.force; },
   markRead: async () => {},
-  documentRef: { getElementById: () => ({}) }
+  documentRef: { getElementById: () => null }
 };
 const service = new ConversationOpenService(options);
 const result: Promise<ConversationOpenResult> = service.open('c1');
