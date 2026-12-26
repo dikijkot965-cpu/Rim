@@ -1,3 +1,10 @@
+## Unreleased — message mutation refresh correctness
+
+- Fixed message edit/delete completion so successful mutations refresh the active message timeline instead of only refreshing reaction badges.
+- Guarded post-mutation reaction refresh against conversation switches while the repository request is in flight.
+- Added regressions for timeline refresh after edit/delete and stale mutation completion after navigation.
+- Preserved repository authorization scopes and existing E2E-local-message restrictions.
+
 ## 2026-12-26 — TypeScript conversation-open service migration
 
 - Migrated the modular conversation opener to strict TypeScript contracts while preserving its JavaScript ESM runtime entrypoint.
