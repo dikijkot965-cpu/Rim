@@ -122,7 +122,7 @@ export class PeerAvatarService {
     const avatarUrl = String(peer?.avatar_url ?? "");
     const signature = [peerId, avatarPath, avatarUrl].join(":");
     const hasAvatarDescriptor = Boolean(peer && (Object.prototype.hasOwnProperty.call(peer, "avatar_path") || Object.prototype.hasOwnProperty.call(peer, "avatar_url")));
-    if (node.dataset.rimAvatarAppliedSignature === signature && node.querySelector("img")) return;
+    if (node.dataset.rimAvatarAppliedSignature === signature && node.querySelector?.("img")) return;
     if (node.dataset.rimAvatarPendingSignature === signature && node.dataset.rimAvatarPendingSequence === String(sequence)) return;
     const requestId = (Number(node.dataset.rimAvatarRequest) || 0) + 1;
     node.dataset.rimAvatarRequest = String(requestId);
@@ -133,7 +133,7 @@ export class PeerAvatarService {
     if (!isCurrent()) return;
     if (!src) {
       const currentPeerId = String(node.dataset.rimAvatarPeerId || "");
-      if (!hasAvatarDescriptor && peerId && currentPeerId === peerId && node.querySelector("img")) {
+      if (!hasAvatarDescriptor && peerId && currentPeerId === peerId && node.querySelector?.("img")) {
         delete node.dataset.rimAvatarPendingSignature;
         delete node.dataset.rimAvatarPendingSequence;
         return;
@@ -164,7 +164,7 @@ export class PeerAvatarService {
     image.onload = commit;
     image.onerror = () => {
       if (!isCurrent()) return;
-      if (!node.querySelector("img")) {
+      if (!node.querySelector?.("img")) {
         node.textContent = (fallback || "П").trim().slice(0, 1).toUpperCase();
         node.dataset.rimAvatarPeerId = peerId;
         node.dataset.rimAvatarAppliedSignature = signature;
