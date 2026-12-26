@@ -571,3 +571,57 @@ test('same-chat full rerender preserves the reading position while reading histo
   assert.ok(restoredRect.top < viewportRect.bottom);
   renderer.dispose();
 });
+
+
+test('a second touch pointer cannot cancel or complete the active message gesture', async () => {
+  const handlers = {};
+  const root = {
+    innerHTML: '', scrollHeight: 0, scrollTop: 0, clientHeight: 0,
+    addEventListener(type, handler) { handlers[type] = handler; },
+    removeEventListener() {}, contains(node) { return node === message; }
+  };
+  const panel = { style: {}, focus() {} };
+  let appendedSheet = null;
+  const documentRef = {
+    body: { appendChild(node) { appendedSheet = node; } },
+    documentElement: { clientWidth: 390, clientHeight: 780 },
+    getElementById(id) { return id === 'messages' ? root : null; },
+    createElement() {
+      return {
+        style: {}, dataset: {},
+        querySelector(selector) { return selector === '.rim-msg-sheet-panel' ? panel : null; },
+        addEventListener() {}
+      };
+    }
+  };
+  const message = {
+    dataset: { id: 'multi-touch-message' }, isConnected: true,
+    classList: { contains: () => false }
+  };
+  const target = { closest(selector) {
+    if (selector === '.message[data-id]') return message;
+    return null;
+  } };
+  const renderer = new MessageListRenderer({
+    client: {}, getUser: () => ({ id: 'me' }), getMessages: () => [],
+    getActiveConversation: () => ({ id: 'dm-multitouch', type: 'direct' }),
+    documentRef, windowRef: { innerWidth: 390, innerHeight: 780, getSelection: () => '' }
+  });
+  await renderer.render();
+
+  handlers.pointerdown({ target, clientX: 80, clientY: 120, pointerType: 'touch', pointerId: 1 });
+  const firstPointerTimer = renderer.longPressTimer;
+  handlers.pointerdown({ target, clientX: 81, clientY: 120, pointerType: 'touch', pointerId: 2 });
+  handlers.pointermove({ target, clientX: 220, clientY: 120, pointerType: 'touch', pointerId: 2 });
+  assert.equal(renderer.longPressTimer, firstPointerTimer, 'movement from another pointer must not cancel the active long press');
+  handlers.pointercancel({ target, pointerId: 2 });
+  handlers.pointerup({ target, clientX: 82, clientY: 121, pointerType: 'touch', pointerId: 2 });
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(appendedSheet, null, 'an unrelated pointer must not open the action sheet');
+
+  handlers.pointerup({ target, clientX: 82, clientY: 121, pointerType: 'touch', pointerId: 1 });
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.ok(appendedSheet, 'the original pointer must retain ownership of its tap');
+  assert.equal(appendedSheet.id, 'rimMsgSheet');
+  renderer.dispose();
+});
