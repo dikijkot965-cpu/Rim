@@ -1,7 +1,7 @@
 # ADR — TypeScript read-receipt controller contracts
 
 - Date: 2026-12-26
-- Status: Proposed for CI verification
+- Status: Accepted — merged in PR #118; main CI verification passed.
 
 ## Context
 The read-receipt controller remained JavaScript while adjacent message and delivery domains had strict TypeScript contracts. It also accepted arbitrary truthy values as a row collection, which could throw when malformed runtime data reached timestamp aggregation.

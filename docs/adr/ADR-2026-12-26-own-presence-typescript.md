@@ -1,7 +1,7 @@
 # ADR-2026-12-26: TypeScript migration of OwnPresenceController
 
 ## Status
-Proposed in `migration/typescript-own-presence-controller-20261226`.
+Accepted — merged in PR #124; main CI verification passed.
 
 ## Context
 The authenticated user's last-seen heartbeat is independent of peer typing/presence. It uses a server-authoritative RPC and retains a narrowly scoped legacy profile-update fallback only when that RPC is absent.

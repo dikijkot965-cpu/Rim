@@ -1,7 +1,7 @@
 # ADR-2026-12-26: TypeScript migration of ConversationShellController
 
 ## Status
-Proposed in `migration/typescript-conversation-shell-controller-20261226`.
+Accepted — merged in PR #123; main CI verification passed.
 
 ## Context
 The conversation shell owns mobile layout classes, provisional headers, group settings, profile-click behavior, long-press search and group avatar hydration. These operations are tightly coupled to the active conversation and can race with navigation.

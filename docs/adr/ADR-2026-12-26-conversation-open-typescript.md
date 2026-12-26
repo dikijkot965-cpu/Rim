@@ -1,7 +1,7 @@
 # ADR-2026-12-26: TypeScript migration of ConversationOpenService
 
 ## Status
-Proposed in `migration/typescript-typing-presence-20261226-v2`.
+Accepted — merged in PR #120; main CI verification passed.
 
 ## Context
 Conversation opening crosses account identity, navigation tokens, repository resolution, visible shell setup, history loading, Realtime subscription, read-cursor updates and analytics. A navigation/account change can occur while any asynchronous operation is pending.

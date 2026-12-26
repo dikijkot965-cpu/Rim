@@ -1,7 +1,7 @@
 # ADR-2026-12-26: TypeScript migration of typing and presence controller
 
 ## Status
-Proposed in `migration/typescript-typing-presence-20261226`.
+Accepted — merged in PR #120; main CI verification passed.
 
 ## Context
 Typing/presence owns timers, Realtime channel lifecycle, DOM input listeners, and peer-profile reads. These cross asynchronous boundaries and must reject stale handlers after navigation or account changes.
