@@ -130,7 +130,7 @@ export class ConversationListController {
         if (typeof this.hydrateActivity !== 'function') return;
         try { await this.hydrateActivity(null, { render: false }); }
         catch (error) {
-          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: error?.message || String(error) });
+          this.logger?.warn?.('chat.list.activity_hydration.failed', { message: conversationListErrorMessage(error) });
         }
       })();
       await Promise.all([peerHydration, activityHydration]);
@@ -158,7 +158,7 @@ export class ConversationListController {
         this.pendingFirstPaintUserId = null;
       }
       if (sequence !== this.loadSequence || String(this.getUser?.()?.id ?? '') !== userId) return this.getConversations?.() || [];
-      this.logger?.warn?.('conversations.list.load.failed', { message: error?.message });
+      this.logger?.warn?.('conversations.list.load.failed', { message: conversationListErrorMessage(error) });
       const message = conversationListErrorMessage(error);
       if (list && !list.querySelector?.('[data-conversation-id]')) {
         list.innerHTML = `<div class="notice">Ошибка загрузки переписок: ${escapeHtml(message)}</div>`;
