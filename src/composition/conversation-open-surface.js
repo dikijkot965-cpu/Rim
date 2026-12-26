@@ -86,7 +86,24 @@ export function bindConversationOpenSurface({
     conversationNavigation.commit(token, conversation);
   lifecycle?.add?.(() => conversationNavigation.dispose());
   const unsubscribeNavigationAuth = bindAuthStateSubscription(client, event => {
-    if (!lifecycle?.disposed && event === 'SIGNED_OUT') conversationNavigation.invalidate();
+    if (lifecycle?.disposed || event !== 'SIGNED_OUT') return;
+    conversationNavigation.invalidate();
+    // A signed-out account must not retain conversation-scoped Realtime
+    // subscriptions. Start both cleanups immediately; auth callbacks are sync.
+    for (const [label, cleanup] of [
+      ['typing', () => typingPresence?.unbind?.()],
+      ['read_receipts', () => readReceipts?.unbind?.()]
+    ]) {
+      try {
+        Promise.resolve(cleanup()).catch(error => logger?.warn?.('auth.signout.conversation_cleanup.failed', {
+          label, message: error?.message || String(error)
+        }));
+      } catch (error) {
+        logger?.warn?.('auth.signout.conversation_cleanup.failed', {
+          label, message: error?.message || String(error)
+        });
+      }
+    }
   }, logger, 'conversation-navigation');
   lifecycle?.add?.(() => unsubscribeNavigationAuth?.());
 
