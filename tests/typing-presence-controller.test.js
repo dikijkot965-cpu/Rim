@@ -167,3 +167,47 @@ test('synchronous typing transport errors do not escape into the composer', asyn
   assert.ok(warnings.includes('typing.broadcast.failed'));
   await controller.dispose();
 });
+
+
+test('malformed Realtime typing payloads are ignored without changing the status', async () => {
+  const client = createClient();
+  const statuses = [];
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1' }),
+    setStatus: value => statuses.push(value),
+    documentRef: { getElementById() { return null; } }
+  });
+  await controller.bind({ id: 'c1', type: 'group' });
+  const handler = client.channels[0].handlers[0].handler;
+  assert.doesNotThrow(() => handler(null));
+  assert.doesNotThrow(() => handler({ payload: null }));
+  assert.doesNotThrow(() => handler({ payload: { user_id: 'u2', is_typing: 'yes' } }));
+  assert.deepEqual(statuses, []);
+  await controller.dispose();
+});
+
+test('typing input binding uses structural DOM capabilities instead of global constructors', async () => {
+  const client = createClient();
+  const listeners = new Map();
+  const input = {
+    value: 'hello',
+    addEventListener(name, callback) { listeners.set(name, callback); },
+    removeEventListener(name, callback) {
+      if (listeners.get(name) === callback) listeners.delete(name);
+    }
+  };
+  const controller = new TypingPresenceController({
+    client,
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1' }),
+    setStatus() {},
+    documentRef: { getElementById(id) { return id === 'messageInput' ? input : null; } }
+  });
+  assert.doesNotThrow(() => controller.bindInput());
+  assert.equal(listeners.has('input'), true);
+  assert.equal(listeners.has('blur'), true);
+  await controller.dispose();
+  assert.equal(listeners.size, 0);
+});
