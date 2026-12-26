@@ -4,7 +4,7 @@
  * This module contains presentation policy only. It never grants data access:
  * all channel data and mutations remain protected by Supabase RLS/RPC contracts.
  */
-export type ChannelTabKey = 'posts' | 'media' | 'links' | 'about' | 'stats' | 'members' | 'admins' | 'requests' | 'scheduled' | 'audit';
+export type ChannelTabKey = 'posts' | 'media' | 'links' | 'about' | 'stats' | 'management' | 'members' | 'admins' | 'requests' | 'scheduled' | 'audit';
 export interface ChannelTab {
   readonly key: ChannelTabKey;
   readonly label: string;
@@ -22,6 +22,7 @@ const PUBLIC_TABS: readonly ChannelTab[] = Object.freeze([
 
 const MANAGER_TABS: readonly ChannelTab[] = Object.freeze([
   Object.freeze({ key: 'stats', label: 'Статистика' }),
+  Object.freeze({ key: 'management', label: 'Управление' }),
   Object.freeze({ key: 'members', label: 'Подписчики' }),
   Object.freeze({ key: 'admins', label: 'Администраторы' }),
   Object.freeze({ key: 'requests', label: 'Заявки' }),
