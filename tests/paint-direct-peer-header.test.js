@@ -65,3 +65,28 @@ test('cached peer title and presence paint before async presence refresh complet
   finish({ title: 'Екатерина', peer: { id: 'p2', display_name: 'Екатерина', show_online: true, last_seen_at: new Date().toISOString() } });
   await pending;
 });
+
+
+test('paintDirectPeerHeader tolerates an unavailable document adapter', async () => {
+  let resolved = 0;
+  const result = await paintDirectPeerHeader({
+    conversation: { id: 'd-no-dom', type: 'direct', other_profile: { id: 'p-no-dom', display_name: 'Cached' } },
+    documentRef: null,
+    resolveChatHeader: async () => { resolved += 1; return { title: 'Cached', peer: { id: 'p-no-dom', display_name: 'Cached' } }; },
+    isCurrent: () => true
+  });
+  assert.equal(resolved, 1);
+  assert.equal(result.title, 'Cached');
+});
+
+test('paintDirectPeerHeader ignores invalid and future presence timestamps', async () => {
+  const status = { textContent: '', hidden: false, setAttribute() {} };
+  const nodes = { chatHeadName: { textContent: '', style: {}, setAttribute() {} }, chatHeadStatus: status, chatHeadAvatar: null };
+  await paintDirectPeerHeader({
+    conversation: { id: 'd-invalid-presence', type: 'direct', other_profile: { id: 'p4', display_name: 'Пользователь', show_online: true, last_seen_at: 'not-a-date' } },
+    documentRef: { getElementById: id => nodes[id] || null },
+    resolveChatHeader: async () => ({ title: 'Пользователь', peer: { id: 'p4', display_name: 'Пользователь', show_online: true, last_seen_at: 'not-a-date' } })
+  });
+  assert.equal(status.textContent, '');
+  assert.equal(status.hidden, true);
+});

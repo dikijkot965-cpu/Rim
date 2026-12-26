@@ -273,6 +273,7 @@ export class ConversationShellController {
 
   closeMobileShell(): void {
     if (this.disposed) return;
+    this.avatarSequence += 1;
     this.clearLongPress();
     this.headerPointerOrigin = null;
     this.longPressTriggered = false;
