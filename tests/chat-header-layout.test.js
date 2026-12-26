@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../assets/css/rim-seasonal-ui.css', import.meta.url), 'utf8');
 const baseCss = readFileSync(new URL('../assets/css/rim.css', import.meta.url), 'utf8');
 const finishCss = readFileSync(new URL('../assets/css/rim-ui-finish.css', import.meta.url), 'utf8');
-const shellSource = readFileSync(new URL('../src/application/conversation-shell-controller.js', import.meta.url), 'utf8');
+const shellSource = readFileSync(new URL('../src/application/conversation-shell-controller.ts', import.meta.url), 'utf8');
 
 test('direct-chat header places call, conversation search and overflow at the far right', () => {
   const call = html.indexOf('id="rimChatCallPlaceholder"');
@@ -158,7 +158,7 @@ test('winter theme cache keys and full application palette are published', () =>
 
 test('full-bleed chat focus hides the global RIM brand bar and shell enters focus before history loading', () => {
   assert.ok(baseCss.includes('#app.rim-chat-focus > .topbar{display:none!important}'));
-  assert.ok(shellSource.includes("app?.classList?.add?.('rim-chat-focus')"));
+  assert.ok(shellSource.includes("this.getEl('app')?.classList?.add('rim-chat-focus')"));
   const openService = readFileSync(new URL('../src/application/conversation-open-service.js', import.meta.url), 'utf8');
   assert.ok(openService.indexOf('applyAfterSelection(chat') < openService.indexOf('await this.loadMessages(chat)'));
   const openSurface = readFileSync(new URL('../src/composition/conversation-open-surface.js', import.meta.url), 'utf8');
