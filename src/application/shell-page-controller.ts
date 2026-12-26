@@ -28,7 +28,7 @@ export class ShellPageController {
 
   constructor({
     documentRef = globalThis.document,
-    windowRef = globalThis.window
+    windowRef = globalThis.window as unknown as ShellPageWindow
   }: { documentRef?: ShellPageDocument; windowRef?: ShellPageWindow } = {}) {
     this.document = documentRef;
     this.window = windowRef;
