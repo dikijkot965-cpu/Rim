@@ -115,6 +115,8 @@ test('comments open in a separate dialog and channel analytics have a dedicated 
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /#renderCommentForm\(postId\)/);
   assert.match(controller, /#closeCommentsDialog\(\)/);
+  assert.match(controller, /rim-cf-comments-close/);
+  assert.doesNotMatch(controller, /rim-cf-comments-backdrop" type="button/);
   assert.match(controller, /active === 'stats'/);
   assert.match(controller, /data-tab="about" aria-label="Информация"/);
 });
