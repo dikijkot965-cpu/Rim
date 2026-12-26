@@ -142,3 +142,17 @@ test('dispose before the scheduled batch flush settles queued requests without s
   await Promise.resolve();
   assert.equal(storageCalls, 0);
 });
+
+test('urlFor accepts a raw signed URL batch result from a structural storage adapter', async () => {
+  const service = new PeerAvatarService({
+    storage: {
+      from: () => ({
+        createSignedUrls: async paths => paths.map(path => ({
+          path,
+          signedUrl: `https://cdn.example/raw/${path}`
+        }))
+      })
+    }
+  });
+  assert.equal(await service.urlFor({ avatar_path: 'users/raw.png' }), 'https://cdn.example/raw/users/raw.png');
+});
