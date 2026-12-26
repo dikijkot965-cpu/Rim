@@ -34,7 +34,7 @@ export async function paintDirectPeerHeader({
     if (!peer) {
       status.textContent = '';
       status.hidden = true;
-      status.setAttribute('aria-hidden', 'true');
+      status.setAttribute?.('aria-hidden', 'true');
       return;
     }
     const seenAt = peer.last_seen_at ? new Date(peer.last_seen_at) : null;
@@ -46,7 +46,7 @@ export async function paintDirectPeerHeader({
       ? 'Статус скрыт'
       : (online ? 'В сети' : (seenAtLabel ? `Был(а) в сети ${seenAtLabel}` : ''));
     status.hidden = !status.textContent;
-    status.setAttribute('aria-hidden', status.hidden ? 'true' : 'false');
+    status.setAttribute?.('aria-hidden', status.hidden ? 'true' : 'false');
   };
 
   paintStatus(cachedPeer);
@@ -64,6 +64,7 @@ export async function paintDirectPeerHeader({
     titleNode.textContent = resolvedTitle;
     const username = resolved.peer?.username;
     const canOpenProfile = Boolean(resolved.peer?.id || username);
+    // ConversationShellController owns click and keyboard activation for the header.
     titleNode.onclick = null;
     if (titleNode.style) titleNode.style.cursor = canOpenProfile ? 'pointer' : '';
     titleNode.setAttribute('role', canOpenProfile ? 'button' : 'heading');
