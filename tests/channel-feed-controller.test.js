@@ -674,7 +674,9 @@ test('channel administrators receive scoped controls but not owner-only settings
   const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.equal(controller.feedState.manager, true);
   assert.equal(controller.feedState.isOwner, false);
-  assert.doesNotMatch(html, /Панель администратора|data-rim-cf-action="settings"/);
+  assert.match(html, /Панель администратора/);
+  assert.match(html, /class="rim-cf-admin-panel" hidden/);
+  assert.doesNotMatch(html, /data-rim-cf-action="settings"/);
   const source = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(source, /managerPanelMarkup = manager && active === 'management'/);
   assert.match(source, /data-rim-cf-action=\"telegram-bridge-settings\"/);
