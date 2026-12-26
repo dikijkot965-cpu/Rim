@@ -64,7 +64,7 @@ export async function paintDirectPeerHeader({
     titleNode.textContent = resolvedTitle;
     const username = resolved.peer?.username;
     const canOpenProfile = Boolean(resolved.peer?.id || username);
-    // ConversationShellController owns click and keyboard activation for the header.
+    /*! @preserve ConversationShellController owns click and keyboard activation for the header. */
     titleNode.onclick = null;
     if (titleNode.style) titleNode.style.cursor = canOpenProfile ? 'pointer' : '';
     titleNode.setAttribute('role', canOpenProfile ? 'button' : 'heading');
