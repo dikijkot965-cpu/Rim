@@ -1,28 +1,25 @@
-import { Err, Ok } from '../core/result.js';
-
+import { Err, Ok } from "../core/result.js";
 function errorMessage(error) {
-  if (typeof error === 'object' && error !== null && 'message' in error) {
+  if (typeof error === "object" && error !== null && "message" in error) {
     const message = error.message;
     if (message) return String(message);
   }
   return String(error);
 }
-
-/**
- * Explicit sign-out boundary: auth revoke + local state wipe + screen swap.
- * Realtime channel teardown is delegated via onBeforeSignOut hooks.
- */
-export class SessionLifecycleService {
+class SessionLifecycleService {
   constructor({
     client,
     documentRef = globalThis.document,
     windowRef = globalThis.window,
-    notify = () => {},
-    onBeforeSignOut = async () => {},
-    onAfterSignOut = async () => {},
+    notify = () => {
+    },
+    onBeforeSignOut = async () => {
+    },
+    onAfterSignOut = async () => {
+    },
     logger = null,
-    channelCleanupTimeoutMs = 3000,
-    lifecycleHookTimeoutMs = 5000
+    channelCleanupTimeoutMs = 3e3,
+    lifecycleHookTimeoutMs = 5e3
   } = {}) {
     this.client = client;
     this.document = documentRef;
@@ -31,149 +28,162 @@ export class SessionLifecycleService {
     this.onBeforeSignOut = onBeforeSignOut;
     this.onAfterSignOut = onAfterSignOut;
     this.logger = logger;
-    this.channelCleanupTimeoutMs = Number.isFinite(channelCleanupTimeoutMs) && channelCleanupTimeoutMs >= 0
-      ? channelCleanupTimeoutMs
-      : 3000;
-    this.lifecycleHookTimeoutMs = Number.isFinite(lifecycleHookTimeoutMs) && lifecycleHookTimeoutMs >= 0
-      ? lifecycleHookTimeoutMs
-      : 5000;
+    this.channelCleanupTimeoutMs = Number.isFinite(channelCleanupTimeoutMs) && channelCleanupTimeoutMs >= 0 ? channelCleanupTimeoutMs : 3e3;
+    this.lifecycleHookTimeoutMs = Number.isFinite(lifecycleHookTimeoutMs) && lifecycleHookTimeoutMs >= 0 ? lifecycleHookTimeoutMs : 5e3;
     this.inFlight = false;
   }
-
   async #runHook(hook) {
     let timeoutId;
     try {
-      const timeout = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Lifecycle hook timed out.')), this.lifecycleHookTimeoutMs);
+      const timeout = new Promise((_resolve, reject) => {
+        timeoutId = setTimeout(() => reject(new Error("Lifecycle hook timed out.")), this.lifecycleHookTimeoutMs);
       });
       await Promise.race([Promise.resolve().then(hook), timeout]);
     } finally {
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      if (timeoutId !== void 0) clearTimeout(timeoutId);
     }
   }
-
   #warn(event, detail) {
-    try { this.logger?.warn?.(event, detail); } catch { /* diagnostics must never interrupt session cleanup */ }
+    try {
+      this.logger?.warn?.(event, detail);
+    } catch {
+    }
   }
-
   async signOut() {
-    if (this.inFlight) return Err(new Error('Выход уже выполняется.'));
+    if (this.inFlight) return Err(new Error("\u0412\u044B\u0445\u043E\u0434 \u0443\u0436\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F."));
     this.inFlight = true;
     try {
-      try { await this.#runHook(() => this.onBeforeSignOut()); } catch (error) {
-        this.#warn('session.beforeSignOut.failed', { message: errorMessage(error) });
+      try {
+        await this.#runHook(() => this.onBeforeSignOut());
+      } catch (error) {
+        this.#warn("session.beforeSignOut.failed", { message: errorMessage(error) });
       }
-
-      // Tear down legacy channels independently: one failed unsubscribe must
-      // not prevent the remaining channel from being released. Keep a channel
-      // reference when the SDK reports a timeout/error so it remains diagnosable.
       const db = this.client;
-      for (const key of ['realtimeChannel', 'reactionChannel']) {
+      for (const key of ["realtimeChannel", "reactionChannel"]) {
         const win = this.window;
         const channel = win?.[key];
         if (!win || !channel) continue;
-        if (typeof db?.removeChannel !== 'function') {
-          this.#warn('session.channel_cleanup.unavailable', { channel: key });
+        if (typeof db?.removeChannel !== "function") {
+          this.#warn("session.channel_cleanup.unavailable", { channel: key });
           continue;
         }
         let timeoutId;
         try {
-          const timeout = new Promise(resolve => {
-            timeoutId = setTimeout(() => resolve('timeout'), this.channelCleanupTimeoutMs);
+          const timeout = new Promise((resolve) => {
+            timeoutId = setTimeout(() => resolve("timeout"), this.channelCleanupTimeoutMs);
           });
-          const status = await Promise.race([db.removeChannel(channel), timeout]);
-          if (status === 'ok') {
+          const status2 = await Promise.race([db.removeChannel(channel), timeout]);
+          if (status2 === "ok") {
             win[key] = null;
           } else {
-            this.#warn('session.channel_cleanup.incomplete', { channel: key, status });
+            this.#warn("session.channel_cleanup.incomplete", { channel: key, status: status2 });
           }
         } catch (error) {
-          this.#warn('session.channel_cleanup.failed', {
+          this.#warn("session.channel_cleanup.failed", {
             channel: key,
             message: errorMessage(error)
           });
         } finally {
-          if (timeoutId !== undefined) clearTimeout(timeoutId);
+          if (timeoutId !== void 0) clearTimeout(timeoutId);
         }
       }
-
-      // A normal device logout must not invalidate sessions on other devices.
-      // Supabase JS defaults to the global scope, so local scope is explicit.
       let revokeError = null;
       try {
-        const { error } = await this.client.auth.signOut({ scope: 'local' });
+        const { error } = await this.client.auth.signOut({ scope: "local" });
         revokeError = error || null;
       } catch (error) {
         revokeError = error;
       }
-
-      // SDK versions differ in how they order local storage cleanup and the
-      // remote revoke request. Inspect the actual persisted session instead of
-      // assuming that an error means either logout did or did not complete.
       if (revokeError) {
         let localSessionStillActive = true;
         try {
           const current = await this.client.auth.getSession?.();
-          // Only an explicit, error-free { data: { session: null } } proves
-          // that local storage is cleared. Missing/malformed response fields
-          // are unknown state and must preserve the signed-in UI.
-          localSessionStillActive = !current
-            || Boolean(current.error)
-            || !current.data
-            || current.data.session !== null;
+          localSessionStillActive = !current || Boolean(current.error) || !current.data || current.data.session !== null;
         } catch {
           localSessionStillActive = true;
         }
         if (localSessionStillActive) throw revokeError;
       }
-
-      // Clear the lexical legacy user as well as the public window mirror.
-      // Repositories read through the injected runtime state adapter, so
-      // clearing window.currentUser alone can leave the signed-out account active.
-      try { this.window.__RIM_SET_CURRENT_USER?.(null); } catch (error) {
-        this.#warn('session.current_user_bridge_clear.failed', {
-          message: error?.message || String(error)
+      try {
+        this.window?.__RIM_SET_CURRENT_USER?.(null);
+      } catch (error) {
+        this.#warn("session.current_user_bridge_clear.failed", {
+          message: errorMessage(error)
         });
       }
-      try { this.window.currentUser = null; } catch { /* ignore */ }
-      try { this.window.currentProfile = null; } catch { /* ignore */ }
-      try { this.window.conversations = []; } catch { /* ignore */ }
-      try { this.window.activeConversation = null; } catch { /* ignore */ }
-      try { this.window.messagesCache = []; } catch { /* ignore */ }
-      try { this.window.replyTarget = null; } catch { /* ignore */ }
-
-      // Session revocation is authoritative; DOM rendering is optional.
-      // This service is also exercised in workers, tests, and partial app shells.
-      const getElement = id => {
-        try { return this.document?.getElementById?.(id) ?? null; } catch { return null; }
+      try {
+        if (this.window) this.window.currentUser = null;
+      } catch {
+      }
+      try {
+        if (this.window) this.window.currentProfile = null;
+      } catch {
+      }
+      try {
+        if (this.window) this.window.conversations = [];
+      } catch {
+      }
+      try {
+        if (this.window) this.window.activeConversation = null;
+      } catch {
+      }
+      try {
+        if (this.window) this.window.messagesCache = [];
+      } catch {
+      }
+      try {
+        if (this.window) this.window.replyTarget = null;
+      } catch {
+      }
+      const getElement = (id) => {
+        try {
+          return this.document?.getElementById?.(id) ?? null;
+        } catch {
+          return null;
+        }
       };
-      const app = getElement('app');
-      const auth = getElement('authScreen');
-      try { app?.classList?.add?.('hidden'); } catch { /* UI failure must not undo logout */ }
-      try { auth?.classList?.remove?.('hidden'); } catch { /* UI failure must not undo logout */ }
-      const status = getElement('authStatus');
+      const app = getElement("app");
+      const auth = getElement("authScreen");
+      try {
+        app?.classList?.add?.("hidden");
+      } catch {
+      }
+      try {
+        auth?.classList?.remove?.("hidden");
+      } catch {
+      }
+      const status = getElement("authStatus");
       try {
         if (status) {
-          status.textContent = revokeError
-            ? 'Вы вышли на этом устройстве. Серверный отзыв сессии не подтверждён.'
-            : 'Вы вышли из аккаунта.';
+          status.textContent = revokeError ? "\u0412\u044B \u0432\u044B\u0448\u043B\u0438 \u043D\u0430 \u044D\u0442\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u0421\u0435\u0440\u0432\u0435\u0440\u043D\u044B\u0439 \u043E\u0442\u0437\u044B\u0432 \u0441\u0435\u0441\u0441\u0438\u0438 \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D." : "\u0412\u044B \u0432\u044B\u0448\u043B\u0438 \u0438\u0437 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430.";
         }
-      } catch { /* status rendering must not undo a completed logout */ }
-
-      try { await this.#runHook(() => this.onAfterSignOut()); } catch (error) {
-        this.#warn('session.afterSignOut.failed', { message: error?.message });
+      } catch {
+      }
+      try {
+        await this.#runHook(() => this.onAfterSignOut());
+      } catch (error) {
+        this.#warn("session.afterSignOut.failed", { message: errorMessage(error) });
       }
       if (revokeError) {
-        try { this.notify('Локальный выход выполнен, но сервер не подтвердил отзыв сессии. Проверьте соединение.'); } catch { /* notification must not undo local logout */ }
+        try {
+          this.notify("\u041B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0439 \u0432\u044B\u0445\u043E\u0434 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D, \u043D\u043E \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B \u043E\u0442\u0437\u044B\u0432 \u0441\u0435\u0441\u0441\u0438\u0438. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435.");
+        } catch {
+        }
         return Err(revokeError);
       }
       return Ok(true);
     } catch (error) {
-      this.#warn('session.signOut.failed', { message: error?.message });
-      try { this.notify(`Не удалось завершить сеанс: ${errorMessage(error) || 'неизвестная ошибка'}`); } catch { /* notification must not mask the auth error */ }
+      this.#warn("session.signOut.failed", { message: errorMessage(error) });
+      try {
+        this.notify(`\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0441\u0435\u0430\u043D\u0441: ${errorMessage(error) || "\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430"}`);
+      } catch {
+      }
       return Err(error);
     } finally {
       this.inFlight = false;
     }
   }
 }
+export {
+  SessionLifecycleService
+};
