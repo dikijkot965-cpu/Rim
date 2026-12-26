@@ -13,8 +13,8 @@ export interface ConversationListRecord {
   readonly type?: string | null;
   readonly title?: string | null;
   readonly username?: string | null;
-  readonly other_profile?: ConversationListProfile | null;
-  readonly peer_profile?: ConversationListProfile | null;
+  other_profile?: ConversationListProfile | null;
+  peer_profile?: ConversationListProfile | null;
   readonly is_secret?: boolean;
   readonly e2e_mode?: string | null;
   readonly _rimEntityKind?: string | null;
@@ -517,7 +517,7 @@ export class ConversationListController {
     // only a real message timestamp may be shown as the preview's send time.
     const raw = chat?._rimLastMessageCreatedAt || chat?.last_message_at;
     if (!raw) return '';
-    const date = new Date(raw);
+    const date = new Date(raw instanceof Date ? raw.getTime() : raw);
     if (!Number.isFinite(date.getTime())) return '';
     const now = new Date();
     const sameDay = date.getFullYear() === now.getFullYear()
