@@ -1,3 +1,11 @@
+## 2026-12-26 — TypeScript direct-chat service migration
+
+- Migrated direct-chat discovery/start and compose entrypoints to strict TypeScript with explicit Supabase profile/RPC, user-session, logger and navigation callback contracts.
+- Prevented stale in-flight chat creation from opening a conversation after the active account changes; duplicate-operation keys are now account-scoped.
+- Both direct and secret chat creation fail closed when Supabase returns no usable conversation ID.
+- Added case-normalized username lookup and regression coverage for account switches, missing RPC IDs, and compose flow behavior.
+- No SQL/RLS, Edge Function, E2E cryptography, Signal payload or token protocol changed.
+
 ## 2026-12-26 — TypeScript auth form controller migration
 
 - Migrated the email, registration, recovery, Telegram and Google auth-form orchestration to strict TypeScript with explicit Supabase Auth, browser, DOM, logger and callback contracts.
