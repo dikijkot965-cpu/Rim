@@ -195,8 +195,9 @@ export class NotificationPreferencesService {
     if (root !== this.boundModalRoot) {
       this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
       this.boundModalRoot = root;
+    } else {
+      this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
     }
-    this.boundModalRoot?.removeEventListener?.('click', this.handleModalAction);
     this.boundModalRoot?.addEventListener?.('click', this.handleModalAction);
   }
 
