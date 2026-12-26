@@ -26,7 +26,7 @@
 - `legacy-entrypoint-registry.ts` is now the typed source for the classic-script wrapper registry. Its ownership-aware disposal behavior is unchanged; the generated JavaScript file remains the runtime compatibility path.
 - `financial-recipient-resolver.ts` formalizes the immutable recipient identity contract: username lookup resolves once to an auth UUID, validates the returned UUID and username, and freezes the result before confirmation/settlement.
 - `community-creation-service.ts` types the existing group/channel command boundary, including the separate group-invite username and channel-handle validation contracts.
-- `shell-page-controller.ts` types the full-page overlay and legacy navigation-global bridge while retaining the existing DOM/CSS contract.
+- `shell-page-controller.ts` types the full-page overlay and legacy navigation-global bridge while retaining the existing DOM/CSS contract. Disposal now restores prior globals only when the controller still owns them, so stale shell callbacks do not survive teardown and later owners are not overwritten.
 - Runtime synchronization now registers these four modules and rejects duplicate TypeScript source/output mappings. No database schema, RLS policy, Storage policy, message payload or E2E cryptographic behavior was changed.
 
 ## Current runtime status — 2026-12-17
