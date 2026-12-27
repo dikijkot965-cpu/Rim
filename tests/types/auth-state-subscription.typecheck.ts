@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   bindAuthStateSubscription,
   type AuthStateChangeHandler,
@@ -22,6 +23,9 @@ const client: AuthStateClient = {
 const logger: AuthStateLogger = { warn: (event, context) => { void event; void context.label; } };
 const dispose: (() => void) | null = bindAuthStateSubscription(client, handler, logger);
 dispose?.();
+
+declare const supabaseClient: SupabaseClient;
+bindAuthStateSubscription(supabaseClient, handler, console);
 
 // @ts-expect-error auth state handlers must be callable.
 bindAuthStateSubscription(client, 42);
