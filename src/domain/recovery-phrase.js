@@ -19,7 +19,7 @@ const WORD12_INDEX = new Map(RECOVERY_WORDS_12.map((word, index) => [word, index
 
 function bytesToBits(bytes) { return [...bytes].map(byte => byte.toString(2).padStart(8, '0')).join(''); }
 function bitsToBytes(bits) {
-  const bytes = new Uint8Array(Math.ceil(bits.length / 8));
+  const bytes = new Uint8Array(new ArrayBuffer(Math.ceil(bits.length / 8)));
   for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8).padEnd(8, '0'), 2);
   return bytes;
 }
@@ -29,14 +29,14 @@ async function createRecoveryPhrase(cryptoRef = globalThis.crypto, wordCount = 2
     throw new Error('Криптографический генератор недоступен. Откройте RIM через защищённое соединение.');
   }
   if (wordCount === 12) {
-    const entropy = new Uint8Array(16);
+    const entropy = new Uint8Array(new ArrayBuffer(16));
     cryptoRef.getRandomValues(entropy);
     const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', entropy));
     const packed = bytesToBits(entropy) + digest[0].toString(2).padStart(8, '0').slice(0, 4);
     return Array.from({ length: 12 }, (_, index) => RECOVERY_WORDS_12[parseInt(packed.slice(index * 11, index * 11 + 11), 2)]).join(' ');
   }
   if (wordCount !== 24) throw new Error('Поддерживаются только форматы на 12 или 24 слова.');
-  const entropy = new Uint8Array(23);
+  const entropy = new Uint8Array(new ArrayBuffer(23));
   cryptoRef.getRandomValues(entropy);
   const checksum = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', entropy));
   return [...entropy, checksum[0]].map(byte => RECOVERY_WORDS[byte]).join(' ');
@@ -47,7 +47,8 @@ async function validateRecoveryPhrase(value, cryptoRef = globalThis.crypto) {
   const words = String(value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 24 && words.every(word => WORD_INDEX.has(word))) {
     const bytes = words.map(word => WORD_INDEX.get(word));
-    const entropy = new Uint8Array(bytes.slice(0, 23));
+    const entropy = new Uint8Array(new ArrayBuffer(23));
+    entropy.set(bytes.slice(0, 23));
     const checksum = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', entropy));
     return checksum[0] === bytes[23];
   }
