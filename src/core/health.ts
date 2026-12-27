@@ -32,7 +32,7 @@ interface RegisteredHealthCheck {
 
 function normalizeTimeout(value: number | string | undefined, fallback: number): number {
   const parsed = Number(value || fallback);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.max(100, parsed) : fallback;
+  return Number.isFinite(parsed) ? Math.max(100, parsed) : fallback;
 }
 
 function errorMessage(error: unknown): string {
