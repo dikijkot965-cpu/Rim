@@ -979,3 +979,12 @@
 - Bound authenticated security operations to the captured bearer token and rejected stale results after account changes.
 - Validated the exact server-generated recovery-code format and uniqueness; required explicit server confirmation for phrase saves.
 - Made recovery phrase validation fail closed when WebCrypto is unavailable.
+
+
+## Iteration 268 — Auth-state subscription ownership
+
+- Migrated the core auth-state subscription helper to strict TypeScript while preserving its existing JavaScript ESM import path.
+- Added explicit contracts for Supabase auth callbacks, subscription result variants and diagnostic logging.
+- Normalized asynchronous unsubscribe thenables and isolated logger failures so cleanup diagnostics cannot interrupt auth startup or disposal.
+- Added runtime and compile-time regression coverage for registration, idempotent cleanup and failure handling.
+- No database, RLS, auth payload, token, or E2E protocol changes.
