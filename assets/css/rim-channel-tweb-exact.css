@@ -1328,13 +1328,13 @@ body[data-theme="new-year"] {
 body.rim-cf-comments-open { overflow:hidden!important; }
 
 /* Compact fixed-bottom composer: one-line input, attach/poll/send controls. */
-#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:104px!important; }
+#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:18px!important; }
 #rimChannelFull .rim-cf-composer {
-  position:fixed!important; left:50%!important; bottom:0!important; transform:translateX(-50%)!important;
-  z-index:10070!important; width:min(calc(100% - 24px),760px)!important; margin:0!important;
-  padding:7px 0 calc(8px + env(safe-area-inset-bottom))!important; border:0!important; border-radius:0!important;
-  background:linear-gradient(180deg,transparent 0,var(--rim-tg-chat-bg) 18px)!important;
-  box-shadow:none!important; pointer-events:none!important;
+  position:sticky!important; bottom:0!important; left:auto!important; transform:none!important;
+  z-index:7!important; width:min(100%,760px)!important; margin:14px auto 0!important;
+  padding:8px!important; border:1px solid var(--rim-tg-border)!important; border-radius:14px!important;
+  background:var(--rim-tg-panel)!important; box-shadow:0 2px 9px rgba(0,0,0,.12)!important;
+  pointer-events:auto!important;
 }
 #rimChannelFull .rim-cf-composer-row {
   display:flex!important; align-items:center!important; gap:7px!important; width:100%!important;
@@ -1360,8 +1360,8 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-media-input,
 #rimChannelFull .rim-cf-media-hint { display:none!important; }
 @media(max-width:560px) {
-  #rimChannelFull .rim-cf-composer { width:100%!important; padding-right:8px!important; padding-left:8px!important; }
-  #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:100px!important; }
+  #rimChannelFull .rim-cf-composer { width:calc(100% - 12px)!important; margin-top:10px!important; padding:6px!important; }
+  #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:18px!important; }
 }
 
 /* Channel navigation belongs to the channel information/section views, not
@@ -1411,41 +1411,3 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-post-admin-actions { margin-left:auto!important; }
 #rimChannelFull .rim-cf-reaction-more { display:grid!important; place-items:center!important; font-size:0!important; }
 #rimChannelFull .rim-cf-reaction-more svg { width:13px!important; height:13px!important; }
-
-
-/*
- * RIM parity correction — keep the publisher in the scroll flow.
- * The previous fixed-position override detached the composer from the feed,
- * obscured the final publication on short viewports, and relied on a guessed
- * bottom spacer. The channel renderer now places it after the post list.
- */
-#rimChannelFull .rim-cf-composer {
-  position: sticky !important;
-  inset: auto !important;
-  bottom: 0 !important;
-  left: auto !important;
-  transform: none !important;
-  z-index: 7 !important;
-  width: min(100%,760px) !important;
-  margin: 14px auto 0 !important;
-  padding: 8px !important;
-  border: 1px solid var(--rim-tg-border) !important;
-  border-radius: 14px !important;
-  background: color-mix(in srgb,var(--rim-tg-panel) 94%,transparent) !important;
-  box-shadow: 0 2px 9px rgba(0,0,0,.12) !important;
-  pointer-events: auto !important;
-  backdrop-filter: blur(12px);
-}
-#rimChannelFull .rim-cf-scroll.rim-cf-has-composer {
-  padding-bottom: 18px !important;
-}
-#rimChannelFull .rim-cf-composer-row {
-  pointer-events: auto !important;
-}
-@media(max-width:560px) {
-  #rimChannelFull .rim-cf-composer {
-    width: calc(100% - 12px) !important;
-    margin-top: 10px !important;
-    padding: 6px !important;
-  }
-}
