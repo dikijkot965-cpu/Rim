@@ -2,7 +2,7 @@ function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':
 
 export function normalizeBotProjectPath(path) {
   const value = String(path ?? '').trim();
-  if (!value || value.length > 240 || value.startsWith('/') || value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value)) {
+  if (!value || value.length > 240 || value.startsWith('/') || /^[A-Za-z]:/.test(value) || value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error('Недопустимое имя файла проекта.');
   }
   const segments = value.split('/');
