@@ -109,9 +109,9 @@ export interface VoiceE2ERuntime {
 }
 
 export interface VoiceMessageRecord extends VoiceMessageRow {
-  readonly conversation_id: string;
-  readonly sender_id: string;
-  readonly body: string;
+  readonly conversation_id?: string;
+  readonly sender_id?: string;
+  readonly body?: string;
   readonly _rimE2E?: boolean;
   readonly _rimEncrypted?: boolean;
   readonly _rimLocalOnly?: boolean;
@@ -188,7 +188,7 @@ export class VoiceMessageController {
     getActiveConversation,
     notify = () => {},
     reloadMessages = async () => {},
-    moveChatToTop = null,
+    moveChatToTop = null as VoiceMessageControllerOptions['moveChatToTop'],
     documentRef = globalThis.document,
     mediaDevices = globalThis.navigator?.mediaDevices,
     MediaRecorderImpl = globalThis.MediaRecorder,
@@ -225,7 +225,9 @@ export class VoiceMessageController {
 
   ensureButton(): HTMLElement | null {
     // Prefer the single composer mic control to avoid duplicate gray buttons.
-    const existing = this.document?.getElementById?.('rimVoiceBtn');
+    const doc = this.document;
+    if (!doc) return null;
+    const existing = doc.getElementById?.('rimVoiceBtn');
     if (existing) {
       // The shared composer controller owns the existing mic button's click
       // listener and routes it through window.rimStartVoiceMessage. Keep this
@@ -235,15 +237,15 @@ export class VoiceMessageController {
     }
 
     if (this.disposed) return null;
-    const input = this.document?.getElementById?.('messageInput');
+    const input = doc.getElementById?.('messageInput');
     if (!input) return null;
-    let button = this.document.getElementById('rimReleaseVoiceBtn') as HTMLButtonElement | null;
+    let button = doc.getElementById('rimReleaseVoiceBtn') as HTMLButtonElement | null;
     if (button) {
       this.recordBtn = button;
       return button;
     }
     const composer = input.closest?.('.composer') || input.parentElement;
-    button = this.document.createElement('button');
+    button = doc.createElement('button');
     button.type = 'button';
     button.id = 'rimReleaseVoiceBtn';
     button.className = 'rim-release-voice-btn';
@@ -298,7 +300,9 @@ export class VoiceMessageController {
       this.notify('Сначала отправьте записанное голосовое или отмените его.');
       return;
     }
-    if (!this.mediaDevices?.getUserMedia || !this.MediaRecorderImpl) {
+    const mediaDevices = this.mediaDevices;
+    const MediaRecorderImpl = this.MediaRecorderImpl;
+    if (!mediaDevices?.getUserMedia || !MediaRecorderImpl) {
       this.notify('Запись голосовых не поддерживается этим браузером. Открой РИМ по HTTPS и разреши доступ к микрофону.');
       return;
     }
@@ -318,7 +322,7 @@ export class VoiceMessageController {
         conversationId: String(contextConversation.id)
       };
       this.setRecordingCancelButton(true);
-      const stream = await this.mediaDevices.getUserMedia({ audio: true });
+      const stream = await mediaDevices.getUserMedia({ audio: true });
       // Permission prompts are asynchronous. If the user cancelled while the
       // prompt was open, never resurrect the recorder when it eventually resolves.
       if (this.disposed || startSequence !== this.startSequence) {
@@ -328,8 +332,8 @@ export class VoiceMessageController {
       }
       this.recordStream = stream;
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
-        .find(type => this.MediaRecorderImpl.isTypeSupported?.(type)) || '';
-      const recorder = new this.MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
+        .find(type => MediaRecorderImpl.isTypeSupported?.(type)) || '';
+      const recorder = new MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
       this.recorder = recorder;
       this.recordChunks = [];
       this.recordStart = Date.now();
@@ -444,7 +448,7 @@ export class VoiceMessageController {
       this.notify(error.message);
       return Err(error);
     }
-    const button = this.document?.getElementById?.('rimVoiceSendPreview');
+    const button = this.document?.getElementById?.('rimVoiceSendPreview') as HTMLButtonElement | null;
     if (button) { button.disabled = true; button.textContent = 'Отправка…'; }
     const result = await this.send(this.preview.blob, this.preview.durationSeconds, this.recordContext);
     if (result.ok) {
