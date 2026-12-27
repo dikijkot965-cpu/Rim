@@ -12,6 +12,7 @@ const modules = [
   ['src/core/errors.ts', 'src/core/errors.js'],
   ['src/core/config.ts', 'src/core/config.js'],
   ['src/core/auth-state-subscription.ts', 'src/core/auth-state-subscription.js'],
+  ['src/core/health.ts', 'src/core/health.js'],
   ['src/core/result.ts', 'src/core/result.js'],
   ['src/core/disposable-scope.ts', 'src/core/disposable-scope.js'],
   ['src/core/logger.ts', 'src/core/logger.js'],
