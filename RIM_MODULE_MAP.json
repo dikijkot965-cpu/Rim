@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.260",
+  "version": "4.1.8-iteration.261",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1516,8 +1516,12 @@
     "release_version": "4.1.8-iteration.260"
   },
   "iteration_261": {
+    "bot_workspace_lifecycle_hardening": "Added view-epoch stale-response guards across bot list/editor/runtime/upload flows; reject traversal and unsupported project paths; require authenticated project ownership; preserve project context across asynchronous writes; surface snapshot persistence failures; dispose clears pending editor input handlers.",
+    "release_version": "4.1.8-iteration.261"
+  },
+  "iteration_262": {
     "status": "typescript_migration_ci_pending",
-    "typescript_feed_post_command_service": "FeedPostCommandService now has a TypeScript-owned implementation with explicit composer/user/media/result contracts. The existing browser-facing JavaScript entrypoint remains the runtime compatibility path and is generated from TypeScript. Upload validation now rejects non-finite/empty/oversized files against the configured per-file limit, and diagnostics report the actual limit. Media compensation remains scoped to objects created by the current upload attempt; post-commit UI failures remain non-fatal.",
+    "typescript_feed_post_command_service": "FeedPostCommandService now has a TypeScript-owned implementation with explicit composer/user/media/result contracts. The existing browser-facing JavaScript entrypoint remains the runtime compatibility path and is generated from TypeScript. Upload validation rejects non-finite, empty and oversized files against the configured per-file limit and reports the actual configured limit. Media compensation remains scoped to objects created by the current upload attempt; post-commit UI failures remain non-fatal.",
     "source": "src/application/feed-post-command-service.ts",
     "runtime": "src/application/feed-post-command-service.js",
     "tests": [
