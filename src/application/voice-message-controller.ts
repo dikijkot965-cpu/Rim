@@ -223,6 +223,14 @@ export class VoiceMessageController {
     this.disposed = false;
   }
 
+  #notify(message: string): void {
+    try {
+      this.#notify(message);
+    } catch (error) {
+      this.logger?.warn?.('voice.notify.failed', { message: errorMessage(error) });
+    }
+  }
+
   ensureButton(): HTMLElement | null {
     // Prefer the single composer mic control to avoid duplicate gray buttons.
     const doc = this.document;
@@ -297,13 +305,13 @@ export class VoiceMessageController {
       return;
     }
     if (this.preview) {
-      this.notify('Сначала отправьте записанное голосовое или отмените его.');
+      this.#notify('Сначала отправьте записанное голосовое или отмените его.');
       return;
     }
     const mediaDevices = this.mediaDevices;
     const MediaRecorderImpl = this.MediaRecorderImpl;
     if (!mediaDevices?.getUserMedia || !MediaRecorderImpl) {
-      this.notify('Запись голосовых не поддерживается этим браузером. Открой РИМ по HTTPS и разреши доступ к микрофону.');
+      this.#notify('Запись голосовых не поддерживается этим браузером. Открой РИМ по HTTPS и разреши доступ к микрофону.');
       return;
     }
 
@@ -314,7 +322,7 @@ export class VoiceMessageController {
       const contextConversation = this.getActiveConversation?.();
       if (!contextUser?.id || !contextConversation?.id) {
         this.starting = false;
-        this.notify('Сначала открой переписку.');
+        this.#notify('Сначала открой переписку.');
         return;
       }
       this.recordContext = {
@@ -343,7 +351,7 @@ export class VoiceMessageController {
       recorder.onerror = event => {
         const mediaEvent = event as Event & { error?: { message?: string } };
         this.logger?.warn?.('voice.recording.failed', { message: mediaEvent.error?.message || 'MediaRecorder error' });
-        this.notify('Ошибка записи голосового сообщения.');
+        this.#notify('Ошибка записи голосового сообщения.');
       };
       recorder.onstop = () => {
         const duration = Math.max(1, Math.round((Date.now() - this.recordStart) / 1000));
@@ -367,12 +375,12 @@ export class VoiceMessageController {
         }
         if (!blob.size) {
           this.recordContext = null;
-          this.notify('Запись пуста. Попробуйте ещё раз.');
+          this.#notify('Запись пуста. Попробуйте ещё раз.');
           return;
         }
         this.preview = { blob, durationSeconds: duration };
         this.renderPreview();
-        this.notify('Запись остановлена. Прослушайте её и нажмите «Отправить» или «Отменить».');
+        this.#notify('Запись остановлена. Прослушайте её и нажмите «Отправить» или «Отменить».');
       };
       recorder.start(250);
       this.starting = false;
@@ -382,7 +390,7 @@ export class VoiceMessageController {
         this.recordBtn.title = 'Остановить запись';
         this.recordBtn.setAttribute?.('aria-label', 'Остановить запись голосового сообщения');
       }
-      this.notify('Идёт запись. Нажмите ■ для предпрослушивания или «Отменить запись» для удаления.');
+      this.#notify('Идёт запись. Нажмите ■ для предпрослушивания или «Отменить запись» для удаления.');
     } catch (error) {
       this.starting = false;
       this.recordStream?.getTracks?.().forEach(track => track.stop());
@@ -391,7 +399,7 @@ export class VoiceMessageController {
       this.recordContext = null;
       this.setRecordingCancelButton(false);
       if (this.disposed || startSequence !== this.startSequence) return;
-      this.notify('Не удалось начать запись: ' + errorMessage(error));
+      this.#notify('Не удалось начать запись: ' + errorMessage(error));
     }
   }
 
@@ -402,7 +410,7 @@ export class VoiceMessageController {
     const input = doc.getElementById?.('messageInput');
     const composer = input?.closest?.('.composer') || input?.parentElement || doc.querySelector?.('.composer');
     if (!composer) {
-      this.notify('Запись готова, но область предпрослушивания не найдена. Запись сохранена до смены переписки.');
+      this.#notify('Запись готова, но область предпрослушивания не найдена. Запись сохранена до смены переписки.');
       return null;
     }
     const panel = doc.createElement('section');
@@ -445,18 +453,22 @@ export class VoiceMessageController {
     const conversationId = String(this.getActiveConversation?.()?.id || '');
     if (!this.recordContext || userId !== this.recordContext.userId || conversationId !== this.recordContext.conversationId) {
       const error = new Error('Вы переключили аккаунт или переписку. Эта запись не отправлена в другой чат.');
-      this.notify(error.message);
+      this.#notify(error.message);
       return Err(error);
     }
     const button = this.document?.getElementById?.('rimVoiceSendPreview') as HTMLButtonElement | null;
     if (button) { button.disabled = true; button.textContent = 'Отправка…'; }
     const result = await this.send(this.preview.blob, this.preview.durationSeconds, this.recordContext);
     if (result.ok) {
-      this.discardPreview();
-      this.notify('Голосовое сообщение отправлено.');
+      try {
+        this.discardPreview();
+      } catch (error) {
+        this.logger?.warn?.('voice.preview.cleanup.failed', { message: errorMessage(error) });
+      }
+      this.#notify('Голосовое сообщение отправлено.');
     } else {
       if (button?.isConnected) { button.disabled = false; button.textContent = 'Повторить отправку'; }
-      this.notify(result.error?.message || 'Не удалось отправить голосовое сообщение. Запись сохранена для повтора.');
+      this.#notify(result.error?.message || 'Не удалось отправить голосовое сообщение. Запись сохранена для повтора.');
     }
     return result;
   }
@@ -489,7 +501,7 @@ export class VoiceMessageController {
       }
     }
     if (this.preview) this.discardPreview();
-    this.notify('Запись отменена. Голосовое сообщение не отправлено.');
+    this.#notify('Запись отменена. Голосовое сообщение не отправлено.');
     return true;
   }
 
@@ -615,23 +627,23 @@ export class VoiceMessageController {
         _rimE2EMedia: media
       };
       if (!contextIsCurrent()) {
-        this.notify('Голосовое принято защищённой доставкой, но аккаунт или переписка изменились. Не отправляй его повторно.');
+        this.#notify('Голосовое принято защищённой доставкой, но аккаунт или переписка изменились. Не отправляй его повторно.');
         return Ok(record);
       }
       try {
         await this.reloadMessages();
       } catch (error) {
         this.logger?.warn?.('voice.e2e.reload.failed', { message: errorMessage(error) });
-        this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
+        this.#notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
       }
       try {
         this.moveChatToTop?.(conversationId, record.created_at, 'Голосовое сообщение');
       } catch (error) {
         this.logger?.warn?.('voice.e2e.moveChatToTop.failed', { message: errorMessage(error) });
       }
-      if (result.localPersisted === false) this.notify('Голосовое отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
+      if (result.localPersisted === false) this.#notify('Голосовое отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
       const failed = Math.max(0, Number(result.failedRecipientCount || 0) || 0);
-      if (!isDirect && failed > 0) this.notify('Голосовое доставлено не всем участникам: ошибок — ' + failed + '. Не отправляй его повторно.');
+      if (!isDirect && failed > 0) this.#notify('Голосовое доставлено не всем участникам: ошибок — ' + failed + '. Не отправляй его повторно.');
       return Ok(record);
     } catch (error) {
       if (uploaded && !accepted && client?.storage?.from) {
@@ -654,7 +666,7 @@ export class VoiceMessageController {
     const user = this.getUser?.();
     const conversation = this.getActiveConversation?.();
     if (!user?.id || !conversation?.id) {
-      this.notify('Сначала открой переписку.');
+      this.#notify('Сначала открой переписку.');
       return Err(new Error('Сначала открой переписку.'));
     }
 
@@ -751,27 +763,33 @@ export class VoiceMessageController {
         if (attachmentError) throw attachmentError;
         attachmentInserted = true;
 
-        const { error: voiceError } = await client.from('chat_voice_messages').insert({
-          conversation_id: conversationId,
-          sender_id: userId,
-          storage_path: path,
-          duration_seconds: durationSeconds,
-          waveform: []
-        });
-        if (voiceError) this.logger?.warn?.('voice.metadata.insert.failed', { message: voiceError.message });
+        try {
+          const { error: voiceError } = await client.from('chat_voice_messages').insert({
+            conversation_id: conversationId,
+            sender_id: userId,
+            storage_path: path,
+            duration_seconds: durationSeconds,
+            waveform: []
+          });
+          if (voiceError) this.logger?.warn?.('voice.metadata.insert.failed', { message: voiceError.message });
+        } catch (error) {
+          // The message and attachment are already committed. Metadata failure
+          // is non-fatal and must not invite the user to send a duplicate.
+          this.logger?.warn?.('voice.metadata.insert.failed', { message: errorMessage(error) });
+        }
 
         // Once the message and attachment rows are committed, a later context
         // switch or UI refresh failure must not be reported as a send failure:
         // the user must not be encouraged to submit a duplicate.
         if (!contextIsCurrent()) {
-          this.notify('Голосовое уже отправлено в исходную переписку. Текущий чат изменился; не отправляй его повторно.');
+          this.#notify('Голосовое уже отправлено в исходную переписку. Текущий чат изменился; не отправляй его повторно.');
           return Ok(message);
         }
         try {
           await this.reloadMessages();
         } catch (error) {
           this.logger?.warn?.('voice.reload.failed', { message: errorMessage(error) });
-          this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
+          this.#notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
         }
         try {
           this.moveChatToTop?.(conversationId, message.created_at, 'Голосовое сообщение');
@@ -798,7 +816,7 @@ export class VoiceMessageController {
         throw error;
       }
     } catch (error) {
-      this.notify('Не удалось отправить голосовое: ' + errorMessage(error));
+      this.#notify('Не удалось отправить голосовое: ' + errorMessage(error));
       return Err(toError(error));
     } finally {
       this.sending = false;
