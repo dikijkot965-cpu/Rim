@@ -1,8 +1,7 @@
-## Unreleased — TypeScript lifecycle ownership
+## Unreleased — TypeScript logger contract
 
-- Move DisposableScope to a TypeScript-owned implementation with typed disposer, event-listener and observer contracts.
-- Fix observer cleanup so ResizeObserver-like implementations unobserve only the released target instead of disconnecting every observed target.
-- Add compile-time lifecycle API checks and a regression test for multi-target observer cleanup.
+- Move the shared structured logger to a TypeScript-owned implementation with typed sinks, options, context and error inputs.
+- Add compile-time API checks and runtime coverage for structured fields, caller correlation IDs, Error objects and non-Error values.
 
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 
