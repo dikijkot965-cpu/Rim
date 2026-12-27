@@ -193,3 +193,21 @@ test('loan late fee is capped by the product maximum', () => {
     maximumLateFeeMinorUnits: 200n
   }), 200n);
 });
+
+test('deposit settlement applies the product default zero penalty when optional penalty is omitted', () => {
+  const product = {
+    id: 'deposit-default-penalty', bankId: 'bank-1', currencyCode: 'LUNA',
+    minimumPrincipalMinorUnits: 1n, maximumPrincipalMinorUnits: 100000n,
+    annualRateBasisPoints: 1000, termDays: 30, dayCountBasis: 365,
+    compounding: 'simple', earlyWithdrawalAllowed: true, status: 'active'
+  };
+  const result = calculateDepositSettlement({
+    product,
+    principalMinorUnits: 10000n,
+    openedAt: '2026-01-01T10:00:00Z',
+    closedAt: '2026-01-02T10:00:00Z'
+  });
+  assert.equal(result.earlyWithdrawal, true);
+  assert.equal(result.earlyWithdrawalPenaltyMinorUnits, '0');
+  assert.equal(result.payoutMinorUnits, '10003');
+});

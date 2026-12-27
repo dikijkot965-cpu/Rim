@@ -1,3 +1,11 @@
+## Unreleased — TypeScript banking operations
+
+- Move credit affordability, payment calendar, reserve, refinancing, treasury cashflow, exchange fee, dividend, interbank netting, bank risk, deposit settlement and loan late-fee rules to TypeScript-owned source.
+- Define explicit input/output contracts and closed decision, payment-status and risk-warning unions.
+- Preserve BigInt minor-unit calculations, half-even rounding, deterministic dividend allocation, zero-sum interbank positions and complete-24-hour deposit accrual.
+- Fix early deposit settlement with omitted optional penalty basis points by normalizing the product first and honoring its zero default.
+- No SQL, RLS, ledger RPC, settlement service or persisted schema changes.
+
 ## Unreleased — TypeScript exchange order book
 
 - Move limit-order validation and deterministic price-time matching to TypeScript-owned source.
