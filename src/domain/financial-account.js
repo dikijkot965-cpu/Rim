@@ -1,7 +1,3 @@
-/**
- * Financial account metadata, normal-balance calculation and reservation rules.
- * The database transaction remains responsible for locking and persistence.
- */
 import { normalizeCurrencyCode, toMinorUnits } from './money.js';
 
 const OWNER_TYPES = new Set([
@@ -42,7 +38,7 @@ function normalizeAccount(account) {
   return createFinancialAccount(account);
 }
 
-export function createFinancialAccount({
+function createFinancialAccount({
   id,
   ownerType,
   ownerId,
@@ -81,8 +77,7 @@ export function createFinancialAccount({
   });
 }
 
-/** Calculate the signed balance using the account type's normal side. */
-export function calculateAccountBalance(account, entries) {
+function calculateAccountBalance(account, entries) {
   const normalized = normalizeAccount(account);
   if (!Array.isArray(entries)) throw new TypeError('Journal entries must be an array.');
 
@@ -105,8 +100,7 @@ export function calculateAccountBalance(account, entries) {
   return normalized.normalSide === 'debit' ? debits - credits : credits - debits;
 }
 
-/** Calculate posted, reserved and spendable amounts at a deterministic instant. */
-export function calculateAvailableBalance(account, entries, holds = [], now = Date.now()) {
+function calculateAvailableBalance(account, entries, holds = [], now = Date.now()) {
   const normalized = normalizeAccount(account);
   if (!Array.isArray(holds)) throw new TypeError('Financial holds must be an array.');
   const instant = timestamp(now, 'Current time');
@@ -130,8 +124,7 @@ export function calculateAvailableBalance(account, entries, holds = [], now = Da
   });
 }
 
-/** Validate a debit against current available funds before the database posts it. */
-export function assertCanSpend(account, entries, holds, amountMinorUnits, now = Date.now()) {
+function assertCanSpend(account, entries, holds, amountMinorUnits, now = Date.now()) {
   const normalized = normalizeAccount(account);
   if (normalized.status !== 'active') throw new Error('Financial account is not active.');
   const amount = toMinorUnits(amountMinorUnits);
@@ -151,7 +144,7 @@ export function assertCanSpend(account, entries, holds, amountMinorUnits, now = 
   });
 }
 
-export function createFinancialHold({
+function createFinancialHold({
   id,
   accountId,
   currencyCode,
@@ -181,8 +174,7 @@ export function createFinancialHold({
   });
 }
 
-/** Apply a legal one-way state transition to an active hold. */
-export function transitionFinancialHold(hold, action, now = new Date().toISOString()) {
+function transitionFinancialHold(hold, action, now = new Date().toISOString()) {
   if (!hold || typeof hold !== 'object') throw new TypeError('Financial hold is required.');
   if (!HOLD_STATUSES.has(hold.status)) throw new TypeError('Unknown financial hold status.');
   if (hold.status !== 'active') throw new Error('Only active holds can transition.');
@@ -203,3 +195,12 @@ export function transitionFinancialHold(hold, action, now = new Date().toISOStri
     ...(action === 'expire' ? { expiredAt: at } : {})
   });
 }
+
+export {
+  assertCanSpend,
+  calculateAccountBalance,
+  calculateAvailableBalance,
+  createFinancialAccount,
+  createFinancialHold,
+  transitionFinancialHold
+};
