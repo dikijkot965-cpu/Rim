@@ -225,7 +225,7 @@ export class VoiceMessageController {
 
   #notify(message: string): void {
     try {
-      this.#notify(message);
+      this.notify(message);
     } catch (error) {
       this.logger?.warn?.('voice.notify.failed', { message: errorMessage(error) });
     }
