@@ -1,3 +1,10 @@
+## Unreleased — TypeScript financial accounts and holds
+
+- Move account normalization, normal-side balance calculation, active-hold reservation, overdraft-aware spend checks and one-way hold transitions to TypeScript-owned source.
+- Define explicit account, owner, status, hold, balance and spend-check contracts.
+- Add compile-time checks and run existing financial-domain and overdraft regression suites before and after runtime generation.
+- Preserve BigInt minor units and keep persistence, authorization and transactional posting server-side.
+
 ## Unreleased — TypeScript double-entry ledger domain
 
 - Move journal construction, per-currency debit/credit balancing, transfer journal creation and decimal-string serialization to TypeScript-owned source.
