@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration=await readFile(new URL('../supabase/archive/unapplied/20261219120000_rim_market_v1.sql',import.meta.url),'utf8');
+const migration=await readFile(new URL('../supabase/migrations/20261227062000_rim_market_catalogue_v1.sql',import.meta.url),'utf8');
 const integration=await readFile(new URL('./sql/marketplace.integration.sql',import.meta.url),'utf8');
 
-test('marketplace migration stays staged and uses existing ledger transfer',()=>{
+test('production marketplace migration uses the existing ledger and keeps checkout internal-ledger only',()=>{
   assert.match(migration,/create table if not exists rim_private\.marketplace_products/);
   assert.match(migration,/public\.rim_finance_transfer\(v_seller_user,v_product\.currency_code,v_total::bigint,'market-order-'\|\|p_idempotency_key\)/);
   assert.match(migration,/pg_advisory_xact_lock/);
