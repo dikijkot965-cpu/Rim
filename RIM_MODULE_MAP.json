@@ -1589,7 +1589,7 @@
     "merge_commit": "ca8f039f676e667ea533ef812fd6112e430ec68f"
   },
   "iteration_267": {
-    "status": "typescript_runtime_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_voice_message_controller": "VoiceMessageController is now TypeScript-owned with explicit contracts for MediaRecorder/MediaStream, Supabase message and Storage adapters, E2E scope readiness, encrypted media descriptors and Signal relay results. Secure client message IDs are generated before Storage upload. E2E ID-generation failures release the send lock; pre-commit failures compensate only the current upload and message row; post-commit refresh/navigation failures remain successful sends to prevent duplicate retries.",
     "source": "src/application/voice-message-controller.ts",
     "runtime": "src/application/voice-message-controller.js",
@@ -1597,6 +1597,16 @@
       "tests/voice-message-controller.test.js",
       "tests/types/voice-message-controller.typecheck.ts"
     ],
-    "compatibility": "Existing JavaScript ESM import path and voice UI selectors remain unchanged. No database schema, RLS policy, Signal protocol or Storage bucket changes."
+    "compatibility": "Existing JavaScript ESM import path and voice UI selectors remain unchanged. No database schema, RLS policy, Signal protocol or Storage bucket changes.",
+    "merge_commit": "b3f6ca6b00d1d09860d51ca9d46703360f4e91d2",
+    "runtime_parity": "verified_by_sync_typescript_runtime_check",
+    "validation": {
+      "full_platform_tests": "2417 passed, 0 failed",
+      "typecheck": "passed",
+      "runtime_compatibility": "passed",
+      "security_regression": "passed",
+      "postgres_financial_ledger": "passed",
+      "build_package": "passed"
+    }
   }
 }
