@@ -10,11 +10,11 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 test('global search uses the real search controller and valid Supabase columns', async () => {
   const [html, search] = await Promise.all([
     read('../index.html'),
-    read('../src/application/search-controller.js')
+    read('../src/application/search-controller-runtime.ts')
   ]);
   assert.match(html, /id="rimSearchBtn" onclick="rimSearch\(\)"/);
   assert.match(search, /\.eq\('is_private', false\)/);
-  assert.match(search, /select\('id,title,avatar_path,is_private,e2e_mode'\)/);
+  assert.match(search, /select\('id,title,avatar_path,is_private,e2e_mode,is_secret'\)/);
   assert.doesNotMatch(search, /\.select\('id,title,username,avatar_path'\)/);
   assert.doesNotMatch(search, /\.eq\('is_public', true\)/);
 });
