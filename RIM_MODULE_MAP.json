@@ -1483,7 +1483,7 @@
       "multi-item cart and order lines",
       "product questions and returns",
       "external payment/shipping providers and provider verification",
-      "production migration and deployment"
+      "production Supabase application and post-deploy verification"
     ],
     "rollout": "Release migrations are under supabase/migrations and the PostgreSQL 17 fixture replays these exact files. Production Supabase application and post-deploy RPC/RLS verification remain pending."
   }
