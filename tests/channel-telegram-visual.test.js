@@ -159,3 +159,15 @@ test('publisher stays mounted after feed hydration and follows the publication s
   assert.match(fix, /pointer-events:\s*auto\s*!important/);
   assert.doesNotMatch(fix, /position:\s*fixed\s*!important/);
 });
+
+
+test('channel posts use the upstream Telegram incoming-bubble geometry, not full-width cards', () => {
+  const postRule = css.match(/#rimChannelFull \.rim-cf-post\s*\{([^}]*)\}/);
+  assert.ok(postRule, 'Missing the channel publication bubble rule');
+  assert.match(postRule[1], /align-self:\s*flex-start\s*!important/);
+  assert.match(postRule[1], /width:\s*fit-content\s*!important/);
+  assert.match(postRule[1], /max-width:\s*min\(86%,680px\)\s*!important/);
+  assert.match(postRule[1], /background:\s*var\(--rim-tg-bubble\)\s*!important/);
+  assert.match(postRule[1], /border-radius:\s*15px\s*!important/);
+  assert.match(css, /#rimChannelFull \.rim-cf-post-list\s*\{[^}]*align-items:\s*flex-start\s*!important/);
+});
