@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.256",
+  "version": "4.1.8-iteration.257",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -43,11 +43,11 @@
       "src/application/admin-command-service.js",
       "src/application/app-bootstrap-controller.js",
       "src/application/appearance-preferences-service.js",
+      "src/application/block-list-service.js",
       "src/application/auth-entrypoint.js",
       "src/application/auth-form-controller.js",
       "src/application/avatar-image-processor.js",
       "src/application/banking-service.js",
-      "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
       "src/application/central-bank-policy-service.js",
@@ -108,8 +108,8 @@
       "src/application/peer-avatar-service.js",
       "src/application/pinned-messages-controller.js",
       "src/application/privacy-settings-service.js",
-      "src/application/profile-controller-runtime.js",
       "src/application/profile-controller.js",
+      "src/application/profile-controller-runtime.js",
       "src/application/profile-realtime-controller.js",
       "src/application/read-receipt-controller.js",
       "src/application/recovery-codes-service.js",
@@ -1449,5 +1449,42 @@
   "iteration_256": {
     "architecture_map_integrity": "Resolved duplicate top-level iteration_248 keys by assigning descriptive unique identifiers to both existing records. Both records and their nested migration/source metadata remain intact. Added a project-check guard that rejects duplicate top-level iteration keys.",
     "release_version": "4.1.8-iteration.256"
+  },
+  "rim_market_v1": {
+    "status": "staged_pending_postgresql_17_and_live_schema_parity_review",
+    "workspace": "Tools → RIM Маркет; Finance → Exchanges → RIM Market",
+    "entrypoint": "window.rimOpenMarket",
+    "domain": "src/domain/marketplace-product.js",
+    "service": "src/application/marketplace-service.js",
+    "repository": "src/infrastructure/supabase/marketplace-repository.js",
+    "composition": "src/composition/financial-surface.js",
+    "navigation": "src/application/navigation-pages-controller.js",
+    "migrations": [
+      "supabase/archive/unapplied/20261219120000_rim_market_v1.sql",
+      "supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql",
+      "supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql",
+      "supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql"
+    ],
+    "capabilities": [
+      "moderated seller onboarding and catalogue",
+      "one-item checkout through existing RIM Ledger escrow",
+      "order history, cancellation, disputes and shipment tracking metadata",
+      "product detail gallery and verified-purchase review discovery",
+      "seller-owned stock management and per-currency seller dashboard"
+    ],
+    "tests": [
+      "tests/marketplace-product-domain.test.js",
+      "tests/marketplace-service.test.js",
+      "tests/marketplace-completion-migration.test.js",
+      "tests/marketplace-workspace-ui.test.js",
+      "tests/sql/marketplace.integration.sql"
+    ],
+    "deferred": [
+      "multi-item cart and order lines",
+      "product questions and returns",
+      "external payment/shipping providers and provider verification",
+      "production migration and deployment"
+    ],
+    "rollout": "All marketplace migrations remain unapplied in supabase/archive/unapplied. Run the full disposable PostgreSQL 17 fixture and review live schema/RLS/function parity before separately approved production rollout."
   }
 }
