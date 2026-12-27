@@ -561,6 +561,7 @@ test('normal voice send remains successful when the post-commit message refresh 
           if (table === 'chat_messages') {
             return { select() { return { single: async () => ({ data: { id: 'voice-1', created_at: '2026-12-27T10:00:00Z' }, error: null }) }; } };
           }
+          if (table === 'chat_voice_messages') return Promise.reject(new Error('voice metadata unavailable'));
           return Promise.resolve({ error: null });
         },
         delete() { return { eq() { return { eq: async () => ({ error: null }) }; } }; }
