@@ -4,8 +4,8 @@ on:
   pull_request:
     paths:
       - "src/**/*.ts"
-      - "src/core/logger.js"
-      - "tests/logger.test.js"
+      - "src/core/event-bus.js"
+      - "tests/event-bus.test.js"
       - "src/application/feed-post-command-service.js"
       - "src/application/message-decorations-controller.js"
       - "src/application/voice-message-controller.js"

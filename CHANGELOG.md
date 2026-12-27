@@ -1,7 +1,7 @@
-## Unreleased — TypeScript logger contract
+## Unreleased — TypeScript event bus contracts
 
-- Move the shared structured logger to a TypeScript-owned implementation with typed sinks, options, context and error inputs.
-- Add compile-time API checks and runtime coverage for structured fields, caller correlation IDs, Error objects and non-Error values.
+- Move EventBus to a TypeScript-owned generic event map with event-specific payload and subscription contracts.
+- Add compile-time checks for event names and payload types, plus runtime tests for synchronous dispatch, reentrant once listeners, AbortSignal cleanup and async rejection isolation.
 
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 
