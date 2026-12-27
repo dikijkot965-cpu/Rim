@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const migration=await readFile(new URL('../supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql',import.meta.url),'utf8');
+const migration=await readFile(new URL('../supabase/migrations/20261227062100_rim_market_escrow_v1.sql',import.meta.url),'utf8');
 const integration=await readFile(new URL('./sql/marketplace.integration.sql',import.meta.url),'utf8');
 const surface=await readFile(new URL('../src/composition/financial-surface.js',import.meta.url),'utf8');
-test('escrow extension stays staged and requires an empty v1 order table',()=>{
+test('production escrow migration requires an empty v1 order table',()=>{
  assert.match(migration,/rim_market_escrow_requires_empty_v1_orders_reconcile_existing_orders_first/);
  assert.match(migration,/payment_hold_id uuid references rim_private\.financial_holds/);
  assert.match(migration,/status in \('escrowed','shipped','disputed','completed','refunded','cancelled'\)/);
@@ -32,7 +32,7 @@ test('dispute data remains private and RPC permissions are explicit',()=>{
  assert.match(migration,/grant execute on function public\.rim_market_admin_resolve_dispute\(uuid,text,text\) to authenticated/);
 });
 test('PostgreSQL fixture covers cancellation, refund and seller payout',()=>{
- for(const token of ['20261220120000_rim_market_escrow_v1.sql','market-order-cancel-0001','market-order-dispute-0001','market-order-dispute-0002','buyer balance must remain unchanged','admin dispute settlement changed administrator wallet'])assert.ok(integration.includes(token),'missing '+token);
+ for(const token of ['20261227062100_rim_market_escrow_v1.sql','market-order-cancel-0001','market-order-dispute-0001','market-order-dispute-0002','buyer balance must remain unchanged','admin dispute settlement changed administrator wallet'])assert.ok(integration.includes(token),'missing '+token);
 });
 test('market UI exposes buyer, seller and administrator dispute controls',()=>{
  for(const token of ['data-market-cancel','data-market-dispute-form','data-market-dispute-response','data-market-dispute-resolve','data-market-admin-disputes','сумма зарезервирована до подтверждения получения'])assert.ok(surface.includes(token),'missing '+token);
