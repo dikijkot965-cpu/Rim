@@ -1,6 +1,6 @@
 # ADR-0007 — RIM Market v1 seller and review workflows
 
-- Status: Implemented in main; production migration chain promoted for rollout.
+- Status: Implemented in main; production migration chain promoted, pending Supabase application.
 - Date: 2026-12-26
 
 ## Context
@@ -23,7 +23,7 @@ The marketplace tables are private and are not directly readable or writable by 
 - Product detail, review discovery, seller inventory and seller dashboard can be delivered without granting direct access to private marketplace tables.
 - Seller inventory changes are serialized by PostgreSQL row updates and do not bypass the checkout's existing stock lock.
 - Per-currency revenue remains arithmetically meaningful.
-- The production migration chain is validated by the isolated PostgreSQL 17 fixture and must still pass live schema/RLS/function parity and Supabase deployment checks before customer transactions are enabled.
+- The production migration chain is replayed by the isolated PostgreSQL 17 fixture. Live schema/RLS/function parity has been inspected; Supabase application and post-deploy RPC checks remain the final activation gate.
 
 ## Deferred
 
