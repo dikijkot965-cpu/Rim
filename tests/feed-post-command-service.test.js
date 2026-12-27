@@ -38,7 +38,9 @@ function setup(overrides = {}) {
     documentRef,
     windowRef: { localStorage, currentProfile: { display_name: 'Тестовый автор' }, renderFeedList: async () => calls.push(['refresh']) },
     notify: message => notices.push(message),
-    logger: { info() {}, warn() {}, error() {} }
+    logger: { info() {}, warn() {}, error() {} },
+    maxFiles: overrides.maxFiles,
+    maxFileBytes: overrides.maxFileBytes
   });
   return { service, calls, notices, text, modal, button, storage };
 }
@@ -185,4 +187,24 @@ test('committed feed publication survives notification, composer, renderer and l
   assert.equal(env.calls.some(call => call[0] === 'delete'), false);
   assert.equal(env.service.inFlight, false);
   assert.equal(env.button.disabled, false);
+});
+
+
+test('feed publisher enforces configured finite per-file upload limits before storage writes', async () => {
+  const env = setup({ maxFileBytes: 1024 });
+  env.modal._pendingFiles = [{ name: 'oversized.png', type: 'image/png', size: 1025 }];
+  const result = await env.service.publishFromComposer();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /1024 байт/);
+  assert.equal(env.calls.some(call => call[0] === 'storage-upload'), false);
+  assert.equal(env.service.inFlight, false);
+});
+
+test('feed publisher falls back to the safe default for non-finite upload limits', async () => {
+  const env = setup({ maxFileBytes: Number.POSITIVE_INFINITY });
+  env.modal._pendingFiles = [{ name: 'oversized.png', type: 'image/png', size: 25 * 1024 * 1024 + 1 }];
+  const result = await env.service.publishFromComposer();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /26214400 байт/);
+  assert.equal(env.calls.some(call => call[0] === 'storage-upload'), false);
 });
