@@ -1647,7 +1647,7 @@
     "merge_commit": "867145a3d1fca12e8719dd10820b276cf8e988f8"
   },
   "iteration_270": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_recovery_phrase": "Move the RIM-specific 12/24-word recovery phrase implementation to TypeScript-owned source with explicit Crypto, word-count, input and return contracts. Preserve both custom non-BIP39 encodings and existing SHA-256 checksum formats. Add runtime round-trip, tamper rejection, dictionary cardinality, crypto-unavailable and invalid-format tests.",
     "source": "src/domain/recovery-phrase.ts",
     "runtime": "src/domain/recovery-phrase.js",
@@ -1658,6 +1658,22 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-recovery-phrase-typescript.md",
     "compatibility": "Preserve the RIM-specific 12-word and 24-word formats, dictionary ordering, entropy lengths, checksum rules, error text and existing JavaScript ESM import path. No recovery Edge Function, HMAC/KDF, auth, database, RLS or Signal protocol changes.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "c085af723d954aaa1ce1d2b115e1b43059171b27"
+  },
+  "iteration_271": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_currency_domain": "Move currency definition, issuer authorization rules, transfer/trading gates, rational FX quotes and exchange calculations to TypeScript-owned source. Define explicit currency, supply, issuer, status, quote and result contracts. Add exact BigInt exchange and validation tests.",
+    "source": "src/domain/currency.ts",
+    "runtime": "src/domain/currency.js",
+    "tests": [
+      "tests/currency-domain.test.js",
+      "tests/types/currency-domain.typecheck.ts",
+      "tests/currency-catalog-migration-contract.test.js",
+      "tests/financial-currency-precision.test.js"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-currency-domain-typescript.md",
+    "compatibility": "Preserve existing JavaScript ESM import path, named exports, issuer/status rules, rational rates, half-even rounding and fee semantics. No SQL, RLS, ledger RPC, issuance endpoint or persisted schema changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }

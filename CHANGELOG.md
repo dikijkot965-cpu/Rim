@@ -1,3 +1,10 @@
+## Unreleased — TypeScript currency and exchange domain
+
+- Move currency definition, issuer authorization, transfer/trading eligibility, rational FX quote validation and exchange calculation to TypeScript-owned source.
+- Define explicit issuer/status unions, currency and quote contracts, exact BigInt amount inputs and exchange result types.
+- Add runtime coverage for issuer-only issuance, supply caps, status gates, quote lifetimes, exact large-integer exchange values, fee deductions and invalid inputs.
+- Preserve existing JavaScript exports and financial semantics; no SQL, RLS, ledger RPC or persisted schema changes.
+
 ## Unreleased — TypeScript recovery phrase domain
 
 - Move the RIM-specific recovery phrase generator, normalizer and validator to TypeScript-owned source with explicit Crypto and supported word-count contracts.
