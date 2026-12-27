@@ -1,7 +1,6 @@
 import { ProfileController as RuntimeProfileController } from './profile-controller-runtime.js';
 
-export interface ProfileRecord {
-  [key: string]: unknown;
+export interface ProfileRecord extends Record<string, any> {
   id?: string | number | null;
   username?: string | null;
   display_name?: string | null;

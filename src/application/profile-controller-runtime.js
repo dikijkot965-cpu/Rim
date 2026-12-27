@@ -43,6 +43,7 @@ export class ProfileController {
     this.logger = logger;
     this.privateDetails = null;
     this.inFlight = new Set();
+    this.ensureInFlight = new Map();
     this.boundModal = null;
     this.previewUrl = null;
     this.disposed = false;
@@ -104,6 +105,19 @@ export class ProfileController {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     const userId = String(user.id);
+    const pending = this.ensureInFlight.get(userId);
+    if (pending) return pending;
+
+    const operation = this.ensureProfileForUser(user, userId);
+    this.ensureInFlight.set(userId, operation);
+    try {
+      return await operation;
+    } finally {
+      if (this.ensureInFlight.get(userId) === operation) this.ensureInFlight.delete(userId);
+    }
+  }
+
+  async ensureProfileForUser(user, userId) {
     const result = await this.loadProfile();
     if (!result.ok) return result;
     if (this.disposed || String(this.getUser?.()?.id || '') !== userId) return Err(new Error('Сеанс изменился во время загрузки профиля.'));
@@ -116,6 +130,7 @@ export class ProfileController {
       .single();
     if (error) return Err(error);
     if (this.disposed || String(this.getUser?.()?.id || '') !== userId) return Err(new Error('Сеанс изменился во время создания профиля.'));
+    if (data?.id != null && String(data.id) !== userId) return Err(new Error('Созданный профиль принадлежит другому пользователю.'));
     try { this.setProfile?.(data); } catch { /* ignore */ }
     return Ok(data);
   }
@@ -240,6 +255,7 @@ export class ProfileController {
       this.boundModal?.addEventListener?.('click', this.handleModalAction);
     }
     queueMicrotask(() => {
+      if (!this.document) return;
       const tap = this.document.getElementById('rimProfileAvatarTap');
       const input = this.document.getElementById('avatarFile');
       tap?.addEventListener?.('click', () => input?.click());
@@ -351,6 +367,7 @@ export class ProfileController {
   dispose() {
     this.disposed = true;
     this.profileLoadSequence += 1;
+    this.ensureInFlight.clear();
     this.boundModal?.removeEventListener?.('click', this.handleModalAction);
     this.boundModal = null;
     if (this.previewUrl) {
@@ -366,13 +383,18 @@ export class ProfileController {
     const userId = String(user.id);
     const isCurrentUser = () => !this.disposed && String(this.getUser?.()?.id || '') === userId;
 
-    const displayName = String(this.document.getElementById('editDisplayName')?.value || '').trim();
-    const username = String(this.document.getElementById('editUsername')?.value || '').trim().toLowerCase();
-    const bio = String(this.document.getElementById('editBio')?.value || '').trim();
-    const birthDate = String(this.document.getElementById('editBirthDate')?.value || '').trim();
-    const birthDateVisibility = String(this.document.getElementById('editBirthDateVisibility')?.value || 'private');
+    if (!this.document) return Err(new Error('Редактор профиля недоступен.'));
+    const fieldValue = id => {
+      const field = this.document?.getElementById(id);
+      return String(field?.value || '');
+    };
+    const displayName = fieldValue('editDisplayName').trim();
+    const username = fieldValue('editUsername').trim().toLowerCase();
+    const bio = fieldValue('editBio').trim();
+    const birthDate = fieldValue('editBirthDate').trim();
+    const birthDateVisibility = fieldValue('editBirthDateVisibility') || 'private';
     if (!['private', 'contacts', 'public'].includes(birthDateVisibility)) return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
-    const nameColor = this.document.getElementById('editNameColor')?.value || null;
+    const nameColor = fieldValue('editNameColor') || null;
     if (nameColor && !/^#[0-9a-f]{6}$/i.test(nameColor)) return Err(new Error('Выберите корректный цвет имени.'));
     const file = this.document.getElementById('avatarFile')?.files?.[0] || null;
 

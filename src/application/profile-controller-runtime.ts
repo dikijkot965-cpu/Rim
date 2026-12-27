@@ -1,15 +1,47 @@
+interface ProfileControllerRuntimeProfile extends Record<string, any> {
+  id?: string | number | null;
+  username?: string | null;
+  display_name?: string | null;
+  avatar_path?: string | null;
+  avatar_url?: string | null;
+  avatar_display_url?: string | null;
+  bio?: string | null;
+  member_number?: string | number | null;
+  name_color?: string | null;
+  created_at?: string | null;
+}
+
+interface ProfileControllerRuntimePrivateDetails {
+  birth_date?: string | null;
+  birth_date_visibility?: 'private' | 'contacts' | 'public' | null;
+}
+
+interface ProfileControllerRuntimeWindow extends Window {
+  showModal?: (html: string) => void;
+  closeModal?: () => void;
+  startChatWith?: (userId: string) => void;
+  startSecretChatWith?: (userId: string) => void;
+  rimOpenAddUserToGroup?: (userId: string, username: string) => void;
+  openMemberCard?: () => void;
+  signOut?: () => void;
+}
+
+interface ProfileControllerRuntimeLogger {
+  warn?: (event: string, context?: Record<string, unknown>) => void;
+}
+
 interface ProfileControllerRuntimeOptions {
   client?: any;
   getUser?: () => { id?: string | number | null } | null | undefined;
-  getProfile?: () => Record<string, any> | null | undefined;
-  setProfile?: ((profile: Record<string, any>) => void) | null;
+  getProfile?: () => ProfileControllerRuntimeProfile | null | undefined;
+  setProfile?: ((profile: ProfileControllerRuntimeProfile) => void) | null;
   isImperator?: () => boolean;
   notify?: (message: string) => void;
   showModal?: ((html: string) => void) | null;
   closeModal?: (() => void) | null;
   documentRef?: Document | null;
-  windowRef?: Window | null;
-  logger?: { warn?: (event: string, context?: Record<string, unknown>) => void } | null;
+  windowRef?: ProfileControllerRuntimeWindow | null;
+  logger?: ProfileControllerRuntimeLogger | null;
 }
 
 import { Err, Ok } from '../core/result.js';
@@ -32,19 +64,20 @@ function initials(name: unknown): string {
  */
 export class ProfileController {
   private client: any;
-  private getUser: any;
-  private getProfile: any;
-  private setProfile: any;
-  private isImperator: any;
-  private notify: any;
-  private showModal: any;
-  private closeModal: any;
-  private document: any;
-  private window: any;
-  private logger: any;
-  private privateDetails: any;
+  private getUser: ProfileControllerRuntimeOptions['getUser'];
+  private getProfile: ProfileControllerRuntimeOptions['getProfile'];
+  private setProfile: ProfileControllerRuntimeOptions['setProfile'];
+  private isImperator: () => boolean;
+  private notify: (message: string) => void;
+  private showModal: (html: string) => void;
+  private closeModal: () => void;
+  private document: Document | null | undefined;
+  private window: ProfileControllerRuntimeWindow | null | undefined;
+  private logger: ProfileControllerRuntimeLogger | null | undefined;
+  private privateDetails: ProfileControllerRuntimePrivateDetails | null;
   private inFlight: Set<string>;
-  private boundModal: any;
+  private ensureInFlight: Map<string, Promise<any>>;
+  private boundModal: HTMLElement | null;
   private previewUrl: string | null;
   private disposed: boolean;
   private profileLoadSequence: number;
@@ -76,6 +109,7 @@ export class ProfileController {
     this.logger = logger;
     this.privateDetails = null;
     this.inFlight = new Set();
+    this.ensureInFlight = new Map();
     this.boundModal = null;
     this.previewUrl = null;
     this.disposed = false;
@@ -132,11 +166,27 @@ export class ProfileController {
     finally { this.inFlight.delete(key); }
   }
 
-  async ensureProfile() {
+  async ensureProfile(): Promise<any> {
     if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     const userId = String(user.id);
+    const pending = this.ensureInFlight.get(userId);
+    if (pending) return pending;
+
+    const operation = this.ensureProfileForUser(user, userId);
+    this.ensureInFlight.set(userId, operation);
+    try {
+      return await operation;
+    } finally {
+      if (this.ensureInFlight.get(userId) === operation) this.ensureInFlight.delete(userId);
+    }
+  }
+
+  private async ensureProfileForUser(
+    user: { id?: string | number | null },
+    userId: string
+  ): Promise<any> {
     const result = await this.loadProfile();
     if (!result.ok) return result;
     if (this.disposed || String(this.getUser?.()?.id || '') !== userId) return Err(new Error('Сеанс изменился во время загрузки профиля.'));
@@ -149,6 +199,7 @@ export class ProfileController {
       .single();
     if (error) return Err(error);
     if (this.disposed || String(this.getUser?.()?.id || '') !== userId) return Err(new Error('Сеанс изменился во время создания профиля.'));
+    if (data?.id != null && String(data.id) !== userId) return Err(new Error('Созданный профиль принадлежит другому пользователю.'));
     try { this.setProfile?.(data); } catch { /* ignore */ }
     return Ok(data);
   }
@@ -265,16 +316,17 @@ export class ProfileController {
       </div>
     `;
     this.showModal(html);
-    const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
-      || this.document?.querySelector?.('#modalRoot .modal');
+    const modal = this.document?.getElementById('modalRoot')?.querySelector<HTMLElement>('.modal')
+      || this.document?.querySelector<HTMLElement>('#modalRoot .modal');
     if (modal !== this.boundModal) {
       this.boundModal?.removeEventListener?.('click', this.handleModalAction);
       this.boundModal = modal || null;
       this.boundModal?.addEventListener?.('click', this.handleModalAction);
     }
     queueMicrotask(() => {
-      const tap = this.document.getElementById('rimProfileAvatarTap');
-      const input = this.document.getElementById('avatarFile');
+      if (!this.document) return;
+      const tap = this.document.getElementById('rimProfileAvatarTap') as HTMLButtonElement | null;
+      const input = this.document.getElementById('avatarFile') as HTMLInputElement | null;
       tap?.addEventListener?.('click', () => input?.click());
       input?.addEventListener?.('change', () => {
         const selected = input.files?.[0];
@@ -367,8 +419,8 @@ export class ProfileController {
             <button class="rim-profile-tool" type="button" data-rim-profile-action="add-to-group" data-user-id="${escapeHtml(data.id)}" data-username="${escapeHtml(data.username || '')}"><span aria-hidden="true">＋</span><b>Добавить в группу</b></button>
           </section>
         </article>`);
-      const modal = this.document?.getElementById?.('modalRoot')?.querySelector?.('.modal')
-        || this.document?.querySelector?.('#modalRoot .modal');
+      const modal = this.document?.getElementById('modalRoot')?.querySelector<HTMLElement>('.modal')
+        || this.document?.querySelector<HTMLElement>('#modalRoot .modal');
       if (modal !== this.boundModal) {
         this.boundModal?.removeEventListener?.('click', this.handleModalAction);
         this.boundModal = modal || null;
@@ -384,6 +436,7 @@ export class ProfileController {
   dispose() {
     this.disposed = true;
     this.profileLoadSequence += 1;
+    this.ensureInFlight.clear();
     this.boundModal?.removeEventListener?.('click', this.handleModalAction);
     this.boundModal = null;
     if (this.previewUrl) {
@@ -399,15 +452,20 @@ export class ProfileController {
     const userId = String(user.id);
     const isCurrentUser = () => !this.disposed && String(this.getUser?.()?.id || '') === userId;
 
-    const displayName = String(this.document.getElementById('editDisplayName')?.value || '').trim();
-    const username = String(this.document.getElementById('editUsername')?.value || '').trim().toLowerCase();
-    const bio = String(this.document.getElementById('editBio')?.value || '').trim();
-    const birthDate = String(this.document.getElementById('editBirthDate')?.value || '').trim();
-    const birthDateVisibility = String(this.document.getElementById('editBirthDateVisibility')?.value || 'private');
+    if (!this.document) return Err(new Error('Редактор профиля недоступен.'));
+    const fieldValue = (id: string): string => {
+      const field = this.document?.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      return String(field?.value || '');
+    };
+    const displayName = fieldValue('editDisplayName').trim();
+    const username = fieldValue('editUsername').trim().toLowerCase();
+    const bio = fieldValue('editBio').trim();
+    const birthDate = fieldValue('editBirthDate').trim();
+    const birthDateVisibility = fieldValue('editBirthDateVisibility') || 'private';
     if (!['private', 'contacts', 'public'].includes(birthDateVisibility)) return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
-    const nameColor = this.document.getElementById('editNameColor')?.value || null;
+    const nameColor = fieldValue('editNameColor') || null;
     if (nameColor && !/^#[0-9a-f]{6}$/i.test(nameColor)) return Err(new Error('Выберите корректный цвет имени.'));
-    const file = this.document.getElementById('avatarFile')?.files?.[0] || null;
+    const file = (this.document.getElementById('avatarFile') as HTMLInputElement | null)?.files?.[0] || null;
 
     if (!displayName || displayName.length > 40) return Err(new Error('Имя должно содержать от 1 до 40 символов.'));
     if (bio.length > 500) return Err(new Error('Описание «О себе» не должно превышать 500 символов.'));

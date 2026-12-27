@@ -401,3 +401,92 @@ test('saveFromDom stops before private writes when the session changes during pr
   assert.equal(privateWrites, 0);
   assert.deepEqual(applied, []);
 });
+
+
+test('ensureProfile coalesces concurrent creation attempts for the same account', async () => {
+  const insertRequest = deferredProfileTest();
+  let inserts = 0;
+  let profileReads = 0;
+  const applied = [];
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        if (table === 'profiles') return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => {
+            profileReads += 1;
+            return { data: null, error: null };
+          },
+          insert() {
+            inserts += 1;
+            return {
+              select() { return this; },
+              single: () => insertRequest.promise
+            };
+          }
+        };
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: null, error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument()
+  });
+
+  const first = controller.ensureProfile();
+  const second = controller.ensureProfile();
+  await Promise.resolve();
+  await Promise.resolve();
+  insertRequest.resolve({ data: { id: 'u1', username: 'user_u1' }, error: null });
+  const [firstResult, secondResult] = await Promise.all([first, second]);
+
+  assert.equal(firstResult.ok, true);
+  assert.equal(secondResult.ok, true);
+  assert.equal(profileReads, 1);
+  assert.equal(inserts, 1);
+  assert.equal(applied.length, 1);
+});
+
+test('loadProfile discards a signed-avatar response after the account changes', async () => {
+  const avatarRequest = deferredProfileTest();
+  let userId = 'u1';
+  const applied = [];
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({
+            data: table === 'profiles' ? { id: 'u1', username: 'captain', avatar_path: 'u1/avatar.webp' } : null,
+            error: null
+          })
+        };
+      },
+      storage: {
+        from() {
+          return { createSignedUrl: () => avatarRequest.promise };
+        }
+      }
+    },
+    getUser: () => ({ id: userId }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument()
+  });
+
+  const pending = controller.loadProfile();
+  await Promise.resolve();
+  await Promise.resolve();
+  userId = 'u2';
+  avatarRequest.resolve({ data: { signedUrl: 'https://example.invalid/avatar' }, error: null });
+  const result = await pending;
+
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Сеанс изменился/);
+  assert.deepEqual(applied, []);
+});
