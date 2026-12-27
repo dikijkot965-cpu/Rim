@@ -11,7 +11,7 @@ test('search delegates result clicks from the persistent results root', async ()
   const render = source.indexOf('out.innerHTML = html ||');
   assert.ok(bind >= 0 && render > bind, 'bind the stable root before replacing its result children');
   assert.match(source, /root\.addEventListener\?\.\('click', this\.resultsClickHandler\)/);
-  assert.match(source, /#onResultsClick\(event\)/);
+  assert.match(source, /#onResultsClick\(event(?:: any)?\)/);
   assert.match(source, /findUserByName\?\./);
   assert.match(source, /openChannel\?\./);
   assert.match(source, /openConversation\?\./);

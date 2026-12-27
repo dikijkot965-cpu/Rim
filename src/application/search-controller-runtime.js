@@ -147,7 +147,7 @@ export class SearchController {
       out.innerHTML = html || '<div class="empty-state">Ничего не найдено.</div>';
     } catch (error) {
       if (sequence !== this.sequence) return;
-      if ((this.getUser?.()?.id || null) !== userId) {
+      if (this.currentUserId() !== userId) {
         out.innerHTML = '<div class="empty-state">Учётная запись изменилась. Повторите поиск.</div>';
         return;
       }
@@ -221,7 +221,7 @@ export class SearchController {
     const ids = [...new Set((memberships.data || []).map(row => String(row.conversation_id)).filter(Boolean))].slice(0, 200);
     if (!ids.length) return '';
     const scopes = await this.client.from('conversations').select('id,type,title,e2e_mode,is_secret').in('id', ids);
-    if (this.getUser?.()?.id !== userId) return '';
+    if (this.currentUserId() !== userId) return '';
     if (scopes.error) throw scopes.error;
     const allowed = (scopes.data || []).filter(row => row.e2e_mode === 'off' && row.is_secret !== true && ['direct','group'].includes(row.type));
     if (!allowed.length) return '';

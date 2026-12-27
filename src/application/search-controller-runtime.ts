@@ -95,13 +95,8 @@ export class SearchController {
     this.document.getElementById('rimSearchHistory')?.addEventListener?.('click', this.historyClickHandler);
     this.renderHistory();
     this.document.querySelectorAll<HTMLElement>('[data-rim-search-kind]').forEach(button => {
-      button.addEventListener('click', () => this.setKind(button.dataset.rimSearchKind, button));
+      button.addEventListener('click', () => this.setKind(button.dataset.rimSearchKind || 'all', button));
     });
-  }
-
-  currentUserId() {
-    const id = this.getUser?.()?.id;
-    return id == null ? null : String(id);
   }
 
   currentUserId(): string | null {
@@ -118,7 +113,7 @@ export class SearchController {
     const query = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 64); if (query.length < 2) return;
     const rows = this.readHistory().filter(x => x.toLocaleLowerCase('ru') !== query.toLocaleLowerCase('ru')); rows.unshift(query);
     try { this.window?.localStorage?.setItem(this.historyKey(), JSON.stringify(rows.slice(0, 12))); this.renderHistory(); }
-    catch (error) { this.logger?.warn?.('search.history.persist.failed', { message: error?.message || String(error) }); }
+    catch (error) { this.logger?.warn?.('search.history.persist.failed', { message: error instanceof Error ? error.message : String(error) }); }
   }
   renderHistory(): void {
     const root = this.document?.getElementById('rimSearchHistory'); if (!root) return;
@@ -127,14 +122,14 @@ export class SearchController {
   }
   #onHistoryClick(event: any): void {
     const button = event.target?.closest?.('[data-rim-search-history-query]'); if (!button) return;
-    const query = button.getAttribute('data-rim-search-history-query') || ''; const input = this.document?.getElementById?.('rimSearchInput');
+    const query = button.getAttribute('data-rim-search-history-query') || ''; const input = this.document?.getElementById('rimSearchInput') as HTMLInputElement | null;
     if (input) input.value = query; this.saveHistory(query); void this.run();
   }
 
   setKind(kind: string, button: HTMLElement | null = null): void {
     this.kind = kind || 'all';
     if (this.window) this.window.__rimSearchKind = this.kind;
-    this.document.querySelectorAll?.('.rim-search-tabs button')?.forEach?.(node => {
+    this.document.querySelectorAll<HTMLElement>('.rim-search-tabs button').forEach(node => {
       node.classList.toggle('active', node === button || node.dataset?.rimSearchKind === this.kind);
     });
     this.schedule(0);
@@ -195,12 +190,12 @@ export class SearchController {
       out.innerHTML = html || '<div class="empty-state">Ничего не найдено.</div>';
     } catch (error) {
       if (sequence !== this.sequence) return;
-      if ((this.getUser?.()?.id || null) !== userId) {
+      if (this.currentUserId() !== userId) {
         out.innerHTML = '<div class="empty-state">Учётная запись изменилась. Повторите поиск.</div>';
         return;
       }
-      this.logger?.warn?.('search.failed', { message: error?.message });
-      out.innerHTML = `<div class="notice">Поиск недоступен: ${escapeHtml(error?.message || error)}</div>`;
+      this.logger?.warn?.('search.failed', { message: error instanceof Error ? error.message : String(error) });
+      out.innerHTML = `<div class="notice">Поиск недоступен: ${escapeHtml(error instanceof Error ? error.message : String(error))}</div>`;
     }
   }
 
@@ -246,7 +241,7 @@ export class SearchController {
       .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
       .limit(15);
     if (error) throw error;
-    const rows = await Promise.all((data || []).map(async profile => {
+    const rows = await Promise.all((data || []).map(async (profile: any) => {
       let url = profile.avatar_url || '';
       if (profile.avatar_path) {
         const signedUrl = await this.#avatarUrl(profile.avatar_path);
@@ -266,19 +261,19 @@ export class SearchController {
     const memberships = await this.client.from('conversation_members').select('conversation_id').eq('user_id', userId).limit(500);
     if (this.currentUserId() !== userId) return '';
     if (memberships.error) throw memberships.error;
-    const ids = [...new Set((memberships.data || []).map(row => String(row.conversation_id)).filter(Boolean))].slice(0, 200);
+    const ids = [...new Set((memberships.data || []).map((row: any) => String(row.conversation_id)).filter(Boolean))].slice(0, 200);
     if (!ids.length) return '';
     const scopes = await this.client.from('conversations').select('id,type,title,e2e_mode,is_secret').in('id', ids);
     if (this.getUser?.()?.id !== userId) return '';
     if (scopes.error) throw scopes.error;
-    const allowed = (scopes.data || []).filter(row => row.e2e_mode === 'off' && row.is_secret !== true && ['direct','group'].includes(row.type));
+    const allowed = (scopes.data || []).filter((row: any) => row.e2e_mode === 'off' && row.is_secret !== true && ['direct','group'].includes(row.type));
     if (!allowed.length) return '';
-    const allowedIds = allowed.map(row => String(row.id));
+    const allowedIds = allowed.map((row: any) => String(row.id));
     const result = await this.client.from('chat_messages').select('id,conversation_id,body,created_at').in('conversation_id', allowedIds).ilike('body', '%' + q + '%').order('created_at', { ascending: false }).limit(25);
     if (this.getUser?.()?.id !== userId) return '';
     if (result.error) throw result.error;
     const titles = new Map(allowed.map(row => [String(row.id), row.title || (row.type === 'direct' ? 'Личный чат' : 'Группа')]));
-    return (result.data || []).map(row => '<button type="button" class="rim-search-result" data-rim-search-conversation="' + escapeHtml(row.conversation_id) + '"><b>' + escapeHtml(titles.get(String(row.conversation_id)) || 'Переписка') + '</b><span class="feature-small">' + escapeHtml(String(row.body || 'Вложение').slice(0, 180)) + '</span></button>').join('');
+    return (result.data || []).map((row: any) => '<button type="button" class="rim-search-result" data-rim-search-conversation="' + escapeHtml(row.conversation_id) + '"><b>' + escapeHtml(titles.get(String(row.conversation_id)) || 'Переписка') + '</b><span class="feature-small">' + escapeHtml(String(row.body || 'Вложение').slice(0, 180)) + '</span></button>').join('');
   }
 
   async #searchChannels(q: string): Promise<string> {
@@ -288,7 +283,7 @@ export class SearchController {
       .or(`title.ilike.%${q}%,username.ilike.%${q}%`)
       .limit(15);
     if (error) throw error;
-    const rows = await Promise.all((data || []).map(async channel => {
+    const rows = await Promise.all((data || []).map(async (channel: any) => {
       const id = escapeHtml(channel.id);
       const avatar = await this.#avatarUrl(channel.avatar_path);
       return `<div class="rim-search-result" data-rim-search-channel="${id}">
@@ -309,8 +304,8 @@ export class SearchController {
       .ilike('title', '%' + q + '%')
       .limit(15);
     if (error) throw error;
-    const allowedGroups = (groups || []).filter(group => group.e2e_mode === 'off' && group.is_secret !== true && group.is_private !== true);
-    const rows = await Promise.all(allowedGroups.map(async group => {
+    const allowedGroups = (groups || []).filter((group: any) => group.e2e_mode === 'off' && group.is_secret !== true && group.is_private !== true);
+    const rows = await Promise.all(allowedGroups.map(async (group: any) => {
       const id = escapeHtml(group.id);
       const avatar = await this.#avatarUrl(group.avatar_path);
       return `<div class="rim-search-result" data-rim-join-group="${id}" role="button" tabindex="0">
@@ -339,7 +334,8 @@ export class SearchController {
     const item = user || channel || conversation || group;
     if (!item || !this.boundResultsRoot?.contains?.(item)) return;
     event.preventDefault?.();
-    this.saveHistory(this.document?.getElementById?.('rimSearchInput')?.value || '');
+    const searchInput = this.document?.getElementById('rimSearchInput') as HTMLInputElement | null;
+    this.saveHistory(searchInput?.value || '');
     if (user) {
       const username = user.getAttribute('data-rim-search-user');
       if (!username) return;
@@ -376,9 +372,10 @@ export class SearchController {
 }
 
 function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+  const entities: Record<string, string> = {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[ch]);
+  };
+  return String(value ?? '').replace(/[&<>"']/g, ch => entities[ch] || ch);
 }
 
 function avatarMarkup(url: string, title: unknown): string {
