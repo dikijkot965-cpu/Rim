@@ -131,7 +131,7 @@ export interface VoiceMessageControllerOptions {
   readonly getActiveConversation?: () => VoiceConversation | null | undefined;
   readonly notify?: (message: string) => void;
   readonly reloadMessages?: () => Promise<void>;
-  readonly moveChatToTop?: (conversationId: string, createdAt: string, preview: string) => void;
+  readonly moveChatToTop?: ((conversationId: string, createdAt: string, preview: string) => void) | null;
   readonly documentRef?: Document | null;
   readonly mediaDevices?: Pick<MediaDevices, 'getUserMedia'> | null;
   readonly MediaRecorderImpl?: typeof MediaRecorder | null;
@@ -333,7 +333,7 @@ export class VoiceMessageController {
       this.recordStream = stream;
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
         .find(type => MediaRecorderImpl.isTypeSupported?.(type)) || '';
-      const recorder = new MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
+      const recorder = new MediaRecorderImpl(stream, mime ? { mimeType: mime } : undefined);
       this.recorder = recorder;
       this.recordChunks = [];
       this.recordStart = Date.now();
