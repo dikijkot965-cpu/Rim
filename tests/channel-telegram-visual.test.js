@@ -176,10 +176,11 @@ test('channel posts use the upstream Telegram incoming-bubble geometry, not full
 
 test('channel analytics and administration tabs are reachable from the information entry point', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const tabPolicy = fs.readFileSync(new URL('../src/application/channel-tab-policy.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'about'\) content = `\$\{profileDetailsHtml\}`/);
   assert.match(controller, /const sectionTabs = active !== 'posts' \? tabHtml : ''/);
   for (const tab of ['stats', 'management', 'members', 'admins', 'requests', 'scheduled', 'audit']) {
-    assert.match(controller, new RegExp('key: "' + tab + '"'));
+    assert.match(tabPolicy, new RegExp('key: "' + tab + '"'));
   }
   assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
 });
