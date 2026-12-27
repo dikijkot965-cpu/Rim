@@ -120,6 +120,7 @@
       "src/application/resolve-chat-header.js",
       "src/application/rim-mcp-oauth-bridge.js",
       "src/application/search-controller.js",
+      "src/application/search-controller-runtime.js",
       "src/application/session-lifecycle-service.js",
       "src/application/settings-shell-controller.js",
       "src/application/shell-modal-controller.js",

@@ -6,12 +6,12 @@ import { ShellPageController } from '../src/application/shell-page-controller.js
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('search delegates result clicks from the persistent results root', async () => {
-  const source = await read('../src/application/search-controller.js');
+  const source = await read('../src/application/search-controller-runtime.ts');
   const bind = source.indexOf('this.#bindResultsRoot(out)');
   const render = source.indexOf('out.innerHTML = html ||');
   assert.ok(bind >= 0 && render > bind, 'bind the stable root before replacing its result children');
   assert.match(source, /root\.addEventListener\?\.\('click', this\.resultsClickHandler\)/);
-  assert.match(source, /#onResultsClick\(event\)/);
+  assert.match(source, /#onResultsClick\(event(?:: any)?\)/);
   assert.match(source, /findUserByName\?\./);
   assert.match(source, /openChannel\?\./);
   assert.match(source, /openConversation\?\./);
@@ -32,7 +32,7 @@ test('main header retains Римъ and keeps search as the trailing control', as
 });
 
 test('search mode hides the complete topbar and restores it when search closes', async () => {
-  const search = await read('../src/application/search-controller.js');
+  const search = await read('../src/application/search-controller-runtime.ts');
   assert.match(search, /classList\.add\('rim-search-open'\)/);
   const removed = [];
   const page = new ShellPageController({
