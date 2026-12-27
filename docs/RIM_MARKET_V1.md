@@ -1,9 +1,9 @@
-# RIM Market v1 — staged implementation
+# RIM Market v1 — production release chain
 
 
 ## Seller-provided shipment tracking
 
-The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the staged migration. The migration remains under `supabase/archive/unapplied` until the marketplace rollout gate is approved.
+The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the shipment release migration. The historical source copy remains under `supabase/archive/unapplied`.
 
 ## Delivered in this iteration
 
@@ -30,16 +30,16 @@ The seller marks an escrowed order as shipped only after supplying a carrier nam
 
 ## Rollout
 
-The complete four-step RIM Market migration chain is now promoted into `supabase/migrations`:
+The complete four-step RIM Market release chain is in `supabase/migrations`:
 
 1. `20261227062000_rim_market_catalogue_v1.sql` — private seller, product, order and review tables plus moderated catalogue and checkout RPCs.
 2. `20261227062100_rim_market_escrow_v1.sql` — buyer-funded Ledger holds, cancellation, disputes and double-entry seller settlement.
 3. `20261227062200_rim_market_completion_v1.sql` — seller inventory, per-currency seller dashboard, public-safe verified review discovery and review state in private order history.
 4. `20261227062300_rim_market_shipment_tracking_v1.sql` — seller-provided carrier/tracking metadata and removal of the legacy no-tracking shipment RPC.
 
-The original source SQL remains in `supabase/archive/unapplied` as historical staging material; the production migration copies are the release chain and the disposable PostgreSQL fixture now replays those exact files. Production rollout is gated on successful GitHub PostgreSQL 17 integration, exact live schema/RLS/function parity, empty-marketplace preflight and successful Supabase migration application. The connected RIM production project already contains the required Ledger tables, hold RPC, admin-role registry and active internal currencies. No external payment processor or carrier verification is implied: checkout settles only internal RIM Ledger units and tracking metadata is seller-provided.
+The original source SQL remains in `supabase/archive/unapplied` as historical staging material. The disposable PostgreSQL 17 fixture now replays the exact release files. The connected RIM production project has the required Ledger tables, hold RPC, admin-role registry and active internal currencies. Production application still requires the live migration run and post-apply RPC/RLS verification. The marketplace checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification.
 
-The marketplace is an internal-Ledger MVP. Multi-item cart/order lines, product questions/returns, external payments/shipping providers, provider-verified delivery and real-money settlement remain deferred.
+The marketplace is an internal-Ledger MVP. Multi-item cart/order lines, product questions/returns, external payment/shipping providers, provider-verified delivery and real-money settlement remain deferred.
 
 ## Verification
 
