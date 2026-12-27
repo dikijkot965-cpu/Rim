@@ -23,7 +23,7 @@ const roundHalfEven = (n, d) => {
 const floorDiv = (n, d) => n / d;
 const ratioBps = (numerator, denominator) => denominator === 0n ? null : Number((numerator * BPS) / denominator);
 
-export function assessLoanApplication({
+function assessLoanApplication({
   monthlyIncomeMinorUnits, monthlyLivingCostsMinorUnits = 0n,
   existingDebtPaymentsMinorUnits = 0n, proposedPaymentMinorUnits,
   maximumDebtServiceRatioBasisPoints = 4_500,
@@ -53,7 +53,7 @@ export function assessLoanApplication({
   });
 }
 
-export function buildPaymentCalendar({ contractId, installments, paidThroughSequence = 0, asOf = new Date().toISOString() }) {
+function buildPaymentCalendar({ contractId, installments, paidThroughSequence = 0, asOf = new Date().toISOString() }) {
   const id = String(contractId ?? '').trim();
   if (!id) throw new TypeError('Contract ID is required.');
   if (!Array.isArray(installments)) throw new TypeError('Installments must be an array.');
@@ -77,7 +77,7 @@ export function buildPaymentCalendar({ contractId, installments, paidThroughSequ
   }));
 }
 
-export function calculateReserveRequirement({ depositLiabilitiesMinorUnits, reserveRatioBasisPoints, reserveBalanceMinorUnits }) {
+function calculateReserveRequirement({ depositLiabilitiesMinorUnits, reserveRatioBasisPoints, reserveBalanceMinorUnits }) {
   const liabilities = asMinor(depositLiabilitiesMinorUnits, 'Deposit liabilities');
   const reserves = asMinor(reserveBalanceMinorUnits, 'Reserve balance');
   boundedInteger(reserveRatioBasisPoints, 'Reserve ratio', 0, 10_000);
@@ -90,7 +90,7 @@ export function calculateReserveRequirement({ depositLiabilitiesMinorUnits, rese
   });
 }
 
-export function calculateRefinancingCapacity({
+function calculateRefinancingCapacity({
   eligibleCollateralMinorUnits, collateralHaircutBasisPoints,
   facilityLimitMinorUnits, requestedMinorUnits
 }) {
@@ -120,7 +120,7 @@ function addUtcMonths(value, months) {
   return new Date(Date.UTC(year, normalizedMonth, day, date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds())).toISOString();
 }
 
-export function calculateTreasuryBondCashflows({
+function calculateTreasuryBondCashflows({
   faceMinorUnits, annualCouponRateBasisPoints, couponPaymentsPerYear = 2,
   periodsRemaining, firstPaymentAt
 }) {
@@ -146,7 +146,7 @@ export function calculateTreasuryBondCashflows({
   });
 }
 
-export function calculateExchangeFee({ notionalMinorUnits, feeBasisPoints, minimumFeeMinorUnits = 0n, maximumFeeMinorUnits = null }) {
+function calculateExchangeFee({ notionalMinorUnits, feeBasisPoints, minimumFeeMinorUnits = 0n, maximumFeeMinorUnits = null }) {
   const notional = asMinor(notionalMinorUnits, 'Trade notional', { positive: true });
   const minimum = asMinor(minimumFeeMinorUnits, 'Minimum fee');
   const maximum = maximumFeeMinorUnits == null ? null : asMinor(maximumFeeMinorUnits, 'Maximum fee');
@@ -158,7 +158,7 @@ export function calculateExchangeFee({ notionalMinorUnits, feeBasisPoints, minim
   return Object.freeze({ notionalMinorUnits: notional, feeMinorUnits: fee });
 }
 
-export function distributeDividend({ distributableProfitMinorUnits, payoutRatioBasisPoints, shareholders }) {
+function distributeDividend({ distributableProfitMinorUnits, payoutRatioBasisPoints, shareholders }) {
   const profit = asMinor(distributableProfitMinorUnits, 'Distributable profit');
   boundedInteger(payoutRatioBasisPoints, 'Dividend payout ratio', 0, 10_000);
   if (!Array.isArray(shareholders) || shareholders.length === 0) throw new TypeError('Shareholders are required.');
@@ -186,7 +186,7 @@ export function distributeDividend({ distributableProfitMinorUnits, payoutRatioB
   });
 }
 
-export function netInterbankTransfers(transfers) {
+function netInterbankTransfers(transfers) {
   if (!Array.isArray(transfers)) throw new TypeError('Transfers must be an array.');
   const seen = new Set();
   const positions = new Map();
@@ -213,7 +213,7 @@ export function netInterbankTransfers(transfers) {
   return Object.freeze(result);
 }
 
-export function calculateBankRiskMetrics({
+function calculateBankRiskMetrics({
   liquidAssetsMinorUnits, stressedNetOutflows30dMinorUnits,
   regulatoryCapitalMinorUnits, riskWeightedAssetsMinorUnits,
   nonPerformingLoansMinorUnits, grossLoansMinorUnits,
@@ -243,7 +243,7 @@ export function calculateBankRiskMetrics({
   });
 }
 
-export function calculateDepositSettlement({ product, principalMinorUnits, openedAt, closedAt }) {
+function calculateDepositSettlement({ product, principalMinorUnits, openedAt, closedAt }) {
   const opened = new Date(openedAt);
   const closed = new Date(closedAt);
   if (!Number.isFinite(opened.getTime()) || !Number.isFinite(closed.getTime()) || closed < opened) {
@@ -276,10 +276,24 @@ export function calculateDepositSettlement({ product, principalMinorUnits, opene
   });
 }
 
-export function calculateLoanLateFee({ overdueBaseMinorUnits, lateFeeBasisPoints, maximumLateFeeMinorUnits }) {
+function calculateLoanLateFee({ overdueBaseMinorUnits, lateFeeBasisPoints, maximumLateFeeMinorUnits }) {
   const base = asMinor(overdueBaseMinorUnits, 'Overdue base');
   const maximum = asMinor(maximumLateFeeMinorUnits, 'Maximum late fee');
   boundedInteger(lateFeeBasisPoints, 'Late fee rate', 0, 10_000);
   const calculated = roundHalfEven(base * BigInt(lateFeeBasisPoints), BPS);
   return calculated > maximum ? maximum : calculated;
 }
+
+export {
+  assessLoanApplication,
+  buildPaymentCalendar,
+  calculateBankRiskMetrics,
+  calculateDepositSettlement,
+  calculateExchangeFee,
+  calculateLoanLateFee,
+  calculateRefinancingCapacity,
+  calculateReserveRequirement,
+  calculateTreasuryBondCashflows,
+  distributeDividend,
+  netInterbankTransfers
+};
