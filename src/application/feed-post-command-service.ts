@@ -67,7 +67,7 @@ export class FeedPostCommandService {
     catch { /* diagnostics must never alter a publication result */ }
   }
 
-  private async runUiEffect(event: string, operation: () => unknown | Promise<unknown>, details: Record<string, unknown> = {}): Promise<boolean> {
+  async #runUiEffect(event: string, operation: () => unknown | Promise<unknown>, details: Record<string, unknown> = {}): Promise<boolean> {
     try {
       await operation();
       return true;
@@ -82,7 +82,7 @@ export class FeedPostCommandService {
     return pending.filter(Boolean) as File[];
   }
 
-  private async uploadMedia(postId: string, userId: string, files: File[], isCurrent: () => boolean): Promise<FeedResult<FeedMediaItem[]>> {
+  async #uploadMedia(postId: string, userId: string, files: File[], isCurrent: () => boolean): Promise<FeedResult<FeedMediaItem[]>> {
     const uploaded: string[] = [];
     const mediaItems: FeedMediaItem[] = [];
     const storage = this.client.storage.from('feed-media');
