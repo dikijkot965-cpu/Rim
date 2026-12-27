@@ -3,20 +3,20 @@
  * The controller is safe to start repeatedly and can be disposed/restarted.
  */
 export interface TabbarWindow extends Window {
-  readonly MutationObserver?: typeof MutationObserver;
   openMorePage?: () => void;
   openMore?: () => void;
   openToolsPage?: () => void;
   openTools?: () => void;
-  MutationObserver?: typeof MutationObserver;
 }
 export interface TabbarControllerOptions {
   readonly documentRef?: Document;
   readonly windowRef?: TabbarWindow;
+  readonly observerFactory?: typeof MutationObserver;
 }
 export class TabbarController {
   private readonly document: Document;
   private readonly window: TabbarWindow;
+  private readonly observerFactory: typeof MutationObserver | undefined;
   private observer: MutationObserver | null = null;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private styleEl: HTMLStyleElement | null = null;
@@ -25,10 +25,12 @@ export class TabbarController {
 
   constructor({
     documentRef = globalThis.document,
-    windowRef = globalThis.window
+    windowRef = globalThis.window,
+    observerFactory = globalThis.MutationObserver
   }: TabbarControllerOptions = {}) {
     this.document = documentRef;
     this.window = windowRef;
+    this.observerFactory = observerFactory;
   }
 
   private makeButton(id: string, label: string, handler: () => void): HTMLButtonElement {
@@ -95,7 +97,7 @@ export class TabbarController {
     this.started = true;
 
     const doc = this.document;
-    const Observer = this.window.MutationObserver || globalThis.MutationObserver;
+    const Observer = this.observerFactory;
     if (!this.observer && doc.documentElement && Observer) {
       try {
         this.observer = new Observer(() => {

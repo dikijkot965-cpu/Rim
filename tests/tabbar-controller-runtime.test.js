@@ -72,7 +72,7 @@ function createHarness() {
 
 test('tabbar start is idempotent and dispose releases lifecycle resources', () => {
   const h = createHarness();
-  const controller = new TabbarController({ documentRef: h.doc, windowRef: h.win });
+  const controller = new TabbarController({ documentRef: h.doc, windowRef: h.win, observerFactory: Observer });
   controller.start();
   assert.equal(h.children.length, 2);
   assert.equal(h.timeouts.size, 6);

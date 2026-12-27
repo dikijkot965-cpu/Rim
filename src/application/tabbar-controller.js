@@ -1,6 +1,7 @@
 class TabbarController {
   document;
   window;
+  observerFactory;
   observer = null;
   timers = [];
   styleEl = null;
@@ -10,10 +11,12 @@ class TabbarController {
   };
   constructor({
     documentRef = globalThis.document,
-    windowRef = globalThis.window
+    windowRef = globalThis.window,
+    observerFactory = globalThis.MutationObserver
   } = {}) {
     this.document = documentRef;
     this.window = windowRef;
+    this.observerFactory = observerFactory;
   }
   makeButton(id, label, handler) {
     const doc = this.document;
@@ -71,7 +74,7 @@ class TabbarController {
     if (this.started) return;
     this.started = true;
     const doc = this.document;
-    const Observer = this.window.MutationObserver || globalThis.MutationObserver;
+    const Observer = this.observerFactory;
     if (!this.observer && doc.documentElement && Observer) {
       try {
         this.observer = new Observer(() => {
