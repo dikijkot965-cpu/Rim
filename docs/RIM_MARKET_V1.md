@@ -30,16 +30,17 @@ The seller marks an escrowed order as shipped only after supplying a carrier nam
 
 ## Rollout
 
-The complete four-step RIM Market release chain is in `supabase/migrations`:
+All five RIM Market production migrations are applied to the connected RIM Messenger Supabase project and recorded in `supabase_migrations.schema_migrations`:
 
-1. `20261227062000_rim_market_catalogue_v1.sql` — private seller, product, order and review tables plus moderated catalogue and checkout RPCs.
-2. `20261227062100_rim_market_escrow_v1.sql` — buyer-funded Ledger holds, cancellation, disputes and double-entry seller settlement.
-3. `20261227062200_rim_market_completion_v1.sql` — seller inventory, per-currency seller dashboard, public-safe verified review discovery and review state in private order history.
-4. `20261227062300_rim_market_shipment_tracking_v1.sql` — seller-provided carrier/tracking metadata and removal of the legacy no-tracking shipment RPC.
+1. `20261227062836_rim_market_catalogue_v1.sql` — private seller, product, order and review tables plus moderated catalogue and checkout RPCs.
+2. `20261227062842_rim_market_escrow_v1.sql` — buyer-funded Ledger holds, cancellation, disputes and double-entry seller settlement.
+3. `20261227062847_rim_market_completion_v1.sql` — seller inventory, per-currency seller dashboard, verified review discovery and private order review state.
+4. `20261227062849_rim_market_shipment_tracking_v1.sql` — seller-provided carrier/tracking metadata and revocation of the legacy no-tracking shipment RPC.
+5. `20261227063022_rim_market_fk_indexes_v1.sql` — 12 supporting indexes for marketplace foreign keys.
 
-The original source SQL remains in `supabase/archive/unapplied` as historical staging material. The disposable PostgreSQL 17 fixture now replays the exact release files. The connected RIM production project has the required Ledger tables, hold RPC, admin-role registry and active internal currencies. Production application still requires the live migration run and post-apply RPC/RLS verification. The marketplace checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification.
+Post-deployment checks confirm all six marketplace tables have RLS enabled, browser roles have no direct table grants, authenticated RPC execution is granted while anon execution is denied, and age-restricted products are filtered from catalogue and checkout. The production performance advisor no longer reports unindexed marketplace foreign keys. No sellers, products, orders or reviews were seeded; the public catalogue starts empty until real sellers are approved and publish real listings.
 
-The marketplace is an internal-Ledger MVP. Multi-item cart/order lines, product questions/returns, external payment/shipping providers, provider-verified delivery and real-money settlement remain deferred.
+The original source SQL remains in `supabase/archive/unapplied` as provenance. Checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification. Multi-item carts, product questions/returns, external payment/shipping providers and real-money settlement remain deferred.
 
 ## Verification
 
