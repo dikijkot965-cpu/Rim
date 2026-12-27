@@ -324,9 +324,10 @@ export class ProfileController {
       this.boundModal?.addEventListener?.('click', this.handleModalAction);
     }
     queueMicrotask(() => {
-      if (!this.document) return;
-      const tap = this.document.getElementById('rimProfileAvatarTap') as HTMLButtonElement | null;
-      const input = this.document.getElementById('avatarFile') as HTMLInputElement | null;
+      const doc = this.document;
+      if (!doc) return;
+      const tap = doc.getElementById('rimProfileAvatarTap') as HTMLButtonElement | null;
+      const input = doc.getElementById('avatarFile') as HTMLInputElement | null;
       tap?.addEventListener?.('click', () => input?.click());
       input?.addEventListener?.('change', () => {
         const selected = input.files?.[0];
@@ -334,7 +335,7 @@ export class ProfileController {
         try {
           if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
           this.previewUrl = URL.createObjectURL(selected);
-          const image = this.document.createElement('img');
+          const image = doc.createElement('img');
           image.src = this.previewUrl;
           image.alt = 'Предпросмотр аватара';
           image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
@@ -462,7 +463,9 @@ export class ProfileController {
     const bio = fieldValue('editBio').trim();
     const birthDate = fieldValue('editBirthDate').trim();
     const birthDateVisibility = fieldValue('editBirthDateVisibility') || 'private';
-    if (!['private', 'contacts', 'public'].includes(birthDateVisibility)) return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
+    if (birthDateVisibility !== 'private' && birthDateVisibility !== 'contacts' && birthDateVisibility !== 'public') {
+      return Err(new Error('Выберите допустимый режим видимости даты рождения.'));
+    }
     const nameColor = fieldValue('editNameColor') || null;
     if (nameColor && !/^#[0-9a-f]{6}$/i.test(nameColor)) return Err(new Error('Выберите корректный цвет имени.'));
     const file = (this.document.getElementById('avatarFile') as HTMLInputElement | null)?.files?.[0] || null;
@@ -487,7 +490,7 @@ export class ProfileController {
       if (nameColor) patch.name_color = nameColor;
 
       if (file) {
-        const processedAvatar = await prepareAvatarImage(file, { documentRef: this.document });
+        const processedAvatar = await prepareAvatarImage(file, { documentRef: this.document || undefined });
         if (!processedAvatar) return Err(new Error('Не удалось подготовить изображение аватара.'));
         const avatarName = 'name' in processedAvatar ? processedAvatar.name : '';
         const ext = processedAvatar.type === 'image/webp' ? 'webp' : (avatarName?.split('.').pop() || 'jpg').toLowerCase();
