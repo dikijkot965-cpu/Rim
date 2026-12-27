@@ -1,3 +1,11 @@
+## Unreleased — TypeScript deposit and loan domain
+
+- Move deposit and loan product validation, maturity calculations, amortization schedules and repayment allocation to TypeScript-owned source.
+- Define explicit product, day-count, compounding, repayment-method, installment and allocation contracts.
+- Remove a duplicated early-repayment boolean validation branch found during review; runtime behavior remains unchanged.
+- Add compile-time and runtime regression coverage while preserving BigInt minor-unit calculations and UTC due-date behavior.
+- No bank service, SQL, RLS, ledger RPC or persisted schema changes.
+
 ## Unreleased — TypeScript currency and exchange domain
 
 - Move currency definition, issuer authorization, transfer/trading eligibility, rational FX quote validation and exchange calculation to TypeScript-owned source.

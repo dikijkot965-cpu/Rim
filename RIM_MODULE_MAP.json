@@ -1662,7 +1662,7 @@
     "merge_commit": "c085af723d954aaa1ce1d2b115e1b43059171b27"
   },
   "iteration_271": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_currency_domain": "Move currency definition, issuer authorization rules, transfer/trading gates, rational FX quotes and exchange calculations to TypeScript-owned source. Define explicit currency, supply, issuer, status, quote and result contracts. Add exact BigInt exchange and validation tests.",
     "source": "src/domain/currency.ts",
     "runtime": "src/domain/currency.js",
@@ -1674,6 +1674,21 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-currency-domain-typescript.md",
     "compatibility": "Preserve existing JavaScript ESM import path, named exports, issuer/status rules, rational rates, half-even rounding and fee semantics. No SQL, RLS, ledger RPC, issuance endpoint or persisted schema changes.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "b71c3b56d6301aa4efd78b14f457f7c9b1611ac8"
+  },
+  "iteration_272": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_banking_domain": "Move deposit and loan product definitions, maturity/schedule calculations and repayment allocation to TypeScript-owned source. Add explicit product, schedule, installment and repayment contracts. Remove a duplicated earlyRepaymentAllowed validation branch discovered during review without changing behavior. Add type and runtime regression coverage.",
+    "source": "src/domain/banking.ts",
+    "runtime": "src/domain/banking.js",
+    "tests": [
+      "tests/banking-calculators.test.js",
+      "tests/banking-operations.test.js",
+      "tests/types/banking-domain.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-banking-domain-typescript.md",
+    "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit arithmetic, day-count bases, half-even rounding, schedule generation, repayment priority and existing product error behavior. No bank service, SQL, RLS, ledger RPC or persisted schema changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }

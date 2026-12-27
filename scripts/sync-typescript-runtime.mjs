@@ -22,6 +22,7 @@ const modules = [
   ['src/domain/username.ts', 'src/domain/username.js'],
   ['src/domain/recovery-phrase.ts', 'src/domain/recovery-phrase.js'],
   ['src/domain/currency.ts', 'src/domain/currency.js'],
+  ['src/domain/banking.ts', 'src/domain/banking.js'],
   ['src/core/event-bus.ts', 'src/core/event-bus.js'],
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
