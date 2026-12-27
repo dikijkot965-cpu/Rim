@@ -107,8 +107,8 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 
 test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
-  assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /active === 'about'\) content = `\$\{profileDetailsHtml\}`/);
+  assert.match(controller, /active !== 'posts' \? tabHtml : ''/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
@@ -131,7 +131,7 @@ test('channel information is not overloaded with duplicate administration shortc
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /const sectionTabs = active !== 'posts' \? tabHtml : ''/);
 });
 
 test('all supported account themes map to a channel palette and composer stays one line', () => {
@@ -142,4 +142,34 @@ test('all supported account themes map to a channel palette and composer stays o
   assert.match(controller, /rows="1"/);
   assert.match(controller, /rim-cf-composer-row/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+});
+
+
+test('channel analytics and administration tabs are reachable from the information entry point', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  const tabPolicy = fs.readFileSync(new URL('../src/application/channel-tab-policy.js', import.meta.url), 'utf8');
+  assert.ok(controller.includes("const sectionTabs = active !== 'posts' ? tabHtml : '';"));
+  for (const tab of ['stats', 'management', 'members', 'admins', 'requests', 'scheduled', 'audit']) assert.ok(tabPolicy.includes('key: "' + tab + '"'));
+  assert.ok(!controller.includes('Вы просмотрели все загруженные публикации'));
+});
+
+test('channel post and reaction popovers are dismissible by outside click and Escape', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.ok(controller.includes('#closePostPopovers()'));
+  assert.ok(controller.includes("event.key === 'Escape'"));
+  assert.ok(controller.includes('menu.hidden = wasOpen'));
+  assert.ok(controller.includes('picker.hidden = wasOpen'));
+  assert.ok(css.includes('#rimChannelFull .rim-cf-post-context[hidden]'));
+  assert.ok(css.includes('#rimChannelFull .rim-cf-reaction-picker[hidden]'));
+});
+
+test('the chat create FAB is absent while a full channel is open', () => {
+  assert.ok(css.includes('#app.rim-channel-focus .rim-create-fab'));
+  assert.ok(css.includes('#app.rim-channel-focus .rim-create-handle'));
+  assert.match(css, /#app\.rim-channel-focus \.rim-create-fab[\s\S]*display:none!important/);
+});
+
+test('all six RIM theme palettes are scoped directly to the channel overlay', () => {
+  for (const theme of ['imperial','light','dark','halloween','halloween-imperial','new-year']) assert.ok(css.includes('body[data-theme="' + theme + '"] #rimChannelFull'));
+  assert.ok(html.includes('rim-channel-tweb-exact.css?v=20261227-tweb-visual-12'));
 });
