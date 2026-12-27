@@ -785,3 +785,72 @@ test('local E2E hydration cannot replace the current preview with an older same-
   assert.equal(chats[0]._rimLastMessagePreview, 'Новое локальное сообщение');
   assert.equal(renders, 0);
 });
+
+
+test('unread refresh stops before counting when the account changes during read-state loading', async () => {
+  const chats = [{ id: 'a1' }, { id: 'a2' }];
+  let user = { id: 'account-a' };
+  let releaseReadStates;
+  let markReadStatesStarted;
+  const readStatesStarted = new Promise(resolve => { markReadStatesStarted = resolve; });
+  const counted = [];
+  const controller = new ConversationStateController({
+    repository: {
+      async getReadStates() {
+        await new Promise(resolve => {
+          releaseReadStates = resolve;
+          markReadStatesStarted();
+        });
+        return Ok([]);
+      },
+      async countUnreadMessages(id) {
+        counted.push(id);
+        return Ok(1);
+      }
+    },
+    client: {}, getConversations: () => chats, getUser: () => user,
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} }
+  });
+
+  const pending = controller.refreshUnread();
+  await readStatesStarted;
+  user = { id: 'account-b' };
+  releaseReadStates();
+  await pending;
+
+  assert.deepEqual(counted, [], 'an obsolete account snapshot must not trigger follow-up count queries');
+  assert.equal(chats[0]._rimUnreadCount, undefined);
+  assert.equal(chats[1]._rimUnreadCount, undefined);
+});
+
+test('unread worker pool stops scheduling queued counts after an account switch', async () => {
+  const chats = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }, { id: 'c4' }];
+  let user = { id: 'account-a' };
+  let markBothStarted;
+  const bothStarted = new Promise(resolve => { markBothStarted = resolve; });
+  const releases = [];
+  const counted = [];
+  const controller = new ConversationStateController({
+    repository: {
+      async getReadStates() { return Ok([]); },
+      async countUnreadMessages(id) {
+        counted.push(id);
+        if (counted.length === 2) markBothStarted();
+        await new Promise(resolve => releases.push(resolve));
+        return Ok(7);
+      }
+    },
+    client: {}, getConversations: () => chats, getUser: () => user,
+    getActiveConversation: () => null, getMessages: () => [], renderList() {}, logger: { warn() {} },
+    maxConcurrentCounts: 2
+  });
+
+  const pending = controller.refreshUnread();
+  await bothStarted;
+  user = { id: 'account-b' };
+  for (const release of releases) release();
+  await pending;
+
+  assert.deepEqual(counted, ['c1', 'c2'], 'workers must not start queued requests for the previous account');
+  assert.ok(chats.every(chat => chat._rimUnreadCount === undefined), 'stale counts must never be published');
+});

@@ -331,14 +331,17 @@ class ConversationStateController {
     const ids = conversations.map((chat) => String(chat.id)).filter(Boolean);
     try {
       const states = resultValue(await this.repository.getReadStates(ids, userId), []);
+      if (token !== this.refreshToken || String(this.getUser?.()?.id ?? "") !== String(userId)) return;
       const readAt = new Map((states || []).map((row) => [String(row.conversation_id), row.last_read_at || null]));
       const counts = /* @__PURE__ */ new Map();
       let cursor = 0;
       const workers = Array.from({ length: Math.min(this.maxConcurrentCounts, ids.length) }, async () => {
         while (cursor < ids.length) {
+          if (token !== this.refreshToken || String(this.getUser?.()?.id ?? "") !== String(userId)) return;
           const index = cursor++;
           const id = ids[index];
           const count = resultValue(await this.repository.countUnreadMessages(id, userId, readAt.get(id)), 0);
+          if (token !== this.refreshToken || String(this.getUser?.()?.id ?? "") !== String(userId)) return;
           counts.set(id, Number(count) || 0);
         }
       });
@@ -347,7 +350,9 @@ class ConversationStateController {
       for (const chat of conversations) chat._rimUnreadCount = counts.get(String(chat.id)) || 0;
       this.renderList?.();
     } catch (error) {
-      if (token === this.refreshToken) this.logger?.warn?.("chat.unread.refresh.failed", { message: conversationStateErrorMessage(error) });
+      if (token === this.refreshToken && String(this.getUser?.()?.id ?? "") === String(userId)) {
+        this.logger?.warn?.("chat.unread.refresh.failed", { message: conversationStateErrorMessage(error) });
+      }
     }
   }
   async markActiveConversationRead() {
