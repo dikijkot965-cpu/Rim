@@ -1,4 +1,4 @@
-var HTML_ESCAPE_MAP = Object.freeze({
+const HTML_ESCAPE_MAP = Object.freeze({
   "&": "&amp;",
   "<": "&lt;",
   ">": "&gt;",
