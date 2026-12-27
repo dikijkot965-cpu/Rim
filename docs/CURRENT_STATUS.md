@@ -1,8 +1,8 @@
 ## Production migration reconciliation — 2026-12-20
 
 - Live Supabase `schema_migrations`: **220 applied migrations**.
-- Repository `supabase/migrations`: **221 versioned SQL sources** (220 applied, 1 explicitly pending).
-- Applied-version parity: **220/220**; missing applied sources: **0**; pending local migrations: **1**.
+- Repository `supabase/migrations`: **225 versioned SQL sources** (220 applied, 5 explicitly pending).
+- Applied-version parity: **220/220**; missing applied sources: **0**; pending local migrations: **5** (one Telegram bridge migration and four RIM Market release migrations).
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
@@ -62,7 +62,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 220 applied production migrations; 221 local SQL sources; 220 exact version matches; 1 pending migrations; db push blocked.
+- Production migration ledger: 220 applied production migrations; 225 local SQL sources; 220 exact version matches; 5 pending migrations; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
