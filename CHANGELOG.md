@@ -1,3 +1,10 @@
+## Unreleased — TypeScript recovery phrase domain
+
+- Move the RIM-specific recovery phrase generator, normalizer and validator to TypeScript-owned source with explicit Crypto and supported word-count contracts.
+- Preserve the existing custom 12-word and 24-word encodings, dictionary ordering, entropy lengths, SHA-256 checksums, normalization and JavaScript import path.
+- Add deterministic WebCrypto round-trip tests, checksum tamper rejection, dictionary cardinality checks and unavailable-crypto/invalid-format coverage.
+- No Edge Function, HMAC/HKDF derivation, auth/session, database, RLS or Signal protocol changes.
+
 ## Unreleased — TypeScript HTML escaping and script-context hardening
 
 - Move the canonical HTML escaping helpers to a TypeScript-owned module and remove the parallel declaration-only file.
