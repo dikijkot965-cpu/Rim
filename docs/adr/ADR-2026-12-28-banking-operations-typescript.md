@@ -20,8 +20,12 @@ deposit-product and maturity contracts from the banking domain.
 
 Preserve calculation semantics, including half-even rounding, largest
 remainder dividend allocation, zero-sum interbank positions, UTC coupon
-scheduling and complete 24-hour deposit accrual. Do not change server-side
-authorization or settlement responsibilities.
+scheduling and complete 24-hour deposit accrual. Normalize deposit products
+before settlement reads optional early-withdrawal penalty fields; this fixes
+an existing case where an allowed early withdrawal with an omitted optional
+penalty attempted to convert undefined to BigInt instead of using the
+product's zero default. Do not change server-side authorization or settlement
+responsibilities.
 
 ## Consequences
 - Existing JavaScript import paths and named exports remain unchanged.
