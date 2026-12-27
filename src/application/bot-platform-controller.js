@@ -20,7 +20,9 @@ export class BotPlatformController {
   constructor({ client, documentRef = globalThis.document, notify = () => {}, logger = null } = {}) {
     this.client = client; this.document = documentRef; this.notify = notify; this.logger = logger;
     this.root = null; this.busy = false; this.selectedBot = null; this.editorTimer = null; this.project = null; this.savePromise = null; this.viewEpoch = 0;
-    this.click = this.#onClick.bind(this); this.submit = this.#onSubmit.bind(this); this.input = this.#onEditorInput.bind(this);
+    this.click = event => { void this.#onClick(event).catch(error => { this.logger?.warn?.('bot.editor.action_failed', { message: error?.message || String(error) }); this.notify('Не удалось выполнить действие: ' + (error?.message || 'ошибка')); }); };
+    this.submit = event => { void this.#onSubmit(event).catch(error => { this.logger?.warn?.('bot.editor.submit_failed', { message: error?.message || String(error) }); this.notify('Не удалось выполнить действие: ' + (error?.message || 'ошибка')); }); };
+    this.input = this.#onEditorInput.bind(this);
   }
   async open() {
     const viewEpoch = ++this.viewEpoch;
@@ -37,20 +39,23 @@ export class BotPlatformController {
       const input = event.target;
       if (viewEpoch !== this.viewEpoch || !input?.matches?.('[data-bot-code-file]') || !input.files?.[0]) return;
       const files = Array.from(input.files);
-      for (const item of files) {
-        const code = await item.text();
-        if (viewEpoch !== this.viewEpoch) return;
-        if (item.name === 'index.js' || !section.querySelector('[data-bot-code-editor]')?.value) {
-          const editor = section.querySelector('[data-bot-code-editor]');
-          if (editor) editor.value = code;
+      try {
+        for (const item of files) {
+          const code = await item.text();
+          if (viewEpoch !== this.viewEpoch) return;
+          if (item.name === 'index.js' || !section.querySelector('[data-bot-code-editor]')?.value) {
+            const editor = section.querySelector('[data-bot-code-editor]');
+            if (editor) editor.value = code;
+          }
+          await this.#saveProjectFile(item.name, code);
+          if (viewEpoch !== this.viewEpoch) return;
         }
-        await this.#saveProjectFile(item.name, code);
+        await this.#renderProjectFiles(viewEpoch);
         if (viewEpoch !== this.viewEpoch) return;
-      }
-      await this.#renderProjectFiles(viewEpoch);
-      if (viewEpoch !== this.viewEpoch) return;
-      this.#setEditorStatus(`${files.length} файл(ов) загружено и сохранено в проекте`);
-      input.value = '';
+        this.#setEditorStatus(`${files.length} файл(ов) загружено и сохранено в проекте`);
+      } catch (error) {
+        if (viewEpoch === this.viewEpoch) { this.#setEditorStatus(`Ошибка загрузки: ${error.message || 'неизвестная ошибка'}`); this.notify('Не удалось загрузить файлы проекта: ' + (error.message || 'ошибка')); }
+      } finally { input.value = ''; }
     };
     await this.refresh(viewEpoch);
     await this.refresh();
@@ -61,6 +66,8 @@ export class BotPlatformController {
   #draftKey(botId) { return `rim.bot.editor.v1:${String(botId)}`; }
   async #editorTemplate(bot) {
     const viewEpoch = ++this.viewEpoch;
+    clearTimeout(this.editorTimer);
+    this.project = null;
     this.selectedBot = bot;
     const project = await this.#ensureProject(bot);
     if (viewEpoch !== this.viewEpoch) return;
@@ -161,7 +168,7 @@ RIM.onMessage(async update => {
       await this.#renderProjectFiles();
       return true;
     } catch (error) {
-      this.#setEditorStatus(`Ошибка сохранения: ${error.message || 'неизвестная ошибка'}`);
+      if (project === this.project && bot === this.selectedBot) this.#setEditorStatus(`Ошибка сохранения: ${error.message || 'неизвестная ошибка'}`);
       return false;
     }
   }
@@ -212,7 +219,7 @@ RIM.onMessage(async update => {
     const viewEpoch=this.viewEpoch;
     const button=event.target?.closest?.('[data-bot-action],[data-bot-file]');if(!button)return;
     if(button.dataset.botAction==='back'){ this.viewEpoch++; this.root.hidden=true; const tools=this.document.getElementById('toolsSection'); tools?.querySelector('.rim-page-grid')?.removeAttribute('hidden'); this.root.innerHTML=''; return; }
-    if(button.dataset.botAction==='editor-back'){ await this.open(); return; }
+    if(button.dataset.botAction==='editor-back'){ if(!await this.#saveEditor())return; await this.open(); return; }
     if(button.dataset.botAction==='editor'){ const data=await this.#invoke({action:'list'}); if(viewEpoch!==this.viewEpoch)return; const bot=(data.bots||[]).find(item=>String(item.id)===String(button.dataset.botId)); if(bot){try{await this.#editorTemplate(bot);}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось открыть проект: '+(error.message||''));}} return; }
     if(button.dataset.botAction==='editor-save'){ await this.#saveEditor({snapshot:true}); return; }
     if(button.dataset.botAction==='editor-new-file'){const path=this.document.defaultView.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');await this.#renderProjectFiles();const editor=this.root.querySelector('[data-bot-code-editor]');editor.value='// Новый файл бота\n';this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){this.notify(error.message||'Не удалось создать файл');}return;}
