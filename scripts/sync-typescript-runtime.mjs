@@ -59,6 +59,7 @@ const modules = [
   ['src/application/viewport-controller.ts', 'src/application/viewport-controller.js'],
   ['src/application/conversation-navigation-controller.ts', 'src/application/conversation-navigation-controller.js'],
   ['src/application/conversation-open-coordinator.ts', 'src/application/conversation-open-coordinator.js'],
+  ['src/application/tabbar-controller.ts', 'src/application/tabbar-controller.js'],
   ['src/domain/delivery.ts', 'src/domain/delivery.js'],
   ['src/domain/connection.ts', 'src/domain/connection.js'],
   ['src/domain/conversation.ts', 'src/domain/conversation.js'],
