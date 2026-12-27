@@ -1,3 +1,11 @@
+## Unreleased — TypeScript HTML escaping and script-context hardening
+
+- Move the canonical HTML escaping helpers to a TypeScript-owned module and remove the parallel declaration-only file.
+- Preserve the existing JavaScript ESM import path and helper names while deriving types from the implementation.
+- Extend quoted JavaScript string escaping to encode U+2028 and U+2029, in addition to quotes, backslashes, CR/LF and the less-than sign.
+- Add runtime regression coverage for arbitrary unknown inputs, script-closing tags and JavaScript line terminators, plus compile-time helper contracts.
+- No DOM callsites, database schema, RLS policies, auth payloads or E2E protocol behavior changed.
+
 ## Unreleased — TypeScript core error contracts
 - Move RimError and normalizeError to TypeScript with explicit retryability, correlation and cause contracts.
 - Preserve existing RimError identity and unknown-failure normalization behavior.
