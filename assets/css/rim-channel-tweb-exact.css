@@ -1410,3 +1410,101 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-post-admin-actions { margin-left:auto!important; }
 #rimChannelFull .rim-cf-reaction-more { display:grid!important; place-items:center!important; font-size:0!important; }
 #rimChannelFull .rim-cf-reaction-more svg { width:13px!important; height:13px!important; }
+
+
+/* Channel surface uses the currently selected RIM palette on its own root. */
+body[data-theme="imperial"] #rimChannelFull {
+  --rim-tg-blue:#9a7438; --rim-tg-blue-hover:#805f2e;
+  --rim-tg-text:#29251f; --rim-tg-secondary:#81796c;
+  --rim-tg-border:rgba(76,58,31,.14); --rim-tg-surface:#f6f1e7;
+  --rim-tg-panel:#fffdf8; --rim-tg-input:#fffdf8; --rim-tg-chat-bg:#e9e1d2;
+  --rim-tg-bubble:#fffdf8; --rim-tg-bubble-shadow:0 1px 2px rgba(55,43,25,.14);
+  --rim-tg-chip:#eee6d7; --rim-tg-pattern:rgba(111,88,49,.09);
+}
+body[data-theme="light"] #rimChannelFull {
+  --rim-tg-blue:#3390ec; --rim-tg-blue-hover:#2b83db;
+  --rim-tg-text:#17212b; --rim-tg-secondary:#707579;
+  --rim-tg-border:rgba(0,0,0,.08); --rim-tg-surface:#fff;
+  --rim-tg-panel:#fff; --rim-tg-input:#fff; --rim-tg-chat-bg:#dce5ec;
+  --rim-tg-bubble:#fff; --rim-tg-bubble-shadow:0 1px 2px rgba(16,35,47,.16);
+  --rim-tg-chip:#edf2f5; --rim-tg-pattern:rgba(80,111,132,.10);
+}
+body[data-theme="dark"] #rimChannelFull {
+  --rim-tg-blue: #6ab3f3;
+  --rim-tg-blue-hover: #80c1fa;
+  --rim-tg-text: #f5f5f5;
+  --rim-tg-secondary: #aaaaaa;
+  --rim-tg-border: rgba(255,255,255,.09);
+  --rim-tg-surface: #212121;
+  --rim-tg-panel: #17212b;
+  --rim-tg-input: #242f3d;
+  --rim-tg-chat-bg: #0e1621;
+  --rim-tg-bubble: #182533;
+  --rim-tg-bubble-shadow: 0 1px 2px rgba(0,0,0,.24);
+  --rim-tg-chip: #263746;
+  --rim-tg-pattern: rgba(130,166,190,.055);
+}
+body[data-theme="halloween"] #rimChannelFull {
+  --rim-tg-blue:#ff9b45; --rim-tg-blue-hover:#ffb36e;
+  --rim-tg-text:#f4edf8; --rim-tg-secondary:#b7a7c2;
+  --rim-tg-border:rgba(255,255,255,.10); --rim-tg-surface:#21172b;
+  --rim-tg-panel:#281c35; --rim-tg-input:#342440; --rim-tg-chat-bg:#17101f;
+  --rim-tg-bubble:#30213c; --rim-tg-bubble-shadow:0 1px 3px rgba(0,0,0,.35);
+  --rim-tg-chip:#402b4e; --rim-tg-pattern:rgba(255,151,73,.075);
+}
+body[data-theme="halloween-imperial"] #rimChannelFull {
+  --rim-tg-blue:#d4a65c; --rim-tg-blue-hover:#e3ba78;
+  --rim-tg-text:#f4ecdf; --rim-tg-secondary:#b9a98e;
+  --rim-tg-border:rgba(220,190,135,.13); --rim-tg-surface:#241d27;
+  --rim-tg-panel:#2d2430; --rim-tg-input:#392d3b; --rim-tg-chat-bg:#19131d;
+  --rim-tg-bubble:#34283a; --rim-tg-bubble-shadow:0 1px 3px rgba(0,0,0,.36);
+  --rim-tg-chip:#49364b; --rim-tg-pattern:rgba(210,164,92,.075);
+}
+body[data-theme="new-year"] #rimChannelFull {
+  --rim-tg-blue:#398bc7; --rim-tg-blue-hover:#2676b2;
+  --rim-tg-text:#203344; --rim-tg-secondary:#6d8497;
+  --rim-tg-border:rgba(54,91,120,.13); --rim-tg-surface:#f7fbff;
+  --rim-tg-panel:#ffffff; --rim-tg-input:#f7fbff; --rim-tg-chat-bg:#dcecf7;
+  --rim-tg-bubble:#ffffff; --rim-tg-bubble-shadow:0 1px 2px rgba(38,73,103,.15);
+  --rim-tg-chip:#e6f1f9; --rim-tg-pattern:rgba(62,126,171,.10);
+}
+
+/* Keep the in-flow publisher; the previous fixed-bottom override covered the
+   last posts and detached the editor from the channel's scroll position. */
+#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:18px!important; }
+#rimChannelFull .rim-cf-composer {
+  position:sticky!important;
+  inset:auto!important;
+  bottom:0!important;
+  left:auto!important;
+  transform:none!important;
+  z-index:7!important;
+  width:min(100%,760px)!important;
+  margin:14px auto 0!important;
+  padding:9px!important;
+  border:1px solid var(--rim-tg-border)!important;
+  border-radius:12px!important;
+  color:var(--rim-tg-text)!important;
+  background:var(--rim-tg-panel)!important;
+  box-shadow:0 2px 9px rgba(0,0,0,.10)!important;
+  pointer-events:auto!important;
+}
+#rimChannelFull .rim-cf-composer-row { pointer-events:auto!important; }
+#rimChannelFull .rim-cf-post-context[hidden],
+#rimChannelFull .rim-cf-reaction-picker[hidden] { display:none!important; }
+
+/* Creation is a chats-only action and must never float over a channel. */
+#app.rim-channel-focus .rim-create-fab,
+#app.rim-channel-focus .rim-create-handle {
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+@media(max-width:560px) {
+  #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:18px!important; }
+  #rimChannelFull .rim-cf-composer {
+    width:100%!important;
+    margin:10px 0 0!important;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
+  }
+}
