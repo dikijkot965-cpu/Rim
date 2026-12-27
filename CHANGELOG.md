@@ -1,3 +1,10 @@
+## Unreleased — RIM Market completion and direct Tools entry
+
+- Expose RIM Market as a first-class item in Tools and provide a direct route into the marketplace workspace.
+- Add product detail/gallery and verified-review discovery, seller inventory and per-currency seller dashboard metrics.
+- Require seller-provided carrier/tracking metadata for shipment transitions; show HTTPS tracking links with an explicit unverified-carrier disclosure.
+- Keep all new marketplace SQL under `supabase/archive/unapplied`; production schema changes remain blocked pending isolated PostgreSQL 17 replay and live schema/RLS/function parity review.
+
 ## 2026-12-26 — TypeScript message list renderer migration
 
 - Migrated `MessageListRenderer` to strict TypeScript with explicit message, profile, Supabase storage/query, browser-window, DOM and pointer-event contracts; retained the generated JavaScript ESM compatibility entrypoint.
