@@ -288,7 +288,11 @@
       "supabase/migrations/20261220053400_rim_channel_comment_replies.sql",
       "supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql",
       "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
-      "supabase/staged/central-bank-policy-v1.sql"
+      "supabase/staged/central-bank-policy-v1.sql",
+      "supabase/migrations/20261227062000_rim_market_catalogue_v1.sql",
+      "supabase/migrations/20261227062100_rim_market_escrow_v1.sql",
+      "supabase/migrations/20261227062200_rim_market_completion_v1.sql",
+      "supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1160,7 +1164,7 @@
     "pending_local_versions": 5
   },
   "channel_assets_marketplace": {
-    "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
+    "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work.",
     "domain": [
       "src/domain/channel-securities.js",
       "src/domain/username-marketplace.js",
