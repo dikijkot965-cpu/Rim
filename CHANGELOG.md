@@ -908,3 +908,9 @@
 - Added a stylesheet cache-key bump and design-contract tests.
 - Documented the source audit and remaining visual-parity limitations in `docs/CHANNEL_DESIGN_V2.md`.
 - No Telegram Android source files or artwork were copied into RIM.
+
+## Iteration 263 — Channel directory
+
+- Migrated the channel-directory public boundary to TypeScript with explicit repository and read-model contracts.
+- Normalized subscription identifiers, validated avatar media URLs, and blocked open/click/keyboard actions for unjoined private channels.
+- Added idempotent filter-control binding and disposal cleanup so a recreated controller can safely reuse existing DOM controls.

@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('channel directory reads and filtering are retired from the legacy channel script', async () => {
-  const [legacy, app, composition, controller, repository] = await Promise.all([
+  const [legacy, app, composition, controller, runtime, repository] = await Promise.all([
     readFile(path.join(root, 'assets/js/legacy/17-rim-stability-channel-management.js'), 'utf8'),
     readFile(path.join(root, 'src/app.js'), 'utf8'),
     readFile(path.join(root, 'src/composition/channels-surface.js'), 'utf8'),
     readFile(path.join(root, 'src/application/channel-directory-controller.js'), 'utf8'),
+    readFile(path.join(root, 'src/application/channel-directory-controller-runtime.js'), 'utf8'),
     readFile(path.join(root, 'src/infrastructure/supabase/channel-repository.js'), 'utf8')
   ]);
   assert.doesNotMatch(legacy, /window\.loadChannels\s*=|window\.rimFilterChannels\s*=/);
@@ -23,7 +24,8 @@ test('channel directory reads and filtering are retired from the legacy channel 
   assert.match(composition, /ChannelDirectoryController/);
   assert.match(composition, /loadChannels/);
   assert.match(composition, /rimFilterChannels/);
-  assert.match(controller, /requestSequence/);
-  assert.match(controller, /data-rim-channel-action/);
+  assert.match(controller, /channel-directory-controller-runtime\.js/);
+  assert.match(runtime, /requestSequence/);
+  assert.match(runtime, /data-rim-channel-action/);
   assert.match(repository, /from\('channel_members'\)/);
 });
