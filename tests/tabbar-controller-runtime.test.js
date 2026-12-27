@@ -67,12 +67,12 @@ function createHarness() {
     removeEventListener(type, handler) { if (type === 'load' && loadHandler === handler) loadHandler = null; },
     openMorePage() {}, openToolsPage() {}
   };
-  return { doc, win, bar, children, timeouts, observerFactory: h.observerFactory, get disconnected() { return disconnected; }, get loadHandler() { return loadHandler; } };
+  return { doc, win, bar, children, timeouts, observerFactory: Observer, get disconnected() { return disconnected; }, get loadHandler() { return loadHandler; } };
 }
 
 test('tabbar start is idempotent and dispose releases lifecycle resources', () => {
   const h = createHarness();
-  const controller = new TabbarController({ documentRef: h.doc, windowRef: h.win, observerFactory: Observer });
+  const controller = new TabbarController({ documentRef: h.doc, windowRef: h.win, observerFactory: h.observerFactory });
   controller.start();
   assert.equal(h.children.length, 2);
   assert.equal(h.timeouts.size, 6);
