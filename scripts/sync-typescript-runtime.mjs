@@ -119,6 +119,7 @@ for (const [sourcePath, outputPath] of modules) {
     if (current !== javascript) {
       failed = true;
       console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
+      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') console.error(javascript);
     }
   } else {
     fs.writeFileSync(destination, javascript);

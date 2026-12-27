@@ -208,6 +208,8 @@ jobs:
       - name: Verify committed feed publisher runtime compatibility
         run: node --test --test-name-pattern='feed publisher persists|feed publisher refuses|feed publisher reports|feed publisher serializes|failed attachment upload|committed feed publication' tests/feed-post-command-service.test.js
       - name: Verify committed JavaScript runtime matches TypeScript sources
+        env:
+          RIM_TYPESCRIPT_DEBUG_OUTPUT: '1'
         run: node scripts/sync-typescript-runtime.mjs --check
       - name: Generate runtime-compatible JavaScript from the TypeScript sources
         run: node scripts/sync-typescript-runtime.mjs
