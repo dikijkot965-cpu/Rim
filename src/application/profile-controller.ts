@@ -49,9 +49,8 @@ export interface ProfileController extends RuntimeProfileController {
 }
 
 /**
- * Typed application boundary around the existing browser runtime.
- * Runtime behavior remains in profile-controller-runtime.js until its
- * internal Supabase/DOM contracts can be migrated without changing callers.
+ * Typed application boundary over the TypeScript-owned profile runtime.
+ * The generated JavaScript file preserves the existing browser import path.
  */
 export class ProfileController extends RuntimeProfileController {
   constructor(options: ProfileControllerOptions = {}) {

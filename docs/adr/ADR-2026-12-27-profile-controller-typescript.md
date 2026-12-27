@@ -16,8 +16,8 @@ into the private-details write.
 1. Introduce a typed TypeScript application facade at
    `src/application/profile-controller.ts`, preserving the existing import path
    and exported class.
-2. Keep the existing browser implementation in
-   `profile-controller-runtime.js` during this incremental boundary migration.
+2. Move the browser implementation into `profile-controller-runtime.ts` and
+   generate its `.js` runtime artifact through the repository's pinned esbuild sync.
 3. Guard profile reads with a monotonically increasing request sequence and the
    authenticated user ID. Newer reads supersede older reads.
 4. Re-check the account and disposal state after each awaited profile/private
@@ -30,8 +30,8 @@ into the private-details write.
 
 - Existing JavaScript callers keep importing `profile-controller.js`.
 - TypeScript callers receive explicit option and result contracts.
-- The runtime implementation remains JavaScript for now; this is a typed
-  boundary migration, not a claim that the controller internals are fully TS.
+- The runtime implementation is now TypeScript-owned. The generated JavaScript
+  remains checked in for direct browser/Node ESM compatibility.
 - Supabase RLS remains the authoritative access control. Client-side checks
   prevent stale UI/state transitions but do not replace database authorization.
 
