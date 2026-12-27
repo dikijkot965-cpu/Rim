@@ -142,9 +142,9 @@ export class MessageDecorationsController {
 
   #bindReactionRoot(root: HTMLElement | null): void {
     if (this.reactionRoot === root) return;
-    this.reactionRoot?.removeEventListener('click', this.reactionClickHandler);
+    this.reactionRoot?.removeEventListener?.('click', this.reactionClickHandler);
     this.reactionRoot = root;
-    if (!this.disposed) this.reactionRoot?.addEventListener('click', this.reactionClickHandler);
+    if (!this.disposed) this.reactionRoot?.addEventListener?.('click', this.reactionClickHandler);
   }
 
   #syncReactionUser(box: HTMLElement, userId: string): void {
