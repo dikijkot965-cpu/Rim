@@ -13,7 +13,7 @@ function errorMessage(error) {
   return "failed";
 }
 class HealthRegistry {
-  #checks = new Map();
+  #checks = /* @__PURE__ */ new Map();
   timeoutMs;
   constructor({ timeoutMs = 8e3 } = {}) {
     this.timeoutMs = normalizeTimeout(timeoutMs, 8e3);
@@ -37,8 +37,11 @@ class HealthRegistry {
       try {
         await Promise.race([
           Promise.resolve().then(item.check),
-          new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error(`Health check timed out after ${item.timeoutMs}ms`)), item.timeoutMs);
+          new Promise((_resolve, reject) => {
+            timer = setTimeout(
+              () => reject(new Error(`Health check timed out after ${item.timeoutMs}ms`)),
+              item.timeoutMs
+            );
           })
         ]);
         return { name, status: "ok", durationMs: Math.round(now() - started) };
