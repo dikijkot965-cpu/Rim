@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ChannelDirectoryController, renderChannelDirectoryRows } from '../src/application/channel-directory-controller.js';
 
 function makeElement(id = '') {
@@ -69,8 +70,7 @@ test('filter control listeners are removed on dispose and rebound when a control
 });
 
 test('channel surface lifecycle disposes the controller and clears only its own globals', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(new URL('../src/composition/channels-surface.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../src/composition/channels-surface.js', import.meta.url), 'utf8');
   assert.match(source, /channelDirectory\.dispose\(\)/);
   assert.match(source, /win\.loadChannels === loadChannels/);
   assert.match(source, /win\.rimFilterChannels === filterChannels/);

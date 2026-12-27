@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.262",
+  "version": "4.1.8-iteration.263",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -55,6 +55,7 @@
       "src/application/channel-command-service.js",
       "src/application/channel-create-controller.js",
       "src/application/channel-directory-controller.js",
+      "src/application/channel-directory-controller-runtime.js",
       "src/application/channel-feed-controller.js",
       "src/application/channel-feed-formatters.js",
       "src/application/channel-feed-input-policy.js",
@@ -1535,5 +1536,17 @@
     "release_version_pending": true,
     "typescript_report_service": "Moved report handling behind a TypeScript-owned public boundary. The runtime now detaches delegated modal listeners on reopen/close/dispose, validates report type/reason/target, rejects self-target account reports, caps details at 2,000 characters, and normalizes database exceptions into Result failures. Existing report table, RLS and browser entrypoints remain unchanged.",
     "release_version": "4.1.8-iteration.262"
+  },
+  "iteration_263": {
+    "typescript_channel_directory_controller": "Moved the channel-directory public boundary to TypeScript. Hardened the directory read model by normalizing membership IDs, validating avatar URLs, preventing unjoined private channels from exposing open/click/keyboard actions, and detaching/rebinding filter listeners across controller lifecycles. Preserved existing repository and browser action contracts.",
+    "source": "src/application/channel-directory-controller.ts",
+    "runtime": "src/application/channel-directory-controller-runtime.js",
+    "tests": [
+      "tests/channel-directory-controller.test.js",
+      "tests/channel-directory-hardening.test.js",
+      "tests/types/channel-directory-controller.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-27-channel-directory-typescript.md",
+    "release_version": "4.1.8-iteration.263"
   }
 }

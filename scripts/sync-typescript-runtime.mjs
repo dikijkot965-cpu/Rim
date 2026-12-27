@@ -71,6 +71,7 @@ const modules = [
   ['src/application/search-controller.ts', 'src/application/search-controller.js'],
   ['src/application/search-controller-runtime.ts', 'src/application/search-controller-runtime.js'],
   ['src/application/channel-command-service.ts', 'src/application/channel-command-service.js'],
+  ['src/application/channel-directory-controller.ts', 'src/application/channel-directory-controller.js'],
   ['src/application/financial-core-service.ts', 'src/application/financial-core-service.js'],
   ['src/domain/delivery.ts', 'src/domain/delivery.js'],
   ['src/domain/connection.ts', 'src/domain/connection.js'],
