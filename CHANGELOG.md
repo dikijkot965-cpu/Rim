@@ -1,3 +1,9 @@
+## Unreleased — TypeScript application container
+
+- Move the application dependency container to TypeScript with typed token-to-service bindings and object/symbol compatibility overloads.
+- Fix duplicate value registration silently replacing an existing service; duplicate registrations now fail fast.
+- Add runtime coverage for singleton resolution, circular dependencies, object/symbol tokens and reverse-order disposal.
+
 ## Unreleased — TypeScript core error contracts
 - Move RimError and normalizeError to TypeScript with explicit retryability, correlation and cause contracts.
 - Preserve existing RimError identity and unknown-failure normalization behavior.
