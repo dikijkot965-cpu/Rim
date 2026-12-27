@@ -23,13 +23,14 @@ function bindAuthStateSubscription(client, handler, logger = null, label = "auth
   }
   const subscription = registration?.data?.subscription ?? registration?.subscription
     ?? (typeof registration?.unsubscribe === "function" ? registration : null);
-  if (typeof subscription?.unsubscribe !== "function") return null;
+  const unsubscribe = subscription?.unsubscribe;
+  if (typeof unsubscribe !== "function") return null;
   let active = true;
   return () => {
     if (!active) return;
     active = false;
     try {
-      const result = subscription.unsubscribe();
+      const result = unsubscribe.call(subscription);
       if (result && typeof result.then === "function") {
         void Promise.resolve(result).catch((error) => warn(logger, "auth.state.unsubscribe.failed", label, error));
       }
