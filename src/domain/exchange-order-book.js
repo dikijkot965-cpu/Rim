@@ -24,7 +24,7 @@ function compareSell(a, b) {
   return comparePriority(a, b);
 }
 
-export function createLimitOrder({
+function createLimitOrder({
   id, marketId, ownerId, side, quoteCurrencyCode,
   limitPriceMinorUnits, quantityUnits, createdAt = new Date().toISOString(), expiresAt = null
 }) {
@@ -45,12 +45,7 @@ export function createLimitOrder({
   });
 }
 
-/**
- * Deterministic limit-order matching only. It does not reserve funds, transfer
- * securities, settle trades, charge fees, or persist the book; those are ledger
- * and transaction responsibilities.
- */
-export function matchLimitOrders(buyOrders, sellOrders, { asOf = Date.now() } = {}) {
+function matchLimitOrders(buyOrders, sellOrders, { asOf = Date.now() } = {}) {
   if (!Array.isArray(buyOrders) || !Array.isArray(sellOrders)) throw new TypeError('Buy and sell orders must be arrays.');
   const instant = timestamp(asOf, 'Matching time');
   const buys = buyOrders.map(order => {
@@ -121,3 +116,8 @@ export function matchLimitOrders(buyOrders, sellOrders, { asOf = Date.now() } = 
     selfTradePreventions: Object.freeze(selfTradePreventions)
   });
 }
+
+export {
+  createLimitOrder,
+  matchLimitOrders
+};
