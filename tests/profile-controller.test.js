@@ -222,3 +222,182 @@ test('public profile identifier action copies the complete opaque profile ID', a
   assert.deepEqual(notices, ['ID профиля скопирован.']);
   controller.dispose();
 });
+
+
+function deferredProfileTest() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+function profileEditorDocument() {
+  const values = {
+    editDisplayName: 'Адмирал',
+    editUsername: 'admiral',
+    editBio: 'bio',
+    editBirthDate: '',
+    editBirthDateVisibility: 'private',
+    editNameColor: '#c9a45d'
+  };
+  return {
+    getElementById(id) {
+      if (id === 'avatarFile') return { files: [] };
+      return Object.prototype.hasOwnProperty.call(values, id) ? { value: values[id] } : null;
+    }
+  };
+}
+
+test('loadProfile discards a pending profile response after the authenticated user changes', async () => {
+  const profileRequest = deferredProfileTest();
+  let userId = 'u1';
+  let privateReads = 0;
+  const applied = [];
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        if (table === 'profiles') return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: () => profileRequest.promise
+        };
+        privateReads += 1;
+        throw new Error('Private details must not be queried for a stale session');
+      }
+    },
+    getUser: () => ({ id: userId }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument()
+  });
+
+  const pending = controller.loadProfile();
+  userId = 'u2';
+  profileRequest.resolve({ data: { id: 'u1', username: 'old-user' }, error: null });
+  const result = await pending;
+
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Сеанс изменился/);
+  assert.equal(privateReads, 0);
+  assert.deepEqual(applied, []);
+});
+
+test('loadProfile does not publish private details when the account changes during that request', async () => {
+  const privateRequest = deferredProfileTest();
+  let userId = 'u1';
+  const applied = [];
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        if (table === 'profiles') return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: { id: 'u1', username: 'old-user' }, error: null })
+        };
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: () => privateRequest.promise
+        };
+      }
+    },
+    getUser: () => ({ id: userId }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument()
+  });
+
+  const pending = controller.loadProfile();
+  await Promise.resolve();
+  await Promise.resolve();
+  userId = 'u2';
+  privateRequest.resolve({ data: { birth_date: '1990-01-01' }, error: null });
+  const result = await pending;
+
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Сеанс изменился/);
+  assert.equal(controller.privateDetails, null);
+  assert.deepEqual(applied, []);
+});
+
+test('newer profile load supersedes an older response even for the same account', async () => {
+  const first = deferredProfileTest();
+  const second = deferredProfileTest();
+  const requests = [first, second];
+  const applied = [];
+  let reads = 0;
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        if (table === 'profiles') return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: () => requests[reads++].promise
+        };
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: null, error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument()
+  });
+
+  const older = controller.loadProfile();
+  const newer = controller.loadProfile();
+  second.resolve({ data: { id: 'u1', username: 'newer' }, error: null });
+  const newerResult = await newer;
+  first.resolve({ data: { id: 'u1', username: 'older' }, error: null });
+  const olderResult = await older;
+
+  assert.equal(newerResult.ok, true);
+  assert.equal(newerResult.value.username, 'newer');
+  assert.equal(olderResult.ok, false);
+  assert.deepEqual(applied.map(profile => profile.username), ['newer']);
+});
+
+test('saveFromDom stops before private writes when the session changes during profile update', async () => {
+  const updateRequest = deferredProfileTest();
+  let userId = 'u1';
+  let privateWrites = 0;
+  const applied = [];
+  const controller = new ProfileController({
+    client: {
+      from(table) {
+        if (table === 'profiles') return {
+          update() {
+            return {
+              eq() {
+                return {
+                  select() {
+                    return { single: () => updateRequest.promise };
+                  }
+                };
+              }
+            };
+          }
+        }
+        return {
+          upsert() { privateWrites += 1; return Promise.resolve({ error: null }); }
+        };
+      }
+    },
+    getUser: () => ({ id: userId }),
+    getProfile: () => ({ id: 'u1' }),
+    setProfile: value => applied.push(value),
+    documentRef: profileEditorDocument(),
+    closeModal: () => assert.fail('Stale save must not close the active account modal'),
+    notify: () => assert.fail('Stale save must not notify the active account')
+  });
+
+  const pending = controller.saveFromDom();
+  await Promise.resolve();
+  userId = 'u2';
+  updateRequest.resolve({ data: { id: 'u1', username: 'admiral', display_name: 'Адмирал' }, error: null });
+  const result = await pending;
+
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Сеанс изменился/);
+  assert.equal(privateWrites, 0);
+  assert.deepEqual(applied, []);
+});
