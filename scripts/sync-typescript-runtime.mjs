@@ -20,6 +20,7 @@ const modules = [
   ['src/core/logger.ts', 'src/core/logger.js'],
   ['src/domain/auth-credentials.ts', 'src/domain/auth-credentials.js'],
   ['src/domain/username.ts', 'src/domain/username.js'],
+  ['src/domain/recovery-phrase.ts', 'src/domain/recovery-phrase.js'],
   ['src/core/event-bus.ts', 'src/core/event-bus.js'],
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
