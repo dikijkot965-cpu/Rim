@@ -20,7 +20,7 @@ export function normalizeCurrencyCode(value: unknown): string {
 function integer(value: unknown, label: string): bigint {
   if (typeof value === 'bigint') return value;
   if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
-  if (typeof value === 'string' && /^-?(0|[1-9]\\d*)$/.test(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?(0|[1-9]\d*)$/.test(value)) return BigInt(value);
   throw new TypeError(`${label} must be a BigInt, safe integer, or canonical integer string.`);
 }
 
@@ -39,7 +39,7 @@ export const toMinorUnits = (value: bigint | number | string): bigint => toExact
 
 export function parseDecimalAmount(value: unknown, fractionDigits: number): bigint {
   const scale = scaleOf(fractionDigits);
-  const match = /^(-?)(0|[1-9]\\d*)(?:\\.(\\d+))?$/.exec(String(value ?? '').trim());
+  const match = /^(-?)(0|[1-9]\d*)(?:\\.(\d+))?$/.exec(String(value ?? '').trim());
   if (!match) throw new TypeError('Amount must be a plain decimal string.');
   const fraction = match[3] || '';
   if (fraction.length > scale) throw new RangeError('Amount has excessive fractional precision.');
