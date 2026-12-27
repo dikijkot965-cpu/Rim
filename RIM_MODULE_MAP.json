@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.264",
+  "version": "4.1.8-iteration.268",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1608,5 +1608,18 @@
       "postgres_financial_ledger": "passed",
       "build_package": "passed"
     }
+  },
+  "iteration_268": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_auth_state_subscription": "Moved the core Supabase auth-state subscription helper to TypeScript ownership with explicit client, callback, registration and logger contracts. Cleanup remains idempotent; asynchronous thenables are normalized through Promise.resolve; logger failures are isolated so diagnostics cannot interrupt auth startup or disposal.",
+    "source": "src/core/auth-state-subscription.ts",
+    "runtime": "src/core/auth-state-subscription.js",
+    "tests": [
+      "tests/auth-state-subscription.test.js",
+      "tests/types/auth-state-subscription.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-auth-state-subscription-typescript.md",
+    "compatibility": "No auth payload, token handling, Supabase schema, RLS policy, E2E protocol or browser import path changes.",
+    "validation": "Pending GitHub Actions on this branch; no local test execution or deployment claimed."
   }
 }
