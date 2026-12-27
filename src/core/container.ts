@@ -1,5 +1,6 @@
 /** Small application container. Providers are lazy singletons by default. */
 export type DependencyToken = PropertyKey | object;
+type ExtensionDependencyToken = Exclude<DependencyToken, string>;
 
 export class Container<Bindings extends object = Record<string, unknown>> {
   #providers = new Map<DependencyToken, (container: this) => unknown>();
@@ -12,7 +13,7 @@ export class Container<Bindings extends object = Record<string, unknown>> {
   }
 
   value<K extends keyof Bindings>(token: K, value: Bindings[K]): this;
-  value(token: DependencyToken, value: unknown): this;
+  value(token: ExtensionDependencyToken, value: unknown): this;
   value(token: DependencyToken, value: unknown): this {
     this.#assertActive();
     if (this.#providers.has(token)) {
@@ -26,7 +27,7 @@ export class Container<Bindings extends object = Record<string, unknown>> {
   }
 
   factory<K extends keyof Bindings>(token: K, factory: (container: this) => Bindings[K]): this;
-  factory(token: DependencyToken, factory: (container: this) => unknown): this;
+  factory(token: ExtensionDependencyToken, factory: (container: this) => unknown): this;
   factory(token: DependencyToken, factory: (container: this) => unknown): this {
     this.#assertActive();
     if (typeof factory !== 'function') throw new TypeError('Dependency factory must be a function');
@@ -37,12 +38,14 @@ export class Container<Bindings extends object = Record<string, unknown>> {
     return this;
   }
 
+  has<K extends keyof Bindings>(token: K): boolean;
+  has(token: ExtensionDependencyToken): boolean;
   has(token: DependencyToken): boolean {
     return this.#instances.has(token) || this.#providers.has(token);
   }
 
   get<K extends keyof Bindings>(token: K): Bindings[K];
-  get(token: DependencyToken): unknown;
+  get(token: ExtensionDependencyToken): unknown;
   get(token: DependencyToken): unknown {
     this.#assertActive();
     if (this.#instances.has(token)) return this.#instances.get(token);

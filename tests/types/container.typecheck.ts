@@ -17,5 +17,7 @@ void auth; void exists; void objectTokenValue;
 
 // @ts-expect-error unknown binding names are rejected by the typed overload.
 container.get('database');
+// @ts-expect-error unknown binding names are rejected by the typed overload.
+container.has('database');
 // @ts-expect-error values must match the declared binding.
 container.value('logger', { signIn: async () => {} });
