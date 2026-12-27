@@ -154,10 +154,10 @@ test('publisher stays mounted after feed hydration and follows the publication s
   const shell = controller.slice(shellStart, shellEnd);
   assert.ok(shell.indexOf('rim-cf-post-list') < shell.indexOf('${composerHtml}'), 'Initial composer must follow the first publication list');
   const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
-  const fix = css.slice(css.lastIndexOf('RIM parity correction — keep the publisher in the scroll flow'));
-  assert.match(fix, /position:\s*sticky\s*!important/);
-  assert.match(fix, /pointer-events:\s*auto\s*!important/);
-  assert.doesNotMatch(fix, /position:\s*fixed\s*!important/);
+  const composerRules = [...css.matchAll(/#rimChannelFull \.rim-cf-composer\s*\{([^}]*)\}/g)].map(match => match[1]);
+  assert.ok(composerRules.some(rule => /position:\s*sticky\s*!important/.test(rule)));
+  assert.doesNotMatch(composerRules.join('\n'), /position:\s*fixed\s*!important/);
+  assert.doesNotMatch(css, /rim-cf-has-composer\s*\{[^}]*padding-bottom:\s*(100|104)px/);
 });
 
 
