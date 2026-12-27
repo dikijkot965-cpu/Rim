@@ -1,3 +1,12 @@
+## Unreleased — Channel active-context and scheduled-action race fixes
+
+- Replace a tautological channel self-comparison in `ChannelFeedController.reactToPost` with a reusable active-channel/account/state guard.
+- Abort reaction, scheduling and scheduled-publication mutations when the active channel changes during asynchronous E2E preflight.
+- Roll back a newly created scheduled row if navigation occurs while the schedule write is pending.
+- Keep scheduled-publication audit writes bound to the captured originating channel and avoid refreshing a stale channel view after navigation.
+- Add regression coverage for preflight cancellation, schedule rollback and post-commit audit scoping.
+- No database schema, RLS policy, E2E protocol, reaction payload or cryptographic behavior changes.
+
 ## Unreleased — TypeScript MessageDecorationsController migration
 
 - Move the message-decoration controller implementation into strict TypeScript while retaining the existing JavaScript ESM import path.
