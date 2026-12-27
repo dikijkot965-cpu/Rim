@@ -23,7 +23,7 @@ test('one shared community create action is delegated from the persistent modal 
 });
 
 test('voice recording stop is separate from sending and previews remain chat-scoped', () => {
-  const voice = read('src/application/voice-message-controller.js');
+  const voice = read('src/application/voice-message-controller.ts');
   assert.match(voice, /this\.preview = \{ blob, durationSeconds: duration \}/);
   assert.match(voice, /async sendPreview\(\)/);
   assert.match(voice, /async discardPreview|discardPreview\(\)/);
