@@ -38,12 +38,12 @@ class TabbarController {
     if (!bar) return false;
     doc.getElementById("tabMore")?.remove();
     doc.getElementById("tabLocalSuite")?.remove();
-    const more = this.makeButton("tabMoreFull", "Ещё", () => {
+    const more = this.makeButton("tabMoreFull", "\u0415\u0449\u0451", () => {
       if (typeof win.openMorePage === "function") win.openMorePage();
       else if (typeof win.openMore === "function") win.openMore();
       else console.warn("[RIM] openMore missing");
     });
-    const tools = this.makeButton("tabToolsFull", "Инструменты", () => {
+    const tools = this.makeButton("tabToolsFull", "\u0418\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u044B", () => {
       if (typeof win.openToolsPage === "function") win.openToolsPage();
       else if (typeof win.openTools === "function") win.openTools();
       else console.warn("[RIM] openTools missing");
@@ -87,7 +87,7 @@ class TabbarController {
         console.warn("[RIM] tabbar observer could not start", error);
       }
     }
-    for (const ms of [0, 100, 400, 1000, 2000, 4000]) {
+    for (const ms of [0, 100, 400, 1e3, 2e3, 4e3]) {
       this.timers.push(this.window.setTimeout(() => {
         if (this.started) this.install();
       }, ms));
