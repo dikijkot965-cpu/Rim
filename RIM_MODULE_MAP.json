@@ -109,6 +109,7 @@
       "src/application/pinned-messages-controller.js",
       "src/application/privacy-settings-service.js",
       "src/application/profile-controller.js",
+      "src/application/profile-controller-runtime.js",
       "src/application/profile-realtime-controller.js",
       "src/application/read-receipt-controller.js",
       "src/application/recovery-codes-service.js",

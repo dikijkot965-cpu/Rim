@@ -12,7 +12,7 @@ test('appearance service exposes loadFromServer', () => {
 });
 
 test('profile controller can ensure missing profile', () => {
-  const src = readFileSync(join(root, 'src/application/profile-controller.js'), 'utf8');
+  const src = readFileSync(join(root, 'src/application/profile-controller-runtime.ts'), 'utf8');
   assert.match(src, /async ensureProfile\(/);
   assert.match(src, /user_/);
 });
