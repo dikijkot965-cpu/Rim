@@ -25,6 +25,7 @@ const modules = [
   ['src/application/conversation-state-controller.ts', 'src/application/conversation-state-controller.js'],
   ['src/application/message-list-renderer.ts', 'src/application/message-list-renderer.js'],
   ['src/application/message-decorations-controller.ts', 'src/application/message-decorations-controller.js'],
+  ['src/application/voice-message-controller.ts', 'src/application/voice-message-controller.js'],
   ['src/application/conversation-shell-controller.ts', 'src/application/conversation-shell-controller.js'],
   ['src/application/own-presence-controller.ts', 'src/application/own-presence-controller.js'],
   ['src/application/connection-status-controller.ts', 'src/application/connection-status-controller.js'],
