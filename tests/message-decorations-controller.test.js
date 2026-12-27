@@ -62,7 +62,7 @@ test('decorate paints forward label for hidden sender', async () => {
     insertBefore(node) { this._forward = node; }
   };
   const box = {
-    querySelectorAll() { return [messageEl]; },
+    querySelectorAll(selector) { return selector === '.message[data-id]' ? [messageEl] : []; },
     querySelector(sel) {
       if (sel.includes('m2')) return messageEl;
       return null;
@@ -81,5 +81,132 @@ test('decorate paints forward label for hidden sender', async () => {
   });
   await controller.decorate(box);
   assert.equal(messageEl._forward.textContent, 'Пересланное сообщение');
+  controller.dispose();
+});
+
+
+test('reaction listener is rebound when the message root changes to an empty list', async () => {
+  const listeners = root => {
+    const handlers = new Map();
+    return {
+      handlers,
+      querySelectorAll() { return []; },
+      addEventListener(type, handler) { handlers.set(type, handler); },
+      removeEventListener(type, handler) {
+        if (handlers.get(type) === handler) handlers.delete(type);
+      }
+    };
+  };
+  let messages = [{ id: 'm1' }];
+  const controller = new MessageDecorationsController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          in() { return Promise.resolve({ data: [], error: null }); }
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => messages,
+    documentRef: null,
+    windowRef: {}
+  });
+  const firstRoot = listeners();
+  const secondRoot = listeners();
+
+  await controller.decorate(firstRoot);
+  assert.equal(firstRoot.handlers.has('click'), true);
+
+  messages = [];
+  await controller.decorate(secondRoot);
+  assert.equal(firstRoot.handlers.has('click'), false);
+  assert.equal(secondRoot.handlers.has('click'), true);
+
+  controller.dispose();
+  assert.equal(secondRoot.handlers.has('click'), false);
+});
+
+test('late signed attachment URLs are discarded after the active account changes', async () => {
+  let userId = 'u1';
+  let resolveSignedUrl;
+  const signedUrlPromise = new Promise(resolve => { resolveSignedUrl = resolve; });
+  const inserted = [];
+  const message = {
+    dataset: { id: 'm1' },
+    querySelector() { return null; },
+    append(node) { inserted.push(node); },
+    insertBefore(node) { inserted.push(node); }
+  };
+  const root = {
+    querySelectorAll(selector) {
+      return selector === '.message[data-id]' ? [message] : [];
+    },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const controller = new MessageDecorationsController({
+    client: {
+      storage: {
+        from() {
+          return { createSignedUrl: () => signedUrlPromise };
+        }
+      }
+    },
+    getUser: () => ({ id: userId }),
+    getMessages: () => [{ id: 'm1', attachment_path: 'u1/private/file.jpg', attachment_name: 'file.jpg' }],
+    documentRef: { createElement: () => ({ className: '', innerHTML: '' }) },
+    windowRef: {}
+  });
+
+  const decorating = controller.decorate(root);
+  await Promise.resolve();
+  userId = 'u2';
+  resolveSignedUrl({ data: { signedUrl: 'https://storage.example.test/signed-file' }, error: null });
+  await decorating;
+
+  assert.equal(inserted.length, 0);
+  controller.dispose();
+});
+
+test('late reaction results from a previous account are not painted', async () => {
+  let userId = 'u1';
+  let resolveReactions;
+  const reactionPromise = new Promise(resolve => { resolveReactions = resolve; });
+  const appended = [];
+  const message = {
+    dataset: { id: 'm1' },
+    querySelector() { return null; },
+    append(node) { appended.push(node); }
+  };
+  const root = {
+    querySelectorAll(selector) {
+      if (selector === '.message[data-id]') return [message];
+      return [];
+    },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const query = {
+    select() { return this; },
+    in() { return reactionPromise; }
+  };
+  const controller = new MessageDecorationsController({
+    client: { from: () => query },
+    getUser: () => ({ id: userId }),
+    getMessages: () => [{ id: 'm1' }],
+    documentRef: { createElement: () => ({ className: '', setAttribute() {}, innerHTML: '' }) },
+    windowRef: {}
+  });
+
+  const decorating = controller.decorate(root);
+  userId = 'u2';
+  resolveReactions({
+    data: [{ message_id: 'm1', user_id: 'u1', emoji: '👍' }],
+    error: null
+  });
+  await decorating;
+
+  assert.equal(appended.length, 0);
   controller.dispose();
 });

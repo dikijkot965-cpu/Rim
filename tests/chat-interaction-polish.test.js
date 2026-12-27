@@ -59,7 +59,7 @@ test('profile, message reactions and header gesture contracts remain present', a
   assert.match(seasonalCss, /\.rim-public-profile-hero\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
   assert.match(seasonalCss, /\.rim-public-profile-actions\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /\.rim-msg-sheet-panel\{position:fixed!important/);
-  assert.match(decorations, /from\('message_reactions'\)/);
+  assert.match(decorations, /from\((['"])message_reactions\1\)/);
   assert.match(decorations, /data-rim-reaction/);
   assert.match(shell, /openUserProfile/);
   assert.match(shell, /520\)/);
