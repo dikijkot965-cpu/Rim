@@ -10,6 +10,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('escapeHtml neutralizes tags and quotes', () => {
   assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
   assert.equal(escapeAttr('"onclick='), '&quot;onclick=');
+  assert.equal(escapeHtml(null), '');
+  assert.equal(escapeHtml({ toString: () => '<safe>' }), '&lt;safe&gt;');
 });
 
 test('shell and navigation escape titles', () => {
