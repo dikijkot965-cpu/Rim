@@ -4,6 +4,17 @@ on:
   pull_request:
     paths:
       - "src/**/*.ts"
+      - "src/core/result.js"
+      - "src/core/disposable-scope.js"
+      - "src/core/logger.js"
+      - "src/domain/auth-credentials.js"
+      - "src/domain/username.js"
+      - "src/core/event-bus.js"
+      - "tests/result.test.js"
+      - "tests/username.test.js"
+      - "tests/disposable-scope.test.js"
+      - "tests/logger.test.js"
+      - "tests/event-bus.test.js"
       - "src/core/event-bus.js"
       - "tests/event-bus.test.js"
       - "src/application/feed-post-command-service.js"
@@ -133,6 +144,17 @@ on:
     branches: [main]
     paths:
       - "src/**/*.ts"
+      - "src/core/result.js"
+      - "src/core/disposable-scope.js"
+      - "src/core/logger.js"
+      - "src/domain/auth-credentials.js"
+      - "src/domain/username.js"
+      - "src/core/event-bus.js"
+      - "tests/result.test.js"
+      - "tests/username.test.js"
+      - "tests/disposable-scope.test.js"
+      - "tests/logger.test.js"
+      - "tests/event-bus.test.js"
       - "src/domain/message.js"
       - "src/domain/outbox.js"
       - "src/composition/conversation-open-surface.js"
@@ -182,7 +204,7 @@ jobs:
       - name: Run pinned TypeScript compiler
         run: npx --yes --package typescript@5.9.3 tsc --noEmit --project tsconfig.json
       - name: Execute committed JavaScript compatibility entrypoints
-        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/read-receipt-controller.test.js tests/connection-status-controller.test.js tests/peer-avatar-service.test.js tests/reply-target-controller.test.js tests/conversation-shell-controller.test.js tests/own-presence-controller.test.js tests/conversation-open-service.test.js tests/typing-presence-controller.test.js tests/typing-presence-transport-recovery.test.js tests/conversation-open-surface.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-feed-render-utils.test.js tests/channel-media-renderer.test.js tests/channel-publication-renderer.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/session-lifecycle-service.test.js tests/auth-entrypoint.test.js tests/appearance-preferences.test.js tests/auth-form-controller-session-sync.test.js tests/telegram-auth-service.test.js tests/recovery-codes-service.test.js tests/direct-chat-service.test.js tests/compose-chat-service.test.js tests/conversation-list-controller.test.js tests/conversation-state-controller.test.js tests/message-list-renderer.test.js tests/message-decorations-controller.test.js tests/message-decorations-integration.test.js tests/chat-interaction-polish.test.js tests/voice-message-controller.test.js tests/block-list-service.test.js tests/notification-preferences-service.test.js tests/privacy-settings-service.test.js
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/result.test.js tests/username.test.js tests/disposable-scope.test.js tests/logger.test.js tests/event-bus.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/read-receipt-controller.test.js tests/connection-status-controller.test.js tests/peer-avatar-service.test.js tests/reply-target-controller.test.js tests/conversation-shell-controller.test.js tests/own-presence-controller.test.js tests/conversation-open-service.test.js tests/typing-presence-controller.test.js tests/typing-presence-transport-recovery.test.js tests/conversation-open-surface.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-feed-render-utils.test.js tests/channel-media-renderer.test.js tests/channel-publication-renderer.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/session-lifecycle-service.test.js tests/auth-entrypoint.test.js tests/appearance-preferences.test.js tests/auth-form-controller-session-sync.test.js tests/telegram-auth-service.test.js tests/recovery-codes-service.test.js tests/direct-chat-service.test.js tests/compose-chat-service.test.js tests/conversation-list-controller.test.js tests/conversation-state-controller.test.js tests/message-list-renderer.test.js tests/message-decorations-controller.test.js tests/message-decorations-integration.test.js tests/chat-interaction-polish.test.js tests/voice-message-controller.test.js tests/block-list-service.test.js tests/notification-preferences-service.test.js tests/privacy-settings-service.test.js
       - name: Verify committed feed publisher runtime compatibility
         run: node --test --test-name-pattern='feed publisher persists|feed publisher refuses|feed publisher reports|feed publisher serializes|failed attachment upload|committed feed publication' tests/feed-post-command-service.test.js
       - name: Verify committed JavaScript runtime matches TypeScript sources
@@ -192,4 +214,4 @@ jobs:
       - name: Verify generated feed publisher runtime
         run: node --test tests/feed-post-command-service.test.js
       - name: Execute generated TypeScript runtime entrypoints
-        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/read-receipt-controller.test.js tests/connection-status-controller.test.js tests/peer-avatar-service.test.js tests/reply-target-controller.test.js tests/conversation-shell-controller.test.js tests/own-presence-controller.test.js tests/conversation-open-service.test.js tests/typing-presence-controller.test.js tests/typing-presence-transport-recovery.test.js tests/conversation-open-surface.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-feed-render-utils.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/viewport-controller.test.js tests/regression-composer-viewport-106.test.js tests/auth-entrypoint.test.js tests/appearance-preferences.test.js tests/auth-form-controller-session-sync.test.js tests/telegram-auth-service.test.js tests/recovery-codes-service.test.js tests/direct-chat-service.test.js tests/compose-chat-service.test.js tests/conversation-list-controller.test.js tests/conversation-state-controller.test.js tests/message-list-renderer.test.js tests/message-decorations-controller.test.js tests/message-decorations-integration.test.js tests/chat-interaction-polish.test.js tests/voice-message-controller.test.js tests/block-list-service.test.js tests/notification-preferences-service.test.js tests/privacy-settings-service.test.js
+        run: node --test --test-concurrency=1 tests/domain-auth-message-98.test.js tests/result.test.js tests/username.test.js tests/disposable-scope.test.js tests/logger.test.js tests/event-bus.test.js tests/domain-outbox-118.test.js tests/domain-message-typescript.test.js tests/message-command-service.test.js tests/e2e-message-outbox.test.js tests/message-search-controller.test.js tests/message-timeline-controller.test.js tests/forward-message-service.test.js tests/forward-message-service-attachments.test.js tests/message-command-surface-security.test.js tests/message-commands-bind-integration.test.js tests/report-forward.test.js tests/pinned-messages-controller.test.js tests/read-receipt-controller.test.js tests/connection-status-controller.test.js tests/peer-avatar-service.test.js tests/reply-target-controller.test.js tests/conversation-shell-controller.test.js tests/own-presence-controller.test.js tests/conversation-open-service.test.js tests/typing-presence-controller.test.js tests/typing-presence-transport-recovery.test.js tests/conversation-open-surface.test.js tests/channel-feed-formatters.test.js tests/channel-feed-input-policy.test.js tests/channel-feed-render-utils.test.js tests/channel-tab-policy.test.js tests/e2e-channel-plaintext-policy.test.js tests/iteration-178-channel-feed-crossposts.test.js tests/viewport-controller.test.js tests/regression-composer-viewport-106.test.js tests/auth-entrypoint.test.js tests/appearance-preferences.test.js tests/auth-form-controller-session-sync.test.js tests/telegram-auth-service.test.js tests/recovery-codes-service.test.js tests/direct-chat-service.test.js tests/compose-chat-service.test.js tests/conversation-list-controller.test.js tests/conversation-state-controller.test.js tests/message-list-renderer.test.js tests/message-decorations-controller.test.js tests/message-decorations-integration.test.js tests/chat-interaction-polish.test.js tests/voice-message-controller.test.js tests/block-list-service.test.js tests/notification-preferences-service.test.js tests/privacy-settings-service.test.js

@@ -1,3 +1,19 @@
+## Unreleased — TypeScript core Result contract
+- Make the shared immutable Result helpers TypeScript-owned with discriminated-union and Supabase response contracts.
+- Preserve the existing Ok, Err and fromSupabase runtime surface; add compile-time and runtime regression coverage.
+
+## Unreleased — TypeScript authentication and username domain rules
+- Move credential validation and username normalization/validation to TypeScript-owned modules.
+- Add explicit success/failure unions and compile-time contracts while preserving existing input coercion, Russian messages and password bytes.
+
+## Unreleased — TypeScript lifecycle ownership
+- Move DisposableScope to TypeScript with typed disposer, listener and observer contracts.
+- Fix per-target cleanup for observers that support unobserve, preventing one released target from disconnecting all remaining targets.
+
+## Unreleased — TypeScript structured logger
+- Move Logger to TypeScript with typed sink, context and unknown-error contracts.
+- Preserve the structured runtime log shape and caller correlation ID behavior.
+
 ## Unreleased — TypeScript event bus contracts
 
 - Move EventBus to a TypeScript-owned generic event map with event-specific payload and subscription contracts.

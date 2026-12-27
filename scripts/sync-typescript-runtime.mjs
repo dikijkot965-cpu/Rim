@@ -9,6 +9,11 @@ const esbuild = require('esbuild');
 const checkOnly = process.argv.includes('--check');
 
 const modules = [
+  ['src/core/result.ts', 'src/core/result.js'],
+  ['src/core/disposable-scope.ts', 'src/core/disposable-scope.js'],
+  ['src/core/logger.ts', 'src/core/logger.js'],
+  ['src/domain/auth-credentials.ts', 'src/domain/auth-credentials.js'],
+  ['src/domain/username.ts', 'src/domain/username.js'],
   ['src/core/event-bus.ts', 'src/core/event-bus.js'],
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
