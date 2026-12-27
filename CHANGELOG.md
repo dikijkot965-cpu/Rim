@@ -1,9 +1,8 @@
-## Unreleased — TypeScript domain validation migration
+## Unreleased — TypeScript lifecycle ownership
 
-- Move authentication credential validation and username normalization/validation to TypeScript-owned modules.
-- Introduce discriminated validation result types and explicit input contracts while preserving JavaScript runtime behavior and Russian validation messages.
-- Add compile-time positive/negative contract tests and username runtime regression coverage.
-- Preserve optional registration-confirmation semantics; passwords are not trimmed or transformed.
+- Move DisposableScope to a TypeScript-owned implementation with typed disposer, event-listener and observer contracts.
+- Fix observer cleanup so ResizeObserver-like implementations unobserve only the released target instead of disconnecting every observed target.
+- Add compile-time lifecycle API checks and a regression test for multi-target observer cleanup.
 
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 

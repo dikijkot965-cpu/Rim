@@ -96,3 +96,25 @@ test('rejected async cleanup is reported even if the reporter throws', async () 
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(reported, 1);
 });
+
+test('releasing one ResizeObserver target does not disconnect its other targets', () => {
+  const scope = new DisposableScope();
+  const observed = new Set();
+  let disconnects = 0;
+  const observer = {
+    observe(target) { observed.add(target); },
+    unobserve(target) { observed.delete(target); },
+    disconnect() { disconnects += 1; observed.clear(); }
+  };
+  const first = {};
+  const second = {};
+  const releaseFirst = scope.observe(observer, first);
+  scope.observe(observer, second);
+  releaseFirst();
+  assert.equal(observed.has(first), false);
+  assert.equal(observed.has(second), true);
+  assert.equal(disconnects, 0);
+  scope.dispose();
+  assert.equal(observed.size, 0);
+  assert.equal(disconnects, 0);
+});
