@@ -1495,7 +1495,7 @@
       "external payment/shipping providers and provider verification",
       "production frontend deployment smoke test"
     ],
-    "rollout": "All five migrations are applied to the connected RIM production database. PostgreSQL 17 fixture replays exact release files. Post-deploy checks confirm RLS, no direct browser-role table grants, authenticated-only RPCs, age-restriction guards and 12 FK support indexes. Frontend deployment smoke remains pending."
+    "rollout": "All five migrations are applied to the connected RIM production database. PostgreSQL 17 fixture replays exact release files. Post-deploy checks confirm RLS, no direct browser-role table grants, authenticated-only RPCs, age-restriction guards and 12 FK support indexes. Frontend deployment smoke remains pending. Cloudflare Workers Builds now uses `npm run build:cloudflare` and `npm run deploy:wrangler`; `wrangler.jsonc` targets the existing production Worker `rim`. Preview and production deployment smoke checks remain pending."
   },
   "iteration_257": {
     "profile_controller_typescript": "Migrated ProfileController to strict TypeScript with a typed facade and TypeScript-owned runtime. Added account-switch and stale-response guards for profile reads, private details, avatar URLs, public-profile selection and saves; coalesced concurrent profile creation. Generated JavaScript compatibility entrypoints remain in place.",
