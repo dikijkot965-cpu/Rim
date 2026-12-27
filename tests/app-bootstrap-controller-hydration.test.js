@@ -158,3 +158,49 @@ test('dispose prevents an in-flight bootstrap from revealing the application and
   assert.equal(bodyClasses.contains('rim-app-ready'), false);
   assert.deepEqual(await controller.initialize(), { ok: false, reason: 'disposed' });
 });
+
+
+test('secondary hydration cannot block a new account bootstrap or report stale failures', async () => {
+  let user = { id: 'u1' };
+  let releaseOldSettings;
+  let profileCalls = 0;
+  let settingsCalls = 0;
+  const warnings = [];
+  const nodes = {
+    app: { classList: classList(['hidden']) },
+    authScreen: { classList: classList() },
+    rimAppLoading: { classList: classList(), setAttribute() {}, removeAttribute() {} },
+    chatHeadStatus: { textContent: '' }
+  };
+  const controller = new AppBootstrapController({
+    documentRef: { body: { classList: classList() }, getElementById: id => nodes[id] || null },
+    windowRef: {},
+    getUser: () => user,
+    loadProfile: async () => { profileCalls += 1; },
+    loadConversations: async () => {},
+    loadSettings: () => {
+      settingsCalls += 1;
+      if (settingsCalls === 1) return new Promise((resolve, reject) => { releaseOldSettings = reject; });
+      return Promise.resolve();
+    },
+    loadChannels: async () => {},
+    logger: { warn: (...args) => warnings.push(args) }
+  });
+
+  const first = await controller.initialize();
+  assert.equal(first.ok, true);
+  assert.equal(settingsCalls, 1);
+
+  user = { id: 'u2' };
+  const second = await controller.initialize();
+  assert.equal(second.ok, true);
+  assert.equal(second.userId, 'u2');
+  assert.equal(profileCalls, 2);
+  assert.equal(settingsCalls, 2);
+
+  releaseOldSettings(new Error('stale account settings failure'));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(warnings.some(([event]) => event === 'app.bootstrap.background_section.failed'), false);
+  controller.dispose();
+});

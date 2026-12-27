@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('bootstrap LOC budget ≤300 after Stage C compaction', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
-  const controller = readFileSync(join(root, 'src/application/app-bootstrap-controller.js'), 'utf8');
+  const controller = readFileSync(join(root, 'src/application/app-bootstrap-controller-runtime.ts'), 'utf8');
   const lines = boot.split(/\n/).length;
   assert.ok(lines <= 350, `lines ${lines}`);
   assert.match(controller, /this\.disposed = true/);

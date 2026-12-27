@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('AppBootstrapController owns initializeApp', () => {
-  const src = readFileSync(join(root, 'src/application/app-bootstrap-controller.js'), 'utf8');
+  const src = readFileSync(join(root, 'src/application/app-bootstrap-controller-runtime.ts'), 'utf8');
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(src, /class AppBootstrapController/);
   assert.match(shell, /AppBootstrapController/);
