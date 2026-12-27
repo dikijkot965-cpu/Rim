@@ -10,7 +10,6 @@ function warn(logger, event, label, error) {
   try {
     logger?.warn?.(event, { label, message: errorMessage(error) });
   } catch {
-    // Logging must not break auth subscription cleanup or application startup.
   }
 }
 function bindAuthStateSubscription(client, handler, logger = null, label = "auth") {
@@ -21,8 +20,7 @@ function bindAuthStateSubscription(client, handler, logger = null, label = "auth
     warn(logger, "auth.state.subscribe.failed", label, error);
     return null;
   }
-  const subscription = registration?.data?.subscription ?? registration?.subscription
-    ?? (typeof registration?.unsubscribe === "function" ? registration : null);
+  const subscription = registration?.data?.subscription ?? registration?.subscription ?? (typeof registration?.unsubscribe === "function" ? registration : null);
   const unsubscribe = subscription?.unsubscribe;
   if (typeof unsubscribe !== "function") return null;
   let active = true;
