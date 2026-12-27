@@ -1,3 +1,13 @@
+## Unreleased — TypeScript VoiceMessageController migration and send reliability
+
+- Move the voice recording, preview, upload and E2E delivery controller into strict TypeScript with explicit browser, storage, message and Signal relay contracts.
+- Generate stable client message IDs before any Storage upload and fail closed when WebCrypto is unavailable.
+- Ensure E2E message-ID generation failures always release the in-flight send lock.
+- Treat message-refresh and navigation failures after message/attachment commit as non-fatal, preventing duplicate-send prompts.
+- Compensate attempt-scoped Storage objects and inserted message rows when pre-commit operations fail.
+- Add compile-time API coverage and regressions for upload cleanup, post-commit refresh failure and missing crypto.
+- No database schema, RLS policy, Signal protocol or Storage bucket changes.
+
 ## Unreleased — Channel active-context and scheduled-action race fixes
 
 - Replace a tautological channel self-comparison in `ChannelFeedController.reactToPost` with a reusable active-channel/account/state guard.
