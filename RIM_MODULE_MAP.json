@@ -1721,7 +1721,7 @@
     "merge_commit": "8bca23cd77a26207798f705fbdcdcfa8ace950b8"
   },
   "iteration_275": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_double_entry_ledger": "Move pure journal construction, per-currency debit/credit balancing, transfer journal creation and decimal-string serialization to TypeScript-owned source. Define explicit journal entry, journal, transfer, serialized journal and debit/credit side contracts. Add multi-currency balance, fee-account and serialization round-trip tests.",
     "source": "src/domain/ledger.ts",
     "runtime": "src/domain/ledger.js",
@@ -1731,6 +1731,21 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-ledger-domain-typescript.md",
     "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit handling, per-currency double-entry balancing, transfer fee accounting, idempotency/reference fields and serialized decimal strings. Persistence, authorization, locking, RPCs and SQL remain server responsibilities.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "7cf9dc504f3783383102d891873804a6c3dc4554"
+  },
+  "iteration_276": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_financial_account": "Move account normalization, normal-side balance calculation, active-hold reservation, overdraft-aware spend checks and one-way hold transitions to TypeScript-owned source. Define explicit owner/account/status/action/hold contracts and immutable balance results.",
+    "source": "src/domain/financial-account.ts",
+    "runtime": "src/domain/financial-account.js",
+    "tests": [
+      "tests/financial-domain.test.js",
+      "tests/financial-account-overdraft.test.js",
+      "tests/types/financial-account.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-financial-account-typescript.md",
+    "compatibility": "Preserve existing JavaScript ESM exports, normal-side balance semantics, BigInt minor units, active/unexpired hold reservation, overdraft boundaries and one-way hold transitions. No SQL, RLS, ledger RPC, account persistence or authorization behavior changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }
