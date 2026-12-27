@@ -1610,7 +1610,7 @@
     }
   },
   "iteration_268": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_auth_state_subscription": "Moved the core Supabase auth-state subscription helper to TypeScript ownership with explicit client, callback, registration and logger contracts. Cleanup remains idempotent; asynchronous thenables are normalized through Promise.resolve; logger failures are isolated so diagnostics cannot interrupt auth startup or disposal.",
     "source": "src/core/auth-state-subscription.ts",
     "runtime": "src/core/auth-state-subscription.js",
@@ -1628,6 +1628,21 @@
       "tests/health-registry.test.js",
       "tests/types/health-registry.typecheck.ts"
     ],
-    "health_adr": "docs/adr/ADR-2026-12-28-health-registry-typescript.md"
+    "health_adr": "docs/adr/ADR-2026-12-28-health-registry-typescript.md",
+    "merge_commit": "e6d94998696145913a533f30eb47430d34c34fa7"
+  },
+  "iteration_269": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_html_escaping": "Moved the canonical HTML escaping helpers to a strict TypeScript-owned module. Kept the existing JavaScript ESM path and helper names. Added explicit unknown-input contracts, immutable entity mapping and JavaScript string escaping for U+2028/U+2029 line terminators, in addition to the existing script-closing-tag protection.",
+    "source": "src/core/html.ts",
+    "runtime": "src/core/html.js",
+    "removed_declaration": "src/core/html.d.ts",
+    "tests": [
+      "tests/regression-xss-escape-113.test.js",
+      "tests/types/html-escaping.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-html-escaping-typescript.md",
+    "compatibility": "Existing JavaScript import path and public helper signatures remain unchanged. No DOM rendering callsites, auth, database, RLS or E2E protocol changed.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }
