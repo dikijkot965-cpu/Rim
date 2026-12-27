@@ -1,12 +1,33 @@
-import { Err, Ok } from '../core/result.js';
-import { encryptE2EMedia, E2E_MEDIA_MAX_BYTES } from '../security/e2e/media-crypto.js';
-import { createClientMessageId } from '../domain/message.js';
-
-/**
- * Owns voice-message recording UI and upload/send pipeline.
- * Keeps existing button id/classes for CSS compatibility.
- */
-export class VoiceMessageController {
+import { Err, Ok } from "../core/result.js";
+import { encryptE2EMedia, E2E_MEDIA_MAX_BYTES } from "../security/e2e/media-crypto.js";
+import { createClientMessageId } from "../domain/message.js";
+class VoiceMessageController {
+  client;
+  e2eScopeRepository;
+  e2eRuntime;
+  e2eEncryptedMediaStorageEnabled;
+  getUser;
+  getActiveConversation;
+  notify;
+  reloadMessages;
+  moveChatToTop;
+  document;
+  mediaDevices;
+  MediaRecorderImpl;
+  logger;
+  recorder;
+  recordStream;
+  recordChunks;
+  recordStart;
+  recordBtn;
+  preview;
+  previewUrl;
+  recordContext;
+  sending;
+  starting;
+  startSequence;
+  discardOnStop;
+  disposed;
   constructor({
     client,
     e2eScopeRepository = null,
@@ -14,8 +35,10 @@ export class VoiceMessageController {
     e2eEncryptedMediaStorageEnabled = false,
     getUser,
     getActiveConversation,
-    notify = () => {},
-    reloadMessages = async () => {},
+    notify = () => {
+    },
+    reloadMessages = async () => {
+    },
     moveChatToTop = null,
     documentRef = globalThis.document,
     mediaDevices = globalThis.navigator?.mediaDevices,
@@ -35,7 +58,6 @@ export class VoiceMessageController {
     this.mediaDevices = mediaDevices;
     this.MediaRecorderImpl = MediaRecorderImpl;
     this.logger = logger;
-
     this.recorder = null;
     this.recordStream = null;
     this.recordChunks = [];
@@ -50,87 +72,81 @@ export class VoiceMessageController {
     this.discardOnStop = false;
     this.disposed = false;
   }
-
   ensureButton() {
-    // Prefer the single composer mic control to avoid duplicate gray buttons.
-    const existing = this.document?.getElementById?.('rimVoiceBtn');
+    const doc = this.document;
+    if (!doc) return null;
+    const existing = doc.getElementById?.("rimVoiceBtn");
     if (existing) {
-      // The shared composer controller owns the existing mic button's click
-      // listener and routes it through window.rimStartVoiceMessage. Keep this
-      // controller responsible only for its recording state and presentation.
       this.recordBtn = existing;
       return existing;
     }
-
     if (this.disposed) return null;
-    const input = this.document?.getElementById?.('messageInput');
+    const input = doc.getElementById?.("messageInput");
     if (!input) return null;
-    let button = this.document.getElementById('rimReleaseVoiceBtn');
+    let button = doc.getElementById("rimReleaseVoiceBtn");
     if (button) {
       this.recordBtn = button;
       return button;
     }
-    const composer = input.closest?.('.composer') || input.parentElement;
-    button = this.document.createElement('button');
-    button.type = 'button';
-    button.id = 'rimReleaseVoiceBtn';
-    button.className = 'rim-release-voice-btn';
-    button.title = 'Записать голосовое сообщение';
-    button.setAttribute('aria-label', 'Записать голосовое сообщение');
-    button.textContent = '🎙';
-    button.addEventListener('click', () => { void this.toggleRecording(); });
+    const composer = input.closest?.(".composer") || input.parentElement;
+    button = doc.createElement("button");
+    button.type = "button";
+    button.id = "rimReleaseVoiceBtn";
+    button.className = "rim-release-voice-btn";
+    button.title = "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435";
+    button.setAttribute("aria-label", "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435");
+    button.textContent = "\u{1F399}";
+    button.addEventListener("click", () => {
+      void this.toggleRecording();
+    });
     if (!composer?.appendChild) return null;
-    // The input can be nested inside a wrapper, not a direct composer child.
-    // Use the direct child containing it as the insertion anchor.
-    const anchor = Array.from(composer.children || [])
-      .find(child => child === input || child.contains?.(input));
+    const anchor = Array.from(composer.children || []).find((child) => child === input || child.contains?.(input));
     if (anchor?.parentNode === composer) composer.insertBefore(button, anchor);
     else composer.appendChild(button);
     this.recordBtn = button;
     return button;
   }
-
   setRecordingCancelButton(visible) {
     const doc = this.document;
-    const existing = doc?.getElementById?.('rimVoiceCancelBtn');
+    const existing = doc?.getElementById?.("rimVoiceCancelBtn");
     if (!visible) {
       existing?.remove?.();
       return null;
     }
     if (existing) return existing;
-    const input = doc?.getElementById?.('messageInput');
-    const composer = input?.closest?.('.composer') || input?.parentElement;
+    const input = doc?.getElementById?.("messageInput");
+    const composer = input?.closest?.(".composer") || input?.parentElement;
     if (!doc?.createElement || !composer?.appendChild) return null;
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.id = 'rimVoiceCancelBtn';
-    button.className = 'action-btn rim-voice-cancel-recording';
-    button.textContent = 'Отменить запись';
-    button.title = 'Отменить запись и удалить её без отправки';
-    button.setAttribute?.('aria-label', 'Отменить запись голосового сообщения');
-    button.addEventListener?.('click', () => this.cancelRecording());
-    const sendButton = composer.querySelector?.('.send-btn');
-    if (sendButton && sendButton.parentNode === composer && typeof composer.insertBefore === 'function') {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.id = "rimVoiceCancelBtn";
+    button.className = "action-btn rim-voice-cancel-recording";
+    button.textContent = "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C";
+    button.title = "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C \u0438 \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u0435\u0451 \u0431\u0435\u0437 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438";
+    button.setAttribute?.("aria-label", "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F");
+    button.addEventListener?.("click", () => this.cancelRecording());
+    const sendButton = composer.querySelector?.(".send-btn");
+    if (sendButton && sendButton.parentNode === composer && typeof composer.insertBefore === "function") {
       composer.insertBefore(button, sendButton);
     } else composer.appendChild(button);
     return button;
   }
-
   async toggleRecording() {
     if (this.disposed || this.sending || this.starting) return;
-    if (this.recorder && this.recorder.state === 'recording') {
+    if (this.recorder && this.recorder.state === "recording") {
       this.recorder.stop();
       return;
     }
     if (this.preview) {
-      this.notify('Сначала отправьте записанное голосовое или отмените его.');
+      this.notify("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u043D\u043E\u0435 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0438\u043B\u0438 \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u0435 \u0435\u0433\u043E.");
       return;
     }
-    if (!this.mediaDevices?.getUserMedia || !this.MediaRecorderImpl) {
-      this.notify('Запись голосовых не поддерживается этим браузером. Открой РИМ по HTTPS и разреши доступ к микрофону.');
+    const mediaDevices = this.mediaDevices;
+    const MediaRecorderImpl = this.MediaRecorderImpl;
+    if (!mediaDevices?.getUserMedia || !MediaRecorderImpl) {
+      this.notify("\u0417\u0430\u043F\u0438\u0441\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0445 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u044D\u0442\u0438\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u043E\u043C. \u041E\u0442\u043A\u0440\u043E\u0439 \u0420\u0418\u041C \u043F\u043E HTTPS \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443.");
       return;
     }
-
     this.starting = true;
     const startSequence = ++this.startSequence;
     try {
@@ -138,7 +154,7 @@ export class VoiceMessageController {
       const contextConversation = this.getActiveConversation?.();
       if (!contextUser?.id || !contextConversation?.id) {
         this.starting = false;
-        this.notify('Сначала открой переписку.');
+        this.notify("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443.");
         return;
       }
       this.recordContext = {
@@ -146,41 +162,39 @@ export class VoiceMessageController {
         conversationId: String(contextConversation.id)
       };
       this.setRecordingCancelButton(true);
-      const stream = await this.mediaDevices.getUserMedia({ audio: true });
-      // Permission prompts are asynchronous. If the user cancelled while the
-      // prompt was open, never resurrect the recorder when it eventually resolves.
+      const stream = await mediaDevices.getUserMedia({ audio: true });
       if (this.disposed || startSequence !== this.startSequence) {
-        stream?.getTracks?.().forEach(track => track.stop());
+        stream?.getTracks?.().forEach((track) => track.stop());
         if (startSequence === this.startSequence) this.starting = false;
         return;
       }
       this.recordStream = stream;
-      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
-        .find(type => this.MediaRecorderImpl.isTypeSupported?.(type)) || '';
-      const recorder = new this.MediaRecorderImpl(this.recordStream, mime ? { mimeType: mime } : undefined);
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorderImpl.isTypeSupported?.(type)) || "";
+      const recorder = new MediaRecorderImpl(stream, mime ? { mimeType: mime } : void 0);
       this.recorder = recorder;
       this.recordChunks = [];
       this.recordStart = Date.now();
-      recorder.ondataavailable = event => {
+      recorder.ondataavailable = (event) => {
         if (event.data?.size) this.recordChunks.push(event.data);
       };
-      recorder.onerror = event => {
-        this.logger?.warn?.('voice.recording.failed', { message: event?.error?.message || 'MediaRecorder error' });
-        this.notify('Ошибка записи голосового сообщения.');
+      recorder.onerror = (event) => {
+        const mediaEvent = event;
+        this.logger?.warn?.("voice.recording.failed", { message: mediaEvent.error?.message || "MediaRecorder error" });
+        this.notify("\u041E\u0448\u0438\u0431\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u0438 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F.");
       };
       recorder.onstop = () => {
-        const duration = Math.max(1, Math.round((Date.now() - this.recordStart) / 1000));
-        const blob = new Blob(this.recordChunks, { type: recorder.mimeType || mime || 'audio/webm' });
-        this.recordStream?.getTracks?.().forEach(track => track.stop());
+        const duration = Math.max(1, Math.round((Date.now() - this.recordStart) / 1e3));
+        const blob = new Blob(this.recordChunks, { type: recorder.mimeType || mime || "audio/webm" });
+        this.recordStream?.getTracks?.().forEach((track) => track.stop());
         this.recordStream = null;
         this.recorder = null;
         this.recordChunks = [];
         this.setRecordingCancelButton(false);
-        this.recordBtn?.classList?.remove?.('recording');
+        this.recordBtn?.classList?.remove?.("recording");
         if (this.recordBtn) {
-          this.recordBtn.textContent = '🎙';
-          this.recordBtn.title = 'Записать голосовое сообщение';
-          this.recordBtn.setAttribute?.('aria-label', 'Записать голосовое сообщение');
+          this.recordBtn.textContent = "\u{1F399}";
+          this.recordBtn.title = "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435";
+          this.recordBtn.setAttribute?.("aria-label", "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435");
         }
         const discard = this.discardOnStop;
         this.discardOnStop = false;
@@ -190,199 +204,206 @@ export class VoiceMessageController {
         }
         if (!blob.size) {
           this.recordContext = null;
-          this.notify('Запись пуста. Попробуйте ещё раз.');
+          this.notify("\u0417\u0430\u043F\u0438\u0441\u044C \u043F\u0443\u0441\u0442\u0430. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
           return;
         }
         this.preview = { blob, durationSeconds: duration };
         this.renderPreview();
-        this.notify('Запись остановлена. Прослушайте её и нажмите «Отправить» или «Отменить».');
+        this.notify("\u0417\u0430\u043F\u0438\u0441\u044C \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430. \u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0430\u0439\u0442\u0435 \u0435\u0451 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C\xBB \u0438\u043B\u0438 \xAB\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C\xBB.");
       };
       recorder.start(250);
       this.starting = false;
-      this.recordBtn?.classList?.add?.('recording');
+      this.recordBtn?.classList?.add?.("recording");
       if (this.recordBtn) {
-        this.recordBtn.textContent = '■';
-        this.recordBtn.title = 'Остановить запись';
-        this.recordBtn.setAttribute?.('aria-label', 'Остановить запись голосового сообщения');
+        this.recordBtn.textContent = "\u25A0";
+        this.recordBtn.title = "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C";
+        this.recordBtn.setAttribute?.("aria-label", "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F");
       }
-      this.notify('Идёт запись. Нажмите ■ для предпрослушивания или «Отменить запись» для удаления.');
+      this.notify("\u0418\u0434\u0451\u0442 \u0437\u0430\u043F\u0438\u0441\u044C. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u25A0 \u0434\u043B\u044F \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u044F \u0438\u043B\u0438 \xAB\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C\xBB \u0434\u043B\u044F \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F.");
     } catch (error) {
       this.starting = false;
-      this.recordStream?.getTracks?.().forEach(track => track.stop());
+      this.recordStream?.getTracks?.().forEach((track) => track.stop());
       this.recordStream = null;
       this.recorder = null;
       this.recordContext = null;
       this.setRecordingCancelButton(false);
       if (this.disposed || startSequence !== this.startSequence) return;
-      this.notify('Не удалось начать запись: ' + (error?.message || error));
+      this.notify("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043D\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C: " + errorMessage(error));
     }
   }
-
   renderPreview() {
     const doc = this.document;
     if (!doc || !this.preview) return null;
-    doc.getElementById?.('rimVoicePreview')?.remove?.();
-    const input = doc.getElementById?.('messageInput');
-    const composer = input?.closest?.('.composer') || input?.parentElement || doc.querySelector?.('.composer');
+    doc.getElementById?.("rimVoicePreview")?.remove?.();
+    const input = doc.getElementById?.("messageInput");
+    const composer = input?.closest?.(".composer") || input?.parentElement || doc.querySelector?.(".composer");
     if (!composer) {
-      this.notify('Запись готова, но область предпрослушивания не найдена. Запись сохранена до смены переписки.');
+      this.notify("\u0417\u0430\u043F\u0438\u0441\u044C \u0433\u043E\u0442\u043E\u0432\u0430, \u043D\u043E \u043E\u0431\u043B\u0430\u0441\u0442\u044C \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430. \u0417\u0430\u043F\u0438\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0434\u043E \u0441\u043C\u0435\u043D\u044B \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438.");
       return null;
     }
-    const panel = doc.createElement('section');
-    panel.id = 'rimVoicePreview';
-    panel.className = 'rim-voice-preview';
-    panel.setAttribute?.('aria-label', 'Предпрослушивание голосового сообщения');
-    const title = doc.createElement('div');
-    title.className = 'rim-voice-preview-title';
-    title.textContent = 'Голосовое сообщение · ' + this.preview.durationSeconds + ' сек.';
-    const audio = doc.createElement('audio');
+    const panel = doc.createElement("section");
+    panel.id = "rimVoicePreview";
+    panel.className = "rim-voice-preview";
+    panel.setAttribute?.("aria-label", "\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u0435 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F");
+    const title = doc.createElement("div");
+    title.className = "rim-voice-preview-title";
+    title.textContent = "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \xB7 " + this.preview.durationSeconds + " \u0441\u0435\u043A.";
+    const audio = doc.createElement("audio");
     audio.controls = true;
-    audio.preload = 'metadata';
+    audio.preload = "metadata";
     try {
       this.previewUrl = globalThis.URL?.createObjectURL?.(this.preview.blob) || null;
       if (this.previewUrl) audio.src = this.previewUrl;
-    } catch { this.previewUrl = null; }
-    const actions = doc.createElement('div');
-    actions.className = 'rim-voice-preview-actions';
-    const cancel = doc.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'action-btn';
-    cancel.textContent = 'Отменить';
-    cancel.addEventListener('click', () => this.discardPreview());
-    const send = doc.createElement('button');
-    send.type = 'button';
-    send.className = 'primary-btn';
-    send.id = 'rimVoiceSendPreview';
-    send.textContent = 'Отправить';
-    send.addEventListener('click', () => { void this.sendPreview(); });
+    } catch {
+      this.previewUrl = null;
+    }
+    const actions = doc.createElement("div");
+    actions.className = "rim-voice-preview-actions";
+    const cancel = doc.createElement("button");
+    cancel.type = "button";
+    cancel.className = "action-btn";
+    cancel.textContent = "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C";
+    cancel.addEventListener("click", () => this.discardPreview());
+    const send = doc.createElement("button");
+    send.type = "button";
+    send.className = "primary-btn";
+    send.id = "rimVoiceSendPreview";
+    send.textContent = "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C";
+    send.addEventListener("click", () => {
+      void this.sendPreview();
+    });
     actions.append(cancel, send);
     panel.append(title, audio, actions);
-    if (typeof composer.insertAdjacentElement === 'function') composer.insertAdjacentElement('afterend', panel);
+    if (typeof composer.insertAdjacentElement === "function") composer.insertAdjacentElement("afterend", panel);
     else composer.appendChild?.(panel);
     return panel;
   }
-
   async sendPreview() {
-    if (!this.preview || this.sending || this.disposed) return Err(new Error('Нет готовой записи для отправки.'));
-    const userId = String(this.getUser?.()?.id || '');
-    const conversationId = String(this.getActiveConversation?.()?.id || '');
+    if (!this.preview || this.sending || this.disposed) return Err(new Error("\u041D\u0435\u0442 \u0433\u043E\u0442\u043E\u0432\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u0438 \u0434\u043B\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438."));
+    const userId = String(this.getUser?.()?.id || "");
+    const conversationId = String(this.getActiveConversation?.()?.id || "");
     if (!this.recordContext || userId !== this.recordContext.userId || conversationId !== this.recordContext.conversationId) {
-      const error = new Error('Вы переключили аккаунт или переписку. Эта запись не отправлена в другой чат.');
+      const error = new Error("\u0412\u044B \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u043B\u0438 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443. \u042D\u0442\u0430 \u0437\u0430\u043F\u0438\u0441\u044C \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430 \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0447\u0430\u0442.");
       this.notify(error.message);
       return Err(error);
     }
-    const button = this.document?.getElementById?.('rimVoiceSendPreview');
-    if (button) { button.disabled = true; button.textContent = 'Отправка…'; }
+    const button = this.document?.getElementById?.("rimVoiceSendPreview");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "\u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430\u2026";
+    }
     const result = await this.send(this.preview.blob, this.preview.durationSeconds, this.recordContext);
     if (result.ok) {
       this.discardPreview();
-      this.notify('Голосовое сообщение отправлено.');
+      this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E.");
     } else {
-      if (button?.isConnected) { button.disabled = false; button.textContent = 'Повторить отправку'; }
-      this.notify(result.error?.message || 'Не удалось отправить голосовое сообщение. Запись сохранена для повтора.');
+      if (button?.isConnected) {
+        button.disabled = false;
+        button.textContent = "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443";
+      }
+      this.notify(result.error?.message || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435. \u0417\u0430\u043F\u0438\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0434\u043B\u044F \u043F\u043E\u0432\u0442\u043E\u0440\u0430.");
     }
     return result;
   }
-
   cancelRecording() {
     if (this.disposed) return false;
-    // Invalidate a pending getUserMedia() request before releasing resources.
     this.startSequence += 1;
     this.starting = false;
     if (this.recorder) {
-      // MediaRecorder changes state to "inactive" before dispatching onstop.
-      // Keep the discard intent until that callback consumes the final chunk.
       this.discardOnStop = true;
-      if (this.recorder.state === 'recording') {
-        try { this.recorder.stop(); } catch (error) {
-          this.logger?.warn?.('voice.recording.cancel.failed', { message: error?.message || String(error) });
+      if (this.recorder.state === "recording") {
+        try {
+          this.recorder.stop();
+        } catch (error) {
+          this.logger?.warn?.("voice.recording.cancel.failed", { message: errorMessage(error) });
           this.discardOnStop = false;
         }
       }
     } else {
-      this.recordStream?.getTracks?.().forEach(track => track.stop());
+      this.recordStream?.getTracks?.().forEach((track) => track.stop());
       this.recordStream = null;
       this.recordContext = null;
       this.setRecordingCancelButton(false);
-      this.recordBtn?.classList?.remove?.('recording');
+      this.recordBtn?.classList?.remove?.("recording");
       if (this.recordBtn) {
-        this.recordBtn.textContent = '🎙';
-        this.recordBtn.title = 'Записать голосовое сообщение';
-        this.recordBtn.setAttribute?.('aria-label', 'Записать голосовое сообщение');
+        this.recordBtn.textContent = "\u{1F399}";
+        this.recordBtn.title = "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435";
+        this.recordBtn.setAttribute?.("aria-label", "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435");
       }
     }
     if (this.preview) this.discardPreview();
-    this.notify('Запись отменена. Голосовое сообщение не отправлено.');
+    this.notify("\u0417\u0430\u043F\u0438\u0441\u044C \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u0430. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E.");
     return true;
   }
-
   discardPreview() {
-    this.document?.getElementById?.('rimVoicePreview')?.remove?.();
+    this.document?.getElementById?.("rimVoicePreview")?.remove?.();
     if (this.previewUrl) {
-      try { globalThis.URL?.revokeObjectURL?.(this.previewUrl); } catch { /* ignore */ }
+      try {
+        globalThis.URL?.revokeObjectURL?.(this.previewUrl);
+      } catch {
+      }
     }
     this.previewUrl = null;
     this.preview = null;
     this.recordContext = null;
   }
-
   async sendE2EVoice(blob, durationSeconds, { user, conversation, contextIsCurrent, abortForContextChange, scope }) {
     if (!this.e2eEncryptedMediaStorageEnabled) {
       this.sending = false;
-      return Err(new Error('E2E-голосовые временно отключены до развёртывания Storage RLS-защиты. Файл не загружен.'));
+      return Err(new Error("E2E-\u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0435 \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u044B \u0434\u043E \u0440\u0430\u0437\u0432\u0451\u0440\u0442\u044B\u0432\u0430\u043D\u0438\u044F Storage RLS-\u0437\u0430\u0449\u0438\u0442\u044B. \u0424\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
     }
-    const userId = String(user?.id || '');
-    const conversationId = String(conversation?.id || '');
+    const userId = String(user.id || "");
+    const conversationId = String(conversation.id || "");
+    const client = this.client;
+    const runtime = this.e2eRuntime;
+    const scopeRepository = this.e2eScopeRepository;
     let uploaded = false;
     let accepted = false;
     let plaintextBytes = null;
-    const messageId = globalThis.crypto?.randomUUID?.();
-    if (!messageId) return Err(new Error('Безопасный генератор идентификаторов недоступен.'));
-    const path = `${userId}/${conversationId}/e2e/${messageId}.bin`;
+    let messageId = "";
+    let path = "";
     try {
-      const isDirect = conversation.type === 'direct';
-      if ((isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
-          typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady() ||
-          !this.client?.storage?.from) {
-        throw new Error('Защищённая отправка голосовых пока недоступна: Signal Relay не готов.');
+      messageId = createClientMessageId();
+      path = userId + "/" + conversationId + "/e2e/" + messageId + ".bin";
+      const isDirect = conversation.type === "direct";
+      if (!runtime || (isDirect ? typeof runtime.sendDirect !== "function" : typeof runtime.sendGroup !== "function") || typeof runtime.isTransportReady !== "function" || !runtime.isTransportReady() || !client?.storage?.from) {
+        throw new Error("\u0417\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u0430\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0445 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430: Signal Relay \u043D\u0435 \u0433\u043E\u0442\u043E\u0432.");
       }
       let protectedScope = scope;
-      let readiness = protectedScope?.readiness;
-      if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds) &&
-          readiness.missingUserIds.length === 0 && typeof this.e2eRuntime.startIncoming === 'function') {
-        await this.e2eRuntime.startIncoming();
-        if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
-          throw new Error('Signal Relay пока не подключён.');
-        }
-        const scopeInput = conversation.type === 'direct'
-          ? { type: 'direct', id: conversation.id }
-          : { type: 'group', id: conversation.id, is_private: conversation.is_private };
-        const refreshed = await this.e2eScopeRepository.getScope(scopeInput, user.id);
-        if (!refreshed.ok) throw refreshed.error || new Error('Не удалось обновить состояние E2E-группы.');
+      let readiness = protectedScope.readiness;
+      if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds) && readiness.missingUserIds.length === 0 && typeof runtime.startIncoming === "function") {
+        await runtime.startIncoming();
+        if (!runtime.isTransportReady()) throw new Error("Signal Relay \u043F\u043E\u043A\u0430 \u043D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D.");
+        if (!scopeRepository?.getScope) throw new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 E2E-\u0433\u0440\u0443\u043F\u043F\u044B.");
+        const scopeInput = conversation.type === "direct" ? { type: "direct", id: conversation.id } : { type: "group", id: conversation.id, is_private: conversation.is_private === true };
+        const refreshed = await scopeRepository.getScope(scopeInput, user.id);
+        if (!refreshed.ok) throw refreshed.error || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 E2E-\u0433\u0440\u0443\u043F\u043F\u044B.");
         protectedScope = refreshed.value;
-        if (!protectedScope?.enabled) throw new Error('E2E-режим изменился во время подготовки голосового сообщения.');
-        readiness = protectedScope?.readiness;
+        if (!protectedScope.enabled) throw new Error("E2E-\u0440\u0435\u0436\u0438\u043C \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F.");
+        readiness = protectedScope.readiness;
       }
       if (!readiness?.ready && !readiness?.transportReady) {
-        throw new Error(readiness?.reason || 'Участники или Signal Relay пока не готовы к защищённой отправке.');
+        throw new Error(readiness?.reason || "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0438 \u0438\u043B\u0438 Signal Relay \u043F\u043E\u043A\u0430 \u043D\u0435 \u0433\u043E\u0442\u043E\u0432\u044B \u043A \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0439 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0435.");
       }
-      if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
-        throw new Error('Signal Relay отключён. Голосовое не отправлено.');
+      if (!runtime.isTransportReady()) throw new Error("Signal Relay \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E.");
+      if (isDirect && !protectedScope.peerUserId) throw new Error("\u041D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u044B\u0439 \u043C\u0430\u0440\u0448\u0440\u0443\u0442 \u043A \u0441\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A\u0443.");
+      if (!isDirect && (conversation.type !== "group" || !Array.isArray(protectedScope.memberUserIds))) {
+        throw new Error("\u041D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D \u0441\u043E\u0441\u0442\u0430\u0432 \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u044B.");
       }
-      if (isDirect && !protectedScope?.peerUserId) throw new Error('Не найден защищённый маршрут к собеседнику.');
-      if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope?.memberUserIds))) {
-        throw new Error('Не подтверждён состав защищённой группы.');
+      const mimeType = String(blob.type || "audio/webm").split(";")[0].trim().toLowerCase();
+      if (!["audio/webm", "audio/ogg", "audio/mp4"].includes(mimeType)) {
+        throw new Error("\u0424\u043E\u0440\u043C\u0430\u0442 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044F E2E.");
       }
-      const mimeType = String(blob?.type || 'audio/webm').split(';')[0].trim().toLowerCase();
-      if (!['audio/webm', 'audio/ogg', 'audio/mp4'].includes(mimeType)) {
-        throw new Error('Формат голосового сообщения не поддерживается E2E.');
-      }
-      if (Number(blob?.size) > E2E_MEDIA_MAX_BYTES - 16) {
-        throw new Error('Голосовое сообщение превышает лимит зашифрованного вложения.');
+      if (Number(blob.size) > E2E_MEDIA_MAX_BYTES - 16) {
+        throw new Error("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u043B\u0438\u043C\u0438\u0442 \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0433\u043E \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u044F.");
       }
       plaintextBytes = new Uint8Array(await blob.arrayBuffer());
       const encrypted = await encryptE2EMedia(plaintextBytes, {
-        userId, conversationId, messageId, mimeType, maxBytes: E2E_MEDIA_MAX_BYTES - 16
+        userId,
+        conversationId,
+        messageId,
+        mimeType,
+        maxBytes: E2E_MEDIA_MAX_BYTES - 16
       });
       plaintextBytes.fill(0);
       plaintextBytes = null;
@@ -393,11 +414,11 @@ export class VoiceMessageController {
         path,
         durationSeconds: Math.max(1, Math.min(3600, Number(durationSeconds) || 1))
       };
-      const encryptedBlob = new Blob([encrypted.ciphertext], { type: 'application/octet-stream' });
+      const encryptedBlob = new Blob([encrypted.ciphertext], { type: "application/octet-stream" });
       encrypted.ciphertext.fill(0);
       if (!contextIsCurrent()) throw abortForContextChange();
-      const upload = await this.client.storage.from('chat-files').upload(path, encryptedBlob, {
-        contentType: 'application/octet-stream',
+      const upload = await client.storage.from("chat-files").upload(path, encryptedBlob, {
+        contentType: "application/octet-stream",
         upsert: false
       });
       if (upload.error) throw upload.error;
@@ -405,198 +426,273 @@ export class VoiceMessageController {
       if (!contextIsCurrent()) throw abortForContextChange();
       const options = {
         conversationId,
-        scopeType: isDirect ? 'direct' : 'group',
+        scopeType: isDirect ? "direct" : "group",
         scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
         clientMessageId: messageId,
         media
       };
-      const result = isDirect
-        ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, '', options)
-        : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, '', { ...options, scopeType: 'group' });
+      const result = isDirect ? await runtime.sendDirect(protectedScope.peerUserId, "", options) : await runtime.sendGroup(protectedScope.memberUserIds, "", { ...options, scopeType: "group" });
       accepted = true;
-      const stableId = String(result?.messageId || result?.localMessage?.messageId || `${userId}:${messageId}`);
+      const stableId = String(result.messageId || result.localMessage?.messageId || userId + ":" + messageId);
+      const record = {
+        id: stableId,
+        conversation_id: conversationId,
+        sender_id: userId,
+        body: "",
+        created_at: (/* @__PURE__ */ new Date()).toISOString(),
+        _rimE2E: true,
+        _rimEncrypted: true,
+        _rimLocalOnly: true,
+        _rimE2EMedia: media
+      };
       if (!contextIsCurrent()) {
-        this.notify('Голосовое принято защищённой доставкой, но аккаунт или переписка изменились. Не отправляй его повторно.');
-        return Ok({ id: stableId, conversation_id: conversationId, sender_id: userId, body: '', created_at: new Date().toISOString(), _rimE2E: true, _rimEncrypted: true, _rimLocalOnly: true, _rimE2EMedia: media });
+        this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u043F\u0440\u0438\u043D\u044F\u0442\u043E \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0439 \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u043E\u0439, \u043D\u043E \u0430\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C. \u041D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
+        return Ok(record);
       }
-      try { await this.reloadMessages(); } catch (error) {
-        this.logger?.warn?.('voice.e2e.reload.failed', { message: error?.message });
-        this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
+      try {
+        await this.reloadMessages();
+      } catch (error) {
+        this.logger?.warn?.("voice.e2e.reload.failed", { message: errorMessage(error) });
+        this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0443\u0436\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C. \u041D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
       }
-      try { this.moveChatToTop?.(conversationId, new Date().toISOString(), 'Голосовое сообщение'); } catch (error) {
-        this.logger?.warn?.('voice.e2e.moveChatToTop.failed', { message: error?.message });
+      try {
+        this.moveChatToTop?.(conversationId, record.created_at, "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435");
+      } catch (error) {
+        this.logger?.warn?.("voice.e2e.moveChatToTop.failed", { message: errorMessage(error) });
       }
-      if (result?.localPersisted === false) this.notify('Голосовое отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
-      const failed = Math.max(0, Number(result?.failedRecipientCount || 0) || 0);
-      if (!isDirect && failed > 0) this.notify(`Голосовое доставлено не всем участникам: ошибок — ${failed}. Не отправляй его повторно.`);
-      return Ok({
-        id: stableId, conversation_id: conversationId, sender_id: userId, body: '',
-        created_at: new Date().toISOString(), _rimE2E: true, _rimEncrypted: true,
-        _rimLocalOnly: true, _rimE2EMedia: media
-      });
+      if (result.localPersisted === false) this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0430\u044F E2E-\u0438\u0441\u0442\u043E\u0440\u0438\u044F \u043D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u043B\u0430\u0441\u044C. \u041D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
+      const failed = Math.max(0, Number(result.failedRecipientCount || 0) || 0);
+      if (!isDirect && failed > 0) this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0434\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043E \u043D\u0435 \u0432\u0441\u0435\u043C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0430\u043C: \u043E\u0448\u0438\u0431\u043E\u043A \u2014 " + failed + ". \u041D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
+      return Ok(record);
     } catch (error) {
-      if (uploaded && !accepted) {
+      if (uploaded && !accepted && client?.storage?.from) {
         try {
-          const cleanup = await this.client.storage.from('chat-files').remove([path]);
-          if (cleanup.error) this.logger?.warn?.('voice.e2e.upload_cleanup_failed', { message: cleanup.error.message });
+          const cleanup = await client.storage.from("chat-files").remove([path]);
+          if (cleanup.error) this.logger?.warn?.("voice.e2e.upload_cleanup_failed", { message: cleanup.error.message });
         } catch (cleanupError) {
-          this.logger?.warn?.('voice.e2e.upload_cleanup_failed', { message: cleanupError?.message || String(cleanupError) });
+          this.logger?.warn?.("voice.e2e.upload_cleanup_failed", { message: errorMessage(cleanupError) });
         }
       }
-      return Err(error instanceof Error ? error : new Error(String(error || 'E2E voice send failed.')));
+      return Err(toError(error));
     } finally {
-      plaintextBytes?.fill?.(0);
+      plaintextBytes?.fill(0);
       this.sending = false;
     }
   }
-
   async send(blob, durationSeconds, expectedContext = null) {
-    if (this.disposed || this.sending) return Err(new Error('Отправка уже выполняется.'));
+    if (this.disposed || this.sending) return Err(new Error("\u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u0443\u0436\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F."));
     const user = this.getUser?.();
     const conversation = this.getActiveConversation?.();
     if (!user?.id || !conversation?.id) {
-      this.notify('Сначала открой переписку.');
-      return Err(new Error('Сначала открой переписку.'));
+      this.notify("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443.");
+      return Err(new Error("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443."));
     }
-
     const userId = String(user.id);
     const conversationId = String(conversation.id);
-    if (!['direct', 'group'].includes(conversation.type)) {
-      return Err(new Error('Не удалось подтвердить тип переписки. Голосовое сообщение не отправлено; файл не загружен.'));
+    if (conversation.type !== "direct" && conversation.type !== "group") {
+      return Err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0442\u0438\u043F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E; \u0444\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
     }
     if (expectedContext && (String(expectedContext.userId) !== userId || String(expectedContext.conversationId) !== conversationId)) {
-      return Err(new Error('Запись принадлежит другой переписке. Она не будет отправлена в текущий чат.'));
+      return Err(new Error("\u0417\u0430\u043F\u0438\u0441\u044C \u043F\u0440\u0438\u043D\u0430\u0434\u043B\u0435\u0436\u0438\u0442 \u0434\u0440\u0443\u0433\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0435. \u041E\u043D\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430 \u0432 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u0447\u0430\u0442."));
     }
-    const contextIsCurrent = () => String(this.getUser?.()?.id || '') === userId
-      && String(this.getActiveConversation?.()?.id || '') === conversationId;
-    const abortForContextChange = () => new Error('Аккаунт или открытая переписка изменились во время отправки голосового сообщения. Отправка остановлена.');
-
+    const contextIsCurrent = () => String(this.getUser?.()?.id || "") === userId && String(this.getActiveConversation?.()?.id || "") === conversationId;
+    const abortForContextChange = () => new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F.");
     this.sending = true;
     try {
-      if (['direct', 'group'].includes(conversation.type)) {
-        // A missing scope repository is not proof that the conversation is
-        // ordinary. Fail closed rather than uploading an unencrypted voice
-        // attachment when E2E policy cannot be checked.
-        if (typeof this.e2eScopeRepository?.getScope !== 'function') {
-          this.sending = false;
-          return Err(new Error('Не удалось проверить E2E-режим переписки. Отправка голосового заблокирована; файл не загружен.'));
-        }
-        if (conversation.type === 'group' && typeof conversation.is_private !== 'boolean') {
-          this.sending = false;
-          return Err(new Error('Не удалось подтвердить приватность группы. Голосовой файл не загружен.'));
-        }
-        const scopeInput = conversation.type === 'direct'
-          ? { type: 'direct', id: conversation.id }
-          : { type: 'group', id: conversation.id, is_private: conversation.is_private };
-        const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
-        if (!contextIsCurrent()) { this.sending = false; return Err(abortForContextChange()); }
-        if (!scope.ok) {
-          this.sending = false;
-          return Err(scope.error || new Error('Не удалось проверить E2E-режим голосового сообщения.'));
-        }
-        if (!scope.value || typeof scope.value.enabled !== 'boolean') {
-          this.sending = false;
-          return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
-        }
-        if (scope.value.enabled) {
-          return await this.sendE2EVoice(blob, durationSeconds, {
-            user, conversation, contextIsCurrent, abortForContextChange, scope: scope.value
-          });
-        }
-        if (scope.value.pendingActivation === true) {
-          this.sending = false;
-          return Err(new Error('Переписка ожидает активации E2E. Голосовой файл не загружен.'));
-        }
+      const scopeRepository = this.e2eScopeRepository;
+      if (!scopeRepository?.getScope) {
+        return Err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C E2E-\u0440\u0435\u0436\u0438\u043C \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D\u0430; \u0444\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
       }
-    } catch (error) {
-      this.sending = false;
-      return Err(error);
-    }
-
-    if (!contextIsCurrent()) { this.sending = false; return Err(abortForContextChange()); }
-
-    const id = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
-    const ext = String(blob.type || '').includes('mp4') ? 'm4a' : 'webm';
-    const path = `${userId}/${conversationId}/${id}.${ext}`;
-    const mime = blob.type || 'audio/webm';
-
-    try {
-      const { error: up } = await this.client.storage.from('chat-files').upload(path, blob, {
-        contentType: mime,
-        upsert: false
-      });
-      if (up) throw up;
-      if (!contextIsCurrent()) {
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
+      if (conversation.type === "group" && typeof conversation.is_private !== "boolean") {
+        return Err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0441\u0442\u044C \u0433\u0440\u0443\u043F\u043F\u044B. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0444\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
       }
-
-      const { data: msg, error: me } = await this.client
-        .from('chat_messages')
-        .insert({ conversation_id: conversationId, sender_id: userId, body: '', client_message_id: createClientMessageId() })
-        .select('id,created_at')
-        .single();
-      if (me) throw me;
-      if (!contextIsCurrent()) {
-        try { await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId); } catch { /* best-effort rollback */ }
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
-      }
-
-      const { error: att } = await this.client.from('chat_message_attachments').insert({
-        message_id: msg.id,
-        storage_path: path,
-        file_name: `Голосовое сообщение.${ext}`,
-        mime_type: mime,
-        media_kind: 'voice',
-        byte_size: blob.size,
-        duration_seconds: durationSeconds
-      });
-      if (att) {
-        await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId);
-        await this.client.storage.from('chat-files').remove([path]);
-        throw att;
-      }
-      if (!contextIsCurrent()) {
-        try { await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId); } catch { /* best-effort rollback */ }
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
-      }
-
-      const { error: voice } = await this.client.from('chat_voice_messages').insert({
-        conversation_id: conversationId,
-        sender_id: userId,
-        storage_path: path,
-        duration_seconds: durationSeconds,
-        waveform: []
-      });
-      if (voice) this.logger?.warn?.('voice.metadata.insert.failed', { message: voice.message });
+      const scopeInput = conversation.type === "direct" ? { type: "direct", id: conversation.id } : { type: "group", id: conversation.id, is_private: conversation.is_private === true };
+      const scope = await scopeRepository.getScope(scopeInput, user.id);
       if (!contextIsCurrent()) return Err(abortForContextChange());
-
-      await this.reloadMessages();
-      try {
-        this.moveChatToTop?.(conversationId, msg.created_at, 'Голосовое сообщение');
-      } catch (error) {
-        this.logger?.warn?.('voice.moveChatToTop.failed', { message: error?.message });
+      if (!scope.ok) return Err(scope.error || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C E2E-\u0440\u0435\u0436\u0438\u043C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F."));
+      if (typeof scope.value?.enabled !== "boolean") {
+        return Err(new Error("\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 E2E \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u043E. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0444\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
       }
-      return Ok(msg);
+      if (scope.value.enabled) {
+        return await this.sendE2EVoice(blob, durationSeconds, {
+          user,
+          conversation,
+          contextIsCurrent,
+          abortForContextChange,
+          scope: scope.value
+        });
+      }
+      if (scope.value.pendingActivation === true) {
+        return Err(new Error("\u041F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u043E\u0436\u0438\u0434\u0430\u0435\u0442 \u0430\u043A\u0442\u0438\u0432\u0430\u0446\u0438\u0438 E2E. \u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0444\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
+      }
+      if (!contextIsCurrent()) return Err(abortForContextChange());
+      const client = this.client;
+      if (!client?.storage?.from || typeof client.from !== "function") {
+        return Err(new Error("\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E. \u0424\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
+      }
+      const clientMessageId = createClientMessageId();
+      const id = String(clientMessageId);
+      const ext = String(blob.type || "").includes("mp4") ? "m4a" : "webm";
+      const path = userId + "/" + conversationId + "/" + id + "." + ext;
+      const mime = blob.type || "audio/webm";
+      let uploaded = false;
+      let insertedMessageId = null;
+      let attachmentInserted = false;
+      try {
+        const { error: uploadError } = await client.storage.from("chat-files").upload(path, blob, {
+          contentType: mime,
+          upsert: false
+        });
+        if (uploadError) throw uploadError;
+        uploaded = true;
+        if (!contextIsCurrent()) throw abortForContextChange();
+        const { data: message, error: messageError } = await client.from("chat_messages").insert({
+          conversation_id: conversationId,
+          sender_id: userId,
+          body: "",
+          client_message_id: clientMessageId
+        }).select("id,created_at").single();
+        if (messageError) throw messageError;
+        if (!message?.id) throw new Error("\u0411\u0430\u0437\u0430 \u0434\u0430\u043D\u043D\u044B\u0445 \u043D\u0435 \u0432\u0435\u0440\u043D\u0443\u043B\u0430 \u0438\u0434\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0442\u043E\u0440 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F.");
+        insertedMessageId = message.id;
+        if (!contextIsCurrent()) throw abortForContextChange();
+        const { error: attachmentError } = await client.from("chat_message_attachments").insert({
+          message_id: message.id,
+          storage_path: path,
+          file_name: "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435." + ext,
+          mime_type: mime,
+          media_kind: "voice",
+          byte_size: blob.size,
+          duration_seconds: durationSeconds
+        });
+        if (attachmentError) throw attachmentError;
+        attachmentInserted = true;
+        const { error: voiceError } = await client.from("chat_voice_messages").insert({
+          conversation_id: conversationId,
+          sender_id: userId,
+          storage_path: path,
+          duration_seconds: durationSeconds,
+          waveform: []
+        });
+        if (voiceError) this.logger?.warn?.("voice.metadata.insert.failed", { message: voiceError.message });
+        if (!contextIsCurrent()) {
+          this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0443\u0436\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443. \u0422\u0435\u043A\u0443\u0449\u0438\u0439 \u0447\u0430\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F; \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
+          return Ok(message);
+        }
+        try {
+          await this.reloadMessages();
+        } catch (error) {
+          this.logger?.warn?.("voice.reload.failed", { message: errorMessage(error) });
+          this.notify("\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0443\u0436\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C. \u041D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.");
+        }
+        try {
+          this.moveChatToTop?.(conversationId, message.created_at, "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435");
+        } catch (error) {
+          this.logger?.warn?.("voice.moveChatToTop.failed", { message: errorMessage(error) });
+        }
+        return Ok(message);
+      } catch (error) {
+        if (uploaded && !attachmentInserted) {
+          if (insertedMessageId !== null) {
+            try {
+              await client.from("chat_messages").delete().eq("id", insertedMessageId).eq("sender_id", userId);
+            } catch (cleanupError) {
+              this.logger?.warn?.("voice.message.rollback_failed", { message: errorMessage(cleanupError) });
+            }
+          }
+          try {
+            const cleanup = await client.storage.from("chat-files").remove([path]);
+            if (cleanup.error) this.logger?.warn?.("voice.upload_cleanup_failed", { message: cleanup.error.message });
+          } catch (cleanupError) {
+            this.logger?.warn?.("voice.upload_cleanup_failed", { message: errorMessage(cleanupError) });
+          }
+        }
+        throw error;
+      }
     } catch (error) {
-      this.notify('Не удалось отправить голосовое: ' + (error?.message || error));
-      return Err(error);
+      this.notify("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435: " + errorMessage(error));
+      return Err(toError(error));
     } finally {
       this.sending = false;
     }
   }
-
   dispose() {
     this.disposed = true;
     this.startSequence += 1;
     this.starting = false;
     this.setRecordingCancelButton(false);
-    try { if (this.recorder && this.recorder.state === 'recording') this.recorder.stop(); } catch { /* ignore */ }
-    this.recordStream?.getTracks?.().forEach(track => track.stop());
+    try {
+      if (this.recorder && this.recorder.state === "recording") this.recorder.stop();
+    } catch {
+    }
+    this.recordStream?.getTracks?.().forEach((track) => track.stop());
     this.recordStream = null;
     this.recorder = null;
     this.discardPreview();
   }
 }
+function toError(error) {
+  return error instanceof Error ? error : new Error(String(error));
+}
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) return String(error.message || error);
+  return String(error);
+}
+export {
+  VoiceMessageController
+};
+##[group]Run node --test tests/feed-post-command-service.test.js
+[36;1mnode --test tests/feed-post-command-service.test.js[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+TAP version 13
+# Subtest: feed publisher persists through feed_posts and refreshes the live feed
+ok 1 - feed publisher persists through feed_posts and refreshes the live feed
+  ---
+  duration_ms: 3.520966
+  ...
+# Subtest: feed publisher refuses guest and empty submissions without database writes
+ok 2 - feed publisher refuses guest and empty submissions without database writes
+  ---
+  duration_ms: 0.333109
+  ...
+# Subtest: feed publisher reports backend errors and releases the submit lock
+ok 3 - feed publisher reports backend errors and releases the submit lock
+  ---
+  duration_ms: 0.397808
+  ...
+# Subtest: feed publisher serializes concurrent submissions
+ok 4 - feed publisher serializes concurrent submissions
+  ---
+  duration_ms: 0.422213
+  ...
+# Subtest: failed attachment upload rolls back only media created by this attempt
+ok 5 - failed attachment upload rolls back only media created by this attempt
+  ---
+  duration_ms: 2.825936
+  ...
+# Subtest: committed feed publication survives notification, composer, renderer and logger failures
+ok 6 - committed feed publication survives notification, composer, renderer and logger failures
+  ---
+  duration_ms: 0.499677
+  ...
+# Subtest: feed publisher enforces configured finite per-file upload limits before storage writes
+ok 7 - feed publisher enforces configured finite per-file upload limits before storage writes
+  ---
+  duration_ms: 0.586909
+  ...
+# Subtest: feed publisher falls back to the safe default for non-finite upload limits
+ok 8 - feed publisher falls back to the safe default for non-finite upload limits
+  ---
+  duration_ms: 0.502623
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.189132
