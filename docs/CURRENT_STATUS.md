@@ -11,7 +11,7 @@
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
 - `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
 - `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
-- `20261220112534_rim_profile_realtime_publication.sql` is applied to production and is the latest version in the live migration ledger (220 applied versions total).
+- `20261220112534_rim_profile_realtime_publication.sql` is applied to production; the latest live migration is now `20261227063022_rim_market_fk_indexes_v1` (225 applied versions total).
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
@@ -823,3 +823,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Production verification: all six marketplace tables have RLS enabled; authenticated and anon roles have no direct table grants; Market RPCs are executable by authenticated and not anon; age-restricted products are excluded from public catalogue and checkout.
 - Added 12 supporting indexes for marketplace foreign keys after the production performance advisor identified unindexed references. The Market schema contains no seeded seller, product, order or review data.
 - The remaining local-only migration is the Telegram channel bridge `20261220003600`; `supabase db push` remains blocked.
+
+- Cloudflare Workers Builds configuration is aligned with the repository: build `npm run build:cloudflare`, deploy `npm run deploy:wrangler`, production branch `main`, and the Wrangler target is the existing Worker `rim`. Preview deployment and live browser smoke are the remaining frontend activation checks.
