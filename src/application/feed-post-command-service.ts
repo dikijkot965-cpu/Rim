@@ -78,7 +78,7 @@ export class FeedPostCommandService {
 
   private files(modal: FeedModal | null): File[] {
     const pending = Array.isArray(modal?._pendingFiles) ? modal._pendingFiles : modal?._pendingFile ? [modal._pendingFile] : [];
-    return pending.filter((file): file is File => file instanceof File);
+    return pending.filter(Boolean) as File[];
   }
 
   private async uploadMedia(postId: string, userId: string, files: File[], isCurrent: () => boolean): Promise<FeedResult<FeedMediaItem[]>> {
@@ -207,7 +207,7 @@ export class FeedPostCommandService {
       this.notify(error.message);
       return Err(error);
     }
-    if (Array.from(body).length > 8000) {
+    if (body.length > 8000) {
       const error = new Error('Текст публикации не должен превышать 8000 символов.');
       this.notify(error.message);
       return Err(error);
