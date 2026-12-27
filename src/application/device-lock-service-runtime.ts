@@ -77,7 +77,7 @@ export class DeviceLockService {
       const record = value as Record<string, unknown>;
       if (record.version !== 1 || (record.mode !== 'pin' && record.mode !== 'pattern') ||
           typeof record.salt !== 'string' || typeof record.verifier !== 'string') return null;
-      return { version: 1, mode: record.mode, salt: record.salt, verifier: record.verifier,
+      return { version: 1, mode: record.mode as DeviceLockMode, salt: record.salt, verifier: record.verifier,
         autoLockMinutes: normalizeTimeout(record.autoLockMinutes),
         failedAttempts: Math.max(0, Number(record.failedAttempts) || 0),
         blockedUntil: Math.max(0, Number(record.blockedUntil) || 0),
@@ -90,7 +90,8 @@ export class DeviceLockService {
     const crypto = this.crypto;
     if (!crypto?.subtle || !crypto.getRandomValues) throw new Error('Web Crypto недоступен. Откройте RIM через HTTPS.');
     const key = await crypto.subtle.importKey('raw', encoder.encode(secret), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITERATIONS }, key, 256);
+    const saltBuffer = new Uint8Array(salt).buffer as ArrayBuffer;
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: saltBuffer, iterations: PBKDF2_ITERATIONS }, key, 256);
     return toHex(new Uint8Array(bits));
   }
 
@@ -114,14 +115,17 @@ export class DeviceLockService {
       throw new Error('Сохранённая конфигурация локальной блокировки повреждена. Блокировка остаётся активной.');
     }
     const normalized = this.config.mode === 'pattern' ? normalizePattern(secret) : String(secret || '');
-    const salt = Uint8Array.from(this.config.salt.match(/.{2}/g).map(part => parseInt(part, 16)));
+    const saltParts = this.config.salt.match(/.{2}/g);
+    if (!saltParts) throw new Error('Сохранённая конфигурация локальной блокировки повреждена. Блокировка остаётся активной.');
+    const salt = Uint8Array.from(saltParts, part => parseInt(part, 16));
     return safeEqual(await this.derive(`${this.config.mode}:${normalized}`, salt), this.config.verifier);
   }
 
   async assertNotRateLimited(): Promise<void> {
     const now = Date.now();
-    if (now < (this.config?.blockedUntil || 0)) {
-      throw new Error(`Слишком много попыток. Подождите ${Math.ceil((this.config.blockedUntil - now) / 1000)} сек.`);
+    const blockedUntil = this.config?.blockedUntil || 0;
+    if (now < blockedUntil) {
+      throw new Error(`Слишком много попыток. Подождите ${Math.ceil((blockedUntil - now) / 1000)} сек.`);
     }
   }
 
@@ -212,21 +216,26 @@ export class DeviceLockService {
   }
 
   lockNow(): void {
-    if (!this.config || this.overlay || !this.document?.body) return;
-    this.pattern = ''; const isPattern = this.config.mode === 'pattern';
-    this.overlay = this.document.createElement('div'); this.overlay.className = 'rim-device-lock-overlay';
-    this.overlay.setAttribute('role', 'dialog'); this.overlay.setAttribute('aria-modal', 'true');
-    this.overlay.innerHTML = `<section class="rim-device-lock-card"><div class="rim-device-lock-mark">⚜</div><h2>RIM заблокирован</h2><p>${isPattern ? 'Нарисуйте графический ключ на сетке.' : 'Введите четырёхзначный код-пароль.'}</p>${isPattern ? `<div class="rim-device-lock-grid">${Array.from({length:9},(_,i)=>`<button type="button" data-lock-dot="${i+1}" aria-label="Точка ${i+1}">${i+1}</button>`).join('')}</div><div class="rim-device-lock-sequence" data-lock-sequence>Ключ не введён</div>` : `<input class="field" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="${this.config.pinLength || 16}" data-lock-pin placeholder="${this.config.pinLength === 4 ? '4 цифры' : 'Код-пароль'}"/>`}<div class="rim-device-lock-error" data-lock-error aria-live="polite"></div><button class="primary-btn" type="button" data-lock-unlock>Разблокировать</button>${isPattern ? `<button class="action-btn" type="button" data-lock-clear>Очистить</button>` : ''}</section>`;
-    this.overlay.addEventListener('click', (event: any) => {
+    const config = this.config;
+    const documentRef = this.document;
+    const body = documentRef?.body;
+    if (!config || this.overlay || !documentRef || !body) return;
+    this.pattern = ''; const isPattern = config.mode === 'pattern';
+    const overlay = documentRef.createElement('div');
+    this.overlay = overlay;
+    overlay.className = 'rim-device-lock-overlay';
+    overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = `<section class="rim-device-lock-card"><div class="rim-device-lock-mark">⚜</div><h2>RIM заблокирован</h2><p>${isPattern ? 'Нарисуйте графический ключ на сетке.' : 'Введите четырёхзначный код-пароль.'}</p>${isPattern ? `<div class="rim-device-lock-grid">${Array.from({length:9},(_,i)=>`<button type="button" data-lock-dot="${i+1}" aria-label="Точка ${i+1}">${i+1}</button>`).join('')}</div><div class="rim-device-lock-sequence" data-lock-sequence>Ключ не введён</div>` : `<input class="field" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="${config.pinLength || 16}" data-lock-pin placeholder="${config.pinLength === 4 ? '4 цифры' : 'Код-пароль'}"/>`}<div class="rim-device-lock-error" data-lock-error aria-live="polite"></div><button class="primary-btn" type="button" data-lock-unlock>Разблокировать</button>${isPattern ? `<button class="action-btn" type="button" data-lock-clear>Очистить</button>` : ''}</section>`;
+    overlay.addEventListener('click', (event: any) => {
       const dot = event.target?.closest?.('[data-lock-dot]');
-      if (dot) { const value = String(dot.dataset.lockDot); if (!this.pattern.includes(value)) this.pattern += value; dot.classList.add('selected'); const label = this.overlay.querySelector<HTMLElement>('[data-lock-sequence]'); if (label) label.textContent = `Выбрано точек: ${this.pattern.length}`; }
-      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; this.overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = this.overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
+      if (dot) { const value = String(dot.dataset.lockDot); if (!this.pattern.includes(value)) this.pattern += value; dot.classList.add('selected'); const label = overlay.querySelector<HTMLElement>('[data-lock-sequence]'); if (label) label.textContent = `Выбрано точек: ${this.pattern.length}`; }
+      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = this.overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
       if (event.target?.closest?.('[data-lock-unlock]')) {
-        const value = isPattern ? this.pattern : this.overlay.querySelector<HTMLInputElement>('[data-lock-pin]')?.value || '';
-        void this.verify(value).catch(error => { const output = this.overlay?.querySelector('[data-lock-error]'); if (output) output.textContent = error?.message || 'Не удалось разблокировать RIM.'; this.pattern = ''; this.overlay?.querySelectorAll('[data-lock-dot]')?.forEach(node => node.classList.remove('selected')); const pin = this.overlay?.querySelector('[data-lock-pin]'); if (pin) { pin.value = ''; pin.focus(); } });
+        const value = isPattern ? this.pattern : overlay.querySelector<HTMLInputElement>('[data-lock-pin]')?.value || '';
+        void this.verify(value).catch(error => { const output = overlay.querySelector<HTMLElement>('[data-lock-error]'); if (output) output.textContent = error?.message || 'Не удалось разблокировать RIM.'; this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]')?.forEach(node => node.classList.remove('selected')); const pin = overlay.querySelector<HTMLInputElement>('[data-lock-pin]'); if (pin) { pin.value = ''; pin.focus(); } });
       }
     });
-    this.document.body.append(this.overlay); this.overlay.querySelector<HTMLInputElement>('[data-lock-pin]')?.focus?.();
+    body.append(overlay); overlay.querySelector<HTMLInputElement>('[data-lock-pin]')?.focus?.();
   }
 
   unlock(): void { this.overlay?.remove?.(); this.overlay = null; this.pattern = ''; }
@@ -246,7 +255,7 @@ export class DeviceLockService {
         if (pin !== confirm) { this.notify?.('Коды не совпадают.'); return; }
         void this.configure('pin', pin, modal.querySelector<HTMLSelectElement>('#rimDeviceLockTimeout')?.value, currentSecret).then(() => this.window?.closeModal?.()).catch(error => this.notify?.(error.message));
       }
-      if (event.target?.closest?.('[data-lock-save-pattern]')) void this.configure('pattern', setupPattern, modal.querySelector('#rimDeviceLockTimeout')?.value, currentSecret).then(() => this.window?.closeModal?.()).catch(error => this.notify?.(error.message));
+      if (event.target?.closest?.('[data-lock-save-pattern]')) void this.configure('pattern', setupPattern, modal.querySelector<HTMLSelectElement>('#rimDeviceLockTimeout')?.value, currentSecret).then(() => this.window?.closeModal?.()).catch(error => this.notify?.(error.message));
       if (event.target?.closest?.('[data-lock-now]')) { this.window?.closeModal?.(); this.lockNow(); }
       if (event.target?.closest?.('[data-lock-remove]')) void this.remove(currentSecret).then(() => this.window?.closeModal?.()).catch(error => this.notify?.(error.message));
     });
