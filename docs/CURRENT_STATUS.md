@@ -825,3 +825,5 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - The remaining local-only migration is the Telegram channel bridge `20261220003600`; `supabase db push` remains blocked.
 
 - Cloudflare Workers Builds configuration is aligned with the repository: build `npm run build:cloudflare`, deploy `npm run deploy:wrangler`, production branch `main`, and the Wrangler target is the existing Worker `rim`. Preview deployment and live browser smoke are the remaining frontend activation checks.
+
+- Cloudflare Workers Builds is configured to run `npm run build:cloudflare` and `npm run deploy:wrangler` against the existing Worker `rim`. Both production and manual preview builds currently return `skipped` because the repository connection has no GitHub App grant (`grant_id: null`). The Worker was last deployed on 2026-12-06. Reconnect Cloudflare's GitHub App to `dikijkot965-cpu/Rim` in Workers & Pages → rim → Settings → Builds; no production frontend deployment is claimed until the new build succeeds.
