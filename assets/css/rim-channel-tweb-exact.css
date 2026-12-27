@@ -1,7 +1,8 @@
 /*
  * RIM channel surface — Telegram Web K visual adaptation.
- * Layout tokens and interaction patterns follow TWeb's chat topbar,
- * message bubble, channel feed and sidebar settings surfaces. RIM owns all
+ * Adapted against morethanwords/tweb@d738cc3564703c9073ecb2dbba82802530e76e35
+ * (GPL-3.0): chat topbar, incoming bubble, media and channel interaction patterns.
+ * RIM owns all
  * markup, routing, media signing and Supabase contracts.
  */
 :root {
@@ -1410,3 +1411,41 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-post-admin-actions { margin-left:auto!important; }
 #rimChannelFull .rim-cf-reaction-more { display:grid!important; place-items:center!important; font-size:0!important; }
 #rimChannelFull .rim-cf-reaction-more svg { width:13px!important; height:13px!important; }
+
+
+/*
+ * RIM parity correction — keep the publisher in the scroll flow.
+ * The previous fixed-position override detached the composer from the feed,
+ * obscured the final publication on short viewports, and relied on a guessed
+ * bottom spacer. The channel renderer now places it after the post list.
+ */
+#rimChannelFull .rim-cf-composer {
+  position: sticky !important;
+  inset: auto !important;
+  bottom: 0 !important;
+  left: auto !important;
+  transform: none !important;
+  z-index: 7 !important;
+  width: min(100%,760px) !important;
+  margin: 14px auto 0 !important;
+  padding: 8px !important;
+  border: 1px solid var(--rim-tg-border) !important;
+  border-radius: 14px !important;
+  background: color-mix(in srgb,var(--rim-tg-panel) 94%,transparent) !important;
+  box-shadow: 0 2px 9px rgba(0,0,0,.12) !important;
+  pointer-events: auto !important;
+  backdrop-filter: blur(12px);
+}
+#rimChannelFull .rim-cf-scroll.rim-cf-has-composer {
+  padding-bottom: 18px !important;
+}
+#rimChannelFull .rim-cf-composer-row {
+  pointer-events: auto !important;
+}
+@media(max-width:560px) {
+  #rimChannelFull .rim-cf-composer {
+    width: calc(100% - 12px) !important;
+    margin-top: 10px !important;
+    padding: 6px !important;
+  }
+}
