@@ -14,10 +14,17 @@ alter table public.channel_views
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists view_date date not null default ((now() at time zone 'UTC')::date);
 
+update public.channel_views set created_at = now() where created_at is null;
 update public.channel_views
 set view_date = (created_at at time zone 'UTC')::date
 where created_at is not null
   and view_date is distinct from (created_at at time zone 'UTC')::date;
+
+alter table public.channel_views
+  alter column created_at set default now(),
+  alter column created_at set not null,
+  alter column view_date set default ((now() at time zone 'UTC')::date),
+  alter column view_date set not null;
 
 create index if not exists channel_views_channel_date_idx
   on public.channel_views(channel_id, view_date desc);
@@ -80,6 +87,11 @@ grant select on public.channel_daily_stats to authenticated;
 -- initial backfill and future trigger events use the same UTC day boundary.
 alter table public.channel_reactions
   add column if not exists created_at timestamptz not null default now();
+
+update public.channel_reactions set created_at = now() where created_at is null;
+alter table public.channel_reactions
+  alter column created_at set default now(),
+  alter column created_at set not null;
 
 create or replace function private.rim_channel_stats_add(
   p_channel_id uuid,
