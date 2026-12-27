@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.263",
+  "version": "4.1.8-iteration.264",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -116,6 +116,7 @@
       "src/application/profile-realtime-controller.js",
       "src/application/read-receipt-controller.js",
       "src/application/recovery-codes-service.js",
+      "src/application/recovery-codes-service-runtime.js",
       "src/application/reply-target-controller.js",
       "src/application/report-service.js",
       "src/application/report-service-runtime.js",
@@ -1548,5 +1549,17 @@
     ],
     "adr": "docs/adr/ADR-2026-12-27-channel-directory-typescript.md",
     "release_version": "4.1.8-iteration.263"
+  },
+  "iteration_264": {
+    "typescript_recovery_codes_service": "Added a TypeScript-owned recovery-service API and contracts. Bound authenticated Edge Function calls to the captured bearer token and rejected results if the active account changed during the request. Validated the exact server recovery-code format and uniqueness, required explicit confirmation when saving a recovery phrase, and made phrase validation fail closed when WebCrypto is unavailable. Existing Edge Function payloads and Auth recovery flows remain unchanged.",
+    "source": "src/application/recovery-codes-service.ts",
+    "runtime": "src/application/recovery-codes-service-runtime.js",
+    "contracts": "src/application/recovery-codes-service-contracts.ts",
+    "tests": [
+      "tests/recovery-codes-service.test.js",
+      "tests/types/recovery-codes-service.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-27-recovery-codes-typescript.md",
+    "release_version": "4.1.8-iteration.264"
   }
 }

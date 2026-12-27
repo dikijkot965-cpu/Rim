@@ -1,4 +1,4 @@
-RIM 4.1.8 — Iteration 263 (client source); Android host 4.1.8-android.4
+RIM 4.1.8 — Iteration 264 (client source); Android host 4.1.8-android.4
 
 - Added a standalone Android Gradle application under native/android/app.
 - WebView loads the HTTPS RIM deployment configured by RIM_BASE_URL; external HTTPS pages open outside the privileged WebView.
@@ -35,3 +35,5 @@ RIM 4.1.8 — Iteration 263 (client source); Android host 4.1.8-android.4
 - Iteration 262: Migrated the report-service public boundary to TypeScript; fixed modal delegated-listener leaks, added closed report type/reason validation and target requirements, rejected self-target account reports, bounded report details, and normalized persistence failures. Existing RLS/schema and report RPC/table contracts remain unchanged.
 
 - Iteration 263: Migrated the channel-directory public boundary to TypeScript. Normalized membership identifiers, validated avatar media URLs, blocked open/click/keyboard actions for unjoined private channels, and added filter-listener cleanup/rebinding across controller lifecycles.
+
+- Iteration 264: Added a TypeScript-owned recovery-codes service API. Authenticated Edge Function requests now use the captured bearer token and reject results after account changes; recovery codes are checked for exact format and uniqueness; phrase saves require server confirmation; recovery phrase validation fails closed without WebCrypto.
