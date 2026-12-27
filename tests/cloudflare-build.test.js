@@ -57,7 +57,7 @@ test('production build refuses to fall back to stale browser bundles', () => {
 
 test('Wrangler config points at the generated static asset directory', () => {
   const config = fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8');
-  assert.match(config, /"name"\s*:\s*"rim-messenger"/);
+  assert.match(config, /"name"\s*:\s*"rim"/);
   assert.match(config, /"directory"\s*:\s*"\.\/dist"/);
 });
 
