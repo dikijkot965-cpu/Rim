@@ -39,7 +39,7 @@ function ceilDiv(numerator, denominator) {
 function normalizeDepositProduct(product) { return createDepositProduct(product); }
 function normalizeLoanProduct(product) { return createLoanProduct(product); }
 
-export function createDepositProduct({
+function createDepositProduct({
   id, bankId, currencyCode, minimumPrincipalMinorUnits, maximumPrincipalMinorUnits,
   annualRateBasisPoints, termDays, dayCountBasis = 365, compounding = 'simple',
   earlyWithdrawalAllowed = false, earlyWithdrawalPenaltyBasisPoints = 0, status = 'draft'
@@ -62,7 +62,7 @@ export function createDepositProduct({
   });
 }
 
-export function calculateDepositMaturity(product, principalMinorUnits, accrualDays = product?.termDays) {
+function calculateDepositMaturity(product, principalMinorUnits, accrualDays = product?.termDays) {
   const definition = normalizeDepositProduct(product);
   if (definition.status !== 'active') throw new Error('Deposit product is not active.');
   const principal = toMinorUnits(principalMinorUnits);
@@ -86,7 +86,7 @@ export function calculateDepositMaturity(product, principalMinorUnits, accrualDa
   });
 }
 
-export function createLoanProduct({
+function createLoanProduct({
   id, bankId, currencyCode, minimumPrincipalMinorUnits, maximumPrincipalMinorUnits,
   annualRateBasisPoints, termMonths, repaymentMethod = 'annuity',
   originationFeeBasisPoints = 0, earlyRepaymentAllowed = false,
@@ -99,7 +99,6 @@ export function createLoanProduct({
   integer(termMonths, 'Loan term months', 1, 360);
   if (!['annuity', 'equal_principal'].includes(repaymentMethod)) throw new TypeError('Unsupported loan repayment method.');
   integer(originationFeeBasisPoints, 'Origination fee', 0, 9_999);
-  if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
   if (typeof earlyRepaymentAllowed !== 'boolean') throw new TypeError('earlyRepaymentAllowed must be a boolean.');
   integer(lateFeeBasisPoints, 'Late fee', 0, 10_000);
   const maximumLateFee = nonNegative(maximumLateFeeMinorUnits, 'Maximum late fee');
@@ -126,7 +125,7 @@ function addUtcMonths(value, months) {
   )).toISOString();
 }
 
-export function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) {
+function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) {
   const definition = normalizeLoanProduct(product);
   if (definition.status !== 'active') throw new Error('Loan product is not active.');
   const principal = toMinorUnits(principalMinorUnits);
@@ -182,7 +181,7 @@ export function calculateLoanSchedule(product, principalMinorUnits, firstDueAt) 
   });
 }
 
-export function allocateLoanRepayment({
+function allocateLoanRepayment({
   paymentMinorUnits, feesDueMinorUnits = 0n, penaltiesDueMinorUnits = 0n,
   interestDueMinorUnits = 0n, principalOutstandingMinorUnits
 }) {
@@ -209,3 +208,11 @@ export function allocateLoanRepayment({
     totalAppliedMinorUnits: toMinorUnits(paymentMinorUnits) - remaining
   });
 }
+
+export {
+  allocateLoanRepayment,
+  calculateDepositMaturity,
+  calculateLoanSchedule,
+  createDepositProduct,
+  createLoanProduct
+};
