@@ -1,4 +1,4 @@
-import { calculateDepositMaturity } from './banking.js';
+import { calculateDepositMaturity, createDepositProduct } from './banking.js';
 import type { DepositProduct, DepositProductInput } from './banking.js';
 import { normalizeCurrencyCode, toMinorUnits } from './money.js';
 
@@ -535,18 +535,19 @@ export function calculateDepositSettlement({
   if (!Number.isFinite(opened.getTime()) || !Number.isFinite(closed.getTime()) || closed < opened) {
     throw new TypeError('Deposit contract dates are invalid.');
   }
-  const termDays = boundedInteger(product?.termDays, 'Deposit term days', 1, 3650);
+  const definition = createDepositProduct(product);
+  const termDays = boundedInteger(definition.termDays, 'Deposit term days', 1, 3650);
   const elapsedMilliseconds = closed.getTime() - opened.getTime();
   const termMilliseconds = termDays * 86_400_000;
   if (elapsedMilliseconds > termMilliseconds) {
     throw new RangeError('Deposit settlement date exceeds the contract term.');
   }
   const elapsedDays = Math.floor(elapsedMilliseconds / 86_400_000);
-  const early = elapsedDays < product.termDays;
-  if (early && !product.earlyWithdrawalAllowed) throw new Error('Early deposit withdrawal is not permitted.');
-  const accrued = calculateDepositMaturity(product, principalMinorUnits, elapsedDays);
+  const early = elapsedDays < definition.termDays;
+  if (early && !definition.earlyWithdrawalAllowed) throw new Error('Early deposit withdrawal is not permitted.');
+  const accrued = calculateDepositMaturity(definition, principalMinorUnits, elapsedDays);
   const penalty = early
-    ? roundHalfEven(accrued.interestMinorUnits * BigInt(product.earlyWithdrawalPenaltyBasisPoints), BPS)
+    ? roundHalfEven(accrued.interestMinorUnits * BigInt(definition.earlyWithdrawalPenaltyBasisPoints), BPS)
     : 0n;
   return Object.freeze({
     currencyCode: accrued.currencyCode,
