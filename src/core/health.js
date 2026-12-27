@@ -1,7 +1,7 @@
 const now = () => globalThis.performance?.now?.() ?? Date.now();
 function normalizeTimeout(value, fallback) {
   const parsed = Number(value || fallback);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.max(100, parsed) : fallback;
+  return Number.isFinite(parsed) ? Math.max(100, parsed) : fallback;
 }
 function errorMessage(error) {
   if (error instanceof Error) return error.message || "failed";
@@ -13,7 +13,7 @@ function errorMessage(error) {
   return "failed";
 }
 class HealthRegistry {
-  #checks = /* @__PURE__ */ new Map();
+  #checks = new Map();
   timeoutMs;
   constructor({ timeoutMs = 8e3 } = {}) {
     this.timeoutMs = normalizeTimeout(timeoutMs, 8e3);
