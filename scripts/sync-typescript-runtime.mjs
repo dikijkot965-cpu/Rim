@@ -9,6 +9,14 @@ const esbuild = require('esbuild');
 const checkOnly = process.argv.includes('--check');
 
 const modules = [
+  ['src/core/errors.ts', 'src/core/errors.js'],
+  ['src/core/config.ts', 'src/core/config.js'],
+  ['src/core/result.ts', 'src/core/result.js'],
+  ['src/core/disposable-scope.ts', 'src/core/disposable-scope.js'],
+  ['src/core/logger.ts', 'src/core/logger.js'],
+  ['src/domain/auth-credentials.ts', 'src/domain/auth-credentials.js'],
+  ['src/domain/username.ts', 'src/domain/username.js'],
+  ['src/core/event-bus.ts', 'src/core/event-bus.js'],
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
   ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js'],
@@ -113,6 +121,7 @@ for (const [sourcePath, outputPath] of modules) {
     if (current !== javascript) {
       failed = true;
       console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
+      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') console.error(javascript);
     }
   } else {
     fs.writeFileSync(destination, javascript);

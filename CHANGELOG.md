@@ -1,3 +1,32 @@
+## Unreleased — TypeScript core error contracts
+- Move RimError and normalizeError to TypeScript with explicit retryability, correlation and cause contracts.
+- Preserve existing RimError identity and unknown-failure normalization behavior.
+
+## Unreleased — TypeScript runtime configuration
+- Move readConfig to TypeScript and define the immutable runtime configuration contract.
+- Fix invalid numeric configuration propagating NaN into request timeout and page-size settings; retain page-size bounds and existing defaults.
+
+## Unreleased — TypeScript core Result contract
+- Make the shared immutable Result helpers TypeScript-owned with discriminated-union and Supabase response contracts.
+- Preserve the existing Ok, Err and fromSupabase runtime surface; add compile-time and runtime regression coverage.
+
+## Unreleased — TypeScript authentication and username domain rules
+- Move credential validation and username normalization/validation to TypeScript-owned modules.
+- Add explicit success/failure unions and compile-time contracts while preserving existing input coercion, Russian messages and password bytes.
+
+## Unreleased — TypeScript lifecycle ownership
+- Move DisposableScope to TypeScript with typed disposer, listener and observer contracts.
+- Fix per-target cleanup for observers that support unobserve, preventing one released target from disconnecting all remaining targets.
+
+## Unreleased — TypeScript structured logger
+- Move Logger to TypeScript with typed sink, context and unknown-error contracts.
+- Preserve the structured runtime log shape and caller correlation ID behavior.
+
+## Unreleased — TypeScript event bus contracts
+
+- Move EventBus to a TypeScript-owned generic event map with event-specific payload and subscription contracts.
+- Add compile-time checks for event names and payload types, plus runtime tests for synchronous dispatch, reentrant once listeners, AbortSignal cleanup and async rejection isolation.
+
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 
 - Move the voice recording, preview, upload and E2E delivery controller into strict TypeScript with explicit browser, storage, message and Signal relay contracts.
