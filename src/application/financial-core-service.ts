@@ -4,7 +4,7 @@ type ServiceResult<T> = { readonly ok: true; readonly value: T } | { readonly ok
 type AuthenticatedUser = { readonly id: string };
 type FinancialRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 type UserResolver = () => AuthenticatedUser | null | undefined;
-type MinorUnitsInput = bigint | number | string;
+type MinorUnitsInput = bigint | string;
 type CurrencyCreationInput = {
   currencyCode: string; name: string; symbol: string; fractionDigits?: number; maxSupplyMinorUnits?: MinorUnitsInput | null;
 };

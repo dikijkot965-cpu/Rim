@@ -9,9 +9,9 @@ FinancialCoreService is the application boundary for wallet, transfer, holds, cu
 
 ## Decision
 
-Make the TypeScript source the authoritative implementation and generate the JavaScript compatibility entrypoint through `scripts/sync-typescript-runtime.mjs`.
+Make the TypeScript sources for both FinancialCoreService and exact money arithmetic authoritative, generating the JavaScript compatibility entrypoints through `scripts/sync-typescript-runtime.mjs`.
 
-The public API uses explicit input types, integer-only minor-unit inputs, and closed unions for cash directions, payment methods, request states, review decisions, and order sides. The legacy repository adapter remains an opaque RPC boundary; it does not become an authorization authority.
+The money domain uses BigInt-backed integer arithmetic, bounded fraction precision, same-currency operations, and deterministic half-even ratio rounding. The service public API uses explicit input types, integer-only minor-unit inputs, and closed unions for cash directions, payment methods, request states, review decisions, and order sides. The legacy repository adapter remains an opaque RPC boundary; it does not become an authorization authority.
 
 ## Security and consistency
 

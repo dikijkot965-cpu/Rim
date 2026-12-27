@@ -35,5 +35,7 @@ void service.transfer({
 });
 // @ts-expect-error Monetary amounts must not accept floating point values.
 void service.transfer({ recipientUserId: 'user-2', currencyCode: 'LUNA', amountMinorUnits: 1.25, idempotencyKey: 'typecheck-0002' });
+// @ts-expect-error Minor-unit inputs are BigInt or canonical integer strings, never floating-point numbers.
+void service.transfer({ recipientUserId: 'user-2', currencyCode: 'LUNA', amountMinorUnits: 1.25, idempotencyKey: 'typecheck-0002' });
 // @ts-expect-error Limit order sides are a closed union.
 void service.placeLimitOrder({ marketId: 'market-1', side: 'short', limitPriceMinorUnits: 1n, quantityMinorUnits: 1n, idempotencyKey: 'typecheck-0003' });

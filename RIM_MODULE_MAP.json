@@ -1508,7 +1508,7 @@
     "release_version": "4.1.8-iteration.258"
   },
   "iteration_259": {
-    "typescript_financial_core_service": "Migrated FinancialCoreService to a strict TypeScript-owned implementation with typed public inputs, closed unions for cash operations and order sides, integer-only minor-unit inputs, and a typed Result boundary. The generated JavaScript compatibility entrypoint remains synchronized by scripts/sync-typescript-runtime.mjs. PostgreSQL remains the authority for permissions and ledger invariants.",
+    "typescript_financial_core_service": "Migrated FinancialCoreService and exact-money domain arithmetic to TypeScript-owned implementations with typed public inputs, closed unions for cash operations and order sides, integer minor-unit constraints, and runtime validation for legacy LUN currency reservation and supported cash-payment methods. Generated JavaScript compatibility entrypoints remain synchronized. PostgreSQL remains authoritative for permissions and ledger invariants.",
     "release_version": "4.1.8-iteration.259"
   }
 }
