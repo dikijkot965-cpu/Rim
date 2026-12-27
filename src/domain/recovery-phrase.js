@@ -29,13 +29,15 @@ async function createRecoveryPhrase(cryptoRef = globalThis.crypto, wordCount = 2
     throw new Error('Криптографический генератор недоступен. Откройте RIM через защищённое соединение.');
   }
   if (wordCount === 12) {
-    const entropy = cryptoRef.getRandomValues(new Uint8Array(16));
+    const entropy = new Uint8Array(16);
+    cryptoRef.getRandomValues(entropy);
     const digest = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', entropy));
     const packed = bytesToBits(entropy) + digest[0].toString(2).padStart(8, '0').slice(0, 4);
     return Array.from({ length: 12 }, (_, index) => RECOVERY_WORDS_12[parseInt(packed.slice(index * 11, index * 11 + 11), 2)]).join(' ');
   }
   if (wordCount !== 24) throw new Error('Поддерживаются только форматы на 12 или 24 слова.');
-  const entropy = cryptoRef.getRandomValues(new Uint8Array(23));
+  const entropy = new Uint8Array(23);
+  cryptoRef.getRandomValues(entropy);
   const checksum = new Uint8Array(await cryptoRef.subtle.digest('SHA-256', entropy));
   return [...entropy, checksum[0]].map(byte => RECOVERY_WORDS[byte]).join(' ');
 }
