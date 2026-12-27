@@ -55,7 +55,7 @@ export class FinancialCoreService {
   private readonly repository: FinancialRepository;
   private readonly getUser: UserResolver;
 
-  constructor({ repository, getUser }: { repository: FinancialRepository; getUser?: UserResolver }) {
+  constructor({ repository, getUser }: { repository?: FinancialRepository; getUser?: UserResolver } = {}) {
     if (!repository) throw new TypeError('Financial repository is required.');
     this.repository = repository;
     this.getUser = getUser ?? (() => null);
@@ -114,7 +114,7 @@ export class FinancialCoreService {
   }): Promise<ServiceResult<unknown>> {
     return capture(() => {
       this.requireUser();
-      const expiry = new Date(input.expiresAt);
+      const expiry = new Date(input.expiresAt instanceof Date ? input.expiresAt.getTime() : input.expiresAt);
       if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()) {
         throw new RangeError('Hold expiry must be a future timestamp.');
       }
@@ -316,7 +316,7 @@ export class FinancialCoreService {
       if (input.side !== 'buy' && input.side !== 'sell') throw new TypeError('Order side must be buy or sell.');
       const price = positiveMinor(input.limitPriceMinorUnits, 'Limit price');
       const quantity = positiveMinor(input.quantityMinorUnits, 'Order quantity');
-      const expiry = input.expiresAt == null ? null : new Date(input.expiresAt);
+      const expiry = input.expiresAt == null ? null : new Date(input.expiresAt instanceof Date ? input.expiresAt.getTime() : input.expiresAt);
       if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()
           || expiry.getTime() > Date.now() + 30 * 86400000)) {
         throw new RangeError('Order expiry must be within the next 30 days.');
