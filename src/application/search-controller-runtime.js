@@ -227,7 +227,7 @@ export class SearchController {
     if (!allowed.length) return '';
     const allowedIds = allowed.map(row => String(row.id));
     const result = await this.client.from('chat_messages').select('id,conversation_id,body,created_at').in('conversation_id', allowedIds).ilike('body', '%' + q + '%').order('created_at', { ascending: false }).limit(25);
-    if (this.getUser?.()?.id !== userId) return '';
+    if (this.currentUserId() !== userId) return '';
     if (result.error) throw result.error;
     const titles = new Map(allowed.map(row => [String(row.id), row.title || (row.type === 'direct' ? 'Личный чат' : 'Группа')]));
     return (result.data || []).map(row => '<button type="button" class="rim-search-result" data-rim-search-conversation="' + escapeHtml(row.conversation_id) + '"><b>' + escapeHtml(titles.get(String(row.conversation_id)) || 'Переписка') + '</b><span class="feature-small">' + escapeHtml(String(row.body || 'Вложение').slice(0, 180)) + '</span></button>').join('');
