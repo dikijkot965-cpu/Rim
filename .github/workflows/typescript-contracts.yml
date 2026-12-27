@@ -9,6 +9,7 @@ on:
       - "src/application/feed-post-command-service.ts"
       - "tests/feed-post-command-service.test.js"
       - "tests/message-decorations-controller.test.js"
+      - "tests/chat-interaction-polish.test.js"
       - "tests/message-decorations-integration.test.js"
       - "tests/types/feed-post-command-service.typecheck.ts"
       - "src/application/session-lifecycle-service.js"
