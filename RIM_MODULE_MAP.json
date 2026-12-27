@@ -43,11 +43,11 @@
       "src/application/admin-command-service.js",
       "src/application/app-bootstrap-controller.js",
       "src/application/appearance-preferences-service.js",
-      "src/application/block-list-service.js",
       "src/application/auth-entrypoint.js",
       "src/application/auth-form-controller.js",
       "src/application/avatar-image-processor.js",
       "src/application/banking-service.js",
+      "src/application/block-list-service.js",
       "src/application/bot-platform-controller.js",
       "src/application/calls-placeholder-controller.js",
       "src/application/central-bank-policy-service.js",
@@ -108,6 +108,7 @@
       "src/application/peer-avatar-service.js",
       "src/application/pinned-messages-controller.js",
       "src/application/privacy-settings-service.js",
+      "src/application/profile-controller-runtime.js",
       "src/application/profile-controller.js",
       "src/application/profile-realtime-controller.js",
       "src/application/read-receipt-controller.js",
@@ -1424,8 +1425,7 @@
     "summary": "The active Zlydia message-statistics trigger now records aggregate activity only for ordinary groups where the active system bot is a member. E2E pending/required and secret scopes remain excluded. PostgreSQL 17 integration passed; live catalog confirms both scope and installation guards, with no API-role direct execute and no existing statistics rows outside installed groups.",
     "source": "supabase/migrations/20261218154535_rim_zladen_member_stats_install_scope.sql",
     "db_push_allowed": false
-  }
-,
+  },
   "iteration_252": {
     "typescript_appearance_preferences": "AppearancePreferencesService has a strict TypeScript source and generated JavaScript compatibility entrypoint; theme/language validation and Supabase/DOM/native-theme ports are typed, invalid persisted values fall back safely, and missing authenticated sync client state returns a controlled error.",
     "release_version": "4.1.8-iteration.252",
