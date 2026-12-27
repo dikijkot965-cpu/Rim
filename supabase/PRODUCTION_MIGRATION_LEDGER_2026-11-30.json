@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-12-20T11:25:34Z",
+  "captured_at": "2026-12-27T06:30:22Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 220,
-  "repository_migration_file_count": 225,
-  "exact_version_matches": 220,
+  "production_applied_migration_count": 225,
+  "repository_migration_file_count": 226,
+  "exact_version_matches": 225,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": [],
+  "duplicate_local_versions": 0,
   "db_push_allowed": false,
-  "db_push_block_reason": "One local migration remains unapplied (bidirectional Telegram channel bridge); full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are still required before enabling db push.",
+  "db_push_block_reason": "The single remaining local-only migration 20261220003600_rim_telegram_channel_bridge_bidirectional has not been applied; do not use supabase db push until that separate Telegram integration is reviewed and reconciled.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1329,6 +1329,36 @@
       "name": "rim_profile_realtime_publication",
       "source_path": "supabase/migrations/20261220112534_rim_profile_realtime_publication.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20261227062836",
+      "name": "rim_market_catalogue_v1",
+      "source_path": "supabase/migrations/20261227062836_rim_market_catalogue_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261227062842",
+      "name": "rim_market_escrow_v1",
+      "source_path": "supabase/migrations/20261227062842_rim_market_escrow_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261227062847",
+      "name": "rim_market_completion_v1",
+      "source_path": "supabase/migrations/20261227062847_rim_market_completion_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261227062849",
+      "name": "rim_market_shipment_tracking_v1",
+      "source_path": "supabase/migrations/20261227062849_rim_market_shipment_tracking_v1.sql",
+      "source_status": "present"
+    },
+    {
+      "version": "20261227063022",
+      "name": "rim_market_fk_indexes_v1",
+      "source_path": "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1348,20 +1378,12 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
-    "20261220003600",
-    "20261227062000",
-    "20261227062100",
-    "20261227062200",
-    "20261227062300"
+    "20261220003600"
   ],
   "unregistered_local_migration_versions": [
-    "20261220003600",
-    "20261227062000",
-    "20261227062100",
-    "20261227062200",
-    "20261227062300"
+    "20261220003600"
   ],
-  "pending_local_migration_count": 5,
+  "pending_local_migration_count": 1,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1369,34 +1391,6 @@
       "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "source_status": "pending",
       "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
-    },
-    {
-      "version": "20261227062000",
-      "name": "rim_market_catalogue_v1",
-      "source_path": "supabase/migrations/20261227062000_rim_market_catalogue_v1.sql",
-      "source_status": "pending",
-      "reason": "RIM Market catalogue/seller/order/review schema and RPCs are promoted into the release chain; isolated PostgreSQL 17 replay and live schema preflight are complete, but this migration has not yet been applied to production."
-    },
-    {
-      "version": "20261227062100",
-      "name": "rim_market_escrow_v1",
-      "source_path": "supabase/migrations/20261227062100_rim_market_escrow_v1.sql",
-      "source_status": "pending",
-      "reason": "RIM Market Ledger escrow, cancellation and dispute settlement extend the newly created catalogue; PostgreSQL 17 lifecycle fixture passes, but this migration has not yet been applied to production."
-    },
-    {
-      "version": "20261227062200",
-      "name": "rim_market_completion_v1",
-      "source_path": "supabase/migrations/20261227062200_rim_market_completion_v1.sql",
-      "source_status": "pending",
-      "reason": "RIM Market seller inventory, per-currency dashboard and verified-review RPCs pass the production-chain PostgreSQL 17 fixture but remain unapplied to production."
-    },
-    {
-      "version": "20261227062300",
-      "name": "rim_market_shipment_tracking_v1",
-      "source_path": "supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql",
-      "source_status": "pending",
-      "reason": "RIM Market seller-provided carrier/tracking metadata and legacy RPC revocation pass the production-chain PostgreSQL 17 fixture but remain unapplied to production."
     }
   ]
 }
