@@ -504,79 +504,89 @@ export class VoiceMessageController {
       this.sending = false;
       return Err(new Error('E2E-голосовые временно отключены до развёртывания Storage RLS-защиты. Файл не загружен.'));
     }
-    const userId = String(user?.id || '');
-    const conversationId = String(conversation?.id || '');
+    const userId = String(user.id || '');
+    const conversationId = String(conversation.id || '');
+    const client = this.client;
+    const runtime = this.e2eRuntime;
+    const scopeRepository = this.e2eScopeRepository;
     let uploaded = false;
     let accepted = false;
-    let plaintextBytes = null;
-    const messageId = globalThis.crypto?.randomUUID?.();
-    if (!messageId) return Err(new Error('Безопасный генератор идентификаторов недоступен.'));
-    const path = `${userId}/${conversationId}/e2e/${messageId}.bin`;
+    let plaintextBytes: Uint8Array | null = null;
+    let messageId = '';
+    let path = '';
+
     try {
+      // Generate the secure identifier inside the guarded try/finally. A missing
+      // crypto provider must never leave the send lock stuck.
+      messageId = createClientMessageId();
+      path = userId + '/' + conversationId + '/e2e/' + messageId + '.bin';
       const isDirect = conversation.type === 'direct';
-      if ((isDirect ? !this.e2eRuntime?.sendDirect : !this.e2eRuntime?.sendGroup) ||
-          typeof this.e2eRuntime.isTransportReady !== 'function' || !this.e2eRuntime.isTransportReady() ||
-          !this.client?.storage?.from) {
+      if (!runtime || (isDirect ? typeof runtime.sendDirect !== 'function' : typeof runtime.sendGroup !== 'function') ||
+          typeof runtime.isTransportReady !== 'function' || !runtime.isTransportReady() ||
+          !client?.storage?.from) {
         throw new Error('Защищённая отправка голосовых пока недоступна: Signal Relay не готов.');
       }
+
       let protectedScope = scope;
-      let readiness = protectedScope?.readiness;
+      let readiness = protectedScope.readiness;
       if (!readiness?.transportReady && Array.isArray(readiness?.missingUserIds) &&
-          readiness.missingUserIds.length === 0 && typeof this.e2eRuntime.startIncoming === 'function') {
-        await this.e2eRuntime.startIncoming();
-        if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
-          throw new Error('Signal Relay пока не подключён.');
-        }
-        const scopeInput = conversation.type === 'direct'
+          readiness.missingUserIds.length === 0 && typeof runtime.startIncoming === 'function') {
+        await runtime.startIncoming();
+        if (!runtime.isTransportReady()) throw new Error('Signal Relay пока не подключён.');
+        if (!scopeRepository?.getScope) throw new Error('Не удалось обновить состояние E2E-группы.');
+        const scopeInput: VoiceE2EScopeInput = conversation.type === 'direct'
           ? { type: 'direct', id: conversation.id }
-          : { type: 'group', id: conversation.id, is_private: conversation.is_private };
-        const refreshed = await this.e2eScopeRepository.getScope(scopeInput, user.id);
+          : { type: 'group', id: conversation.id, is_private: conversation.is_private === true };
+        const refreshed = await scopeRepository.getScope(scopeInput, user.id);
         if (!refreshed.ok) throw refreshed.error || new Error('Не удалось обновить состояние E2E-группы.');
         protectedScope = refreshed.value;
-        if (!protectedScope?.enabled) throw new Error('E2E-режим изменился во время подготовки голосового сообщения.');
-        readiness = protectedScope?.readiness;
+        if (!protectedScope.enabled) throw new Error('E2E-режим изменился во время подготовки голосового сообщения.');
+        readiness = protectedScope.readiness;
       }
       if (!readiness?.ready && !readiness?.transportReady) {
         throw new Error(readiness?.reason || 'Участники или Signal Relay пока не готовы к защищённой отправке.');
       }
-      if (typeof this.e2eRuntime.isTransportReady === 'function' && !this.e2eRuntime.isTransportReady()) {
-        throw new Error('Signal Relay отключён. Голосовое не отправлено.');
-      }
-      if (isDirect && !protectedScope?.peerUserId) throw new Error('Не найден защищённый маршрут к собеседнику.');
-      if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope?.memberUserIds))) {
+      if (!runtime.isTransportReady()) throw new Error('Signal Relay отключён. Голосовое не отправлено.');
+      if (isDirect && !protectedScope.peerUserId) throw new Error('Не найден защищённый маршрут к собеседнику.');
+      if (!isDirect && (conversation.type !== 'group' || !Array.isArray(protectedScope.memberUserIds))) {
         throw new Error('Не подтверждён состав защищённой группы.');
       }
-      const mimeType = String(blob?.type || 'audio/webm').split(';')[0].trim().toLowerCase();
+
+      const mimeType = String(blob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
       if (!['audio/webm', 'audio/ogg', 'audio/mp4'].includes(mimeType)) {
         throw new Error('Формат голосового сообщения не поддерживается E2E.');
       }
-      if (Number(blob?.size) > E2E_MEDIA_MAX_BYTES - 16) {
+      if (Number(blob.size) > E2E_MEDIA_MAX_BYTES - 16) {
         throw new Error('Голосовое сообщение превышает лимит зашифрованного вложения.');
       }
+
       plaintextBytes = new Uint8Array(await blob.arrayBuffer());
       const encrypted = await encryptE2EMedia(plaintextBytes, {
         userId, conversationId, messageId, mimeType, maxBytes: E2E_MEDIA_MAX_BYTES - 16
       });
       plaintextBytes.fill(0);
       plaintextBytes = null;
-      const media = {
+
+      const media: VoiceEncryptedMediaDescriptor = {
         ...encrypted.descriptor,
         messageId,
         senderId: userId,
         path,
         durationSeconds: Math.max(1, Math.min(3600, Number(durationSeconds) || 1))
       };
-      const encryptedBlob = new Blob([encrypted.ciphertext], { type: 'application/octet-stream' });
+      const encryptedBlob = new Blob([encrypted.ciphertext as BlobPart], { type: 'application/octet-stream' });
       encrypted.ciphertext.fill(0);
       if (!contextIsCurrent()) throw abortForContextChange();
-      const upload = await this.client.storage.from('chat-files').upload(path, encryptedBlob, {
+
+      const upload = await client.storage.from('chat-files').upload(path, encryptedBlob, {
         contentType: 'application/octet-stream',
         upsert: false
       });
       if (upload.error) throw upload.error;
       uploaded = true;
       if (!contextIsCurrent()) throw abortForContextChange();
-      const options = {
+
+      const options: VoiceE2ESendOptions = {
         conversationId,
         scopeType: isDirect ? 'direct' : 'group',
         scopeEpoch: Number(protectedScope.scope?.e2e_epoch ?? 0),
@@ -584,41 +594,53 @@ export class VoiceMessageController {
         media
       };
       const result = isDirect
-        ? await this.e2eRuntime.sendDirect(protectedScope.peerUserId, '', options)
-        : await this.e2eRuntime.sendGroup(protectedScope.memberUserIds, '', { ...options, scopeType: 'group' });
+        ? await runtime.sendDirect!(protectedScope.peerUserId!, '', options)
+        : await runtime.sendGroup!(protectedScope.memberUserIds!, '', { ...options, scopeType: 'group' });
       accepted = true;
-      const stableId = String(result?.messageId || result?.localMessage?.messageId || `${userId}:${messageId}`);
+
+      const stableId = String(result.messageId || result.localMessage?.messageId || userId + ':' + messageId);
+      const record: VoiceMessageRecord = {
+        id: stableId,
+        conversation_id: conversationId,
+        sender_id: userId,
+        body: '',
+        created_at: new Date().toISOString(),
+        _rimE2E: true,
+        _rimEncrypted: true,
+        _rimLocalOnly: true,
+        _rimE2EMedia: media
+      };
       if (!contextIsCurrent()) {
         this.notify('Голосовое принято защищённой доставкой, но аккаунт или переписка изменились. Не отправляй его повторно.');
-        return Ok({ id: stableId, conversation_id: conversationId, sender_id: userId, body: '', created_at: new Date().toISOString(), _rimE2E: true, _rimEncrypted: true, _rimLocalOnly: true, _rimE2EMedia: media });
+        return Ok(record);
       }
-      try { await this.reloadMessages(); } catch (error) {
+      try {
+        await this.reloadMessages();
+      } catch (error) {
         this.logger?.warn?.('voice.e2e.reload.failed', { message: errorMessage(error) });
         this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
       }
-      try { this.moveChatToTop?.(conversationId, new Date().toISOString(), 'Голосовое сообщение'); } catch (error) {
+      try {
+        this.moveChatToTop?.(conversationId, record.created_at, 'Голосовое сообщение');
+      } catch (error) {
         this.logger?.warn?.('voice.e2e.moveChatToTop.failed', { message: errorMessage(error) });
       }
-      if (result?.localPersisted === false) this.notify('Голосовое отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
-      const failed = Math.max(0, Number(result?.failedRecipientCount || 0) || 0);
-      if (!isDirect && failed > 0) this.notify(`Голосовое доставлено не всем участникам: ошибок — ${failed}. Не отправляй его повторно.`);
-      return Ok({
-        id: stableId, conversation_id: conversationId, sender_id: userId, body: '',
-        created_at: new Date().toISOString(), _rimE2E: true, _rimEncrypted: true,
-        _rimLocalOnly: true, _rimE2EMedia: media
-      });
+      if (result.localPersisted === false) this.notify('Голосовое отправлено, но локальная E2E-история не сохранилась. Не отправляй его повторно.');
+      const failed = Math.max(0, Number(result.failedRecipientCount || 0) || 0);
+      if (!isDirect && failed > 0) this.notify('Голосовое доставлено не всем участникам: ошибок — ' + failed + '. Не отправляй его повторно.');
+      return Ok(record);
     } catch (error) {
-      if (uploaded && !accepted) {
+      if (uploaded && !accepted && client?.storage?.from) {
         try {
-          const cleanup = await this.client.storage.from('chat-files').remove([path]);
+          const cleanup = await client.storage.from('chat-files').remove([path]);
           if (cleanup.error) this.logger?.warn?.('voice.e2e.upload_cleanup_failed', { message: cleanup.error.message });
         } catch (cleanupError) {
           this.logger?.warn?.('voice.e2e.upload_cleanup_failed', { message: errorMessage(cleanupError) });
         }
       }
-      return Err(error instanceof Error ? error : new Error(String(error || 'E2E voice send failed.')));
+      return Err(toError(error));
     } finally {
-      plaintextBytes?.fill?.(0);
+      plaintextBytes?.fill(0);
       this.sending = false;
     }
   }
@@ -634,7 +656,7 @@ export class VoiceMessageController {
 
     const userId = String(user.id);
     const conversationId = String(conversation.id);
-    if (!['direct', 'group'].includes(conversation.type)) {
+    if (conversation.type !== 'direct' && conversation.type !== 'group') {
       return Err(new Error('Не удалось подтвердить тип переписки. Голосовое сообщение не отправлено; файл не загружен.'));
     }
     if (expectedContext && (String(expectedContext.userId) !== userId || String(expectedContext.conversationId) !== conversationId)) {
@@ -642,120 +664,138 @@ export class VoiceMessageController {
     }
     const contextIsCurrent = () => String(this.getUser?.()?.id || '') === userId
       && String(this.getActiveConversation?.()?.id || '') === conversationId;
-    const abortForContextChange = () => new Error('Аккаунт или открытая переписка изменились во время отправки голосового сообщения. Отправка остановлена.');
+    const abortForContextChange = () => new Error('Аккаунт или открытая переписка изменились во время отправки голосового сообщения.');
 
     this.sending = true;
     try {
-      if (['direct', 'group'].includes(conversation.type)) {
-        // A missing scope repository is not proof that the conversation is
-        // ordinary. Fail closed rather than uploading an unencrypted voice
-        // attachment when E2E policy cannot be checked.
-        if (typeof this.e2eScopeRepository?.getScope !== 'function') {
-          this.sending = false;
-          return Err(new Error('Не удалось проверить E2E-режим переписки. Отправка голосового заблокирована; файл не загружен.'));
-        }
-        if (conversation.type === 'group' && typeof conversation.is_private !== 'boolean') {
-          this.sending = false;
-          return Err(new Error('Не удалось подтвердить приватность группы. Голосовой файл не загружен.'));
-        }
-        const scopeInput = conversation.type === 'direct'
-          ? { type: 'direct', id: conversation.id }
-          : { type: 'group', id: conversation.id, is_private: conversation.is_private };
-        const scope = await this.e2eScopeRepository.getScope(scopeInput, user.id);
-        if (!contextIsCurrent()) { this.sending = false; return Err(abortForContextChange()); }
-        if (!scope.ok) {
-          this.sending = false;
-          return Err(scope.error || new Error('Не удалось проверить E2E-режим голосового сообщения.'));
-        }
-        if (!scope.value || typeof scope.value.enabled !== 'boolean') {
-          this.sending = false;
-          return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
-        }
-        if (scope.value.enabled) {
-          return await this.sendE2EVoice(blob, durationSeconds, {
-            user, conversation, contextIsCurrent, abortForContextChange, scope: scope.value
-          });
-        }
-        if (scope.value.pendingActivation === true) {
-          this.sending = false;
-          return Err(new Error('Переписка ожидает активации E2E. Голосовой файл не загружен.'));
-        }
+      const scopeRepository = this.e2eScopeRepository;
+      if (!scopeRepository?.getScope) {
+        return Err(new Error('Не удалось проверить E2E-режим переписки. Отправка голосового заблокирована; файл не загружен.'));
       }
-    } catch (error) {
-      this.sending = false;
-      return Err(error);
-    }
-
-    if (!contextIsCurrent()) { this.sending = false; return Err(abortForContextChange()); }
-
-    const id = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
-    const ext = String(blob.type || '').includes('mp4') ? 'm4a' : 'webm';
-    const path = `${userId}/${conversationId}/${id}.${ext}`;
-    const mime = blob.type || 'audio/webm';
-
-    try {
-      const { error: up } = await this.client.storage.from('chat-files').upload(path, blob, {
-        contentType: mime,
-        upsert: false
-      });
-      if (up) throw up;
-      if (!contextIsCurrent()) {
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
+      if (conversation.type === 'group' && typeof conversation.is_private !== 'boolean') {
+        return Err(new Error('Не удалось подтвердить приватность группы. Голосовой файл не загружен.'));
       }
 
-      const { data: msg, error: me } = await this.client
-        .from('chat_messages')
-        .insert({ conversation_id: conversationId, sender_id: userId, body: '', client_message_id: createClientMessageId() })
-        .select('id,created_at')
-        .single();
-      if (me) throw me;
-      if (!contextIsCurrent()) {
-        try { await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId); } catch { /* best-effort rollback */ }
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
+      const scopeInput: VoiceE2EScopeInput = conversation.type === 'direct'
+        ? { type: 'direct', id: conversation.id }
+        : { type: 'group', id: conversation.id, is_private: conversation.is_private === true };
+      const scope = await scopeRepository.getScope(scopeInput, user.id);
+      if (!contextIsCurrent()) return Err(abortForContextChange());
+      if (!scope.ok) return Err(scope.error || new Error('Не удалось проверить E2E-режим голосового сообщения.'));
+      if (typeof scope.value?.enabled !== 'boolean') {
+        return Err(new Error('Состояние E2E переписки не подтверждено. Голосовой файл не загружен.'));
       }
-
-      const { error: att } = await this.client.from('chat_message_attachments').insert({
-        message_id: msg.id,
-        storage_path: path,
-        file_name: `Голосовое сообщение.${ext}`,
-        mime_type: mime,
-        media_kind: 'voice',
-        byte_size: blob.size,
-        duration_seconds: durationSeconds
-      });
-      if (att) {
-        await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId);
-        await this.client.storage.from('chat-files').remove([path]);
-        throw att;
+      if (scope.value.enabled) {
+        return await this.sendE2EVoice(blob, durationSeconds, {
+          user, conversation, contextIsCurrent, abortForContextChange, scope: scope.value
+        });
       }
-      if (!contextIsCurrent()) {
-        try { await this.client.from('chat_messages').delete().eq('id', msg.id).eq('sender_id', userId); } catch { /* best-effort rollback */ }
-        await this.client.storage.from('chat-files').remove([path]);
-        return Err(abortForContextChange());
+      if (scope.value.pendingActivation === true) {
+        return Err(new Error('Переписка ожидает активации E2E. Голосовой файл не загружен.'));
       }
-
-      const { error: voice } = await this.client.from('chat_voice_messages').insert({
-        conversation_id: conversationId,
-        sender_id: userId,
-        storage_path: path,
-        duration_seconds: durationSeconds,
-        waveform: []
-      });
-      if (voice) this.logger?.warn?.('voice.metadata.insert.failed', { message: voice.message });
       if (!contextIsCurrent()) return Err(abortForContextChange());
 
-      await this.reloadMessages();
-      try {
-        this.moveChatToTop?.(conversationId, msg.created_at, 'Голосовое сообщение');
-      } catch (error) {
-        this.logger?.warn?.('voice.moveChatToTop.failed', { message: errorMessage(error) });
+      const client = this.client;
+      if (!client?.storage?.from || typeof client.from !== 'function') {
+        return Err(new Error('Хранилище голосовых сообщений недоступно. Файл не загружен.'));
       }
-      return Ok(msg);
+
+      // Generate the stable, cryptographically secure message id before any
+      // upload. Never leave an orphaned Storage object if WebCrypto is absent.
+      const clientMessageId = createClientMessageId();
+      const id = String(clientMessageId);
+      const ext = String(blob.type || '').includes('mp4') ? 'm4a' : 'webm';
+      const path = userId + '/' + conversationId + '/' + id + '.' + ext;
+      const mime = blob.type || 'audio/webm';
+      let uploaded = false;
+      let insertedMessageId: VoiceId | null = null;
+      let attachmentInserted = false;
+
+      try {
+        const { error: uploadError } = await client.storage.from('chat-files').upload(path, blob, {
+          contentType: mime,
+          upsert: false
+        });
+        if (uploadError) throw uploadError;
+        uploaded = true;
+        if (!contextIsCurrent()) throw abortForContextChange();
+
+        const { data: message, error: messageError } = await client
+          .from('chat_messages')
+          .insert({
+            conversation_id: conversationId,
+            sender_id: userId,
+            body: '',
+            client_message_id: clientMessageId
+          })
+          .select('id,created_at')
+          .single();
+        if (messageError) throw messageError;
+        if (!message?.id) throw new Error('База данных не вернула идентификатор голосового сообщения.');
+        insertedMessageId = message.id;
+        if (!contextIsCurrent()) throw abortForContextChange();
+
+        const { error: attachmentError } = await client.from('chat_message_attachments').insert({
+          message_id: message.id,
+          storage_path: path,
+          file_name: 'Голосовое сообщение.' + ext,
+          mime_type: mime,
+          media_kind: 'voice',
+          byte_size: blob.size,
+          duration_seconds: durationSeconds
+        });
+        if (attachmentError) throw attachmentError;
+        attachmentInserted = true;
+
+        const { error: voiceError } = await client.from('chat_voice_messages').insert({
+          conversation_id: conversationId,
+          sender_id: userId,
+          storage_path: path,
+          duration_seconds: durationSeconds,
+          waveform: []
+        });
+        if (voiceError) this.logger?.warn?.('voice.metadata.insert.failed', { message: voiceError.message });
+
+        // Once the message and attachment rows are committed, a later context
+        // switch or UI refresh failure must not be reported as a send failure:
+        // the user must not be encouraged to submit a duplicate.
+        if (!contextIsCurrent()) {
+          this.notify('Голосовое уже отправлено в исходную переписку. Текущий чат изменился; не отправляй его повторно.');
+          return Ok(message);
+        }
+        try {
+          await this.reloadMessages();
+        } catch (error) {
+          this.logger?.warn?.('voice.reload.failed', { message: errorMessage(error) });
+          this.notify('Голосовое уже отправлено, но обновить список сообщений не удалось. Не отправляй его повторно.');
+        }
+        try {
+          this.moveChatToTop?.(conversationId, message.created_at, 'Голосовое сообщение');
+        } catch (error) {
+          this.logger?.warn?.('voice.moveChatToTop.failed', { message: errorMessage(error) });
+        }
+        return Ok(message);
+      } catch (error) {
+        if (uploaded && !attachmentInserted) {
+          if (insertedMessageId !== null) {
+            try {
+              await client.from('chat_messages').delete().eq('id', insertedMessageId).eq('sender_id', userId);
+            } catch (cleanupError) {
+              this.logger?.warn?.('voice.message.rollback_failed', { message: errorMessage(cleanupError) });
+            }
+          }
+          try {
+            const cleanup = await client.storage.from('chat-files').remove([path]);
+            if (cleanup.error) this.logger?.warn?.('voice.upload_cleanup_failed', { message: cleanup.error.message });
+          } catch (cleanupError) {
+            this.logger?.warn?.('voice.upload_cleanup_failed', { message: errorMessage(cleanupError) });
+          }
+        }
+        throw error;
+      }
     } catch (error) {
       this.notify('Не удалось отправить голосовое: ' + errorMessage(error));
-      return Err(error);
+      return Err(toError(error));
     } finally {
       this.sending = false;
     }
@@ -772,6 +812,10 @@ export class VoiceMessageController {
     this.recorder = null;
     this.discardPreview();
   }
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 function errorMessage(error: unknown): string {
