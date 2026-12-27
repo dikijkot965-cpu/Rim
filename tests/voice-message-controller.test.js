@@ -621,7 +621,7 @@ test('normal voice send rolls back its uploaded object when message insertion fa
 
   assert.equal(result.ok, false);
   assert.equal(removed.length, 1);
-  assert.match(removed[0], /^user-1\\/conversation-1\\//);
+  assert.match(removed[0], /^user-1\/conversation-1\//);
   assert.equal(controller.sending, false);
   controller.dispose();
 });
