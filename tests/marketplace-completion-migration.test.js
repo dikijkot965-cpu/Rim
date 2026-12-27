@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const migration=await readFile(new URL('../supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql',import.meta.url),'utf8');
+const migration=await readFile(new URL('../supabase/migrations/20261227062200_rim_market_completion_v1.sql',import.meta.url),'utf8');
 const integration=await readFile(new URL('./sql/marketplace.integration.sql',import.meta.url),'utf8');
-test('completion RPC migration remains staged and never grants direct table access',()=>{
+test('completion RPC production migration never grants direct table access',()=>{
  assert.match(migration,/rim_market_seller_list_products/);
  assert.match(migration,/rim_market_seller_update_stock/);
  assert.match(migration,/rim_market_seller_dashboard/);
@@ -32,7 +32,7 @@ test('review feed is authenticated, active-product scoped and paginated',()=>{
  assert.match(migration,/reviewer_label/);
 });
 test('PostgreSQL fixture applies completion migration and checks inventory, reviews and seller metrics',()=>{
- for(const token of ['20261226120000_rim_market_completion_v1.sql','rim_market_seller_update_stock','rim_market_product_reviews','rim_market_seller_dashboard','buyer was allowed to update seller inventory']) assert.ok(integration.includes(token),'missing '+token);
+ for(const token of ['20261227062200_rim_market_completion_v1.sql','rim_market_seller_update_stock','rim_market_product_reviews','rim_market_seller_dashboard','buyer was allowed to update seller inventory']) assert.ok(integration.includes(token),'missing '+token);
 });
 
 test('order history exposes whether a completed order already has a verified review',()=>{
@@ -57,7 +57,7 @@ test('all staged completion RPC bodies use balanced dollar delimiters',()=>{
  assert.match(migration,/rim_market_product_reviews\([\s\S]*?set search_path=pg_catalog,auth,rim_private\s+as \$\$/);
 });
 
-const shipmentMigration=await readFile(new URL('../supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql',import.meta.url),'utf8');
+const shipmentMigration=await readFile(new URL('../supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql',import.meta.url),'utf8');
 test('shipment migration persists bounded tracking metadata and keeps the legacy bypass closed',()=>{
  assert.match(shipmentMigration,/add column if not exists shipping_carrier/);
  assert.match(shipmentMigration,/marketplace_order_tracking_pair/);
@@ -75,5 +75,5 @@ test('shipment migration persists bounded tracking metadata and keeps the legacy
  assert.equal(shipmentMigration.toLowerCase().split('commit;')[1].trim(),'');
 });
 test('shipment PostgreSQL fixture rejects insecure URLs and verifies idempotent tracking persistence',()=>{
- for(const token of ['20261226180000_rim_market_shipment_tracking_v1.sql','http://track.example.test/001','shipment retry was not idempotent','shipment tracking details missing from order history','authenticated\',\'public.rim_market_seller_ship_order(uuid)\',\'execute']) assert.ok(integration.includes(token),'missing '+token);
+ for(const token of ['20261227062300_rim_market_shipment_tracking_v1.sql','http://track.example.test/001','shipment retry was not idempotent','shipment tracking details missing from order history','authenticated\',\'public.rim_market_seller_ship_order(uuid)\',\'execute']) assert.ok(integration.includes(token),'missing '+token);
 });
