@@ -490,3 +490,45 @@ test('loadProfile discards a signed-avatar response after the account changes', 
   assert.match(result.error.message, /Сеанс изменился/);
   assert.deepEqual(applied, []);
 });
+
+
+test('openPublicProfile ignores an older response after a newer profile request', async () => {
+  const olderRequest = deferredProfileTest();
+  const newerRequest = deferredProfileTest();
+  const requests = [olderRequest, newerRequest];
+  let requestIndex = 0;
+  let html = '';
+  const modal = { addEventListener() {}, removeEventListener() {} };
+  const root = { querySelector: selector => selector === '.modal' ? modal : null };
+  const documentRef = {
+    getElementById: id => id === 'modalRoot' ? root : null,
+    querySelector: () => null
+  };
+  const controller = new ProfileController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: () => requests[requestIndex++].promise
+        };
+      }
+    },
+    getUser: () => ({ id: 'viewer' }),
+    documentRef,
+    showModal: value => { html = value; }
+  });
+
+  const older = controller.openPublicProfile('older-user');
+  const newer = controller.openPublicProfile('newer-user');
+  newerRequest.resolve({ data: { id: 'newer-user', username: 'newer', display_name: 'Newer profile' }, error: null });
+  const newerResult = await newer;
+  olderRequest.resolve({ data: { id: 'older-user', username: 'older', display_name: 'Older profile' }, error: null });
+  const olderResult = await older;
+
+  assert.equal(newerResult.ok, true);
+  assert.equal(olderResult.ok, false);
+  assert.match(html, /Newer profile/);
+  assert.doesNotMatch(html, /Older profile/);
+  controller.dispose();
+});

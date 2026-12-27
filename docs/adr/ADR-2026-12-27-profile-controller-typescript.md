@@ -21,10 +21,13 @@ into the private-details write.
 3. Guard profile reads with a monotonically increasing request sequence and the
    authenticated user ID. Newer reads supersede older reads.
 4. Re-check the account and disposal state after each awaited profile/private
-   details/avatar operation and before publishing state.
-5. Re-check the account before each stage of profile save so a session switch
+   details/avatar operation and before publishing state. Serialize public-profile
+   view ownership so a slower earlier lookup cannot replace a newer selection.
+5. Coalesce concurrent profile creation attempts for the same account to avoid
+   duplicate inserts under rapid or repeated initialization.
+6. Re-check the account before each stage of profile save so a session switch
    cannot continue into a private-details write or publish stale UI state.
-6. Reject a profile row whose returned ID does not match the requested user.
+7. Reject a profile row whose returned ID does not match the requested user.
 
 ## Consequences
 

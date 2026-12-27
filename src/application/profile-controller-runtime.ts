@@ -81,6 +81,7 @@ export class ProfileController {
   private previewUrl: string | null;
   private disposed: boolean;
   private profileLoadSequence: number;
+  private publicProfileSequence: number;
   private handleModalAction: (event: any) => void;
 
   constructor({
@@ -114,6 +115,7 @@ export class ProfileController {
     this.previewUrl = null;
     this.disposed = false;
     this.profileLoadSequence = 0;
+    this.publicProfileSequence = 0;
     this.handleModalAction = (event: any) => {
       const button = event.target?.closest?.('[data-rim-profile-action]');
       if (!button) return;
@@ -353,22 +355,25 @@ export class ProfileController {
     const id = String((profileId as any)?.id || profileId || '').trim();
     if (!id) return Err(new Error('Не указан пользователь.'));
     if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
+    const sequence = ++this.publicProfileSequence;
+    const isCurrent = () => !this.disposed && this.publicProfileSequence === sequence;
     try {
       const { data, error } = await this.client.from('profiles')
         .select('id,username,display_name,avatar_url,avatar_path,bio,member_number,created_at,name_color')
         .eq('id', id)
         .maybeSingle();
-      if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
+      if (!isCurrent()) return Err(new Error('Запрос публичного профиля устарел.'));
       if (error) return Err(error);
       if (!data) return Err(new Error('Пользователь не найден.'));
       let avatar = data.avatar_url || '';
       if (data.avatar_path) {
         try {
           const { data: signed } = await this.client.storage.from('avatars').createSignedUrl(data.avatar_path, 3600);
-          if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
+          if (!isCurrent()) return Err(new Error('Запрос публичного профиля устарел.'));
           if (signed?.signedUrl) avatar = signed.signedUrl;
         } catch { /* public profile remains readable without avatar */ }
       }
+      if (!isCurrent()) return Err(new Error('Запрос публичного профиля устарел.'));
       const name = data.display_name || data.username || 'Пользователь RIM';
       const created = data.created_at ? new Date(data.created_at).toLocaleDateString('ru-RU', { year:'numeric', month:'long' }) : '';
       const avatarMarkup = avatar
@@ -429,6 +434,7 @@ export class ProfileController {
       }
       return Ok(data);
     } catch (error) {
+      if (!isCurrent()) return Err(new Error('Запрос публичного профиля устарел.'));
       this.notify(error instanceof Error ? error.message : String(error || 'Не удалось открыть профиль пользователя.'));
       return Err(error);
     }
@@ -437,6 +443,7 @@ export class ProfileController {
   dispose() {
     this.disposed = true;
     this.profileLoadSequence += 1;
+    this.publicProfileSequence += 1;
     this.ensureInFlight.clear();
     this.boundModal?.removeEventListener?.('click', this.handleModalAction);
     this.boundModal = null;
