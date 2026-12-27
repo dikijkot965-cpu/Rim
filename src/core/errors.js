@@ -1,4 +1,7 @@
 class RimError extends Error {
+  code;
+  retryable;
+  correlationId;
   constructor(code, message, options = {}) {
     super(message, options);
     this.name = "RimError";
@@ -10,7 +13,11 @@ class RimError extends Error {
 function normalizeError(error, correlationId) {
   if (error instanceof RimError) return error;
   const details = error;
-  return new RimError(details?.code || "UNEXPECTED", String(details?.message || "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430"), { cause: error, correlationId });
+  return new RimError(
+    details?.code || "UNEXPECTED",
+    String(details?.message || "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430"),
+    { cause: error, correlationId }
+  );
 }
 export {
   RimError,
