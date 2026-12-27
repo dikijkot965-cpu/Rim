@@ -3,6 +3,7 @@
 - Apply the catalogue, Ledger escrow/dispute, seller inventory/review, shipment tracking and foreign-key index migrations to the connected RIM production database.
 - Make the PostgreSQL 17 marketplace fixture replay the exact production migration files; reconcile the repository ledger to 225 applied versions and one remaining Telegram migration.
 - Verify RLS on all six marketplace tables, no direct browser-role table grants, authenticated-only RPC execution, age-restriction guards and all 12 marketplace FK support indexes.
+- Align Cloudflare Workers Builds with the real production Worker: run `npm run build:cloudflare`, deploy with pinned `npm run deploy:wrangler`, and set the Wrangler script name to `rim`.
 - Keep external payments and carrier verification explicitly out of scope; Market checkout uses internal Ledger units only. No fake sellers, listings, orders or balances are seeded.
 
 ## Unreleased — RIM Market completion and direct Tools entry
