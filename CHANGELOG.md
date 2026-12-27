@@ -1,3 +1,7 @@
+## Unreleased
+
+- Security: require an explicit ordinary-conversation record before reading the encrypted offline message cache. ID-only reads are rejected so a stale cache entry cannot be displayed after a conversation changes to secret/E2E mode. Added regression tests proving rejected reads do not access IndexedDB.
+
 ## Unreleased — TypeScript financial accounts and holds
 
 - Move account normalization, normal-side balance calculation, active-hold reservation, overdraft-aware spend checks and one-way hold transitions to TypeScript-owned source.
