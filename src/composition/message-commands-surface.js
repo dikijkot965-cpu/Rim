@@ -49,7 +49,8 @@ export function bindMessageCommandsSurface({
   lifecycle,
   documentRef = globalThis.document,
   windowRef = globalThis.window,
-  setReplyTarget = () => {}
+  setReplyTarget = () => {},
+  replyTargets: sharedReplyTargets = null
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
@@ -361,17 +362,18 @@ export function bindMessageCommandsSurface({
     return result;
   };
 
-  const replyTargets = new ReplyTargetController({
+  const replyTargets = sharedReplyTargets || new ReplyTargetController({
     getMessages,
     setReplyTarget,
     logger
   });
-  container?.value?.('replyTargets', replyTargets);
+  if (!sharedReplyTargets) {
+    container?.value?.('replyTargets', replyTargets);
+    lifecycle?.add?.(() => replyTargets.dispose?.());
+  }
   win.setReply = id => replyTargets.setReply(id);
   win.cancelReply = () => replyTargets.cancel();
-  lifecycle?.add?.(() => {
-    replyTargets.dispose?.();
-  });
+  // Shared reply targets are owned and disposed by the timeline surface.
 
   const resolveMessageById = id => {
     const rows = getMessages?.() || [];

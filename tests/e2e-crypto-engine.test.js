@@ -21,7 +21,7 @@ test('RIM E2E rejects altered ciphertext and wrong conversation context', async 
   const alice = await engine.createIdentity(); const bob = await engine.createIdentity();
   const payload = await engine.encryptDirectMessage('private', { senderIdentity: alice, recipientPublicKey: bob.publicKey, conversationId: 'c1', senderId: 'a', recipientId: 'b', messageId: 'm1' });
   await assert.rejects(() => engine.decryptDirectMessage(payload, { identity: bob, userId: 'b', conversationId: 'c2', senderId: 'a', recipientId: 'b', messageId: 'm1' }));
-  const altered = structuredClone(payload); altered.envelopes.b.ct = altered.envelopes.b.ct.slice(0, -2) + 'AA';
+  const altered = structuredClone(payload); const alteredCiphertext = Buffer.from(altered.envelopes.b.ct, 'base64url'); alteredCiphertext[0] ^= 0x01; altered.envelopes.b.ct = alteredCiphertext.toString('base64url');
   await assert.rejects(() => engine.decryptDirectMessage(altered, { identity: bob, userId: 'b', conversationId: 'c1', senderId: 'a', recipientId: 'b', messageId: 'm1' }));
 });
 

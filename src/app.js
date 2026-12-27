@@ -280,7 +280,7 @@ const imperialCabinet = shellSurface.imperialCabinet;
 const searchController = shellSurface.searchController;
 
 // Composition: chat info + pinned messages ownership.
-bindChatAudience({
+const chatAudience = bindChatAudience({
   client: legacy.db,
   getUser: legacy.getUser,
   getActiveConversation: legacy.getActiveConversation,
@@ -294,6 +294,7 @@ bindChatAudience({
   lifecycle,
   windowRef: window
 });
+const pinnedMessages = chatAudience.pinnedMessages;
 
 const settingsSurface = bindSettingsSurface({
   client: legacy.db,
@@ -763,6 +764,7 @@ const loadAndMarkActiveTimeline = timelineSurface.loadAndMarkActiveTimeline;
 
 const messageCommandsSurface = bindMessageCommandsSurface({
   messageRepository,
+  replyTargets,
   e2eScopeRepository: container.get('e2eScopeRepository'),
   e2eRuntime: e2eSignalRuntime,
   e2eEncryptedMediaStorageEnabled: globalThis.__RIM_CONFIG__?.e2eEncryptedMediaStorageEnabled !== false,
@@ -814,6 +816,7 @@ lifecycle.add(() => unsubscribeTimelineAuth?.());
 
 const chatRuntime = bindChatRuntimeSurface({
   client: legacy.db,
+  pinnedMessages,
   e2eScopeRepository,
   e2eRuntime: e2eSignalRuntime,
   e2eEncryptedMediaStorageEnabled: globalThis.__RIM_CONFIG__?.e2eEncryptedMediaStorageEnabled !== false,
