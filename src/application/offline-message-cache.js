@@ -78,8 +78,13 @@ export class OfflineMessageCache {
   }
 
   async read(userId, conversation) {
-    const conversationId = typeof conversation === 'string' ? conversation : conversation?.id;
-    if (!userId || !conversationId || (typeof conversation === 'object' && !isPlainConversation(conversation))) return [];
+    // A conversation ID alone is not sufficient authorization to read this
+    // cache: the caller must prove that the current conversation is ordinary
+    // (non-E2E). This prevents stale plaintext cache entries from being
+    // surfaced if a conversation changes its security mode.
+    if (!userId || !isPlainConversation(conversation)) return [];
+    const conversationId = conversation.id;
+    if (!conversationId) return [];
     let db;
     try {
       db = await openDatabase(this.indexedDB);
