@@ -18,7 +18,7 @@ export class TabbarController {
   private readonly window: TabbarWindow;
   private readonly observerFactory: typeof MutationObserver | undefined;
   private observer: MutationObserver | null = null;
-  private timers: number[] = [];
+  private timers: ReturnType<typeof setTimeout>[] = [];
   private styleEl: HTMLStyleElement | null = null;
   private started = false;
   private readonly onLoad = (): void => { this.install(); };

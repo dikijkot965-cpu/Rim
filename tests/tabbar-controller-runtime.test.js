@@ -67,7 +67,7 @@ function createHarness() {
     removeEventListener(type, handler) { if (type === 'load' && loadHandler === handler) loadHandler = null; },
     openMorePage() {}, openToolsPage() {}
   };
-  return { doc, win, bar, children, timeouts, get disconnected() { return disconnected; }, get loadHandler() { return loadHandler; } };
+  return { doc, win, bar, children, timeouts, observerFactory: h.observerFactory, get disconnected() { return disconnected; }, get loadHandler() { return loadHandler; } };
 }
 
 test('tabbar start is idempotent and dispose releases lifecycle resources', () => {
