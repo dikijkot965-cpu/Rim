@@ -64,3 +64,26 @@ test('matching rejects invalid timestamps and cross-currency batches',()=>{
  const luna=order('luna','sell','v',1,1);
  assert.throws(()=>matchLimitOrders([usd],[luna],{asOf:'2027-01-02T00:00:00.000Z'}),/quote currencies/);
 });
+
+test('equal-time price priority is deterministic by order ID and matching never mutates inputs', () => {
+  const first = order('a-buy', 'buy', 'buyer-a', 120, 5, '2027-01-01T10:00:00.000Z');
+  const second = order('z-buy', 'buy', 'buyer-z', 120, 5, '2027-01-01T10:00:00.000Z');
+  const sell = order('sell', 'sell', 'seller', 100, 7, '2027-01-01T09:00:00.000Z');
+  const result = matchLimitOrders([second, first], [sell], { asOf: '2027-01-01T10:01:00.000Z' });
+  assert.equal(result.fills[0].buyOrderId, 'a-buy');
+  assert.equal(result.fills[0].quantityUnits, 5n);
+  assert.equal(first.quantityUnits, 5n);
+  assert.equal(second.quantityUnits, 5n);
+  assert.equal(sell.quantityUnits, 7n);
+  assert.equal(Object.isFrozen(result), true);
+  assert.equal(Object.isFrozen(result.fills), true);
+});
+
+test('equal-time self-trade prevention uses the deterministic ID tie-breaker', () => {
+  const buy = order('a-buy', 'buy', 'same-owner', 120, 2, '2027-01-01T10:00:00.000Z');
+  const sell = order('z-sell', 'sell', 'same-owner', 90, 2, '2027-01-01T10:00:00.000Z');
+  const result = matchLimitOrders([buy], [sell], { asOf: '2027-01-01T10:01:00.000Z' });
+  assert.equal(result.fills.length, 0);
+  assert.equal(result.selfTradePreventions[0].cancelledOrderId, 'z-sell');
+  assert.equal(result.selfTradePreventions[0].olderOrderId, 'a-buy');
+});

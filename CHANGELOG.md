@@ -1,3 +1,10 @@
+## Unreleased — TypeScript exchange order book
+
+- Move limit-order validation and deterministic price-time matching to TypeScript-owned source.
+- Define explicit order, fill, self-trade prevention and match-result contracts.
+- Add deterministic equal-time ID tie-break and input-immutability regression coverage.
+- Preserve resting-order execution price, expiry handling and self-trade prevention; no funds reservation, settlement or persistence behavior added.
+
 ## Unreleased — TypeScript deposit and loan domain
 
 - Move deposit and loan product validation, maturity calculations, amortization schedules and repayment allocation to TypeScript-owned source.
