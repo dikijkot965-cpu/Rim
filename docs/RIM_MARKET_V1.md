@@ -1,5 +1,10 @@
 # RIM Market v1 — staged implementation
 
+
+## Seller-provided shipment tracking
+
+The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the staged migration. The migration remains under `supabase/archive/unapplied` until the marketplace rollout gate is approved.
+
 ## Delivered in this iteration
 
 - Seller registration with administrator approval/suspension.
@@ -27,7 +32,7 @@
 
 Base migration: `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`. Escrow extension: `supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql`.
 
-It is deliberately staged outside `supabase/migrations`. The base catalogue v1 has an isolated PostgreSQL 17 integration fixture; the escrow extension is now added to that fixture and must pass a fresh replay before rollout. The live RIM schema was inspected for Ledger table columns, hold statuses, transaction constraints and RPC signatures. No production DDL has been applied. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation, buyer cancellation, dispute opening and seller response, plus an admin dispute queue and resolution controls. This is an MVP surface, not a finished marketplace: product detail pages, multi-item cart, seller analytics, shipping-provider integration, automated dispute SLA/queue staffing, delivery-provider verification and production deployment remain incomplete.
+It is deliberately staged outside `supabase/migrations`. The base catalogue v1 has an isolated PostgreSQL 17 integration fixture; the escrow extension is now added to that fixture and must pass a fresh replay before rollout. The live RIM schema was inspected for Ledger table columns, hold statuses, transaction constraints and RPC signatures. No production DDL has been applied. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation, buyer cancellation, dispute opening and seller response, plus an admin dispute queue and resolution controls. The workspace now includes product detail/review discovery, seller inventory controls and seller performance summaries. This remains an internal-Ledger MVP, not a production marketplace: multi-item cart, external payment and shipping providers, delivery-provider verification, product questions/returns, automated dispute SLA/queue staffing and production deployment remain incomplete. The completion RPCs are staged in supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql and must pass the complete isolated PostgreSQL 17 replay and live schema/RLS/function parity review before rollout.
 
 ## Verification
 
@@ -37,4 +42,4 @@ Run the marketplace service contract tests with:
 node --test tests/marketplace-service.test.js
 ```
 
-The PostgreSQL 17 integration fixture passed on main commit `b4914c23`, covering seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
+The base catalogue and escrow fixture previously passed on main commit `b4914c23`, covering seller approval, product moderation, checkout, insufficient funds, idempotency, stock changes, order transitions, review eligibility and RPC ACLs. PR #115 adds the completion migration and extends the same disposable PostgreSQL 17 fixture with seller inventory authorization, seller dashboard aggregates, public-safe review discovery and review state in private order history. The updated CI run is the acceptance gate for those additions; no passing result is claimed until GitHub reports it. Concurrency stress, rollback fault injection and live schema parity remain additional rollout gates.
