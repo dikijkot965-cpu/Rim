@@ -1,3 +1,11 @@
+## Unreleased — TypeScript FeedPostCommandService migration
+
+- Make FeedPostCommandService TypeScript-owned while retaining the existing JavaScript ESM import path and Supabase/Storage contracts.
+- Add strict composer, account, media-item, logger and publication-result contracts; reject non-finite, empty and oversized files and honor the configured per-file byte limit in validation messages.
+- Preserve account-switch cancellation, upload-attempt-scoped media compensation and post-commit UI-effect isolation.
+- Add compile-time API coverage and run feed publisher regressions against both committed and generated JavaScript runtimes.
+- No database schema, RLS policy, E2E protocol or cryptographic behavior changes.
+
 ## Unreleased — RIM Market production activation
 
 - Apply the catalogue, Ledger escrow/dispute, seller inventory/review, shipment tracking and foreign-key index migrations to the connected RIM production database.
