@@ -1,9 +1,9 @@
-## Unreleased — TypeScript core Result contract migration
+## Unreleased — TypeScript domain validation migration
 
-- Make the shared immutable Result helpers TypeScript-owned with explicit discriminated-union and Supabase response contracts.
-- Preserve the existing Ok, Err and fromSupabase runtime shape and ESM import surface.
-- Add compile-time API checks and runtime coverage for result immutability, null data and original error identity.
-- No database schema, RLS policy, E2E protocol or network behavior changes.
+- Move authentication credential validation and username normalization/validation to TypeScript-owned modules.
+- Introduce discriminated validation result types and explicit input contracts while preserving JavaScript runtime behavior and Russian validation messages.
+- Add compile-time positive/negative contract tests and username runtime regression coverage.
+- Preserve optional registration-confirmation semantics; passwords are not trimmed or transformed.
 
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 
