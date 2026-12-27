@@ -25,6 +25,10 @@ on:
       - 'supabase/archive/unapplied/20261215120000_rim_luna_currency_code_normalization.sql'
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
       - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
+      - 'supabase/migrations/20261227062000_rim_market_catalogue_v1.sql'
+      - 'supabase/migrations/20261227062100_rim_market_escrow_v1.sql'
+      - 'supabase/migrations/20261227062200_rim_market_completion_v1.sql'
+      - 'supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql'
       - 'supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql'
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
@@ -80,6 +84,10 @@ on:
       - 'supabase/archive/unapplied/20261215120000_rim_luna_currency_code_normalization.sql'
       - 'supabase/archive/unapplied/20261219120000_rim_market_v1.sql'
       - 'supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql'
+      - 'supabase/migrations/20261227062000_rim_market_catalogue_v1.sql'
+      - 'supabase/migrations/20261227062100_rim_market_escrow_v1.sql'
+      - 'supabase/migrations/20261227062200_rim_market_completion_v1.sql'
+      - 'supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql'
       - 'supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql'
       - 'supabase/migrations/20261209024610_rim_financial_core_v1.sql'
       - 'supabase/migrations/20261209043314_rim_exchange_v1.sql'
@@ -145,10 +153,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Verify staged Market and username marketplace migrations plus PostgreSQL fixtures are present
+      - name: Verify Market release migrations, archived source snapshots and PostgreSQL fixtures are present
         run: |
           test -s supabase/archive/unapplied/20261219120000_rim_market_v1.sql
           test -s supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+          test -s supabase/migrations/20261227062000_rim_market_catalogue_v1.sql
+          test -s supabase/migrations/20261227062100_rim_market_escrow_v1.sql
+          test -s supabase/migrations/20261227062200_rim_market_completion_v1.sql
+          test -s supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql
+          grep -q "rim_market_seller_update_stock" supabase/migrations/20261227062200_rim_market_completion_v1.sql
+          grep -q "rim_market_seller_ship_order_with_tracking" supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql
           grep -q "rim_market_admin_resolve_dispute" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           grep -q "settle_marketplace_escrow" supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
           test -s supabase/archive/unapplied/20261220160000_rim_username_market_v1.sql

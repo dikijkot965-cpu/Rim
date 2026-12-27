@@ -1,6 +1,6 @@
 # ADR-0007 — RIM Market v1 seller and review workflows
 
-- Status: Implemented in an integration branch; database rollout remains staged.
+- Status: Implemented in main; production migration chain promoted, pending Supabase application.
 - Date: 2026-12-26
 
 ## Context
@@ -16,14 +16,14 @@ The marketplace tables are private and are not directly readable or writable by 
 3. Expose seller metrics as counts and settled totals grouped by currency. Never add amounts across currencies.
 4. Expose review rows only for active products. Reviewer labels are bounded public display names/usernames, not account identifiers or private profile fields.
 5. Extend private order history with the existing review ID so the UI can suppress duplicate review forms; the unique order constraint remains the final enforcement.
-6. Keep the completion SQL migration under `supabase/archive/unapplied` until the complete disposable PostgreSQL 17 replay and live schema/RLS/function parity review pass.
+6. Promote the complete catalogue, escrow, completion and shipment chain into `supabase/migrations`; keep the original staged source copies for provenance. Apply only after PostgreSQL 17 replay and live schema/RLS/function parity pass.
 
 ## Consequences
 
 - Product detail, review discovery, seller inventory and seller dashboard can be delivered without granting direct access to private marketplace tables.
 - Seller inventory changes are serialized by PostgreSQL row updates and do not bypass the checkout's existing stock lock.
 - Per-currency revenue remains arithmetically meaningful.
-- The migration is not production-ready solely because unit tests pass; the full staged migration chain and live schema parity remain release gates.
+- The production migration chain is replayed by the isolated PostgreSQL 17 fixture. Live schema/RLS/function parity has been inspected; Supabase application and post-deploy RPC checks remain the final activation gate.
 
 ## Deferred
 
