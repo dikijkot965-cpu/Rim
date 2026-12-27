@@ -3,12 +3,12 @@
   "captured_at": "2026-12-20T11:25:34Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 220,
-  "repository_migration_file_count": 221,
+  "repository_migration_file_count": 222,
   "exact_version_matches": 220,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "One local migration remains unapplied (bidirectional Telegram channel bridge); full live-schema diff, local migration replay, and function/RLS/policy equivalence checks are still required before enabling db push.",
+  "db_push_block_reason": "Two local migrations remain unapplied (bidirectional Telegram channel bridge and channel daily analytics); full live-schema diff, isolated migration replay, RLS/policy equivalence and integration checks are required before enabling db push.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1348,12 +1348,14 @@
     "note": "Executable statement text recovered; original source comments and formatting were not retained by Supabase."
   },
   "unregistered_local_versions": [
-    "20261220003600"
+    "20261220003600",
+    "20261227183000"
   ],
   "unregistered_local_migration_versions": [
-    "20261220003600"
+    "20261220003600",
+    "20261227183000"
   ],
-  "pending_local_migration_count": 1,
+  "pending_local_migration_count": 2,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1361,6 +1363,13 @@
       "source_path": "supabase/migrations/20261220003600_rim_telegram_channel_bridge_bidirectional.sql",
       "source_status": "pending",
       "reason": "Bidirectional Telegram channel delivery ledger and service-role RPCs are present in main but not applied to production; isolated replay and edge-function delivery integration checks are required."
+    },
+    {
+      "version": "20261227183000",
+      "name": "rim_channel_daily_analytics_v1",
+      "source_path": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
+      "source_status": "pending",
+      "reason": "Channel daily analytics aggregate and trigger migration is staged locally but not applied to production; SQL replay, RLS verification and live channel event checks are required before deployment."
     }
   ]
 }
