@@ -1,7 +1,3 @@
-/**
- * Pure double-entry journal invariants. Persistence, authorization and locking
- * are server responsibilities and are intentionally not implemented here.
- */
 import { normalizeCurrencyCode, toMinorUnits } from './money.js';
 
 const requiredText=(value,label,max=160)=>{
@@ -10,7 +6,7 @@ const requiredText=(value,label,max=160)=>{
  return text;
 };
 
-export function createJournal({transactionId,idempotencyKey,reference=null,description='',entries}) {
+function createJournal({transactionId,idempotencyKey,reference=null,description='',entries}) {
  const id=requiredText(transactionId,'Transaction ID');
  const key=requiredText(idempotencyKey,'Idempotency key');
  if(!Array.isArray(entries)||entries.length<2) throw new TypeError('A journal needs at least two entries.');
@@ -38,8 +34,7 @@ export function createJournal({transactionId,idempotencyKey,reference=null,descr
  });
 }
 
-/** Debit sender liability; credit recipient and optional fee-revenue account. */
-export function createTransferJournal({
+function createTransferJournal({
  transactionId,idempotencyKey,fromAccountId,toAccountId,currencyCode,
  amountMinorUnits,feeMinorUnits=0n,feeAccountId=null,reference=null,description='Internal transfer'
 }) {
@@ -62,7 +57,7 @@ export function createTransferJournal({
  return createJournal({transactionId,idempotencyKey,reference,description,entries});
 }
 
-export function serializeJournal(journal) {
+function serializeJournal(journal) {
  const value=createJournal(journal);
  return {
   transactionId:value.transactionId,idempotencyKey:value.idempotencyKey,
@@ -70,3 +65,9 @@ export function serializeJournal(journal) {
   entries:value.entries.map(entry=>({...entry,amountMinorUnits:entry.amountMinorUnits.toString()}))
  };
 }
+
+export {
+  createJournal,
+  createTransferJournal,
+  serializeJournal
+};
