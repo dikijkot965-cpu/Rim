@@ -205,7 +205,8 @@ export class AppBootstrapController {
   isCurrentUser(userId: string): boolean {
     if (this.disposed) return false;
     const activeUser = this.getUser?.();
-    return Boolean(activeUser) && String(activeUser.id || activeUser.user_id || '') === userId;
+    if (!activeUser) return false;
+    return String(activeUser.id || activeUser.user_id || '') === userId;
   }
 
   bindGlobals(): void {
