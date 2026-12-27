@@ -107,8 +107,8 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 
 test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
-  assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /active === 'about'\) content = `\$\{profileDetailsHtml\}`/);
+  assert.match(controller, /active !== 'posts' \? tabHtml : ''/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
@@ -131,7 +131,8 @@ test('channel information is not overloaded with duplicate administration shortc
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /const sectionTabs = active !== 'posts' \? tabHtml : ''/);
+  assert.match(controller, /active === 'about'\) content = `\$\{profileDetailsHtml\}`/);
 });
 
 test('all supported account themes map to a channel palette and composer stays one line', () => {
@@ -170,4 +171,37 @@ test('channel posts use the upstream Telegram incoming-bubble geometry, not full
   assert.match(postRule[1], /background:\s*var\(--rim-tg-bubble\)\s*!important/);
   assert.match(postRule[1], /border-radius:\s*15px\s*!important/);
   assert.match(css, /#rimChannelFull \.rim-cf-post-list\s*\{[^}]*align-items:\s*flex-start\s*!important/);
+});
+
+
+test('channel analytics and administration tabs are reachable from the information entry point', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /active === 'about'\) content = `\$\{profileDetailsHtml\}`/);
+  assert.match(controller, /const sectionTabs = active !== 'posts' \? tabHtml : ''/);
+  for (const tab of ['stats', 'management', 'members', 'admins', 'requests', 'scheduled', 'audit']) {
+    assert.match(controller, new RegExp('key: "' + tab + '"'));
+  }
+  assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
+});
+
+test('channel post and reaction popovers are dismissible by outside click and Escape', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /#closePostPopovers\(\)/);
+  assert.match(controller, /event\.key === 'Escape'[\s\S]{0,500}#closePostPopovers\(\)/);
+  assert.match(controller, /menu\.hidden = wasOpen/);
+  assert.match(controller, /picker\.hidden = wasOpen/);
+  assert.match(css, /#rimChannelFull \.rim-cf-post-context\[hidden\][\s\S]*display:none!important/);
+  assert.match(css, /#rimChannelFull \.rim-cf-reaction-picker\[hidden\][\s\S]*display:none!important/);
+});
+
+test('the chat create FAB is absent while a full channel is open', () => {
+  assert.match(css, /#app\.rim-channel-focus \.rim-create-fab[\s\S]*display:none!important/);
+  assert.match(css, /#app\.rim-channel-focus \.rim-create-handle[\s\S]*display:none!important/);
+});
+
+test('all six RIM theme palettes are scoped directly to the channel overlay', () => {
+  for (const theme of ['imperial','light','dark','halloween','halloween-imperial','new-year']) {
+    assert.ok(css.includes('body[data-theme="' + theme + '"] #rimChannelFull'), 'Channel overlay does not bind theme ' + theme);
+  }
+  assert.match(html, /rim-channel-tweb-exact\.css\?v=20261227-tweb-visual-12/);
 });
