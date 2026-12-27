@@ -1707,7 +1707,7 @@
     "merge_commit": "2e702551260966aba61d9130f1c08500ea5146f3"
   },
   "iteration_274": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_banking_operations": "Move credit affordability, payment calendar, reserve requirements, refinancing capacity, treasury bond cashflows, exchange fees, dividend allocation, interbank netting, bank risk metrics, deposit settlement and loan late-fee rules to TypeScript-owned source. Define explicit inputs, immutable results, reason/status/warning unions and bank/deposit product integration contracts. Review also found and fixed an early-withdrawal settlement bug: optional deposit product defaults are now normalized before reading the penalty basis points, so an allowed early withdrawal with omitted penalty correctly uses the product default of zero instead of attempting BigInt(undefined).",
     "source": "src/domain/banking-operations.ts",
     "runtime": "src/domain/banking-operations.js",
@@ -1717,6 +1717,7 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-banking-operations-typescript.md",
     "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit arithmetic, half-even rounding, deterministic dividend allocation, zero-sum interbank netting, UTC cashflow dates and complete-24-hour deposit accrual. No SQL, RLS, ledger RPC, settlement service or persisted schema changes.",
-    "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "8bca23cd77a26207798f705fbdcdcfa8ace950b8"
   }
 }
