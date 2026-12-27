@@ -1632,7 +1632,7 @@
     "merge_commit": "e6d94998696145913a533f30eb47430d34c34fa7"
   },
   "iteration_269": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_html_escaping": "Moved the canonical HTML escaping helpers to a strict TypeScript-owned module. Kept the existing JavaScript ESM path and helper names. Added explicit unknown-input contracts, immutable entity mapping and JavaScript string escaping for U+2028/U+2029 line terminators, in addition to the existing script-closing-tag protection.",
     "source": "src/core/html.ts",
     "runtime": "src/core/html.js",
@@ -1643,6 +1643,21 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-html-escaping-typescript.md",
     "compatibility": "Existing JavaScript import path and public helper signatures remain unchanged. No DOM rendering callsites, auth, database, RLS or E2E protocol changed.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "867145a3d1fca12e8719dd10820b276cf8e988f8"
+  },
+  "iteration_270": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_recovery_phrase": "Move the RIM-specific 12/24-word recovery phrase implementation to TypeScript-owned source with explicit Crypto, word-count, input and return contracts. Preserve both custom non-BIP39 encodings and existing SHA-256 checksum formats. Add runtime round-trip, tamper rejection, dictionary cardinality, crypto-unavailable and invalid-format tests.",
+    "source": "src/domain/recovery-phrase.ts",
+    "runtime": "src/domain/recovery-phrase.js",
+    "tests": [
+      "tests/recovery-phrase.test.js",
+      "tests/recovery-codes-security.test.js",
+      "tests/types/recovery-phrase.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-recovery-phrase-typescript.md",
+    "compatibility": "Preserve the RIM-specific 12-word and 24-word formats, dictionary ordering, entropy lengths, checksum rules, error text and existing JavaScript ESM import path. No recovery Edge Function, HMAC/KDF, auth, database, RLS or Signal protocol changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }
