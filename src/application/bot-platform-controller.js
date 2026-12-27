@@ -222,7 +222,7 @@ RIM.onMessage(async update => {
     if(button.dataset.botAction==='editor-back'){ if(!await this.#saveEditor())return; await this.open(); return; }
     if(button.dataset.botAction==='editor'){ const data=await this.#invoke({action:'list'}); if(viewEpoch!==this.viewEpoch)return; const bot=(data.bots||[]).find(item=>String(item.id)===String(button.dataset.botId)); if(bot){try{await this.#editorTemplate(bot);}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось открыть проект: '+(error.message||''));}} return; }
     if(button.dataset.botAction==='editor-save'){ await this.#saveEditor({snapshot:true}); return; }
-    if(button.dataset.botAction==='editor-new-file'){const path=this.document.defaultView.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');await this.#renderProjectFiles();const editor=this.root.querySelector('[data-bot-code-editor]');editor.value='// Новый файл бота\n';this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){this.notify(error.message||'Не удалось создать файл');}return;}
+    if(button.dataset.botAction==='editor-new-file'){const path=this.document.defaultView.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');if(viewEpoch!==this.viewEpoch)return;await this.#renderProjectFiles(viewEpoch);if(viewEpoch!==this.viewEpoch)return;const editor=this.root?.querySelector('[data-bot-code-editor]');if(!editor)return;editor.value='// Новый файл бота\n';this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){if(viewEpoch===this.viewEpoch)this.notify(error.message||'Не удалось создать файл');}return;}
     if(button.dataset.botAction==='editor-stop'){const bot=this.selectedBot;if(!bot)return;const {error}=await this.client.rpc('rim_bot_request_runtime',{p_bot_id:bot.id,p_desired_state:'stopped'});if(viewEpoch!==this.viewEpoch||bot!==this.selectedBot)return;if(error)this.notify('Не удалось остановить: '+error.message);else this.#setEditorStatus('Остановка запрошена.');return;}
     if(button.dataset.botAction==='editor-run'){ 
       const project=this.project, bot=this.selectedBot;
@@ -242,24 +242,25 @@ RIM.onMessage(async update => {
       const project=this.project, bot=this.selectedBot;
       if(!project||!bot||!await this.#saveEditor())return;
       if(viewEpoch!==this.viewEpoch||project!==this.project||bot!==this.selectedBot)return;
-      const path=button.dataset.botFile;const {data}=await this.client.from('rim_bot_project_files').select('content').eq('project_id',project.id).eq('path',path).maybeSingle();
+      const path=button.dataset.botFile;const {data,error}=await this.client.from('rim_bot_project_files').select('content').eq('project_id',project.id).eq('path',path).maybeSingle();
       if(viewEpoch!==this.viewEpoch||project!==this.project||bot!==this.selectedBot)return;
+      if(error){this.notify('Не удалось открыть файл: '+error.message);return;}
       const editor=this.root.querySelector('[data-bot-code-editor]');if(editor&&data){editor.value=data.content;this.root.dataset.activeFile=path;this.#setEditorStatus(`Открыт файл ${path}`);}return;
     }
     if(button.dataset.botAction==='editor-download'){ this.#downloadEditorCode(); return; }
     if(button.dataset.botAction==='editor-copy'){ const code=this.root?.querySelector?.('[data-bot-code-editor]')?.value||''; try{await this.document.defaultView.navigator.clipboard.writeText(code);this.notify('Код скопирован.');}catch{this.notify('Не удалось скопировать код.');} return; }
-    if(button.dataset.botAction==='refresh')await this.refresh();
+    if(button.dataset.botAction==='refresh')await this.refresh(viewEpoch);
     if(button.dataset.botAction==='copy-token'){
       const token=this.root?.querySelector('.rim-bot-token-result')?.dataset.token;if(!token)return;
       try{await this.document.defaultView.navigator.clipboard.writeText(token);this.notify('Токен скопирован. Сохрани его — он больше не будет показан.');}catch{this.notify('Не удалось скопировать токен.');}
     }
     if(button.dataset.botAction==='rotate'){
       if(!this.document.defaultView.confirm('Старый токен немедленно перестанет работать. Продолжить?'))return;
-      button.disabled=true;try{const result=await this.#invoke({action:'rotate_token',bot_id:button.dataset.botId});const host=this.root.querySelector('.rim-bot-token-result');host.hidden=false;host.dataset.token=result.token;host.innerHTML=`<div class="token-head"><b>Новый токен создан</b><span>Предыдущий токен отозван</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен сейчас. Повторно показать его нельзя.</p>`;this.notify('Токен бота обновлён.');}catch(error){this.notify('Не удалось сменить токен: '+(error.message||''));}finally{button.disabled=false;}
+      button.disabled=true;try{const result=await this.#invoke({action:'rotate_token',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch){this.notify('Токен был изменён, но окно бота уже закрыто. При необходимости выполни повторную ротацию.');return;}const host=this.root?.querySelector('.rim-bot-token-result');if(!host)return;host.hidden=false;host.dataset.token=result.token;host.innerHTML=`<div class="token-head"><b>Новый токен создан</b><span>Предыдущий токен отозван</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен сейчас. Повторно показать его нельзя.</p>`;this.notify('Токен бота обновлён.');}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось сменить токен: '+(error.message||''));}finally{button.disabled=false;}
     }
     if(button.dataset.botAction==='revoke'){
       if(!this.document.defaultView.confirm('Отключить бота? Его токен перестанет работать.'))return;
-      button.disabled=true;try{await this.#invoke({action:'revoke',bot_id:button.dataset.botId});await this.refresh();this.notify('Бот отключён.');}catch(error){button.disabled=false;this.notify('Не удалось отключить бота: '+(error.message||''));}
+      button.disabled=true;try{await this.#invoke({action:'revoke',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch)return;await this.refresh(viewEpoch);this.notify('Бот отключён.');}catch(error){button.disabled=false;if(viewEpoch===this.viewEpoch)this.notify('Не удалось отключить бота: '+(error.message||''));}
     }
   }
   dispose(){this.viewEpoch++;clearTimeout(this.editorTimer); if(this.project && this.root?.querySelector?.('[data-bot-code-editor]')) void this.#saveEditor().catch(error=>this.logger?.warn?.('bot.editor.dispose_save_failed',{message:error?.message||String(error)}));if(this.root)this.root.onchange=null;this.root?.removeEventListener('click',this.click);this.root?.removeEventListener('submit',this.submit);this.root?.removeEventListener('input',this.input);this.root=null;}
