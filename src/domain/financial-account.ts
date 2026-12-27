@@ -79,9 +79,9 @@ export interface FinancialHold {
 export interface TransitionedFinancialHold extends Omit<FinancialHoldRecord, 'status'> {
   readonly status: Exclude<FinancialHoldStatus, 'active'>;
   readonly updatedAt: string;
-  readonly releasedAt?: string;
-  readonly capturedAt?: string;
-  readonly expiredAt?: string;
+  readonly releasedAt?: TimestampInput;
+  readonly capturedAt?: TimestampInput;
+  readonly expiredAt?: TimestampInput;
 }
 
 export interface AccountBalanceSnapshot {
