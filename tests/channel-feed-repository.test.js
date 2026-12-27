@@ -379,3 +379,14 @@ test('channel shell keeps core posts visible when an optional query rejects', as
   assert.deepEqual(result.value.polls, []);
   assert.ok(result.value.degraded.some(item => item.component === 'polls'));
 });
+
+
+test('channel analytics fail visibly when the protected daily aggregate is unavailable', async () => {
+  const client = createClient({ failTable: 'channel_daily_stats' });
+  const result = await new ChannelFeedRepository(client).getProfileDetails('ch1');
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_daily_stats failed/);
+  const call = client.calls.find(item => item.table === 'channel_daily_stats');
+  assert.match(call.columns, /stat_date,views_count,subscribers_count,posts_count,reactions_count/);
+  assert.equal(call.limit, 30);
+});
