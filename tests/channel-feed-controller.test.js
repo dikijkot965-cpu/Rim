@@ -911,3 +911,41 @@ test('channel feed bounds repeated signed media URL refresh attempts', async () 
   assert.match(mediaContainer.innerHTML, /Вложение временно недоступно/);
   controller.dispose();
 });
+
+
+test('channel reactions abort when the active channel changes during the privacy check', async () => {
+  let upserts = 0;
+  const notifications = [];
+  const channel = { id: 'channel-1', is_public: true };
+  const state = { channel, posts: [] };
+  const controller = new ChannelFeedController({
+    repository: {
+      client: {
+        from(table) {
+          assert.equal(table, 'channel_reactions');
+          return {
+            upsert: async () => {
+              upserts += 1;
+              return { error: null };
+            }
+          };
+        }
+      }
+    },
+    getUser: () => ({ id: 'user-1' }),
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: message => notifications.push(message)
+  });
+  controller.feedState = state;
+  controller.channel = channel;
+  controller.activeChannelId = channel.id;
+
+  const pending = controller.reactToPost('post-1', '👍');
+  controller.activeChannelId = 'channel-2';
+  await pending;
+
+  assert.equal(upserts, 0, 'reaction must not be written to a channel that is no longer active');
+  assert.ok(notifications.some(message => /канал изменился/i.test(message)));
+  controller.dispose();
+});
