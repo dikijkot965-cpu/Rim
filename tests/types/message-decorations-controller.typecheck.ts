@@ -14,7 +14,7 @@ const options: MessageDecorationsControllerOptions = {
   getUser: () => ({ id: 'user-1' }),
   getMessages: () => messages,
   documentRef: document,
-  windowRef: window
+  windowRef: window as unknown as import('../../src/application/message-decorations-controller.ts').MessageDecorationsWindow
 };
 
 const controller = new MessageDecorationsController(options);
