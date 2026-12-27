@@ -62,6 +62,8 @@ const modules = [
   ['src/application/tabbar-controller.ts', 'src/application/tabbar-controller.js'],
   ['src/application/profile-controller.ts', 'src/application/profile-controller.js'],
   ['src/application/profile-controller-runtime.ts', 'src/application/profile-controller-runtime.js'],
+  ['src/application/app-bootstrap-controller.ts', 'src/application/app-bootstrap-controller.js'],
+  ['src/application/app-bootstrap-controller-runtime.ts', 'src/application/app-bootstrap-controller-runtime.js'],
   ['src/domain/delivery.ts', 'src/domain/delivery.js'],
   ['src/domain/connection.ts', 'src/domain/connection.js'],
   ['src/domain/conversation.ts', 'src/domain/conversation.js'],
