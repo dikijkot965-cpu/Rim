@@ -1,5 +1,5 @@
 {
-  "version": "4.1.8-iteration.259",
+  "version": "4.1.8-iteration.260",
   "layers": {
     "core": [
       "src/core/auth-state-subscription.js",
@@ -1510,5 +1510,9 @@
   "iteration_259": {
     "typescript_financial_core_service": "Migrated FinancialCoreService and exact-money domain arithmetic to TypeScript-owned implementations with typed public inputs, closed unions for cash operations and order sides, integer minor-unit constraints, and runtime validation for legacy LUN currency reservation and supported cash-payment methods. Generated JavaScript compatibility entrypoints remain synchronized. PostgreSQL remains authoritative for permissions and ledger invariants.",
     "release_version": "4.1.8-iteration.259"
+  },
+  "iteration_260": {
+    "typescript_channel_command_service": "Migrated ChannelCommandService to a TypeScript-owned implementation with typed Supabase RPC/storage/query boundaries, typed channel/user records, and closed unions for moderation actions, unrestriction actions, and channel member roles. Existing RPC names, payload fields, confirmation flows, UI-effect isolation, avatar cleanup, and idempotent in-flight guards are preserved.",
+    "release_version": "4.1.8-iteration.260"
   }
 }

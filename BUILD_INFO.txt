@@ -27,3 +27,5 @@ RIM 4.1.8 — Iteration 259 (client source); Android host 4.1.8-android.4
 - Iteration 259 aligns RIM Market migration filenames with the live production ledger, adds marketplace FK indexes and age-restriction guards, and corrects the Cloudflare Worker target to `rim`. Frontend deployment still requires Cloudflare GitHub App reauthorization.
 
 - Iteration 259 migrates FinancialCoreService to a TypeScript-owned implementation with typed inputs, integer minor-unit constraints, closed operation unions, and runtime validation for legacy LUN currency reservation and supported cash-payment methods. No database or RPC contract changes.
+
+- Iteration 260 migrates ChannelCommandService to TypeScript, adds typed RPC/storage/query contracts and closed moderation/role command unions, while preserving the existing server RPC and UI-effect behavior.
