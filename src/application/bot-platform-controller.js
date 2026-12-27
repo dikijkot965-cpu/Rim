@@ -36,25 +36,26 @@ export class BotPlatformController {
     section.removeEventListener('submit', this.submit); section.addEventListener('submit', this.submit);
     section.removeEventListener('input', this.input); section.addEventListener('input', this.input);
     section.onchange = async event => {
+      const activeEpoch = this.viewEpoch;
       const input = event.target;
-      if (viewEpoch !== this.viewEpoch || !input?.matches?.('[data-bot-code-file]') || !input.files?.[0]) return;
+      if (!input?.matches?.('[data-bot-code-file]') || !input.files?.[0]) return;
       const files = Array.from(input.files);
       try {
         for (const item of files) {
           const code = await item.text();
-          if (viewEpoch !== this.viewEpoch) return;
+          if (activeEpoch !== this.viewEpoch) return;
           if (item.name === 'index.js' || !section.querySelector('[data-bot-code-editor]')?.value) {
             const editor = section.querySelector('[data-bot-code-editor]');
             if (editor) editor.value = code;
           }
           await this.#saveProjectFile(item.name, code);
-          if (viewEpoch !== this.viewEpoch) return;
+          if (activeEpoch !== this.viewEpoch) return;
         }
-        await this.#renderProjectFiles(viewEpoch);
-        if (viewEpoch !== this.viewEpoch) return;
+        await this.#renderProjectFiles(activeEpoch);
+        if (activeEpoch !== this.viewEpoch) return;
         this.#setEditorStatus(`${files.length} файл(ов) загружено и сохранено в проекте`);
       } catch (error) {
-        if (viewEpoch === this.viewEpoch) { this.#setEditorStatus(`Ошибка загрузки: ${error.message || 'неизвестная ошибка'}`); this.notify('Не удалось загрузить файлы проекта: ' + (error.message || 'ошибка')); }
+        if (activeEpoch === this.viewEpoch) { this.#setEditorStatus(`Ошибка загрузки: ${error.message || 'неизвестная ошибка'}`); this.notify('Не удалось загрузить файлы проекта: ' + (error.message || 'ошибка')); }
       } finally { input.value = ''; }
     };
     await this.refresh(viewEpoch);
@@ -115,7 +116,8 @@ RIM.onMessage(async update => {
     const ownerId = authData?.user?.id;
     if (!ownerId) throw new Error('Сессия пользователя недоступна.');
     if (this.project !== project || this.selectedBot !== bot) throw new Error('Контекст проекта изменился. Повторите сохранение.');
-    const language = safePath.endsWith('.json') ? 'json' : safePath.endsWith('.ts') ? 'typescript' : safePath.endsWith('.md') ? 'markdown' : 'javascript';
+    const extension = safePath.slice(safePath.lastIndexOf('.') + 1).toLowerCase();
+    const language = extension === 'json' ? 'json' : extension === 'ts' ? 'typescript' : extension === 'md' ? 'markdown' : 'javascript';
     const {error} = await this.client.from('rim_bot_project_files').upsert({project_id:project.id,owner_id:ownerId,path:safePath,language,content:String(content),updated_at:new Date().toISOString()},{onConflict:'project_id,path'});
     if (error) throw error;
     return safePath;

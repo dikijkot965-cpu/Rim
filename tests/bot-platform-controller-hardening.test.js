@@ -25,6 +25,7 @@ test('bot project paths reject unsupported extensions, control characters and ov
 test('bot editor guards stale async work and treats snapshot failures as save failures', () => {
   const source = fs.readFileSync(new URL('../src/application/bot-platform-controller.js', import.meta.url), 'utf8');
   assert.match(source, /viewEpoch/);
+  assert.match(source, /const activeEpoch = this.viewEpoch/);
   assert.match(source, /Контекст проекта изменился/);
   assert.match(source, /if \(snapshotError\) throw snapshotError/);
   assert.match(source, /if \(!ownerId\) throw new Error\('Сессия пользователя недоступна\.'/);
