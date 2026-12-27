@@ -1,31 +1,34 @@
-/** Small application container. Providers are lazy singletons by default. */
-export class Container {
-  #providers = new Map();
-  #instances = new Map();
+class Container {
+  #providers = /* @__PURE__ */ new Map();
+  #instances = /* @__PURE__ */ new Map();
   #resolving = [];
   #disposed = false;
-
   #assertActive() {
-    if (this.#disposed) throw new Error('Dependency container has been disposed');
+    if (this.#disposed) throw new Error("Dependency container has been disposed");
   }
-
   value(token, value) {
     this.#assertActive();
-    if (this.#providers.has(token)) throw new Error(`Dependency already registered as factory: ${String(token)}`);
+    if (this.#providers.has(token)) {
+      throw new Error(`Dependency already registered as factory: ${String(token)}`);
+    }
+    if (this.#instances.has(token)) {
+      throw new Error(`Dependency already registered: ${String(token)}`);
+    }
     this.#instances.set(token, value);
     return this;
   }
-
   factory(token, factory) {
     this.#assertActive();
-    if (typeof factory !== 'function') throw new TypeError('Dependency factory must be a function');
-    if (this.#instances.has(token) || this.#providers.has(token)) throw new Error(`Dependency already registered: ${String(token)}`);
+    if (typeof factory !== "function") throw new TypeError("Dependency factory must be a function");
+    if (this.#instances.has(token) || this.#providers.has(token)) {
+      throw new Error(`Dependency already registered: ${String(token)}`);
+    }
     this.#providers.set(token, factory);
     return this;
   }
-
-  has(token) { return this.#instances.has(token) || this.#providers.has(token); }
-
+  has(token) {
+    return this.#instances.has(token) || this.#providers.has(token);
+  }
   get(token) {
     this.#assertActive();
     if (this.#instances.has(token)) return this.#instances.get(token);
@@ -33,20 +36,19 @@ export class Container {
     if (!provider) throw new Error(`Dependency not registered: ${String(token)}`);
     const cycleAt = this.#resolving.indexOf(token);
     if (cycleAt !== -1) {
-      const chain = [...this.#resolving.slice(cycleAt), token].map(String).join(' -> ');
+      const chain = [...this.#resolving.slice(cycleAt), token].map(String).join(" -> ");
       throw new Error(`Circular dependency detected: ${chain}`);
     }
     this.#resolving.push(token);
     try {
       const instance = provider(this);
-      if (instance === undefined) throw new Error(`Dependency factory returned undefined: ${String(token)}`);
+      if (instance === void 0) throw new Error(`Dependency factory returned undefined: ${String(token)}`);
       this.#instances.set(token, instance);
       return instance;
     } finally {
       this.#resolving.pop();
     }
   }
-
   async dispose() {
     if (this.#disposed) return;
     this.#disposed = true;
@@ -55,11 +57,17 @@ export class Container {
     this.#providers.clear();
     const errors = [];
     for (const instance of instances) {
+      const disposable = instance;
       try {
-        if (typeof instance?.dispose === 'function') await instance.dispose();
-        else if (typeof instance?.close === 'function') await instance.close();
-      } catch (error) { errors.push(error); }
+        if (typeof disposable?.dispose === "function") await disposable.dispose();
+        else if (typeof disposable?.close === "function") await disposable.close();
+      } catch (error) {
+        errors.push(error);
+      }
     }
-    if (errors.length) throw new AggregateError(errors, 'One or more dependencies failed to dispose');
+    if (errors.length) throw new AggregateError(errors, "One or more dependencies failed to dispose");
   }
 }
+export {
+  Container
+};
