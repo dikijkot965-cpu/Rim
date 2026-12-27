@@ -949,3 +949,129 @@ test('channel reactions abort when the active channel changes during the privacy
   assert.ok(notifications.some(message => /канал изменился/i.test(message)));
   controller.dispose();
 });
+
+
+test('scheduled channel mutations abort before writing when the active channel changes during E2E preflight', async () => {
+  let scheduleCalls = 0;
+  let publishCalls = 0;
+  const notifications = [];
+  const channel = { id: 'channel-1', is_public: true };
+  const state = { channel, manager: true, userId: 'user-1', posts: [], scheduledLoaded: false };
+  const controller = new ChannelFeedController({
+    repository: {
+      schedulePost: async () => { scheduleCalls += 1; return Ok({ id: 'scheduled-1' }); },
+      publishScheduledPost: async () => { publishCalls += 1; return Ok(true); }
+    },
+    getUser: () => ({ id: 'user-1' }),
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: message => notifications.push(message)
+  });
+  controller.feedState = state;
+  controller.channel = channel;
+  controller.activeChannelId = channel.id;
+
+  const originalFormData = globalThis.FormData;
+  globalThis.FormData = class {
+    get() { return 'unused'; }
+  };
+  try {
+    const scheduling = controller.scheduleFromForm({});
+    controller.activeChannelId = 'channel-2';
+    await scheduling;
+
+    controller.activeChannelId = channel.id;
+    const publishing = controller.publishScheduledPost('scheduled-1');
+    controller.activeChannelId = 'channel-2';
+    await publishing;
+  } finally {
+    globalThis.FormData = originalFormData;
+  }
+
+  assert.equal(scheduleCalls, 0);
+  assert.equal(publishCalls, 0);
+  assert.equal(notifications.filter(message => /канал изменился/i.test(message)).length, 2);
+  controller.dispose();
+});
+
+test('schedule creation rolls back its row when the active channel changes during the write', async () => {
+  let resolveSchedule;
+  let resolveStarted;
+  let cancelledId = null;
+  const started = new Promise(resolve => { resolveStarted = resolve; });
+  const scheduleResult = new Promise(resolve => { resolveSchedule = resolve; });
+  const channel = { id: 'channel-1', is_public: true };
+  const state = { channel, manager: true, userId: 'user-1', posts: [], scheduledLoaded: false };
+  const controller = new ChannelFeedController({
+    repository: {
+      schedulePost: () => {
+        resolveStarted();
+        return scheduleResult;
+      },
+      cancelScheduledPost: async id => { cancelledId = id; return Ok(true); }
+    },
+    getUser: () => ({ id: 'user-1' }),
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: () => {}
+  });
+  controller.feedState = state;
+  controller.channel = channel;
+  controller.activeChannelId = channel.id;
+
+  const originalFormData = globalThis.FormData;
+  globalThis.FormData = class {
+    get(name) { return name === 'body' ? 'Плановая публикация' : '2026-12-28T10:00'; }
+  };
+  try {
+    const scheduling = controller.scheduleFromForm({ reset() {} });
+    await started;
+    controller.activeChannelId = 'channel-2';
+    resolveSchedule(Ok({ id: 'scheduled-1' }));
+    await scheduling;
+  } finally {
+    globalThis.FormData = originalFormData;
+  }
+
+  assert.equal(cancelledId, 'scheduled-1');
+  controller.dispose();
+});
+
+test('scheduled publish audit stays bound to its original channel after navigation', async () => {
+  let resolvePublish;
+  let resolveStarted;
+  const started = new Promise(resolve => { resolveStarted = resolve; });
+  const publishResult = new Promise(resolve => { resolvePublish = resolve; });
+  const auditCalls = [];
+  let refreshCalls = 0;
+  const channel = { id: 'channel-1', is_public: true };
+  const state = { channel, manager: true, userId: 'user-1', posts: [], scheduledLoaded: false, auditLoaded: false };
+  const controller = new ChannelFeedController({
+    repository: {
+      publishScheduledPost: () => {
+        resolveStarted();
+        return publishResult;
+      },
+      logAdminAction: async (...args) => { auditCalls.push(args); return Ok(true); },
+      getScheduledPosts: async () => { refreshCalls += 1; return Ok([]); }
+    },
+    getUser: () => ({ id: 'user-1' }),
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: () => {}
+  });
+  controller.feedState = state;
+  controller.channel = channel;
+  controller.activeChannelId = channel.id;
+
+  const publishing = controller.publishScheduledPost('scheduled-1');
+  await started;
+  controller.activeChannelId = 'channel-2';
+  resolvePublish(Ok(true));
+  await publishing;
+
+  assert.equal(auditCalls.length, 1);
+  assert.equal(auditCalls[0][0], 'channel-1');
+  assert.equal(refreshCalls, 0, 'a stale channel view must not be refreshed');
+  controller.dispose();
+});
