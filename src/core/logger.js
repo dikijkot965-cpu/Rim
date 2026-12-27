@@ -13,7 +13,7 @@ class Logger {
       app: this.app,
       version: this.version,
       correlationId: extra.correlationId || id(),
-      at: (/* @__PURE__ */ new Date()).toISOString(),
+      at: new Date().toISOString(),
       ...extra
     };
   }
