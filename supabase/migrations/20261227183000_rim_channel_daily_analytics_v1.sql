@@ -37,7 +37,7 @@ create policy channel_views_insert_self on public.channel_views
     user_id = (select auth.uid())
     and public.app_can_view_channel(channel_id)
   );
-revoke all on public.channel_views from anon;
+revoke all on public.channel_views from public, anon;
 grant insert on public.channel_views to authenticated;
 
 create table if not exists public.channel_daily_stats (
@@ -191,11 +191,9 @@ with events as (
   union all
   select channel_id, (created_at at time zone 'UTC')::date, 0, 0, count(*)::bigint, 0
   from public.channel_posts group by channel_id, (created_at at time zone 'UTC')::date
-  union all
-  select p.channel_id, (r.created_at at time zone 'UTC')::date, 0, 0, 0, count(*)::bigint
-  from public.channel_reactions r
-  join public.channel_posts p on p.id = r.post_id
-  group by p.channel_id, (r.created_at at time zone 'UTC')::date
+  -- Pre-existing reactions may not have had event timestamps. They are
+  -- intentionally excluded from historical backfill rather than attributed
+  -- to the migration day; the insert trigger records all new reactions.
 ), totals as (
   select channel_id, stat_date,
          sum(views_count)::bigint as views_count,
