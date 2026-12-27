@@ -23,7 +23,7 @@ test('RIM Market production migration indexes all foreign-key support columns', 
     'marketplace_sellers_reviewed_by_idx'
   ];
   for (const name of expected) {
-    assert.match(migration, new RegExp('create index if not exists\\s+' + name + '\\b', 'i'));
+    assert.ok(new RegExp(`create index if not exists\\s+${name}\\b`, 'i').test(migration), `missing index ${name}`);
   }
   assert.equal((migration.match(/create index if not exists/gi) || []).length, expected.length);
 });
