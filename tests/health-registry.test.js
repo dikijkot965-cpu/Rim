@@ -53,6 +53,8 @@ test('health check timeout is bounded and reported as a degraded result', async 
 test('invalid timeout values fall back instead of scheduling an unbounded timer', () => {
   const registry = new HealthRegistry({ timeoutMs: Number.POSITIVE_INFINITY });
   assert.equal(registry.timeoutMs, 8000);
+  assert.equal(new HealthRegistry({ timeoutMs: -5 }).timeoutMs, 100);
+  assert.equal(new HealthRegistry({ timeoutMs: 0 }).timeoutMs, 8000);
 });
 
 test('registration validates names and callbacks', () => {
