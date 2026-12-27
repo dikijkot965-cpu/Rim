@@ -1,9 +1,3 @@
-## Unreleased — TypeScript application container
-
-- Move the application dependency container to TypeScript with typed token-to-service bindings and object/symbol compatibility overloads.
-- Fix duplicate value registration silently replacing an existing service; duplicate registrations now fail fast.
-- Add runtime coverage for singleton resolution, circular dependencies, object/symbol tokens and reverse-order disposal.
-
 ## Unreleased — TypeScript core error contracts
 - Move RimError and normalizeError to TypeScript with explicit retryability, correlation and cause contracts.
 - Preserve existing RimError identity and unknown-failure normalization behavior.
@@ -985,3 +979,15 @@
 - Bound authenticated security operations to the captured bearer token and rejected stale results after account changes.
 - Validated the exact server-generated recovery-code format and uniqueness; required explicit server confirmation for phrase saves.
 - Made recovery phrase validation fail closed when WebCrypto is unavailable.
+
+
+## Iteration 268 — Auth-state subscription ownership
+
+- Migrated the core auth-state subscription helper to strict TypeScript while preserving its existing JavaScript ESM import path.
+- Added explicit contracts for Supabase auth callbacks, subscription result variants and diagnostic logging.
+- Normalized asynchronous unsubscribe thenables and isolated logger failures so cleanup diagnostics cannot interrupt auth startup or disposal.
+- Added runtime and compile-time regression coverage for registration, idempotent cleanup and failure handling.
+- Migrated the core HealthRegistry to TypeScript with explicit check/result/report contracts.
+- Fixed stale disposer ownership: disposing an older same-name registration can no longer remove its replacement.
+- Normalized non-finite timeout values and added runtime/type-level regression coverage.
+- No database, RLS, auth payload, token, or E2E protocol changes.

@@ -1608,5 +1608,26 @@
       "postgres_financial_ledger": "passed",
       "build_package": "passed"
     }
+  },
+  "iteration_268": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_auth_state_subscription": "Moved the core Supabase auth-state subscription helper to TypeScript ownership with explicit client, callback, registration and logger contracts. Cleanup remains idempotent; asynchronous thenables are normalized through Promise.resolve; logger failures are isolated so diagnostics cannot interrupt auth startup or disposal.",
+    "source": "src/core/auth-state-subscription.ts",
+    "runtime": "src/core/auth-state-subscription.js",
+    "tests": [
+      "tests/auth-state-subscription.test.js",
+      "tests/types/auth-state-subscription.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-auth-state-subscription-typescript.md",
+    "compatibility": "No auth payload, token handling, Supabase schema, RLS policy, E2E protocol or browser import path changes.",
+    "validation": "Pending GitHub Actions on this branch; no local test execution or deployment claimed.",
+    "typescript_health_registry": "Migrated HealthRegistry to TypeScript-owned contracts and fixed a stale-disposer bug: a disposer from an older same-name registration can no longer delete its replacement. Timeout values are normalized to finite positive bounds, and thrown failures are converted to stable report messages.",
+    "health_source": "src/core/health.ts",
+    "health_runtime": "src/core/health.js",
+    "health_tests": [
+      "tests/health-registry.test.js",
+      "tests/types/health-registry.typecheck.ts"
+    ],
+    "health_adr": "docs/adr/ADR-2026-12-28-health-registry-typescript.md"
   }
 }
