@@ -574,7 +574,7 @@ test('normal voice send remains successful when the post-commit message refresh 
     getActiveConversation: () => ({ id: 'conversation-1', type: 'direct' }),
     reloadMessages: async () => { throw new Error('history refresh unavailable'); },
     moveChatToTop: () => {},
-    notify: message => notifications.push(message)
+    notify: message => { notifications.push(message); if (/уже отправлено/.test(message)) throw new Error('toast unavailable'); }
   });
 
   const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
