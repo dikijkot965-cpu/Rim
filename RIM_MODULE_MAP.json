@@ -392,14 +392,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 220,
-      "repository_sources": 221,
+      "repository_sources": 225,
       "exact_matches": 220,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 1,
+      "unregistered_local_versions": 5,
       "db_push_allowed": false,
       "latest_version": "20261220112534",
-      "pending_local_versions": 1
+      "pending_local_versions": 5
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1150,14 +1150,14 @@
   },
   "production_migration_ledger": {
     "applied": 220,
-    "repository_sources": 221,
+    "repository_sources": 225,
     "exact_matches": 220,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 1,
+    "unregistered_local_versions": 5,
     "db_push_allowed": false,
     "latest_version": "20261220112534",
-    "pending_local_versions": 1
+    "pending_local_versions": 5
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and an integrated Exchanges workspace. Username transfer RPC and marketplace checkout remain future work.",
@@ -1486,5 +1486,9 @@
       "production Supabase application and post-deploy verification"
     ],
     "rollout": "Release migrations are under supabase/migrations and the PostgreSQL 17 fixture replays these exact files. Production Supabase application and post-deploy RPC/RLS verification remain pending."
+  },
+  "iteration_257": {
+    "profile_controller_typescript": "Migrated ProfileController to strict TypeScript with a typed facade and TypeScript-owned runtime. Added account-switch and stale-response guards for profile reads, private details, avatar URLs, public-profile selection and saves; coalesced concurrent profile creation. Generated JavaScript compatibility entrypoints remain in place.",
+    "release_version": "4.1.8-iteration.257"
   }
 }
