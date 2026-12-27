@@ -1561,5 +1561,28 @@
     ],
     "adr": "docs/adr/ADR-2026-12-27-recovery-codes-typescript.md",
     "release_version": "4.1.8-iteration.264"
+  },
+  "iteration_265": {
+    "status": "typescript_runtime_ci_pending",
+    "typescript_message_decorations_controller": "MessageDecorationsController is now TypeScript-owned with explicit contracts for messages, reaction rows, query builders, signed storage URLs, browser actions and logging. Runtime guards prevent late reaction and attachment responses from crossing account switches, stale message rows from receiving signed URLs, and delegated reaction listeners from remaining attached to obsolete roots. Existing JavaScript ESM import path is generated for compatibility.",
+    "source": "src/application/message-decorations-controller.ts",
+    "runtime": "src/application/message-decorations-controller.js",
+    "tests": [
+      "tests/message-decorations-controller.test.js",
+      "tests/types/message-decorations-controller.typecheck.ts"
+    ],
+    "related_tests": [
+      "tests/message-decorations-integration.test.js"
+    ],
+    "compatibility": "No database schema, RLS policy, E2E protocol or cryptographic behavior changed."
+  },
+  "iteration_266": {
+    "status": "ci_pending",
+    "channel_feed_controller": "Corrected the tautological active-channel comparison in reactToPost and introduced a shared account/channel/state guard for asynchronous channel mutations. Scheduled creation now rolls back if the active context changes during the write. Scheduled publication audit logging remains bound to the originating state, and stale channel UI is not refreshed after navigation.",
+    "source": "src/application/channel-feed-controller.js",
+    "tests": [
+      "tests/channel-feed-controller.test.js"
+    ],
+    "compatibility": "No database schema, RLS policy, E2E protocol, reaction payload or cryptographic behavior changed."
   }
 }
