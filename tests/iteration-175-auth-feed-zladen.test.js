@@ -62,7 +62,7 @@ test('feed comments use author_id and body rather than nonexistent aliases', () 
 
 test('Feed writes have one modular owner and cannot silently fall back to local-only storage', () => {
   const service = readFileSync(resolve(root, 'src/application/feed-post-command-service.js'), 'utf8');
-  assert.match(service, /from\('feed_posts'\)\.insert/);
+  assert.match(service, /from\((['"])feed_posts\1\)\.insert/);
   assert.match(index, /window\.__RIM_FEED_PUBLISHER/);
   assert.doesNotMatch(index, /async function sbCreateFeedPost|Пост опубликован в ленту|hasRemoteSession/);
   assert.match(index, /Не удалось сохранить комментарий в Supabase/);
