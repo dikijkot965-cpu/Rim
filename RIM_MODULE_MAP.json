@@ -1451,7 +1451,7 @@
     "release_version": "4.1.8-iteration.256"
   },
   "rim_market_v1": {
-    "status": "staged_pending_postgresql_17_and_live_schema_parity_review",
+    "status": "production_migrations_promoted_pending_supabase_application",
     "workspace": "Tools → RIM Маркет; Finance → Exchanges → RIM Market",
     "entrypoint": "window.rimOpenMarket",
     "domain": "src/domain/marketplace-product.js",
@@ -1460,10 +1460,10 @@
     "composition": "src/composition/financial-surface.js",
     "navigation": "src/application/navigation-pages-controller.js",
     "migrations": [
-      "supabase/archive/unapplied/20261219120000_rim_market_v1.sql",
-      "supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql",
-      "supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql",
-      "supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql"
+      "supabase/migrations/20261227062000_rim_market_catalogue_v1.sql",
+      "supabase/migrations/20261227062100_rim_market_escrow_v1.sql",
+      "supabase/migrations/20261227062200_rim_market_completion_v1.sql",
+      "supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql"
     ],
     "capabilities": [
       "moderated seller onboarding and catalogue",
@@ -1485,6 +1485,6 @@
       "external payment/shipping providers and provider verification",
       "production migration and deployment"
     ],
-    "rollout": "All marketplace migrations remain unapplied in supabase/archive/unapplied. Run the full disposable PostgreSQL 17 fixture and review live schema/RLS/function parity before separately approved production rollout."
+    "rollout": "Release migrations are under supabase/migrations and the PostgreSQL 17 fixture replays these exact files. Production Supabase application and post-deploy RPC/RLS verification remain pending."
   }
 }
