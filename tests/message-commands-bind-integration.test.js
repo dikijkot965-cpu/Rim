@@ -27,3 +27,14 @@ test('forward service copies image attachment_path and normalized attachment row
   assert.match(source, /encrypted_payload/);
   assert.match(source, /sourceScopeInput/);
 });
+
+test('message command composition reuses the timeline-owned reply target controller', () => {
+  const app = readFileSync(join(root, 'src/app.js'), 'utf8');
+  const timeline = readFileSync(join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
+  const commands = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
+  assert.match(timeline, /container\?\.value\?\.\('replyTargets', replyTargets\)/);
+  assert.match(app, /bindMessageCommandsSurface\s*\(\s*\{[\s\S]*?replyTargets,/);
+  assert.match(commands, /replyTargets: sharedReplyTargets = null/);
+  assert.match(commands, /const replyTargets = sharedReplyTargets \|\| new ReplyTargetController/);
+  assert.doesNotMatch(commands, /container\?\.value\?\.\('replyTargets', replyTargets\);\s*win\.setReply/);
+});

@@ -763,6 +763,7 @@ const loadAndMarkActiveTimeline = timelineSurface.loadAndMarkActiveTimeline;
 
 const messageCommandsSurface = bindMessageCommandsSurface({
   messageRepository,
+  replyTargets,
   e2eScopeRepository: container.get('e2eScopeRepository'),
   e2eRuntime: e2eSignalRuntime,
   e2eEncryptedMediaStorageEnabled: globalThis.__RIM_CONFIG__?.e2eEncryptedMediaStorageEnabled !== false,
