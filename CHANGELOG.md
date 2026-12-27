@@ -1,3 +1,10 @@
+## Unreleased — TypeScript core Result contract migration
+
+- Make the shared immutable Result helpers TypeScript-owned with explicit discriminated-union and Supabase response contracts.
+- Preserve the existing Ok, Err and fromSupabase runtime shape and ESM import surface.
+- Add compile-time API checks and runtime coverage for result immutability, null data and original error identity.
+- No database schema, RLS policy, E2E protocol or network behavior changes.
+
 ## Unreleased — TypeScript VoiceMessageController migration and send reliability
 
 - Move the voice recording, preview, upload and E2E delivery controller into strict TypeScript with explicit browser, storage, message and Signal relay contracts.
