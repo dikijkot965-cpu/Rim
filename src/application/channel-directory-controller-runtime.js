@@ -63,7 +63,7 @@ export function renderChannelDirectoryRows(channels, subscribedIds, scope = CHAN
     const created = safeCreatedDate(channel.created_at);
     const rowAction = canOpen
       ? `data-rim-channel-action="open" data-channel-id="${id}" tabindex="0"`
-      : 'aria-disabled="true"';
+      : `data-channel-id="${id}" aria-disabled="true"`;
     return `<article class="rim-channel-row rim-channel-card" ${rowAction}><div class="rim-channel-avatar">${avatar}</div><div class="rim-channel-copy"><div class="rim-channel-title-line"><div class="rim-channel-name">${escapeHtml(channel.title || 'Канал')}</div>${isSubscribed ? '<span class="rim-channel-subscribed">✓ Подписка</span>' : ''}</div><div class="rim-channel-handle">${username || visibility}</div><div class="rim-channel-description">${escapeHtml(channel.description || 'Описание канала пока не добавлено.')}</div><div class="rim-channel-meta"><span>${visibility}</span>${channelCategory}${created ? `<span>Создан ${escapeHtml(created)}</span>` : ''}</div></div><div class="rim-channel-row-actions">${action}</div></article>`;
   }).join('');
 }

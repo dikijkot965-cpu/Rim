@@ -12,7 +12,7 @@ export interface ChannelDirectoryRecord {
   readonly is_public?: boolean;
   readonly avatar_url?: string | null;
   readonly catalog_category?: string | null;
-  readonly created_at?: string | number | null;
+  readonly created_at?: string | number | Date | null;
 }
 
 export interface ChannelDirectoryData {
