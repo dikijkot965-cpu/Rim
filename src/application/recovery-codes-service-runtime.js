@@ -5,7 +5,7 @@ export class RecoveryCodesService {
   constructor({ client, cryptoRef = globalThis.crypto } = {}) { this.client = client; this.crypto = cryptoRef; }
 
   async #invoke(action, body = {}) {
-    if (!this.client?.auth || !this.client?.functions?.invoke) throw new Error('Сервис безопасности аккаунта недоступен.');
+    if (!this.client?.auth?.getSession || !this.client?.functions?.invoke) throw new Error('Сервис безопасности аккаунта недоступен.');
     const { data: sessionData, error: sessionError } = await this.client.auth.getSession();
     const session = sessionData?.session;
     const accessToken = session?.access_token;

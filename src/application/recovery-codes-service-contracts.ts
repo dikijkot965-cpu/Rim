@@ -21,21 +21,21 @@ export interface RecoveryAuthResponse<T> {
 }
 
 export interface RecoveryAuthClient {
-  getSession(): Promise<RecoveryAuthResponse<{ session: RecoverySession | null }>>;
-  setSession(tokens: { access_token: string; refresh_token: string }): Promise<RecoveryAuthResponse<{ user: RecoveryUser | null }>>;
-  verifyOtp(input: { token_hash: string; type: 'magiclink' }): Promise<RecoveryAuthResponse<{ user: RecoveryUser | null; session: RecoverySession | null }>>;
+  getSession?: () => Promise<RecoveryAuthResponse<{ session: RecoverySession | null }>>;
+  setSession?: (tokens: { access_token: string; refresh_token: string }) => Promise<RecoveryAuthResponse<{ user: RecoveryUser | null }>>;
+  verifyOtp?: (input: { token_hash: string; type: 'magiclink' }) => Promise<RecoveryAuthResponse<{ user: RecoveryUser | null; session: RecoverySession | null }>>;
 }
 
 export interface RecoveryFunctionsClient {
-  invoke(
+  invoke?: (
     name: string,
     options: { body: Record<string, unknown>; headers?: Record<string, string> }
-  ): Promise<{ data: unknown; error: RecoveryClientError | null }>;
+  ) => Promise<{ data: unknown; error: RecoveryClientError | null }>;
 }
 
 export interface RecoveryClient {
-  readonly auth: RecoveryAuthClient;
-  readonly functions: RecoveryFunctionsClient;
+  readonly auth?: RecoveryAuthClient;
+  readonly functions?: RecoveryFunctionsClient;
 }
 
 export interface RecoveryCodesServiceOptions {
