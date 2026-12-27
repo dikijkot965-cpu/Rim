@@ -143,3 +143,31 @@ test('all supported account themes map to a channel palette and composer stays o
   assert.match(controller, /rim-cf-composer-row/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
 });
+
+
+test('publisher stays mounted after feed hydration and follows the publication stream', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /#renderComposer\(channel, canPost\)/);
+  assert.match(controller, /\$\{active === 'posts' \? this\.#renderComposer\(channel, canPost\) : ''\}/);
+  const shellStart = controller.indexOf('  #renderShell({');
+  const shellEnd = controller.indexOf('  #renderEnrichedFeed(state) {', shellStart);
+  const shell = controller.slice(shellStart, shellEnd);
+  assert.ok(shell.indexOf('rim-cf-post-list') < shell.indexOf('${composerHtml}'), 'Initial composer must follow the first publication list');
+  const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
+  const composerRules = [...css.matchAll(/#rimChannelFull \.rim-cf-composer\s*\{([^}]*)\}/g)].map(match => match[1]);
+  assert.ok(composerRules.some(rule => /position:\s*sticky\s*!important/.test(rule)));
+  assert.doesNotMatch(composerRules.join('\n'), /position:\s*fixed\s*!important/);
+  assert.doesNotMatch(css, /rim-cf-has-composer\s*\{[^}]*padding-bottom:\s*(100|104)px/);
+});
+
+
+test('channel posts use the upstream Telegram incoming-bubble geometry, not full-width cards', () => {
+  const postRule = css.match(/#rimChannelFull \.rim-cf-post\s*\{([^}]*)\}/);
+  assert.ok(postRule, 'Missing the channel publication bubble rule');
+  assert.match(postRule[1], /align-self:\s*flex-start\s*!important/);
+  assert.match(postRule[1], /width:\s*fit-content\s*!important/);
+  assert.match(postRule[1], /max-width:\s*min\(86%,680px\)\s*!important/);
+  assert.match(postRule[1], /background:\s*var\(--rim-tg-bubble\)\s*!important/);
+  assert.match(postRule[1], /border-radius:\s*15px\s*!important/);
+  assert.match(css, /#rimChannelFull \.rim-cf-post-list\s*\{[^}]*align-items:\s*flex-start\s*!important/);
+});

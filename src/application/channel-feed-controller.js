@@ -629,13 +629,12 @@ export class ChannelFeedController {
     return { role, isOwner, isAdmin: role === 'admin', manager, canPost, joined };
   }
 
-  #renderShell({ channel, posts, avatarUrl, joined, manager, isOwner = false, canPost, memberCount = 0, managerCount = 0 }) {
+
+  #renderComposer(channel, canPost) {
+    if (!canPost || !channel) return '';
     const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
-    const avatar = avatarUrl
-      ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="eager">`
-      : '<span>⚜</span>';
     const e2ePending = channel.e2e_mode === 'pending';
-    const composerHtml = canPost ? `<section class="rim-cf-composer" aria-label="Новая публикация">
+    return `<section class="rim-cf-composer" aria-label="Новая публикация">
       <div class="rim-cf-composer-row">
         ${e2eActive ? '' : '<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media" aria-label="Прикрепить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/><path d="m4 17 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'}
         <textarea id="rimChannelPostBody" class="field" rows="1" maxlength="8000" aria-label="Текст публикации" placeholder="${e2ePending ? 'Завершите настройку E2E…' : 'Сообщение каналу…'}" ${e2ePending ? 'disabled' : ''}></textarea>
@@ -644,7 +643,16 @@ export class ChannelFeedController {
       </div>
       <input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
       <div class="rim-cf-media-hint" id="rimChannelPostMediaName" aria-live="polite"></div>
-    </section>` : '';
+    </section>`;
+  }
+
+  #renderShell({ channel, posts, avatarUrl, joined, manager, isOwner = false, canPost, memberCount = 0, managerCount = 0 }) {
+    const e2eActive = channel.e2e_mode === 'required' || channel.e2e_mode === 'pending';
+    const avatar = avatarUrl
+      ? `<img src="${escapeHtml(avatarUrl)}" alt="" loading="eager">`
+      : '<span>⚜</span>';
+    const e2ePending = channel.e2e_mode === 'pending';
+    const composerHtml = this.#renderComposer(channel, canPost);
     const managerPanelHtml = manager ? [
       '<section class="rim-cf-admin-panel" hidden><div class="rim-cf-admin-title"><div><span>УПРАВЛЕНИЕ КАНАЛОМ</span><h3>Панель администратора</h3></div>',
       isOwner ? '<button type="button" class="rim-cf-settings-round" data-rim-cf-action="settings">⚙</button>' : '',
@@ -671,10 +679,10 @@ export class ChannelFeedController {
     </header>
     <main class="rim-cf-scroll${canPost ? ' rim-cf-has-composer' : ''}">
       <div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>
-      ${composerHtml}
       ${managerPanelHtml}
       <div class="rim-cf-feed-state rim-update-muted" role="status">Загружаем публикации и информацию…</div>
       <div class="rim-cf-post-list">${postsHtml}</div>
+      ${composerHtml}
     </main>`;
   }
 
@@ -733,7 +741,7 @@ export class ChannelFeedController {
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
     const sectionTabs = active !== 'posts' && active !== 'about' ? tabHtml : '';
     const managerPanelMarkup = manager && active === 'management' ? `<div class="rim-cf-admin-panel-host" data-active-tab="${active}">${managerPanel}</div>` : '';
-    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><div class="rim-cf-comments-backdrop" data-rim-cf-action="close-comments" aria-hidden="true"></div><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
+    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section>${active === 'posts' ? this.#renderComposer(channel, canPost) : ''}<div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><div class="rim-cf-comments-backdrop" data-rim-cf-action="close-comments" aria-hidden="true"></div><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
   }
 
 
