@@ -57,7 +57,7 @@ export class DisposableScope {
   observe<T extends object, O = unknown>(
     observer: DisposableObserver<T, O>,
     target: T,
-    options?: O
+    options?: NoInfer<O>
   ): Dispose {
     if (!observer || typeof observer.observe !== 'function' || !target) {
       throw new TypeError('Observer or target is invalid');
