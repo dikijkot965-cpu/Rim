@@ -116,6 +116,7 @@ test('owner currency service validates creation and sends exact supply cap to th
   assert.deepEqual(calls[0],{name:'createMyCurrency',value:{currencyCode:'MYRIM',name:'My Rim',symbol:'MR',fractionDigits:3,maxSupplyMinorUnits:'50000'}});
   assert.equal((await service.createMyCurrency({ currencyCode:'RUB-RIM',name:'Reserved',symbol:'R' })).ok,false);
   assert.equal((await service.createMyCurrency({ currencyCode:'LUNA',name:'Platform currency',symbol:'ℒ' })).ok,false);
+  assert.equal((await service.createMyCurrency({ currencyCode:'LUN',name:'Legacy platform currency',symbol:'ℒ' })).ok,false);
   assert.equal((await service.createMyCurrency({ currencyCode:'BAD',name:'Bad',symbol:'B',fractionDigits:7 })).ok,false);
   assert.equal(calls.length,1);
 });
@@ -219,6 +220,7 @@ test('admin cash request actions are validated and delegated to server authoriza
   const service = new FinancialCoreService({ repository, getUser: () => ({ id:'u1' }) });
   assert.equal((await service.adminSetPaymentInstructions({currencyCode:'RUB',method:'phone_transfer',details:'+79990000000'})).ok,true);
   assert.equal((await service.adminSetPaymentInstructions({currencyCode:'LUNA',method:'phone_transfer',details:'+79990000000'})).ok,false);
+  assert.equal((await service.adminSetPaymentInstructions({currencyCode:'RUB',method:'unsupported',details:'+79990000000'})).ok,false);
   assert.equal((await service.adminListCashRequests({status:'pending',limit:50})).ok,true);
   assert.equal((await service.adminReviewCashRequest({requestId:'request-0001',decision:'settle'})).ok,true);
   assert.deepEqual(calls.map(x=>x.name),['adminSetPaymentInstructions','adminListCashRequests','adminReviewCashRequest']);

@@ -157,7 +157,7 @@ export class FinancialCoreService {
     return capture(() => {
       this.requireUser();
       const code = normalizeCurrencyCode(input.currencyCode);
-      if (['RUB', 'RUB-RIM', 'LUNA'].includes(code)) {
+      if (['RUB', 'RUB-RIM', 'LUN', 'LUNA'].includes(code)) {
         throw new TypeError('Reserved platform currency codes cannot be privately issued.');
       }
       const label = requiredId(input.name, 'Currency name');
@@ -248,6 +248,9 @@ export class FinancialCoreService {
       const requestedCurrency = normalizeCurrencyCode(input.currencyCode);
       if (!['RUB', 'RUB-RIM'].includes(requestedCurrency)) {
         throw new TypeError('External payment instructions can be configured only for RUB.');
+      }
+      if (!['bank_transfer', 'phone_transfer'].includes(input.method)) {
+        throw new TypeError('Choose a supported transfer method.');
       }
       return this.repository.adminSetPaymentInstructions({
         currencyCode: 'RUB-RIM', method: input.method, details,
