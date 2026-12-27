@@ -144,8 +144,8 @@ export class FeedPostCommandService {
   #cachePublishedPost({ postId, userId, body, createdAt, topicIds, mediaItems = [] }: FeedPublishPayload): void {
     try {
       const key = 'rim_feed_posts_v1';
-      const current = this.getUser?.() || {};
-      const profile = this.window?.currentProfile || {};
+      const current: FeedUser = this.getUser?.() || {};
+      const profile: NonNullable<FeedWindow['currentProfile']> = this.window?.currentProfile || {};
       const stored: unknown = JSON.parse(this.window?.localStorage?.getItem?.(key) || '[]');
       const posts = Array.isArray(stored) ? stored : [];
       const created = new Date(createdAt || Date.now()).getTime();
