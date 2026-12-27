@@ -6,16 +6,18 @@ import {
 import { Err, Ok, type Result } from '../core/result.js';
 import { TelegramAuthService, type TelegramCallbackResult } from './telegram-auth-service.js';
 import { RecoveryCodesService } from './recovery-codes-service.js';
+import type { RecoveryAuthClient, RecoveryFunctionsClient } from './recovery-codes-service-contracts.ts';
 
 export interface AuthUser { readonly id: string; readonly email?: string | null; }
 export interface AuthError { readonly message?: string; }
 export interface AuthClientPort {
-  readonly auth?: {
+  readonly auth?: RecoveryAuthClient & {
     readonly signInWithPassword?: (credentials: { readonly email: string; readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null; readonly session?: unknown } | null; readonly error: AuthError | null }>;
     readonly signUp?: (credentials: { readonly email: string; readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null; readonly session?: unknown } | null; readonly error: AuthError | null }>;
     readonly resetPasswordForEmail?: (email: string) => Promise<{ readonly error: AuthError | null }>;
     readonly signInWithOAuth?: (input: { readonly provider: 'google'; readonly options: { readonly redirectTo: string; readonly queryParams: { readonly access_type: 'offline'; readonly prompt: 'consent' } } }) => Promise<{ readonly data: { readonly url?: string | null } | null; readonly error: AuthError | null }>;
   };
+  readonly functions?: RecoveryFunctionsClient;
 }
 export interface AuthLogger { warn?: (event: string, details?: Record<string, unknown>) => void; }
 export interface AuthWindow extends Window {

@@ -6,13 +6,14 @@ test('issue recovery codes requires an authenticated session and returns ten cod
   const calls = [];
   const client = {
     auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } }, error: null }) },
-    functions: { invoke: async (...args) => { calls.push(args); return { data: { codes: Array.from({ length: 10 }, (_, i) => `CODE-${i}`) }, error: null }; } }
+    functions: { invoke: async (...args) => { calls.push(args); return { data: { codes: Array.from({ length: 10 }, (_, i) => `${i.toString(16).padStart(4, '0')}-0000-0000-0000-0000-0000-0000-0000`) }, error: null }; } }
   };
   const service = new RecoveryCodesService({ client });
   const codes = await service.issue();
   assert.equal(codes.length, 10);
   assert.equal(calls[0][0], 'rim-account-security');
   assert.equal(calls[0][1].body.action, 'issue');
+  assert.equal(calls[0][1].headers.Authorization, 'Bearer jwt');
 });
 
 test('issue recovery codes fails closed without an active session', async () => {
@@ -118,4 +119,42 @@ test('12-word phrases can be saved, used for seed login, and redeemed', async ()
   await service.seedLogin(phrase);
   await service.redeemPhrase(phrase);
   assert.deepEqual(calls.map(call => call.action), ['save_phrase', 'seed_login', 'redeem_phrase']);
+});
+
+test('issue rejects duplicate or malformed server recovery codes', async () => {
+  const valid = 'ABCD-EF01-2345-6789-ABCD-EF01-2345-6789';
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } }, error: null }) },
+    functions: { invoke: async () => ({ data: { codes: Array(10).fill(valid) }, error: null }) }
+  };
+  await assert.rejects(() => new RecoveryCodesService({ client }).issue(), /повреждённый или повторяющийся/);
+});
+
+test('authenticated function calls do not return data after an account switch', async () => {
+  let sessionReads = 0;
+  const client = {
+    auth: { getSession: async () => {
+      sessionReads += 1;
+      const user = sessionReads === 1 ? { id: 'user-a' } : { id: 'user-b' };
+      return { data: { session: { access_token: `jwt-${sessionReads}`, user } }, error: null };
+    } },
+    functions: { invoke: async () => ({ data: { status: 'sensitive-account-state' }, error: null }) }
+  };
+  await assert.rejects(() => new RecoveryCodesService({ client }).securityStatus(), /Сессия аккаунта изменилась/);
+});
+
+test('savePhrase requires explicit server confirmation', async () => {
+  const { webcrypto } = await import('node:crypto');
+  const { createRecoveryPhrase } = await import('../src/domain/recovery-phrase.js');
+  const phrase = await createRecoveryPhrase(webcrypto);
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } }, error: null }) },
+    functions: { invoke: async () => ({ data: { saved: false }, error: null }) }
+  };
+  await assert.rejects(() => new RecoveryCodesService({ client, cryptoRef: webcrypto }).savePhrase(phrase), /не подтвердил сохранение/);
+});
+
+test('phrase validation fails closed when WebCrypto is unavailable', async () => {
+  const { validateRecoveryPhrase } = await import('../src/domain/recovery-phrase.js');
+  assert.equal(await validateRecoveryPhrase('amber '.repeat(24), null), false);
 });

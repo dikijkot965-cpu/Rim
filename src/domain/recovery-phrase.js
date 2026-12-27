@@ -41,6 +41,7 @@ export async function createRecoveryPhrase(cryptoRef = globalThis.crypto, wordCo
 }
 
 export async function validateRecoveryPhrase(value, cryptoRef = globalThis.crypto) {
+  if (!cryptoRef?.subtle?.digest) return false;
   const words = String(value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 24 && words.every(word => WORD_INDEX.has(word))) {
     const bytes = words.map(word => WORD_INDEX.get(word));

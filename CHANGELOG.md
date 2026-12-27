@@ -914,3 +914,10 @@
 - Migrated the channel-directory public boundary to TypeScript with explicit repository and read-model contracts.
 - Normalized subscription identifiers, validated avatar media URLs, and blocked open/click/keyboard actions for unjoined private channels.
 - Added idempotent filter-control binding and disposal cleanup so a recreated controller can safely reuse existing DOM controls.
+
+## Iteration 264 — Recovery codes and account security
+
+- Added a TypeScript-owned recovery-service API and explicit Auth/Functions client contracts.
+- Bound authenticated security operations to the captured bearer token and rejected stale results after account changes.
+- Validated the exact server-generated recovery-code format and uniqueness; required explicit server confirmation for phrase saves.
+- Made recovery phrase validation fail closed when WebCrypto is unavailable.
