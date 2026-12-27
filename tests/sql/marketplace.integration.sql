@@ -11,7 +11,7 @@ insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on co
 set role authenticated;
 do $market$
 declare
-  v_seller_id uuid; v_product_id uuid; expensive_product_id uuid;
+  v_seller_id uuid; v_product_id uuid; expensive_product_id uuid; restricted_product_id uuid;
   order_result jsonb; replay jsonb; v_order_id uuid; snapshot record;
   seller_balance_before bigint:=0; seller_balance_now bigint:=0; admin_balance_before bigint:=0; admin_balance_now bigint:=0;
   admin_id constant uuid:='00000000-0000-4000-8000-000000000001';
@@ -39,15 +39,27 @@ begin
     'books','Expensive Integration Book','A detailed description for the expensive marketplace test',
     null,'TST',999999::bigint,5,'["https://example.test/expensive.png"]'::jsonb,'{}'::jsonb,0::smallint,false
   );
+  restricted_product_id:=public.rim_market_create_product(
+    'books','Restricted Fixture Item','A private age-restricted fixture used only to test catalogue and checkout guards',
+    null,'TST',1000::bigint,5,'["https://example.test/restricted.png"]'::jsonb,'{}'::jsonb,18::smallint,true
+  );
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
-  if (select count(*) from public.rim_market_admin_list_pending_products(20) p where p.product_id in (v_product_id,expensive_product_id))<>2 then raise exception 'pending product moderation queue is incomplete'; end if;
+  if (select count(*) from public.rim_market_admin_list_pending_products(20) p where p.product_id in (v_product_id,expensive_product_id,restricted_product_id))<>3 then raise exception 'pending product moderation queue is incomplete'; end if;
   perform public.rim_market_admin_moderate_product(v_product_id,'active','approved');
   perform public.rim_market_admin_moderate_product(expensive_product_id,'active','approved');
+  perform public.rim_market_admin_moderate_product(restricted_product_id,'active','approved');
 
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if (select count(*) from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id) < 1 then
     raise exception 'moderated product missing from catalogue';
   end if;
+  if (select count(*) from public.rim_market_list_products('',null,30,0) p where p.product_id=restricted_product_id) <> 0 then
+    raise exception 'age-restricted product escaped the public catalogue filter';
+  end if;
+  begin
+    perform public.rim_market_place_order(restricted_product_id,1,'market-order-restricted-001');
+    raise exception 'age-restricted product was purchasable';
+  exception when no_data_found then null; end;
   order_result:=public.rim_market_place_order(v_product_id,2,'market-order-test-001');
   v_order_id:=(order_result->>'order_id')::uuid;
   if order_result->>'status'<>'escrowed' or (order_result->>'replayed')::boolean then raise exception 'market checkout did not post'; end if;
