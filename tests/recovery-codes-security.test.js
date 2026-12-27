@@ -34,7 +34,7 @@ test('recovery Edge Function uses server-only HMAC material and privileged table
 
 test('recovery phrase uses a 184-bit entropy format with a checksum and is explicitly not BIP-39', () => {
   const source = fs.readFileSync(path.join(root, 'src/domain/recovery-phrase.js'), 'utf8');
-  assert.match(source, /new Uint8Array\(23\)/);
+  assert.match(source, /new Uint8Array\((?:new ArrayBuffer\()?23\)?\)/);
   assert.match(source, /SHA-256/);
   assert.match(source, /NOT BIP-39/);
   assert.match(source, /length !== 256/);
@@ -43,7 +43,7 @@ test('recovery phrase uses a 184-bit entropy format with a checksum and is expli
 test('12-word RIM phrase uses a separate 2048-token dictionary and 128-bit entropy', () => {
   const source = fs.readFileSync(path.join(root, 'src/domain/recovery-phrase.js'), 'utf8');
   assert.match(source, /RECOVERY_WORDS_12/);
-  assert.match(source, /new Uint8Array\(16\)/);
+  assert.match(source, /new Uint8Array\((?:new ArrayBuffer\()?16\)?\)/);
   assert.match(source, /slice\(128\)/);
   assert.match(source, /NOT compatible with BIP-39/i);
   const edge = fs.readFileSync(path.join(root, 'supabase/functions/rim-account-security/index.ts'), 'utf8');
