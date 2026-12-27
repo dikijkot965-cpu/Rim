@@ -42,6 +42,7 @@
     "application": [
       "src/application/admin-command-service.js",
       "src/application/app-bootstrap-controller.js",
+      "src/application/app-bootstrap-controller-runtime.js",
       "src/application/appearance-preferences-service.js",
       "src/application/block-list-service.js",
       "src/application/auth-entrypoint.js",
